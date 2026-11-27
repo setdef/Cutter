@@ -1,0 +1,50 @@
+# Tokens and permissions
+
+Cutter's workflows push commits, create releases from tags, move branches, and revert commits in your repository. This page explains which credentials they use to do it, what each one can reach, and what you give up when you add one. Each workflow's [reference](../reference/README.md) lists the exact permissions it needs.
+
+## The run's token
+
+Every GitHub Actions job gets a token, `GITHUB_TOKEN`, that GitHub creates for it and that expires when the job finishes. Its rights are the ones your workflow grants it in `permissions:`, limited to your repository. A workflow that calls one of Cutter's can only pass on those rights, or fewer: GitHub doesn't let a called workflow raise them.
+
+Cutter's release workflow uses this token and nothing else, and so does the build cop unless you give it a GitHub App. Nothing about them is stored where someone could steal it later.
+
+The token has limits that shape what Cutter does:
+
+- **A push made with it starts no workflow,** apart from `workflow_dispatch`. After Cutter pushes a record commit or a revert, it starts your CI workflow by hand, and the build cop learns the result of a run it started from its schedule, since no `workflow_run` event comes.
+- **It can't create or change a workflow file.** GitHub refuses a push made with it that adds or changes a file under `.github/workflows/`. The build cop therefore can't revert a commit that changed one, or bisect past it, and leaves those to you.
+- **It can't create a release whose target commit changes a workflow file** compared with your default branch. Cutter creates each release from the tag you pushed, and passes no target commit, which GitHub allows.
+
+## The permissions you grant
+
+| Permission | Release workflow | Build cop |
+| - | - | - |
+| `contents: write` | creates the release, uploads its files, moves `stable`, pushes the record commit | pushes reverts and `bisect/` branches |
+| `actions: write` | reads the run's jobs, downloads its artifact, starts your CI | reads CI runs, runs failed jobs again, starts your CI |
+
+Grant them on the job that calls Cutter, and keep `permissions:` empty, or read-only, at the top of the workflow, so your other jobs get none of them.
+
+## A GitHub App, for the build cop
+
+The build cop can take a [GitHub App](../reference/build-cop.md#github-app) whose token may change workflow files. With it, the build cop reverts and bisects past workflow changes too.
+
+The App's private key is a stored credential. Anyone who obtains it can push to your repository and change its workflows, for as long as the key works. A job that calls a reusable workflow can't name an environment, so the key has to be a repository or organization secret, which every workflow in the repository can read. Add the App only if reverting workflow changes by hand costs you more than that risk.
+
+## Who may release
+
+Before 1.0.0, anyone who may push tags can release. That includes an automated agent whose account has the write role.
+
+From 1.0.0 on, a release is a promise that the public interface keeps working, so a person makes it. A [tag ruleset](../how-to/release-1.0.md) lets only the accounts on its bypass list push a tag from `v1.0.0` on, and GitHub refuses the push from anyone else. GitHub matches that list by role, so an account with the admin role passes it, whether a person or an agent uses it.
+
+Cutter doesn't check who pushed a tag. GitHub enforces the ruleset at the push, before any workflow runs.
+
+## Pinning Cutter
+
+Your workflow runs whatever Cutter code its `uses:` line points at, with the permissions you grant. Pin a commit SHA, which nobody can move, and not a tag or a branch, which anyone with push access to Cutter could move to other code: [Pinning Cutter](../reference/README.md#pinning-cutter).
+
+A run checks out Cutter's Ruby at the same commit you pinned, so the workflow file and the code it runs come from one commit.
+
+## What Cutter doesn't protect against
+
+- A person or agent with the admin role, or the App's key, can do anything those allow, with Cutter or without it.
+- Your `record-command`, and your CI workflow's jobs, run with the rights you give them. Cutter doesn't limit them.
+- A tag pushed on a commit you didn't mean to release is released if its CI passes and its version is the one its changelog calls for. Check the commit before you push the tag.

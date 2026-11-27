@@ -1,0 +1,214 @@
+# The release workflow
+
+`setdef/Cutter/.github/workflows/release.yml` is a reusable workflow. The last job of your CI workflow calls it with `uses:`. In a run for a version tag, it releases what that run built. In a run for a branch, it publishes nothing and shows the version the commit would release as.
+
+The steps to release are in [Release a version](../how-to/release.md), and the reasons behind its rules in [Why a release is a tag on a proven commit](../explanation/releases.md).
+
+## Calling it
+
+Call it from the last job of the workflow that tests and builds your project, with every other job of that workflow in its `needs:`:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+  release:
+    needs: [test, package]
+    uses: setdef/Cutter/.github/workflows/release.yml@v0.1.0
+    permissions:
+      contents: write
+      actions: write
+    with:
+      artifact: release
+```
+<!-- SPDX-SnippetEnd -->
+
+Pin the full commit SHA of a Cutter release in place of `v0.1.0`. The workflow that calls it runs for pushes to `trunk`, to `release/**`, and of `v*` tags, and for `workflow_dispatch`. [Getting started](../getting-started.md) shows such a workflow in full.
+
+## What a run does
+
+| The run is for | What the job does |
+| - | - |
+| A push to, or `workflow_dispatch` on, `trunk` or a `release/X.Y` branch | It works out the version the commit would release as, and writes it in the run's summary and its outputs. It publishes nothing and pushes nothing. |
+| A push of a tag | It releases the tagged commit, in the steps below. |
+| Anything else | It stops with an error and changes nothing. |
+
+A release goes through these steps in order, and stops at the first one that fails, with the message [Why a run stops](#why-a-run-stops) gives:
+
+1. The tag is an annotated tag named `v` plus a version, such as `v0.4.0` or `v1.0.1`.
+2. The tagged commit is on `trunk`. A tag of a patch release from 1.0.0 on may instead be on the branch `release/X.Y` of its major and minor numbers: `v1.0.1` on `release/1.0`.
+3. Every other job of this run succeeded, on its latest attempt. A skipped job counts as failed.
+4. The tag's version is the one the changelog at the tagged commit calls for, by the rules in [How Cutter picks a version](../explanation/versions.md), or it is `1.0.0` after a `0.X.Y` release. The changelog lists something the release before it didn't.
+5. No GitHub release for the tag exists yet.
+6. This run uploaded the artifact you name, and it holds at least one file.
+7. Cutter creates the GitHub release from the existing tag, titled with your title and the version. Its notes are the changelog's entries that the release before it didn't list. Its files are every file in the artifact, and a `SHA256SUMS` file that Cutter writes for them.
+8. From 1.0.0 on, when the version is the highest released so far, Cutter moves the branch `stable` to the tagged commit, and creates it at the first stable release.
+9. Cutter records the release, as [The record commit](#the-record-commit) describes.
+
+A run that stops before step 7 publishes nothing. A run that stops after it has published the release, and a later run for the same tag stops at step 5.
+
+Cutter doesn't check who pushed a tag. GitHub lets only the accounts that your [tag ruleset](../how-to/release-1.0.md) allows push a tag from `v1.0.0` on, and refuses the push from anyone else.
+
+## Inputs
+
+| Input | Type | Default | What it is |
+| - | - | - | - |
+| `artifact` | string | none, required | The name of the artifact that the calling run uploads with the files a release publishes. |
+| `title` | string | your repository's name | The start of each release's title. The release of `v0.4.0` is titled `TITLE 0.4.0`. |
+| `changelog` | string | `CHANGELOG.md` | The path of your changelog, from the repository's root. |
+| `record-command` | string | empty | A shell command that the record step runs after it dates the changelog, to raise the version in your version files. Empty runs no command. |
+
+### `artifact`
+
+Every file in the artifact is published under its file name, whether it sits at the artifact's top level or in a folder. Two files with one name in different folders stop the run. A file named `SHA256SUMS` in the artifact stops the run too, since Cutter writes that one.
+
+The calling run uploads the artifact with [`actions/upload-artifact`](https://github.com/actions/upload-artifact), in a job the `release` job needs. On a tag run, that job builds your project with the tag's version: [Publish what your CI builds](../how-to/publish-ci-artifacts.md).
+
+### `record-command`
+
+The command runs with `bash`, in a checkout of the branch the release is recorded on, with these variables set:
+
+| Variable | Holds |
+| - | - |
+| `CUTTER_VERSION` | The released version, such as `0.4.0`. |
+| `CUTTER_PREVIOUS_VERSION` | The version of the release before it on that branch, or empty for the first release. |
+
+Whatever files the command changes go into the record commit with the changelog. A command that exits with a status other than 0 stops the record step, and the release stays published. For a gem whose version lives in `lib/invoice/version.rb` and `Gemfile.lock`:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+    with:
+      artifact: release
+      record-command: |
+        sed -i "s/VERSION = \".*\"/VERSION = \"$CUTTER_VERSION\"/" lib/invoice/version.rb
+        sed -i "s/^    invoice ([^)]*)/    invoice ($CUTTER_VERSION)/" Gemfile.lock
+```
+<!-- SPDX-SnippetEnd -->
+
+The command runs on the record step's runner with the run's token. It's your code, in your repository: write it as you would any other step.
+
+## Outputs
+
+| Output | Holds |
+| - | - |
+| `commit` | The full SHA of the commit the run released, or would release. |
+| `version` | The version, such as `0.4.0`. |
+| `tag` | `v` plus the version. |
+| `published` | `true` when the run published a release, and `false` otherwise. |
+
+A run on a branch whose changelog lists nothing new sets `commit`, `version`, and `tag` to empty.
+
+## Permissions
+
+Grant the calling job these two, and no others:
+
+| Permission | Why |
+| - | - |
+| `contents: write` | To create the release, upload its files, move `stable`, and push the record commit. |
+| `actions: write` | To read this run's jobs, download its artifact, and start your CI workflow on the record commit. |
+
+Cutter's jobs ask for no more than each needs: a run on a branch only reads. A called workflow can't get more permissions than its caller grants, so a calling job that grants less stops at the first step that needs more.
+
+The workflow uses only the token GitHub gives each run. It takes no secrets. What that token can and can't do: [Tokens and permissions](../explanation/security.md).
+
+## The record commit
+
+After the release is published, Cutter checks out the branch the tag is on, as that branch stands then, and writes one commit:
+
+- In the changelog, a `## [X.Y.Z] - YYYY-MM-DD` heading, dated in UTC, with the entries the tagged commit listed under `## [Unreleased]`. Entries added after the tagged commit stay under `## [Unreleased]`. At the foot of the changelog, the `[Unreleased]` link compares from this release's tag, and an `[X.Y.Z]` link goes to the release's page.
+- The changes your `record-command` makes.
+
+The commit's message is `chore: record vX.Y.Z in the changelog`, and its author is `github-actions[bot]`. Cutter pushes it to the branch. When the push loses a race with another push, Cutter fetches the branch and writes the commit again, up to three times in all. Then it starts your CI workflow on the branch with `workflow_dispatch`, since a push made with the run's token starts no workflow.
+
+For a tag on a `release/X.Y` branch, Cutter also adds the dated section to trunk's changelog, in a second commit with the same message, and runs no `record-command` there. Trunk's `## [Unreleased]` keeps the fix's entry: the next release from trunk brings the fix to people on other versions, and its notes list it for them.
+
+## Why a run stops
+
+Each message gives what Cutter found and what to do. A run that stops before it publishes changes nothing: fix the cause, and push a new tag or run the workflow again.
+
+| Message | Cause |
+| - | - |
+| `v0.4 is not v plus a version such as v0.4.0` | The tag's name isn't `v` followed by three numbers. |
+| `v0.4.0 is a lightweight tag; push an annotated tag (git tag -a)` | The tag has no tag object. |
+| `v0.4.0 points at 4f2a9c1, which is on no branch Cutter releases from` | The commit isn't on `trunk`, or on the right `release/X.Y` branch. |
+| `test did not pass in this run, so v0.4.0 is not released` | A job of this run failed or was skipped. The message lists each one. |
+| `CHANGELOG.md at 4f2a9c1 calls for 0.4.0, not 0.3.3` | The tag's version isn't the one the changelog calls for. |
+| `CHANGELOG.md at 4f2a9c1 lists nothing new since v0.3.2` | Nothing to release. |
+| `GitHub has a release v0.4.0 already` | The tag was released before. |
+| `this run uploaded no artifact named release` | The artifact is missing or empty. |
+| `this workflow runs for a branch or a tag, not for EVENT` | The calling workflow ran for another event. |
+| `trunk moved under every try to record v0.4.0` | Three pushes of the record commit lost races. The release is published; run the job again to record it. |
+
+## Cost
+
+A run on a branch makes a few GitHub API requests. A release makes a few dozen, one download of the artifact, and one upload of each of its files. GitHub allows a run's token 1,000 API requests per hour in a repository, shared with your other workflows' runs.
+
+One release runs at a time in each repository: a run for a second tag waits for the first to finish, and neither cancels the other.
+
+## Examples
+
+### Release a Ruby gem
+
+The `package` job builds the gem with the tag's version and uploads it as `release`, and the release raises the version in the version file and lockfile on trunk:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+  release:
+    needs: [test, package]
+    uses: setdef/Cutter/.github/workflows/release.yml@v0.1.0
+    permissions:
+      contents: write
+      actions: write
+    with:
+      artifact: release
+      title: Invoice
+      record-command: |
+        sed -i "s/VERSION = \".*\"/VERSION = \"$CUTTER_VERSION\"/" lib/invoice/version.rb
+        sed -i "s/^    invoice ([^)]*)/    invoice ($CUTTER_VERSION)/" Gemfile.lock
+```
+<!-- SPDX-SnippetEnd -->
+
+### Use another changelog
+
+Your changelog is `docs/CHANGELOG.md`, and your artifact is `dist`:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+    with:
+      artifact: dist
+      changelog: docs/CHANGELOG.md
+```
+<!-- SPDX-SnippetEnd -->
+
+### Use the release's outputs in a later job
+
+A job after `release` reads its outputs:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+  announce:
+    needs: release
+    if: needs.release.outputs.published == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "Released ${{ needs.release.outputs.tag }} from ${{ needs.release.outputs.commit }}"
+```
+<!-- SPDX-SnippetEnd -->

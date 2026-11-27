@@ -1,0 +1,173 @@
+# Cutter
+
+[![Forum: Discussion](https://img.shields.io/badge/forum-discussion-5865F2.svg?logo=discourse)](https://forum.setdef.com/tags/c/cutter/14/discussion) [![Forum: Bug Reports](https://img.shields.io/badge/forum-bug_reports-4954d5.svg?logo=discourse)](https://forum.setdef.com/tags/c/cutter/14/bug) [![Forum: Announcements](https://img.shields.io/badge/forum-announcements-3b44ac.svg?logo=discourse)](https://forum.setdef.com/tags/c/cutter/14/announcement)
+
+Reusable GitHub Actions workflows that release what a project's CI built and tested for a tag, and revert the commit that turns its trunk red.
+
+Cutter has no release yet. This README describes Cutter as it will work once its first release is out.
+
+## Introduction
+
+Cutter is for maintainers who practice [trunk-based development](https://trunkbaseddevelopment.com/) on GitHub: everyone commits straight to one branch, `trunk`, and any commit CI has passed can become a release. You add a job to your CI workflow and one short workflow file to your repository, each calling a workflow in Cutter, pinned at a commit you choose. With them:
+
+- **A release is a tag.** You push a tag such as `v0.4.0` on a commit on trunk. Your CI runs for the tag, builds your project with that version, and runs your tests. Its last job calls Cutter, which checks the commit and the version, publishes the files that run built, writes the release notes from your changelog, and then dates your changelog on trunk. Nobody makes a release commit, and nobody waits for a quiet trunk.
+- **Every passing CI run on trunk shows its release.** On trunk, the same last job publishes nothing: it writes in the run's summary the version the commit would release as.
+- **Only a person releases 1.0.0 and later.** With a tag ruleset on your repository, GitHub lets only its admins push a tag from `v1.0.0` on, so the step to a stable version, and every release after it, is a person's.
+- **A red trunk gets put right.** When a CI run on trunk fails, Cutter runs the failed jobs once more. If they fail again, it finds the commit that broke trunk, reverts it, and starts CI on the revert.
+- **Libraries get patch releases after 1.0.** From 1.0.0 on, you can cut a `release/1.0` branch from a release's tag, cherry-pick fixes from trunk onto it, and release `v1.0.1` from that branch the same way. Cutter moves a `stable` branch to each newest stable release, and you make it your repository's default branch.
+
+Neither workflow needs a stored credential: every job uses the token GitHub gives each run, with only the permissions you grant it. The build cop can take a GitHub App to also revert changes to your workflow files: [Tokens and permissions](docs/explanation/security.md).
+
+If you know these tools, here is how Cutter differs:
+
+- [release-please](https://github.com/googleapis/release-please) keeps a release pull request that bumps the version and the changelog as work lands, and merging it tags the release. Cutter makes no release commit: you tag a commit that is already on trunk.
+- [semantic-release](https://github.com/semantic-release/semantic-release) works out the version from commit messages, and publishes from CI whenever a push to a release branch carries a change that calls for a release. Cutter works out the version from your changelog, and releases only when you push a tag.
+- With [Changesets](https://github.com/changesets/changesets), you commit a changeset file with each change, and its GitHub Action opens a pull request that versions your packages from them. Cutter reads the entries you already keep under `## [Unreleased]` in `CHANGELOG.md`.
+- GitHub's [merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue) tests each queued pull request against the latest target branch before it merges it. Cutter is for commits pushed straight to trunk, and it repairs trunk after a push instead.
+
+## A first example
+
+In a project's `.github/workflows/ci.yml`, CI runs for pushes to trunk and for version tags, and its last job calls Cutter's release workflow once every other job has passed:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+name: CI
+
+on:
+  push:
+    branches: [trunk, "release/**"]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          bundler-cache: true
+      - run: bundle exec rake test
+
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+      # On a tag run, build the gem with the tag's version.
+      - if: github.ref_type == 'tag'
+        run: sed -i "s/VERSION = \".*\"/VERSION = \"${GITHUB_REF_NAME#v}\"/" lib/invoice/version.rb
+      - run: gem build invoice.gemspec
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: "*.gem"
+
+  release:
+    needs: [test, package]
+    uses: setdef/Cutter/.github/workflows/release.yml@v0.1.0
+    permissions:
+      contents: write
+      actions: write
+    with:
+      artifact: release
+```
+<!-- SPDX-SnippetEnd -->
+
+This project is a Ruby gem, `invoice`; the `test` and `package` jobs are yours to write for your project, and [Getting started](docs/getting-started.md) walks through them. Pin Cutter by the full commit SHA of its tag in place of `v0.1.0`; a tag can be moved, and a SHA can't.
+
+When a run on trunk passes, its `release` job publishes nothing and writes in its summary:
+
+```text
+4f2a9c1 would release as v0.4.0: CHANGELOG.md lists 3 entries under Unreleased, one of them under Added.
+```
+
+Then, from your clone:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```zsh
+git tag -a v0.4.0 -m "v0.4.0" 4f2a9c1
+git push origin v0.4.0
+```
+<!-- SPDX-SnippetEnd -->
+
+GitHub runs CI for the tag. When every other job passes, the `release` job publishes the GitHub release `v0.4.0` with the files that run built, and pushes one commit to trunk that dates the release in `CHANGELOG.md`.
+
+## Compatibility
+
+| What | Needs |
+| - | - |
+| Where it runs | GitHub Actions on github.com, on GitHub-hosted Linux runners |
+| Your branches | `trunk`, and from 1.0.0 on, `release/X.Y` branches |
+| Your versions | [Semantic Versioning](https://semver.org/): `0.X.Y` before 1.0.0, then `X.Y.Z`; tags are `v` plus the version |
+| Your changelog | `CHANGELOG.md` in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form, with an `## [Unreleased]` section |
+| Your CI | A workflow that runs on every push to `trunk`, to `release/**`, and of a `v*` tag, can be started with `workflow_dispatch`, never cancels a run on those refs, and on a tag builds your project with the tag's version |
+| Your repository | Before your 1.0.0 release, a tag ruleset that lets only admins create tags from `v1.0.0` on; from 1.0.0 on, `stable` as the default branch |
+
+Cutter doesn't build your project or run your tests: your CI workflow does both. Cutter reads its results.
+
+Cutter's versions follow Semantic Versioning, and Cutter releases itself with its release workflow. Before 1.0.0, any release may change anything. From 1.0.0 on, each workflow's inputs, outputs, and required permissions, as [the reference](docs/reference/README.md) gives them, work in every minor and patch release as they did before it.
+
+## Installation
+
+There is nothing to install. Add a job to your CI workflow and a workflow file for the build cop, each calling Cutter's workflows pinned at a commit, as [Getting started](docs/getting-started.md) shows step by step.
+
+## Usage
+
+1. **Keep a changelog.** Each change your users would notice gets an entry under `## [Unreleased]`, under `### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed`, or `### Security`. Start an entry with `**Breaking:**` when it breaks what a user relies on. Cutter works out each version from these entries: [How Cutter picks a version](docs/explanation/versions.md).
+2. **Build with the tag's version.** On a tag run, your CI writes the tag's version into your project before it builds, and uploads the files a release publishes as an artifact: [Publish what your CI builds](docs/how-to/publish-ci-artifacts.md).
+3. **Add the release job** to your CI workflow, as in [A first example](#a-first-example). Its inputs, and the permissions each one needs, are in [the release workflow's reference](docs/reference/release.md).
+4. **Release.** Pick a commit whose CI run passed, read the version its summary shows, and push that tag: [Release a version](docs/how-to/release.md).
+5. **Add the build cop,** which watches your CI on trunk and reverts the commit that turns it red: [Put a red trunk right](docs/how-to/build-cop.md).
+6. **Before 1.0.0, protect the tags from `v1.0.0` on,** so only a person can release 1.0.0 and later: [Release 1.0.0](docs/how-to/release-1.0.md).
+7. **From 1.0.0 on, patch older versions** from `release/X.Y` branches: [Release a fix for an older version](docs/how-to/patch-release.md).
+
+## Documentation
+
+- [The documentation's map](docs/README.md): every page, by what it's for, and where to start.
+- [Getting started](docs/getting-started.md): a project's first release with Cutter, from an empty workflow folder to a published release.
+- How-to guides, each for one task: [release a version](docs/how-to/release.md), [publish what your CI builds](docs/how-to/publish-ci-artifacts.md), [put a red trunk right](docs/how-to/build-cop.md), [release 1.0.0](docs/how-to/release-1.0.md), and [release a fix for an older version](docs/how-to/patch-release.md).
+- [Reference](docs/reference/README.md): every workflow's inputs, outputs, permissions, and the reasons a run stops.
+- Explanations: [how Cutter picks a version](docs/explanation/versions.md), [why a release is a tag on a proven commit](docs/explanation/releases.md), [why the build cop reverts](docs/explanation/build-cop.md), and [tokens and permissions](docs/explanation/security.md).
+- [CHANGELOG.md](CHANGELOG.md): what changed in each of Cutter's releases.
+
+## Reporting problems
+
+Ask questions and report problems on the [Cutter forum](https://forum.setdef.com/c/cutter). Include the workflow that went wrong, the tag or commit you ran it on, and its run's log. GitHub Issues are open to the project's collaborators only.
+
+To send a patch, post it on the forum, or email it with `git send-email` to `replies+cutter@forum.setdef.com`. [git-send-email.io](https://git-send-email.io) shows how to set that up.
+
+Report a vulnerability privately, never on the forum: [SECURITY.md](SECURITY.md).
+
+## Contributing
+
+[CONTRIBUTING.md](CONTRIBUTING.md) says how a change lands, how files are licensed, and which changes to ask the maintainer about first.
+
+## License
+
+Cutter's code is released under the [MIT License](https://spdx.org/licenses/MIT.html), and its documentation under [CC BY 4.0](LICENSES/CC-BY-4.0.txt). Cutter places no conditions on the projects that call its workflows. An example between SPDX snippet comments, in this README or the pages under `docs/`, is under MIT-0, so you may copy it into your workflows without a notice.
+
+## How this was made
+
+I use four words for how code and prose comes to exist. Code or prose I wrote, I typed by hand, with nothing generated. Code or prose I wrought, an AI agent generated while I iterated with it, and I reviewed every change before committing it, so I own every diff. Code or prose I requested, an agent built with little or no review from me, but I take ownership of the outcome or product because I tested and iterated. Code or prose I rushed, an agent built with little or no feedback from me, and may or may not be useful (or safe).
+
+Cutter's documentation, this README included, is rushed: an agent wrote it from my goals and decisions, as the specification that Cutter's code is to be built to. [declare-ai.org](https://declare-ai.org/1.0.0/total.html)

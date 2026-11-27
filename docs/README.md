@@ -1,0 +1,20 @@
+# Cutter's documentation
+
+These pages are for maintainers who call Cutter's workflows from their repositories. Each kind of page does one job:
+
+| Kind | For | Pages |
+| - | - | - |
+| Tutorial | Your first release with Cutter, step by step | [Getting started](getting-started.md) |
+| How-to guides | One task each, once Cutter is set up | [Release a version](how-to/release.md), [Publish what your CI builds](how-to/publish-ci-artifacts.md), [Put a red trunk right](how-to/build-cop.md), [Release 1.0.0](how-to/release-1.0.md), [Release a fix for an older version](how-to/patch-release.md) |
+| Reference | Every input, output, permission, and reason a run stops | [Reference](reference/README.md): [the release workflow](reference/release.md) and [the build cop](reference/build-cop.md) |
+| Explanations | Why Cutter works the way it does | [How Cutter picks a version](explanation/versions.md), [Why a release is a tag on a proven commit](explanation/releases.md), [Why the build cop reverts](explanation/build-cop.md), [Tokens and permissions](explanation/security.md) |
+
+**New to Cutter?** Start with [Getting started](getting-started.md). It takes a Ruby gem from no release workflow to its first release, and the steps carry over to other kinds of project.
+
+**Already releasing with another tool?** Read [Why a release is a tag on a proven commit](explanation/releases.md) first: Cutter makes no release commit, so moving to it changes where your version number lives.
+
+## Getting help
+
+Ask on the [Cutter forum](https://forum.setdef.com/c/cutter), or email `replies+cutter@forum.setdef.com`. For a problem with a run, include the workflow that went wrong, the tag or commit it ran on, and the run's log.
+
+When a page here is wrong or unclear, say so on the forum, with the page and what you expected it to say. Report a vulnerability privately instead: [SECURITY.md](../SECURITY.md).

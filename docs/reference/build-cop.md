@@ -1,0 +1,172 @@
+# The build cop
+
+`setdef/Cutter/.github/workflows/build-cop.yml` is a reusable workflow that keeps `trunk`, and from 1.0.0 on each `release/X.Y` branch, releasable. A job in your repository calls it whenever a run of your CI workflow ends, and on a schedule. When a CI run on one of those branches fails, the build cop runs its failed jobs again, and if they fail again, it finds the commit that broke the branch and reverts it.
+
+The steps to set it up are in [Put a red trunk right](../how-to/build-cop.md).
+
+## Calling it
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+name: Build cop
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  build-cop:
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@v0.1.0
+    permissions:
+      contents: write
+      actions: write
+    with:
+      revert: true
+```
+<!-- SPDX-SnippetEnd -->
+
+`workflows: [CI]` lists your CI workflow by its `name:`, not its file name. Pin the full commit SHA of a Cutter release in place of `v0.1.0`.
+
+The schedule matters. A CI run that the build cop starts with the run's token sends no `workflow_run` event when it ends, so without the schedule the build cop wouldn't see the results of the runs it starts itself. Each scheduled run looks at the branches as they stand, so a missed or late run costs only time.
+
+GitHub runs a `schedule` or `workflow_run` workflow from the newest commit on your default branch. From 1.0.0 on, when `stable` is your default branch, the build cop runs as your newest stable release has it, and a change to the calling workflow on trunk takes effect with the next stable release.
+
+## What a run does
+
+Every run reads your CI runs of the last three days on each branch the build cop guards, decides on one next step for each branch, and takes it. It keeps no state between runs: everything it decides comes from your CI runs and your branches' commits.
+
+For a branch whose newest finished CI run failed:
+
+1. **A failed job could be flaky.** If the run has not been run again, the build cop runs its failed jobs again, once.
+2. **The run tested one commit.** If those jobs failed again, and the run's commit is the only one since the branch's last passing run, that commit broke the branch, and the build cop reverts it.
+3. **The run tested several commits.** Your CI tested a batch of commits in one run. The build cop finds the first one that fails: for each commit it needs to try, it pushes a branch named `bisect/SHA` at that commit, starts your CI workflow there with `workflow_dispatch`, and judges the commit by the jobs that failed on trunk. Then it reverts that commit, and deletes its `bisect/` branches.
+4. **The commit's parent fails too.** A commit whose parent fails the same jobs didn't break the branch, so the build cop reverts nothing and reports it.
+
+A branch is put right, and the build cop leaves it alone, once a CI run newer than the failed one passes, or once the branch holds a revert of the commit that broke it.
+
+A revert is one commit, `revert: SUBJECT`, where SUBJECT is the reverted commit's subject. Its body has the line `This reverts commit SHA.`, the failed jobs, and a link to the failed run. The build cop pushes it to the branch with no force, and then starts your CI workflow on the branch.
+
+## What it never reverts
+
+- A commit that is itself a revert.
+- A record commit from Cutter's release workflow, `chore: record vX.Y.Z in the changelog`.
+- A merge commit.
+- A commit whose revert doesn't apply cleanly to the branch as it stands.
+- A commit that changes a file in `.github/workflows/`, unless you give the build cop a GitHub App, as [GitHub App](#github-app) describes. GitHub refuses a push made with the run's token that creates or changes a workflow file, and reverting such a commit changes that file back.
+
+For each of these, the run reports the commit and the reason, and fails, so the failed run shows in your Actions tab. The branch stays red until a person fixes or reverts it.
+
+The same limit applies to bisecting: when a commit in the batch changes a workflow file, the `bisect/` branch for a commit before it would hold a workflow file that no branch holds, and GitHub refuses that push too. Without a GitHub App, the build cop reports such a batch instead of bisecting it.
+
+## Inputs
+
+| Input | Type | Default | What it is |
+| - | - | - | - |
+| `ci-workflow` | string | `ci.yml` | The file name, in `.github/workflows/`, of the CI workflow the build cop follows. |
+| `branches` | string | `trunk release/*` | The branches it guards, separated by spaces. `*` matches any characters but `/`. |
+| `revert` | boolean | `false` | Whether it pushes reverts and `bisect/` branches. With `false`, every run reports what it would do and changes nothing. |
+| `days` | number | `3` | How far back it reads CI runs. |
+
+Start with `revert: false`, read a few runs' summaries, and then set it to `true`.
+
+## GitHub App
+
+To revert commits that change workflow files, and to bisect batches that hold them, the build cop needs a token that may change workflow files. Give it a [GitHub App](https://docs.github.com/en/apps/creating-github-apps/about-creating-github-apps/about-creating-github-apps) installed on your repository alone, with the repository permissions Contents and Workflows, both read and write. Cutter mints a token from the App in its job, asks for those two permissions and no more, and uses it only to push.
+
+| Name | Kind | What it is |
+| - | - | - |
+| `app-id` | input, string | The App's ID. Empty, the default, means no App. |
+| `app-private-key` | secret | The App's private key. |
+
+Without the App, nothing about the build cop is stored: it uses only the token GitHub gives each run. With it, anyone who obtains the private key can push to your repository and change its workflows. A job that calls a reusable workflow can't name an environment, so the key has to be a repository or organization secret, and every workflow in your repository can read it. Weigh that before you add one: [Tokens and permissions](../explanation/security.md).
+
+## Outputs
+
+| Output | Holds |
+| - | - |
+| `action` | What the run did for the branch it acted on: `none`, `rerun`, `bisect`, `revert`, or `report`. |
+| `commit` | The commit it reverted or reported, or empty. |
+| `run` | The ID of the failed CI run it acted on, or empty. |
+
+## Permissions
+
+| Permission | Why |
+| - | - |
+| `contents: write` | To push a revert, and to push and delete `bisect/` branches. With `revert: false`, `contents: read` is enough. |
+| `actions: write` | To read your CI runs and their jobs, run failed jobs again, and start your CI workflow. |
+
+## What it needs from your CI
+
+- The workflow runs on every push to the branches the build cop guards, and can be started with `workflow_dispatch`. Its runs for tags are releases, and the build cop leaves them alone.
+- It never cancels a run on those branches. When pushes come faster than runs, let one run wait and a newer push take its place, which is what a `concurrency` group without `cancel-in-progress` does on those branches. Each run then tests a batch of commits, and the build cop bisects a failed batch.
+- It runs on pushes to `bisect/**` branches only when started with `workflow_dispatch`, so a `bisect/` branch doesn't start a second run.
+- Its job names stay the same from run to run. The build cop judges a commit by the names of the jobs that failed.
+
+[Getting started](../getting-started.md) shows a CI workflow that does all four.
+
+## Cost
+
+Each run makes a few dozen GitHub API requests, and bisecting a batch of N commits starts about log₂ N CI runs of the jobs that failed. GitHub allows a run's token 1,000 API requests per hour in a repository, shared with your other workflows' runs.
+
+One build cop run happens at a time in each repository; another waits, and neither cancels the other.
+
+## Examples
+
+### Report only, at first
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+    with:
+      revert: false
+```
+<!-- SPDX-SnippetEnd -->
+
+### Guard trunk only, for a project before 1.0.0
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+    with:
+      revert: true
+      branches: trunk
+```
+<!-- SPDX-SnippetEnd -->
+
+### Revert workflow changes too, with a GitHub App
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+jobs:
+  build-cop:
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@v0.1.0
+    permissions:
+      contents: write
+      actions: write
+    with:
+      revert: true
+      app-id: ${{ vars.BUILD_COP_APP_ID }}
+    secrets:
+      app-private-key: ${{ secrets.BUILD_COP_APP_PRIVATE_KEY }}
+```
+<!-- SPDX-SnippetEnd -->

@@ -1,0 +1,67 @@
+# Release 1.0.0
+
+In this guide, you set up your repository so that only a person can release 1.0.0 and every version after it, and then you release 1.0.0. Before 1.0.0, anyone who may push tags, an automated agent included, can release a `0.X.Y` version. From 1.0.0 on, each release is a promise that the public interface keeps working, so a person makes it.
+
+You need admin access to the repository, and a project that already releases `0.X.Y` versions with Cutter: [Release a version](release.md).
+
+## Let only admins push stable tags
+
+GitHub's [tag rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets) refuse to create a tag whose name matches a pattern unless the account pushing it is on the ruleset's bypass list. Rulesets are available for public repositories on every GitHub plan, and for private ones on GitHub Pro, Team, and Enterprise Cloud.
+
+1. In your repository, open **Settings**. In the sidebar, under **Code, planning, and automation**, open **Rulesets**. Choose **New ruleset**, then **New tag ruleset**.
+2. Under **Ruleset name**, type `Stable tags`. The enforcement status starts as **Disabled**: choose it, and select **Active**.
+3. Under **Bypass list**, choose **Add bypass**. Search for the repository admin role, select it, and choose **Add Selected**. Add nothing else.
+4. Under **Target tags**, choose **Add a target**, include tags by a pattern, and enter `v[1-9]*`.
+5. Under **Tag protections**, select **Restrict creations** and **Restrict updates**. **Restrict deletions** is selected already; leave it.
+6. Choose **Create**.
+
+The pattern matches every tag from `v1.0.0` on, such as `v1.0.0` and `v12.3.4`, and no `v0` tag, so `v0.X.Y` releases go on as before.
+
+> [!WARNING]
+> GitHub matches the bypass list by role, not by person. An automated agent whose account has the admin role on the repository can push a stable tag past this ruleset. Give such accounts the maintain or write role instead: [Who may release](../explanation/security.md#who-may-release). Each account's role is in your repository's **Settings**, in the sidebar's **Access** section.
+
+Check it: from a clone, as an account without the admin role, push a tag that matches and isn't on a commit you mean to release:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```zsh
+git tag -a v9.9.9 -m "A check of the stable-tag ruleset; this push is meant to fail"
+git push origin v9.9.9
+git tag -d v9.9.9
+```
+<!-- SPDX-SnippetEnd -->
+
+GitHub refuses the push, and the last command deletes the tag from your clone. If GitHub accepts it, the ruleset isn't active, or that account can bypass it: delete the tag from GitHub with `git push origin --delete v9.9.9`, and check the ruleset again.
+
+## Release 1.0.0
+
+1. Make sure the changelog's `## [Unreleased]` section lists what this release brings, including that the public interface is stable from here on. Cutter takes the release notes from it.
+2. Pick a commit on trunk whose CI run passed. Its summary shows the `0.X.Y` version the commit would otherwise release as; for 1.0.0, ignore it.
+3. As an admin, tag the commit and push the tag:
+
+   <!--
+   SPDX-SnippetBegin
+   SPDX-License-Identifier: MIT-0
+   SPDX-SnippetCopyrightText: 2026 setdef
+   -->
+   ```zsh
+   git tag -a v1.0.0 -m "v1.0.0" 4f2a9c1
+   git push origin v1.0.0
+   ```
+   <!-- SPDX-SnippetEnd -->
+
+   Your CI runs for the tag, builds your project as 1.0.0, and its `release` job publishes the release.
+4. Once it is published, Cutter creates the branch `stable` at the released commit. Make `stable` your repository's default branch: in **Settings**, under **Default branch**, choose the switch icon to the right of the branch's name, select `stable`, choose **Update**, and confirm.
+
+From then on, Cutter works out each version from the changelog by the rules for 1.0.0 and later, and moves `stable` with each release that is the highest so far.
+
+> [!WARNING]
+> GitHub runs a scheduled or `workflow_run` workflow, such as the [build cop](build-cop.md), from the newest commit on your default branch. Once `stable` is the default, those workflows run as your newest stable release has them, so a change to them on trunk takes effect with the next stable release.
+
+## What this guide doesn't cover
+
+- Cutting a `release/X.Y` branch and releasing a fix for 1.0: [Release a fix for an older version](patch-release.md).
+- How Cutter picks each version after 1.0.0: [How Cutter picks a version](../explanation/versions.md).

@@ -1,0 +1,42 @@
+# Why the build cop reverts
+
+When a commit turns trunk red, Cutter's build cop reverts it, without waiting for its author to fix it. This page explains why, how it finds the commit, and what it leaves to you. The inputs and steps are in [the build cop's reference](../reference/build-cop.md).
+
+## A red trunk stops everyone
+
+In [trunk-based development](https://trunkbaseddevelopment.com/), everyone commits to trunk, and trunk is meant to be releasable at every commit. While trunk is red, nobody can tell whether their next commit breaks anything, nothing new can be released, and every push lands on a broken base. The longer it stays red, the more commits pile onto it, and the harder it is to tell which one broke it.
+
+A fix in a later commit takes as long as its author takes to find the cause, write the fix, and wait for CI. A revert takes one commit, and trunk is green again on its next run. The author lands the change again once it works, from their clone, where the revert stays out of everyone else's way.
+
+## Telling a broken commit from a flaky test
+
+A test that fails now and then, for reasons outside the commit, would otherwise get good commits reverted. So the build cop runs a red run's failed jobs once more before it acts. If they pass, it does nothing. If they fail again, the commit is broken, as far as the build cop can tell.
+
+A flaky test that fails twice in a row still gets a commit reverted. Fix such a test, or set it aside with the reason written down, as soon as you know about it.
+
+## Finding the commit in a batch
+
+When pushes come faster than CI runs, a run tests several commits at once: every commit pushed since the last run, with the newest one checked out. When such a run fails, any of its commits could have broken it.
+
+The build cop finds the first one that fails. It pushes a branch, `bisect/SHA`, at a commit in the middle of the batch, starts your CI there, and judges the commit by the jobs that failed on trunk. Then it halves the part of the batch that holds the break, and repeats, until one commit is left. A batch of 8 commits takes 3 such runs, and a batch of 30 takes 5.
+
+It reverts that one commit, and leaves the rest of the batch on trunk, since they passed.
+
+If the commit's parent fails the same jobs too, the break came from before the batch, or from outside your code, such as a service your tests reach. The build cop reverts nothing then, and reports it.
+
+## What it leaves to you
+
+The build cop reverts only what it can revert safely and push with the token it has:
+
+- **A commit that changes a workflow file.** The run's token can't push a change to `.github/workflows/`, and reverting such a commit changes that file back. Without a GitHub App, the build cop reports the commit instead.
+- **A merge commit,** whose revert needs a choice of parent.
+- **A commit whose revert doesn't apply cleanly,** because later commits changed the same lines.
+- **A revert,** and Cutter's record commits, which nobody should need to undo.
+
+Each of these leaves trunk red, and the build cop's run fails with the reason, so it shows in your Actions tab.
+
+## What it costs
+
+- A revert can surprise the commit's author, who finds their change gone from trunk. The revert's message links the failed run, which says why.
+- Bisecting a batch starts extra CI runs, on top of trunk's.
+- The build cop runs on a schedule as well as after each CI run, which adds to your Actions usage.

@@ -1,0 +1,99 @@
+# How Cutter picks a version
+
+Cutter reads your changelog to decide which version a release gets. You write entries under `## [Unreleased]` as you work, in the form [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) describes, and from the kinds of entries there, Cutter works out whether the next release raises the major, minor, or patch number of a [Semantic Versioning](https://semver.org/) version.
+
+This page explains the rules and why they are shaped this way. The release workflow's inputs and the messages a run stops with are in [the release workflow's reference](../reference/release.md).
+
+## What Cutter reads
+
+Keep a Changelog sorts each entry under one of six headings: `### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed`, and `### Security`. Cutter reads those headings under `## [Unreleased]` at the commit you release, and one marker that Cutter adds: an entry that starts with `**Breaking:**` breaks something a user relies on.
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```markdown
+## [Unreleased]
+
+### Added
+
+- `invoice export` writes a CSV file.
+
+### Changed
+
+- **Breaking:** `invoice total` rounds to cents, where it kept every digit before.
+
+### Fixed
+
+- `invoice void` no longer fails on an invoice with no lines.
+```
+<!-- SPDX-SnippetEnd -->
+
+Every entry under `### Removed` counts as breaking, with or without the marker, since taking something away breaks whoever used it.
+
+The marker goes at the start of the entry, in bold, with the colon inside the bold. Cutter doesn't count a marker anywhere else:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```markdown
+### Changed
+
+<!-- Wrong: Cutter reads this entry as not breaking. -->
+- `invoice total` rounds to cents. **Breaking:** it kept every digit before.
+
+<!-- Right. -->
+- **Breaking:** `invoice total` rounds to cents, where it kept every digit before.
+```
+<!-- SPDX-SnippetEnd -->
+
+> [!WARNING]
+> A breaking change with no marker, under any heading but `### Removed`, gets a minor or patch version, which by Semantic Versioning says nothing broke. Your users' version constraints then let them install it, and their code breaks. Mark every breaking entry.
+
+## The rules
+
+The version a release gets depends on the last release's version and on the entries listed since it:
+
+| The last release | An entry is breaking | Otherwise, an entry is under Added, Changed, or Deprecated | Otherwise |
+| - | - | - | - |
+| `0.X.Y` | `0.(X+1).0` | `0.X.(Y+1)` | `0.X.(Y+1)` |
+| `X.Y.Z`, from 1.0.0 on | `(X+1).0.0` | `X.(Y+1).0` | `X.Y.(Z+1)` |
+
+With no release before it, a project's first release is `0.1.0`.
+
+Take the example changelog. Because of its `**Breaking:**` entry, the release after `0.3.2` is `0.4.0`, and the release after `1.3.2` is `2.0.0`. Without that entry, the `### Added` entry would make them `0.3.3` and `1.4.0`.
+
+Try it: in the example, which version follows `1.3.2` if only the `### Fixed` entry were there? It's `1.3.3`, because a fix that breaks nothing and adds nothing is a patch.
+
+### Before 1.0.0
+
+Semantic Versioning says that a `0.y.z` version "is for initial development. Anything MAY change at any time." Cutter still tells breaking releases apart from the rest before 1.0.0: a breaking release raises the middle number, and any other release raises the last. Someone who depends on `~> 0.4.0`, or `>=0.4.0, <0.5.0`, gets your fixes and none of your breaks.
+
+### 1.0.0
+
+Cutter never picks 1.0.0. Going from `0.X.Y` to `1.0.0` is a promise to your users that the public interface is stable, and only a person can make it. You push the tag `v1.0.0` on a commit whose changelog lists something new since the last release, and Cutter releases it. A tag ruleset makes sure only a person can: [Release 1.0.0](../how-to/release-1.0.md).
+
+### Nothing new to release
+
+When `## [Unreleased]` lists nothing that the last release didn't, there is nothing to release. A passing CI run on trunk says so in its summary, and a run for a tag stops without publishing.
+
+## A tag that disagrees with the changelog
+
+You choose the commit, and Cutter takes the version from the changelog at that commit. When you push a tag whose version differs from the one the changelog calls for, the run stops before it publishes anything, and its message gives the version the changelog calls for. Push a tag of that version on the same commit, or change the changelog in a new commit and release that one.
+
+Cutter checks, and doesn't just follow the tag, because the version is a promise to everyone who installs the release: by hand, you can pick a version that says nothing broke when something did.
+
+## The release notes
+
+A release's notes are the entries under `## [Unreleased]` at the tagged commit that the release before it didn't list. Entries written after the commit you tag stay under `## [Unreleased]` for the next release.
+
+After it publishes, Cutter dates the release in the changelog on trunk: it adds a `## [X.Y.Z] - YYYY-MM-DD` heading, moves the released entries under it, and leaves the newer entries under `## [Unreleased]`. You don't make a release commit before tagging, and you don't edit a dated section afterward.
+
+## What Cutter doesn't do
+
+- Cutter doesn't read commit messages. Cutter raises no version for a [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) footer such as `BREAKING CHANGE:`, only for changelog entries.
+- Cutter doesn't decide whether a change breaks anything. It counts the entries you marked. Whether a change breaks your users is yours to judge.
+- Cutter makes no prerelease versions, such as `1.0.0-rc.1`.
