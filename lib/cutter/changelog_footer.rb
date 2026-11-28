@@ -5,7 +5,7 @@ module Cutter
     # A link's definition, such as `[0.3.2]: https://...`, at the start of a
     # line.
     DEFINITION = /\A\[(?<label>[^\]]+)\]:/
-    VERSION = /\A\d+\.\d+\.\d+\z/
+    VERSION = /\A\d+\.\d+\.\d+(?:[-+]|\z)/
 
     def self.line?(line) = line.strip.empty? || DEFINITION.match?(line)
 

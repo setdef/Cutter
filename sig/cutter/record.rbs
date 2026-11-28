@@ -206,7 +206,8 @@ module Cutter
     # label.
     DEFINITION: Regexp
 
-    # Matches a label that is a version, such as `0.3.2`.
+    # Matches a label that is a version, such as `0.3.2`, or one with a
+    # prerelease or build after it, such as `0.4.0-rc.1`.
     VERSION: Regexp
 
     # Returns true when `line` is blank or a link's definition, as every

@@ -11,11 +11,11 @@ class RecordedChangelogFooterTest < RecordTestCase
   end
 
   def test_adds_both_links_above_the_first_release_link_when_unreleased_has_none
-    footer = "[0.3.2]: https://github.com/acme/invoice/releases/tag/v0.3.2\n"
+    assert_links_above "[0.3.2]: https://github.com/acme/invoice/releases/tag/v0.3.2\n"
+  end
 
-    assert recorded("## [Unreleased]\n\n#{RELEASED}\n#{footer}").to_s.end_with?(
-      "#{RELEASED}\n#{UNRELEASED_LINK}\n#{RELEASE_LINK}\n#{footer}"
-    )
+  def test_adds_both_links_above_the_link_of_a_prerelease
+    assert_links_above "[0.4.0-rc.1]: https://github.com/acme/invoice/releases/tag/v0.4.0-rc.1\n"
   end
 
   def test_adds_both_links_below_other_definitions
@@ -50,5 +50,15 @@ class RecordedChangelogFooterTest < RecordTestCase
     assert_equal "## [Unreleased]\n\n#{SECTION}\n" \
                  "[unreleased]: https://github.com/acme/invoice/compare/v0.4.0...HEAD\n#{RELEASE_LINK}\n",
                  recorded(changelog).to_s
+  end
+
+  private
+
+  # A changelog with no link of Unreleased's, and `footer` after its releases,
+  # gets both new links above the footer's first link of a release.
+  def assert_links_above(footer)
+    assert recorded("## [Unreleased]\n\n#{RELEASED}\n#{footer}").to_s.end_with?(
+      "#{RELEASED}\n#{UNRELEASED_LINK}\n#{RELEASE_LINK}\n#{footer}"
+    )
   end
 end
