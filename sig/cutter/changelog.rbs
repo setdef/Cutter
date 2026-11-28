@@ -336,7 +336,8 @@ module Cutter
   # GitHub.
   class ChangelogFile
     # Reads, through `github`, the changelog at `path`, from the
-    # repository's root, at the commit whose full SHA is `commit`.
+    # repository's root, at the commit whose full SHA is `commit`, or at the
+    # tip of the branch named `commit`, such as `trunk`.
     def initialize: (_GitHub github, String path, String commit) -> void
 
     # Returns the same changelog's path at the commit whose full SHA is

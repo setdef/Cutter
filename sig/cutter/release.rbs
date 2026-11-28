@@ -188,11 +188,28 @@ module Cutter
     private def unpassed: () -> Array[Job]
   end
 
-  # The check that GitHub has no release for the tag yet.
-  class UnreleasedTag < TagCheck
-    # Returns why a tag released before isn't released again, or nil when it
-    # has no release. Asks GitHub each time.
+  # The check that no release of the tag is published and recorded: that
+  # GitHub has none, or that trunk's changelog has no heading for it yet.
+  class RecordedTag < TagCheck
+    # Checks `tag` in the repository `github` answers for against `trunk`,
+    # the changelog at trunk's tip.
+    def initialize: (_GitHub github, Tag tag, ChangelogFile trunk) -> void
+
+    # Returns why a release published and recorded before isn't released
+    # again, or nil when GitHub has no release of the tag, or has one that
+    # trunk's changelog has no `## [X.Y.Z]` heading for. Asks GitHub the
+    # first time it is called, and for trunk's changelog only when GitHub has
+    # a release of the tag.
     def problem: () -> String?
+
+    # Returns true when GitHub has a published release of the tag. Asks
+    # GitHub the first time.
+    def published?: () -> bool
+
+    @trunk: ChangelogFile
+    @answers: Hash[Symbol, bool]
+
+    private def recorded?: () -> bool
   end
 
   # The files a CI run uploaded for a release, in the folder they were
@@ -296,35 +313,66 @@ module Cutter
     @commit: String
   end
 
+  # How a tag's files get to GitHub: published and recorded already, or
+  # still to publish from the CI run's artifact.
+  class Publication
+    # Makes the publication that `recorded` checks and that `artifact`
+    # holds the files of.
+    def initialize: (RecordedTag recorded, Artifact artifact) -> void
+
+    # Returns why the tag isn't released: GitHub has a release of it that
+    # trunk's changelog records, or the artifact can't be published. A
+    # release that GitHub published already needs no artifact, so its
+    # artifact isn't checked. Returns nil when the tag can be released or
+    # recorded.
+    def problem: () -> String?
+
+    # Returns true when GitHub has a published release of the tag, which a
+    # run goes on to record, and not to publish again. Asks GitHub the first
+    # time it is called, by this method or #problem.
+    def published?: () -> bool
+
+    # Returns each file's path, keyed by the name it is published under.
+    def assets: () -> Hash[String, String]
+
+    @recorded: RecordedTag
+    @artifact: Artifact
+  end
+
   # The release of one tag, from the artifact of the CI run for that tag.
   class Release
     # Makes the release of `tagged`, the tag the run is for and the commit
-    # the run built, titled `title` and the tag's version, with the files of
-    # `artifact`, and with `news`, the entries its changelog lists that the
-    # release before it didn't.
-    def initialize: (tagged: Tagged, title: String, artifact: Artifact, news: NewChanges) -> void
+    # the run built, titled `title` and the tag's version, with `news`, the
+    # entries its changelog lists that the release before it didn't, and
+    # `publication`, which holds the files to publish.
+    def initialize: (tagged: Tagged, title: String, news: NewChanges, publication: Publication) -> void
 
     # Checks, in order, that `github` can be asked, that the tag is `v` plus a
     # version and annotated, that it still points at its commit, that the
     # commit is on trunk, that every job of the run but the one whose ID is
     # `own_job_id` passed, that the changelog at the commit lists something
-    # new and calls for the tag's version, that GitHub has no release for
-    # the tag, and that the artifact can be
-    # published. Returns the message of the first check that fails, having
+    # new and calls for the tag's version, and that the publication has no
+    # problem. Returns the message of the first check that fails, having
     # asked GitHub nothing after it, or nil when every check passes.
     def problem: (_GitHub github, Integer own_job_id) -> String?
+
+    # Returns true when GitHub has a published release of the tag, which a
+    # run goes on to record, and not to publish again, once #problem has
+    # returned nil.
+    def published?: () -> bool
 
     # Deletes each draft that an earlier run left for the tag, and says on
     # `err`, for each, that it did and its ID. Then publishes the release
     # through `github`, with the artifact's files and, after them, a
     # `SHA256SUMS` file that lists each under the name GitHub stored it by.
-    # Checks nothing: call it only once #problem has returned nil.
+    # Checks nothing: call it only once #problem has returned nil and
+    # #published? false.
     def publish: (_GitHub github, IO | StringIO err) -> void
 
     @tagged: Tagged
     @title: String
-    @artifact: Artifact
     @news: NewChanges
+    @publication: Publication
 
     private def checks: (_GitHub github, Integer own_job_id) -> Array[_Check]
     private def discard_drafts: (_GitHub github, IO | StringIO err) -> void

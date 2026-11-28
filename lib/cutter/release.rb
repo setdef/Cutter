@@ -8,27 +8,30 @@ require_relative "moved_tag"
 require_relative "on_trunk"
 require_relative "page"
 require_relative "passed_jobs"
+require_relative "publication"
+require_relative "recorded_tag"
 require_relative "tagged"
-require_relative "unreleased_tag"
 
 module Cutter
   class Release
-    def initialize(tagged:, title:, artifact:, news:)
+    def initialize(tagged:, title:, news:, publication:)
       @tagged = tagged
       @title = title
-      @artifact = artifact
       @news = news
+      @publication = publication
     end
 
     def problem(github, own_job_id)
       checks(github, own_job_id).lazy.filter_map(&:problem).first
     end
 
+    def published? = @publication.published?
+
     def publish(github, err)
       tag = @tagged.tag
       discard_drafts(github, err)
       page = Page.new("#{@title} #{tag.version}", @news.changes.notes)
-      github.publish_release(tag: tag.to_s, page:, assets: @artifact.assets) do |stored|
+      github.publish_release(tag: tag.to_s, page:, assets: @publication.assets) do |stored|
         { Artifact::CHECKSUMS => Checksums.new(stored).to_s }
       end
     end
@@ -48,8 +51,7 @@ module Cutter
       # In the order of the reference's steps: a check asks GitHub only once
       # every check before it has passed.
       [github, tag, AnnotatedTag.new(github, tag), MovedTag.new(github, tag, commit), OnTrunk.new(github, tag, commit),
-       PassedJobs.new(github, own_job_id, tag), @news, CalledVersion.new(tag, @news), UnreleasedTag.new(github, tag),
-       @artifact]
+       PassedJobs.new(github, own_job_id, tag), @news, CalledVersion.new(tag, @news), @publication]
     end
   end
 end

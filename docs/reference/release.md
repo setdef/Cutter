@@ -42,13 +42,13 @@ A release goes through these steps in order, and stops at the first one that fai
 3. The tagged commit is on `trunk`. A tag of a patch release from 1.0.0 on may instead be on the branch `release/X.Y` of its major and minor numbers: `v1.0.1` on `release/1.0`.
 4. Every other job of this run succeeded, on its latest attempt. A skipped job counts as failed.
 5. The tag's version is the one the changelog at the tagged commit calls for, by the rules in [How Cutter picks a version](../explanation/versions.md), or it is `1.0.0` after a `0.X.Y` release. The changelog lists something the release before it didn't. For the version, the release before it is the highest version tagged on a commit that comes before the tagged commit, whether or not GitHub has a release of it. For what's new, it is the highest such version that GitHub has a published release of. When the changelog at the tagged commit has a `## [X.Y.Z]` heading for that version, with or without a date, every entry under its `## [Unreleased]` is new. Otherwise, the new entries are those under `## [Unreleased]` that are left after taking away, one for one, the entries under `## [Unreleased]` at that release's commit.
-6. No published GitHub release for the tag exists yet. A draft release for the tag, which an earlier run left when it failed in the middle of step 8, doesn't stop the run: step 8 deletes it.
+6. GitHub has no published release for the tag, or has one that trunk's changelog doesn't record yet. A published release is recorded when trunk's changelog has a `## [X.Y.Z]` heading for its version, with or without a date. When a release is published and not recorded, the run publishes nothing and goes on to step 10, so a record that stopped is made by running the job again. A draft release for the tag, which an earlier run left when it failed in the middle of step 8, doesn't stop the run: step 8 deletes it.
 7. This run uploaded the artifact you name, and it holds at least one file.
 8. Cutter deletes each draft release of the tag, and says on standard error that it did, with the draft's ID. Then it creates the GitHub release from the existing tag as a draft, titled with your title and the version. Its notes are the changelog's entries that are new since the published release before it, as step 5 counts them, each under its `###` heading. Its files are every file in the artifact, and a `SHA256SUMS` file that Cutter writes for them and uploads last. GitHub renames a file whose name has special characters or a leading or trailing period, so `SHA256SUMS` lists each file under the name GitHub stored it by, and `sha256sum --check SHA256SUMS` works on the files as people download them. Once every file is up, it publishes the draft. When an upload or the publishing fails, Cutter deletes its draft, as far as it can, and stops with a message that says whether the release was published.
 9. From 1.0.0 on, when the version is the highest released so far, Cutter moves the branch `stable` to the tagged commit, and creates it at the first stable release.
 10. Cutter records the release, as [The record commit](#the-record-commit) describes.
 
-A run that stops before step 8 publishes nothing, and so does a run that stops in step 8 with a message that says the release was not published. A run that stops after it has published the release, and a later run for the same tag stops at step 6.
+A run that stops before step 8 publishes nothing, and so does a run that stops in step 8 with a message that says the release was not published. A run that stops after it has published the release leaves it published. A later run for the same tag goes on to step 10 when trunk's changelog has no heading for the release, and stops at step 6 when it has. Each run first passes steps 1 to 5, so a run records only a release that its tag and commit would have released.
 
 Cutter doesn't check who pushed a tag. GitHub lets only the accounts that your [tag ruleset](../how-to/release-1.0.md) allows push a tag from `v1.0.0` on, and refuses the push from anyone else.
 
@@ -101,8 +101,8 @@ The command runs on the record step's runner with the run's token. It's your cod
 | `commit` | The full SHA of the commit the run released, or would release. |
 | `version` | The version, such as `0.4.0`. |
 | `tag` | `v` plus the version. |
-| `published` | `true` when the run published a release, and `false` otherwise. |
-| `record` | `true` when the run goes on to record a release on trunk, and `false` otherwise. |
+| `published` | `true` when this run published a release, and `false` otherwise, as for a run that only records a release published before it. |
+| `record` | `true` when the run goes on to record a release on trunk, whether this run published it or found it published and not recorded, and `false` otherwise. |
 
 A run on a branch whose changelog lists nothing new, or can't be read, sets `commit`, `version`, and `tag` to empty.
 
@@ -133,7 +133,7 @@ The workflow uses only the token GitHub gives each run. It takes no secrets. Wha
 
 ## The record commit
 
-After the release is published, Cutter checks out the branch the tag is on, as that branch stands then, and writes one commit:
+After the release is published, Cutter checks out the branch the tag is on, as that branch stands then, and writes one commit. A run for a tag whose release is published and has no `## [X.Y.Z]` heading in that branch's changelog writes the same commit without publishing anything, so a record that stopped is made by running the job again. The commit holds:
 
 - In the changelog, a `## [X.Y.Z] - YYYY-MM-DD` heading, dated in UTC, with the entries the tagged commit listed under `## [Unreleased]`. Entries added after the tagged commit stay under `## [Unreleased]`. At the foot of the changelog, the `[Unreleased]` link compares from this release's tag, and an `[X.Y.Z]` link goes to the release's page.
 - The changes your `record-command` makes.
@@ -160,7 +160,7 @@ Each message gives what Cutter found and what to do. A run that stops before it 
 | `CHANGELOG.md at 4f2a9c1 has no ## [Unreleased] heading` | No line of the changelog is `## [Unreleased]`, with nothing before it on the line. |
 | `CHANGELOG.md at 4f2a9c1 has ### Breaking under ## [Unreleased], where Cutter reads only ### Added, ### Changed, ### Deprecated, ### Removed, ### Fixed, ### Security` | A heading under `## [Unreleased]` isn't one of Keep a Changelog's six, so Cutter can't tell what its entries change. |
 | `CHANGELOG.md at 4f2a9c1 lists an entry under ## [Unreleased] before its first ### heading` | An entry has no heading, so Cutter can't tell what it changes. |
-| `GitHub has a release v0.4.0 already` | The tag was released before. |
+| `GitHub has a release v0.4.0 already` | The tag was released before, and trunk's changelog has a `## [0.4.0]` heading for it. When trunk's changelog has no such heading, the run doesn't stop here: it publishes nothing and records the release, as [The record commit](#the-record-commit) says. |
 | `this run uploaded no artifact named release` | The artifact is missing or empty. |
 | `the artifact release could not be downloaded from this run; run the release job again` | This run uploaded the artifact, and downloading it failed. |
 | `the artifact release holds two or more files named invoice.gem: linux/invoice.gem, windows/invoice.gem; give each file a name of its own` | Two files of the artifact have one name, in different folders. |
@@ -173,7 +173,7 @@ Each message gives what Cutter found and what to do. A run that stops before it 
 | `GET /repos/acme/invoice/git/ref/tags/v0.4.0 failed with Net::ReadTimeout; run the release job again` | A request timed out, or failed on the network, such as with `Errno::ECONNREFUSED`, before GitHub answered. The message gives the request's method and path, and the failure's class. |
 | `GitHub answered 500 to POST /uploads/12?name=invoice.gem; the release v0.4.0 was not published, and its draft is deleted; run the release job again` | GitHub refused an upload, or the publishing of the draft. Cutter deleted its draft, so the next run starts clean. |
 | `GitHub answered 500 to POST /uploads/12?name=invoice.gem; the release v0.4.0 was not published, and its draft could not be deleted; the next run deletes it; run the release job again` | The same, and GitHub refused to delete the draft too. The next run deletes it, and says so on standard error. |
-| `PATCH /repos/acme/invoice/releases/12 failed with Net::ReadTimeout; the release v0.4.0 may be published; run the release job again` | Publishing the draft got no answer, so the release may be published. Cutter deletes nothing, since that could delete a published release. The next run stops at step 6 if the release was published, and deletes the draft if it wasn't. |
+| `PATCH /repos/acme/invoice/releases/12 failed with Net::ReadTimeout; the release v0.4.0 may be published; run the release job again` | Publishing the draft got no answer, so the release may be published. Cutter deletes nothing, since that could delete a published release. The next run records the release if it was published and trunk's changelog has no heading for it, stops at step 6 if trunk's changelog has one, and deletes the draft if the release wasn't published. |
 | `this workflow runs for a branch or a tag, not for EVENT` | The calling workflow ran for another event than `push` or `workflow_dispatch`, such as `pull_request`. |
 | `v0.4.0 is released by a push of its tag, not by workflow_dispatch; push the tag, or rerun the run its push started` | The calling workflow ran for a tag by another event than `push`, such as `workflow_dispatch`. Cutter releases a tag only for the push that created it. |
 | `this workflow runs for trunk or a tag, not for the branch release/1.0` | The calling workflow ran for a branch that Cutter doesn't release from: any branch but `trunk`. |

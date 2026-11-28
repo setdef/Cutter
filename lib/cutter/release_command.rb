@@ -37,7 +37,9 @@ module Cutter
     def release_for(github)
       candidate = ReleaseInputs.new(@env, github).release
       problem = candidate.problem(github, Integer(@env.fetch("CUTTER_CHECK_RUN_ID")))
-      problem ? stop(problem) : publish(candidate, github)
+      return stop(problem) if problem
+
+      candidate.published? ? record : publish(candidate, github)
     end
 
     def tag = Tag.new(@env.fetch("GITHUB_REF_NAME"))
@@ -45,6 +47,11 @@ module Cutter
     def publish(candidate, github)
       candidate.publish(github, @err)
       @step.publish(commit: @env.fetch("GITHUB_SHA"), version: tag.version, tag:)
+      0
+    end
+
+    def record
+      @step.unrecorded(commit: @env.fetch("GITHUB_SHA"), version: tag.version, tag:)
       0
     end
 

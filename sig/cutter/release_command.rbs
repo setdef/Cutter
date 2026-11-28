@@ -33,6 +33,11 @@ module Cutter
     # the `published` and `record` outputs to `false`.
     def stop: (String message) -> void
 
+    # Sets the outputs of a release that GitHub published before this run,
+    # with `published` `false` and `record` `true`, and says in the summary
+    # that Cutter records it.
+    def unrecorded: (commit: String, version: Version?, tag: Tag) -> void
+
     # Sets the `commit`, `version`, and `tag` outputs, which are empty
     # unless given, and `published` and `record` to `false`, and writes
     # `summary` in the summary. For a run that published nothing, and shows
@@ -62,7 +67,8 @@ module Cutter
 
     # Returns the release of the tag the run is for, on the commit it built,
     # titled with the title input or the repository's name, with the
-    # artifact and the changelog the inputs name.
+    # artifact and the changelog the inputs name, and trunk's copy of the
+    # changelog, which says whether GitHub's release is recorded.
     def release: () -> Release
 
     # Returns what the commit the run is for would release as, with the
@@ -73,6 +79,8 @@ module Cutter
     @github: _GitHub
 
     private def commit: () -> String
+    private def publication: (Tag tag) -> Publication
+    private def trunk: () -> ChangelogFile
     private def title: () -> String
     private def artifact: () -> Artifact
     private def news: () -> NewChanges
@@ -110,20 +118,24 @@ module Cutter
     def initialize: (_Env env, IO | StringIO out, IO | StringIO err) -> void
 
     # Releases the tag through `github`, sets the step's `commit`,
-    # `version`, `tag`, `published`, and `record` outputs, and returns 0. For a push
-    # to or `workflow_dispatch` on trunk, publishes nothing, only reads from
-    # `github`, writes in the summary the version the commit would release
-    # as, sets `commit`, `version`, and `tag` to match, and `published` and `record` to
-    # `false`, and returns 0. When the commit's changelog lists nothing new,
-    # or can't be read, sets all three to empty, and says so in the summary;
-    # a changelog that can't be read is also a warning annotation, and not
-    # a failure. When a check stops the release, writes its message as an
-    # annotation and in the summary, sets `published` and `record` to `false`, and returns
-    # 1. So does a run for any other event than `push` and
-    # `workflow_dispatch`, for a tag by any other event than `push`, for any
-    # other branch than trunk, and a
-    # GitHub::Error from `github`, whose message it writes followed by `run
-    # the release job again`; an error of any other kind it raises.
+    # `version`, `tag`, `published`, and `record` outputs, and returns 0.
+    # When GitHub has a published release of the tag that trunk's changelog
+    # has no heading for, publishes nothing, sets `published` to `false` and
+    # `record` to `true`, and returns 0, after the checks before it all
+    # passed. For a push to or `workflow_dispatch` on trunk, publishes
+    # nothing, only reads from `github`, writes in the summary the version
+    # the commit would release as, sets `commit`, `version`, and `tag` to
+    # match, and `published` and `record` to `false`, and returns 0. When
+    # the commit's changelog lists nothing new, or can't be read, sets all
+    # three to empty, and says so in the summary; a changelog that can't be
+    # read is also a warning annotation, and not a failure. When a check
+    # stops the release, writes its message as an annotation and in the
+    # summary, sets `published` and `record` to `false`, and returns 1. So
+    # does a run for any other event than `push` and `workflow_dispatch`,
+    # for a tag by any other event than `push`, for any other branch than
+    # trunk, and a GitHub::Error from `github`, whose message it writes
+    # followed by `run the release job again`; an error of any other kind it
+    # raises.
     def run: (_GitHub github) -> Integer
 
     @env: _Env
@@ -134,6 +146,7 @@ module Cutter
     private def release_for: (_GitHub github) -> Integer
     private def tag: () -> Tag
     private def publish: (Release candidate, _GitHub github) -> Integer
+    private def record: () -> Integer
     private def stop: (String message) -> Integer
   end
 end

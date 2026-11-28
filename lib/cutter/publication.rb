@@ -1,0 +1,16 @@
+# frozen_string_literal: true
+
+module Cutter
+  class Publication
+    def initialize(recorded, artifact)
+      @recorded = recorded
+      @artifact = artifact
+    end
+
+    def problem = @recorded.problem || (@artifact.problem unless published?)
+
+    def published? = @recorded.published?
+
+    def assets = @artifact.assets
+  end
+end

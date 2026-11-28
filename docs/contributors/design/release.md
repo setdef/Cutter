@@ -8,7 +8,7 @@ The workflow has four layers, from the outside in:
 
 | Part | Where | What it holds |
 | - | - | - |
-| The workflow | `.github/workflows/release.yml` | One job, `release`: it checks out Cutter at the caller's pin, installs Ruby, downloads the run's artifact, runs `exe/release`, and, when that published a release, runs `exe/record`. |
+| The workflow | `.github/workflows/release.yml` | One job, `release`: it checks out Cutter at the caller's pin, installs Ruby, downloads the run's artifact, runs `exe/release`, and, when that set its `record` output to `true`, runs `exe/record`. |
 | The scripts | `exe/release`, `exe/record` | Wiring alone: each reads the token, builds the connection to GitHub, and hands the step's variables to `ReleaseCommand` or `RecordStep`. |
 | The deciding code | `lib/cutter/` | Each check of a release, the changelog reader, the version rules, the release itself, and its record on trunk. It reaches GitHub only through a port, and trunk's files only through a checkout. |
 | The adapters | `lib/cutter/github/`, `Checkout` | The port's production side, over `Net::HTTP`, and the checkout's, over `git`. |
@@ -45,12 +45,18 @@ Each check of a release is an object with one query, `problem`, which returns th
 6. Every other job of the run passed.
 7. The changelog at the commit can be read and lists something new.
 8. The tag's version is the one the changelog calls for.
-9. GitHub has no release of the tag.
-10. The artifact can be published.
+9. GitHub has no release of the tag that trunk's changelog records.
+10. The artifact can be published, unless GitHub has published the release already.
 
 The order matters beyond saving requests: a check may rely on what an earlier one proved. The moved-tag check follows the tag's objects to a commit, which needs the tag to exist and be annotated, and every check after it would pass for the wrong commit if the tag had moved.
 
-`Release#publish` checks nothing, and `ReleaseCommand` calls it only after `problem` returned nil. Keeping the two queries apart means a caller can't publish by accident while asking.
+`Release#publish` checks nothing, and `ReleaseCommand` calls it only after `problem` returned nil and `published?` answered false. Keeping the two queries apart means a caller can't publish by accident while asking.
+
+Check 9 is the one check a published release can pass. `RecordedTag` asks GitHub whether the tag has a published release, and only when it has one reads trunk's changelog, at trunk's tip, for a `## [X.Y.Z]` heading of the tag's version. With the heading, the run stops. Without it, check 9 passes, check 10 is skipped since the files were published by the run that published, and `Release#published?` tells `ReleaseCommand` to publish nothing and set `record` to `true` and `published` to `false`. The workflow then runs the record step, which makes the commit that adds the heading.
+
+The heading is what a run can see of a record without anything stored for it. It is the same fact [What a release listed](#what-a-release-listed) already rests on, and the record commit is the only thing that writes it. It is read at trunk's tip, not at the tagged commit, because the record commit comes after the tagged commit. Checks 1 to 8 still run first, so a rerun records only a release that this run's tag and commit would have released: a tag that moved, a commit off trunk, a job that failed, or a version the changelog doesn't call for stops the run as it does before a release.
+
+Checks 9 and 10 are one object, `Publication`, since check 10 depends on the answer to check 9: it is how a tag's files get to GitHub, published and recorded already, or still to publish from the run's artifact. It holds `RecordedTag` and the artifact. `RecordedTag` keeps GitHub's answer, so the question of whether the release exists is asked once, whether `Publication#problem` or `Release#published?` asks first.
 
 A check that needs what another check already learned shares the object, not the request. The changelog's new entries are read once, by the object that is check 7; check 8 and the release's notes ask that object again, so the notes cost no request.
 
@@ -159,7 +165,7 @@ Without the one group, a release could read the repository's tags and releases w
 
 ## The record commit
 
-After `exe/release` publishes, the next step of the same job runs `exe/record`, only when the release step's `published` output is `true`. It is a step and not a job of its own, because check 6's rule is exact only while `release.yml` has one job (see [Traps](#traps)).
+After `exe/release` publishes, the next step of the same job runs `exe/record`, only when the release step's `record` output is `true`. That output is `true` after a release it published, and for a published release whose record trunk's changelog lacks, as [The checks](#the-checks) explains; `published` is `true` only for a release this run published. It is a step and not a job of its own, because check 6's rule is exact only while `release.yml` has one job (see [Traps](#traps)).
 
 `RecordStep` reads, through the port, the entries the tagged commit listed and the version before the release, and hands `Recording` a `Checkout` of trunk and the `record-command`. `Recording` makes up to three tries. Each try fetches trunk's tip, writes the changelog with `RecordedChangelog`, runs the command, stages every change, stops on a change under `.github/workflows/`, commits as `github-actions[bot]`, and pushes without force. A push git refuses because trunk has commits the push lacks is a lost race, and the next try starts from the new tip; any other refusal stops the record. Once a push lands, the step starts the caller's workflow on trunk through the port, since GitHub starts no workflow for a push made with the run's token. The workflow is the file that `github.workflow_ref` names, the caller's workflow whose run is releasing.
 
@@ -184,19 +190,19 @@ The facts the record rests on come from probe run [46113789001](https://github.c
 
 ### A record that stops
 
-The release stays published whatever the record does. A record that stops writes its message as an annotation and in the step's summary, and the step fails. A GitHub error in the record step ends with no advice to run the job again, since a rerun stops at check 9.
+The release stays published whatever the record does. A record that stops writes its message as an annotation and in the step's summary, and the step fails. A GitHub error in the record step ends with its message alone. Running the job again records the release, since a rerun passes checks 1 to 8, finds the release published with no heading on trunk, and goes on to the record step.
 
 ## Traps
 
 - **A second job in `release.yml`.** Check 6 leaves out only the job that asks. A second job of the release workflow, running beside it, would be listed under the caller's job name as `in_progress` and stop every release; one that the release job needs would count as one of the caller's jobs. The rule is exact while `release.yml` has one job. A second one means deciding again which jobs count.
-- **What a rerun sees.** A rerun of the failed jobs reruns them and every job that needs them, and copies the jobs that had passed, with their old conclusions; `filter=latest` then gives a clean list, so a rerun can release. A rerun of a run whose tag was moved stops at check 4. A rerun after a release was published stops at check 9.
+- **What a rerun sees.** A rerun of the failed jobs reruns them and every job that needs them, and copies the jobs that had passed, with their old conclusions; `filter=latest` then gives a clean list, so a rerun can release. A rerun of a run whose tag was moved stops at check 4. A rerun after a release was published records it when trunk's changelog has no heading for it, and stops at check 9 when it has.
 - **A draft left by a failed run.** A run that is killed, or whose request to delete its draft fails, leaves a draft. The next run deletes it, whatever the reason it was left, before it creates its own. A token without push access gets no drafts in the list, and so can't delete one either.
 - **A changelog over 100 MB.** Cutter asks the contents endpoint for the raw media type, `application/vnd.github.raw+json`, since GitHub's docs give a file's content in the JSON answer only up to 1 MB, and support between 1 and 100 MB only the raw and object media types. The endpoint doesn't support a file over 100 MB, so Cutter can't read a changelog that large, and what GitHub answers it has to be seen on GitHub.
 - **A changelog renamed or moved between releases** reads as having no earlier entries, because the changelog at the earlier release's commit is read at the path the `changelog` input names now. Every entry then counts as new.
 - **An entry with the same text as one already released,** written again before the record commit, isn't new, by the rule in [What a release listed](#what-a-release-listed). After the record commit, it is.
 - **An entry reworded on trunk after the tag** no longer has the text the tagged commit listed, so the record leaves it under `## [Unreleased]`, and the release's dated section has the old words. The next release lists it again.
 - **What the reader skips, the dated section lacks.** An entry's lines in a comment or a fenced code block are in neither its text nor the release's notes, so the dated section doesn't have them, though the record takes them out of `## [Unreleased]` with the entry.
-- **A record that stopped can't be made by running the job again.** A rerun stops at check 9, because the release is published, so a person makes the record commit by hand.
+- **A heading is the only sign that a release is recorded.** A run for a published release records it again when trunk's changelog has no `## [X.Y.Z]` heading for it, whether the record stopped or someone removed the heading, and the dated section it writes is made from the tagged commit's entries.
 - **A trunk whose rules require signed commits** refuses the record commit, which git makes unsigned. A commit made through the Git Data API would carry GitHub's signature.
 - **A race GitHub's server sees only at its ref update,** after its advertisement, comes back as a `[remote rejected]` refusal rather than a fast-forward one, and stops the record instead of trying again.
 - **A failed record fails the release job,** so a later job of the caller's that needs it, and has no `if: always()`, doesn't run, though the release is published.

@@ -15,4 +15,15 @@ module InvoiceRepository
   HELD = { trunk: [RELEASED, TAGGED], tags: { "v0.3.2" => RELEASED, "v0.4.0" => TAGGED }, releases: ["v0.3.2"],
            files: { ["CHANGELOG.md", RELEASED] => InvoiceChangelog::RELEASED,
                     ["CHANGELOG.md", TAGGED] => InvoiceChangelog::TAGGED } }.freeze
+
+  # The state once v0.4.0 is published and trunk's tip is still the tagged
+  # commit, whose changelog has no heading for v0.4.0.
+  UNRECORDED = HELD.merge(
+    releases: ["v0.3.2", "v0.4.0"], files: HELD.fetch(:files).merge(["CHANGELOG.md", "trunk"] => InvoiceChangelog::TAGGED)
+  ).freeze
+
+  # The state once the record commit of v0.4.0 is on trunk.
+  RECORDED = UNRECORDED.merge(
+    files: UNRECORDED.fetch(:files).merge(["CHANGELOG.md", "trunk"] => InvoiceChangelog::RECORDED)
+  ).freeze
 end

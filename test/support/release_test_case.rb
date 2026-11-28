@@ -6,6 +6,8 @@ require "support/invoice_repository"
 require "cutter/changelog_file"
 require "cutter/history"
 require "cutter/new_changes"
+require "cutter/publication"
+require "cutter/recorded_tag"
 require "cutter/release"
 
 # The tests of Cutter::Release. Each test releases a tag of Invoice on the
@@ -35,8 +37,14 @@ class ReleaseTestCase < Minitest::Test
   def empty_artifact = @files = {}
 
   def release(tag, folder)
-    artifact = Cutter::Artifact.new("release", folder, @github)
-    Cutter::Release.new(tagged: Cutter::Tagged.new(Cutter::Tag.new(tag), COMMIT), title: @title, artifact:, news:)
+    Cutter::Release.new(tagged: Cutter::Tagged.new(Cutter::Tag.new(tag), COMMIT), title: @title, news:,
+                        publication: publication(tag, folder))
+  end
+
+  def publication(tag, folder)
+    trunk = Cutter::ChangelogFile.new(@github, "CHANGELOG.md", "trunk")
+    Cutter::Publication.new(Cutter::RecordedTag.new(@github, Cutter::Tag.new(tag), trunk),
+                            Cutter::Artifact.new("release", folder, @github))
   end
 
   def news
@@ -47,4 +55,6 @@ class ReleaseTestCase < Minitest::Test
   def publish(tag) = ArtifactFolder.open(@files) { |folder| release(tag, folder).publish(@github, StringIO.new) }
 
   def problem(tag = "v0.4.0") = ArtifactFolder.open(@files) { |folder| release(tag, folder).problem(@github, OWN_ID) }
+
+  def published? = ArtifactFolder.open(@files) { |folder| release("v0.4.0", folder).published? }
 end
