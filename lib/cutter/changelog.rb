@@ -11,8 +11,11 @@ module Cutter
     # release's `## [0.3.2] - 2026-11-02`.
     SECTION_END = /\A##?(?:\s|\z)/
 
+    # The mark that some editors put at the start of a UTF-8 file.
+    BYTE_ORDER_MARK = "\uFEFF"
+
     def initialize(text)
-      @lines = text.lines(chomp: true)
+      @lines = text.delete_prefix(BYTE_ORDER_MARK).lines(chomp: true)
       start = @lines.index { UNRELEASED.match?(it) }
       @section = start && VisibleLines.new(@lines.drop(start + 1)).take_while { !SECTION_END.match?(it) }
     end

@@ -95,7 +95,7 @@ Cutter reads the changelog at the tagged commit strictly, and at the earlier rel
 
 The reader in `Changelog`, `ChangeGroup`, and `Entry` is written for Cutter, because it needs one section of one format. A full CommonMark parser lost to ADR 0002, which rules out a Markdown gem at run time.
 
-It reads:
+It strips one UTF-8 byte-order mark from the start of the file before anything else, since an editor that writes one would otherwise hide a `## [Unreleased]` on the first line. It reads:
 
 - the lines after `## [Unreleased]`, up to the next heading of level 1 or 2;
 - the `###` headings in them;

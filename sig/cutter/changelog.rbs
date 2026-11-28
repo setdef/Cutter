@@ -192,6 +192,10 @@ module Cutter
     # Matches a heading of level 1 or 2, which ends the section.
     SECTION_END: Regexp
 
+    # The mark that some editors put at the start of a UTF-8 file, which
+    # Cutter strips from the start of the text, once, before it reads.
+    BYTE_ORDER_MARK: String
+
     # Reads `text`, a changelog's Markdown, with lines that end in LF or
     # CRLF.
     def initialize: (String text) -> void
