@@ -1,0 +1,47 @@
+# Finds the comments in one Ruby file that RDoc would read as documentation:
+# a comment directly above a `def`, `class`, or `module`. Cutter keeps doc
+# comments in sig/ instead. A block made only of SPDX snippet tags is not
+# documentation, so it may sit there.
+class DocPlacement
+  # One comment that RDoc would read as documentation.
+  class Misplaced
+    # The file the comment is in.
+    attr_reader path: String
+
+    # The line number of the comment's last line, counting from 1.
+    attr_reader line: Integer
+
+    # Makes a record for the comment that ends on `line` of `path`.
+    def initialize: (String path, Integer line) -> void
+
+    # Returns `path:line:` and what to do about the comment.
+    def to_s: () -> String
+  end
+
+  # The kinds of node that RDoc documents from the comment above them.
+  DEFINITIONS: Array[Class]
+
+  # Matches one SPDX snippet comment line.
+  SPDX_SNIPPET_TAG: Regexp
+
+  # Parses the Ruby file at `path`.
+  def initialize: (String path) -> void
+
+  # Returns each comment in the file that RDoc would read as documentation,
+  # in the order of the definitions below them.
+  def misplaced: () -> Array[Misplaced]
+
+  private
+
+  @path: String
+  @result: Prism::ParseResult
+  @own_line_comments: Hash[Integer, String]?
+
+  def definition_lines: (Prism::node node) -> Array[Integer]
+
+  def comment_block_ending_at: (Integer line) -> Array[String]
+
+  def documentation?: (Array[String] comments) -> bool
+
+  def own_line_comments: () -> Hash[Integer, String]
+end

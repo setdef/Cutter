@@ -4,6 +4,7 @@ require "bundler"
 require "etc"
 require "minitest/test_task"
 require "rubocop/rake_task"
+require_relative "tasks/doc_placement"
 
 namespace :bundle do
   desc "Fail unless Gemfile.lock already satisfies the Gemfile"
@@ -32,5 +33,13 @@ task :reuse do
   sh "reuse", "lint", "--lines"
 end
 
+namespace :docs do
+  desc "Fail on a comment directly above a def, class, or module in lib/"
+  task :placement do
+    misplaced = FileList["lib/**/*.rb"].flat_map { |path| DocPlacement.new(path).misplaced }
+    abort misplaced.join("\n") unless misplaced.empty?
+  end
+end
+
 desc "Run every quality gate"
-task default: %w[bundle:frozen test rubocop steep reuse]
+task default: %w[bundle:frozen test rubocop steep reuse docs:placement]
