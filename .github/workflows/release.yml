@@ -1,0 +1,136 @@
+name: Release
+
+on:
+  workflow_call:
+    inputs:
+      artifact:
+        description: >-
+          The name of the artifact that the calling run uploads with the files a release publishes. Cutter
+          publishes every file in it under its file name, from any folder, with a SHA256SUMS file it writes for
+          them. A run for a tag stops when this run uploaded no artifact of that name, when the artifact holds no
+          file, when two of its files have one name, or when it holds a file named SHA256SUMS.
+        required: true
+        type: string
+      title:
+        description: >-
+          The start of each release's title: the release of v0.4.0 is titled "TITLE 0.4.0". Empty, the default,
+          titles it with your repository's name.
+        required: false
+        type: string
+        default: ""
+      changelog:
+        description: >-
+          The path of your changelog, from the repository's root. Cutter reads it at the tagged commit, through
+          GitHub's API, and releases a tag only when its version is the one the changelog's Unreleased section
+          calls for.
+        required: false
+        type: string
+        default: CHANGELOG.md
+      record-command:
+        description: >-
+          A shell command that the record step runs after it dates the changelog on trunk, to raise the version
+          in your version files. It runs with bash, as a step with shell: bash does, at the root of a checkout of
+          trunk's tip, with CUTTER_VERSION set to the released version and CUTTER_PREVIOUS_VERSION to the
+          version of the release before it, or empty for the first. Whatever files it changes go into the record
+          commit, except under .github/workflows/, which stops the record. A command that fails stops the record,
+          and the release stays published. Empty, the default, runs no command.
+        required: false
+        type: string
+        default: ""
+    outputs:
+      commit:
+        description: >-
+          The full SHA of the commit the run released, or, for a branch, would release. Empty when a branch's
+          changelog lists nothing new or can't be read, and when a check stopped the run.
+        value: ${{ jobs.release.outputs.commit }}
+      version:
+        description: >-
+          The version the run released, such as 0.4.0, or, for a branch, would release. Empty when a branch's
+          changelog lists nothing new or can't be read, and when a check stopped the run.
+        value: ${{ jobs.release.outputs.version }}
+      tag:
+        description: >-
+          The tag the run released, v plus the version, or, for a branch, would release. Empty when a branch's
+          changelog lists nothing new or can't be read, and when a check stopped the run.
+        value: ${{ jobs.release.outputs.tag }}
+      published:
+        description: >-
+          true when this run published a release, and false otherwise: for a branch, when a check stopped the
+          release, and for a run that only records a release published before it.
+        value: ${{ jobs.release.outputs.published }}
+      record:
+        description: >-
+          true when the run goes on to record a release on trunk, whether it published the release or found it
+          published and not recorded, and false otherwise.
+        value: ${{ jobs.release.outputs.record }}
+
+permissions: {}
+
+jobs:
+  release:
+    name: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: write
+    # One release at a time in a repository. A run for a second tag waits for
+    # the first, and neither cancels the other. A run for a branch publishes
+    # nothing, so it has a group of its own and waits for no one.
+    concurrency:
+      group: ${{ github.ref_type == 'tag' && 'cutter-release' || format('cutter-branch-{0}', github.run_id) }}
+      cancel-in-progress: false
+      queue: max
+    outputs:
+      commit: ${{ steps.release.outputs.commit }}
+      version: ${{ steps.release.outputs.version }}
+      tag: ${{ steps.release.outputs.tag }}
+      published: ${{ steps.release.outputs.published }}
+      record: ${{ steps.release.outputs.record }}
+    steps:
+      - name: Check out Cutter at the commit the caller pinned
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: cutter
+          persist-credentials: false
+      # setup-ruby reads the Ruby version from Cutter's mise.toml, so the one
+      # pin serves Cutter's development and its workflows.
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          working-directory: cutter
+          bundler: none
+      # A missing artifact fails this step; the release step then stops the
+      # run with Cutter's message, in the order of its checks.
+      - name: Download the artifact
+        if: github.ref_type == 'tag'
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.artifact }}
+          path: ${{ runner.temp }}/cutter-artifact
+      - name: Release
+        id: release
+        env:
+          CUTTER_GITHUB_TOKEN: ${{ github.token }}
+          CUTTER_ARTIFACT: ${{ inputs.artifact }}
+          CUTTER_ARTIFACT_PATH: ${{ runner.temp }}/cutter-artifact
+          CUTTER_TITLE: ${{ inputs.title }}
+          CUTTER_CHANGELOG: ${{ inputs.changelog }}
+          CUTTER_CHECK_RUN_ID: ${{ job.check_run_id }}
+        # The token goes in on standard input, and `env -u` leaves it out of
+        # the environment of the Ruby process, which passes none to a child.
+        run: printf '%s' "$CUTTER_GITHUB_TOKEN" | env -u CUTTER_GITHUB_TOKEN ruby cutter/exe/release
+      # The record is a step of this job, not a job of its own, so that the
+      # release step's check of the run's jobs leaves out only its own job.
+      - name: Record the release on trunk
+        if: steps.release.outputs.record == 'true'
+        env:
+          CUTTER_GITHUB_TOKEN: ${{ github.token }}
+          CUTTER_CHANGELOG: ${{ inputs.changelog }}
+          CUTTER_RECORD_COMMAND: ${{ inputs.record-command }}
+          CUTTER_WORKFLOW_REF: ${{ github.workflow_ref }}
+        # As in the release step, the token goes in on standard input. git
+        # gets it from a file that is deleted once each fetch or push is done.
+        run: printf '%s' "$CUTTER_GITHUB_TOKEN" | env -u CUTTER_GITHUB_TOKEN ruby cutter/exe/record

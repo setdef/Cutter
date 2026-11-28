@@ -1,0 +1,14 @@
+# actionlint rejects two things in release.yml that GitHub supports. Each
+# pattern below matches one message, in that file only, and comes out when
+# actionlint learns the syntax. Every other check runs on every workflow.
+paths:
+  .github/workflows/release.yml:
+    ignore:
+      # `queue: max` under `concurrency`, which lets every tag's release
+      # wait instead of cancelling a waiting one:
+      # https://github.com/rhysd/actionlint/issues/746
+      - 'unexpected key "queue" for "concurrency" section'
+      # The `job.workflow_repository` and `job.workflow_sha` contexts, which a
+      # called workflow uses to check out its own source at the caller's pin:
+      # https://github.com/rhysd/actionlint/issues/757
+      - 'property "workflow_(repository|sha)" is not defined in object type'
