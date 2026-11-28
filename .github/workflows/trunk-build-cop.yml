@@ -1,0 +1,25 @@
+name: Build cop
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  # A CI run that the build cop starts sends no workflow_run event when it
+  # ends, so the schedule is how the build cop sees it.
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  build-cop:
+    name: Build cop
+    uses: ./.github/workflows/build-cop.yml
+    # With revert: false the build cop only reads, so the job may only read.
+    permissions:
+      contents: read
+      actions: read
+    with:
+      revert: false
+      branches: trunk
