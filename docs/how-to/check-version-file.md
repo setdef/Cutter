@@ -178,7 +178,7 @@ lib/invoice/version.rb says '0.3.2', and the tag v0.4.0 is for '0.4.0'
 
 `release` doesn't run when a job it needs failed, and Cutter stops a release when any other job of its run did not pass ([step 4](../reference/release.md#what-a-run-does)), so nothing is published. The tag stays, and its version is used up ([How Cutter picks a version](../explanation/versions.md)): put the right version in the version file on trunk, and release the next version from a commit that has it.
 
-Tag a commit whose run on trunk passed, as [Release a version](release.md#pick-the-commit) says. That run passed the job for trunk, so the version file at that commit says the version Cutter accepts for its tag: Cutter releases a tag only when its version is the one the changelog calls for. With both jobs, the version file, the changelog, and the tag agree on every release.
+Tag a commit whose run on trunk passed, as [Release a version](release.md#pick-the-commit) says. That run passed the job for trunk, so the version file at that commit says the version Cutter accepts for its tag: Cutter releases a tag only when its version is the one the changelog calls for, except `v1.0.0`, which [this guide doesn't cover](#what-this-guide-doesnt-cover). With both jobs, the version file, the changelog, and the tag agree on every release but that one.
 
 The jobs differ in what Cutter's check that every other job passed can see. The job for a tag doesn't need `release`, so it is in the release job's `needs:`, as [Publish what your CI builds](publish-ci-artifacts.md#make-the-release-job-wait-for-every-job) says. The job for trunk needs `release`, and Cutter's check leaves out a job like that, since GitHub creates it only after `release` has finished.
 
@@ -213,6 +213,7 @@ A version file that disagrees with the changelog fails the job, and trunk's run 
 
 - **Uploading the release's files.** The release job still publishes the files that your CI uploads as its artifact, so a run for a tag still needs one. Leave out the step that writes the tag's version into the build: [Publish what your CI builds](publish-ci-artifacts.md).
 - **Release branches.** The job for trunk runs for trunk only, so nothing here checks the version file of a push to a `release/X.Y` branch. A tag on one is checked by the job for tags: [Release a fix for an older version](patch-release.md).
+- **Release 1.0.0.** Cutter releases `v1.0.0` after a `0.X.Y` release whatever version the changelog calls for ([Release 1.0.0](release-1.0.md)). The job for trunk holds the version file to the version the changelog calls for, and the job for a tag holds it to the tag's version, so on the commit you tag as `v1.0.0` no version file passes both.
 - **More than one version file.** The job reads one. When your project states its version in a second file, such as a lockfile, compare that file in the same script, and change both in the same commit.
 
 ## Related
