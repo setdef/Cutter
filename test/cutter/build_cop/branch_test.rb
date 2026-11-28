@@ -1,0 +1,35 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "support/build_cop_test_case"
+
+class BuildCopBranchTest < BuildCopTestCase
+  LATER = commit("reads TSV")
+
+  def test_does_nothing_when_the_newest_run_passed
+    hold(runs: [ci_run(3, LATER, "success"), *RUNS])
+
+    assert_equal ["none", "", ""], outputs
+  end
+
+  def test_says_the_branch_is_green_when_the_newest_run_passed
+    hold(runs: [ci_run(3, LATER, "success"), *RUNS])
+
+    assert_equal "**trunk**: trunk is green: CI run [3](#{PAGE}/3) passed on #{LATER.short}, so there is nothing to " \
+                 "do.", decision.summary
+  end
+
+  def test_does_nothing_without_a_run_that_passed_or_failed
+    hold(runs: [ci_run(3, LATER, "cancelled")])
+
+    assert_equal ["none", "**trunk**: no CI run on trunk passed or failed among the runs the build cop read."],
+                 [decision.action, decision.summary]
+  end
+
+  def test_asks_github_nothing_when_the_newest_run_passed
+    hold(runs: [ci_run(3, LATER, "success"), *RUNS])
+    decision
+
+    assert_empty github.requests
+  end
+end

@@ -45,12 +45,16 @@ GitHub runs a `schedule` or `workflow_run` workflow from the newest commit on yo
 
 Every run reads your CI runs of the last three days on each branch the build cop guards, decides on one next step for each branch, and takes it. It keeps no state between runs: everything it decides comes from your CI runs and your branches' commits.
 
+A CI run counts as passed when it succeeded, and as failed when it failed or timed out. Any other run counts as neither, such as one that GitHub canceled while it waited because a newer push took its place. The build cop passes over such a run when it looks for a branch's newest finished run and its last passing run, so the canceled run's commits fall into the next finished run's batch.
+
 For a branch whose newest finished CI run failed:
 
 1. **A failed job could be flaky.** If the run has not been run again, the build cop runs its failed jobs again, once.
 2. **The run tested one commit.** If those jobs failed again, and the run's commit is the only one since the branch's last passing run, that commit broke the branch, and the build cop reverts it.
 3. **The run tested several commits.** Your CI tested a batch of commits in one run. The build cop finds the first one that fails: for each commit it needs to try, it pushes a branch named `bisect/SHA` at that commit, starts your CI workflow there with `workflow_dispatch`, and judges the commit by the jobs that failed on trunk. Then it reverts that commit, and deletes its `bisect/` branches.
 4. **The commit's parent fails too.** A commit whose parent fails the same jobs didn't break the branch, so the build cop reverts nothing and reports it.
+
+A job that never got a runner ran none of a commit's code, so its failure is no commit's. GitHub cancels a job that no runner took in time, and the job has no steps. When every failed job of a run that ran again is such a job, the build cop reverts nothing, and reports the run instead.
 
 A branch is put right, and the build cop leaves it alone, once a CI run newer than the failed one passes, or once the branch holds a revert of the commit that broke it.
 

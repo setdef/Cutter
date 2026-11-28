@@ -1,0 +1,24 @@
+# frozen_string_literal: true
+
+module Cutter
+  module BuildCop
+    class Clear
+      def initialize(branch, why)
+        @branch = branch
+        @why = why
+      end
+
+      def action = "none"
+
+      def commit = ""
+
+      def run = ""
+
+      def summary = "**#{@branch}**: #{@why}"
+
+      def stops? = false
+
+      def take(_hands) = nil
+    end
+  end
+end

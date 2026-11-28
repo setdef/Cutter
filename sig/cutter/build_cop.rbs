@@ -1,0 +1,570 @@
+module Cutter
+  # Cutter's build cop: for each branch it guards, the next step that puts a
+  # red CI run right, decided from the branch's CI runs and commits alone.
+  module BuildCop
+    # What the build cop asks of GitHub about the caller's repository and
+    # its CI runs, and the two changes it makes there through GitHub's API.
+    # A Cutter::GitHub::Client answers for a repository on GitHub.
+    interface _GitHub
+      # Returns why GitHub can't be asked anything, such as a missing token,
+      # or nil when it can. Asks GitHub nothing.
+      def problem: () -> String?
+
+      # Returns the runs of the workflow whose file is named `workflow`, such
+      # as `ci.yml`, that GitHub created at or after `since`, each with its
+      # latest attempt, keyed by the name of the branch each is for, newest
+      # first. A run for a tag is under the tag's name.
+      def runs: (String workflow, Time since) -> Hash[String, Array[CIRun]]
+
+      # Returns the jobs of the CI run `run` that didn't pass on its latest
+      # attempt, whether they failed or never got a runner. A skipped job
+      # passed.
+      def red_jobs: (Integer run) -> Array[RedJob]
+
+      # Returns the commits in the history of `head`, a commit or a branch,
+      # that aren't in the history of the commit `base`, oldest first.
+      def commits: (String base, String head) -> Array[Commit]
+
+      # Returns the path of each file the commit `commit` adds, changes, or
+      # deletes, from the repository's root.
+      def changed_files: (String commit) -> Array[String]
+
+      # Runs the failed jobs of the CI run `run` again, as a new attempt of
+      # it. Raises Cutter::GitHub::Error when GitHub refuses.
+      def rerun_failed_jobs: (Integer run) -> void
+
+      # Starts a run of the workflow whose file is named `workflow` on the
+      # branch named `branch`, as a `workflow_dispatch` event. Raises
+      # Cutter::GitHub::Error when GitHub refuses.
+      def start_workflow: (String workflow, String branch) -> void
+    end
+
+    # A clone of one branch of the caller's repository, in which the build
+    # cop makes a revert.
+    interface _Clone
+      # Returns the name of the branch.
+      def branch: () -> String
+
+      # Fetches the branch's tip and the commit `commit`, reverts the commit
+      # on the tip, and commits the revert with `message`. Returns the path
+      # of each file the revert conflicts in, and commits nothing then, or an
+      # empty Array when the revert applied.
+      def revert: (String commit, String message) -> Array[String]
+
+      # Pushes the revert to the branch, never forcing. Returns why it didn't
+      # land, such as that the branch moved since the fetch, or nil when it
+      # landed.
+      def push: () -> String?
+    end
+
+    # Where the build cop gets a clone of a branch.
+    interface _Clones
+      # Returns a new clone of the branch named `branch`.
+      def of: (String branch) -> _Clone
+    end
+
+    # The next step the build cop takes for one branch.
+    interface _Decision
+      # Returns what the step is: `none`, `rerun`, `bisect`, `revert`, or
+      # `report`.
+      def action: () -> String
+
+      # Returns the full SHA of the commit the step reverts or reports, or an
+      # empty string.
+      def commit: () -> String
+
+      # Returns the ID of the failed CI run the step is for, or an empty
+      # string.
+      def run: () -> String
+
+      # Returns a line of Markdown for the run's summary that names the
+      # branch and says what the step is and why.
+      def summary: () -> String
+
+      # Returns true when the step leaves the branch red for a person to put
+      # right, which fails a run with `revert: true`.
+      def stops?: () -> bool
+
+      # Takes the step with `hands`, and returns why it couldn't, or nil.
+      def take: (_Hands hands) -> String?
+    end
+
+    # What carries out the build cop's steps.
+    interface _Hands
+      # Returns a line of Markdown for the run's summary that says whether
+      # the steps were taken.
+      def summary: () -> String
+
+      # Runs the failed jobs of `run` again, and returns nil.
+      def rerun: (CIRun run) -> String?
+
+      # Pushes the revert that `clone` holds to its branch, and starts CI
+      # there. Returns why it couldn't, or nil.
+      def revert: (_Clone clone) -> String?
+    end
+
+    # The latest attempt of a CI run: its number, and how it ended.
+    class Attempt
+      # The conclusions of a run that GitHub shows as red: `failure` and
+      # `timed_out`.
+      FAILED: Array[String]
+
+      # Makes the attempt numbered `number`, the first being 1, which ended
+      # with the conclusion `conclusion`, such as `success`, or nil while it
+      # hasn't ended.
+      def initialize: (Integer number, String? conclusion) -> void
+
+      # Returns true when the attempt succeeded.
+      def passed?: () -> bool
+
+      # Returns true when the attempt failed or timed out.
+      def failed?: () -> bool
+
+      # Returns true when the attempt passed or failed. One GitHub canceled,
+      # skipped, or hasn't finished, counts as neither.
+      def counted?: () -> bool
+
+      # Returns true for any attempt after the first: the run's failed jobs
+      # ran again.
+      def again?: () -> bool
+
+      @number: Integer
+      @conclusion: String?
+    end
+
+    # One run of the caller's CI workflow.
+    class CIRun
+      # The run's ID.
+      attr_reader id: Integer
+
+      # The full SHA of the commit the run checked out.
+      attr_reader commit: String
+
+      # The run's page on GitHub.
+      attr_reader url: String
+
+      # Makes the run `id`, for the commit `commit`, whose latest attempt is
+      # `attempt`, and whose page is at `url`.
+      def initialize: (id: Integer, commit: String, attempt: Attempt, url: String) -> void
+
+      # Returns true when the run's latest attempt succeeded.
+      def passed?: () -> bool
+
+      # Returns true when the run's latest attempt failed or timed out.
+      def failed?: () -> bool
+
+      # Returns true when the run's latest attempt passed or failed.
+      def counted?: () -> bool
+
+      # Returns true when the run's failed jobs ran again.
+      def rerun?: () -> bool
+
+      # Returns `CI run` and the ID, linked to the run's page, in Markdown.
+      def to_s: () -> String
+
+      @attempt: Attempt
+    end
+
+    # A job of a CI run that didn't pass.
+    class RedJob
+      # Makes the job named `name`, which got a runner when `runner` is true,
+      # and so ran and failed, and otherwise never got one.
+      def initialize: (String name, runner: bool) -> void
+
+      # Returns true when the job never got a runner, so it ran none of the
+      # commit's code.
+      def runnerless?: () -> bool
+
+      # Returns the job's name.
+      def to_s: () -> String
+
+      @name: String
+      @runner: bool
+    end
+
+    # The red jobs of one CI run, in GitHub's order.
+    class RedJobs
+      # Holds `jobs`.
+      def initialize: (Array[RedJob] jobs) -> void
+
+      # Returns true when there is a red job, and none of them got a runner.
+      def runnerless?: () -> bool
+
+      # Returns each job's name after `- `, one to a line, as a Markdown
+      # list.
+      def lines: () -> String
+
+      # Returns the jobs' names, joined as a sentence joins them.
+      def to_s: () -> String
+
+      @jobs: Array[RedJob]
+    end
+
+    # One commit of the caller's repository.
+    class Commit
+      # Matches the subject of a revert: `revert:`, or `revert` with a scope,
+      # as Conventional Commits write it, or `Revert "`, as git writes it.
+      REVERT: Regexp
+
+      # Matches the line `This reverts commit SHA.` in a revert's message, and
+      # captures the full SHA.
+      REVERTED: Regexp
+
+      # Matches the subject of the commit with which Cutter's release
+      # workflow records a release in the changelog.
+      RECORD: Regexp
+
+      # The commit's full SHA.
+      attr_reader sha: String
+
+      # The commit's message.
+      attr_reader message: String
+
+      # Makes the commit `sha`, with `message`, whose parents are the commits
+      # `parents`, by their full SHAs.
+      def initialize: (sha: String, message: String, parents: Array[String]) -> void
+
+      # Returns the first line of the message.
+      def subject: () -> String
+
+      # Returns the first 7 characters of the SHA.
+      def short: () -> String
+
+      # Returns true when the message says the commit reverts `other`, with
+      # the line `This reverts commit SHA.` that git writes.
+      def reverts?: (Commit other) -> bool
+
+      # Returns why the build cop never reverts the commit, or nil: it is a
+      # merge commit, a revert, or the commit that records a release in the
+      # changelog.
+      def refusal: () -> String?
+
+      @parents: Array[String]
+
+      private def reverted: () -> Array[String]
+    end
+
+    # The branches the build cop guards, as the `branches` input names them.
+    class Guarded
+      # Reads `patterns`, separated by spaces, in which `*` matches any
+      # characters but `/`.
+      def initialize: (String patterns) -> void
+
+      # Returns true when a pattern matches the branch named `branch`.
+      def include?: (String branch) -> bool
+
+      # Returns the patterns, separated by spaces.
+      def to_s: () -> String
+
+      @patterns: Array[String]
+    end
+
+    # One branch the build cop guards, with its CI runs.
+    class Branch
+      # The branch's name.
+      attr_reader name: String
+
+      # Makes the branch named `name`, whose CI runs are `runs`, newest
+      # first.
+      def initialize: (String name, Array[CIRun] runs) -> void
+
+      # Returns the next step for the branch, asking `github`, and making a
+      # revert in a clone from `clones` when the step is one. Looks at the
+      # newest run that passed or failed, passing over every run that did
+      # neither: when it passed, or no run did either, there is nothing to
+      # do; when it failed, Failure#decision decides.
+      def decision: (_GitHub github, _Clones clones) -> _Decision
+
+      # Returns the newest run that passed among the runs older than `run`,
+      # one of the branch's runs, or nil.
+      def pass_before: (CIRun run) -> CIRun?
+
+      @runs: Array[CIRun]
+
+      private def quiet: (CIRun? run) -> String
+    end
+
+    # The newest counted CI run of a branch, which failed, and what the
+    # build cop learns about it.
+    class Failure
+      # The failed run.
+      attr_reader run: CIRun
+
+      # Makes the failure of `run` on `branch`, about which it asks `github`,
+      # and for which it gets a clone from `clones`.
+      def initialize: (Branch branch, CIRun run, _GitHub github, _Clones clones) -> void
+
+      # Returns the branch's name.
+      def branch: () -> String
+
+      # Returns the next step. Before the run's failed jobs ran again, a
+      # Rerun. After it, a Report when every red job never got a runner, as
+      # Runnerless#decision decides; a Report when no earlier run on the
+      # branch passed; and otherwise what Batch#decision decides, for the
+      # commits the run tested since the newest earlier run that passed.
+      def decision: () -> _Decision
+
+      # Returns the run's red jobs, asking GitHub once.
+      def red_jobs: () -> RedJobs
+
+      # Returns the commits on the branch after the run's commit, oldest
+      # first, asking GitHub once.
+      def later: () -> Array[Commit]
+
+      # Returns the path of each file `commit` changes.
+      def changed_files: (Commit commit) -> Array[String]
+
+      # Returns a new clone of the branch.
+      def clone: () -> _Clone
+
+      @branch: Branch
+      @github: _GitHub
+      @clones: _Clones
+      @red_jobs: RedJobs?
+      @later: Array[Commit]?
+
+      private def judged: () -> _Decision
+      private def batch: () -> _Decision
+      private def unbased: () -> String
+    end
+
+    # A failed run whose red jobs may all have never got a runner.
+    class Runnerless
+      # Judges the red jobs of `failure`.
+      def initialize: (Failure failure) -> void
+
+      # Returns a Report, which reverts nothing, when every red job never got
+      # a runner, and nil when any red job ran.
+      def decision: () -> _Decision?
+
+      @failure: Failure
+    end
+
+    # The commits a failed run tested since the newest earlier run on its
+    # branch that passed.
+    class Batch
+      # Makes the batch of `commits`, oldest first, that `failure`'s run
+      # tested since `pass`, the run that passed.
+      def initialize: (Failure failure, Array[Commit] commits, CIRun pass) -> void
+
+      # Returns the next step: nothing, when a commit on the branch after the
+      # run's reverts a commit of the batch; a Report when the batch is
+      # empty; what Culprit#decision decides for its one commit; and a
+      # Bisect for several.
+      def decision: () -> _Decision
+
+      @failure: Failure
+      @commits: Array[Commit]
+      @pass: CIRun
+
+      private def held_revert: () -> Commit?
+      private def held: (Commit revert) -> String
+      private def by_size: () -> _Decision
+    end
+
+    # The one commit a failed run tested since the last passing run, which
+    # broke the branch.
+    class Culprit
+      # Matches the path of a file in `.github/workflows/`.
+      WORKFLOWS: Regexp
+
+      # Makes the culprit `commit` of `failure`.
+      def initialize: (Failure failure, Commit commit) -> void
+
+      # Returns a Report when the build cop never reverts the commit: when
+      # Commit#refusal gives a reason, when the commit changes a workflow
+      # file, or when its revert conflicts in a clone of the branch as it
+      # stands. Returns a Revert, which holds that clone with the revert
+      # committed, otherwise.
+      def decision: () -> _Decision
+
+      @failure: Failure
+      @commit: Commit
+
+      private def workflow_change: () -> String?
+      private def revert: () -> _Decision
+      private def refused: (String reason) -> Report
+    end
+
+    # The message of the build cop's revert of a commit.
+    class RevertMessage
+      # Makes the message of the revert of `commit`, which broke the branch
+      # of `failure`.
+      def initialize: (Commit commit, Failure failure) -> void
+
+      # Returns `revert:` and the commit's subject, then a blank line, the
+      # line `This reverts commit SHA.`, and the failed run's red jobs, one
+      # to a line, after its page's URL.
+      def to_s: () -> String
+
+      @commit: Commit
+      @failure: Failure
+    end
+
+    # Nothing to do for a branch.
+    class Clear
+      # Makes the step for the branch named `branch`, with nothing to do for
+      # the reason `why`, a sentence.
+      def initialize: (String branch, String why) -> void
+
+      # Returns `none`.
+      def action: () -> String
+
+      # Returns an empty string.
+      def commit: () -> String
+
+      # Returns an empty string.
+      def run: () -> String
+
+      # Returns the branch's name in bold, and the reason.
+      def summary: () -> String
+
+      # Returns false.
+      def stops?: () -> bool
+
+      # Does nothing, and returns nil, whatever `_hands` is.
+      def take: (_Hands _hands) -> nil
+
+      @branch: String
+      @why: String
+    end
+
+    # A step for a branch whose newest counted CI run failed.
+    class Decision
+      # Makes the step for `failure`.
+      def initialize: (Failure failure) -> void
+
+      # Returns an empty string.
+      def commit: () -> String
+
+      # Returns the failed run's ID.
+      def run: () -> String
+
+      # Returns false.
+      def stops?: () -> bool
+
+      # Does nothing, and returns nil, whatever `_hands` is.
+      def take: (_Hands _hands) -> String?
+
+      @failure: Failure
+
+      private attr_reader failure: Failure
+      private def said: (String step) -> String
+    end
+
+    # Runs a failed run's failed jobs again.
+    class Rerun < Decision
+      # Returns `rerun`.
+      def action: () -> String
+
+      # Returns the branch's name in bold, the failed run, and that the build
+      # cop runs the failed jobs again, with their names.
+      def summary: () -> String
+
+      # Runs the failed jobs again with `hands`.
+      def take: (_Hands hands) -> String?
+    end
+
+    # Leaves a red branch to a person, and says why.
+    class Report < Decision
+      # Makes the report of `failure`, for the reason `why`, a sentence or
+      # more, and of `commit` when it names one.
+      def initialize: (Failure failure, String why, ?commit: Commit?) -> void
+
+      # Returns `report`.
+      def action: () -> String
+
+      # Returns the full SHA of the reported commit, or an empty string.
+      def commit: () -> String
+
+      # Returns the branch's name in bold, the failed run, the reason, and
+      # that the branch stays red.
+      def summary: () -> String
+
+      # Returns true.
+      def stops?: () -> bool
+
+      @why: String
+      @reported: Commit?
+    end
+
+    # Finds the commit that broke a branch among several a run tested.
+    class Bisect < Decision
+      # Makes the step for `failure`, whose run tested `commits`, oldest
+      # first.
+      def initialize: (Failure failure, Array[Commit] commits) -> void
+
+      # Returns `bisect`.
+      def action: () -> String
+
+      # Returns the branch's name in bold, the failed run, how many commits
+      # it tested, the first and the last, and that this version of the build
+      # cop leaves the branch red.
+      def summary: () -> String
+
+      # Returns true.
+      def stops?: () -> bool
+
+      @commits: Array[Commit]
+    end
+
+    # Reverts the one commit a failed run tested.
+    class Revert < Decision
+      # Makes the revert of `commit`, which broke the branch of `failure`, and
+      # which `clone` holds committed.
+      def initialize: (Failure failure, Commit commit, _Clone clone) -> void
+
+      # Returns `revert`.
+      def action: () -> String
+
+      # Returns the full SHA of the reverted commit.
+      def commit: () -> String
+
+      # Returns the branch's name in bold, the failed run, and that the build
+      # cop reverts the commit, and why.
+      def summary: () -> String
+
+      # Pushes the revert and starts CI with `hands`, and returns why it
+      # couldn't, or nil.
+      def take: (_Hands hands) -> String?
+
+      @commit: Commit
+      @clone: _Clone
+    end
+
+    # Hands that take each step, for `revert: true`.
+    class Live
+      # Takes steps through `github`, and starts the workflow whose file is
+      # named `workflow` after a revert.
+      def initialize: (_GitHub github, String workflow) -> void
+
+      # Says that the build cop took each step.
+      def summary: () -> String
+
+      # Runs the failed jobs of `run` again, and returns nil.
+      def rerun: (CIRun run) -> nil
+
+      # Pushes the revert that `clone` holds to its branch, never forcing,
+      # and then starts the workflow there, since GitHub starts none for a
+      # push made with the run's token. Returns nil, or, without starting the
+      # workflow, why the push didn't land.
+      def revert: (_Clone clone) -> String?
+
+      @github: _GitHub
+      @workflow: String
+    end
+
+    # Hands that take no step, for `revert: false`.
+    class Idle
+      # Says that the build cop changed nothing, and that each step is what
+      # it would take.
+      def summary: () -> String
+
+      # Does nothing, and returns nil, whatever `_run` is.
+      def rerun: (CIRun _run) -> nil
+
+      # Does nothing, and returns nil, whatever `_clone` is.
+      def revert: (_Clone _clone) -> nil
+    end
+  end
+end

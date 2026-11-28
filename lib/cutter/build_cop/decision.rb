@@ -1,0 +1,26 @@
+# frozen_string_literal: true
+
+module Cutter
+  module BuildCop
+    class Decision
+      def initialize(failure)
+        @failure = failure
+      end
+
+      def commit = ""
+
+      def run = failure.run.id.to_s
+
+      def stops? = false
+
+      def take(_hands) = nil
+
+      private
+
+      # @dynamic failure
+      attr_reader :failure
+
+      def said(step) = "**#{failure.branch}**: #{failure.run} failed. #{step}"
+    end
+  end
+end
