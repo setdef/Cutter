@@ -1,0 +1,18 @@
+# frozen_string_literal: true
+
+class Complex
+  def initialize(rows)
+    @rows = rows
+  end
+
+  def summary
+    {
+      north: @rows.select { |row| row.fetch(:north, 0).positive? }.sum { |row| row.fetch(:north) * 2 },
+      south: @rows.reject { |row| row.fetch(:south, 0).zero? }.map { |row| row.fetch(:south) + 1 }.max,
+      east: @rows.group_by { |row| row.fetch(:east, :none) }.transform_values(&:count).max_by(&:last),
+      west: @rows.partition { |row| row.key?(:west) }.map(&:size).reduce(:-).abs,
+      center: @rows.filter_map { |row| row[:center]&.to_s&.upcase }.uniq.sort.join(", "),
+      total: @rows.sum { |row| row.values.grep(Numeric).sum } / [@rows.size, 1].max
+    }
+  end
+end

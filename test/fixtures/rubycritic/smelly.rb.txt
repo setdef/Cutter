@@ -1,0 +1,5 @@
+# frozen_string_literal: true
+
+class Smelly
+  def double(number) = number * 2
+end

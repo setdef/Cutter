@@ -1,0 +1,9 @@
+# frozen_string_literal: true
+
+class Clean
+  def initialize(name)
+    @name = name
+  end
+
+  def greeting = "Hello, #{@name}"
+end

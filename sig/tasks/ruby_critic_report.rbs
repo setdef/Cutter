@@ -1,0 +1,45 @@
+# Runs RubyCritic over a set of Ruby files and lists what keeps them from
+# the top of its scale: a file rated below A, and each smell in any file.
+class RubyCriticReport
+  # One smell in one file of RubyCritic's JSON report.
+  class Smell
+    # Reads `entry`, one of the smells the report lists for the file at
+    # `path`.
+    def initialize: (String path, Hash[String, untyped] entry) -> void
+
+    # Returns `path:line:`, the smell's type and where it is, and its message.
+    def to_s: () -> String
+
+    @path: String
+    @entry: Hash[String, untyped]
+
+    private def line: () -> Integer
+  end
+
+  # One file in RubyCritic's JSON report.
+  class AnalysedFile
+    # Reads `entry`, one of the report's `analysed_modules`.
+    def initialize: (Hash[String, untyped] entry) -> void
+
+    # Returns one line for a rating below A and one for each smell, each
+    # naming the file.
+    def problems: () -> Array[String]
+
+    @path: String
+    @rating: String
+    @smells: Array[Smell]
+
+    private def rating_problems: () -> Array[String]
+  end
+
+  # Analyzes the Ruby files at `paths`.
+  def initialize: (Array[String] paths) -> void
+
+  # Returns one line for each file rated below A and for each smell, or none
+  # when there are no files. Raises when RubyCritic fails to run.
+  def problems: () -> Array[String]
+
+  @paths: Array[String]
+
+  private def entries_in: (String directory) -> Array[Hash[String, untyped]]
+end

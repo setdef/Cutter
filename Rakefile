@@ -6,6 +6,7 @@ require "minitest/test_task"
 require "rubocop/rake_task"
 require_relative "tasks/doc_coverage"
 require_relative "tasks/doc_placement"
+require_relative "tasks/ruby_critic_report"
 
 namespace :bundle do
   desc "Fail unless Gemfile.lock already satisfies the Gemfile"
@@ -29,6 +30,12 @@ task :steep do
   sh "steep", "check", "--severity-level=hint", "--jobs=#{Etc.nprocessors}"
 end
 
+desc "Fail unless every Ruby file rates A in RubyCritic and has no smells"
+task :rubycritic do
+  problems = RubyCriticReport.new(FileList["**/*.rb"]).problems
+  abort problems.join("\n") unless problems.empty?
+end
+
 desc "Check every file's copyright and license against the REUSE Specification"
 task :reuse do
   sh "reuse", "lint", "--lines"
@@ -50,4 +57,4 @@ namespace :docs do
 end
 
 desc "Run every quality gate"
-task default: %w[bundle:frozen test rubocop steep reuse rdoc:coverage docs:placement]
+task default: %w[bundle:frozen test rubocop steep rubycritic reuse rdoc:coverage docs:placement]
