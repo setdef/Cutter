@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
+require "English"
+require_relative "git"
 require_relative "push_answer"
+require_relative "record_again"
 
 module Cutter
   class RecordAttempt
@@ -18,11 +21,17 @@ module Cutter
     def result
       # Each try starts from trunk as it stands then, so a try after a lost
       # race writes the changelog and runs the command again on the new tip.
-      @checkout.fetch
+      fetch
       @changelog.write || @command.problem(@checkout.folder) || commit_and_push
     end
 
     private
+
+    def fetch
+      @checkout.fetch
+    rescue GitFailure
+      raise GitFailure, RecordAgain.to($ERROR_INFO.to_s)
+    end
 
     def commit_and_push
       workflow = @checkout.stage.find { WORKFLOWS.match?(it) }

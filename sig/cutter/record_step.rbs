@@ -93,8 +93,7 @@ module Cutter
     def initialize: (url: String, branch: String, credentials: Credentials, log: IO | StringIO) -> void
 
     # Fetches the branch's tip, and no more of its history, with `git`.
-    # Raises GitFailure when git fails, with `git fetch failed` and
-    # RecordAgain's advice.
+    # Raises GitFailure, with `git fetch failed`, when git fails.
     def fetch: (Git git) -> void
 
     # Pushes the commit checked out to the branch with `git`, never
@@ -309,7 +308,8 @@ module Cutter
     # push landed, TrunkChangelog::RECORDED when trunk's changelog has a
     # heading for the release already, PushAnswer::RACED when another push
     # came first, and otherwise why the record stops, as Recording#problem
-    # gives it.
+    # gives it. Raises GitFailure when git fails, and when the fetch fails,
+    # with RecordAgain's advice.
     def result: () -> (String | Symbol)
 
     @checkout: _Checkout
@@ -317,6 +317,7 @@ module Cutter
     @command: RecordCommand
     @record: ReleaseRecord
 
+    private def fetch: () -> void
     private def commit_and_push: () -> (String | Symbol)
   end
 
