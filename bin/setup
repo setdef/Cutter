@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Installs the pinned tools and gems, and a pre-commit hook that runs the
+# quality gate. Safe to run again.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+mise install
+mise exec -- bundle install
+
+hook="$(git rev-parse --git-path hooks/pre-commit)"
+mkdir -p "$(dirname "$hook")"
+cat > "$hook" <<'HOOK'
+#!/usr/bin/env bash
+exec mise exec -- bundle exec rake
+HOOK
+chmod +x "$hook"
+echo "Installed $hook, which runs bundle exec rake before each commit."
