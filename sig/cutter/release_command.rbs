@@ -45,12 +45,15 @@ module Cutter
     # `version`, `tag`, and `published` outputs, and returns 0. For a branch,
     # sets `published` to `false` and returns 0. When a check stops the
     # release, writes its message as an annotation and in the summary, sets
-    # `published` to `false`, and returns 1.
+    # `published` to `false`, and returns 1. So does a GitHub::Error from
+    # `github`, whose message it writes followed by `run the release job
+    # again`; an error of any other kind it raises.
     def run: (_GitHub github) -> Integer
 
     @env: _Env
     @step: Step
 
+    private def release_for: (_GitHub github) -> Integer
     private def tag: () -> Tag
     private def release: (_GitHub github) -> Release
     private def title: () -> String

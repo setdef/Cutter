@@ -17,11 +17,10 @@ class GitHubClientRequestTest < ClientTestCase
     assert_equal "Cutter: GET #{stand_in.url}#{REPO}/releases/tags/v0.4.0\n", log.string
   end
 
-  def test_raises_on_an_answer_it_did_not_expect
-    stand_in.on("GET #{REPO}/git/ref/tags/v0.4.0", { message: "Resource not accessible" }, 403)
+  def test_raises_on_an_answer_it_did_not_expect_with_its_status_and_the_request_but_not_its_body
+    stand_in.on("GET #{REPO}/git/ref/tags/v0.4.0", { message: "Resource not accessible by secret-token" }, 403)
 
-    assert_equal "GitHub answered 403 to GET #{stand_in.url}#{REPO}/git/ref/tags/v0.4.0: " \
-                 '{"message":"Resource not accessible"}',
+    assert_equal "GitHub answered 403 to GET #{REPO}/git/ref/tags/v0.4.0",
                  assert_raises(Cutter::GitHub::Error) { client.annotated_tag?("v0.4.0") }.message
   end
 

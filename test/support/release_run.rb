@@ -25,9 +25,12 @@ class ReleaseRun
   # environment, which it must not read.
   def self.of(tag_type, token = "secret-token") = RUNS[[tag_type, token]]
 
-  def self.run(tag_type, token)
+  def self.run(tag_type, token) = against(token) { |canned| canned.release(tag_type) }
+
+  # Runs against a stand-in that answers as the block tells a CannedRelease.
+  def self.against(token)
     GitHubStandIn.open do |stand_in|
-      CannedRelease.new(stand_in).release(tag_type)
+      yield CannedRelease.new(stand_in)
       out, err, status = execute(stand_in.url, token)
       new(status.exitstatus, out, err, stand_in.requests)
     end

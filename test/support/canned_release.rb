@@ -32,6 +32,14 @@ class CannedRelease
     @stand_in.on(JOBS, { jobs: jobs.map { |id, name, conclusion| { id:, name:, conclusion: } } })
   end
 
+  # Answers every request of a release of v0.4.0, an annotated tag, but the
+  # request for the run's jobs, which it answers with a 500 whose body holds
+  # the token, which a run that fails mustn't write.
+  def failing_release
+    release("tag")
+    @stand_in.on(JOBS, { message: "secret-token" }, 500)
+  end
+
   # Answers that the run uploaded `count` artifacts named `name`.
   def artifacts(name, count)
     artifacts = Array.new(count) { |index| { id: index + 1, name: } }

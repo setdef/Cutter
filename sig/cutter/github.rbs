@@ -3,7 +3,10 @@ module Cutter
   # library.
   module GitHub
     # Raised when GitHub answers a request with a status Cutter didn't
-    # expect.
+    # expect, or the request fails before an answer, with a timeout or a
+    # network error. Its message gives the request's method and path, and
+    # the status or the failure's class. It never holds the answer's body,
+    # since a body could hold the token, or the token.
     class Error < StandardError
     end
 
@@ -181,9 +184,10 @@ module Cutter
 
       # Sends a `method` request, such as `GET`, to `target`: a path under the
       # API's URL, or a whole URL GitHub gave. Sends `body` as JSON when
-      # given. Returns GitHub's answer, whatever its status. Raises
-      # Net::OpenTimeout, Net::ReadTimeout, or Net::WriteTimeout past a
-      # timeout.
+      # given. Returns GitHub's answer, whatever its status. Raises Error
+      # past a timeout (Net::OpenTimeout, Net::ReadTimeout, or
+      # Net::WriteTimeout), when the connection is refused, or on any other
+      # system call error or failed host lookup.
       def request: (String method, String target, ?body: Hash[Symbol, untyped]?) -> Response
 
       # Posts the file at `path` to `target`, a whole URL GitHub gave, as
@@ -207,7 +211,8 @@ module Cutter
       def initialize: (Net::HTTPRequest request, Hash[Symbol, Numeric] timeouts, IO | StringIO log) -> void
 
       # Writes the request's method and URL to the log, sends the request on
-      # a connection of its own, and returns GitHub's answer.
+      # a connection of its own, and returns GitHub's answer. Raises Error
+      # when the request times out or fails on the network.
       def response: () -> Response
 
       @request: Net::HTTPRequest
@@ -215,6 +220,7 @@ module Cutter
       @log: IO | StringIO
 
       private def line: () -> String
+      private def target: () -> String
       private def start: () { (Net::HTTP http) -> Net::HTTPResponse } -> Net::HTTPResponse
       private def secure?: () -> bool
     end
@@ -225,11 +231,11 @@ module Cutter
       NEXT_PAGE: Regexp
 
       # Wraps `response`, GitHub's answer to the request `request_line`
-      # describes, such as `GET https://api.github.com/...`.
+      # describes, as its method and path, such as `GET /repos/acme/invoice`.
       def initialize: (String request_line, Net::HTTPResponse response) -> void
 
       # Returns the answer's body, parsed from JSON. Raises Error, with the
-      # status, the request, and the body, unless the status is 2xx.
+      # status and the request but not the body, unless the status is 2xx.
       def json: () -> untyped
 
       # Returns true for a 2xx answer and false for 404. Raises Error for any

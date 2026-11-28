@@ -150,6 +150,8 @@ Each message gives what Cutter found and what to do. A run that stops before it 
 | `the artifact release holds a file whose name has a newline or a backslash: "a\nb.gem"; rename it` | A file's name holds a newline or a backslash, which a `SHA256SUMS` file can't list. The message shows the name escaped. |
 | `the artifact release holds a symbolic link, checks/latest.gem; upload the file itself` | The artifact holds a symbolic link, which could point outside the artifact's folder. |
 | `the release step got no GitHub token on standard input; run the release job again` | The step's token didn't reach Cutter. |
+| `GitHub answered 500 to GET /repos/acme/invoice/actions/runs/7/jobs; run the release job again` | GitHub answered a request with a status Cutter didn't expect. The message gives the request's method and path, and never GitHub's answer. |
+| `GET /repos/acme/invoice/git/ref/tags/v0.4.0 failed with Net::ReadTimeout; run the release job again` | A request timed out, or failed on the network, such as with `Errno::ECONNREFUSED`, before GitHub answered. The message gives the request's method and path, and the failure's class. |
 | `this workflow runs for a branch or a tag, not for EVENT` | The calling workflow ran for another event. |
 | `trunk moved under every try to record v0.4.0` | Three pushes of the record commit lost races. The release is published; run the job again to record it. |
 

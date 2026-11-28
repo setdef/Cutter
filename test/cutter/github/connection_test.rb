@@ -15,8 +15,22 @@ class GitHubConnectionTest < Minitest::Test
     Loopback.tcp_server do |port|
       connection = Cutter::GitHub::Connection.new("http://127.0.0.1:#{port}", "token", StringIO.new, timeouts: SHORT)
 
-      Timeout.timeout(5) { assert_raises(Net::ReadTimeout) { connection.request("GET", "repos/acme/invoice") } }
+      Timeout.timeout(5) do
+        assert_equal "GET /repos/acme/invoice failed with Net::ReadTimeout",
+                     assert_raises(Cutter::GitHub::Error) { connection.request("GET", "repos/acme/invoice") }.message
+      end
     end
+  end
+
+  def test_fails_on_a_refused_connection_naming_the_request_and_the_errors_class
+    port = Loopback.tcp_server { |open_port| open_port }
+    # Windows answers a closed port only after its retries, so the connect
+    # timeout is long.
+    connection = Cutter::GitHub::Connection.new("http://127.0.0.1:#{port}", "token", StringIO.new,
+                                                timeouts: SHORT.merge(open_timeout: 10))
+
+    assert_equal "POST /repos/acme/invoice failed with Errno::ECONNREFUSED",
+                 assert_raises(Cutter::GitHub::Error) { connection.request("POST", "repos/acme/invoice") }.message
   end
 
   def test_has_a_problem_without_a_token

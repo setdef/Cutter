@@ -2,11 +2,10 @@
 
 require "json"
 require "net/http"
+require_relative "error"
 
 module Cutter
   module GitHub
-    class Error < StandardError; end
-
     class Response
       NEXT_PAGE = /<([^>]+)>;\s*rel="next"/
 
@@ -16,10 +15,11 @@ module Cutter
       end
 
       def json
-        body = @response.body
-        raise Error, "GitHub answered #{@response.code} to #{@request_line}: #{body}" unless success?
+        # The body stays out of the message, since a message gets written to
+        # a log that other people read.
+        raise Error, "GitHub answered #{@response.code} to #{@request_line}" unless success?
 
-        JSON.parse(body)
+        JSON.parse(@response.body)
       end
 
       def found?

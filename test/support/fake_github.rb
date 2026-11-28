@@ -11,11 +11,12 @@ class FakeGitHub
   # What GitHub holds, which a test sets and the fake only reads: besides the
   # run's jobs and artifacts, where each tag points, the commits of trunk,
   # oldest first, each tag's commit by its name, and each file's text by its
-  # path and commit.
-  Held = Data.define(:jobs, :releases, :lightweight_tags, :artifacts, :tag_commits, :renames, :trunk, :tags, :files)
+  # path and commit, and an error that the run's jobs raise.
+  Held = Data.define(:jobs, :releases, :lightweight_tags, :artifacts, :tag_commits, :renames, :trunk, :tags, :files,
+                     :error)
   # What GitHub holds unless a test says otherwise, besides the jobs.
   EMPTY = { releases: [], lightweight_tags: [], artifacts: [], tag_commits: {}, renames: {}, trunk: [], tags: {},
-            files: {} }.freeze
+            files: {}, error: nil }.freeze
   # The commit every tag points at, unless a test says otherwise: the one the
   # run built.
   COMMIT = StepEnvironment::SHA
@@ -34,6 +35,7 @@ class FakeGitHub
 
   def jobs
     @requests << :jobs
+    @held.error&.then { raise it }
     @held.jobs
   end
 

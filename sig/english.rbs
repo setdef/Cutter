@@ -1,0 +1,3 @@
+# The error a `rescue` clause is handling, under the name that `require
+# "English"` gives `$!`.
+$ERROR_INFO: Exception?
