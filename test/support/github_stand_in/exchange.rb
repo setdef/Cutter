@@ -1,0 +1,27 @@
+# frozen_string_literal: true
+
+require "json"
+
+class GitHubStandIn
+  # One request the stand-in received.
+  Request = Data.define(:verb, :path, :headers, :body) do
+    def self.from(request)
+      new(request.request_method, request.unparsed_uri, request.header.transform_values(&:first), request.body)
+    end
+
+    def line = "#{verb} #{path}"
+
+    def json = JSON.parse(body)
+  end
+
+  # One canned answer the stand-in gives.
+  Answer = Data.define(:status, :body, :headers) do
+    def write(response)
+      response.status = status
+      response.body = body
+      headers.each { |name, value| response[name] = value }
+    end
+  end
+
+  NOT_FOUND = Answer.new(404, JSON.generate(message: "Not Found"), {})
+end

@@ -1,0 +1,124 @@
+module Cutter
+  # GitHub's REST API, through Net::HTTP and nothing beyond Ruby's standard
+  # library.
+  module GitHub
+    # Raised when GitHub answers a request with a status Cutter didn't
+    # expect.
+    class Error < StandardError
+    end
+
+    # The repository and the CI run a release is for, on GitHub: Cutter's
+    # _GitHub, over a Connection.
+    class Client
+      # Answers for the repository `repository`, as `owner/name`, and its run
+      # `run_id`, through `connection`.
+      def initialize: (Connection connection, String repository, String run_id) -> void
+
+      # Returns every job of the run on its latest attempt, following
+      # GitHub's pages of 100 jobs. One request for each page.
+      def jobs: () -> Array[Job]
+
+      # Returns true when GitHub finds a published release for the tag named
+      # `tag`, and false when it answers 404. One request.
+      def release?: (String tag) -> bool
+
+      # Returns true when the tag named `tag` points at a tag object. One
+      # request.
+      def annotated_tag?: (String tag) -> bool
+
+      # Creates a draft release of the existing tag named `tag`, titled
+      # `title`, with no target commit; uploads each of `assets` to it; and
+      # then publishes the draft. One request for the draft, one for each
+      # file, and one to publish it. A failed upload leaves the draft
+      # unpublished.
+      def publish_release: (tag: String, title: String, assets: Hash[String, String]) -> void
+
+      @connection: Connection
+      @repository: String
+      @run_id: String
+
+      private def get: (String path) -> Response
+      private def call: (String method, String path, **untyped body) -> untyped
+    end
+
+    # Requests to GitHub's API with one token. Before each request, it
+    # writes the method and URL to its log. No request waits on the network
+    # longer than its timeouts.
+    class Connection
+      # The seconds a request waits to connect, and for each read and write.
+      TIMEOUTS: Hash[Symbol, Numeric]
+
+      # Sends requests to the API at `api_url`, such as
+      # `https://api.github.com`, with `token`, and writes each request's
+      # method and URL, never the token, to `log`.
+      def initialize: (String api_url, String token, IO | StringIO log, ?timeouts: Hash[Symbol, Numeric]) -> void
+
+      # Sends a `method` request, such as `GET`, to `target`: a path under the
+      # API's URL, or a whole URL GitHub gave. Sends `body` as JSON when
+      # given. Returns GitHub's answer, whatever its status. Raises
+      # Net::OpenTimeout, Net::ReadTimeout, or Net::WriteTimeout past a
+      # timeout.
+      def request: (String method, String target, ?body: Hash[Symbol, untyped]?) -> Response
+
+      # Posts the file at `path` to `target`, a whole URL GitHub gave, as
+      # `application/octet-stream`, and returns GitHub's answer.
+      def upload: (String target, String path) -> Response
+
+      @base: URI::Generic
+      @token: String
+      @log: IO | StringIO
+      @timeouts: Hash[Symbol, Numeric]
+
+      private def uri: (String target) -> URI::Generic
+      private def headers: () -> Hash[String, String]
+      private def exchange: (Net::HTTPRequest request) -> Response
+    end
+
+    # One request to GitHub and its answer.
+    class Exchange
+      # Prepares to send `request`, waiting no longer than `timeouts`, and to
+      # write its method and URL to `log` first.
+      def initialize: (Net::HTTPRequest request, Hash[Symbol, Numeric] timeouts, IO | StringIO log) -> void
+
+      # Writes the request's method and URL to the log, sends the request on
+      # a connection of its own, and returns GitHub's answer.
+      def response: () -> Response
+
+      @request: Net::HTTPRequest
+      @timeouts: Hash[Symbol, Numeric]
+      @log: IO | StringIO
+
+      private def line: () -> String
+      private def start: () { (Net::HTTP http) -> Net::HTTPResponse } -> Net::HTTPResponse
+      private def secure?: () -> bool
+    end
+
+    # GitHub's answer to one request.
+    class Response
+      # Matches the next page's URL in a `Link` header.
+      NEXT_PAGE: Regexp
+
+      # Wraps `response`, GitHub's answer to the request `request_line`
+      # describes, such as `GET https://api.github.com/...`.
+      def initialize: (String request_line, Net::HTTPResponse response) -> void
+
+      # Returns the answer's body, parsed from JSON. Raises Error, with the
+      # status, the request, and the body, unless the status is 2xx.
+      def json: () -> untyped
+
+      # Returns true for a 2xx answer and false for 404. Raises Error for any
+      # other status.
+      def found?: () -> bool
+
+      # Returns the answer's body, parsed from JSON, followed by each later
+      # page of the list it begins, which it asks for through `connection`
+      # while GitHub's `Link` header names a next page.
+      def pages: (Connection connection) -> Array[untyped]
+
+      @request_line: String
+      @response: Net::HTTPResponse
+
+      private def success?: () -> bool
+    end
+  end
+end

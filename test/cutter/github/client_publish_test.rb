@@ -1,0 +1,35 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "support/client_test_case"
+
+class GitHubClientPublishTest < ClientTestCase
+  def setup
+    super
+    publish("invoice 0.4.0.gem", "gem bytes")
+  end
+
+  def test_creates_a_draft_of_the_existing_tag_with_no_target_commit
+    assert_equal({ "tag_name" => "v0.4.0", "name" => "Invoice 0.4.0", "draft" => true }, request(0).json)
+  end
+
+  def test_uploads_each_file_to_the_draft_under_its_name
+    assert_equal "POST /uploads/5?name=invoice+0.4.0.gem", request(1).line
+  end
+
+  def test_uploads_each_files_bytes_as_they_are
+    assert_equal "gem bytes", request(1).body
+  end
+
+  def test_uploads_each_file_as_bytes_of_no_particular_type
+    assert_equal "application/octet-stream", request(1).headers["content-type"]
+  end
+
+  def test_publishes_the_draft_once_its_files_are_up
+    assert_equal "PATCH #{REPO}/releases/5", request(2).line
+  end
+
+  def test_publishes_by_turning_the_draft_into_a_release
+    assert_equal({ "draft" => false }, request(2).json)
+  end
+end

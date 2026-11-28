@@ -1,0 +1,29 @@
+# frozen_string_literal: true
+
+require "uri"
+
+# The answers GitHub gives, through a GitHubStandIn, while Cutter releases
+# v0.4.0 of acme/invoice from run 7: shaped like the answers GitHub's REST
+# API documents, cut to the fields Cutter reads.
+class CannedRelease
+  REPO = "/repos/acme/invoice"
+  JOBS = "GET #{REPO}/actions/runs/7/jobs?filter=latest&per_page=100".freeze
+  UPLOADS = "/uploads/5"
+
+  def initialize(stand_in)
+    @stand_in = stand_in
+  end
+
+  # Answers that v0.4.0 points at an object of `type`: `tag` for an annotated
+  # tag, `commit` for a lightweight one.
+  def tag(type)
+    @stand_in.on("GET #{REPO}/git/ref/tags/v0.4.0", { object: { type:, sha: "a" * 40 } })
+  end
+
+  # Answers the requests that publish a release with files named `names`.
+  def publishing(*names)
+    @stand_in.on("POST #{REPO}/releases", { id: 5, upload_url: "#{@stand_in.url}#{UPLOADS}{?name,label}" }, 201)
+    names.each { |name| @stand_in.on("POST #{UPLOADS}?#{URI.encode_www_form(name:)}", {}, 201) }
+    @stand_in.on("PATCH #{REPO}/releases/5")
+  end
+end
