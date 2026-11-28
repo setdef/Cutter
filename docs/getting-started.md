@@ -64,8 +64,9 @@ on:
 permissions:
   contents: read
 
-# One run at a time for each branch or tag, and none cancelled: a newer push
-# waits, and its run tests every commit pushed meanwhile.
+# One run at a time for each branch or tag, and none in progress canceled: a
+# newer push waits, and an even newer one takes its place, so one run can test
+# every commit pushed while the one before it ran.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: false

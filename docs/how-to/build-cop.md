@@ -2,7 +2,7 @@
 
 In this guide, you add Cutter's build cop to your repository. When a CI run on trunk fails, the build cop runs the failed jobs again, finds the commit that broke trunk, and reverts it. You start it in a mode that only reports what it would do, and then let it revert.
 
-You need a CI workflow that runs on every push to trunk, can be started with `workflow_dispatch`, and never cancels a run on trunk: [What it needs from your CI](../reference/build-cop.md#what-it-needs-from-your-ci).
+You need a CI workflow that runs on every push to trunk, can be started with `workflow_dispatch`, and never cancels a run in progress on trunk (a newer push may replace a run still waiting): [What it needs from your CI](../reference/build-cop.md#what-it-needs-from-your-ci).
 
 ## Add the workflow
 

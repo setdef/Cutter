@@ -120,7 +120,7 @@ GitHub runs CI for the tag. When every other job passes, the `release` job publi
 | Your branches | `trunk`, and from 1.0.0 on, `release/X.Y` branches |
 | Your versions | [Semantic Versioning](https://semver.org/): `0.X.Y` before 1.0.0, then `X.Y.Z`; tags are `v` plus the version |
 | Your changelog | `CHANGELOG.md` in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form, with an `## [Unreleased]` section |
-| Your CI | A workflow that runs on every push to `trunk`, to `release/**`, and of a `v*` tag, can be started with `workflow_dispatch`, never cancels a run on those refs, and on a tag builds your project with the tag's version |
+| Your CI | A workflow that runs on every push to `trunk`, to `release/**`, and of a `v*` tag, can be started with `workflow_dispatch`, never cancels a run in progress (a newer push may replace a run still waiting), and on a tag builds your project with the tag's version |
 | Your repository | Before your 1.0.0 release, a tag ruleset that lets only admins create tags from `v1.0.0` on; from 1.0.0 on, `stable` as the default branch |
 
 Cutter doesn't build your project or run your tests: your CI workflow does both. Cutter reads its results.
