@@ -1,6 +1,9 @@
 [tools]
 ruby = "4.0.9"
-actionlint = "1.7.12"
+"aqua:rhysd/actionlint" = "1.7.12"
+# actionlint checks each run: script with shellcheck when it finds one, so a
+# pinned shellcheck makes that check the same on every machine.
+shellcheck = "0.11.0"
 # mise's pipx backend installs reuse through uv, so it needs no system Python.
 uv = "0.13.8"
 "pipx:reuse" = "6.3.0"
