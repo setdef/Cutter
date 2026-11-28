@@ -8,8 +8,9 @@ require_relative "tag"
 
 module Cutter
   class ReleaseCommand
-    def initialize(env, out)
+    def initialize(env, out, err)
       @env = env
+      @err = err
       @step = Step.new(env, out)
     end
 
@@ -32,10 +33,8 @@ module Cutter
     def tag = Tag.new(@env.fetch("GITHUB_REF_NAME"))
 
     def publish(candidate, github)
-      candidate.publish(github)
-      commit = @env.fetch("GITHUB_SHA")
-      @step.output(commit:, version: tag.version, tag:, published: true)
-      @step.summarize("Published the release #{tag} of #{commit}.")
+      candidate.publish(github, @err)
+      @step.publish(commit: @env.fetch("GITHUB_SHA"), version: tag.version, tag:)
       0
     end
 
@@ -45,9 +44,7 @@ module Cutter
     end
 
     def stop(message)
-      @step.error(message)
-      @step.output(published: false)
-      @step.summarize(message)
+      @step.stop(message)
       1
     end
   end

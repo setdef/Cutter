@@ -3,6 +3,7 @@
 require "uri"
 require_relative "../job"
 require_relative "draft"
+require_relative "drafts"
 require_relative "repository"
 
 module Cutter
@@ -28,13 +29,13 @@ module Cutter
 
       def release?(tag) = get("releases/tags/#{tag}").found?
 
-      def publish_release(tag:, page:, assets:)
+      def discard_drafts(tag) = Drafts.new(connection, repository, tag).discard
+
+      def publish_release(tag:, page:, assets:, &)
         # A draft takes its assets before anyone can see it, and so does a
         # repository whose releases GitHub keeps immutable once published.
-        draft = Draft.new(connection, repository,
-                          call("POST", "releases", tag_name: tag, name: page.title, body: page.notes, draft: true))
-        draft.upload_contents(yield(draft.upload_files(assets)))
-        draft.publish
+        draft = call("POST", "releases", tag_name: tag, name: page.title, body: page.notes, draft: true)
+        Draft.new(connection, repository, draft).release(assets, &)
       end
     end
   end

@@ -10,6 +10,12 @@ module Cutter
     class Error < StandardError
     end
 
+    # Raised in place of Error when a request got no answer at all, because
+    # it timed out or failed on the network: the request may have taken
+    # effect.
+    class Unanswered < Error
+    end
+
     # A repository on GitHub, and the questions Cutter asks of its tags,
     # commits, and files, over a Connection.
     class Repository
@@ -88,11 +94,39 @@ module Cutter
       # the upload gives and which may differ from the name sent, to the
       # file's path; uploads each file the block returns, a Hash that maps a
       # name to its content; and then publishes the draft. One request for
-      # the draft, one for each file, and one to publish it. A failed upload
-      # leaves the draft unpublished.
+      # the draft, one for each file, and one to publish it. When an upload
+      # or the publishing fails, raises Error, as Draft#release says, with
+      # the release's fate at the end of its message.
       def publish_release: (tag: String, page: Page, assets: Hash[String, String]) { (Hash[String, String] stored) -> Hash[String, String] } -> void
 
+      # Deletes each draft release of the tag named `tag`, which an earlier
+      # run left unpublished, and returns the IDs of the drafts it deleted,
+      # in the order of GitHub's list. A draft isn't found by its tag, so
+      # this asks for the repository's releases, following GitHub's pages of
+      # 100: one request for each page, and one for each draft.
+      def discard_drafts: (String tag) -> Array[Integer]
+
       @run_id: String
+    end
+
+    # The draft releases that an earlier run left for one tag.
+    class Drafts
+      # Looks, through `connection`, in the repository whose API path is
+      # `repository`, such as `repos/acme/invoice`, for drafts of the tag
+      # named `tag`.
+      def initialize: (Connection connection, String repository, String tag) -> void
+
+      # Deletes each draft, and returns their IDs, in the order of GitHub's
+      # list. One request for each page of the list, which GitHub gives 100
+      # releases at a time, and one for each draft.
+      def discard: () -> Array[Integer]
+
+      @connection: Connection
+      @repository: String
+      @tag: String
+
+      private def left: () -> Array[Hash[String, untyped]]
+      private def delete: (Integer id) -> Integer
     end
 
     # A path of a file in a repository, as it goes in a URL of GitHub's
@@ -122,24 +156,31 @@ module Cutter
       def self.write: (String folder, String name, String content) -> [String, String]
 
       # Uploads each file of `files`, which maps the name to send it under
-      # to its path, and returns a Hash that maps the name GitHub stored
-      # each under, which its answer gives and which may differ from the name
-      # sent, to the file's path. One request for each file.
-      def upload_files: (Hash[String, String] files) -> Hash[String, String]
-
-      # Uploads each of `contents`, which maps a name to the content of the
-      # file to send under it. One request for each.
-      def upload_contents: (Hash[String, String] contents) -> untyped
-
-      # Publishes the draft, which becomes a release. One request.
-      def publish: () -> untyped
+      # to its path; yields a Hash that maps the name GitHub stored each
+      # under, which its answer gives and which may differ from the name
+      # sent, to the file's path; uploads each file the block returns, a
+      # Hash that maps a name to its content; and publishes the draft, which
+      # becomes a release. One request for each file, and one to publish.
+      #
+      # When a request fails, raises Error, whose message ends with what
+      # became of the release. When GitHub answered the failed request, the
+      # release is not published, and the draft is deleted by one more
+      # request, as far as it can be; when the request got no answer while
+      # publishing, the release may be published, and nothing is deleted.
+      def release: (Hash[String, String] files) { (Hash[String, String] stored) -> Hash[String, String] } -> untyped
 
       @connection: Connection
       @path: String
+      @tag: String
       @upload_url: String
 
+      private def upload: (Hash[String, String] files) { (Hash[String, String] stored) -> Hash[String, String] } -> untyped
+      private def publish: () -> untyped
+      private def discarded: () -> String
+      private def upload_files: (Hash[String, String] files) -> Hash[String, String]
+      private def upload_contents: (Hash[String, String] contents) -> untyped
       private def upload_written: (String folder, Hash[String, String] contents) -> Hash[String, String]
-      private def upload:(String name, String path) -> String
+      private def upload_file: (String name, String path) -> String
     end
 
     # What GitHub says about the tags of one repository.
@@ -251,6 +292,10 @@ module Cutter
       # Returns the answer's body, parsed from JSON. Raises Error, with the
       # status and the request but not the body, unless the status is 2xx.
       def json: () -> untyped
+
+      # Raises Error, as #json does, unless the status is 2xx, and reads no
+      # body, for an answer that has none.
+      def check: () -> void
 
       # Returns true for a 2xx answer and false for 404. Raises Error for any
       # other status.

@@ -14,9 +14,12 @@ class GitHubStandIn
     def json = JSON.parse(body)
   end
 
-  # One canned answer the stand-in gives.
-  Answer = Data.define(:status, :body, :headers) do
+  # One canned answer the stand-in gives, after it waits `delay` seconds.
+  Answer = Data.define(:status, :body, :headers, :delay) do
+    def initialize(status:, body:, headers:, delay: 0) = super
+
     def write(response)
+      sleep delay
       response.status = status
       response.body = body
       headers.each { |name, value| response[name] = value }

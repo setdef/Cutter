@@ -35,8 +35,10 @@ class ClientTestCase < Minitest::Test
   # Publishes v0.4.0 with one file, named `name`, that holds `content`, and
   # a SHA256SUMS that holds the names GitHub stored, one to a line. GitHub
   # stores each file under the name `stored` maps it to, if it does.
+  # Yields, once GitHub is set to answer, for a test to change an answer.
   def publish(name, content, stored: {})
     @canned.publishing(name, "SHA256SUMS", stored:)
+    yield if block_given?
     ArtifactFolder.open("file" => content) do |folder|
       assets = { name => File.join(folder, "file") }
       @client.publish_release(tag: "v0.4.0", page: Cutter::Page.new("Invoice 0.4.0", "### Added\n\n- Reads CSV.\n"),

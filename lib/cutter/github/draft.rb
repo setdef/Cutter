@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
+require "English"
 require "tmpdir"
 require "uri"
+require_relative "error"
 
 module Cutter
   module GitHub
@@ -9,6 +11,7 @@ module Cutter
       def initialize(connection, repository, release)
         @connection = connection
         @path = "#{repository}/releases/#{release.fetch('id')}"
+        @tag = release.fetch("tag_name")
         @upload_url = release.fetch("upload_url").sub(/\{.*\}\z/, "")
       end
 
@@ -18,19 +21,45 @@ module Cutter
         [name, path]
       end
 
-      def upload_files(files) = files.to_h { |name, path| [upload(name, path), path] }
-
-      def upload_contents(contents) = Dir.mktmpdir { |folder| upload_written(folder, contents) }
-
-      def publish = @connection.request("PATCH", @path, body: { draft: false }).json
+      def release(files, &)
+        upload(files, &)
+        publish
+      end
 
       private
+
+      def upload(files)
+        upload_contents(yield(upload_files(files)))
+      rescue Error
+        raise Error, "#{$ERROR_INFO}; #{discarded}"
+      end
+
+      def publish
+        @connection.request("PATCH", @path, body: { draft: false }).json
+      rescue Unanswered
+        # The release may be published, and deleting a published release
+        # would undo what this run set out to do.
+        raise Error, "#{$ERROR_INFO}; the release #{@tag} may be published"
+      rescue Error
+        raise Error, "#{$ERROR_INFO}; #{discarded}"
+      end
+
+      def discarded
+        @connection.request("DELETE", @path).check
+        "the release #{@tag} was not published, and its draft is deleted"
+      rescue Error
+        "the release #{@tag} was not published, and its draft could not be deleted; the next run deletes it"
+      end
+
+      def upload_files(files) = files.to_h { |name, path| [upload_file(name, path), path] }
+
+      def upload_contents(contents) = Dir.mktmpdir { |folder| upload_written(folder, contents) }
 
       def upload_written(folder, contents)
         upload_files(contents.to_h { |name, content| Draft.write(folder, name, content) })
       end
 
-      def upload(name, path)
+      def upload_file(name, path)
         # GitHub may store a file under another name than the one it was
         # sent under, and says which in its answer.
         @connection.upload("#{@upload_url}?#{URI.encode_www_form(name:)}", path).json.fetch("name")

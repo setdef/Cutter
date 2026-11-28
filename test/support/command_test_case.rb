@@ -16,16 +16,17 @@ class CommandTestCase < Minitest::Test
     super
     @github = FakeGitHub.new(**InvoiceRepository::HELD, jobs: PASSED)
     @out = StringIO.new
+    @err = StringIO.new
     @files = {}
   end
 
   private
 
-  attr_reader :github, :out
+  attr_reader :github, :out, :err
 
   def run_with(overrides = {})
     StepEnvironment.open(overrides) do |env|
-      status = Cutter::ReleaseCommand.new(env, @out).run(@github)
+      status = Cutter::ReleaseCommand.new(env, @out, @err).run(@github)
       @files = { output: File.read(env["GITHUB_OUTPUT"]), summary: File.read(env["GITHUB_STEP_SUMMARY"]) }
       status
     end

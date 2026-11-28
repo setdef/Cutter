@@ -9,4 +9,4 @@ require_relative "../lib/cutter/release_command"
 token = $stdin.read.to_s.strip
 connection = Cutter::GitHub::Connection.new(ENV.fetch("GITHUB_API_URL"), token, $stderr)
 github = Cutter::GitHub::Client.new(connection, ENV.fetch("GITHUB_REPOSITORY"), ENV.fetch("GITHUB_RUN_ID"))
-exit Cutter::ReleaseCommand.new(ENV, $stdout).run(github)
+exit Cutter::ReleaseCommand.new(ENV, $stdout, $stderr).run(github)

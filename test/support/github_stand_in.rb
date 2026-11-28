@@ -64,6 +64,10 @@ class GitHubStandIn
     @answers[line] = Answer.new(200, JSON.generate(body), { "Link" => "<#{url}#{next_path}>; rel=\"next\"" })
   end
 
+  # Makes `line`, which it must already answer, wait `seconds` before it
+  # answers.
+  def stall(line, seconds) = @answers[line] = @answers.fetch(line).with(delay: seconds)
+
   def answer(request, response)
     recorded = Request.from(request)
     @requests << recorded

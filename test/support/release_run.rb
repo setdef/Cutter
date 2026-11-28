@@ -27,10 +27,11 @@ class ReleaseRun
 
   def self.run(tag_type, token) = against(token) { |canned| canned.release(tag_type) }
 
-  # Runs against a stand-in that answers as the block tells a CannedRelease.
-  def self.against(token)
+  # Runs against a stand-in that answers as the block tells an `answers`,
+  # a CannedRelease or a class of it.
+  def self.against(token, answers = CannedRelease)
     GitHubStandIn.open do |stand_in|
-      yield CannedRelease.new(stand_in)
+      yield answers.new(stand_in)
       out, err, status = execute(stand_in.url, token)
       new(status.exitstatus, out, err, stand_in.requests)
     end

@@ -44,7 +44,7 @@ class ReleaseTestCase < Minitest::Test
     Cutter::NewChanges.new(changelog, Cutter::History.new(@github, COMMIT))
   end
 
-  def publish(tag) = ArtifactFolder.open(@files) { |folder| release(tag, folder).publish(@github) }
+  def publish(tag) = ArtifactFolder.open(@files) { |folder| release(tag, folder).publish(@github, StringIO.new) }
 
   def problem(tag = "v0.4.0") = ArtifactFolder.open(@files) { |folder| release(tag, folder).problem(@github, OWN_ID) }
 end

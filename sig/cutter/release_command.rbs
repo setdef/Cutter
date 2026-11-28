@@ -25,6 +25,14 @@ module Cutter
     # as Markdown on the run's page.
     def summarize: (String text) -> void
 
+    # Sets the outputs of a release that was published, and says so in the
+    # summary.
+    def publish: (commit: String, version: Version?, tag: Tag) -> void
+
+    # Writes `message` as an error annotation and in the summary, and sets
+    # the `published` output to `false`.
+    def stop: (String message) -> void
+
     # Writes `message` as an error annotation, which GitHub shows on the
     # run's page.
     def error: (String message) -> void
@@ -57,8 +65,9 @@ module Cutter
   # The release workflow's step: it releases the tag a run is for, or, for
   # a branch, publishes nothing.
   class ReleaseCommand
-    # Reads the step's inputs from `env`, and writes its annotations to `out`.
-    def initialize: (_Env env, IO | StringIO out) -> void
+    # Reads the step's inputs from `env`, writes its annotations to `out`,
+    # and says on `err` what it did that its outputs don't show.
+    def initialize: (_Env env, IO | StringIO out, IO | StringIO err) -> void
 
     # Releases the tag through `github`, sets the step's `commit`,
     # `version`, `tag`, and `published` outputs, and returns 0. For a branch,
@@ -70,6 +79,7 @@ module Cutter
     def run: (_GitHub github) -> Integer
 
     @env: _Env
+    @err: IO | StringIO
     @step: Step
 
     private def release_for: (_GitHub github) -> Integer

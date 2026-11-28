@@ -15,6 +15,17 @@ module Cutter
 
     def summarize(text) = append("GITHUB_STEP_SUMMARY", "#{text}\n")
 
+    def publish(commit:, version:, tag:)
+      output(commit:, version:, tag:, published: true)
+      summarize("Published the release #{tag} of #{commit}.")
+    end
+
+    def stop(message)
+      error(message)
+      output(published: false)
+      summarize(message)
+    end
+
     def error(message) = @out.puts("::error::#{message.gsub(/[%\r\n]/, ESCAPES)}")
 
     private

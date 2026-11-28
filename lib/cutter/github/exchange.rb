@@ -19,7 +19,7 @@ module Cutter
         @log.puts "Cutter: #{line}"
         Response.new(target, start { |http| http.request(@request) })
       rescue Timeout::Error, SystemCallError, SocketError
-        raise Error, "#{target} failed with #{$ERROR_INFO.class}"
+        raise Unanswered, "#{target} failed with #{$ERROR_INFO.class}"
       end
 
       private

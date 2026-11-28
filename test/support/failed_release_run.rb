@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "support/canned_trouble"
 require "support/loopback"
 require "support/release_run"
 
@@ -8,7 +9,7 @@ require "support/release_run"
 module FailedReleaseRun
   # Returns the run while GitHub answers 500, with a body that holds the
   # token, when the run asks for its jobs.
-  def self.answered = @answered ||= ReleaseRun.against("secret-token", &:failing_release)
+  def self.answered = @answered ||= ReleaseRun.against("secret-token", CannedTrouble, &:failing_release)
 
   # Returns the run while nothing listens at GitHub's address.
   def self.unreachable = @unreachable ||= unreachable_run

@@ -16,11 +16,14 @@ module Cutter
       end
 
       def json
+        check
+        JSON.parse(@response.body)
+      end
+
+      def check
         # The body stays out of the message, since a message gets written to
         # a log that other people read.
         raise Error, "GitHub answered #{@response.code} to #{@request_line}" unless success?
-
-        JSON.parse(@response.body)
       end
 
       def found?

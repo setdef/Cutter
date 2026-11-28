@@ -15,6 +15,12 @@ class CannedRelease
     @stand_in = stand_in
   end
 
+  # The GitHubStandIn that gives the answers, for a class of this one to
+  # give more.
+  # @dynamic stand_in
+  attr_reader :stand_in
+  protected :stand_in
+
   # Answers that v0.4.0 points at an object of `type`: `tag` for an annotated
   # tag, `commit` for a lightweight one.
   def tag(type)
@@ -30,14 +36,6 @@ class CannedRelease
   # Answers with `jobs`, each `[id, name, conclusion]`.
   def jobs(*jobs)
     @stand_in.on(JOBS, { jobs: jobs.map { |id, name, conclusion| { id:, name:, conclusion: } } })
-  end
-
-  # Answers every request of a release of v0.4.0, an annotated tag, but the
-  # request for the run's jobs, which it answers with a 500 whose body holds
-  # the token, which a run that fails mustn't write.
-  def failing_release
-    release("tag")
-    @stand_in.on(JOBS, { message: "secret-token" }, 500)
   end
 
   # Answers that the run uploaded `count` artifacts named `name`.
@@ -81,14 +79,25 @@ class CannedRelease
     end
   end
 
-  # Answers the requests that publish a release with files named `names`.
-  # Each upload's answer gives the name GitHub stores the file under: the
+  # Answers the requests that publish a release with files named `names`,
+  # after a look at the repository's releases that finds no draft. Each
+  # upload's answer gives the name GitHub stores the file under: the
   # one it was sent under, unless `stored` maps it to another.
   def publishing(*names, stored: {})
-    @stand_in.on("POST #{REPO}/releases", { id: 5, upload_url: "#{@stand_in.url}#{UPLOADS}{?name,label}" }, 201)
-    names.each do |name|
-      @stand_in.on("POST #{UPLOADS}?#{URI.encode_www_form(name:)}", { name: stored.fetch(name, name) }, 201)
-    end
+    @stand_in.on("GET #{REPO}/releases?per_page=100", [])
+    draft
+    names.each { |name| upload(name, stored.fetch(name, name)) }
     @stand_in.on("PATCH #{REPO}/releases/5")
   end
+
+  private
+
+  # Answers that the draft, release 5, was created.
+  def draft
+    upload_url = "#{@stand_in.url}#{UPLOADS}{?name,label}"
+    @stand_in.on("POST #{REPO}/releases", { id: 5, tag_name: "v0.4.0", upload_url: }, 201)
+  end
+
+  # Answers that the file sent as `name` was stored as `stored`.
+  def upload(name, stored) = @stand_in.on("POST #{UPLOADS}?#{URI.encode_www_form(name:)}", { name: stored }, 201)
 end
