@@ -4,6 +4,7 @@ require "bundler"
 require "etc"
 require "minitest/test_task"
 require "rubocop/rake_task"
+require_relative "tasks/doc_coverage"
 require_relative "tasks/doc_placement"
 
 namespace :bundle do
@@ -33,6 +34,13 @@ task :reuse do
   sh "reuse", "lint", "--lines"
 end
 
+namespace :rdoc do
+  desc "Fail unless every declaration in sig/ has a doc comment"
+  task :coverage do
+    abort "RDoc coverage is incomplete." unless DocCoverage.new(FileList["sig/**/*.rbs"]).complete?
+  end
+end
+
 namespace :docs do
   desc "Fail on a comment directly above a def, class, or module in lib/"
   task :placement do
@@ -42,4 +50,4 @@ namespace :docs do
 end
 
 desc "Run every quality gate"
-task default: %w[bundle:frozen test rubocop steep reuse docs:placement]
+task default: %w[bundle:frozen test rubocop steep reuse rdoc:coverage docs:placement]

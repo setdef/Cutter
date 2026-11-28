@@ -1,0 +1,5 @@
+# A widget.
+class Widget
+  # The widget's width.
+  def width: () -> Integer
+end

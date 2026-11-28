@@ -1,0 +1,16 @@
+# Measures, with RDoc's coverage report, whether every declaration in a set
+# of `.rbs` files has a doc comment.
+class DocCoverage
+  # The options Cutter runs RDoc's coverage report with.
+  OPTIONS: Array[String]
+
+  # Measures the `.rbs` files at `paths`.
+  def initialize: (Array[String] paths) -> void
+
+  # Returns true when every declaration in the files has a doc comment, or
+  # when there are no files. When it returns false, RDoc has printed which
+  # declarations have none.
+  def complete?: () -> bool
+
+  @paths: Array[String]
+end

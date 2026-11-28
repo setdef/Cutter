@@ -31,17 +31,15 @@ class DocPlacement
   # in the order of the definitions below them.
   def misplaced: () -> Array[Misplaced]
 
-  private
-
   @path: String
   @result: Prism::ParseResult
   @own_line_comments: Hash[Integer, String]?
 
-  def definition_lines: (Prism::node node) -> Array[Integer]
+  private def definition_lines: (Prism::node node) -> Array[Integer]
 
-  def comment_block_ending_at: (Integer line) -> Array[String]
+  private def comment_block_ending_at: (Integer line) -> Array[String]
 
-  def documentation?: (Array[String] comments) -> bool
+  private def documentation?: (Array[String] comments) -> bool
 
-  def own_line_comments: () -> Hash[Integer, String]
+  private def own_line_comments: () -> Hash[Integer, String]
 end
