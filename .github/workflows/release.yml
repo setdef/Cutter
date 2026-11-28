@@ -30,10 +30,11 @@ on:
         description: >-
           A shell command that the record step runs after it dates the changelog on the branch the tag is on, to
           raise the version in your version files. It runs with bash, as a step with shell: bash does, at the root
-          of a checkout of that branch's tip, and never on trunk for a tag on a release branch, with CUTTER_VERSION set to the released version and CUTTER_PREVIOUS_VERSION to the
-          version of the release before it, or empty for the first. Whatever files it changes go into the record
-          commit, except under .github/workflows/, which stops the record. A command that fails stops the record,
-          and the release stays published. Empty, the default, runs no command.
+          of a checkout of that branch's tip, and never on trunk for a tag on a release branch, with
+          CUTTER_VERSION set to the released version and CUTTER_PREVIOUS_VERSION to the version of the release
+          before it, or empty for the first. Whatever files it changes go into the record commit, except under
+          .github/workflows/, which stops the record. A command that fails stops the record, and the release
+          stays published. Empty, the default, runs no command.
         required: false
         type: string
         default: ""
@@ -124,7 +125,7 @@ jobs:
         run: printf '%s' "$CUTTER_GITHUB_TOKEN" | env -u CUTTER_GITHUB_TOKEN ruby cutter/exe/release
       # The record is a step of this job, not a job of its own, so that the
       # release step's check of the run's jobs leaves out only its own job.
-      - name: Record the release on trunk
+      - name: Record the release
         if: steps.release.outputs.record == 'true'
         env:
           CUTTER_GITHUB_TOKEN: ${{ github.token }}
