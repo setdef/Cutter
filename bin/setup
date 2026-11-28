@@ -1,23 +1,19 @@
 #!/usr/bin/env bash
 # Installs the pinned tools and gems, and a pre-commit hook that runs the
-# quality gate. Safe to run again: it writes the hook only where none exists
-# or the one there is the hook it writes, and leaves any other hook alone.
+# quality gate. Safe to run again: tasks/hook_installer.rb writes the hook only
+# inside this repository's git directory, and only where none exists or the one
+# there is the hook it writes. It leaves any other hook, and any hooks folder
+# outside the git directory, alone, and says so on standard error.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 mise install
 mise exec -- bundle install
 
-hook="$(git rev-parse --git-path hooks/pre-commit)"
-hook_body='#!/usr/bin/env bash
-exec mise exec -- bundle exec rake'
+hook="$(git rev-parse --path-format=absolute --git-path hooks/pre-commit)"
+git_directory="$(git rev-parse --path-format=absolute --git-common-dir)"
 
-if [[ -e $hook || -L $hook ]] && [[ "$(cat "$hook" 2>/dev/null)" != "$hook_body" ]]; then
-  echo "Left $hook alone: it is not the hook bin/setup writes, so the quality gate does not run before each commit. To run it, add 'mise exec -- bundle exec rake' to that hook." >&2
-  exit 0
-fi
-
-mkdir -p "$(dirname "$hook")"
-printf '%s\n' "$hook_body" > "$hook"
-chmod +x "$hook"
-echo "Installed $hook, which runs bundle exec rake before each commit."
+mise exec -- ruby -I tasks -r hook_installer -e '
+  result = HookInstaller.new(*ARGV).install
+  (result.written ? STDOUT : STDERR).puts result.message
+' "$hook" "$git_directory"

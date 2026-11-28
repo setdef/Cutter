@@ -1,0 +1,70 @@
+# Writes the pre-commit hook that runs the quality gate, only where the hook
+# belongs to this repository alone: inside its git directory. A hooks folder
+# outside it may serve other repositories, so the installer leaves it alone.
+class HookInstaller
+  # The text of the hook the installer writes.
+  BODY: String
+
+  # The command to add to a pre-commit hook the installer left alone.
+  GATE_LINE: String
+
+  # Why a hooks folder outside the git directory is left alone.
+  OUTSIDE: String
+
+  # Why a hook the installer did not write is left alone.
+  FOREIGN: String
+
+  # A path with its symlinks resolved, whose last folders may not exist yet.
+  class ResolvedPath
+    # Resolves `path` as far as it exists.
+    def initialize: (String | Pathname path) -> void
+
+    # Whether this path lies below `folder`.
+    def inside?: (ResolvedPath folder) -> bool
+
+    # The resolved path.
+    def to_s: () -> String
+
+    @path: String
+  end
+
+  # What the installer did, and what to tell the person who ran bin/setup.
+  class Result
+    # The result of writing the hook at `hook`.
+    def self.installed: (String hook) -> Result
+
+    # The result of leaving `subject`, a hook or a folder, alone for `reason`.
+    def self.left_alone: (ResolvedPath | String subject, String reason) -> Result
+
+    # True when the hook was written.
+    attr_reader written: bool
+
+    # The line to show: where the hook went, or why it was left alone.
+    attr_reader message: String
+
+    # Takes whether the hook was written, and the message to show.
+    def initialize: (bool written, String message) -> void
+  end
+
+  # Takes the path where the hook would go and the repository's git directory.
+  def initialize: (String hook, String git_directory) -> void
+
+  # Writes an executable hook at the hook path when its folder lies inside the
+  # git directory, with symlinks resolved, and nothing there differs from the
+  # hook it writes. Otherwise writes nothing and says why in the message.
+  def install: () -> Result
+
+  @hook: String
+
+  @hooks_directory: ResolvedPath
+
+  @git_directory: ResolvedPath
+
+  private
+
+  # Whether a file, or a symlink, other than the hook the installer writes is at the hook path.
+  def foreign_hook?: () -> bool
+
+  # Writes the hook, with its folder, and returns the result.
+  def write: () -> Result
+end
