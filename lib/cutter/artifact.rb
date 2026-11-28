@@ -11,6 +11,9 @@ module Cutter
     end
 
     def problem
+      # A link is checked before File.file? follows it.
+      return symlink_problem if symlink
+
       return missing_problem if paths.empty?
 
       checksums_problem || duplicate_problem
@@ -20,10 +23,14 @@ module Cutter
 
     private
 
-    def paths
-      @paths ||= Dir.glob("**/*", File::FNM_DOTMATCH, base: @folder).select do |path|
-        File.file?(File.join(@folder, path))
-      end.sort
+    def entries = @entries ||= Dir.glob("**/*", File::FNM_DOTMATCH, base: @folder).sort
+
+    def paths = @paths ||= entries.select { |path| File.file?(File.join(@folder, path)) }
+
+    def symlink = entries.find { |path| File.symlink?(File.join(@folder, path)) }
+
+    def symlink_problem
+      "the artifact #{@name} holds a symbolic link, #{symlink}; upload the file itself"
     end
 
     def missing_problem

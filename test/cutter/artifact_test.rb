@@ -41,7 +41,26 @@ class ArtifactTest < Minitest::Test
                  problem("invoice.gem" => "", "checks/SHA256SUMS" => "")
   end
 
+  def test_stops_on_a_symbolic_link_to_a_file_inside_the_folder
+    assert_equal "the artifact release holds a symbolic link, checks/latest.gem; upload the file itself",
+                 linked("invoice.gem")
+  end
+
+  def test_stops_on_a_symbolic_link_to_nothing
+    assert_equal "the artifact release holds a symbolic link, checks/latest.gem; upload the file itself",
+                 linked("no-such-file")
+  end
+
   private
+
+  # The problem of an artifact whose checks/latest.gem links to `target`, a
+  # path inside the folder.
+  def linked(target)
+    ArtifactFolder.open("invoice.gem" => "", "checks/notes" => "") do |folder|
+      File.symlink(File.join(folder, target), File.join(folder, "checks", "latest.gem"))
+      artifact(folder).problem
+    end
+  end
 
   def artifact(folder) = Cutter::Artifact.new("release", folder, @github)
 

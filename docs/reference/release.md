@@ -63,7 +63,7 @@ Cutter doesn't check who pushed a tag. GitHub lets only the accounts that your [
 
 ### `artifact`
 
-Every file in the artifact is published under its file name, whether it sits at the artifact's top level or in a folder. Two files with one name in different folders stop the run. A file named `SHA256SUMS` in the artifact stops the run too, since Cutter writes that one.
+Every file in the artifact is published under its file name, whether it sits at the artifact's top level or in a folder. Two files with one name in different folders stop the run. A file named `SHA256SUMS` in the artifact stops the run too, since Cutter writes that one. So does a symbolic link, since it could point outside the artifact's folder: upload the file itself.
 
 The calling run uploads the artifact with [`actions/upload-artifact`](https://github.com/actions/upload-artifact), in a job the `release` job needs. On a tag run, that job builds your project with the tag's version: [Publish what your CI builds](../how-to/publish-ci-artifacts.md).
 
@@ -147,6 +147,7 @@ Each message gives what Cutter found and what to do. A run that stops before it 
 | `the artifact release could not be downloaded from this run; run the release job again` | This run uploaded the artifact, and downloading it failed. |
 | `the artifact release holds two or more files named invoice.gem: linux/invoice.gem, windows/invoice.gem; give each file a name of its own` | Two files of the artifact have one name, in different folders. |
 | `the artifact release holds checks/SHA256SUMS; leave it out, since Cutter writes SHA256SUMS` | The artifact holds a file named `SHA256SUMS`. |
+| `the artifact release holds a symbolic link, checks/latest.gem; upload the file itself` | The artifact holds a symbolic link, which could point outside the artifact's folder. |
 | `the release step got no GitHub token on standard input; run the release job again` | The step's token didn't reach Cutter. |
 | `this workflow runs for a branch or a tag, not for EVENT` | The calling workflow ran for another event. |
 | `trunk moved under every try to record v0.4.0` | Three pushes of the record commit lost races. The release is published; run the job again to record it. |

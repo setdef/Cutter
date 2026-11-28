@@ -164,10 +164,12 @@ module Cutter
     # artifact, which `github` says.
     def initialize: (String name, String folder, _GitHub github) -> void
 
-    # Returns why the artifact can't be published: it is missing or holds no
-    # file, because the run uploaded none or the download failed (asking
-    # GitHub which, once), it holds a file named `SHA256SUMS`, or two of its files have one
-    # name. Returns nil when it can be.
+    # Returns why the artifact can't be published: it holds a symbolic link
+    # (to a file, to a folder, or to nothing), which could point outside its
+    # folder; it is missing or holds no file, because the run uploaded none
+    # or the download failed (asking GitHub which, once); it holds a file
+    # named `SHA256SUMS`; or two of its files have one name. Returns nil
+    # when it can be.
     def problem: () -> String?
 
     # Returns each file's path, keyed by the name it is published under, in
@@ -176,10 +178,14 @@ module Cutter
 
     @name: String
     @folder: String
+    @entries: Array[String]?
     @paths: Array[String]?
     @github: _GitHub
 
+    private def entries: () -> Array[String]
     private def paths: () -> Array[String]
+    private def symlink: () -> String?
+    private def symlink_problem: () -> String
     private def missing_problem: () -> String
     private def checksums_problem: () -> String?
     private def duplicate_problem: () -> String?
