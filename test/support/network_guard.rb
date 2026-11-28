@@ -20,9 +20,9 @@ module NetworkGuard
     check(address.ip_address, address.ip_port) if address.ip?
   end
 
-  # A datagram's destination is a host and a port, or a packed socket address,
-  # or absent when the socket is connected or the message goes to a stream.
   def self.check_destination(*destination)
+    # A datagram's destination is a host and a port, or a packed socket address,
+    # or absent when the socket is connected or the message goes to a stream.
     destination.size == 2 ? check(*destination) : destination.compact.each { |sockaddr| check_sockaddr(sockaddr) }
   end
 
@@ -36,15 +36,15 @@ module NetworkGuard
     false
   end
 
-  # TCPServer inherits these class methods, and takes a host to listen on
-  # rather than one to connect to, so only a client socket is checked.
   def self.check_client(socket_class, host, port)
+    # TCPServer inherits these class methods, and takes a host to listen on
+    # rather than one to connect to, so only a client socket is checked.
     check(host, port) unless socket_class <= TCPServer
   end
 
-  # Net::HTTP calls TCPSocket.open, which creates the socket in C without
-  # calling new, so both class methods need the check.
   module GuardedTCPSocketClass
+    # Net::HTTP calls TCPSocket.open, which creates the socket in C without
+    # calling new, so both class methods need the check.
     %i[new open].each do |method_name|
       define_method(method_name) do |*arguments, **options, &block|
         NetworkGuard.check_client(self, *arguments.first(2))
@@ -79,8 +79,6 @@ module NetworkGuard
     end
   end
 
-  # UDPSocket defines its own send, apart from the BasicSocket#send that
-  # Socket uses, so both classes get this.
   module GuardedSend
     def send(message, flags, *destination)
       NetworkGuard.check_destination(*destination)
@@ -105,6 +103,8 @@ module NetworkGuard
   TCPSocket.singleton_class.prepend(GuardedTCPSocketClass)
   Socket.singleton_class.prepend(GuardedSocketClass)
   Socket.prepend(GuardedSocket)
+  # UDPSocket defines its own send, apart from the BasicSocket#send that
+  # Socket uses, so both classes get GuardedSend.
   UDPSocket.prepend(GuardedUDPSocket, GuardedSend)
   BasicSocket.prepend(GuardedBasicSocket)
 end

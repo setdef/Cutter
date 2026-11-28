@@ -8,10 +8,10 @@ class DocCoverage
     @paths = paths
   end
 
-  # RDoc given no files documents the current directory instead, so no files
-  # is complete rather than a run of RDoc. RDoc runs in its own process
-  # because its coverage report ends by calling exit.
   def complete?
+    # RDoc given no files documents the current directory instead, so no files
+    # is complete rather than a run of RDoc. RDoc runs in its own process
+    # because its coverage report ends by calling exit.
     @paths.empty? || system(Gem.ruby, Gem.bin_path("rdoc", "rdoc"), *OPTIONS, *@paths) == true
   end
 end

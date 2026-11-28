@@ -4,8 +4,6 @@ require "fileutils"
 require "test_helper"
 require "support/checkout_test_case"
 
-# What Checkout#stage lists, which the record step reads for a change under
-# .github/workflows/ before it pushes.
 class CheckoutStageTest < CheckoutTestCase
   def setup
     super

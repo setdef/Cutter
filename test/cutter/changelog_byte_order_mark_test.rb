@@ -3,7 +3,6 @@
 require "test_helper"
 require "support/changelog_test_case"
 
-# A UTF-8 byte-order mark at the start of a changelog's text.
 class ChangelogByteOrderMarkTest < ChangelogTestCase
   def test_reads_a_changelog_that_starts_with_a_byte_order_mark
     read("\uFEFF#{EXAMPLE}")

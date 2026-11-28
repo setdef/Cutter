@@ -4,7 +4,6 @@ require "test_helper"
 require "support/checkout_test_case"
 require "support/other_encoding"
 
-# What Checkout#read gives for a path, and for the files it must not read.
 class CheckoutReadTest < CheckoutTestCase
   def test_reads_a_file_in_a_folder
     assert_equal "## [Unreleased]\n", checkout.read("docs/CHANGELOG.md")

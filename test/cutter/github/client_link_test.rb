@@ -3,12 +3,12 @@
 require "test_helper"
 require "support/client_test_case"
 
-# A `next` link in GitHub's `Link` header is followed only when it names the
-# API's own scheme, host, and port, since a request carries the token.
 class GitHubClientLinkTest < ClientTestCase
   LIST = "GET #{REPO}/releases?per_page=100".freeze
 
   def test_refuses_a_next_link_to_another_host_and_says_which
+    # A `next` link is followed only when it names the API's own scheme, host,
+    # and port, since a request carries the token.
     error = refused("http://other.example/page-2")
 
     assert_equal "GitHub's Link header names http://other.example:80, which is not the API's " \

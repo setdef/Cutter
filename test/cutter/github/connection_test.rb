@@ -9,12 +9,12 @@ require "cutter/github/connection"
 class GitHubConnectionTest < Minitest::Test
   SHORT = { open_timeout: 1, read_timeout: 0.1, write_timeout: 1 }.freeze
 
-  # The outer limit is far past the read timeout, so that only a request
-  # that ignores its read timeout reaches it, and fails with Timeout::Error.
   def test_gives_up_on_a_server_that_never_answers
     Loopback.tcp_server do |port|
       connection = Cutter::GitHub::Connection.new("http://127.0.0.1:#{port}", "token", StringIO.new, timeouts: SHORT)
 
+      # The outer limit is far past the read timeout, so that only a request
+      # that ignores its read timeout reaches it, and fails with Timeout::Error.
       Timeout.timeout(5) do
         assert_equal "GET /repos/acme/invoice failed with Net::ReadTimeout",
                      assert_raises(Cutter::GitHub::Error) { connection.request("GET", "repos/acme/invoice") }.message

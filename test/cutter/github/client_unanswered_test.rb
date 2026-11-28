@@ -6,7 +6,6 @@ require "support/client_test_case"
 class GitHubClientUnansweredTest < ClientTestCase
   PUBLISH = "PATCH #{REPO}/releases/5".freeze
 
-  # A client that waits only a tenth of a second for an answer.
   def initialize(name)
     super
     connection = Cutter::GitHub::Connection.new(stand_in.url, "secret-token", log,
@@ -27,8 +26,6 @@ class GitHubClientUnansweredTest < ClientTestCase
 
   private
 
-  # Publishes v0.4.0 while GitHub is slower to answer the publishing than
-  # the client waits, and returns the error it raises.
   def unanswered
     assert_raises(Cutter::GitHub::Error) { publish("invoice.gem", "gem") { stand_in.stall(PUBLISH, 0.5) } }
   end

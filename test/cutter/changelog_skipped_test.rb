@@ -3,8 +3,6 @@
 require "test_helper"
 require "support/changelog_test_case"
 
-# What the reader leaves out of `## [Unreleased]`: the lines of an HTML
-# comment, from the line that opens `<!--` to the line that closes `-->`.
 class ChangelogSkippedTest < ChangelogTestCase
   def test_skips_the_list_items_in_a_comment_of_several_lines
     under("Added", "<!--\n- Hidden.\n-->\n- Reads CSV.\n")

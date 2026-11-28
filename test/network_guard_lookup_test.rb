@@ -26,9 +26,9 @@ class NetworkGuardLookupTest < Minitest::Test
     assert_equal "127.0.0.1", IPSocket.getaddress("127.0.0.1")
   end
 
-  # The deprecated lookups are called by name, because calling them is the
-  # point, and they warn, which the test helper makes an error.
   def test_resolves_localhost_with_the_deprecated_lookups
+    # The deprecated lookups are called by name, because calling them is the
+    # point, and they warn, which the test helper makes an error.
     without_warnings do
       [Socket, TCPSocket].each { |lookup| refute_empty lookup.public_send(DEPRECATED_LOOKUP, "localhost") }
     end

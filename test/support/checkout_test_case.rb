@@ -10,8 +10,6 @@ require "cutter/git"
 require "cutter/remote"
 require "support/bare_trunk"
 
-# The tests of Cutter::Checkout. Each test gets a checkout, fetched, of a
-# BareTrunk that holds FILES, in a temporary folder of its own.
 class CheckoutTestCase < Minitest::Test
   FILES = { "docs/CHANGELOG.md" => "## [Unreleased]\n", "README.md" => "# Invoice\n" }.freeze
 
@@ -37,10 +35,10 @@ class CheckoutTestCase < Minitest::Test
 
   private
 
-  # Puts git's own program first on PATH. A script named git that an earlier
-  # folder of PATH holds may set the author and committer itself, which would
-  # make a commit's identity the script's and not the one Cutter sets.
   def use_git_itself
+    # A script named git that an earlier folder of PATH holds may set the
+    # author and committer itself, which would make a commit's identity the
+    # script's and not the one Cutter sets.
     exec_path = Open3.capture2("git", "--exec-path").first.strip
     ENV["PATH"] = [exec_path, @path].join(File::PATH_SEPARATOR)
   end
@@ -58,7 +56,6 @@ class CheckoutTestCase < Minitest::Test
     Cutter::Checkout.new(Cutter::Git.new(folder, log), folder, remote)
   end
 
-  # Commits a change to README.md, as the record commit would.
   def commit_change
     checkout.write("README.md", "# Changed\n")
     checkout.stage

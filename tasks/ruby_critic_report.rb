@@ -9,9 +9,9 @@ class RubyCriticReport
     @paths = paths
   end
 
-  # RubyCritic given no paths analyzes the current directory instead, so no
-  # paths has no problems rather than a run of RubyCritic.
   def problems
+    # RubyCritic given no paths analyzes the current directory instead, so no
+    # paths has no problems rather than a run of RubyCritic.
     return [] if @paths.empty?
 
     Dir.mktmpdir { |directory| entries_in(directory) }.flat_map { |entry| AnalysedFile.new(entry).problems }

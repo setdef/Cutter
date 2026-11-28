@@ -2,7 +2,6 @@
 
 require "fileutils"
 
-# The file at a hook path: what is there, and writing the hook into it.
 class HookFile
   def initialize(path, body, chmod)
     @path = path

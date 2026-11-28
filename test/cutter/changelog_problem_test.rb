@@ -14,8 +14,6 @@ class ChangelogProblemTest < ChangelogTestCase
     assert_equal "has no ## [Unreleased] heading", problem
   end
 
-  # The reference: "No line of the changelog is `## [Unreleased]`, with
-  # nothing before it on the line."
   def test_has_a_problem_when_a_line_has_more_before_the_unreleased_heading
     read(EXAMPLE.sub("## [Unreleased]", "### [Unreleased]"))
 

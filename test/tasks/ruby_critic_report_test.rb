@@ -23,11 +23,11 @@ class RubyCriticReportTest < Minitest::Test
 
   private
 
-  # RubyCritic reads each file's history with git log, which fails on a copy
-  # that no repository holds. A repository of its own gives the copies an empty
-  # history, as a new file has, and leaves RubyCritic's errors audible.
   def problems_in_copies_of(*names)
     FIXTURES.as_ruby_files(*names) do |paths|
+      # RubyCritic reads each file's history with git log, which fails on a copy
+      # that no repository holds. A repository of its own gives the copies an
+      # empty history, as a new file has, and leaves RubyCritic's errors audible.
       system("git", "init", "--quiet", File.dirname(paths.first), exception: true)
       RubyCriticReport.new(paths).problems.join("\n")
     end

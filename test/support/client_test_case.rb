@@ -7,9 +7,6 @@ require "support/artifact_folder"
 require "support/canned_release"
 require "support/github_stand_in"
 
-# The tests of Cutter::GitHub::Client. Each test gets a client for
-# acme/invoice's run 7 with the token `secret-token`, talking to a
-# GitHubStandIn of its own, and the log the client writes.
 class ClientTestCase < Minitest::Test
   REPO = CannedRelease::REPO
   # A SHA256SUMS that holds each stored name, one to a line.
@@ -32,10 +29,6 @@ class ClientTestCase < Minitest::Test
 
   attr_reader :stand_in, :canned, :log, :client
 
-  # Publishes v0.4.0 with one file, named `name`, that holds `content`, and
-  # a SHA256SUMS that holds the names GitHub stored, one to a line. GitHub
-  # stores each file under the name `stored` maps it to, if it does.
-  # Yields, once GitHub is set to answer, for a test to change an answer.
   def publish(name, content, stored: {})
     @canned.publishing(name, "SHA256SUMS", stored:)
     yield if block_given?

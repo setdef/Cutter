@@ -3,7 +3,6 @@
 require "test_helper"
 require "support/changelog_test_case"
 
-# Where docs/explanation/versions.md says an entry breaks something.
 class VersionsBreakingTest < ChangelogTestCase
   def test_counts_every_removed_entry_as_breaking_for_a_0_x_y_release
     under("Removed", "- `invoice print`.\n")

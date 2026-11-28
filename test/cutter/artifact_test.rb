@@ -53,8 +53,6 @@ class ArtifactTest < Minitest::Test
 
   private
 
-  # The problem of an artifact whose checks/latest.gem links to `target`, a
-  # path inside the folder.
   def linked(target)
     ArtifactFolder.open("invoice.gem" => "", "checks/notes" => "") do |folder|
       File.symlink(File.join(folder, target), File.join(folder, "checks", "latest.gem"))

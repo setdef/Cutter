@@ -10,10 +10,6 @@ require "cutter/publication"
 require "cutter/recorded_tag"
 require "cutter/release"
 
-# The tests of Cutter::Release. Each test releases a tag of Invoice on the
-# commit InvoiceRepository::TAGGED from a FakeGitHub of InvoiceRepository
-# whose run passed, with an artifact that holds one gem, unless
-# the test changes them first.
 class ReleaseTestCase < Minitest::Test
   OWN_ID = 99
   COMMIT = InvoiceRepository::TAGGED

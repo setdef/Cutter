@@ -3,8 +3,6 @@
 require "test_helper"
 require "support/changelog_test_case"
 
-# The rules and examples of docs/explanation/versions.md, each as the page
-# gives it, for its example changelog.
 class VersionsTest < ChangelogTestCase
   def test_raises_the_middle_number_of_a_0_x_y_release_for_a_breaking_entry
     assert_equal "0.4.0", after("0.3.2")

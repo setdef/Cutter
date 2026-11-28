@@ -3,7 +3,6 @@
 require "test_helper"
 require "support/record_step_test_case"
 
-# A record step for a version that trunk's changelog has a heading for.
 class RecordStepRecordedTest < RecordStepTestCase
   def initialize(name)
     super

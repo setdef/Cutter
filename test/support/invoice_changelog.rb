@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-# acme/invoice's changelog: at v0.3.2, and at the commit tagged v0.4.0,
-# whose Unreleased section is the example of docs/explanation/versions.md.
 module InvoiceChangelog
   RELEASED = <<~MARKDOWN
     # Changelog

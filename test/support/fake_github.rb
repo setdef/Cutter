@@ -4,9 +4,6 @@ require "cutter/job"
 require "support/fake_repository"
 require "support/step_environment"
 
-# An in-memory GitHub for the tests of the code that decides. It holds one
-# repository's tags and releases and one run's jobs and artifacts, and records
-# each question it was asked and each release it published.
 class FakeGitHub
   include FakeRepository
 
@@ -26,8 +23,6 @@ class FakeGitHub
   # run built.
   COMMIT = StepEnvironment::SHA
 
-  # Reads each of the files `stored` maps a name to, and adds the contents
-  # `last` maps names to.
   def self.contents(stored, last) = stored.transform_values { |path| File.binread(path) }.merge(last)
 
   attr_reader :requests
@@ -39,7 +34,6 @@ class FakeGitHub
 
   def published = @requests.grep(Published)
 
-  # Nothing is wrong with this GitHub, and the question isn't a request.
   def problem = nil
 
   def jobs
@@ -77,13 +71,11 @@ class FakeGitHub
     @requests << Started.new(workflow, branch)
   end
 
-  # Reads each asset as it publishes it, as GitHub would, since the files
-  # may be gone once the call returns. Stores each under the name a test
-  # renamed it to, if one did, and yields the stored names, as GitHub's
-  # answers give them, for the files to publish after them.
   def publish_release(tag:, page:, assets:)
     stored = assets.transform_keys { |name| stored_name(name) }
     last = yield(stored)
+    # Each asset is read as it is published, as GitHub would, since the files
+    # may be gone once the call returns.
     @requests << Published.new(tag, page.title, page.notes, FakeGitHub.contents(stored, last))
   end
 

@@ -5,9 +5,6 @@ require "cutter/recorded_changelog"
 require "cutter/release_record"
 require "cutter/tag"
 
-# The tests of what the record commit of v0.4.0 of acme/invoice, published
-# late on 2026-11-27 in UTC, writes in trunk's changelog. The tagged commit
-# listed two entries, under Added and Changed, unless a test says otherwise.
 class RecordTestCase < Minitest::Test
   TAGGED = <<~MARKDOWN
     ## [Unreleased]
@@ -54,9 +51,9 @@ class RecordTestCase < Minitest::Test
 
   def tagged(markdown) = @tagged = markdown
 
-  # Published at ten past one in the morning in UTC+05:00, which is the
-  # evening before in UTC.
   def record
+    # Published at ten past one in the morning in UTC+05:00, which is the
+    # evening before in UTC.
     Cutter::ReleaseRecord.new(tag: Cutter::Tag.new("v0.4.0"), date: Time.new(2026, 11, 28, 1, 10, 0, "+05:00"),
                               listed:, repository_url: "https://github.com/acme/invoice")
   end

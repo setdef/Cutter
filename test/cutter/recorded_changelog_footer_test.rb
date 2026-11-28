@@ -54,8 +54,6 @@ class RecordedChangelogFooterTest < RecordTestCase
 
   private
 
-  # A changelog with no link of Unreleased's, and `footer` after its releases,
-  # gets both new links above the footer's first link of a release.
   def assert_links_above(footer)
     assert recorded("## [Unreleased]\n\n#{RELEASED}\n#{footer}").to_s.end_with?(
       "#{RELEASED}\n#{UNRELEASED_LINK}\n#{RELEASE_LINK}\n#{footer}"

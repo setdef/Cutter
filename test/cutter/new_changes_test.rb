@@ -3,9 +3,6 @@
 require "test_helper"
 require "support/release_test_case"
 
-# What the release at the tagged commit lists that the published release
-# before it didn't, in the cases docs/explanation/versions.md's "The release
-# before it" tells apart.
 class NewChangesTest < ReleaseTestCase
   RELEASED = InvoiceRepository::RELEASED
   TAGGED = InvoiceRepository::TAGGED
@@ -82,9 +79,6 @@ class NewChangesTest < ReleaseTestCase
 
   def new_texts = news.changes.map(&:text)
 
-  # v0.3.2 listed `earlier`, and the changelog at the tagged commit has
-  # `after_unreleased` after its `## [Unreleased]` section, which lists
-  # `unreleased`.
   def at_release(after_unreleased, unreleased:, earlier: UPDATE)
     github_with(files: { ["CHANGELOG.md", RELEASED] => changelog("", earlier),
                          ["CHANGELOG.md", TAGGED] => changelog(after_unreleased, unreleased) })

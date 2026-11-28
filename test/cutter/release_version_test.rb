@@ -3,8 +3,6 @@
 require "test_helper"
 require "support/release_test_case"
 
-# Step 4 of the reference's "What a run does": the tag's version is the one
-# the changelog calls for.
 class ReleaseVersionTest < ReleaseTestCase
   RELEASED = InvoiceRepository::RELEASED
   TAGGED = InvoiceRepository::TAGGED
@@ -65,9 +63,6 @@ class ReleaseVersionTest < ReleaseTestCase
                 files: { ["CHANGELOG.md", TAGGED] => changelog })
   end
 
-  # v0.3.2 was released, and the run for v0.4.0 on a commit after it failed,
-  # so v0.4.0 has no release. The commits hold the changelogs of
-  # InvoiceRepository, and `files` too.
   def failed_release_between(files = {})
     github_with(jobs: PASSED, trunk: [RELEASED, MIDDLE, TAGGED], tags: { "v0.3.2" => RELEASED, "v0.4.0" => MIDDLE },
                 files: InvoiceRepository::HELD.fetch(:files).merge(files))

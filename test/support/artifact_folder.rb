@@ -3,11 +3,7 @@
 require "fileutils"
 require "tmpdir"
 
-# A temporary folder of files, as actions/download-artifact leaves an
-# artifact: each file at its path inside the folder.
 class ArtifactFolder
-  # Writes `files`, which maps each path inside the folder to its contents,
-  # and yields the folder's path. Deletes the folder afterward.
   def self.open(files, &)
     Dir.mktmpdir { |folder| new(folder).write(files, &) }
   end

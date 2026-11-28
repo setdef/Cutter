@@ -22,7 +22,6 @@ class HookInstaller
     Result.installed(@hook)
   end
 
-  # A path with its symlinks resolved, whose last folders may not exist yet.
   class ResolvedPath
     def initialize(path)
       pathname = Pathname(path).expand_path
@@ -43,7 +42,6 @@ class HookInstaller
     end
   end
 
-  # What the installer did, and what to tell the person who ran bin/setup.
   class Result
     def self.installed(hook)
       new(true, "Installed #{hook}, which runs bundle exec rake before each commit.")

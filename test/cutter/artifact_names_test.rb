@@ -6,8 +6,6 @@ require "support/fake_github"
 require "cutter/artifact"
 
 class ArtifactNamesTest < Minitest::Test
-  # An artifact that lists its one file under a name that some systems'
-  # files can't have, so that a test of the name runs on every system.
   class Listed < Cutter::Artifact
     def initialize(name, folder, github, listed)
       super(name, folder, github)

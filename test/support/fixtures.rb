@@ -12,8 +12,6 @@ class Fixtures
 
   def path(name) = File.join(@directory, name)
 
-  # Copies each fixture NAME.rb.txt into a temporary folder as NAME.rb, and
-  # yields their paths there.
   def as_ruby_files(*names)
     Dir.mktmpdir { |directory| yield copies(names, directory) }
   end

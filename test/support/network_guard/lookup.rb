@@ -3,11 +3,11 @@
 require "ipaddr"
 require "socket"
 
-# Resolving a name reaches a name server, so a name other than localhost is
-# refused before it is resolved. An IP address needs no lookup, and the guards
-# of connecting and sending judge where it points.
 module NetworkGuard
   def self.check_lookup(host, port = nil)
+    # Resolving a name reaches a name server, so a name other than localhost is
+    # refused before it is resolved. An IP address needs no lookup, and the
+    # guards of connecting and sending judge where it points.
     raise Refused.new(host, port) unless LOCALHOST.include?(host) || ip_address?(host)
   end
 
@@ -18,8 +18,6 @@ module NetworkGuard
     false
   end
 
-  # Socket.getaddrinfo and Addrinfo.getaddrinfo are separate methods in C,
-  # and so are the others, so each is guarded where it is defined.
   module GuardedGetaddrinfo
     def getaddrinfo(host, service = nil, ...)
       NetworkGuard.check_lookup(host, service)
@@ -58,6 +56,8 @@ module NetworkGuard
     end
   end
 
+  # Socket.getaddrinfo and Addrinfo.getaddrinfo are separate methods in C,
+  # and so are the others, so each is guarded where it is defined.
   Socket.singleton_class.prepend(GuardedGetaddrinfo, GuardedGethostbyname)
   Addrinfo.singleton_class.prepend(GuardedGetaddrinfo, GuardedAddrinfoClass)
   TCPSocket.singleton_class.prepend(GuardedGethostbyname)

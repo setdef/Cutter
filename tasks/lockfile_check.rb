@@ -9,9 +9,9 @@ class LockfileCheck
     @directory = directory
   end
 
-  # `bundle exec` rewrites Gemfile.lock to match the Gemfile before the
-  # Rakefile loads, so only a comparison with git's copy can show the rewrite.
   def problem
+    # `bundle exec` rewrites Gemfile.lock to match the Gemfile before the
+    # Rakefile loads, so only a comparison with git's copy can show the rewrite.
     changed, = Open3.capture2("git", "-C", @directory, "diff", "--name-only", "--", "Gemfile.lock")
     MESSAGE unless changed.empty?
   end

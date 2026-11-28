@@ -5,7 +5,6 @@ require "support/record_step_test_case"
 require "support/tokenless_github"
 
 class RecordStepStopTest < RecordStepTestCase
-  # A FakeGitHub that answers every request for a file with a status of 500.
   class Unanswering < FakeGitHub
     def file(*) = raise(Cutter::GitHub::Error, "GitHub answered 500 to GET /repos/acme/invoice/contents/CHANGELOG.md")
   end

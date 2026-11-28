@@ -39,6 +39,5 @@ class ReleaseCommandGitHubErrorTest < CommandTestCase
 
   private
 
-  # Makes the run's jobs raise `error`.
   def fail_with(error) = @github = FakeGitHub.new(**InvoiceRepository::HELD, jobs: PASSED, error:)
 end

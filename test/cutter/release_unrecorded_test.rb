@@ -3,8 +3,6 @@
 require "test_helper"
 require "support/release_test_case"
 
-# A release that GitHub has published, and that trunk's changelog doesn't
-# record yet, which a run for its tag goes on to record.
 class ReleaseUnrecordedTest < ReleaseTestCase
   def setup = github_with(jobs: PASSED, **InvoiceRepository::UNRECORDED)
 

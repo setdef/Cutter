@@ -9,7 +9,6 @@ class GitHubClientUnpublishedTest < ClientTestCase
   PUBLISH = "PATCH #{REPO}/releases/5".freeze
   NOT_PUBLISHED = "the release v0.4.0 was not published"
 
-  # GitHub deletes a draft, unless a test says it doesn't.
   def setup
     super
     stand_in.on(DELETE, {}, 204)
@@ -44,8 +43,6 @@ class GitHubClientUnpublishedTest < ClientTestCase
 
   def sent = stand_in.requests.map(&:line)
 
-  # Publishes v0.4.0 while GitHub answers `line` with `status`, and returns
-  # the error it raises.
   def failure_of(line, status)
     assert_raises(Cutter::GitHub::Error) { publish("invoice.gem", "gem") { stand_in.on(line, {}, status) } }
   end

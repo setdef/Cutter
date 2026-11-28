@@ -3,8 +3,6 @@
 require "test_helper"
 require "support/changelog_test_case"
 
-# What the reader leaves out of `## [Unreleased]`: the lines of a fenced code
-# block, as CommonMark reads them.
 class ChangelogFencedTest < ChangelogTestCase
   def test_skips_the_list_items_in_a_fenced_code_block
     under("Added", "```markdown\n- Hidden.\n### Breaking\n```\n- Reads CSV.\n")

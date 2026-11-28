@@ -5,9 +5,6 @@ require "support/fake_github"
 require "support/invoice_repository"
 require "cutter/release_command"
 
-# The tests of Cutter::ReleaseCommand. Each test runs the command in a
-# StepEnvironment, with `overrides` in its variables, against a FakeGitHub
-# of InvoiceRepository whose run passed, and keeps what the step wrote.
 class CommandTestCase < Minitest::Test
   SHA = StepEnvironment::SHA
   PASSED = [Cutter::Job.new(1, "test", "success"), Cutter::Job.new(9, "release / release", nil)].freeze

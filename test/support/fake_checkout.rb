@@ -2,11 +2,6 @@
 
 require "cutter/push_answer"
 
-# An in-memory checkout of trunk, for the tests of the record step. It holds
-# trunk's files, and the checkout's since its last fetch, and records each
-# fetch, commit, and push. Each push takes the next of `answers`, git's
-# answers to a push that didn't land, until none is left; before a push
-# that loses the race, someone else pushes to trunk.
 class FakeCheckout
   Pushed = Data.define(:message, :files)
   LOST = "!\tHEAD:refs/heads/trunk\t[rejected] (fetch first)\n"
@@ -29,7 +24,6 @@ class FakeCheckout
     @files = @trunk.dup
   end
 
-  # Trunk's tip after each push has a SHA of its own.
   def tip = "c0ffee#{pushed.size}".ljust(40, "0")
 
   def read(path) = @files[path]

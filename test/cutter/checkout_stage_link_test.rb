@@ -4,8 +4,6 @@ require "fileutils"
 require "test_helper"
 require "support/checkout_test_case"
 
-# What Checkout#stage lists when a symbolic link is part of a change under
-# .github/workflows/.
 class CheckoutStageLinkTest < CheckoutTestCase
   def setup
     super

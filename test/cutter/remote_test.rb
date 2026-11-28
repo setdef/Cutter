@@ -6,7 +6,6 @@ require "cutter/credentials"
 require "cutter/remote"
 
 class RemoteTest < Minitest::Test
-  # Stands in for Git, and keeps what each command was given.
   class SpyGit
     Command = Data.define(:arguments, :config)
 

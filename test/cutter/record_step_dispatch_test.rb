@@ -4,7 +4,6 @@ require "test_helper"
 require "support/record_step_test_case"
 
 class RecordStepDispatchTest < RecordStepTestCase
-  # A FakeGitHub that refuses to start a workflow.
   class Undispatched < FakeGitHub
     def start_workflow(workflow, _branch)
       raise Cutter::GitHub::Error,

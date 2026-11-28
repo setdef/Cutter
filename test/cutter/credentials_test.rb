@@ -47,8 +47,6 @@ class CredentialsTest < Minitest::Test
 
   private
 
-  # Returns git's answer when it asks its credential helpers for GitHub's, or
-  # for the host that `question` names.
   def fill(variables = {}, credentials = @credentials, question = QUESTION)
     credentials.with do |config|
       Open3.capture2({ "GIT_TERMINAL_PROMPT" => "0" }.merge(variables), "git", *config, "credential", "fill",

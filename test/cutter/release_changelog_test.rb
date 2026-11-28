@@ -3,8 +3,6 @@
 require "test_helper"
 require "support/release_test_case"
 
-# Step 4 of the reference's "What a run does", for 1.0.0 and for changelogs
-# Cutter can't read.
 class ReleaseChangelogTest < ReleaseTestCase
   RELEASED = InvoiceRepository::RELEASED
   TAGGED = InvoiceRepository::TAGGED

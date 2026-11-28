@@ -10,11 +10,6 @@ require "support/step_environment"
 
 RecordRun = Data.define(:status, :out, :err, :requests, :log, :changelog)
 
-# One run of exe/record as release.yml runs it, after the release of v0.4.0:
-# in a Ruby of its own, with no gems but the standard library's, against a
-# GitHubStandIn and a BareTrunk whose changelog is the tagged commit's. It
-# holds the exit status, what the run wrote, the requests the stand-in
-# received, and trunk's commits and changelog afterward.
 class RecordRun
   EXE = File.expand_path("../../exe/record", __dir__)
   WORKFLOW = "acme/invoice/.github/workflows/ci.yml@refs/tags/v0.4.0"
@@ -22,8 +17,6 @@ class RecordRun
   # for all the tests that read it.
   RUNS = Hash.new { |runs, token| runs[token] = GitHubStandIn.open { run(it, token) } }
 
-  # Returns the run, which reads `token` from its standard input, and finds
-  # a different one in its environment, which it must not read.
   def self.with(token) = RUNS[token]
 
   def self.run(stand_in, token)
@@ -33,8 +26,6 @@ class RecordRun
     end
   end
 
-  # Answers with InvoiceRepository's tags and history, and starts the
-  # caller's CI workflow.
   def self.answer(stand_in)
     canned = CannedRelease.new(stand_in)
     canned.tags_and_changelogs
@@ -44,7 +35,6 @@ class RecordRun
 
   def output = out + err
 
-  # The Authorization header of each request that changed something.
   def authorizations = requests.reject { it.verb == "GET" }.map { it.headers["authorization"] }
 
   def self.execute(api_url, server_url, token)

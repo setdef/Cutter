@@ -3,8 +3,6 @@
 require "fileutils"
 require "tmpdir"
 
-# Temporary folders laid out like a clone: a root, holding a repository whose
-# git directory is where a hook belongs.
 module HookFolders
   def setup
     super

@@ -3,9 +3,6 @@
 require "test_helper"
 require "support/command_test_case"
 
-# A run for a tag whose release GitHub has published already, which goes on
-# to record the release when trunk's changelog doesn't, and stops when it
-# does.
 class ReleaseCommandRecordTest < CommandTestCase
   def setup = @github = FakeGitHub.new(jobs: PASSED, **InvoiceRepository::UNRECORDED)
 

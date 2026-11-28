@@ -9,10 +9,6 @@ require "support/fake_github"
 require "support/invoice_repository"
 require "support/step_environment"
 
-# The tests of Cutter::RecordStep. Each test records v0.4.0 of acme/invoice,
-# published from InvoiceRepository::TAGGED late on 2026-11-27 in UTC, on a
-# FakeCheckout of trunk whose changelog is the tagged commit's, and keeps
-# what the step wrote.
 class RecordStepTestCase < Minitest::Test
   TRUNK = { "CHANGELOG.md" => InvoiceChangelog::TAGGED, "VERSION" => "0.3.2\n" }.freeze
   VARIABLES = { "GITHUB_SERVER_URL" => "https://github.com",
