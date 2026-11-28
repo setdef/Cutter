@@ -1,0 +1,62 @@
+module Cutter
+  # The variables a workflow step's process reads, such as `ENV`.
+  interface _Env
+    # Returns the value of the variable named `name`. Raises KeyError when
+    # it isn't set.
+    def fetch: (String name) -> String
+  end
+
+  # The GitHub Actions step Cutter runs in: its outputs, its summary, and
+  # its error annotations.
+  class Step
+    # The characters GitHub decodes in a workflow command's message, and how
+    # each one is written there.
+    ESCAPES: Hash[String, String]
+
+    # Writes to the files at the paths `env` holds in `GITHUB_OUTPUT` and
+    # `GITHUB_STEP_SUMMARY`, and its annotations to `out`.
+    def initialize: (_Env env, IO | StringIO out) -> void
+
+    # Appends each of `values` to the step's outputs, as `name=value` on a
+    # line of its own. A value must hold no newline.
+    def output: (Hash[Symbol, untyped] values) -> void
+
+    # Appends `text` and a newline to the step's summary, which GitHub shows
+    # as Markdown on the run's page.
+    def summarize: (String text) -> void
+
+    # Writes `message` as an error annotation, which GitHub shows on the
+    # run's page.
+    def error: (String message) -> void
+
+    @env: _Env
+    @out: IO | StringIO
+
+    private def append: (String variable, String text) -> void
+  end
+
+  # The release workflow's step: it releases the tag a run is for, or, for
+  # a branch, publishes nothing.
+  class ReleaseCommand
+    # Reads the step's inputs from `env`, and writes its annotations to `out`.
+    def initialize: (_Env env, IO | StringIO out) -> void
+
+    # Releases the tag through `github`, sets the step's `commit`,
+    # `version`, `tag`, and `published` outputs, and returns 0. For a branch,
+    # sets `published` to `false` and returns 0. When a check stops the
+    # release, writes its message as an annotation and in the summary, sets
+    # `published` to `false`, and returns 1.
+    def run: (_GitHub github) -> Integer
+
+    @env: _Env
+    @step: Step
+
+    private def tag: () -> Tag
+    private def release: () -> Release
+    private def title: () -> String
+    private def artifact: () -> Artifact
+    private def publish: (Release candidate, _GitHub github) -> Integer
+    private def skip: () -> Integer
+    private def stop: (String message) -> Integer
+  end
+end

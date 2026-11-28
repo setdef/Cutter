@@ -1,0 +1,12 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require_relative "../lib/cutter/github/client"
+require_relative "../lib/cutter/release_command"
+
+# Taken out of the environment, so that no process this one starts inherits
+# the token.
+token = ENV.delete("CUTTER_GITHUB_TOKEN").to_s
+connection = Cutter::GitHub::Connection.new(ENV.fetch("GITHUB_API_URL"), token, $stderr)
+github = Cutter::GitHub::Client.new(connection, ENV.fetch("GITHUB_REPOSITORY"), ENV.fetch("GITHUB_RUN_ID"))
+exit Cutter::ReleaseCommand.new(ENV, $stdout).run(github)

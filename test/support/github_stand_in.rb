@@ -19,6 +19,16 @@ class GitHubStandIn
     def service(request, response) = @stand_in.answer(request, response)
   end
 
+  # Yields a stand-in while it answers.
+  def self.open
+    stand_in = new.start
+    begin
+      yield stand_in
+    ensure
+      stand_in.stop
+    end
+  end
+
   attr_reader :requests
 
   def initialize

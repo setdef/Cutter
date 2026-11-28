@@ -1,0 +1,56 @@
+# frozen_string_literal: true
+
+require_relative "artifact"
+require_relative "release"
+require_relative "step"
+require_relative "tag"
+
+module Cutter
+  class ReleaseCommand
+    def initialize(env, out)
+      @env = env
+      @step = Step.new(env, out)
+    end
+
+    def run(github)
+      return skip unless @env.fetch("GITHUB_REF_TYPE") == "tag"
+
+      candidate = release
+      problem = candidate.problem(github, Integer(@env.fetch("CUTTER_CHECK_RUN_ID")))
+      problem ? stop(problem) : publish(candidate, github)
+    end
+
+    private
+
+    def tag = Tag.new(@env.fetch("GITHUB_REF_NAME"))
+
+    def release = Release.new(tag:, title:, artifact:)
+
+    def title
+      given = @env.fetch("CUTTER_TITLE")
+      given.empty? ? @env.fetch("GITHUB_REPOSITORY").split("/").last.to_s : given
+    end
+
+    def artifact = Artifact.new(@env.fetch("CUTTER_ARTIFACT"), @env.fetch("CUTTER_ARTIFACT_PATH"))
+
+    def publish(candidate, github)
+      candidate.publish(github)
+      commit = @env.fetch("GITHUB_SHA")
+      @step.output(commit:, version: tag.version, tag:, published: true)
+      @step.summarize("Published the release #{tag} of #{commit}.")
+      0
+    end
+
+    def skip
+      @step.output(published: false)
+      0
+    end
+
+    def stop(message)
+      @step.error(message)
+      @step.output(published: false)
+      @step.summarize(message)
+      1
+    end
+  end
+end
