@@ -1,0 +1,153 @@
+# The release workflow's design
+
+This page is for the people who change Cutter's release workflow. It explains how the workflow's parts fit, why they are shaped as they are, the traps in changing them, and what the workflow deliberately leaves undone. What the workflow does for the projects that call it is in [the release workflow's reference](../../reference/release.md), [How Cutter picks a version](../../explanation/versions.md), and [Why a release is a tag on a proven commit](../../explanation/releases.md). The two decisions the whole workflow rests on are [ADR 0001](../decisions/0001-a-release-runs-as-the-last-job-of-the-calling-projects-ci-run-for-a-tag-from-that-existing-tag-with-the-runs-token.md), a release from an existing tag in the caller's CI run with the run's token, and [ADR 0002](../decisions/0002-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md), Cutter's Ruby with the standard library alone. The contract of each class is in its doc comments in `sig/cutter/`.
+
+## The parts
+
+The workflow has four layers, from the outside in:
+
+| Part | Where | What it holds |
+| - | - | - |
+| The workflow | `.github/workflows/release.yml` | One job, `release`: it checks out Cutter at the caller's pin, installs Ruby, downloads the run's artifact, and runs `exe/release`. |
+| The script | `exe/release` | Wiring alone: it reads the token, builds the connection to GitHub, and hands the step's variables to `ReleaseCommand`. |
+| The deciding code | `lib/cutter/` | Each check of a release, the changelog reader, the version rules, and the release itself. It reaches GitHub only through a port. |
+| The adapter | `lib/cutter/github/` | The port's production side, over `Net::HTTP`. |
+
+The port is the `_GitHub` interface in `sig/cutter/release.rbs`. It asks what a release needs to know: this run's jobs, where a tag points, whether one commit comes before another, a file at a commit, whether a release exists, and one operation that publishes a release with its files. `GitHub::Client` answers it for a real repository.
+
+## GitHub behind a port
+
+The port is shaped by what a release asks, not by GitHub's REST API. A REST-shaped port would hand the deciding code JSON, status codes, and pages, and every check's tests would then build GitHub's answers by hand. With this port, a check asks `on_branch?(commit, "trunk")` and gets a boolean, and only the adapter reads the answer from the compare endpoint's `status`. When GitHub answers differently than the adapter expects, the fix stays in `lib/cutter/github/`.
+
+The port also keeps the deciding code's tests in memory. `test/support/fake_github.rb` is a fake that holds one repository's tags, trunk, files, and releases, and one run's jobs and artifacts. It records each question it was asked, so a test can check which requests a release made, and that it made none after a failed check.
+
+The adapter's tests run it against `test/support/github_stand_in.rb`, a WEBrick server on `127.0.0.1` in the test's process. The stand-in gives the canned answers a test sets, answers anything else with 404, and records each request with its headers and body. WebMock lost to it: WebMock patches `Net::HTTP` in the process, so the adapter's sockets, timeouts, and headers would never run in a test. Through the stand-in, a test sees the `Authorization` header, the JSON bodies, the `Content-Length` of an upload, and a timeout as `Net::HTTP` raises it. WEBrick is a development gem, so it changes nothing ADR 0002 allows at run time.
+
+`test/support/release_run.rb` runs `exe/release` as the workflow does: in a child Ruby process with Bundler's variables cleared, against the stand-in. A `require` of anything outside the standard library fails those tests. The test helper also refuses, in the process, every connection and name lookup that would leave the loopback address, so no test reaches GitHub by accident.
+
+## One script per workflow
+
+Each workflow has one script in `exe/`, and the script holds no logic. Everything a run decides is in `lib/cutter/`, where tests reach it in the process, with the fake. The script reads its inputs from environment variables, which the workflow sets in the step's `env:` from `github`, `job`, and `inputs`. An input from the caller then never appears in the text of a `run:` script, where GitHub would paste it before the shell parses the line.
+
+The token is the exception: the script reads it from standard input. [CONTRIBUTING.md's Security section](../../../CONTRIBUTING.md#security) forbids a secret in an environment variable, since every child process inherits the environment. The workflow's step pipes the token into `env -u CUTTER_GITHUB_TOKEN ruby cutter/exe/release`, so the Ruby process never has it in its environment, and passes it to no child. A file was the other allowed way, and it would have put the token on disk for no gain.
+
+A token that didn't arrive is the first check of a release, not an error at start-up. The script then always reaches `ReleaseCommand`, which makes every decision and writes every message.
+
+## The checks
+
+Each check of a release is an object with one query, `problem`, which returns the message that stops the run, or nil. `Release#problem` lists the checks in the order of the reference's steps and runs them lazily, so a check asks GitHub nothing until every check before it has passed, and GitHub gets no request after the first failure. The order is:
+
+1. The connection has a token.
+2. The tag's name is `v` plus a version.
+3. The tag is annotated.
+4. The tag still points at the commit this run built.
+5. That commit is on trunk.
+6. Every other job of the run passed.
+7. The changelog at the commit can be read and lists something new.
+8. The tag's version is the one the changelog calls for.
+9. GitHub has no release of the tag.
+10. The artifact can be published.
+
+The order matters beyond saving requests: a check may rely on what an earlier one proved. The moved-tag check follows the tag's objects to a commit, which needs the tag to exist and be annotated, and every check after it would pass for the wrong commit if the tag had moved.
+
+`Release#publish` checks nothing, and `ReleaseCommand` calls it only after `problem` returned nil. Keeping the two queries apart means a caller can't publish by accident while asking.
+
+A check that needs what another check already learned shares the object, not the request. The changelog's new entries are read once, by the object that is check 7; check 8 and the release's notes ask that object again, so the notes cost no request.
+
+`ReleaseCommand` catches `GitHub::Error` and nothing else, so a bug of any other kind still fails the step with its stack trace. The error's message gives the request's method and path, and the status or the failure's class, and never the answer's body, which could echo the token.
+
+## Which jobs count
+
+Check 6 lists the run's jobs with `filter=latest` and leaves out exactly one: the job whose `id` is the release job's `job.check_run_id`, which the workflow passes in as `CUTTER_CHECK_RUN_ID`. Every other job counts, whatever its name, and counts as passed only with the conclusion `success`.
+
+No rule by name works. GitHub lists the release job under the caller's job name, a slash, and the called job's name, as `release / release`, and a caller's job may carry that same name, so a rule by name could leave out a job of the caller's.
+
+A job that needs the release job isn't listed yet when the release job asks, because GitHub creates it only once the release job has finished. So the `announce` job in the reference's examples doesn't count, and doesn't have to. A job that runs beside the release job, because the caller left it out of `needs:`, is listed as `in_progress` with no conclusion, so it stops the release. That is the rule the reference gives callers: every other job goes in the release job's `needs:`.
+
+The facts behind these rules come from probe runs recorded in [setdef/Cutter#2](https://github.com/setdef/Cutter/issues/2) and [setdef/Cutter#3](https://github.com/setdef/Cutter/issues/3), on GitHub-hosted runners in a public repository:
+
+- In a called workflow's job, `job.check_run_id` equals that job's `id` in the run's job list.
+- The list includes the job that asks, as `in_progress`, and lists a called workflow's job under the calling job's name, ` / `, and the called job's name.
+- A job not yet started is `queued`, a job held by a concurrency group `pending`, and a job whose `if:` was false `completed` and `skipped`.
+- After a rerun of failed jobs, `filter=latest` lists each job once, on the latest attempt: the rerun jobs with their new conclusions, and the jobs that had passed copied with their old ones. `filter=all` lists every attempt.
+- In a public repository the endpoint answered with no permissions at all. GitHub's docs give `actions: read` as the permission it needs in a private one, which the caller's `actions: write` covers.
+
+## The release before a tagged commit
+
+The version and the notes each compare the tagged commit with the release before it, and they count that release differently. Both look only at tags named `v` plus a version whose commits come before the tagged commit in its history; a tag on the tagged commit itself comes before it in no history, so a tag pushed again with the right version follows the same release the wrong one would have.
+
+- **For the version,** the release before is the highest such tag, whether or not GitHub has a release of it. A tag never moves, so once a run for `v0.4.0` has stopped, the version `0.4.0` is used up: the next release must be another version, and nobody has to delete the tag to go on.
+- **For what's new,** it is the highest such tag that GitHub has a published release of. When a run for `v0.4.0` stops, its entries were never published, so they must not vanish from the next release's notes.
+
+`History` finds both by sorting the tags by version, highest first, and asking GitHub whether each comes before the commit, one compare request apiece, until one does. It remembers each answer, so the second search repeats no request.
+
+Cutter never picks 1.0.0, so `CalledVersion` also accepts `1.0.0` after a `0.X.Y` release: that tag is a person's choice, and a tag ruleset, not Cutter, limits who may push it.
+
+## What a release listed
+
+What a release listed is the set of entries under `## [Unreleased]` in the changelog at its tagged commit. The new entries are those under `## [Unreleased]` at the commit being released whose text no entry at the earlier release's commit has. Entries compare by their text alone, not by their heading or their place.
+
+Comparing by text keeps the rule true across record commits, which move released entries out of `## [Unreleased]` under a dated heading, and before any record commit exists. An entry moved from one heading to another stays the same entry. No release's notes have to be stored anywhere: the tags, the releases, and the changelog's history hold everything.
+
+Cutter reads the changelog at the tagged commit strictly, and at the earlier release's commit leniently. A release made before the project used Cutter may have had no changelog, or no `## [Unreleased]` heading. Every entry then counts as new, rather than every later run stopping on a file nobody can change.
+
+## The changelog reader
+
+The reader in `Changelog`, `ChangeGroup`, and `Entry` is written for Cutter, because it needs one section of one format. A full CommonMark parser lost to ADR 0002, which rules out a Markdown gem at run time.
+
+It reads:
+
+- the lines after `## [Unreleased]`, up to the next heading of level 1 or 2;
+- the `###` headings in them;
+- each list item at the start of a line under a heading, with the lines a Markdown list item takes: indented lines, blank lines between them, and text right after one of its lines. Keep a Changelog's changelog writes entries with all of these.
+
+It skips any other text in the section, such as a paragraph, a comment, or a link's definition. Refusing a paragraph lost because Keep a Changelog's changelog has one under a release's heading.
+
+It refuses a `###` heading that isn't one of Keep a Changelog's six, and an entry before the first heading. Reading such an entry as a patch lost because it gives a wrong version silently: a `### Breaking` entry would get a patch release, and nothing would warn anyone. A refused changelog stops the run, and the message gives the heading.
+
+## The caller's repository, through the API alone
+
+The release job reads the caller's repository only through GitHub's API: the tags, the compare endpoint for history, and the contents endpoint for the changelog. It never checks out the caller's repository and runs none of the caller's code. So the job needs no clone of the caller's history, and nothing the caller committed can run with the release job's token.
+
+A path from the caller, the `changelog` input, goes into the contents URL part by part, each part percent-encoded. A part that is empty, `.`, or `..` is refused, since resolving it would send the request to another part of GitHub's API with the run's token.
+
+## Publishing through a draft
+
+The adapter publishes in four steps. It creates a draft release of the existing tag, with the title and notes and no target commit. It uploads each of the artifact's files. It writes `SHA256SUMS` and uploads it last. Then it publishes the draft.
+
+- **No target commit,** because GitHub refuses one from the run's token when the target commit changes a workflow file compared with the default branch, which is the problem ADR 0001 solves.
+- **A draft,** because nobody sees a release without its files and notes, and because a repository whose releases GitHub keeps immutable once published can still take files on a draft. `gh release create` does the same when it creates a release with files.
+- **`SHA256SUMS` last,** because GitHub may store a file under another name than the one it was sent under (it renames a name with special characters, or a leading or trailing period), and only its answer to each upload gives the stored name. The checksums must list the stored names, or `sha256sum --check` fails on the files as people download them, so they can only be written once every other file is up. The port's `publish_release` yields the stored names to a block for this.
+- **A name with a newline or a backslash is refused** before any upload, since `sha256sum` writes such a name in an escaped form these lines don't use. Refusing is simpler than escaping, and no release file needs such a name.
+
+A symbolic link in the artifact stops the run before anything follows it, since it could point outside the artifact's folder and publish a file the caller never meant to. Every entry is checked before `File.file?` follows any link.
+
+The adapter makes no retries. Each request has a time limit, 10 seconds to connect and 60 for each read and write, and writes its method and URL to standard error first. A failed request ends the run with a message to run the job again.
+
+## One release at a time
+
+The release job's concurrency group is one name for every tag run, `cutter-release`, with `cancel-in-progress: false` and `queue: max`. A branch run gets a group named for its run ID, so it never waits for a release, and nothing waits for it.
+
+Without the one group, a release could read the repository's tags and releases while another release changes them. A run for `v0.4.1`, on a commit after `v0.4.0`'s, counts the tag `v0.4.0` for its version but counts only a published release for its news, so while `v0.4.0` is still publishing, `v0.4.1`'s notes would list `v0.4.0`'s entries again. GitHub's default for a concurrency group lets a newly queued run cancel one already waiting; `queue: max` lets up to 100 wait instead, so a third tag never cancels the second.
+
+## Traps
+
+- **A second job in `release.yml`.** Check 6 leaves out only the job that asks. A second job of the release workflow, running beside it, would be listed under the caller's job name as `in_progress` and stop every release; one that the release job needs would count as one of the caller's jobs. The rule is exact while `release.yml` has one job. A second one means deciding again which jobs count.
+- **What a rerun sees.** A rerun of the failed jobs reruns them and every job that needs them, and copies the jobs that had passed, with their old conclusions; `filter=latest` then gives a clean list, so a rerun can release. A rerun of a run whose tag was moved stops at check 4. A rerun after a release was published stops at check 9.
+- **A draft left by a failed run.** An upload or the publish request can fail after the draft exists, and the draft stays. GitHub's endpoint for a release by tag returns only a published release, so check 9 doesn't see a draft, and a rerun passes it and asks GitHub for another draft of the same tag.
+- **A changelog over 1 MB.** Cutter asks the contents endpoint for JSON, and GitHub's docs give a file's content in that answer only up to 1 MB; between 1 and 100 MB they support only the raw and object media types. Cutter can't read a larger changelog, and what GitHub answers it has to be seen on GitHub.
+- **An entry with the same text as one already released** isn't new, by the rule in [What a release listed](#what-a-release-listed), even when someone wrote it again for a later change.
+- **The history search costs a request per tag.** `History` asks one compare request for each tag above the release before, highest first. Tags with high versions that aren't in the tagged commit's history, such as tags on another branch, each cost one.
+- **actionlint rejects two lines of `release.yml`,** `job.workflow_repository` with `job.workflow_sha`, and `queue: max`, though GitHub supports both ([setdef/Cutter#24](https://github.com/setdef/Cutter/issues/24)).
+- **What only a real tag run on GitHub can show.** The stand-in answers what each test tells it to, so the adapter's tests prove what Cutter sends and how it reads answers of the shape the tests give; they can't prove that GitHub answers in that shape. These rest on GitHub alone: that a draft created and published with the run's token, with no target commit, is allowed when trunk's tip changes workflow files (a release made with `gh release create --verify-tag` was, as setdef/Cutter#2 records); the compare endpoint's `ahead` and `identical` statuses for a commit and a branch; the names GitHub stores renamed files under; the contents endpoint's answer for a file over 1 MB; and `queue: max` holding a third tag's run.
+
+## What it doesn't do
+
+- It doesn't build or test anything. It publishes the files the caller's run uploaded, as ADR 0001 records.
+- It never moves or deletes a tag, and never sends a target commit.
+- It doesn't check who pushed a tag. A tag ruleset on GitHub does that from `v1.0.0` on.
+- It reads no commit messages, and decides no version from them.
+- It reads no part of the changelog but `## [Unreleased]`, and no Markdown in it but headings and list items.
+- It doesn't retry a request. It stops, and a rerun starts the release again from check 1.
+- It escapes no file name for `SHA256SUMS`, and follows no symbolic link. It stops and says why.
+- It waits for no job. A job still running when the release job asks has not passed.
