@@ -27,6 +27,11 @@ class EntryCountTest < Minitest::Test
                  self.class.count("Added", "Changed", "Fixed", "Fixed")
   end
 
+  def test_keeps_the_order_of_the_headings_even_when_it_is_not_alphabetical
+    assert_equal "3 new entries under Unreleased, 2 of them under Fixed and one under Added",
+                 self.class.count("Fixed", "Added", "Fixed")
+  end
+
   def test_says_how_many_of_them_are_under_the_first_heading
     assert_equal "3 new entries under Unreleased, 2 of them under Added and one under Fixed",
                  self.class.count("Added", "Fixed", "Added")
