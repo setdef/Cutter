@@ -1,0 +1,34 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "cutter/tag"
+
+class TagTest < Minitest::Test
+  def test_has_the_version_of_a_tag_named_v_plus_a_version
+    tag = Cutter::Tag.new("v0.4.0")
+
+    assert_nil tag.problem
+    assert_equal "0.4.0", tag.version
+  end
+
+  def test_takes_numbers_of_more_than_one_digit
+    assert_nil Cutter::Tag.new("v10.20.300").problem
+  end
+
+  def test_stops_a_tag_with_two_numbers
+    assert_equal "v0.4 is not v plus a version such as v0.4.0", Cutter::Tag.new("v0.4").problem
+  end
+
+  def test_stops_a_tag_without_its_v
+    assert_equal "0.4.0 is not v plus a version such as v0.4.0", Cutter::Tag.new("0.4.0").problem
+  end
+
+  def test_stops_a_tag_with_a_prerelease_or_a_line_after_it
+    refute_nil Cutter::Tag.new("v0.4.0-rc.1").problem
+    refute_nil Cutter::Tag.new("v0.4.0\nv0.4.0").problem
+  end
+
+  def test_reads_as_its_name
+    assert_equal "v0.4.0", Cutter::Tag.new("v0.4.0").to_s
+  end
+end
