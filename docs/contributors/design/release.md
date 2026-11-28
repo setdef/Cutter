@@ -1,6 +1,6 @@
 # The release workflow's design
 
-This page is for the people who change Cutter's release workflow. It explains how the workflow's parts fit, why they are shaped as they are, the traps in changing them, and what the workflow deliberately leaves undone. What the workflow does for the projects that call it is in [the release workflow's reference](../../reference/release.md), [How Cutter picks a version](../../explanation/versions.md), and [Why a release is a tag on a proven commit](../../explanation/releases.md). The two decisions the whole workflow rests on are [ADR 0001](../decisions/0001-a-release-runs-as-the-last-job-of-the-calling-projects-ci-run-for-a-tag-from-that-existing-tag-with-the-runs-token.md), a release from an existing tag in the caller's CI run with the run's token, and [ADR 0002](../decisions/0002-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md), Cutter's Ruby with the standard library alone. The contract of each class is in its doc comments in `sig/cutter/`.
+This page is for the people who change Cutter's release workflow. It explains how the workflow's parts fit, why they are shaped as they are, the traps in changing them, and what the workflow deliberately leaves undone. What the workflow does for the projects that call it is in [the release workflow's reference](../../reference/release.md), [How Cutter picks a version](../../explanation/versions.md), and [Why a release is a tag on a proven commit](../../explanation/releases.md). The two decisions the whole workflow rests on are [ADR 0003](../decisions/0003-a-release-runs-as-the-last-job-of-the-calling-projects-ci-run-for-a-tag-from-that-existing-tag-with-the-runs-token.md), a release from an existing tag in the caller's CI run with the run's token, and [ADR 0002](../decisions/0002-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md), Cutter's Ruby with the standard library alone. The contract of each class is in its doc comments in `sig/cutter/`.
 
 ## The parts
 
@@ -146,7 +146,7 @@ Cutter tells a file from a folder by the media type GitHub answers with. It asks
 
 The adapter publishes in five steps. It deletes each draft of the tag that an earlier run left. It creates a draft release of the existing tag, with the title and notes and no target commit. It uploads each of the artifact's files. It writes `SHA256SUMS` and uploads it last. Then it publishes the draft.
 
-- **No target commit,** because GitHub refuses one from the run's token when the target commit changes a workflow file compared with the default branch, which is the problem ADR 0001 solves.
+- **No target commit,** because GitHub refuses one from the run's token when the target commit changes a workflow file compared with the default branch, which is the problem ADR 0003 solves.
 - **A draft,** because nobody sees a release without its files and notes, and because a repository whose releases GitHub keeps immutable once published can still take files on a draft. `gh release create` does the same when it creates a release with files.
 - **`SHA256SUMS` last,** because GitHub may store a file under another name than the one it was sent under (it renames a name with special characters, or a leading or trailing period), and only its answer to each upload gives the stored name. The checksums must list the stored names, or `sha256sum --check` fails on the files as people download them, so they can only be written once every other file is up. The port's `publish_release` yields the stored names to a block for this.
 - **Stale drafts are deleted before the run's own is created,** once every check has passed. GitHub's endpoint for a release by tag finds only a published release, so check 9 can't see a draft; only the list of the repository's releases holds drafts, and only for a token with push access. The list is the cost: one request for each hundred releases. A draft is deleted by its ID, and the run says so on standard error with the ID.
@@ -216,7 +216,7 @@ So a stop that a rerun can put right ends with `; run the release job again to r
 
 ## What it doesn't do
 
-- It doesn't build or test anything. It publishes the files the caller's run uploaded, as ADR 0001 records.
+- It doesn't build or test anything. It publishes the files the caller's run uploaded, as ADR 0003 records.
 - It never moves or deletes a tag, and never sends a target commit.
 - It doesn't check who pushed a tag. A tag ruleset on GitHub does that from `v1.0.0` on.
 - It reads no commit messages, and decides no version from them.

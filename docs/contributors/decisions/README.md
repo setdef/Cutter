@@ -8,5 +8,5 @@ The keeper of this log writes and numbers the records. Anyone else who needs a d
 
 | Number | Decision | Status |
 | - | - | - |
-| [0001](0001-a-release-runs-as-the-last-job-of-the-calling-projects-ci-run-for-a-tag-from-that-existing-tag-with-the-runs-token.md) | A release runs as the last job of the calling project's CI run for a tag, from that existing tag, with the run's token. | proposed |
-| [0002](0002-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md) | Cutter's workflows run Cutter's Ruby from a checkout of Cutter at the commit the caller pinned, with only Ruby's standard library. | proposed |
+| [0002](0002-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md) | Cutter's workflows run Cutter's Ruby from a checkout of Cutter at the commit the caller pinned, with only Ruby's standard library. | accepted |
+| [0003](0003-a-release-runs-as-the-last-job-of-the-calling-projects-ci-run-for-a-tag-from-that-existing-tag-with-the-runs-token.md) | A release runs as the last job of the calling project's CI run for a tag, from that existing tag, with the run's token. | accepted |

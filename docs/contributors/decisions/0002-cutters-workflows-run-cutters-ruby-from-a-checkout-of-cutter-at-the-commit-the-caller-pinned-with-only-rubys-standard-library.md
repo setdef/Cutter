@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-11-27
 deciders: "The project's architect, an AI agent, chose the mechanism. The maintainer agreed that Cutter's code doesn't ship as a gem. No public issue records the decision; [Pinning Cutter](../../reference/README.md#pinning-cutter) describes its outcome."
 ---
@@ -25,9 +25,9 @@ Cutter's workflows need code: changelog parsing, version rules, and calls to Git
 
 ## Decision Outcome
 
-Chosen: option 1, because one pin fixes both the workflow and its Ruby, nothing joins the caller's bundle, and nothing is published outside GitHub. Option 2 lost because it adds a second version to keep in step with the workflow's pin, every fix needs a release of the gem as well, and publishing to RubyGems isn't part of Cutter. Option 3 lost because the logic (changelog parsing, version rules, bisection) is too large to test and type-check well in shell, and the project's gates are for Ruby. Option 4 lost because the copies drift apart, which is the problem Cutter exists to end ([the Tao of Cutter](../../../CONTRIBUTING.md#the-tao-of-cutter)). What a caller pins, and why, is in [Pinning Cutter](../../reference/README.md#pinning-cutter) and in [Tokens and permissions](../../explanation/security.md#pinning-cutter).
+Chosen: option 1, because one pin fixes both the workflow and its Ruby, nothing joins the caller's bundle, and nothing is published outside GitHub. Option 2 lost because it adds a second version to keep in step with the workflow's pin, every fix needs a release of the gem as well, and publishing to RubyGems isn't part of Cutter. Option 3 lost because the logic (changelog parsing, version rules, bisection) is too large to test and type-check well in shell, and the project's gates are for Ruby. Option 4 lost because the copies drift apart, which is the problem Cutter exists to end ([the Tao of Cutter](../../../CONTRIBUTING.md#the-tao-of-cutter)). What a caller pins, and why, is in [Pinning Cutter](../../reference/README.md#pinning-cutter) and in [Tokens and permissions](../../explanation/security.md#pinning-cutter). How it works is in [the release workflow's design](../design/release.md).
 
-Confidence: GitHub's [contexts docs](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts) document `job.workflow_sha` and `job.workflow_repository`, and give an example of a reusable workflow that checks out its source with them. Unproven: that GitHub fills in both contexts everywhere Cutter's workflows read them. setdef/stryker_for_ruby's [build cop](https://github.com/setdef/stryker_for_ruby/blob/trunk/.github/workflows/build-cop.yml) runs Ruby with only the standard library on a GitHub-hosted runner, on the runner's preinstalled Ruby. No recorded comparison with option 2 exists.
+Confidence: GitHub's [contexts docs](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts) document `job.workflow_sha` and `job.workflow_repository`, and give an example of a reusable workflow that checks out its source with them. The release of Cutter 0.1.0, by [run 46174551629](https://github.com/setdef/Cutter/actions/runs/46174551629), checked Cutter out through both contexts at the commit the run was for, 647ae70, in a local call (`uses: ./.github/workflows/release.yml`), and ran its release and record steps on Ruby 4.0.9 with only the standard library ([setdef/Cutter#2](https://github.com/setdef/Cutter/issues/2)). Unproven: that GitHub fills in both contexts when another repository's workflow calls Cutter's at a pinned commit. setdef/stryker_for_ruby's [build cop](https://github.com/setdef/stryker_for_ruby/blob/trunk/.github/workflows/build-cop.yml) runs Ruby with only the standard library on a GitHub-hosted runner, on the runner's preinstalled Ruby. No recorded comparison with option 2 exists.
 
 ### Consequences
 
@@ -38,7 +38,7 @@ Confidence: GitHub's [contexts docs](https://docs.github.com/en/actions/referenc
 
 ### Confirmation
 
-Nothing checks it yet. [setdef/Cutter#2](https://github.com/setdef/Cutter/issues/2) counts a checkout of Cutter's code at the caller's pin among what its slice has to do.
+The tests in `test/exe/` run `exe/release` and `exe/record` in a child Ruby process with Bundler's variables cleared ([`test/support/release_run.rb`](../../../test/support/release_run.rb) and [`test/support/record_run.rb`](../../../test/support/record_run.rb)). They fail when a script needs a gem that the child Ruby finds only through Bundler, as with a bundle installed under `BUNDLE_PATH`. Nothing automated checks that `release.yml` checks Cutter out at `job.workflow_sha` from `job.workflow_repository`.
 
 ## More Information
 
