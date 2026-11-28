@@ -27,16 +27,17 @@ module Cutter
       end
 
       def found?
-        return false if @response.code == "404"
+        return false if missing?
 
-        json
+        check
         true
       end
 
-      def file_text
-        return if @response.code == "404"
+      def found_json = (json if found?)
 
-        check
+      def file_text
+        return unless found?
+
         # GitHub answers a request for a file's raw content with the file's
         # bytes, and a folder, a symbolic link to no file, or a submodule with
         # JSON.
@@ -51,6 +52,8 @@ module Cutter
       private
 
       def success? = @response.is_a?(Net::HTTPSuccess)
+
+      def missing? = @response.code == "404"
 
       def raw? = @response.content_type.to_s.start_with?(RAW)
     end

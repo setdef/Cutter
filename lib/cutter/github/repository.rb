@@ -30,7 +30,11 @@ module Cutter
         comparison(commit, descendant) == "ahead"
       end
 
-      def on_branch?(commit, branch) = %w[ahead identical].include?(comparison(commit, branch))
+      def on_branch?(commit, branch)
+        # GitHub answers 404 for a branch the repository doesn't have, such
+        # as a release branch nobody cut.
+        %w[ahead identical].include?(get("compare/#{commit}...#{branch}?per_page=1").found_json&.fetch("status"))
+      end
 
       def file(path, commit)
         query = URI.encode_www_form(ref: commit)

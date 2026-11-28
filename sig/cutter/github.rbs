@@ -43,7 +43,8 @@ module Cutter
       def ancestor?: (String commit, String descendant) -> bool
 
       # Returns true when the commit `commit` is the tip of the branch named
-      # `branch` or comes before it in its history. One request.
+      # `branch` or comes before it in its history, and false when it isn't
+      # or the repository has no such branch. One request.
       def on_branch?: (String commit, String branch) -> bool
 
       # Returns the text of the file at `path`, from the repository's root,
@@ -326,6 +327,10 @@ module Cutter
       # other status.
       def found?: () -> bool
 
+      # Returns the answer's JSON for a 2xx answer, and nil for 404. Raises
+      # Error for any other status.
+      def found_json: () -> untyped
+
       # Returns the text of the file in an answer of GitHub's contents API to
       # a request for the raw media type: the body, read as UTF-8 with each
       # invalid byte replaced. Returns nil for 404 and for an answer that is
@@ -345,6 +350,7 @@ module Cutter
       @response: Net::HTTPResponse
 
       private def success?: () -> bool
+      private def missing?: () -> bool
     end
   end
 end

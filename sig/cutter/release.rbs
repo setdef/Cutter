@@ -36,7 +36,8 @@ module Cutter
     def ancestor?: (String commit, String descendant) -> bool
 
     # Returns true when the commit `commit` is on the branch named `branch`:
-    # its tip, or before it in its history.
+    # its tip, or before it in its history. Returns false when the
+    # repository has no such branch.
     def on_branch?: (String commit, String branch) -> bool
 
     # Returns the text of the file at `path`, from the repository's root, at
