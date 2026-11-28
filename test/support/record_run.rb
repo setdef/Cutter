@@ -1,11 +1,10 @@
 # frozen_string_literal: true
 
-require "open3"
 require "support/bare_trunk"
 require "support/canned_release"
+require "support/child_ruby"
 require "support/github_stand_in"
 require "support/invoice_changelog"
-require "support/release_run"
 require "support/step_environment"
 
 RecordRun = Data.define(:status, :out, :err, :requests, :log, :changelog)
@@ -40,11 +39,10 @@ class RecordRun
   def self.execute(api_url, server_url, token)
     # The token goes in on standard input; the one in the environment is a
     # different one, which the run must not read.
-    environment = ReleaseRun::UNBUNDLED.merge("GITHUB_API_URL" => api_url, "GITHUB_SERVER_URL" => server_url,
-                                              "CUTTER_RECORD_COMMAND" => "", "CUTTER_WORKFLOW_REF" => WORKFLOW,
-                                              "CUTTER_GITHUB_TOKEN" => "from-environment")
+    environment = { "GITHUB_API_URL" => api_url, "GITHUB_SERVER_URL" => server_url, "CUTTER_RECORD_COMMAND" => "",
+                    "CUTTER_WORKFLOW_REF" => WORKFLOW, "CUTTER_GITHUB_TOKEN" => "from-environment" }
     StepEnvironment.open(environment) do |env|
-      out, err, status = Open3.capture3(env, Gem.ruby, EXE, stdin_data: token)
+      out, err, status = ChildRuby.capture(env, EXE, stdin_data: token)
       [status.exitstatus, out, err]
     end
   end
