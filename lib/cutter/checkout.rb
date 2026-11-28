@@ -6,7 +6,7 @@ module Cutter
   class Checkout
     # The account GitHub shows as the actor of what the run's token does,
     # with its user ID's noreply address. git takes these variables over any
-    # setting, and over the same variables in the caller's workflow.
+    # setting.
     IDENTITY = { "GIT_AUTHOR_NAME" => "github-actions[bot]", "GIT_COMMITTER_NAME" => "github-actions[bot]",
                  "GIT_AUTHOR_EMAIL" => "41898282+github-actions[bot]@users.noreply.github.com",
                  "GIT_COMMITTER_EMAIL" => "41898282+github-actions[bot]@users.noreply.github.com" }.freeze
