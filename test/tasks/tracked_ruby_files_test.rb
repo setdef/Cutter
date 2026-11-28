@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "support/artifact_folder"
 require "support/scratch_repository"
 require "tasks/tracked_ruby_files"
 
@@ -38,6 +39,14 @@ class TrackedRubyFilesTest < Minitest::Test
 
   def test_leaves_out_a_tracked_file_that_is_no_longer_in_the_folder
     assert_selects %w[lib/a.rb], { "lib/a.rb" => "", "lib/gone.rb" => "" }, removed: %w[lib/gone.rb]
+  end
+
+  def test_stops_when_git_cannot_list_the_files
+    ArtifactFolder.open({}) do |folder|
+      error = assert_raises(RuntimeError) { TrackedRubyFiles.new(File.join(folder, "missing")).paths }
+
+      assert_match(/\Agit ls-files failed in /, error.message)
+    end
   end
 
   private

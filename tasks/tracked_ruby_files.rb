@@ -19,7 +19,10 @@ class TrackedRubyFiles
   def tracked
     # Git, not a glob, so that a new folder is covered and nothing untracked,
     # such as a bundle or a build, is read.
-    listing, = Open3.capture2("git", "-C", @directory, "ls-files", "-z")
+    listing, error, status = Open3.capture3("git", "-C", @directory, "ls-files", "-z")
+    # An empty list would pass every check that reads these files.
+    raise "git ls-files failed in #{@directory}: #{error}" unless status.success?
+
     listing.split("\0")
   end
 
