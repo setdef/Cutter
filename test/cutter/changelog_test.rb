@@ -48,6 +48,12 @@ class ChangelogTest < ChangelogTestCase
     assert_equal ["`invoice export` writes a CSV file."], texts
   end
 
+  def test_ends_unreleased_at_a_heading_of_the_first_level
+    under("Added", "- `invoice export` writes a CSV file.\n\n# Archive\n\n- Older.\n")
+
+    assert_equal ["`invoice export` writes a CSV file."], texts
+  end
+
   def test_takes_an_entry_with_its_continued_and_nested_lines
     under("Added", "- Guidance on:\n  - Format, and\n    how to adopt it.\n\n  - Versioning.\n")
 
