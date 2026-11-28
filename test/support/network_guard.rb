@@ -5,8 +5,8 @@ require "socket"
 
 module NetworkGuard
   class Refused < StandardError
-    def initialize(host, port)
-      super("A test tried to reach the network at #{host} port #{port}. " \
+    def initialize(host, port = nil)
+      super("A test tried to reach the network at #{port ? "#{host} port #{port}" : host}. " \
             "Tests may connect only to loopback addresses.")
     end
   end
@@ -108,3 +108,5 @@ module NetworkGuard
   UDPSocket.prepend(GuardedUDPSocket, GuardedSend)
   BasicSocket.prepend(GuardedBasicSocket)
 end
+
+require_relative "network_guard/lookup"
