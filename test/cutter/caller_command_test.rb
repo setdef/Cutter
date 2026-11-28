@@ -40,7 +40,17 @@ class CallerCommandTest < Minitest::Test
     assert_equal ["raised", "to 0.4.0"], @log.string.lines(chomp: true).sort
   end
 
+  def test_stops_at_the_first_line_that_fails_as_a_step_with_shell_bash_does
+    assert_equal "the record-command exited with 1", bash("false\ntrue").problem(Dir.pwd, {})
+  end
+
+  def test_fails_when_a_command_of_a_pipeline_fails_as_a_step_with_shell_bash_does
+    assert_equal "the record-command exited with 1", bash("false | true").problem(Dir.pwd, {})
+  end
+
   private
+
+  def bash(script) = Cutter::CallerCommand.new(script, @log)
 
   def command(ruby) = Cutter::CallerCommand.new(ruby, @log, shell: SHELL)
 end
