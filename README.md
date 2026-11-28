@@ -4,8 +4,6 @@
 
 Reusable GitHub Actions workflows that release what a project's CI built and tested for a tag, and revert the commit that turns its trunk red.
 
-Cutter has no release yet. This README describes Cutter as it will work once its first release is out.
-
 ## Introduction
 
 Cutter is for maintainers who practice [trunk-based development](https://trunkbaseddevelopment.com/) on GitHub: everyone commits straight to one branch, `trunk`, and any commit CI has passed can become a release. You add a job to your CI workflow and one short workflow file to your repository, each calling a workflow in Cutter, pinned at a commit you choose. With them:
@@ -80,7 +78,7 @@ jobs:
 
   release:
     needs: [test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@v0.1.0
+    uses: setdef/Cutter/.github/workflows/release.yml@v1.0.0
     permissions:
       contents: write
       actions: write
@@ -89,7 +87,7 @@ jobs:
 ```
 <!-- SPDX-SnippetEnd -->
 
-This project is a Ruby gem, `invoice`; the `test` and `package` jobs are yours to write for your project, and [Getting started](docs/getting-started.md) walks through them. Pin Cutter by the full commit SHA of its tag in place of `v0.1.0`; a tag can be moved, and a SHA can't.
+This project is a Ruby gem, `invoice`; the `test` and `package` jobs are yours to write for your project, and [Getting started](docs/getting-started.md) walks through them. Pin Cutter by the full commit SHA of its tag in place of `v1.0.0`; a tag can be moved, and a SHA can't.
 
 When a run on trunk passes, its `release` job publishes nothing and writes in its summary:
 
