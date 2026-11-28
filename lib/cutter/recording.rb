@@ -35,7 +35,15 @@ module Cutter
 
     def write_changelog
       text = @checkout.read(@path)
-      text ? write_record(RecordedChangelog.new(text, @record)) : "#{changelog} is not a file"
+      text ? write_text(text) : "#{changelog} is not a file"
+    end
+
+    def write_text(text)
+      # Writing the changelog back would turn each byte that isn't UTF-8 into
+      # another, so the record leaves the file alone.
+      return "#{changelog} is not UTF-8; save it as UTF-8" unless text.valid_encoding?
+
+      write_record(RecordedChangelog.new(text, @record))
     end
 
     def write_record(recorded)

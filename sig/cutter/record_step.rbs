@@ -149,7 +149,8 @@ module Cutter
     def tip: () -> String
 
     # Returns the text of the file at `path`, from the checkout's root, read
-    # as UTF-8 with each invalid byte replaced, or nil when there is no file
+    # as UTF-8 with every byte as it is, so that the text may not be valid
+    # UTF-8, or nil when there is no file
     # there: when it is missing or a folder, when a part of the path is
     # empty, `.`, or `..`, or when the path goes through a symbolic link.
     def read: (String path) -> String?
@@ -226,7 +227,8 @@ module Cutter
     # Returns the full SHA of the commit checked out, or made on it.
     def tip: () -> String
 
-    # Returns the text of the file at `path`, or nil when there is none.
+    # Returns the text of the file at `path`, which may not be valid UTF-8,
+    # or nil when there is none.
     def read: (String path) -> String?
 
     # Writes `text` to the file at `path`.
@@ -269,7 +271,8 @@ module Cutter
     # Tries up to TRIES times, each from trunk as it stands then: writes the
     # record in the changelog, runs the command, and commits and pushes what
     # changed. Returns nil once a push lands, or why the record stopped: the
-    # changelog is no file or has no `## [Unreleased]` heading, the command
+    # changelog is no file, is not UTF-8, or has no `## [Unreleased]`
+    # heading, the command
     # failed or changed a file under `.github/workflows/`, GitHub refused the
     # push for a reason other than another push, or every try lost the race,
     # which RecordAgain's advice follows.
@@ -282,6 +285,7 @@ module Cutter
 
     private def attempt: () -> (String | Symbol | nil)
     private def write_changelog: () -> String?
+    private def write_text: (String text) -> String?
     private def write_record: (RecordedChangelog recorded) -> String?
     private def commit_and_push: () -> (String | Symbol | nil)
     private def changelog: () -> String

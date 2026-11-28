@@ -32,7 +32,7 @@ module Cutter
 
     def tip = @git.run(%w[rev-parse HEAD]).strip
 
-    def read(path) = place(path)&.then { File.binread(it).force_encoding(Encoding::UTF_8).scrub }
+    def read(path) = place(path)&.then { File.binread(it).force_encoding(Encoding::UTF_8) }
 
     def write(path, text) = File.binwrite(place(path).to_s, text)
 

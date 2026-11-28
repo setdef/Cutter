@@ -2,10 +2,18 @@
 
 require "test_helper"
 require "support/checkout_test_case"
+require "support/other_encoding"
 
 class CheckoutTest < CheckoutTestCase
   def test_reads_a_file_in_a_folder
     assert_equal "## [Unreleased]\n", checkout.read("docs/CHANGELOG.md")
+  end
+
+  def test_reads_the_bytes_of_a_file_in_another_encoding_as_they_are
+    File.binwrite(path("README.md"), OtherEncoding::CAFE)
+    text = checkout.read("README.md")
+
+    assert_equal [OtherEncoding::CAFE.b, false], [text.b, text.valid_encoding?]
   end
 
   def test_reads_no_file_outside_the_checkout
