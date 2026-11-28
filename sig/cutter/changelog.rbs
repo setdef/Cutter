@@ -28,6 +28,11 @@ module Cutter
     # Returns true from 1.0.0 on.
     def stable?: () -> bool
 
+    # Returns the branch a patch release from 1.0.0 on may come from:
+    # `release/` and the major and minor numbers, such as `release/1.0` for
+    # 1.0.1. Returns nil for any other version, which only trunk releases.
+    def release_branch: () -> String?
+
     # Returns the version after this one for a release that makes `change`.
     # From 1.0.0 on, `:major` raises the first number, `:minor` the second,
     # and `:patch` the third, and each sets the numbers after it to 0. Before
@@ -392,6 +397,10 @@ module Cutter
   # after taking away, one for one, the entries under `## [Unreleased]` at
   # that release's commit. Every entry is new when there is no such release.
   class NewChanges
+    # Returns the new entries of the changelog at `path` at the commit
+    # `commit`, a full SHA, through `github`.
+    def self.at: (_GitHub github, String path, String commit) -> NewChanges
+
     # Compares `changelog`, at the tagged commit, with the changelog at the
     # latest release `history` finds.
     def initialize: (ChangelogFile changelog, History history) -> void

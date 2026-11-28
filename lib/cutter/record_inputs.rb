@@ -1,25 +1,21 @@
 # frozen_string_literal: true
 
+require_relative "branch_records"
 require_relative "caller_command"
-require_relative "changelog_file"
-require_relative "checkout"
-require_relative "git"
-require_relative "history"
+require_relative "checkouts"
 require_relative "new_changes"
 require_relative "record_command"
-require_relative "recording"
+require_relative "release_branch"
 require_relative "release_record"
-require_relative "remote"
 require_relative "tag"
 
 module Cutter
   class RecordInputs
-    BRANCH = "trunk"
-
     def initialize(env, log, date)
       @env = env
       @log = log
       @date = date
+      @branch = nil
     end
 
     def tag = Tag.new(@env.fetch("GITHUB_REF_NAME"))
@@ -30,17 +26,17 @@ module Cutter
       File.basename(@env.fetch("CUTTER_WORKFLOW_REF").split("@").first.to_s)
     end
 
-    def checkout(folder, credentials)
-      remote = Remote.new(url: "#{repository_url}.git", branch: BRANCH, credentials:, log: @log)
-      Checkout.new(Git.new(folder, @log), folder, remote)
-    end
+    def checkouts(folder, credentials) = Checkouts.new(url: "#{repository_url}.git", folder:, credentials:, log: @log)
 
     def command = CallerCommand.new(@env.fetch("CUTTER_RECORD_COMMAND"), @log)
 
-    def recording(github, checkout, command)
+    def problem(github) = branch(github).problem
+
+    def recordings(github, checkouts, command)
       news = news(github)
-      Recording.new(checkout:, path:, record: record(news), command: RecordCommand.new(command, variables(news)),
-                    log: @log)
+      record = ReleaseRecord.new(tag:, date: @date, news:, repository_url:)
+      records = BranchRecords.new(record:, path:, log: @log)
+      records.on(branch(github).name.to_s, checkouts, RecordCommand.of(command, tag.version, news.previous_version))
     end
 
     private
@@ -51,14 +47,8 @@ module Cutter
 
     def repository_url = "#{@env.fetch('GITHUB_SERVER_URL')}/#{@env.fetch('GITHUB_REPOSITORY')}"
 
-    def news(github) = NewChanges.new(ChangelogFile.new(github, path, commit), History.new(github, commit))
+    def branch(github) = @branch ||= ReleaseBranch.new(github, tag, commit)
 
-    def record(news)
-      ReleaseRecord.new(tag:, date: @date, news:, repository_url:)
-    end
-
-    def variables(news)
-      { "CUTTER_VERSION" => tag.version.to_s, "CUTTER_PREVIOUS_VERSION" => news.previous_version.to_s }
-    end
+    def news(github) = NewChanges.at(github, path, commit)
   end
 end

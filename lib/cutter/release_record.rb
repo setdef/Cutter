@@ -19,8 +19,26 @@ module Cutter
 
     def listed_texts = ListedTexts.new(@news.listed)
 
+    def moves_unreleased? = true
+
     def unreleased_link(label) = "[#{label}]: #{@url}/compare/#{@tag}...HEAD"
 
     def release_link = "[#{version}]: #{@url}/releases/tag/#{@tag}"
+
+    def copy = CopiedRecord.new(tag: @tag, date: @date, news: @news, repository_url: @url)
+  end
+
+  class CopiedRecord < ReleaseRecord
+    def listed_texts
+      # Trunk hasn't released what a release branch released, so its entries
+      # stay under `## [Unreleased]` for the next release from trunk to list.
+      ListedTexts::NONE
+    end
+
+    def moves_unreleased?
+      # The link still compares from trunk's own last release, since a
+      # release branch's tag is in no history of trunk's.
+      false
+    end
   end
 end

@@ -30,13 +30,19 @@ class RecordStepTestCase < Minitest::Test
   attr_reader :github, :checkout, :command
 
   def record
-    StepEnvironment.open(VARIABLES) do |env|
+    StepEnvironment.open(variables) do |env|
       step = Cutter::RecordStep.new(Cutter::RecordInputs.new(env, log, PUBLISHED), Cutter::Step.new(env, out))
-      @written[:status] = step.run(@github, @checkout, @command)
+      @written[:status] = step.run(@github, checkouts, @command)
       @written[:summary] = File.read(env.fetch("GITHUB_STEP_SUMMARY"))
       @written.fetch(:status)
     end
   end
+
+  def variables = self.class::VARIABLES
+
+  def others = []
+
+  def checkouts = [@checkout, *others].to_h { [it.branch, it] }.method(:fetch)
 
   def out = @written.fetch(:out)
 

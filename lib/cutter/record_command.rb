@@ -2,6 +2,10 @@
 
 module Cutter
   class RecordCommand
+    def self.of(command, version, previous)
+      new(command, { "CUTTER_VERSION" => version.to_s, "CUTTER_PREVIOUS_VERSION" => previous.to_s })
+    end
+
     def initialize(command, variables)
       @command = command
       @variables = variables

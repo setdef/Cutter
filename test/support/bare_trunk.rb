@@ -33,21 +33,26 @@ class BareTrunk
 
   def url = File.join(@root, "acme", "invoice.git")
 
-  def push(files, message = "feat: change things")
-    Dir.mktmpdir { |clone| commit_from(clone, files, message) }
+  def push(files, message = "feat: change things") = push_to("trunk", files, message)
+
+  def push_to(branch, files, message = "feat: change things")
+    steps = [%w[add -A], ["commit", "-q", "-m", message], ["push", "-q", "origin", "HEAD:#{branch}"]]
+    Dir.mktmpdir { |clone| commit_from(clone, files, steps) }
   end
 
-  def file(path) = BareTrunk.git("--git-dir", url, "show", "trunk:#{path}")
+  def file(path, branch = "trunk") = BareTrunk.git("--git-dir", url, "show", "#{branch}:#{path}")
 
-  def log = BareTrunk.git("--git-dir", url, "log", "--format=%s <%an> <%ae>", "trunk").lines(chomp: true)
+  def log(branch = "trunk")
+    BareTrunk.git("--git-dir", url, "log", "--format=%s <%an> <%ae>", branch).lines(chomp: true)
+  end
 
   private
 
-  def commit_from(clone, files, message)
+  def commit_from(clone, files, steps)
     # The clone is the pusher's own, as someone else's would be.
     BareTrunk.git("clone", "-q", url, clone)
     files.each { |path, content| BareTrunk.write(clone, path, content) }
-    [%w[add -A], ["commit", "-q", "-m", message], %w[push -q origin HEAD:trunk]].each do |step|
+    steps.each do |step|
       BareTrunk.git("-C", clone, *step)
     end
   end

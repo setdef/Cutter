@@ -21,7 +21,8 @@ class RecordRun
   def self.run(stand_in, token)
     answer(stand_in)
     BareTrunk.open("CHANGELOG.md" => InvoiceChangelog::TAGGED) do |trunk|
-      new(*execute(stand_in.url, trunk.server_url, token), stand_in.requests, trunk.log, trunk.file("CHANGELOG.md"))
+      locations = { "GITHUB_API_URL" => stand_in.url, "GITHUB_SERVER_URL" => trunk.server_url }
+      new(*execute(token, locations), stand_in.requests, trunk.log, trunk.file("CHANGELOG.md"))
     end
   end
 
@@ -29,6 +30,7 @@ class RecordRun
     canned = CannedRelease.new(stand_in)
     canned.tags_and_changelogs
     canned.compare(InvoiceRepository::RELEASED, InvoiceRepository::TAGGED)
+    canned.compare(InvoiceRepository::TAGGED, "trunk")
     stand_in.on("POST #{CannedRelease::REPO}/actions/workflows/ci.yml/dispatches", {}, 204)
   end
 
@@ -36,11 +38,11 @@ class RecordRun
 
   def authorizations = requests.reject { it.verb == "GET" }.map { it.headers["authorization"] }
 
-  def self.execute(api_url, server_url, token)
+  def self.execute(token, variables)
     # The token goes in on standard input; the one in the environment is a
     # different one, which the run must not read.
-    environment = { "GITHUB_API_URL" => api_url, "GITHUB_SERVER_URL" => server_url, "CUTTER_RECORD_COMMAND" => "",
-                    "CUTTER_WORKFLOW_REF" => WORKFLOW, "CUTTER_GITHUB_TOKEN" => "from-environment" }
+    environment = { "CUTTER_RECORD_COMMAND" => "", "CUTTER_WORKFLOW_REF" => WORKFLOW,
+                    "CUTTER_GITHUB_TOKEN" => "from-environment", **variables }
     StepEnvironment.open(environment) do |env|
       out, err, status = ChildRuby.capture(env, EXE, stdin_data: token)
       [status.exitstatus, out, err]

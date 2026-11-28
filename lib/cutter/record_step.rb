@@ -5,63 +5,44 @@ require_relative "git"
 require_relative "github/error"
 require_relative "record_again"
 require_relative "record_inputs"
+require_relative "record_report"
 
 module Cutter
   class RecordStep
     def initialize(inputs, step)
       @inputs = inputs
-      @step = step
+      @report = RecordReport.new(tag: inputs.tag, workflow: inputs.workflow, step:)
     end
 
-    def run(github, checkout, command)
+    def run(github, checkouts, command)
       return stop("the record step got no GitHub token on standard input") if github.problem
 
-      record(github, checkout, command)
+      record(github, checkouts, command)
     rescue GitFailure
       stop($ERROR_INFO.to_s)
     end
 
     private
 
-    def record(github, checkout, command)
-      recording = @inputs.recording(github, checkout, command)
-      problem = recording.problem
-      problem ? stop(problem) : finish(recording, github)
+    def record(github, checkouts, command)
+      problem = @inputs.problem(github)
+      problem ? stop(problem) : record_each(@inputs.recordings(github, checkouts, command), github)
     rescue GitHub::Error
       # Before the record commit, so running the job again can put it right.
       stop(RecordAgain.to($ERROR_INFO.to_s))
     end
 
-    def finish(recording, github) = recording.pushed? ? start(github, recording) : unchanged(recording.branch)
+    def record_each(recordings, github)
+      first, *rest = recordings
+      return 0 unless first
 
-    def unchanged(branch)
-      done("The changelog on #{branch} already records #{@inputs.tag}, so Cutter made no commit and started no " \
-           "workflow there.")
+      # A record that stops stops the rest, since trunk's heading is what
+      # tells a rerun the release is recorded. A workflow that doesn't start
+      # stops nothing: the record commit is on its branch already.
+      problem = first.problem
+      problem ? stop(problem) : [@report.finish(first, github), record_each(rest, github)].max.to_i
     end
 
-    def start(github, recording)
-      branch = recording.branch
-      workflow = @inputs.workflow
-      github.start_workflow(workflow, branch)
-      done("Recorded #{@inputs.tag} on #{branch} in #{recording.commit}, and started #{workflow} there.")
-    rescue GitHub::Error
-      stop("#{$ERROR_INFO}; #{unstarted(recording)}")
-    end
-
-    def done(summary)
-      @step.summarize(summary)
-      0
-    end
-
-    def unstarted(recording)
-      "#{@inputs.tag} is recorded on #{recording.branch} in #{recording.commit[0, 7]}, and #{@inputs.workflow} " \
-        "did not start there"
-    end
-
-    def stop(message)
-      @step.error(message)
-      @step.summarize(message)
-      1
-    end
+    def stop(message) = @report.stop(message)
   end
 end

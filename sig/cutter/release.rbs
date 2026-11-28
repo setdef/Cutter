@@ -314,6 +314,30 @@ module Cutter
     @commit: String
   end
 
+  # The check that the tagged commit is on a branch Cutter releases its tag
+  # from: trunk, or, for a patch release from 1.0.0 on, the release branch
+  # of its major and minor numbers, such as `release/1.0` for `v1.0.1`.
+  class ReleaseBranch < TagCheck
+    # The branch every tag may be released from.
+    TRUNK: String
+
+    # Checks that `commit`, the full SHA of the commit `tag` points at, is on
+    # such a branch of the repository `github` answers for.
+    def initialize: (_GitHub github, Tag tag, String commit) -> void
+
+    # Returns why a tag on a commit off every such branch isn't released, or
+    # nil for one on such a branch.
+    def problem: () -> String?
+
+    # Returns the name of the branch the commit is on, trunk first, or nil
+    # when it is on none of them. Asks GitHub the first time this method or
+    # #problem is called, a question for each branch until one answers yes.
+    def name: () -> String?
+
+    @commit: String
+    @found: Array[String?]?
+  end
+
   # How a tag's files get to GitHub: published and recorded already, or
   # still to publish from the CI run's artifact.
   class Publication

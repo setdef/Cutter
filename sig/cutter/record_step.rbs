@@ -1,6 +1,6 @@
-# The record step of the release workflow: the commit on trunk that dates a
-# published release in the changelog, and the start of the caller's CI on
-# it.
+# The record step of the release workflow: the commit that dates a
+# published release in the changelog of its branch, and of trunk for a
+# release branch, and the start of the caller's CI on each.
 module Cutter
   # Raised when git fails, with the command that failed. What git wrote on
   # standard error is in the step's log.
@@ -214,6 +214,10 @@ module Cutter
 
   # The record-command, run with the variables of one release.
   class RecordCommand
+    # Returns `command` run with `CUTTER_VERSION`, `version`, and
+    # `CUTTER_PREVIOUS_VERSION`, `previous`, or empty when there is none.
+    def self.of: (_Command command, Version? version, Version? previous) -> RecordCommand
+
     # Runs `command` with `variables`.
     def initialize: (_Command command, Hash[String, String] variables) -> void
 
@@ -371,11 +375,79 @@ module Cutter
     private def changelog: () -> String
   end
 
+  # The checkout of each branch of the caller's repository, by the
+  # branch's name.
+  interface _Checkouts
+    # Returns the checkout of the branch named `branch`.
+    def call: (String branch) -> _Checkout
+  end
+
+  # The checkouts of the caller's repository, each of one branch, all in one
+  # folder, so that only one is used at a time.
+  class Checkouts
+    # Checks out the repository at `url` in `folder`, with `credentials`,
+    # and writes what git writes to `log`.
+    def initialize: (url: String, folder: String, credentials: Credentials, log: IO | StringIO) -> void
+
+    # Returns the checkout of the branch named `branch`.
+    def call: (String branch) -> Checkout
+
+    @url: String
+    @folder: String
+    @credentials: Credentials
+    @log: IO | StringIO
+  end
+
+  # What the record step says, in the summary and as annotations, of each
+  # branch it records on.
+  class RecordReport
+    # Reports on the record of `tag`, and on the start of the caller's
+    # workflow `workflow`, in `step`.
+    def initialize: (tag: Tag, workflow: String, step: Step) -> void
+
+    # Once `recording` has no problem, starts the caller's workflow on its
+    # branch through `github` when it pushed a commit, says so in the
+    # summary, and returns 0. When the workflow doesn't start, says so as an
+    # annotation and in the summary, with the record commit, and returns 1.
+    # When the branch records the release already, says that Cutter made no
+    # commit and started no workflow there, and returns 0.
+    def finish: (Recording recording, _GitHub github) -> Integer
+
+    # Writes `message` as an error annotation and in the summary, and
+    # returns 1.
+    def stop: (String message) -> Integer
+
+    @tag: Tag
+    @workflow: String
+    @step: Step
+
+    private def unchanged: (String branch) -> Integer
+    private def start: (_GitHub github, Recording recording) -> Integer
+    private def unstarted: (Recording recording) -> String
+    private def done: (String summary) -> Integer
+  end
+
+  # The records of one release on the branches it is recorded on.
+  class BranchRecords
+    # Makes the records of `record` in the changelog at `path`, and says on
+    # `log` when a branch records it already.
+    def initialize: (record: ReleaseRecord, path: String, log: IO | StringIO) -> void
+
+    # Returns the record on `branch`, the branch the tagged commit is on,
+    # with `command`, in its checkout from `checkouts`. For a release branch,
+    # returns after it the record copied to trunk, which runs no command.
+    def on: (String branch, _Checkouts checkouts, RecordCommand command) -> Array[Recording]
+
+    @record: ReleaseRecord
+    @path: String
+    @log: IO | StringIO
+
+    private def none: () -> CallerCommand
+    private def recording: (_Checkout checkout, ReleaseRecord record, RecordCommand command) -> Recording
+  end
+
   # The record that the step's inputs describe.
   class RecordInputs
-    # The branch the record goes on.
-    BRANCH: String
-
     # Reads the inputs from `env`, dates the record `date`, and writes what
     # git and the command write to `log`.
     def initialize: (_Env env, IO | StringIO log, Time date) -> void
@@ -386,31 +458,40 @@ module Cutter
     # Returns the name of the caller's workflow file, such as `ci.yml`.
     def workflow: () -> String
 
-    # Returns a checkout of trunk in `folder`, from the repository under the
-    # server's URL, with `credentials`.
-    def checkout: (String folder, Credentials credentials) -> Checkout
+    # Returns the checkout of each branch, in `folder`, from the repository
+    # under the server's URL, with `credentials`. Every branch's checkout is
+    # in the one folder, so use them one at a time.
+    def checkouts: (String folder, Credentials credentials) -> Checkouts
 
     # Returns the `record-command` input, run with bash.
     def command: () -> CallerCommand
 
-    # Returns the record of the release in `checkout`, with the entries the
-    # changelog at the tagged commit lists through `github`, the ones among
-    # them new since the release before it, and `command`
-    # run with `CUTTER_VERSION` and `CUTTER_PREVIOUS_VERSION`, the version
-    # of the highest tag before the tagged commit, or empty when there is
-    # none.
-    def recording: (_GitHub github, _Checkout checkout, _Command command) -> Recording
+    # Returns why the release can't be recorded, which is that the tagged
+    # commit is on no branch Cutter releases it from, or nil when it can.
+    # Asks `github` the first time this method or #recordings asks.
+    def problem: (_GitHub github) -> String?
+
+    # Returns the records of the release to make, in order, through
+    # `github`. The first is on the branch the tagged commit is on, from
+    # `checkouts`, with the entries the changelog at the tagged commit lists,
+    # the ones among them new since the release before it, and `command` run
+    # with `CUTTER_VERSION` and `CUTTER_PREVIOUS_VERSION`, the version of the
+    # highest tag before the tagged commit, or empty when there is none. For
+    # a release branch, the second adds the release's dated section and link
+    # to trunk's changelog, leaves `## [Unreleased]` and its link as they
+    # are, and runs no command. Call it only once #problem is nil.
+    def recordings: (_GitHub github, _Checkouts checkouts, _Command command) -> Array[Recording]
 
     @env: _Env
     @log: IO | StringIO
     @date: Time
+    @branch: ReleaseBranch?
 
     private def path: () -> String
     private def commit: () -> String
     private def repository_url: () -> String
+    private def branch: (_GitHub github) -> ReleaseBranch
     private def news: (_GitHub github) -> NewChanges
-    private def record: (NewChanges news) -> ReleaseRecord
-    private def variables: (NewChanges news) -> Hash[String, String]
   end
 
   # The release workflow's record step, after a release was published.
@@ -418,27 +499,27 @@ module Cutter
     # Records what `inputs` describe, and writes to `step`.
     def initialize: (RecordInputs inputs, Step step) -> void
 
-    # Records the release in `checkout` with `command`, then starts the
-    # caller's workflow on trunk through `github`, says so in the summary,
-    # and returns 0. When the record stops, when `github` has no token, or
-    # when git fails or GitHub answers with an error, writes why as an
-    # annotation and in the summary, and returns 1; a failed fetch or push,
-    # and an error GitHub answers before the record is made, end with
-    # RecordAgain's advice. When the workflow doesn't start, says that too,
-    # with the record commit, and returns 1. When trunk's changelog has a
-    # heading for the release already, makes no commit, starts no workflow,
-    # says so in the summary, and returns 0.
-    def run: (_GitHub github, _Checkout checkout, _Command command) -> Integer
+    # Records the release on the branch the tagged commit is on, in its
+    # checkout from `checkouts`, with `command`, and starts the caller's
+    # workflow there through `github`. For a release branch, then records it
+    # in trunk's changelog too, and starts the workflow on trunk. Says in the
+    # summary what it did on each branch, and returns 0. When a record
+    # stops, when `github` has no token, when the tagged commit is on no
+    # branch Cutter releases from, or when git fails or GitHub answers with
+    # an error, writes why as an annotation and in the summary, records on
+    # no branch after it, and returns 1; a failed fetch or push, and an
+    # error GitHub answers before a record is made, end with RecordAgain's
+    # advice. When the workflow doesn't start on a branch, says that too,
+    # with the record commit, goes on to the next branch, and returns 1.
+    # When a branch's changelog has a heading for the release already, makes
+    # no commit there, starts no workflow there, and says so in the summary.
+    def run: (_GitHub github, _Checkouts checkouts, _Command command) -> Integer
 
     @inputs: RecordInputs
-    @step: Step
+    @report: RecordReport
 
-    private def record: (_GitHub github, _Checkout checkout, _Command command) -> Integer
-    private def finish: (Recording recording, _GitHub github) -> Integer
-    private def unchanged: (String branch) -> Integer
-    private def start: (_GitHub github, Recording recording) -> Integer
-    private def unstarted: (Recording recording) -> String
-    private def done: (String summary) -> Integer
+    private def record: (_GitHub github, _Checkouts checkouts, _Command command) -> Integer
+    private def record_each: (Array[Recording] recordings, _GitHub github) -> Integer
     private def stop: (String message) -> Integer
   end
 end

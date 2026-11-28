@@ -1,9 +1,13 @@
 # frozen_string_literal: true
 
+require_relative "changelog_file"
 require_relative "changes"
+require_relative "history"
 
 module Cutter
   class NewChanges
+    def self.at(github, path, commit) = new(ChangelogFile.new(github, path, commit), History.new(github, commit))
+
     def initialize(changelog, history)
       @changelog = changelog
       @history = history

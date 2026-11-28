@@ -8,8 +8,11 @@ module FakeRepository
 
   def ancestor?(commit, descendant)
     @requests << :ancestor?
-    trunk = @held.trunk
-    [commit, descendant].all? { trunk.include?(it) } && trunk.index(commit).to_i < trunk.index(descendant).to_i
+    histories.values.any? { |history| FakeRepository.before?(history, commit, descendant) }
+  end
+
+  def self.before?(history, commit, descendant)
+    [commit, descendant].all? { history.include?(it) } && history.index(commit).to_i < history.index(descendant).to_i
   end
 
   def file(path, commit)
@@ -19,6 +22,10 @@ module FakeRepository
 
   def on_branch?(commit, branch)
     @requests << :on_branch?
-    { "trunk" => @held.trunk }.fetch(branch, []).include?(commit)
+    histories.fetch(branch, []).include?(commit)
   end
+
+  private
+
+  def histories = { "trunk" => @held.trunk, **@held.branches }
 end

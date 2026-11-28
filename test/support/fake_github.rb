@@ -11,14 +11,14 @@ class FakeGitHub
   Started = Data.define(:workflow, :branch)
   # What GitHub holds, which a test sets and the fake only reads: besides the
   # run's jobs and artifacts, where each tag points, the commits of trunk,
-  # oldest first, each tag's commit by its name, and each file's text by its
-  # path and commit, an error that the run's jobs raise, and the IDs of each
-  # tag's drafts.
-  Held = Data.define(:jobs, :releases, :lightweight_tags, :artifacts, :tag_commits, :renames, :trunk, :tags, :files,
-                     :error, :drafts)
+  # oldest first, the commits of each other branch by its name, each tag's
+  # commit by its name, and each file's text by its path and commit, an
+  # error that the run's jobs raise, and the IDs of each tag's drafts.
+  Held = Data.define(:jobs, :releases, :lightweight_tags, :artifacts, :tag_commits, :renames, :trunk, :branches, :tags,
+                     :files, :error, :drafts)
   # What GitHub holds unless a test says otherwise, besides the jobs.
-  EMPTY = { releases: [], lightweight_tags: [], artifacts: [], tag_commits: {}, renames: {}, trunk: [], tags: {},
-            files: {}, error: nil, drafts: {} }.freeze
+  EMPTY = { releases: [], lightweight_tags: [], artifacts: [], tag_commits: {}, renames: {}, trunk: [], branches: {},
+            tags: {}, files: {}, error: nil, drafts: {} }.freeze
   # The commit every tag points at, unless a test says otherwise: the one the
   # run built.
   COMMIT = StepEnvironment::SHA

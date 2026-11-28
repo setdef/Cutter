@@ -38,6 +38,10 @@ module Cutter
     # changelog's `## [Unreleased]`. Each call returns a new one.
     def listed_texts: () -> ListedTexts
 
+    # Returns true: the record makes the `[Unreleased]` link compare from the
+    # release's tag.
+    def moves_unreleased?: () -> bool
+
     # Returns the definition of the link `label`, the name of the
     # `## [Unreleased]` heading, as written in the changelog: what changed
     # on GitHub from the release's tag to the newest commit.
@@ -47,14 +51,32 @@ module Cutter
     # under its version.
     def release_link: () -> String
 
+    # Returns the record of the same release in trunk's changelog, for a
+    # release from a release branch.
+    def copy: () -> CopiedRecord
+
     @tag: Tag
     @date: Time
     @news: _News
     @url: String
   end
 
+  # A release from a release branch, as trunk's changelog records it: its
+  # dated section and the link to its page, with `## [Unreleased]` and the
+  # `[Unreleased]` link left as they are.
+  class CopiedRecord < ReleaseRecord
+    # Returns no texts, so that every entry stays under `## [Unreleased]`.
+    def listed_texts: () -> ListedTexts
+
+    # Returns false: the `[Unreleased]` link stays as it is.
+    def moves_unreleased?: () -> bool
+  end
+
   # The texts of the entries a release listed, each to be taken away once.
   class ListedTexts
+    # No texts, so that it takes no item.
+    NONE: ListedTexts
+
     # Counts each text among `changes`.
     def initialize: (Changes changes) -> void
 
@@ -237,16 +259,17 @@ module Cutter
     # its label, comparing from the release's tag, and the release's link
     # after it, unless a link of that version is there already. Without an
     # `[Unreleased]` link, puts both before the first link of a version, or
-    # at the end.
+    # at the end. For a record that doesn't move the `[Unreleased]` link,
+    # leaves that link as it is, and adds none.
     def lines: () -> Array[String]
 
     @lines: Array[String]
     @record: ReleaseRecord
 
-    private def around: (Integer at, String label, Integer replaced) -> Array[String]
+    private def around: (Integer at, String? link, Integer replaced) -> Array[String]
+    private def unreleased_link: (String? line) -> String?
     private def release_link: () -> Array[String]
     private def place: () { (String label) -> bool } -> Integer?
-    private def label_at: (Integer index) -> String
   end
 
   # Blocks of a changelog's lines, as they go one after another with one

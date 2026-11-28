@@ -15,4 +15,4 @@ github = Cutter::GitHub::Client.new(connection, ENV.fetch("GITHUB_REPOSITORY"), 
 credentials = Cutter::Credentials.new(token, ENV.fetch("GITHUB_SERVER_URL"))
 inputs = Cutter::RecordInputs.new(ENV, $stderr, Time.now)
 step = Cutter::RecordStep.new(inputs, Cutter::Step.new(ENV, $stdout))
-exit(Dir.mktmpdir("cutter-record") { |folder| step.run(github, inputs.checkout(folder, credentials), inputs.command) })
+exit(Dir.mktmpdir("cutter-record") { |folder| step.run(github, inputs.checkouts(folder, credentials), inputs.command) })

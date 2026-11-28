@@ -1,43 +1,79 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require "support/record_step_test_case"
+require "support/patch_record_test_case"
 
-class RecordStepBranchTest < RecordStepTestCase
-  BRANCH = "release/1.0"
+class RecordStepBranchTest < PatchRecordTestCase
+  def test_records_on_the_release_branch_and_then_on_trunk
+    assert_equal [0, [FakeGitHub::Started.new("ci.yml", BRANCH), FakeGitHub::Started.new("ci.yml", "trunk")]],
+                 [record, started]
+  end
 
-  def test_starts_the_callers_ci_workflow_on_the_branch_it_recorded_on
-    on_branch(TRUNK)
+  def test_dates_the_fix_on_the_release_branch_and_takes_every_listed_entry_out_of_unreleased
     record
 
-    assert_equal [[FakeGitHub::Started.new("ci.yml", BRANCH)],
-                  "Recorded v0.4.0 on #{BRANCH} in #{checkout.tip}, and started ci.yml there.\n"], [started, summary]
+    assert_equal <<~MARKDOWN, pushed_file("CHANGELOG.md")
+      ## [Unreleased]
+
+      ## [1.0.1] - 2026-11-27
+
+      ### Fixed
+
+      #{PatchChangelog::VOID}
+
+      [Unreleased]: https://github.com/acme/invoice/compare/v1.0.1...HEAD
+      [1.0.1]: https://github.com/acme/invoice/releases/tag/v1.0.1
+    MARKDOWN
   end
 
-  def test_names_the_branch_whose_changelog_is_no_file
-    on_branch({ "README.md" => "# Invoice\n" })
-
-    assert_equal [1, "CHANGELOG.md at c0ffee0 on #{BRANCH} is not a file\n"], [record, summary]
-  end
-
-  def test_names_the_branch_that_moved_under_every_try
-    on_branch(TRUNK, answers: [FakeCheckout::LOST] * 3)
+  def test_adds_the_dated_section_to_trunk_and_keeps_the_fix_under_unreleased
     record
 
-    assert_equal "#{BRANCH} moved under every try to record v0.4.0; run the release job again to record it\n", summary
+    assert_equal <<~MARKDOWN, trunk.pushed.last.files.fetch("CHANGELOG.md")
+      ## [Unreleased]
+
+      ### Added
+
+      - `invoice import` reads a CSV file.
+
+      ### Fixed
+
+      #{PatchChangelog::VOID}
+
+      ## [1.0.1] - 2026-11-27
+
+      ### Fixed
+
+      #{PatchChangelog::VOID}
+
+      ## [1.0.0] - 2026-11-01
+
+      ### Added
+
+      - `invoice export` writes a CSV file.
+
+      [Unreleased]: https://github.com/acme/invoice/compare/v1.0.0...HEAD
+      [1.0.1]: https://github.com/acme/invoice/releases/tag/v1.0.1
+      [1.0.0]: https://github.com/acme/invoice/releases/tag/v1.0.0
+    MARKDOWN
   end
 
-  def test_names_the_branch_that_records_the_release_already
-    on_branch({ "CHANGELOG.md" => InvoiceChangelog::RECORDED })
+  def test_commits_to_trunk_with_the_same_message
     record
 
-    assert_equal ["Cutter: CHANGELOG.md at c0ffee0 on #{BRANCH} has a ## [0.4.0] heading, so #{BRANCH} already " \
-                  "records v0.4.0\n",
-                  "The changelog on #{BRANCH} already records v0.4.0, so Cutter made no commit and started no " \
-                  "workflow there.\n"], [log.string, summary]
+    assert_equal ["chore: record v1.0.1 in the changelog"] * 2, [*pushed, *trunk.pushed].map(&:message)
   end
 
-  private
+  def test_runs_the_record_command_on_the_release_branch_alone
+    record
 
-  def on_branch(files, answers: []) = @checkout = FakeCheckout.new(files, answers:, branch: BRANCH)
+    assert_equal [{ "CUTTER_VERSION" => "1.0.1", "CUTTER_PREVIOUS_VERSION" => "1.0.0" }], command.runs
+  end
+
+  def test_says_which_commit_it_recorded_in_on_each_branch
+    record
+
+    assert_equal "Recorded v1.0.1 on #{BRANCH} in #{checkout.tip}, and started ci.yml there.\n" \
+                 "Recorded v1.0.1 on trunk in #{trunk.tip}, and started ci.yml there.\n", summary
+  end
 end

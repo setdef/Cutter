@@ -18,22 +18,24 @@ module Cutter
 
     def lines
       unreleased = place { it.casecmp?("Unreleased") }
-      return around(unreleased, label_at(unreleased), 1) if unreleased
+      return around(unreleased, unreleased_link(@lines.fetch(unreleased)), 1) if unreleased
 
       # Keep a Changelog lists the Unreleased link first, above the releases'.
-      around(place { VERSION.match?(it) } || @lines.size, "Unreleased", 0)
+      around(place { VERSION.match?(it) } || @lines.size, unreleased_link(nil), 0)
     end
 
     private
 
-    def around(at, label, replaced)
-      [*@lines.take(at), @record.unreleased_link(label), *release_link, *@lines.drop(at + replaced)]
+    def around(at, link, replaced) = [*@lines.take(at), *[link].compact, *release_link, *@lines.drop(at + replaced)]
+
+    def unreleased_link(line)
+      return line unless @record.moves_unreleased?
+
+      @record.unreleased_link(line&.then { ChangelogFooter.label(it) } || "Unreleased")
     end
 
     def release_link = place { it == @record.version } ? [] : [@record.release_link]
 
     def place = @lines.index { |line| ChangelogFooter.label(line)&.then { yield it } }
-
-    def label_at(index) = ChangelogFooter.label(@lines.fetch(index)).to_s
   end
 end

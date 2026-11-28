@@ -26,9 +26,11 @@ class RecordInputsTest < Minitest::Test
     assert_equal "the record-command exited with 1", inputs.command.problem(Dir.pwd, {})
   end
 
-  def test_checks_out_in_the_folder_it_is_given
+  def test_checks_out_each_branch_in_the_folder_it_is_given
     Dir.mktmpdir do |folder|
-      assert_equal folder, inputs.checkout(folder, Cutter::Credentials.new("t", "https://github.com")).folder
+      checkout = inputs.checkouts(folder, Cutter::Credentials.new("t", "https://github.com")).call("release/1.0")
+
+      assert_equal [folder, "release/1.0"], [checkout.folder, checkout.branch]
     end
   end
 

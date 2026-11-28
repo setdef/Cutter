@@ -24,6 +24,8 @@ module Cutter
 
     def stable? = @major.positive?
 
+    def release_branch = ("release/#{@major}.#{@minor}" if stable? && @patch.positive?)
+
     def after(change)
       case stable? ? change : BEFORE_STABLE.fetch(change)
       when :major then Version.new(@major + 1, 0, 0)

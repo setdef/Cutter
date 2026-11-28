@@ -2,7 +2,6 @@
 
 require_relative "artifact"
 require_relative "changelog_file"
-require_relative "history"
 require_relative "new_changes"
 require_relative "preview"
 require_relative "publication"
@@ -41,7 +40,7 @@ module Cutter
     def artifact = Artifact.new(@env.fetch("CUTTER_ARTIFACT"), @env.fetch("CUTTER_ARTIFACT_PATH"), @github)
 
     def news
-      NewChanges.new(ChangelogFile.new(@github, @env.fetch("CUTTER_CHANGELOG"), commit), History.new(@github, commit))
+      NewChanges.at(@github, @env.fetch("CUTTER_CHANGELOG"), commit)
     end
   end
 end
