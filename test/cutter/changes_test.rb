@@ -15,6 +15,12 @@ class ChangesTest < Minitest::Test
     assert_equal ["Writes CSV."], changes.map(&:text)
   end
 
+  def test_takes_away_one_entry_for_each_an_earlier_listing_has
+    changes = Cutter::Changes.new([READS, WRITES, READS]).since(Cutter::Changes.new([READS]))
+
+    assert_equal ["Writes CSV.", "Reads CSV."], changes.map(&:text)
+  end
+
   def test_compares_entries_by_their_text_whatever_their_heading
     changed = Cutter::Changes.new([Cutter::Entry.new("Changed", "Reads CSV.")])
 

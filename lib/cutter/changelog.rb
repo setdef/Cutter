@@ -11,10 +11,12 @@ module Cutter
     SECTION_END = /\A##?(?:\s|\z)/
 
     def initialize(text)
-      lines = text.lines(chomp: true)
-      start = lines.index { UNRELEASED.match?(it) }
-      @section = start && lines.drop(start + 1).take_while { !SECTION_END.match?(it) }
+      @lines = text.lines(chomp: true)
+      start = @lines.index { UNRELEASED.match?(it) }
+      @section = start && @lines.drop(start + 1).take_while { !SECTION_END.match?(it) }
     end
+
+    def released?(version) = @lines.any? { it.match?(/\A## \[#{Regexp.escape(version.to_s)}\](?:\s|\z)/) }
 
     def problem
       return "has no ## [Unreleased] heading" unless @section

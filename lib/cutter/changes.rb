@@ -17,8 +17,9 @@ module Cutter
     def each(&) = @entries.each(&)
 
     def since(earlier)
-      listed = earlier.map(&:text)
-      Changes.new(@entries.reject { listed.include?(it.text) })
+      listed = earlier.map(&:text).tally
+      taken = Hash.new(0)
+      Changes.new(@entries.reject { |entry| entry.text.then { listed.fetch(it, 0) >= (taken[it] += 1) } })
     end
 
     def empty? = @entries.empty?

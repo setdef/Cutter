@@ -20,6 +20,8 @@ module Cutter
 
     def changes = changelog.changes
 
+    def released?(version) = changelog.released?(version)
+
     def to_s = "#{@path} at #{@commit[0, 7]}"
 
     private

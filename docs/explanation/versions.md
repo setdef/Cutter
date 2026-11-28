@@ -72,7 +72,12 @@ The release before a tagged commit is the highest version among the tags named `
 
 For the version, a tag counts whether or not GitHub has a release of it. A tag never moves, so once a run for `v0.4.0` stops, by a failed job or a wrong version, `0.4.0` is used up: the next release after it is `0.4.1` or `0.5.0`, and you don't have to delete the tag to go on.
 
-For what's new, only a published release counts. Cutter compares `## [Unreleased]` at the tagged commit with `## [Unreleased]` at the commit of the highest such tag that GitHub has a release of, entry by entry, by their text. So when a run for `v0.4.0` stops, the release after it still lists the entries `v0.4.0` would have. With no published release before it, every entry is new.
+For what's new, only a published release counts. Cutter takes the highest such tag that GitHub has a release of, and counts the entries under `## [Unreleased]` at the tagged commit in one of two ways:
+
+- When the changelog at the tagged commit has a `## [X.Y.Z]` heading for that release, with or without a date, Cutter has already moved that release's entries under it, so every entry under `## [Unreleased]` is new. An entry with the same text as one that release listed, such as "Update dependencies.", is new again.
+- Otherwise, the tagged commit comes before Cutter's record of that release. Cutter takes away, one for one, the entries that the changelog listed under `## [Unreleased]` at that release's commit, and the rest are new. When the tagged commit has two entries of one text and that release's commit had one, one is new.
+
+So when a run for `v0.4.0` stops, the release after it still lists the entries `v0.4.0` would have. With no published release before it, every entry is new.
 
 Take the example changelog. Because of its `**Breaking:**` entry, the release after `0.3.2` is `0.4.0`, and the release after `1.3.2` is `2.0.0`. Without that entry, the `### Added` entry would make them `0.3.3` and `1.4.0`.
 
@@ -98,7 +103,7 @@ Cutter checks, and doesn't just follow the tag, because the version is a promise
 
 ## The release notes
 
-A release's notes are the entries under `## [Unreleased]` at the tagged commit that the published release before it didn't list, as [The release before it](#the-release-before-it) counts them, each under its `###` heading in the order the changelog has them. Entries written after the commit you tag stay under `## [Unreleased]` for the next release.
+A release's notes are the entries under `## [Unreleased]` at the tagged commit that are new since the published release before it, as [The release before it](#the-release-before-it) counts them, each under its `###` heading in the order the changelog has them. Entries written after the commit you tag stay under `## [Unreleased]` for the next release.
 
 After it publishes, Cutter dates the release in the changelog on trunk: it adds a `## [X.Y.Z] - YYYY-MM-DD` heading, moves the released entries under it, and leaves the newer entries under `## [Unreleased]`. You don't make a release commit before tagging, and you don't edit a dated section afterward.
 

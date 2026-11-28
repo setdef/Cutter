@@ -23,7 +23,9 @@ module Cutter
 
     def listed
       before = released
-      before ? @changelog.at(before.commit).changes : Changes.new([])
+      return @changelog.at(before.commit).changes if before && !@changelog.released?(before.version)
+
+      Changes.new([])
     end
 
     def nothing_new

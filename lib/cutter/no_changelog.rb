@@ -10,6 +10,8 @@ module Cutter
 
     def problem = "does not exist; set the changelog input to your changelog's path"
 
+    def released?(_version) = false
+
     # @dynamic changes
     attr_reader :changes
   end

@@ -111,7 +111,9 @@ module Cutter
     # Yields each entry, in order.
     def each: () { (Entry entry) -> void } -> void
 
-    # Returns the entries whose text no entry of `earlier` has.
+    # Returns the entries left after taking away, one for one, the entries
+    # of `earlier` with the same text. Two entries of one text and one in
+    # `earlier` leave one.
     def since: (Changes earlier) -> Changes
 
     # Returns true when there are no entries.
@@ -160,6 +162,11 @@ module Cutter
     # such heading.
     def changes: () -> Changes
 
+    # Returns true when the changelog has a level-2 heading for the release
+    # of `version`, such as `## [0.3.2] - 2026-11-02` or `## [0.3.2]`.
+    def released?: (_ToS version) -> bool
+
+    @lines: Array[String]
     @section: Array[String]?
 
     private def groups: () -> Array[ChangeGroup]
@@ -256,6 +263,10 @@ module Cutter
     # such file. Asks GitHub for the file the first time.
     def changes: () -> Changes
 
+    # Returns true when the changelog has a level-2 heading for the release
+    # of `version`. Asks GitHub for the file the first time.
+    def released?: (_ToS version) -> bool
+
     # Returns the path and the commit's first seven characters, such as
     # `CHANGELOG.md at 4f2a9c1`.
     def to_s: () -> String
@@ -277,15 +288,19 @@ module Cutter
     # Returns no entries.
     attr_reader changes: Changes
 
+    # Returns false, since there is no heading to find.
+    def released?: (_ToS version) -> bool
+
     # Makes the changelog of no entries.
     def initialize: () -> void
   end
 
   # What a release lists that the release before it didn't: the entries
-  # under `## [Unreleased]` in the changelog at its commit, less those under
-  # `## [Unreleased]` in the changelog at the commit of the highest published
-  # release before it. Every entry is new when there is no such release, or
-  # no changelog at its commit.
+  # under `## [Unreleased]` in the changelog at its commit. When that
+  # changelog has a heading for the highest published release before it,
+  # every one of them is new. Otherwise, the new entries are those left
+  # after taking away, one for one, the entries under `## [Unreleased]` at
+  # that release's commit. Every entry is new when there is no such release.
   class NewChanges
     # Compares `changelog`, at the tagged commit, with the changelog at the
     # latest release `history` finds.
