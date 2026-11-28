@@ -1,0 +1,12 @@
+# Architecture decisions
+
+Each file in this folder records one architecture decision: a choice that the structure of Cutter rests on, and that would take a rewrite of a large part of it to undo. Each record covers the problem, the options weighed, the reasons for the choice, and what it costs. How the chosen design works is in [the user documentation](../../README.md), which Cutter's code is built to.
+
+The records follow [MADR](https://adr.github.io/madr/) 4.0.0. A record's status is `proposed` until the code does what it says, and `accepted` from then on. A record that stops being true is replaced by a new record with the next number and deleted, so every record here is current. Numbers are never reused.
+
+The keeper of this log writes and numbers the records. Anyone else who needs a decision recorded describes it in an issue, with its options and evidence, for the keeper to record.
+
+| Number | Decision | Status |
+| - | - | - |
+| [0001](0001-a-release-runs-as-the-last-job-of-the-calling-projects-ci-run-for-a-tag-from-that-existing-tag-with-the-runs-token.md) | A release runs as the last job of the calling project's CI run for a tag, from that existing tag, with the run's token. | proposed |
+| [0002](0002-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md) | Cutter's workflows run Cutter's Ruby from a checkout of Cutter at the commit the caller pinned, with only Ruby's standard library. | proposed |
