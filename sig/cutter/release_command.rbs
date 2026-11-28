@@ -33,14 +33,25 @@ module Cutter
     # the `published` output to `false`.
     def stop: (String message) -> void
 
+    # Sets the `commit`, `version`, and `tag` outputs, which are empty
+    # unless given, and `published` to `false`, and writes `summary` in the
+    # summary. For a run that published nothing, and shows what it would
+    # have. Given a `problem`, also writes it as a warning annotation.
+    def preview: (String summary, ?problem: String?, **(String | Version | Tag) found) -> void
+
     # Writes `message` as an error annotation, which GitHub shows on the
     # run's page.
     def error: (String message) -> void
+
+    # Writes `message` as a warning annotation, which GitHub shows on the
+    # run's page without failing the run.
+    def warning: (String message) -> void
 
     @env: _Env
     @out: IO | StringIO
 
     private def append: (String variable, String text) -> void
+    private def annotate: (String level, String message) -> void
   end
 
   # The release that the step's inputs describe.
@@ -53,6 +64,10 @@ module Cutter
     # artifact and the changelog the inputs name.
     def release: () -> Release
 
+    # Returns what the commit the run is for would release as, with the
+    # changelog the inputs name.
+    def preview: () -> Preview
+
     @env: _Env
     @github: _GitHub
 
@@ -63,29 +78,41 @@ module Cutter
   end
 
   # The release workflow's step: it releases the tag a run is for, or, for
-  # a branch, publishes nothing.
+  # trunk, publishes nothing and shows the version the commit would release
+  # as.
   class ReleaseCommand
+    # The events a run may be for: `push` and `workflow_dispatch`.
+    EVENTS: Array[String]
+
     # Reads the step's inputs from `env`, writes its annotations to `out`,
     # and says on `err` what it did that its outputs don't show.
     def initialize: (_Env env, IO | StringIO out, IO | StringIO err) -> void
 
     # Releases the tag through `github`, sets the step's `commit`,
-    # `version`, `tag`, and `published` outputs, and returns 0. For a branch,
-    # sets `published` to `false` and returns 0. When a check stops the
-    # release, writes its message as an annotation and in the summary, sets
-    # `published` to `false`, and returns 1. So does a GitHub::Error from
-    # `github`, whose message it writes followed by `run the release job
-    # again`; an error of any other kind it raises.
+    # `version`, `tag`, and `published` outputs, and returns 0. For a push
+    # to or `workflow_dispatch` on trunk, publishes nothing, only reads from
+    # `github`, writes in the summary the version the commit would release
+    # as, sets `commit`, `version`, and `tag` to match, and `published` to
+    # `false`, and returns 0. When the commit's changelog lists nothing new,
+    # or can't be read, sets all three to empty, and says so in the summary;
+    # a changelog that can't be read is also a warning annotation, and not
+    # a failure. When a check stops the release, writes its message as an
+    # annotation and in the summary, sets `published` to `false`, and returns
+    # 1. So does a run for any other event than `push` and
+    # `workflow_dispatch`, for any other branch than trunk, and a
+    # GitHub::Error from `github`, whose message it writes followed by `run
+    # the release job again`; an error of any other kind it raises.
     def run: (_GitHub github) -> Integer
 
     @env: _Env
     @err: IO | StringIO
     @step: Step
 
+    private def refusal: () -> String?
+    private def preview_for: (_GitHub github) -> Integer
     private def release_for: (_GitHub github) -> Integer
     private def tag: () -> Tag
     private def publish: (Release candidate, _GitHub github) -> Integer
-    private def skip: () -> Integer
     private def stop: (String message) -> Integer
   end
 end

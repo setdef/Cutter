@@ -21,10 +21,10 @@ class StepEnvironment
   end
 
   def variables
-    { "GITHUB_REF_TYPE" => "tag", "GITHUB_REF_NAME" => "v0.4.0", "GITHUB_SHA" => SHA,
-      "GITHUB_REPOSITORY" => "acme/invoice", "GITHUB_RUN_ID" => "7", "GITHUB_OUTPUT" => path("output"),
-      "GITHUB_STEP_SUMMARY" => path("summary"), "CUTTER_TITLE" => "Invoice", "CUTTER_ARTIFACT" => "release",
-      "CUTTER_ARTIFACT_PATH" => path("artifact"), "CUTTER_CHECK_RUN_ID" => "9",
+    { "GITHUB_EVENT_NAME" => "push", "GITHUB_REF_TYPE" => "tag", "GITHUB_REF_NAME" => "v0.4.0",
+      "GITHUB_SHA" => SHA, "GITHUB_REPOSITORY" => "acme/invoice", "GITHUB_RUN_ID" => "7",
+      "GITHUB_OUTPUT" => path("output"), "GITHUB_STEP_SUMMARY" => path("summary"), "CUTTER_TITLE" => "Invoice",
+      "CUTTER_ARTIFACT" => "release", "CUTTER_ARTIFACT_PATH" => path("artifact"), "CUTTER_CHECK_RUN_ID" => "9",
       "CUTTER_CHANGELOG" => "CHANGELOG.md" }
   end
 

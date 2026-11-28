@@ -8,6 +8,9 @@ require_relative "tag"
 
 module Cutter
   class ReleaseCommand
+    # The events whose runs Cutter looks at.
+    EVENTS = %w[push workflow_dispatch].freeze
+
     def initialize(env, out, err)
       @env = env
       @err = err
@@ -15,14 +18,33 @@ module Cutter
     end
 
     def run(github)
-      return skip unless @env.fetch("GITHUB_REF_TYPE") == "tag"
+      reason = refusal
+      return stop(reason) if reason
 
-      release_for(github)
+      @env.fetch("GITHUB_REF_TYPE") == "tag" ? release_for(github) : preview_for(github)
     rescue GitHub::Error
       stop("#{$ERROR_INFO}; run the release job again")
     end
 
     private
+
+    def refusal
+      event = @env.fetch("GITHUB_EVENT_NAME")
+      return "this workflow runs for a branch or a tag, not for #{event}" unless EVENTS.include?(event)
+
+      branch = @env.fetch("GITHUB_REF_NAME")
+      return if @env.fetch("GITHUB_REF_TYPE") == "tag" || branch == "trunk"
+
+      "this workflow runs for trunk or a tag, not for the branch #{branch}"
+    end
+
+    def preview_for(github)
+      broken = github.problem
+      return stop(broken) if broken
+
+      ReleaseInputs.new(@env, github).preview.report(@step)
+      0
+    end
 
     def release_for(github)
       candidate = ReleaseInputs.new(@env, github).release
@@ -35,11 +57,6 @@ module Cutter
     def publish(candidate, github)
       candidate.publish(github, @err)
       @step.publish(commit: @env.fetch("GITHUB_SHA"), version: tag.version, tag:)
-      0
-    end
-
-    def skip
-      @step.output(published: false)
       0
     end
 

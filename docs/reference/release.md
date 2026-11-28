@@ -31,7 +31,7 @@ Pin the full commit SHA of a Cutter release in place of `v0.1.0`. The workflow t
 
 | The run is for | What the job does |
 | - | - |
-| A push to, or `workflow_dispatch` on, `trunk` or a `release/X.Y` branch | It works out the version the commit would release as, and writes it in the run's summary and its outputs. It publishes nothing and pushes nothing. |
+| A push to, or `workflow_dispatch` on, `trunk` or a `release/X.Y` branch | It works out the version the commit would release as, and writes it in the run's summary and its outputs, as [The summary of a run on a branch](#the-summary-of-a-run-on-a-branch) shows. It publishes nothing and pushes nothing. It doesn't look at the run's other jobs: your calling job's `needs:` keeps it from running unless they passed. |
 | A push of a tag | It releases the tagged commit, in the steps below. |
 | Anything else | It stops with an error and changes nothing. |
 
@@ -103,7 +103,19 @@ The command runs on the record step's runner with the run's token. It's your cod
 | `tag` | `v` plus the version. |
 | `published` | `true` when the run published a release, and `false` otherwise. |
 
-A run on a branch whose changelog lists nothing new sets `commit`, `version`, and `tag` to empty.
+A run on a branch whose changelog lists nothing new, or can't be read, sets `commit`, `version`, and `tag` to empty.
+
+### The summary of a run on a branch
+
+The run's summary has one line, in one of three forms:
+
+| The changelog | The summary says |
+| - | - |
+| Lists something new | `4f2a9c1 would release as v0.4.0: CHANGELOG.md lists 3 entries under Unreleased, one of them under Added, one under Changed, and one under Fixed.` With one entry, it says `CHANGELOG.md lists 1 entry under Unreleased, under Added.` With every entry under one heading, `2 entries under Unreleased, both under Fixed`, or `3 entries under Unreleased, all under Fixed`. |
+| Lists nothing new | `Nothing to release: CHANGELOG.md at 4f2a9c1 lists nothing new since v0.3.2.` With no release before it, `lists nothing under ## [Unreleased]` ends the line. |
+| Can't be read | `Cutter can't tell what 4f2a9c1 would release as: CHANGELOG.md at 4f2a9c1 does not exist; set the changelog input to your changelog's path`. The run also writes the same problem as a warning, and doesn't fail: a change that no one asked to release shouldn't turn your trunk red. The problem is one of the changelog's, which [Why a run stops](#why-a-run-stops) lists. |
+
+The count is of the entries a release of the commit would list: the ones that the published release before it didn't, as step 5 counts what's new.
 
 ## Permissions
 
@@ -161,7 +173,8 @@ Each message gives what Cutter found and what to do. A run that stops before it 
 | `GitHub answered 500 to POST /uploads/12?name=invoice.gem; the release v0.4.0 was not published, and its draft is deleted; run the release job again` | GitHub refused an upload, or the publishing of the draft. Cutter deleted its draft, so the next run starts clean. |
 | `GitHub answered 500 to POST /uploads/12?name=invoice.gem; the release v0.4.0 was not published, and its draft could not be deleted; the next run deletes it; run the release job again` | The same, and GitHub refused to delete the draft too. The next run deletes it, and says so on standard error. |
 | `PATCH /repos/acme/invoice/releases/12 failed with Net::ReadTimeout; the release v0.4.0 may be published; run the release job again` | Publishing the draft got no answer, so the release may be published. Cutter deletes nothing, since that could delete a published release. The next run stops at step 6 if the release was published, and deletes the draft if it wasn't. |
-| `this workflow runs for a branch or a tag, not for EVENT` | The calling workflow ran for another event. |
+| `this workflow runs for a branch or a tag, not for EVENT` | The calling workflow ran for another event than `push` or `workflow_dispatch`, such as `pull_request`. |
+| `this workflow runs for trunk or a tag, not for the branch release/1.0` | The calling workflow ran for a branch that Cutter doesn't release from: any branch but `trunk`. |
 | `trunk moved under every try to record v0.4.0` | Three pushes of the record commit lost races. The release is published; run the job again to record it. |
 
 ## Cost

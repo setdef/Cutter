@@ -1,0 +1,53 @@
+module Cutter
+  # What a commit on trunk would release as, said in a run's summary and
+  # outputs.
+  class Preview
+    # Asks `news`, the changelog's new entries at the commit `commit` (a
+    # full SHA), what it would release as. `path` is the changelog's path,
+    # as the summary names it.
+    def initialize: (NewChanges news, String commit, String path) -> void
+
+    # Writes to `step`, which publishes nothing, one of three things. For a
+    # changelog that lists something new, the version the commit would
+    # release as, such as `4f2a9c1 would release as v0.4.0: CHANGELOG.md
+    # lists 2 entries under Unreleased, one of them under Added and one under
+    # Changed.`, with the commit, version, and tag as outputs. For one that
+    # lists nothing new, that there is nothing to release, with empty
+    # outputs. For one that can't be read, a warning and that Cutter can't
+    # tell, with empty outputs.
+    def report: (Step step) -> void
+
+    @news: NewChanges
+    @commit: String
+    @path: String
+
+    private def release_line: () -> String
+    private def short: () -> String
+    private def version: () -> Version
+    private def tag: () -> Tag
+    private def hold: (Step step, String problem) -> void
+    private def undecided: (String problem) -> String
+  end
+
+  # How many entries a changelog lists under `## [Unreleased]`, and how
+  # many under each heading.
+  class EntryCount
+    # What to say of a total when every entry is under one heading, where
+    # `nil` says nothing.
+    ALL: Hash[Integer, String?]
+
+    # Counts the entries of `changes`.
+    def initialize: (Changes changes) -> void
+
+    # Returns the count in words, such as `3 entries under Unreleased, one of
+    # them under Added, one under Changed, and one under Fixed`, or `1 entry
+    # under Unreleased, under Added`.
+    def to_s: () -> String
+
+    @counts: Hash[String, Integer]
+
+    private def total: () -> Integer
+    private def where: () -> String
+    private def shares: () -> Array[String]
+  end
+end

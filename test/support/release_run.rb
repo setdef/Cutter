@@ -37,8 +37,8 @@ class ReleaseRun
     end
   end
 
-  def self.execute(url, token)
-    environment = UNBUNDLED.merge("GITHUB_API_URL" => url, "CUTTER_GITHUB_TOKEN" => "from-environment")
+  def self.execute(url, token, variables = {})
+    environment = UNBUNDLED.merge("GITHUB_API_URL" => url, "CUTTER_GITHUB_TOKEN" => "from-environment", **variables)
     StepEnvironment.open(environment) { |env| Open3.capture3(env, Gem.ruby, EXE, stdin_data: token) }
   end
 

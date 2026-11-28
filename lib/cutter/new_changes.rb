@@ -9,7 +9,9 @@ module Cutter
       @history = history
     end
 
-    def problem = @changelog.problem || nothing_new
+    def problem = unreadable || nothing_new
+
+    def unreadable = @changelog.problem
 
     def changes = @changes ||= @changelog.changes.since(listed)
 

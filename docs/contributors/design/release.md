@@ -56,6 +56,16 @@ A check that needs what another check already learned shares the object, not the
 
 `ReleaseCommand` catches `GitHub::Error` and nothing else, so a bug of any other kind still fails the step with its stack trace. The error's message gives the request's method and path, and the status or the failure's class, and never the answer's body, which could echo the token.
 
+## A run for a branch
+
+A run for trunk asks the same objects a tag run does, so the two can't disagree about a version: `History` finds the release before the commit, `NewChanges` finds what's new, and the version comes from the same rules. `ReleaseInputs` builds a `Preview` from them where it builds a `Release` for a tag, and the `Preview` writes the summary and the outputs. It runs only the checks that need no tag: the connection's token, and the changelog.
+
+It leaves out the checks only a tag has: its name, that it is annotated and unmoved, the run's jobs, an existing release, and the artifact. The reference says a run on trunk that passes shows its version, and the caller's `needs:` already makes the release job skip when another job failed, so the job never runs for a failed run. Asking for the jobs would only add a request, and the `actions: read` permission, to a run that publishes nothing.
+
+A changelog that can't be read is a warning and an exit status of 0, where it stops a tag run. A tag run stops because someone asked for a release, while a branch run answers a question nobody asked, so a changelog's problem must not turn trunk's CI red. A failure of GitHub, or a missing token, still fails the run: no problem of the changelog is behind it, and a rerun fixes it.
+
+A run for any other event than `push` and `workflow_dispatch`, or for any other branch than `trunk`, stops before it asks GitHub anything. Branches of the form `release/X.Y` stop the same way until [setdef/Cutter#13](https://github.com/setdef/Cutter/issues/13).
+
 ## Which jobs count
 
 Check 6 lists the run's jobs with `filter=latest` and leaves out exactly one: the job whose `id` is the release job's `job.check_run_id`, which the workflow passes in as `CUTTER_CHECK_RUN_ID`. Every other job counts, whatever its name, and counts as passed only with the conclusion `success`.

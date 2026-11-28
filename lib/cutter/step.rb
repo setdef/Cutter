@@ -26,9 +26,19 @@ module Cutter
       summarize(message)
     end
 
-    def error(message) = @out.puts("::error::#{message.gsub(/[%\r\n]/, ESCAPES)}")
+    def preview(summary, problem: nil, **found)
+      warning(problem) if problem
+      output({ commit: "", version: "", tag: "", **found, published: false })
+      summarize(summary)
+    end
+
+    def error(message) = annotate("error", message)
+
+    def warning(message) = annotate("warning", message)
 
     private
+
+    def annotate(level, message) = @out.puts("::#{level}::#{message.gsub(/[%\r\n]/, ESCAPES)}")
 
     def append(variable, text) = File.write(@env.fetch(variable), text, mode: "ab")
   end

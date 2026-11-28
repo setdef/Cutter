@@ -4,6 +4,7 @@ require_relative "artifact"
 require_relative "changelog_file"
 require_relative "history"
 require_relative "new_changes"
+require_relative "preview"
 require_relative "release"
 require_relative "tag"
 require_relative "tagged"
@@ -18,6 +19,8 @@ module Cutter
     def release
       Release.new(tagged: Tagged.new(Tag.new(@env.fetch("GITHUB_REF_NAME")), commit), title:, artifact:, news:)
     end
+
+    def preview = Preview.new(news, commit, @env.fetch("CUTTER_CHANGELOG"))
 
     private
 

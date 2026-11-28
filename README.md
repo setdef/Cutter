@@ -94,7 +94,7 @@ This project is a Ruby gem, `invoice`; the `test` and `package` jobs are yours t
 When a run on trunk passes, its `release` job publishes nothing and writes in its summary:
 
 ```text
-4f2a9c1 would release as v0.4.0: CHANGELOG.md lists 3 entries under Unreleased, one of them under Added.
+4f2a9c1 would release as v0.4.0: CHANGELOG.md lists 3 entries under Unreleased, one of them under Added, one under Changed, and one under Fixed.
 ```
 
 Then, from your clone:

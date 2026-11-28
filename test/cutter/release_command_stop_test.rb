@@ -4,24 +4,6 @@ require "test_helper"
 require "support/command_test_case"
 
 class ReleaseCommandStopTest < CommandTestCase
-  BRANCH = { "GITHUB_REF_TYPE" => "branch", "GITHUB_REF_NAME" => "trunk" }.freeze
-
-  def test_succeeds_for_a_branch
-    assert_equal 0, run_with(BRANCH)
-  end
-
-  def test_publishes_nothing_for_a_branch_and_asks_github_nothing
-    run_with(BRANCH)
-
-    assert_empty github.requests
-  end
-
-  def test_says_it_published_nothing_for_a_branch
-    run_with(BRANCH)
-
-    assert_equal "published=false\n", outputs
-  end
-
   def test_stops_a_tag_on_a_commit_off_trunk
     @github = FakeGitHub.new(jobs: PASSED)
     run_with
