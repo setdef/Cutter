@@ -1,0 +1,191 @@
+module Cutter
+  # A change by Semantic Versioning: `:major` breaks something a user relies
+  # on, `:minor` adds or changes without breaking, and `:patch` does neither.
+  type change = Symbol
+
+  # A Semantic Versioning version of three numbers, such as `0.4.0`, with
+  # no prerelease or build part.
+  class Version
+    include Comparable
+
+    # The change each change makes before 1.0.0: one place lower than from
+    # 1.0.0 on.
+    BEFORE_STABLE: Hash[change, change]
+
+    # The version of a project's first release.
+    FIRST: Version
+
+    # 1.0.0, which only a person picks.
+    STABLE: Version
+
+    # Reads `text`, three numbers joined by dots, such as `0.4.0`. Raises
+    # ArgumentError or IndexError for text that isn't.
+    def self.parse: (String text) -> Version
+
+    # Makes the version `major.minor.patch`.
+    def initialize: (Integer major, Integer minor, Integer patch) -> void
+
+    # Returns true from 1.0.0 on.
+    def stable?: () -> bool
+
+    # Returns the version after this one for a release that makes `change`.
+    # From 1.0.0 on, `:major` raises the first number, `:minor` the second,
+    # and `:patch` the third, and each sets the numbers after it to 0. Before
+    # 1.0.0, `:major` raises the second number and sets the third to 0, and
+    # the others raise the third.
+    def after: (change change) -> Version
+
+    # Orders this version and `other` by their first numbers, then their
+    # second, then their third.
+    def <=>: (Version other) -> Integer?
+
+    # Returns the three numbers joined by dots, such as `0.4.0`.
+    def to_s: () -> String
+
+    # Returns the three numbers, first to last. Protected: only another
+    # Version asks.
+    def numbers: () -> [Integer, Integer, Integer]
+
+    @major: Integer
+    @minor: Integer
+    @patch: Integer
+  end
+
+  # One entry of a changelog: a list item, under one of Keep a Changelog's
+  # `###` headings.
+  class Entry
+    # Matches the marker of a list item at the start of a line, and the
+    # spaces after it.
+    ITEM: Regexp
+
+    # Matches where an entry's lines end and other text begins.
+    ENDING: Regexp
+
+    # The text an entry starts with to mark it breaking, whatever its
+    # heading.
+    MARKER: String
+
+    # Keep a Changelog's six headings, each with the change an entry under
+    # it makes unless it starts with MARKER.
+    HEADINGS: Hash[String, change]
+
+    # Reads the entry under the heading `heading` from `lines`: a list item's
+    # line and the lines after it. Takes the lines a Markdown list item
+    # would: blank lines, indented lines, such as an entry's own list, and
+    # text right after a line of the entry's. Stops at a heading, or at text
+    # at the start of a line after a blank line. Leaves out the item's
+    # marker, the spaces at the end of each line, and the blank lines at the
+    # end.
+    def self.read: (String heading, Array[String] lines) -> Entry
+
+    # The name of the heading the entry is under, such as `Added`.
+    attr_reader heading: String
+
+    # The entry's Markdown, without its list item's marker. Two entries with
+    # the same text are the same entry.
+    attr_reader text: String
+
+    # Makes the entry `text` under the heading named `heading`, one of
+    # HEADINGS.
+    def initialize: (String heading, String text) -> void
+
+    # Returns `:major` for an entry that starts with MARKER, and otherwise
+    # the change its heading makes.
+    def change: () -> change
+
+    # Returns the entry as a Markdown list item.
+    def to_s: () -> String
+  end
+
+  # The entries a release lists, in the changelog's order.
+  class Changes
+    include Enumerable[Entry]
+
+    # The changes, from the one that raises a version least to the one that
+    # raises it most.
+    ORDER: Array[change]
+
+    # Lists `entries`.
+    def initialize: (Array[Entry] entries) -> void
+
+    # Yields each entry, in order.
+    def each: () { (Entry entry) -> void } -> void
+
+    # Returns the entries whose text no entry of `earlier` has.
+    def since: (Changes earlier) -> Changes
+
+    # Returns true when there are no entries.
+    def empty?: () -> bool
+
+    # Returns the version of a release of these entries after the release
+    # `previous`, by the largest change among them, or Version::FIRST when
+    # there was no release before it.
+    def version_after: (Version? previous) -> Version
+
+    # Returns the entries as release notes in Markdown: each heading as a
+    # `###` heading, in the order the headings first come, with its entries
+    # as a list under it.
+    def notes: () -> String
+
+    @entries: Array[Entry]
+
+    private def change: () -> change
+  end
+
+  # A changelog in Keep a Changelog's format, of which Cutter reads only the
+  # `## [Unreleased]` section: the lines after that heading, up to the next
+  # heading of level 1 or 2 or the end of the file. Under it, it reads the
+  # `###` headings and their entries, and skips any other text, such as a
+  # paragraph, a comment, or a link's definition.
+  class Changelog
+    # Matches the `## [Unreleased]` heading.
+    UNRELEASED: Regexp
+
+    # Matches a heading of level 1 or 2, which ends the section.
+    SECTION_END: Regexp
+
+    # Reads `text`, a changelog's Markdown, with lines that end in LF or
+    # CRLF.
+    def initialize: (String text) -> void
+
+    # Returns why Cutter can't read the changelog, as words that follow the
+    # changelog's name, such as `has no ## [Unreleased] heading`: it has no
+    # such heading, a `###` heading under it isn't one of Keep a Changelog's,
+    # or an entry under it comes before its first `###` heading. Returns nil
+    # when Cutter can read it.
+    def problem: () -> String?
+
+    # Returns the entries under `## [Unreleased]`, under the headings Cutter
+    # reads, even when #problem finds a problem. Lists none when there is no
+    # such heading.
+    def changes: () -> Changes
+
+    @section: Array[String]?
+
+    private def groups: () -> Array[ChangeGroup]
+  end
+
+  # The lines of a changelog's `## [Unreleased]` section under one `###`
+  # heading, or before the first one.
+  class ChangeGroup
+    # Matches a `###` heading, and captures its name.
+    HEADING: Regexp
+
+    # Reads `lines`, the first of which is the heading, if there is one.
+    def initialize: (Array[String] lines) -> void
+
+    # Returns why Cutter can't read the lines: the heading isn't one of Keep
+    # a Changelog's, or entries come before any heading. Returns nil when it
+    # can.
+    def problem: () -> String?
+
+    # Returns the entries under the heading, or none when the heading isn't
+    # one Cutter reads or there is no heading.
+    def entries: () -> Array[Entry]
+
+    @name: String?
+    @items: Array[Array[String]]
+
+    private def heading_problem: () -> String?
+  end
+end

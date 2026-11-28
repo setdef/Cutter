@@ -1,0 +1,31 @@
+# frozen_string_literal: true
+
+require_relative "change_group"
+require_relative "changes"
+
+module Cutter
+  class Changelog
+    UNRELEASED = /\A## \[Unreleased\]\s*\z/
+    # The section ends at the next heading of level 1 or 2, such as a
+    # release's `## [0.3.2] - 2026-11-02`.
+    SECTION_END = /\A##?(?:\s|\z)/
+
+    def initialize(text)
+      lines = text.lines(chomp: true)
+      start = lines.index { UNRELEASED.match?(it) }
+      @section = start && lines.drop(start + 1).take_while { !SECTION_END.match?(it) }
+    end
+
+    def problem
+      return "has no ## [Unreleased] heading" unless @section
+
+      groups.lazy.filter_map(&:problem).first
+    end
+
+    def changes = Changes.new(groups.flat_map(&:entries))
+
+    private
+
+    def groups = (@section || []).slice_before(ChangeGroup::HEADING).map { ChangeGroup.new(it) }
+  end
+end
