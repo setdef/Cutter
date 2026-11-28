@@ -23,7 +23,7 @@ The port also keeps the deciding code's tests in memory. `test/support/fake_gith
 
 The adapter's tests run it against `test/support/github_stand_in.rb`, a WEBrick server on `127.0.0.1` in the test's process. The stand-in gives the canned answers a test sets, answers anything else with 404, and records each request with its headers and body. WebMock lost to it: WebMock patches `Net::HTTP` in the process, so the adapter's sockets, timeouts, and headers would never run in a test. Through the stand-in, a test sees the `Authorization` header, the JSON bodies, the `Content-Length` of an upload, and a timeout as `Net::HTTP` raises it. WEBrick is a development gem, so it changes nothing ADR 0002 allows at run time.
 
-`test/support/release_run.rb` runs `exe/release` as the workflow does: in a child Ruby process with Bundler's variables cleared, against the stand-in. A `require` of anything outside the standard library fails those tests. The test helper also refuses, in the process, every connection and name lookup that would leave the loopback address, so no test reaches GitHub by accident.
+`test/support/release_run.rb` runs `exe/release` as the workflow does: in a child Ruby process, against the stand-in. `test/support/child_ruby.rb` starts that process, and the one `test/support/record_run.rb` starts, with `--disable-gems` and Bundler's variables cleared. The child then loads Ruby's standard library, its default gems included, and no installed gem, wherever `bundle install` put the gems. A `require` of anything else fails those tests. The test helper also refuses, in the process, every connection and name lookup that would leave the loopback address, so no test reaches GitHub by accident.
 
 ## One script per step
 
