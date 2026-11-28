@@ -52,8 +52,10 @@ class CheckoutTestCase < Minitest::Test
   def path(name) = File.join(folder, name)
 
   def checkout_of(url)
-    remote = Cutter::Remote.new(url:, branch: "trunk", credentials: Cutter::Credentials.new("t", @trunk.server_url))
-    Cutter::Checkout.new(Cutter::Git.new(folder, StringIO.new), folder, remote)
+    log = StringIO.new
+    credentials = Cutter::Credentials.new("t", @trunk.server_url)
+    remote = Cutter::Remote.new(url:, branch: "trunk", credentials:, log:)
+    Cutter::Checkout.new(Cutter::Git.new(folder, log), folder, remote)
   end
 
   # Commits a change to README.md, as the record commit would.

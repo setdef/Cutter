@@ -30,7 +30,7 @@ module Cutter
     end
 
     def checkout(folder, credentials)
-      remote = Remote.new(url: "#{repository_url}.git", branch: BRANCH, credentials:)
+      remote = Remote.new(url: "#{repository_url}.git", branch: BRANCH, credentials:, log: @log)
       Checkout.new(Git.new(folder, @log), folder, remote)
     end
 

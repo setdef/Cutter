@@ -179,6 +179,8 @@ After `exe/release` publishes, the next step of the same job runs `exe/record`, 
 
 The token reaches git through a file. `Credentials` writes `https://x-access-token:TOKEN@github.com` to a file in a new temporary folder that only the runner's user can read, and gives git `-c credential.helper= -c credential.helper=store --file=PATH`, so that git's own store helper reads it and no other helper is asked. The folder is deleted as soon as each fetch or push returns, so it doesn't exist while the record-command runs. Neither git's command line, nor its environment, nor the checkout's `.git/config` holds the token. An askpass program lost to the store helper: it is a script Cutter would have to write and git would run, to read the same file.
 
+Each fetch and push says on standard error what it is about to do, and gives git `http.lowSpeedLimit` and `http.lowSpeedTime`, so that git ends a transfer that runs under 1,000 bytes a second for 60 seconds. [CONTRIBUTING.md's Security section](../../../CONTRIBUTING.md#security) says every network request gets this announcement and a time limit. The limit covers a transfer that stalls. The time to connect is left to git and curl, since git has no setting for it.
+
 git runs with `GIT_TERMINAL_PROMPT=0`, so it never waits for a password, and with `LC_ALL=C`, so its answer to a push is in English. The author and committer go in git's variables, which git takes over every setting, and over the same variables in the caller's workflow.
 
 The facts the record rests on come from probe run [46113789001](https://github.com/setdef/Cutter/actions/runs/46113789001), on the deleted branch `probe/5-record-push`, on `ubuntu-24.04` with git 2.56.1:

@@ -82,9 +82,13 @@ module Cutter
   # A branch of the caller's repository on GitHub, which a checkout fetches
   # and pushes to with the run's token.
   class Remote
+    # What git is given so that a transfer that stalls ends.
+    LIMIT: Array[String]
+
     # Reaches the branch named `branch` of the repository at `url` with
-    # `credentials`.
-    def initialize: (url: String, branch: String, credentials: Credentials) -> void
+    # `credentials`, and says on `log` before each fetch and push what it
+    # is about to do.
+    def initialize: (url: String, branch: String, credentials: Credentials, log: IO | StringIO) -> void
 
     # Fetches the branch's tip, and no more of its history, with `git`.
     # Raises GitFailure when git fails.
@@ -97,6 +101,7 @@ module Cutter
     @url: String
     @ref: String
     @credentials: Credentials
+    @log: IO | StringIO
   end
 
   # A file of a checkout, by its path from the checkout's root.
