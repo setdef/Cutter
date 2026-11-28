@@ -32,7 +32,7 @@ class CredentialsTest < Minitest::Test
       other = File.join(home, "gitconfig")
       File.write(other, %([credential]\n\thelper = "!echo username=other; echo password=other"\n))
 
-      answer = fill("GIT_CONFIG_GLOBAL" => other, "GIT_CONFIG_NOSYSTEM" => "1")
+      answer = fill("GIT_CONFIG_GLOBAL" => other)
 
       assert_equal ["username=x-access-token", "password=secret-token"], answer.lines(chomp: true).grep(/\A(user|pass)/)
     end

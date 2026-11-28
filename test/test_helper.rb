@@ -16,4 +16,5 @@ end
 
 require "minitest/autorun"
 require "minitest/error_on_warning"
+require "support/git_isolation"
 require "support/network_guard"
