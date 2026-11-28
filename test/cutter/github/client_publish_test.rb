@@ -21,6 +21,11 @@ class GitHubClientPublishTest < ClientTestCase
     assert_equal "gem bytes", request(1).body
   end
 
+  def test_uploads_each_file_with_the_token_and_the_api_version
+    assert_equal ["Bearer secret-token", "application/vnd.github+json", "2022-11-28"],
+                 request(1).headers.values_at("authorization", "accept", "x-github-api-version")
+  end
+
   def test_uploads_each_file_as_bytes_of_no_particular_type
     assert_equal "application/octet-stream", request(1).headers["content-type"]
   end
