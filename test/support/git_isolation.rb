@@ -4,7 +4,7 @@ require "minitest"
 require "tmpdir"
 
 module GitIsolation
-  NAMES = %w[GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM].freeze
+  NAMES = %w[GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_ALLOW_PROTOCOL].freeze
 
   def self.within(&)
     saved = values
@@ -13,7 +13,11 @@ module GitIsolation
       # ask the credential helpers and read the settings of whichever machine
       # runs the tests. A test that needs a global setting writes it in a file
       # of its own, and points GIT_CONFIG_GLOBAL at it for the git it runs.
-      set(NAMES.zip([empty_config(folder), "1"]))
+      # GIT_ALLOW_PROTOCOL makes git refuse every remote but a folder, since
+      # NetworkGuard covers this process and not the git it starts, and an
+      # environment variable, unlike a setting, can't be replaced by a test's
+      # own config file.
+      set(NAMES.zip([empty_config(folder), "1", "file"]))
       yield
     end
   ensure
