@@ -9,7 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- The release workflow, `release.yml`, which the last job of a project's CI workflow calls. For a version tag, it releases what that CI run built and tested, with notes from the project's changelog, and dates the release in the changelog afterward. For a branch, it shows the version the commit would release as.
-- The build cop, `build-cop.yml`, which runs a red CI run's failed jobs again, finds the commit that broke the branch, and reverts it.
+- The release workflow, `release.yml`, which the last job of a project's CI workflow calls with `uses:`. For a push of an annotated tag named `v` plus a version, it publishes the run's artifact as a GitHub release of that tag, with a `SHA256SUMS` file for its files, once every other job of the run has passed. It takes the inputs `artifact`, `title`, `changelog`, and `record-command`, and sets the outputs `commit`, `version`, `tag`, `published`, and `record`.
+- The release workflow releases only the version that the changelog's `## [Unreleased]` entries call for at the tagged commit, from the last release's version and the kinds of entries listed since it, and only a commit on `trunk`. A release's notes are those entries, under their headings.
+- After it publishes, the release workflow dates the release in the changelog on `trunk`, runs the `record-command`, pushes one commit, and starts the project's CI workflow on it. Running the job again records a release that is published but not recorded.
+- For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
+- A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
 [Unreleased]: https://github.com/setdef/Cutter/commits/trunk
