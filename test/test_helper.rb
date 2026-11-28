@@ -4,6 +4,9 @@ require "simplecov"
 
 SimpleCov.start do
   deprecations :raise
+  # A run's coverage stands alone: merged results from an earlier run, even of
+  # one file or of an older version of the code, skewed the percentages.
+  merging false
   enable_coverage :branch
   remove_filter %r{\A(test|features|spec|autotest)/}
   cover "{lib,tasks,test/support}/**/*.rb"
