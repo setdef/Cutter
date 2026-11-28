@@ -68,7 +68,7 @@ A revert is one commit, `revert: SUBJECT`, where SUBJECT is the reverted commit'
 - A commit whose revert doesn't apply cleanly to the branch as it stands.
 - A commit that changes a file in `.github/workflows/`, unless you give the build cop a GitHub App, as [GitHub App](#github-app) describes. GitHub refuses a push made with the run's token that creates or changes a workflow file, and reverting such a commit changes that file back.
 
-For each of these, the run reports the commit and the reason, and fails, so the failed run shows in your Actions tab. The branch stays red until a person fixes or reverts it.
+For each of these, the run reports the commit and the reason, and fails, so the failed run shows in your Actions tab. The branch stays red until a person fixes or reverts it. With `revert: false`, the run reports the same, and succeeds.
 
 The same limit applies to bisecting: when a commit in the batch changes a workflow file, the `bisect/` branch for a commit before it would hold a workflow file that no branch holds, and GitHub refuses that push too. Without a GitHub App, the build cop reports such a batch instead of bisecting it.
 

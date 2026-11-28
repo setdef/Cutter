@@ -17,13 +17,13 @@ module Cutter
       @branch = branch
     end
 
-    def problem
+    def problem = unpushed(RACED, RecordAgain.to("git push failed"))
+
+    def unpushed(raced, failed)
       return if @pushed
+      return raced if LOST.match?(@out)
 
-      return RACED if LOST.match?(@out)
-
-      reason = refusal
-      reason ? "GitHub refused the push to #{@branch}: #{reason}" : RecordAgain.to("git push failed")
+      refusal&.then { "GitHub refused the push to #{@branch}: #{it}" } || failed
     end
 
     private

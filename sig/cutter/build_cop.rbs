@@ -566,5 +566,141 @@ module Cutter
       # Does nothing, and returns nil, whatever `_clone` is.
       def revert: (_Clone _clone) -> nil
     end
+
+    # A clone of a branch, made with git in a folder of its own.
+    class Clone
+      # Works in the checkout `checkout` of the branch, with `git`, which
+      # runs in the checkout's folder.
+      def initialize: (Checkout checkout, Git git) -> void
+
+      # Returns the name of the branch.
+      def branch: () -> String
+
+      # Fetches the branch's tip, and the commit `commit` with its parent, by
+      # their full SHAs, reverts the commit on the tip, and commits the revert
+      # with `message`, as Checkout::IDENTITY. Returns the path of each file
+      # the revert conflicts in, and commits nothing then, or an empty Array
+      # when the revert applied. Raises GitFailure when git fails otherwise,
+      # with `git revert failed` when it reverts nothing and names no
+      # conflict, as for a merge commit.
+      def revert: (String commit, String message) -> Array[String]
+
+      # Pushes the revert to the branch, never forcing. Returns nil when it
+      # landed; that the branch moved since the fetch, when another push came
+      # first; GitHub's refusal, as PushAnswer#unpushed gives it; or `git push
+      # failed`.
+      def push: () -> String?
+
+      @checkout: Checkout
+      @git: Git
+
+      private def conflicts: () -> Array[String]
+    end
+
+    # The build cop's inputs, as the workflow's step has them.
+    class Inputs
+      # Seconds in a day.
+      DAY: Integer
+
+      # Reads the inputs from `env`, and counts days back from `now`.
+      def initialize: (_Env env, Time now) -> void
+
+      # Returns why the inputs can't be used, which is a `days` input that is
+      # no number above 0, or nil.
+      def problem: () -> String?
+
+      # Returns the file name of the CI workflow the build cop follows.
+      def workflow: () -> String
+
+      # Returns true when the `revert` input is `true`.
+      def revert?: () -> bool
+
+      # Returns Live hands with `github` when the build cop reverts, and Idle
+      # ones otherwise.
+      def hands: (_GitHub github) -> _Hands
+
+      # Returns each guarded branch that has CI runs created in the last
+      # `days` days, with those runs, asking `github`, by name.
+      def branches: (_GitHub github) -> Array[Branch]
+
+      # Returns the summary's sentence for a run that found no CI run on a
+      # guarded branch.
+      def quiet: () -> String
+
+      @env: _Env
+      @now: Time
+
+      private def days: () -> Float?
+    end
+
+    # What one run decided for each branch, and the steps it takes for them.
+    class Outcome
+      # Holds `decisions`, one for each branch, whose steps `hands` take,
+      # for a run whose `revert` input is `revert`.
+      def initialize: (Array[_Decision] decisions, _Hands hands, revert: bool) -> void
+
+      # Takes each decision's step, and writes to `step` the outputs of the
+      # first decision whose action isn't `none`, or `none` and empty
+      # strings; a summary that says whether the steps were taken, with each
+      # decision's summary and each reason a step couldn't be taken as a
+      # Markdown list; and each reason the run fails as an error annotation:
+      # each such reason, and, with `revert: true`, each decision that leaves
+      # a branch red. Returns 1 when there is such a reason, and 0 otherwise.
+      def take: (Step step) -> Integer
+
+      @decisions: Array[_Decision]
+      @hands: _Hands
+      @revert: bool
+
+      private def write: (Step step, Array[String] problems) -> Integer
+      private def outputs: () -> { action: String, commit: String, run: String }
+      private def summary: (Array[String] problems) -> String
+      private def failures: (Array[String] problems) -> Array[String]
+    end
+
+    # The build cop's step: it decides each guarded branch's next step, takes
+    # them when it reverts, and says what it decided.
+    class Command
+      # The outputs of a run that acted on no branch.
+      NOTHING: Hash[Symbol, String]
+
+      # Reads the step's inputs from `env`, counts days back from `now`, and
+      # writes its annotations to `out`.
+      def initialize: (_Env env, IO | StringIO out, Time now) -> void
+
+      # Decides each branch's next step from what `github` answers, making a
+      # revert in a clone from `clones`, takes the steps when the `revert`
+      # input is `true`, and writes the summary and the `action`, `commit`,
+      # and `run` outputs. Returns 1, with each reason as an error
+      # annotation, when a step couldn't be taken or, with `revert: true`, a
+      # branch stays red; returns 0 otherwise. Returns 1 without asking
+      # anything when `github` has no token or the `days` input is no number
+      # above 0, and, after a GitHub::Error or a GitFailure, with its message
+      # and `run the build cop again`.
+      def run: (_GitHub github, _Clones clones) -> Integer
+
+      @inputs: Inputs
+      @step: Step
+
+      private def act: (_GitHub github, _Clones clones) -> Integer
+      private def quiet: () -> Integer
+      private def stop: (String message) -> Integer
+    end
+
+    # Clones of the branches of one repository, each in a new folder.
+    class Clones
+      # Makes each clone in a new folder inside `folder`, of the repository
+      # at `url`, with `credentials`, and has git write to `log`.
+      def initialize: (String folder, url: String, credentials: Credentials, log: IO | StringIO) -> void
+
+      # Returns a new clone of the branch named `branch`, which fetches
+      # nothing until it reverts.
+      def of: (String branch) -> Clone
+
+      @folder: String
+      @url: String
+      @credentials: Credentials
+      @log: IO | StringIO
+    end
   end
 end

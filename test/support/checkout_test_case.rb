@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "fileutils"
-require "open3"
 require "stringio"
 require "tmpdir"
 require "cutter/checkout"
@@ -9,6 +8,7 @@ require "cutter/credentials"
 require "cutter/git"
 require "cutter/remote"
 require "support/bare_trunk"
+require "support/git_itself"
 
 class CheckoutTestCase < Minitest::Test
   FILES = { "docs/CHANGELOG.md" => "## [Unreleased]\n", "README.md" => "# Invoice\n" }.freeze
@@ -22,7 +22,7 @@ class CheckoutTestCase < Minitest::Test
   end
 
   def setup
-    use_git_itself
+    ENV["PATH"] = GitItself.first_in(@path)
     trunk.push(FILES)
     Dir.mkdir(folder)
     checkout.fetch
@@ -34,14 +34,6 @@ class CheckoutTestCase < Minitest::Test
   end
 
   private
-
-  def use_git_itself
-    # A script named git that an earlier folder of PATH holds may set the
-    # author and committer itself, which would make a commit's identity the
-    # script's and not the one Cutter sets.
-    exec_path = Open3.capture2("git", "--exec-path").first.strip
-    ENV["PATH"] = [exec_path, @path].join(File::PATH_SEPARATOR)
-  end
 
   attr_reader :trunk, :checkout
 

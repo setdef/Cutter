@@ -68,6 +68,9 @@ class GitHubStandIn
   def answer(request, response)
     recorded = Request.from(request)
     @requests << recorded
-    @answers.fetch(recorded.line, NOT_FOUND).write(response)
+    line = recorded.line
+    # A line that ends with `?` answers any query on its path, for a request
+    # whose query a test can't know, such as one with the time it was made.
+    @answers.fetch(line) { @answers.fetch(line.sub(/\?.*\z/, "?"), NOT_FOUND) }.write(response)
   end
 end

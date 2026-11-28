@@ -48,7 +48,9 @@ class BuildCopTestCase < Minitest::Test
 
   def hold(**held) = @held.merge!(held)
 
-  def github = @github ||= FakeCI.new(**@held.except(:runs))
+  def github = @github ||= FakeCI.new(**@held, runs: { "trunk" => @held.fetch(:runs) })
+
+  def runs_on(branches) = @github = FakeCI.new(**@held, runs: branches)
 
   def decision = @decision ||= Cutter::BuildCop::Branch.new("trunk", @held.fetch(:runs)).decision(github, clones)
 

@@ -8,9 +8,8 @@ class GitHubClientUnansweredTest < ClientTestCase
 
   def initialize(name)
     super
-    connection = Cutter::GitHub::Connection.new(stand_in.url, "secret-token", log,
-                                                timeouts: { open_timeout: 1, read_timeout: 0.1, write_timeout: 1 })
-    @client = Cutter::GitHub::Client.new(connection, "acme/invoice", "7")
+    @connection = Cutter::GitHub::Connection.new(stand_in.url, "secret-token", log,
+                                                 timeouts: { open_timeout: 1, read_timeout: 0.1, write_timeout: 1 })
   end
 
   def test_deletes_nothing_when_publishing_it_gets_no_answer

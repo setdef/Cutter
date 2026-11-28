@@ -7,19 +7,29 @@ class FakeCI
   # question by its name, and a change by what it asked for.
   Rerun = Data.define(:run)
   Started = Data.define(:workflow, :branch)
-  # What GitHub holds, which a test sets and the fake only reads: each run's
-  # red jobs by its ID, trunk's commits, oldest first, and the files each
-  # commit changes, by its SHA.
-  Held = Data.define(:jobs, :trunk, :files)
+  Listed = Data.define(:workflow, :since)
+  # What GitHub holds, which a test sets and the fake only reads: the CI runs
+  # of each branch, newest first, each run's red jobs by its ID, trunk's
+  # commits, oldest first, the files each commit changes, by its SHA, and an
+  # error that the list of runs raises.
+  Held = Data.define(:runs, :jobs, :trunk, :files, :error)
 
   attr_reader :requests
 
-  def initialize(jobs: {}, trunk: [], files: {})
-    @held = Held.new(jobs:, trunk:, files:)
+  def initialize(runs: {}, jobs: {}, trunk: [], files: {}, error: nil)
+    @held = Held.new(runs:, jobs:, trunk:, files:, error:)
     @requests = []
   end
 
   def changes = @requests.grep(Rerun) + @requests.grep(Started)
+
+  def problem = nil
+
+  def runs(workflow, since)
+    @requests << Listed.new(workflow, since)
+    @held.error&.then { raise it }
+    @held.runs
+  end
 
   def red_jobs(run)
     @requests << :red_jobs

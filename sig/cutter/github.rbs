@@ -23,6 +23,16 @@ module Cutter
       # `connection`.
       def initialize: (Connection connection, String repository) -> void
 
+      # Returns why no request can be made, which is that the connection has
+      # no token, or nil when one can. Makes no request.
+      def problem: () -> String?
+
+      # Starts the workflow whose file is named `workflow` on the branch
+      # named `branch`, with GitHub's workflow dispatch endpoint, which
+      # takes the file's name for the workflow's ID. Raises Error unless
+      # GitHub answers 2xx. One request.
+      def start_workflow: (String workflow, String branch) -> void
+
       # Returns true when the tag named `tag` points at a tag object. One
       # request.
       def annotated_tag?: (String tag) -> bool
@@ -72,10 +82,6 @@ module Cutter
       # `run_id`, through `connection`.
       def initialize: (Connection connection, String repository, String run_id) -> void
 
-      # Returns why no request can be made, which is that the connection has
-      # no token, or nil when one can. Makes no request.
-      def problem: () -> String?
-
       # Returns every job of the run on its latest attempt, following
       # GitHub's pages of 100 jobs. One request for each page.
       def jobs: () -> Array[Job]
@@ -107,13 +113,117 @@ module Cutter
       # 100: one request for each page, and one for each draft.
       def discard_drafts: (String tag) -> Array[Integer]
 
-      # Starts the workflow whose file is named `workflow` on the branch
-      # named `branch`, with GitHub's workflow dispatch endpoint, which
-      # takes the file's name for the workflow's ID. Raises Error unless
-      # GitHub answers 2xx. One request.
-      def start_workflow: (String workflow, String branch) -> void
-
       @run_id: String
+    end
+
+    # The repository whose branches the build cop guards, on GitHub: the
+    # build cop's _GitHub, over a Connection.
+    class BuildCopClient < Repository
+      # Returns the runs of the workflow whose file is named `workflow` that
+      # GitHub created at or after `since`, keyed by the branch each is for,
+      # newest first, following GitHub's pages of 100 runs. One request for
+      # each page.
+      def runs: (String workflow, Time since) -> Hash[String, Array[BuildCop::CIRun]]
+
+      # Returns the jobs of the run `run` that didn't pass on its latest
+      # attempt, as RunJobs#red reads them. One request for each page of 100
+      # jobs.
+      def red_jobs: (Integer run) -> Array[BuildCop::RedJob]
+
+      # Returns the commits in the history of `head`, a commit or a branch,
+      # that aren't in the history of the commit `base`, oldest first. One
+      # request for each page of 100 commits.
+      def commits: (String base, String head) -> Array[BuildCop::Commit]
+
+      # Returns the path of each file the commit `commit` adds, changes, or
+      # deletes, and of each file it renames from. One request for each page
+      # of 100 files.
+      def changed_files: (String commit) -> Array[String]
+
+      # Runs the failed jobs of the run `run` again, with GitHub's endpoint
+      # for that. Raises Error unless GitHub answers 2xx. One request.
+      def rerun_failed_jobs: (Integer run) -> void
+
+      private def history: () -> HistoryBetween
+    end
+
+    # The runs of one workflow of a repository.
+    class WorkflowRuns
+      # Asks through `connection` about the runs of the workflow whose file is
+      # named `workflow`, such as `ci.yml`, in the repository whose API path is
+      # `repository`, such as `repos/acme/invoice`.
+      def initialize: (Connection connection, String repository, String workflow) -> void
+
+      # Returns the workflow's runs that GitHub created at or after `time`, keyed
+      # by the name of the branch each is for, as GitHub's `head_branch` gives
+      # it, newest first by when GitHub created them. One request for each page
+      # of 100 runs.
+      def since: (Time time) -> Hash[String, Array[BuildCop::CIRun]]
+
+      # Returns the run that `json`, one of GitHub's workflow run objects,
+      # describes.
+      def self.run: (Hash[String, untyped] json) -> BuildCop::CIRun
+
+      @connection: Connection
+      @path: String
+
+      private def newest: (Time time) -> Array[Hash[String, untyped]]
+      private def listed: (Time time) -> Array[Hash[String, untyped]]
+    end
+
+    # The jobs of one run, on its latest attempt.
+    class RunJobs
+      # The conclusions of a job that leave its run green: `success`,
+      # `skipped`, and `neutral`.
+      PASSED: Array[String]
+
+      # Returns false when `json`, one of GitHub's job objects, describes a
+      # job that never got a runner: one GitHub canceled with no steps and
+      # no runner's name.
+      def self.runner?: (Hash[String, untyped] json) -> bool
+
+      # Asks through `connection` about the run `run` of the repository whose
+      # API path is `repository`, such as `repos/acme/invoice`.
+      def initialize: (Connection connection, String repository, Integer | String run) -> void
+
+      # Returns GitHub's job objects, following its pages of 100 jobs. One
+      # request for each page.
+      def all: () -> Array[Hash[String, untyped]]
+
+      # Returns each job whose conclusion isn't in PASSED, such as one that
+      # failed, timed out, or was canceled, and whether it got a runner.
+      def red: () -> Array[BuildCop::RedJob]
+
+      @connection: Connection
+      @path: String
+    end
+
+    # The history between two commits, and what one commit changed.
+    class HistoryBetween
+      # Returns the commit that `json`, one of the commit objects GitHub's
+      # compare endpoint lists, describes.
+      def self.commit: (Hash[String, untyped] json) -> BuildCop::Commit
+
+      # Asks through `connection` about the repository whose API path is
+      # `repository`, such as `repos/acme/invoice`.
+      def initialize: (Connection connection, String repository) -> void
+
+      # Returns the commits in the history of `head`, a commit or a branch,
+      # that aren't in the history of the commit `base`, oldest first, as
+      # GitHub's compare endpoint lists them. Raises Error for a `head` with
+      # an empty, `.`, or `..` part. One request for each page of 100
+      # commits.
+      def commits: (String base, String head) -> Array[BuildCop::Commit]
+
+      # Returns the path of each file `commit` adds, changes, or deletes, and
+      # the path each file it renames had before. One request for each page
+      # of 100 files.
+      def changed_files: (String commit) -> Array[String]
+
+      @connection: Connection
+      @repository: String
+
+      private def pages: (String path) -> Array[untyped]
     end
 
     # The draft releases that an earlier run left for one tag.

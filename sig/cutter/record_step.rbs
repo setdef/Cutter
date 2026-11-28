@@ -76,6 +76,13 @@ module Cutter
     # hook declined)`.
     def problem: () -> (String | Symbol | nil)
 
+    # Returns nil when git pushed; `raced` when it didn't because the branch
+    # has commits the push lacks, so another push came first; `GitHub
+    # refused the push to`, the branch, and git's reason, when git gave one;
+    # and otherwise `failed`. #problem is this with RACED and RecordAgain's
+    # advice.
+    def unpushed: [T] (T raced, String failed) -> (T | String | nil)
+
     @out: String
     @pushed: bool
     @branch: String
@@ -97,9 +104,11 @@ module Cutter
     # The branch's name, such as `trunk`.
     attr_reader branch: String
 
-    # Fetches the branch's tip, and no more of its history, with `git`.
-    # Raises GitFailure, with `git fetch failed`, when git fails.
-    def fetch: (Git git) -> void
+    # Fetches the branch's tip and each of `commits`, by its full SHA, with
+    # `git`, and of each the `depth` commits that end its history, the
+    # commit itself among them. Raises GitFailure, with `git fetch failed`,
+    # when git fails.
+    def fetch: (Git git, *String commits, ?depth: Integer) -> void
 
     # Pushes the commit checked out to the branch with `git`, never
     # forcing, and returns git's answer.
@@ -151,7 +160,9 @@ module Cutter
     # Makes the checkout the branch's tip as the repository has it now, with
     # nothing else: no change a try before made, and no file it left. Each
     # file holds its bytes as committed, with no line endings converted.
-    def fetch: () -> void
+    # Fetches each of `commits` too, by its full SHA, and of the tip and each
+    # of them the `depth` commits that end its history.
+    def fetch: (*String commits, ?depth: Integer) -> void
 
     # Returns the full SHA of the commit checked out, or of the commit made
     # on it.

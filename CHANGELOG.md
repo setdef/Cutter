@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - From 1.0.0 on, the release workflow releases a tag of a patch version, such as `v1.0.1`, from the branch `release/` and its major and minor numbers, such as `release/1.0`, as well as from `trunk`. It dates the release in that branch's changelog and runs the `record-command` there, then adds the dated section to trunk's changelog in a second commit, where the fix's entry stays under `## [Unreleased]`, and starts the CI workflow on each branch.
+- The build cop, `build-cop.yml`, which a workflow of a project's calls with `uses:` after each run of its CI workflow and on a schedule. For each branch it guards, it reads the CI runs of the last few days and writes in the run's summary and its `action`, `commit`, and `run` outputs one next step: nothing for a green branch, a rerun of a red run's failed jobs, or the revert of the one commit a run tested since the branch last passed. It takes the inputs `ci-workflow`, `branches`, `revert`, and `days`. A run that GitHub canceled counts as neither passed nor failed.
+- With `revert: false`, the default, the build cop only reports what it would do. With `revert: true`, it runs the failed jobs again, pushes the revert, and starts the CI workflow on the branch.
+- The build cop reports, and never reverts, a revert, a record commit of the release workflow, a merge commit, a commit that changes a file in `.github/workflows/`, and a commit whose revert doesn't apply. It reverts nothing for a run whose failed jobs never got a runner. It reports a failed run that tested several commits instead of bisecting them. With `revert: true`, each report fails the run.
 
 ### Changed
 

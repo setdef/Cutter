@@ -1,0 +1,49 @@
+# frozen_string_literal: true
+
+class CannedBuildCop
+  # The answers are shaped like those GitHub's REST API documents, cut to the
+  # fields Cutter reads, for a trunk that passed on the commit `passed` and
+  # failed twice on the commit after it, `broke`.
+  REPO = "/repos/acme/invoice"
+  PAGE = "https://github.com/acme/invoice/actions/runs"
+  DISPATCH = "POST #{REPO}/actions/workflows/ci.yml/dispatches".freeze
+
+  def self.ci_run(id, sha, **fields)
+    { id:, head_branch: "trunk", head_sha: sha, run_attempt: 1, conclusion: "success",
+      created_at: "2026-11-28T14:0#{id}:00Z", html_url: "#{PAGE}/#{id}", **fields }
+  end
+
+  def initialize(stand_in, broke:, passed:)
+    @stand_in = stand_in
+    @broke = broke
+    @passed = passed
+  end
+
+  def answer
+    runs
+    jobs
+    commits
+    @stand_in.on(DISPATCH, {}, 204)
+  end
+
+  private
+
+  def runs
+    failed = CannedBuildCop.ci_run(2, @broke, conclusion: "failure", run_attempt: 2)
+    # The query holds the time the run started, so any query gets the runs.
+    @stand_in.on("GET #{REPO}/actions/workflows/ci.yml/runs?",
+                 { workflow_runs: [failed, CannedBuildCop.ci_run(1, @passed)] })
+  end
+
+  def jobs
+    @stand_in.on("GET #{REPO}/actions/runs/2/jobs?filter=latest&per_page=100",
+                 { jobs: [{ name: "test", conclusion: "failure", steps: [{}], runner_name: "GitHub Actions 2" }] })
+  end
+
+  def commits
+    @stand_in.on("GET #{REPO}/compare/#{@passed}...#{@broke}?per_page=100",
+                 { commits: [{ sha: @broke, commit: { message: "feat: writes CSV" }, parents: [{ sha: @passed }] }] })
+    @stand_in.on("GET #{REPO}/compare/#{@broke}...trunk?per_page=100", { commits: [] })
+    @stand_in.on("GET #{REPO}/commits/#{@broke}?per_page=100", { files: [{ filename: "lib/invoice.rb" }] })
+  end
+end

@@ -1,0 +1,37 @@
+# frozen_string_literal: true
+
+require_relative "repository_path"
+require_relative "../build_cop/commit"
+
+module Cutter
+  module GitHub
+    class HistoryBetween
+      def self.commit(json)
+        BuildCop::Commit.new(sha: json.fetch("sha"), message: json.fetch("commit").fetch("message"),
+                             parents: json.fetch("parents").map { it.fetch("sha") })
+      end
+
+      def initialize(connection, repository)
+        @connection = connection
+        @repository = repository
+      end
+
+      def commits(base, head)
+        # A branch's name may hold `/`, and a `#` or `?` in it would end the
+        # path, so each of its parts is encoded on its own.
+        path = "#{@repository}/compare/#{base}...#{RepositoryPath.new(head)}?per_page=100"
+        pages(path).flat_map { it.fetch("commits") }.map { HistoryBetween.commit(it) }
+      end
+
+      def changed_files(commit)
+        files = pages("#{@repository}/commits/#{commit}?per_page=100").flat_map { it.fetch("files") }
+        # A file renamed out of a folder changes the folder too.
+        files.flat_map { it.values_at("filename", "previous_filename").compact }
+      end
+
+      private
+
+      def pages(path) = @connection.request("GET", path).pages(@connection)
+    end
+  end
+end

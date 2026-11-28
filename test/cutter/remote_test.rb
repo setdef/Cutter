@@ -21,6 +21,8 @@ class RemoteTest < Minitest::Test
     end
   end
 
+  CULPRIT = "a" * 40
+
   def initialize(name)
     super
     @log = StringIO.new
@@ -33,6 +35,19 @@ class RemoteTest < Minitest::Test
     @remote.fetch(@git)
 
     assert_equal "Cutter: git fetch https://github.com/acme/invoice.git refs/heads/trunk\n", @log.string
+  end
+
+  def test_fetches_each_commit_asked_for_beside_the_branch_at_the_depth_asked
+    @remote.fetch(@git, CULPRIT, depth: 2)
+
+    assert_equal ["fetch", "-q", "--depth=2", "--no-tags", "https://github.com/acme/invoice.git", "refs/heads/trunk",
+                  CULPRIT], @git.commands.last.arguments
+  end
+
+  def test_says_before_it_fetches_each_commit_it_fetches
+    @remote.fetch(@git, CULPRIT, depth: 2)
+
+    assert_equal "Cutter: git fetch https://github.com/acme/invoice.git refs/heads/trunk #{CULPRIT}\n", @log.string
   end
 
   def test_says_before_it_pushes_what_it_pushes_to_where

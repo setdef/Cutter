@@ -1,0 +1,38 @@
+# frozen_string_literal: true
+
+require "time"
+require "uri"
+require_relative "../build_cop/attempt"
+require_relative "../build_cop/ci_run"
+
+module Cutter
+  module GitHub
+    class WorkflowRuns
+      def self.run(json)
+        BuildCop::CIRun.new(id: json.fetch("id"), commit: json.fetch("head_sha"), url: json.fetch("html_url"),
+                            attempt: BuildCop::Attempt.new(json.fetch("run_attempt"), json["conclusion"]))
+      end
+
+      def initialize(connection, repository, workflow)
+        @connection = connection
+        @path = "#{repository}/actions/workflows/#{URI.encode_uri_component(workflow)}/runs"
+      end
+
+      def since(time)
+        newest(time).group_by { it.fetch("head_branch") }.transform_values { |runs| runs.map { WorkflowRuns.run(it) } }
+      end
+
+      private
+
+      def newest(time)
+        # Newest first, whatever order the pages came in.
+        listed(time).sort_by { it.fetch("created_at") }.reverse
+      end
+
+      def listed(time)
+        query = URI.encode_www_form(created: ">=#{time.utc.iso8601}", per_page: 100)
+        @connection.request("GET", "#{@path}?#{query}").pages(@connection).flat_map { it.fetch("workflow_runs") }
+      end
+    end
+  end
+end

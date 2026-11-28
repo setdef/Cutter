@@ -20,12 +20,13 @@ module Cutter
     # @dynamic folder
     attr_reader :folder
 
-    def fetch
+    def fetch(*commits, depth: 1)
       @git.run(%w[init -q])
       # The checkout holds each file's bytes as trunk has them, whatever the
       # machine's git converts line endings to, as Git for Windows does.
       @git.run(%w[config core.autocrlf false])
-      @remote.fetch(@git)
+      @remote.fetch(@git, *commits, depth:)
+      # FETCH_HEAD names the branch's tip first, before the other commits.
       @git.run(%w[checkout -q --force --detach FETCH_HEAD])
       @git.run(%w[clean -q -ffdx])
     end

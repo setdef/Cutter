@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "stringio"
+require "cutter/github/build_cop_client"
 require "cutter/github/client"
 require "cutter/page"
 require "support/artifact_folder"
@@ -17,8 +18,7 @@ class ClientTestCase < Minitest::Test
     @stand_in = GitHubStandIn.new
     @canned = CannedRelease.new(@stand_in)
     @log = StringIO.new
-    @client = Cutter::GitHub::Client.new(Cutter::GitHub::Connection.new(@stand_in.url, "secret-token", @log),
-                                         "acme/invoice", "7")
+    @connection = Cutter::GitHub::Connection.new(@stand_in.url, "secret-token", @log)
   end
 
   def setup = @stand_in.start
@@ -27,15 +27,19 @@ class ClientTestCase < Minitest::Test
 
   private
 
-  attr_reader :stand_in, :canned, :log, :client
+  attr_reader :stand_in, :canned, :log
+
+  def client = Cutter::GitHub::Client.new(@connection, "acme/invoice", "7")
+
+  def cop = Cutter::GitHub::BuildCopClient.new(@connection, "acme/invoice")
 
   def publish(name, content, stored: {})
     @canned.publishing(name, "SHA256SUMS", stored:)
     yield if block_given?
     ArtifactFolder.open("file" => content) do |folder|
       assets = { name => File.join(folder, "file") }
-      @client.publish_release(tag: "v0.4.0", page: Cutter::Page.new("Invoice 0.4.0", "### Added\n\n- Reads CSV.\n"),
-                              assets:, &SUMS)
+      client.publish_release(tag: "v0.4.0", page: Cutter::Page.new("Invoice 0.4.0", "### Added\n\n- Reads CSV.\n"),
+                             assets:, &SUMS)
     end
   end
 

@@ -1,0 +1,88 @@
+name: Build cop
+
+on:
+  workflow_call:
+    inputs:
+      ci-workflow:
+        description: >-
+          The file name, in .github/workflows/, of the CI workflow the build cop follows.
+        required: false
+        type: string
+        default: ci.yml
+      branches:
+        description: >-
+          The branches the build cop guards, separated by spaces. A * matches any characters but /.
+        required: false
+        type: string
+        default: trunk release/*
+      revert:
+        description: >-
+          Whether the build cop runs failed jobs again, pushes reverts, and starts CI. With false, every run writes
+          in its summary what it would do, and changes nothing.
+        required: false
+        type: boolean
+        default: false
+      days:
+        description: >-
+          How many days back the build cop reads CI runs.
+        required: false
+        type: number
+        default: 3
+    outputs:
+      action:
+        description: >-
+          What the run did, or with revert false would do, for the first branch it acted on: none, rerun, bisect,
+          revert, or report.
+        value: ${{ jobs.build-cop.outputs.action }}
+      commit:
+        description: >-
+          The full SHA of the commit the run reverted or reported, or empty.
+        value: ${{ jobs.build-cop.outputs.commit }}
+      run:
+        description: >-
+          The ID of the failed CI run the run acted on, or empty.
+        value: ${{ jobs.build-cop.outputs.run }}
+
+# No permissions here: GitHub lets a called workflow only keep or reduce its
+# caller's, so the job takes what the calling job grants, contents: read
+# for revert false and contents: write for revert true.
+
+jobs:
+  build-cop:
+    name: build cop
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # One build cop run at a time in a repository. Another waits, and none
+    # cancels one already waiting.
+    concurrency:
+      group: cutter-build-cop
+      cancel-in-progress: false
+      queue: max
+    outputs:
+      action: ${{ steps.build-cop.outputs.action }}
+      commit: ${{ steps.build-cop.outputs.commit }}
+      run: ${{ steps.build-cop.outputs.run }}
+    steps:
+      - name: Check out Cutter at the commit the caller pinned
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: cutter
+          persist-credentials: false
+      # setup-ruby reads the Ruby version from Cutter's mise.toml.
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          working-directory: cutter
+          bundler: none
+      - name: Build cop
+        id: build-cop
+        env:
+          CUTTER_GITHUB_TOKEN: ${{ github.token }}
+          CUTTER_CI_WORKFLOW: ${{ inputs.ci-workflow }}
+          CUTTER_BRANCHES: ${{ inputs.branches }}
+          CUTTER_REVERT: ${{ inputs.revert }}
+          CUTTER_DAYS: ${{ inputs.days }}
+        # The token goes in on standard input, and `env -u` leaves it out of
+        # the environment of the Ruby process, which passes none to git.
+        run: printf '%s' "$CUTTER_GITHUB_TOKEN" | env -u CUTTER_GITHUB_TOKEN ruby cutter/exe/build-cop

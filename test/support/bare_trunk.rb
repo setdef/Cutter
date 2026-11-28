@@ -46,6 +46,8 @@ class BareTrunk
     BareTrunk.git("--git-dir", url, "log", "--format=%s <%an> <%ae>", branch).lines(chomp: true)
   end
 
+  def shas = BareTrunk.git("--git-dir", url, "log", "--format=%H", "trunk").lines(chomp: true)
+
   private
 
   def commit_from(clone, files, steps)

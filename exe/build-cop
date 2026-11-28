@@ -1,0 +1,22 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "tmpdir"
+require_relative "../lib/cutter/build_cop/clones"
+require_relative "../lib/cutter/build_cop/command"
+require_relative "../lib/cutter/credentials"
+require_relative "../lib/cutter/github/build_cop_client"
+
+# The token arrives on standard input, and never in the environment, which
+# every process this one starts would inherit: git among them.
+token = $stdin.read.to_s.strip
+server = ENV.fetch("GITHUB_SERVER_URL")
+repository = ENV.fetch("GITHUB_REPOSITORY")
+connection = Cutter::GitHub::Connection.new(ENV.fetch("GITHUB_API_URL"), token, $stderr)
+github = Cutter::GitHub::BuildCopClient.new(connection, repository)
+credentials = Cutter::Credentials.new(token, server)
+command = Cutter::BuildCop::Command.new(ENV, $stdout, Time.now)
+exit(Dir.mktmpdir("cutter-build-cop") do |folder|
+  command.run(github, Cutter::BuildCop::Clones.new(folder, url: "#{server}/#{repository}.git", credentials:,
+                                                           log: $stderr))
+end)

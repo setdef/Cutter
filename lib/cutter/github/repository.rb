@@ -14,6 +14,13 @@ module Cutter
         @refs = Tags.new(connection, @repository)
       end
 
+      def problem = @connection.problem
+
+      def start_workflow(workflow, branch)
+        path = "#{@repository}/actions/workflows/#{URI.encode_uri_component(workflow)}/dispatches"
+        @connection.request("POST", path, body: { ref: branch }).check
+      end
+
       def annotated_tag?(tag) = @refs.annotated?(tag)
 
       def tag_commit(tag) = @refs.commit(tag)

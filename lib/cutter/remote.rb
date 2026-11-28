@@ -19,9 +19,10 @@ module Cutter
     # @dynamic branch
     attr_reader :branch
 
-    def fetch(git)
-      @log.puts "Cutter: git fetch #{@url} #{ref}"
-      @credentials.with { git.run(["fetch", "-q", "--depth=1", "--no-tags", @url, ref], config: LIMIT + it) }
+    def fetch(git, *commits, depth: 1)
+      refs = [ref, *commits]
+      @log.puts "Cutter: git fetch #{@url} #{refs.join(' ')}"
+      @credentials.with { git.run(["fetch", "-q", "--depth=#{depth}", "--no-tags", @url, *refs], config: LIMIT + it) }
     end
 
     def push(git)
