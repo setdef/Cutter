@@ -10,8 +10,8 @@ module Cutter
     # Writes to `step`, which publishes nothing, one of three things. For a
     # changelog that lists something new, the version the commit would
     # release as, such as `4f2a9c1 would release as v0.4.0: CHANGELOG.md
-    # lists 2 entries under Unreleased, one of them under Added and one under
-    # Changed.`, with the commit, version, and tag as outputs. For one that
+    # lists 2 new entries under Unreleased, one of them under Added and one
+    # under Changed.`, with the commit, version, and tag as outputs. For one that
     # lists nothing new, that there is nothing to release, with empty
     # outputs. For one that can't be read, a warning and that Cutter can't
     # tell, with empty outputs.
@@ -39,9 +39,9 @@ module Cutter
     # Counts the entries of `changes`.
     def initialize: (Changes changes) -> void
 
-    # Returns the count in words, such as `3 entries under Unreleased, one of
-    # them under Added, one under Changed, and one under Fixed`, or `1 entry
-    # under Unreleased, under Added`.
+    # Returns the count in words, such as `3 new entries under Unreleased, one
+    # of them under Added, one under Changed, and one under Fixed`, or `1 new
+    # entry under Unreleased, under Added`.
     def to_s: () -> String
 
     @counts: Hash[String, Integer]

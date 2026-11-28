@@ -51,7 +51,7 @@ The cherry-pick brings the fix's changelog entry onto the branch, under `## [Unr
 Wait for the branch's CI run for the cherry-picked commit to pass. Its summary shows the version:
 
 ```text
-3d9e0f2 would release as v1.0.1: CHANGELOG.md lists 1 entry under Unreleased, under Fixed.
+3d9e0f2 would release as v1.0.1: CHANGELOG.md lists 1 new entry under Unreleased, under Fixed.
 ```
 
 As an admin, tag that commit on the release branch, and push the tag:

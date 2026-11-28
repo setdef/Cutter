@@ -111,7 +111,7 @@ The run's summary has one line, in one of three forms:
 
 | The changelog | The summary says |
 | - | - |
-| Lists something new | `4f2a9c1 would release as v0.4.0: CHANGELOG.md lists 3 entries under Unreleased, one of them under Added, one under Changed, and one under Fixed.` With one entry, it says `CHANGELOG.md lists 1 entry under Unreleased, under Added.` With every entry under one heading, `2 entries under Unreleased, both under Fixed`, or `3 entries under Unreleased, all under Fixed`. |
+| Lists something new | `4f2a9c1 would release as v0.4.0: CHANGELOG.md lists 3 new entries under Unreleased, one of them under Added, one under Changed, and one under Fixed.` With one entry, it says `CHANGELOG.md lists 1 new entry under Unreleased, under Added.` With every entry under one heading, `2 new entries under Unreleased, both under Fixed`, or `3 new entries under Unreleased, all under Fixed`. |
 | Lists nothing new | `Nothing to release: CHANGELOG.md at 4f2a9c1 lists nothing new since v0.3.2.` With no release before it, `lists nothing under ## [Unreleased]` ends the line. |
 | Can't be read | `Cutter can't tell what 4f2a9c1 would release as: CHANGELOG.md at 4f2a9c1 does not exist; set the changelog input to your changelog's path`. The run also writes the same problem as a warning, and doesn't fail: a change that no one asked to release shouldn't turn your trunk red. The problem is one of the changelog's, which [Why a run stops](#why-a-run-stops) lists. |
 

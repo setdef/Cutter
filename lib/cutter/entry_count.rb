@@ -11,7 +11,7 @@ module Cutter
       @counts = changes.map(&:heading).tally
     end
 
-    def to_s = "#{total == 1 ? '1 entry' : "#{total} entries"} under Unreleased, #{where}"
+    def to_s = "#{total == 1 ? '1 new entry' : "#{total} new entries"} under Unreleased, #{where}"
 
     private
 

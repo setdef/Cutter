@@ -8,7 +8,7 @@ In this guide, you release the next version of a project whose CI workflow alrea
 2. Find the newest run on `trunk` that passed. Its summary shows the version its commit would release as:
 
    ```text
-   4f2a9c1 would release as v0.4.0: CHANGELOG.md lists 3 entries under Unreleased, one of them under Added, one under Changed, and one under Fixed.
+   4f2a9c1 would release as v0.4.0: CHANGELOG.md lists 3 new entries under Unreleased, one of them under Added, one under Changed, and one under Fixed.
    ```
 
    Any passing run on trunk will do; the newest gives your users the most.

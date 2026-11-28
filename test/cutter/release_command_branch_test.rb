@@ -25,7 +25,7 @@ class ReleaseCommandBranchTest < CommandTestCase
     run_with(BRANCH)
 
     assert_equal "4f2a9c1 would release as v0.4.0: " \
-                 "CHANGELOG.md lists 2 entries under Unreleased, one of them under Added and one under Changed.\n",
+                 "CHANGELOG.md lists 2 new entries under Unreleased, one of them under Added and one under Changed.\n",
                  summary
   end
 

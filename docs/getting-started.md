@@ -130,7 +130,7 @@ Open the **Actions** tab and wait for the run of **CI** for your commit to pass.
 Open the run, and choose the `release` job's summary:
 
 ```text
-5be1d07 would release as v0.1.0: CHANGELOG.md lists 1 entry under Unreleased, under Added.
+5be1d07 would release as v0.1.0: CHANGELOG.md lists 1 new entry under Unreleased, under Added.
 ```
 
 A project's first release is `0.1.0`, whatever its entries. Check that your commit's short SHA is the one shown, and that the run published nothing: the repository's **Releases** page is still empty.
