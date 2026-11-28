@@ -10,9 +10,7 @@ class RubyCriticReportTest < Minitest::Test
   FIXTURES = Fixtures.new("rubycritic")
 
   def test_lists_a_file_below_a_and_each_smell_but_not_a_clean_file
-    problems = FIXTURES.as_ruby_files("clean", "complex", "smelly") do |paths|
-      RubyCriticReport.new(paths).problems.join("\n")
-    end
+    problems = problems_in_copies_of("clean", "complex", "smelly")
 
     assert_match(/complex\.rb rates B; every file must rate A/, problems)
     assert_match(/smelly\.rb:4: UtilityFunction in Smelly#double/, problems)
@@ -21,5 +19,17 @@ class RubyCriticReportTest < Minitest::Test
 
   def test_lists_nothing_with_no_files
     assert_empty RubyCriticReport.new([]).problems
+  end
+
+  private
+
+  # RubyCritic reads each file's history with git log, which fails on a copy
+  # that no repository holds. A repository of its own gives the copies an empty
+  # history, as a new file has, and leaves RubyCritic's errors audible.
+  def problems_in_copies_of(*names)
+    FIXTURES.as_ruby_files(*names) do |paths|
+      system("git", "init", "--quiet", File.dirname(paths.first), exception: true)
+      RubyCriticReport.new(paths).problems.join("\n")
+    end
   end
 end
