@@ -2,6 +2,7 @@
 
 require "bundler"
 require "minitest/test_task"
+require "rubocop/rake_task"
 
 namespace :bundle do
   desc "Fail unless Gemfile.lock already satisfies the Gemfile"
@@ -16,5 +17,7 @@ Minitest::TestTask.create do |t|
   t.test_globs = ["test/**/*_test.rb"]
 end
 
+RuboCop::RakeTask.new
+
 desc "Run every quality gate"
-task default: %w[bundle:frozen test]
+task default: %w[bundle:frozen test rubocop]

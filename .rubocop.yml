@@ -1,0 +1,17 @@
+plugins:
+  - rubocop-minitest
+  - rubocop-performance
+  - rubocop-rake
+
+AllCops:
+  NewCops: enable
+  TargetRubyVersion: 4.0
+
+# Cutter keeps every doc comment in the .rbs declarations in sig/, where
+# rdoc:coverage measures it, and docs:placement fails on a doc comment in a
+# .rb file. This cop asks for the comment in the .rb file instead.
+Style/Documentation:
+  Enabled: false
+
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
