@@ -1,6 +1,6 @@
 module Cutter
-  # What a commit on trunk would release as, said in a run's summary and
-  # outputs.
+  # What a commit on trunk or a release branch would release as, said in a
+  # run's summary and outputs.
   class Preview
     # Asks `news`, the changelog's new entries at the commit `commit` (a
     # full SHA), what it would release as. `path` is the changelog's path,

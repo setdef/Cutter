@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- A push to a branch named `release/` and two numbers, such as `release/1.0`, no longer stops the release workflow. As for `trunk`, the run's summary and outputs show the version the commit would release as.
+
 ## [0.1.0] - 2026-11-28
 
 ### Added

@@ -15,6 +15,12 @@ class ReleaseCommandBranchTest < CommandTestCase
     assert_equal 0, run_with(BRANCH.merge("GITHUB_EVENT_NAME" => "workflow_dispatch"))
   end
 
+  def test_says_for_a_release_branch_which_release_the_commit_would_make
+    status = run_with(BRANCH.merge("GITHUB_REF_NAME" => "release/1.0"))
+
+    assert_equal [0, "commit=#{SHA}\nversion=0.4.0\ntag=v0.4.0\npublished=false\nrecord=false\n"], [status, outputs]
+  end
+
   def test_sets_the_outputs_of_the_release_the_commit_would_make
     run_with(BRANCH)
 

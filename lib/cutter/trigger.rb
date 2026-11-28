@@ -4,6 +4,9 @@ module Cutter
   class Trigger
     # The events whose runs Cutter looks at.
     EVENTS = %w[push workflow_dispatch].freeze
+    # A branch of fixes to one minor version, such as `release/1.0`, whose
+    # numbers have no leading zero, as a tag's don't.
+    RELEASE_BRANCH = %r{\Arelease/(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\z}
 
     def initialize(env)
       @env = env
@@ -30,7 +33,10 @@ module Cutter
     end
 
     def branch_refusal
-      "this workflow runs for trunk or a tag, not for the branch #{name}" unless name == "trunk"
+      branch = name
+      return if branch == "trunk" || RELEASE_BRANCH.match?(branch)
+
+      "this workflow runs for trunk, a release/X.Y branch, or a tag, not for the branch #{branch}"
     end
   end
 end

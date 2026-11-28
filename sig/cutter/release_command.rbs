@@ -91,13 +91,17 @@ module Cutter
     # The events whose runs Cutter looks at: `push` and `workflow_dispatch`.
     EVENTS: Array[String]
 
+    # Matches the name of a release branch, `release/` and a version's major
+    # and minor numbers, such as `release/1.0`.
+    RELEASE_BRANCH: Regexp
+
     # Reads the run's event and ref from `env`.
     def initialize: (_Env env) -> void
 
     # Returns why Cutter doesn't act on the run, or nil when it does. A run
     # for any other event than `push` and `workflow_dispatch`, for a tag by
-    # any other event than `push`, or for any other branch than trunk, is
-    # one Cutter doesn't act on.
+    # any other event than `push`, or for any other branch than trunk and a
+    # release branch, is one Cutter doesn't act on.
     def refusal: () -> String?
 
     @env: _Env
@@ -110,32 +114,32 @@ module Cutter
   end
 
   # The release workflow's step: it releases the tag a run is for, or, for
-  # trunk, publishes nothing and shows the version the commit would release
-  # as.
+  # trunk or a release branch, publishes nothing and shows the version the
+  # commit would release as.
   class ReleaseCommand
     # Reads the step's inputs from `env`, writes its annotations to `out`,
     # and says on `err` what it did that its outputs don't show.
     def initialize: (_Env env, IO | StringIO out, IO | StringIO err) -> void
 
-    # Releases the tag through `github`, sets the step's `commit`,
-    # `version`, `tag`, `published`, and `record` outputs, and returns 0.
-    # When GitHub has a published release of the tag that trunk's changelog
-    # has no heading for, publishes nothing, sets `published` to `false` and
-    # `record` to `true`, and returns 0, after the checks before it all
-    # passed. For a push to or `workflow_dispatch` on trunk, publishes
-    # nothing, only reads from `github`, writes in the summary the version
-    # the commit would release as, sets `commit`, `version`, and `tag` to
-    # match, and `published` and `record` to `false`, and returns 0. When
-    # the commit's changelog lists nothing new, or can't be read, sets all
-    # three to empty, and says so in the summary; a changelog that can't be
-    # read is also a warning annotation, and not a failure. When a check
-    # stops the release, writes its message as an annotation and in the
-    # summary, sets `published` and `record` to `false`, and returns 1. So
-    # does a run for any other event than `push` and `workflow_dispatch`,
-    # for a tag by any other event than `push`, for any other branch than
-    # trunk, and a GitHub::Error from `github`, whose message it writes
-    # followed by `run the release job again`; an error of any other kind it
-    # raises.
+    # Releases the tag through `github`, sets the step's `commit`, `version`,
+    # `tag`, `published`, and `record` outputs, and returns 0. When GitHub has
+    # a published release of the tag that trunk's changelog has no heading
+    # for, publishes nothing, sets `published` to `false` and `record` to
+    # `true`, and returns 0, after the checks before it all passed. For a push
+    # to or `workflow_dispatch` on trunk or a release branch, such as
+    # `release/1.0`, publishes nothing, only reads from `github`, writes in
+    # the summary the version the commit would release as, sets `commit`,
+    # `version`, and `tag` to match, and `published` and `record` to `false`,
+    # and returns 0. When the commit's changelog lists nothing new, or can't
+    # be read, sets all three to empty, and says so in the summary; a
+    # changelog that can't be read is also a warning annotation, and not a
+    # failure. When a check stops the release, writes its message as an
+    # annotation and in the summary, sets `published` and `record` to `false`,
+    # and returns 1. So does a run for any other event than `push` and
+    # `workflow_dispatch`, for a tag by any other event than `push`, for any
+    # other branch than trunk and a release branch, and a GitHub::Error from
+    # `github`, whose message it writes followed by `run the release job
+    # again`; an error of any other kind it raises.
     def run: (_GitHub github) -> Integer
 
     @env: _Env

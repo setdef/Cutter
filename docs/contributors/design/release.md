@@ -64,13 +64,13 @@ A check that needs what another check already learned shares the object, not the
 
 ## A run for a branch
 
-A run for trunk asks the same objects a tag run does, so the two can't disagree about a version: `History` finds the release before the commit, `NewChanges` finds what's new, and the version comes from the same rules. `ReleaseInputs` builds a `Preview` from them where it builds a `Release` for a tag, and the `Preview` writes the summary and the outputs. It runs only the checks that need no tag: the connection's token, and the changelog.
+A run for trunk or a release branch asks the same objects a tag run does, so the two can't disagree about a version: `History` finds the release before the commit, `NewChanges` finds what's new, and the version comes from the same rules. `ReleaseInputs` builds a `Preview` from them where it builds a `Release` for a tag, and the `Preview` writes the summary and the outputs. It runs only the checks that need no tag: the connection's token, and the changelog.
 
 It leaves out the checks only a tag has: its name, that it is annotated and unmoved, the run's jobs, an existing release, and the artifact. The reference says a run on trunk that passes shows its version, and the caller's `needs:` already makes the release job skip when another job failed, so the job never runs for a failed run. Asking for the jobs would only add a request, and the `actions: read` permission, to a run that publishes nothing.
 
 A changelog that can't be read is a warning and an exit status of 0, where it stops a tag run. A tag run stops because someone asked for a release, while a branch run answers a question nobody asked, so a changelog's problem must not turn trunk's CI red. A failure of GitHub, or a missing token, still fails the run: no problem of the changelog is behind it, and a rerun fixes it.
 
-A run for any other event than `push` and `workflow_dispatch`, or for any other branch than `trunk`, stops before it asks GitHub anything. Branches of the form `release/X.Y` stop the same way until [setdef/Cutter#13](https://github.com/setdef/Cutter/issues/13).
+A run for any other event than `push` and `workflow_dispatch`, or for any other branch than `trunk` and those named `release/` and two numbers, stops before it asks GitHub anything. A release branch needs nothing of its own: the release before its commit is the highest tag in the commit's history, so on `release/1.0` it is a 1.0 release, whatever trunk has released since. A run for `release/0.4` previews too, though Cutter releases no tag of 0.4 from it: a branch run knows only the branch's name, and the version it shows comes from the changelog, as on trunk. Whether a tag may be released from the branch is the tag run's check.
 
 ## Which jobs count
 
