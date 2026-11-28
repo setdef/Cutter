@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-28
+
 ### Added
 
 - The release workflow, `release.yml`, which the last job of a project's CI workflow calls with `uses:`. For a push of an annotated tag named `v` plus a version, it publishes the run's artifact as a GitHub release of that tag, with a `SHA256SUMS` file for its files, once every other job of the run has passed. It takes the inputs `artifact`, `title`, `changelog`, and `record-command`, and sets the outputs `commit`, `version`, `tag`, `published`, and `record`.
@@ -15,4 +17,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/commits/trunk
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/setdef/Cutter/releases/tag/v0.1.0
