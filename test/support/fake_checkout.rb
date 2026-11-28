@@ -4,12 +4,14 @@ require "cutter/push_answer"
 
 class FakeCheckout
   Pushed = Data.define(:message, :files)
+  # The branch as the server has it: its name, the files at its tip, and
+  # git's answers to the pushes still to come, each a refusal.
+  Branch = Struct.new(:name, :files, :answers)
   LOST = "!\tHEAD:refs/heads/trunk\t[rejected] (fetch first)\n"
 
-  def initialize(files, answers: [])
-    @trunk = files
+  def initialize(files, answers: [], branch: "trunk")
+    @branch = Branch.new(branch, files, answers.dup)
     @files = {}
-    @answers = answers.dup
     @events = []
   end
 
@@ -19,9 +21,11 @@ class FakeCheckout
 
   def folder = "checkout"
 
+  def branch = @branch.name
+
   def fetch
     @events << :fetch
-    @files = @trunk.dup
+    @files = @branch.files.dup
   end
 
   def tip = "c0ffee#{pushed.size}".ljust(40, "0")
@@ -30,23 +34,27 @@ class FakeCheckout
 
   def write(path, text) = @files[path] = text
 
-  def stage = (@files.keys | @trunk.keys).reject { @files[it] == @trunk[it] }
+  def stage
+    tip = @branch.files
+    (@files.keys | tip.keys).reject { @files[it] == tip[it] }
+  end
 
   def commit(message) = @events << message
 
   def push
-    answer = @answers.shift
+    answer = @branch.answers.shift
     return lose(answer) if answer
 
     @events << Pushed.new(@events.last, @files)
-    @trunk = @files
-    Cutter::PushAnswer.new("", true)
+    @branch.files = @files
+    Cutter::PushAnswer.new("", true, branch)
   end
 
   private
 
   def lose(answer)
-    @trunk = @trunk.merge("rival.txt" => @answers.size.to_s) if answer == LOST
-    Cutter::PushAnswer.new(answer, false)
+    # A rival push landed first, and the tip has a file of its own.
+    @branch.files = @branch.files.merge("rival.txt" => @branch.answers.size.to_s) if answer == LOST
+    Cutter::PushAnswer.new(answer, false, branch)
   end
 end

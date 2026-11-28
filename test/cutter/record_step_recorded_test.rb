@@ -35,7 +35,8 @@ class RecordStepRecordedTest < RecordStepTestCase
   def test_says_in_the_summary_that_it_made_no_commit
     record
 
-    assert_equal "Trunk already records v0.4.0, so Cutter made no commit and started no workflow.\n", summary
+    assert_equal "The changelog on trunk already records v0.4.0, so Cutter made no commit and started no " \
+                 "workflow there.\n", summary
   end
 
   def test_takes_a_heading_without_a_date_for_the_record

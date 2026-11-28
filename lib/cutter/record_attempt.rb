@@ -19,8 +19,9 @@ module Cutter
     end
 
     def result
-      # Each try starts from trunk as it stands then, so a try after a lost
-      # race writes the changelog and runs the command again on the new tip.
+      # Each try starts from the branch as it stands then, so a try after a
+      # lost race writes the changelog and runs the command again on the new
+      # tip.
       fetch
       @changelog.write || @command.problem(@checkout.folder) || commit_and_push
     end

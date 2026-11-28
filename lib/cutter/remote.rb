@@ -11,20 +11,28 @@ module Cutter
 
     def initialize(url:, branch:, credentials:, log:)
       @url = url
-      @ref = "refs/heads/#{branch}"
+      @branch = branch
       @credentials = credentials
       @log = log
     end
 
+    # @dynamic branch
+    attr_reader :branch
+
     def fetch(git)
-      @log.puts "Cutter: git fetch #{@url} #{@ref}"
-      @credentials.with { git.run(["fetch", "-q", "--depth=1", "--no-tags", @url, @ref], config: LIMIT + it) }
+      @log.puts "Cutter: git fetch #{@url} #{ref}"
+      @credentials.with { git.run(["fetch", "-q", "--depth=1", "--no-tags", @url, ref], config: LIMIT + it) }
     end
 
     def push(git)
-      @log.puts "Cutter: git push #{@url} HEAD:#{@ref}"
-      out, pushed = @credentials.with { git.try(["push", "--porcelain", @url, "HEAD:#{@ref}"], config: LIMIT + it) }
-      PushAnswer.new(out, pushed)
+      target = "HEAD:#{ref}"
+      @log.puts "Cutter: git push #{@url} #{target}"
+      out, pushed = @credentials.with { git.try(["push", "--porcelain", @url, target], config: LIMIT + it) }
+      PushAnswer.new(out, pushed, @branch)
     end
+
+    private
+
+    def ref = "refs/heads/#{@branch}"
   end
 end

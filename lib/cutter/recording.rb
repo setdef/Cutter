@@ -3,7 +3,7 @@
 require_relative "push_answer"
 require_relative "record_again"
 require_relative "record_attempt"
-require_relative "trunk_changelog"
+require_relative "branch_changelog"
 
 module Cutter
   class Recording
@@ -11,8 +11,9 @@ module Cutter
 
     def initialize(checkout:, path:, record:, command:, log:)
       @attempt = RecordAttempt.new(checkout:, command:, record:,
-                                   changelog: TrunkChangelog.new(checkout:, path:, record:, log:))
+                                   changelog: BranchChangelog.new(checkout:, path:, record:, log:))
       @tag = record.tag
+      @checkout = checkout
       @result = nil
     end
 
@@ -21,11 +22,15 @@ module Cutter
       @result = result
       case result
       when String then result
-      when PushAnswer::RACED then RecordAgain.to("trunk moved under every try to record #{@tag}")
+      when PushAnswer::RACED then RecordAgain.to("#{branch} moved under every try to record #{@tag}")
       end
     end
 
     def pushed? = @result == RecordAttempt::PUSHED
+
+    def branch = @checkout.branch
+
+    def commit = @checkout.tip
 
     private
 

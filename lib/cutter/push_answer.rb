@@ -11,9 +11,10 @@ module Cutter
     # fetched.
     LOST = /^!\t[^\t]*\t\[rejected\] \((?:non-fast-forward|fetch first)\)$/
 
-    def initialize(out, pushed)
+    def initialize(out, pushed, branch)
       @out = out
       @pushed = pushed
+      @branch = branch
     end
 
     def problem
@@ -22,7 +23,7 @@ module Cutter
       return RACED if LOST.match?(@out)
 
       reason = refusal
-      reason ? "GitHub refused the push to trunk: #{reason}" : RecordAgain.to("git push failed")
+      reason ? "GitHub refused the push to #{@branch}: #{reason}" : RecordAgain.to("git push failed")
     end
 
     private

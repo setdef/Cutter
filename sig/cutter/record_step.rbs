@@ -65,18 +65,20 @@ module Cutter
     LOST: Regexp
 
     # Reads `out`, what git wrote on standard output, and `pushed`, true
-    # when git passed.
-    def initialize: (String out, bool pushed) -> void
+    # when git passed, for a push to the branch named `branch`.
+    def initialize: (String out, bool pushed, String branch) -> void
 
     # Returns nil when git pushed; RACED when it didn't because the branch
     # has commits the push lacks, so another push came first; when git gave
     # no refusal, `git push failed` and RecordAgain's advice; and otherwise
-    # `GitHub refused the push to trunk:` and git's reason, such as
-    # `[remote rejected] (protected branch hook declined)`.
+    # `GitHub refused the push to`, the branch, and git's reason, such as
+    # `GitHub refused the push to trunk: [remote rejected] (protected branch
+    # hook declined)`.
     def problem: () -> (String | Symbol | nil)
 
     @out: String
     @pushed: bool
+    @branch: String
 
     private def refusal: () -> String?
   end
@@ -92,6 +94,9 @@ module Cutter
     # is about to do.
     def initialize: (url: String, branch: String, credentials: Credentials, log: IO | StringIO) -> void
 
+    # The branch's name, such as `trunk`.
+    attr_reader branch: String
+
     # Fetches the branch's tip, and no more of its history, with `git`.
     # Raises GitFailure, with `git fetch failed`, when git fails.
     def fetch: (Git git) -> void
@@ -101,9 +106,11 @@ module Cutter
     def push: (Git git) -> PushAnswer
 
     @url: String
-    @ref: String
+    @branch: String
     @credentials: Credentials
     @log: IO | StringIO
+
+    private def ref: () -> String
   end
 
   # A file of a checkout, by its path from the checkout's root.
@@ -137,6 +144,9 @@ module Cutter
 
     # The folder the checkout is in.
     attr_reader folder: String
+
+    # Returns the name of the branch the checkout fetches and pushes to.
+    def branch: () -> String
 
     # Makes the checkout the branch's tip as the repository has it now, with
     # nothing else: no change a try before made, and no file it left. Each
@@ -220,7 +230,10 @@ module Cutter
     # Returns the folder the checkout is in.
     def folder: () -> String
 
-    # Makes the checkout trunk's tip as it stands now, and nothing else.
+    # Returns the name of the branch the checkout is of, such as `trunk`.
+    def branch: () -> String
+
+    # Makes the checkout the branch's tip as it stands now, and nothing else.
     def fetch: () -> void
 
     # Returns the full SHA of the commit checked out, or made on it.
@@ -239,7 +252,7 @@ module Cutter
     # Commits what is staged with `message`.
     def commit: (String message) -> void
 
-    # Pushes the commit to trunk, never forcing, and returns the answer.
+    # Pushes the commit to the branch, never forcing, and returns the answer.
     def push: () -> PushAnswer
   end
 
@@ -253,8 +266,8 @@ module Cutter
     def self.to: (String message) -> String
   end
 
-  # The record commit of one release, made on trunk as it stands, and made
-  # again when another push wins the race to trunk.
+  # The record commit of one release, made on a branch as it stands, and
+  # made again when another push wins the race to the branch.
   class Recording
     # How many times the record commit is made and pushed before the record
     # stops.
@@ -262,14 +275,14 @@ module Cutter
 
     # Makes the record of `record` in the changelog at `path` of
     # `checkout`, with the changes `command` makes, and says on `log` when
-    # trunk already records the release.
+    # the branch already records the release.
     def initialize: (checkout: _Checkout, path: String, record: ReleaseRecord, command: RecordCommand, log: IO | StringIO) -> void
 
-    # Tries up to TRIES times, each from trunk as it stands then, as
+    # Tries up to TRIES times, each from the branch as it stands then, as
     # RecordAttempt does, until one is not a lost race. Makes no commit when
     # the changelog has a `## [X.Y.Z]` heading for the release's version
     # already, with or without a date. Returns nil once a push lands or
-    # trunk already records the release, or why the record stopped: the
+    # the branch already records the release, or why the record stopped: the
     # changelog is no file, is not UTF-8, or has no `## [Unreleased]`
     # heading, the command failed or changed the folder `.github/workflows`
     # or a file under it, GitHub refused the push for a reason other than
@@ -278,19 +291,28 @@ module Cutter
     def problem: () -> String?
 
     # Returns true when #problem found nil because a push landed, and false
-    # before it ran, when it found a problem, and when trunk already
+    # before it ran, when it found a problem, and when the branch already
     # records the release.
     def pushed?: () -> bool
 
+    # Returns the name of the branch the record is made on.
+    def branch: () -> String
+
+    # Returns the full SHA of the commit checked out, which is the record
+    # commit once #pushed? is true.
+    def commit: () -> String
+
     @attempt: RecordAttempt
     @tag: String
+    @checkout: _Checkout
     @result: String | Symbol | nil
 
     private def tries: () -> Enumerable[String | Symbol]
   end
 
-  # One try at the record commit: trunk as it stands, the record written in
-  # its changelog, the caller's command run, and the commit pushed.
+  # One try at the record commit: the branch as it stands, the record
+  # written in its changelog, the caller's command run, and the commit
+  # pushed.
   class RecordAttempt
     # What #result returns when the push landed.
     PUSHED: Symbol
@@ -301,19 +323,19 @@ module Cutter
 
     # Tries to record `record` in `changelog` of `checkout`, with the
     # changes `command` makes.
-    def initialize: (checkout: _Checkout, changelog: TrunkChangelog, command: RecordCommand, record: ReleaseRecord) -> void
+    def initialize: (checkout: _Checkout, changelog: BranchChangelog, command: RecordCommand, record: ReleaseRecord) -> void
 
-    # Fetches trunk's tip, then writes the record in its changelog, runs the
-    # command, and commits and pushes what changed. Returns PUSHED when the
-    # push landed, TrunkChangelog::RECORDED when trunk's changelog has a
-    # heading for the release already, PushAnswer::RACED when another push
-    # came first, and otherwise why the record stops, as Recording#problem
-    # gives it. Raises GitFailure when git fails, and when the fetch fails,
-    # with RecordAgain's advice.
+    # Fetches the branch's tip, then writes the record in its changelog, runs
+    # the command, and commits and pushes what changed. Returns PUSHED when
+    # the push landed, BranchChangelog::RECORDED when the branch's changelog
+    # has a heading for the release already, PushAnswer::RACED when another
+    # push came first, and otherwise why the record stops, as
+    # Recording#problem gives it. Raises GitFailure when git fails, and when
+    # the fetch fails, with RecordAgain's advice.
     def result: () -> (String | Symbol)
 
     @checkout: _Checkout
-    @changelog: TrunkChangelog
+    @changelog: BranchChangelog
     @command: RecordCommand
     @record: ReleaseRecord
 
@@ -321,8 +343,8 @@ module Cutter
     private def commit_and_push: () -> (String | Symbol)
   end
 
-  # The changelog in a checkout of trunk, which the record is written in.
-  class TrunkChangelog
+  # The changelog in a checkout of a branch, which the record is written in.
+  class BranchChangelog
     # What #write returns when the changelog has a heading for the release.
     RECORDED: Symbol
 
@@ -334,7 +356,7 @@ module Cutter
     # and returns RECORDED when the changelog has a `## [X.Y.Z]` heading for
     # the release's version, with or without a date, after saying so on the
     # log. Writes nothing and returns why the record stops, beginning with
-    # the changelog's path and the commit, when the changelog is no file, is
+    # the changelog's path, the commit, and the branch, when the changelog is no file, is
     # not UTF-8, or has no `## [Unreleased]` heading.
     def write: () -> (String | Symbol | nil)
 
@@ -410,10 +432,11 @@ module Cutter
     @step: Step
 
     private def record: (_GitHub github, _Checkout checkout, _Command command) -> Integer
-    private def finish: (Recording recording, _GitHub github, String commit) -> Integer
-    private def unchanged: () -> Integer
-    private def start: (_GitHub github, String commit) -> Integer
-    private def unstarted: (String commit) -> String
+    private def finish: (Recording recording, _GitHub github) -> Integer
+    private def unchanged: (String branch) -> Integer
+    private def start: (_GitHub github, Recording recording) -> Integer
+    private def unstarted: (Recording recording) -> String
+    private def done: (String summary) -> Integer
     private def stop: (String message) -> Integer
   end
 end

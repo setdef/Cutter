@@ -30,6 +30,8 @@ module Cutter
       @git.run(%w[clean -q -ffdx])
     end
 
+    def branch = @remote.branch
+
     def tip = @git.run(%w[rev-parse HEAD]).strip
 
     def read(path) = place(path)&.then { File.binread(it).force_encoding(Encoding::UTF_8) }

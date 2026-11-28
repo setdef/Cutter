@@ -4,7 +4,7 @@ require_relative "changelog"
 require_relative "recorded_changelog"
 
 module Cutter
-  class TrunkChangelog
+  class BranchChangelog
     # What #write returns when the changelog has a heading for the release.
     RECORDED = :recorded
 
@@ -32,7 +32,8 @@ module Cutter
     end
 
     def already_recorded
-      @log.puts "Cutter: #{changelog} has a ## [#{@record.version}] heading, so trunk already records #{@record.tag}"
+      @log.puts "Cutter: #{changelog} has a ## [#{@record.version}] heading, " \
+                "so #{@checkout.branch} already records #{@record.tag}"
       RECORDED
     end
 
@@ -44,6 +45,6 @@ module Cutter
       nil
     end
 
-    def changelog = "#{@path} at #{@checkout.tip[0, 7]} on trunk"
+    def changelog = "#{@path} at #{@checkout.tip[0, 7]} on #{@checkout.branch}"
   end
 end
