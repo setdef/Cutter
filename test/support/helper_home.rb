@@ -7,7 +7,7 @@ require "tmpdir"
 require "cutter/git"
 
 class HelperHome
-  QUESTION = "protocol=https\nhost=github.com\n\n"
+  QUESTION = "protocol=https\nhost=localhost\n\n"
 
   def self.open = Dir.mktmpdir { |folder| yield new(folder) }
 
@@ -22,7 +22,10 @@ class HelperHome
   def variables = { "HOME" => folder, "USERPROFILE" => folder, "GIT_TERMINAL_PROMPT" => "0" }
 
   def ask(extra = {})
-    Open3.capture2(variables.merge(extra), "git", "credential", "fill", stdin_data: QUESTION)
+    # Returns what git printed on standard output and on standard error. A
+    # credential question contacts no host, and git fails it when no helper
+    # answers.
+    Open3.capture3(variables.merge(extra), "git", "credential", "fill", stdin_data: QUESTION).first(2)
   end
 
   def settings = Cutter::Git.new(folder, StringIO.new).run(%w[config --list], variables:)
