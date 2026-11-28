@@ -38,13 +38,21 @@ class CredentialsTest < Minitest::Test
     end
   end
 
+  def test_gives_git_the_token_for_a_server_with_a_port_of_its_own
+    credentials = Cutter::Credentials.new("secret-token", "https://github.example.com:8443")
+    answer = fill({}, credentials, QUESTION.sub("github.com", "github.example.com:8443"))
+
+    assert_equal ["username=x-access-token", "password=secret-token"], answer.lines(chomp: true).grep(/\A(user|pass)/)
+  end
+
   private
 
-  # Returns git's answer when it asks its credential helpers for GitHub's.
-  def fill(variables = {})
-    @credentials.with do |config|
+  # Returns git's answer when it asks its credential helpers for GitHub's, or
+  # for the host that `question` names.
+  def fill(variables = {}, credentials = @credentials, question = QUESTION)
+    credentials.with do |config|
       Open3.capture2({ "GIT_TERMINAL_PROMPT" => "0" }.merge(variables), "git", *config, "credential", "fill",
-                     stdin_data: QUESTION).first
+                     stdin_data: question).first
     end
   end
 end

@@ -30,6 +30,10 @@ module Cutter
 
     private
 
-    def line = "#{@server.scheme}://#{USER}:#{URI.encode_uri_component(@token)}@#{@server.host}"
+    def line = "#{@server.scheme}://#{USER}:#{URI.encode_uri_component(@token)}@#{host}"
+
+    def host = [@server.host, port].compact.join(":")
+
+    def port = @server.port.then { it unless it == @server.default_port }
   end
 end

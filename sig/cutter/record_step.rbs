@@ -52,6 +52,8 @@ module Cutter
     @server: URI::Generic
 
     private def line: () -> String
+    private def host: () -> String
+    private def port: () -> Integer?
   end
 
   # git's answer to a push, with --porcelain.
