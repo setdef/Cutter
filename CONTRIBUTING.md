@@ -6,11 +6,11 @@ These are the working rules for everyone who changes this repository: people, an
 
 ## The Tao of Cutter
 
-Maintainers who practice trunk-based development have to get the same few things right every time: knowing which commits their tests passed on, releasing only those, putting a broken trunk right within minutes, and keeping the record of their releases true. When they ship a library, they also have to fix the versions that people already depend on. Each of these is easy to get subtly wrong, and maintainers who build them for each of their projects make the same mistakes again in every copy. Cutter holds that work in one place, written carefully and in public for anyone who follows the practice, so that a fix made once reaches every project that uses Cutter.
+Maintainers who practice trunk-based development have to get the same things right every time. When they ship a library, they also have to fix the versions that people already depend on. These are easy to get subtly wrong, and maintainers who build them for each of their projects make the same mistakes again in every copy. Cutter holds that work in one place, written carefully and in public for anyone who follows the practice, so that a fix made once reaches every project that uses Cutter.
 
 ## What the project is
 
-Cutter is a set of GitHub Actions workflows that other projects' workflows call, each at a commit the calling project pins, with the Ruby those workflows run. One workflow releases a project from a tag on a commit whose CI passed: from trunk before 1.0, and from release branches as well after it. One finds the commit that turned a trunk red and reverts it. Others start and group a project's CI runs, so that every commit on trunk is either proven or reverted. What only one project needs stays in that project's repository.
+Cutter is a set of GitHub Actions workflows that other projects' workflows call, each at a commit the calling project pins, with the Ruby those workflows run. One workflow releases a project from a tag on a commit whose CI passed: from trunk before 1.0, and from release branches as well after it. One finds the commit that turned a trunk red and reverts it. Others start and group a project's CI runs, so that every commit on trunk is either proven or reverted. Still others are yet to be discovered. What only one project needs stays in that project's repository.
 
 Write the project's name as `Cutter`, capitalized.
 
