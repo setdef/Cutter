@@ -4,6 +4,7 @@ require "test_helper"
 require "support/release_test_case"
 
 class ReleaseChangelogTest < ReleaseTestCase
+  # These tests pin step 5 of docs/reference/release.md's "What a run does".
   RELEASED = InvoiceRepository::RELEASED
   TAGGED = InvoiceRepository::TAGGED
 

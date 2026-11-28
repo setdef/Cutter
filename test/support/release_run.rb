@@ -29,6 +29,8 @@ class ReleaseRun
   end
 
   def self.execute(url, token, variables = {})
+    # The token goes in on standard input; the one in the environment is a
+    # different one, which the run must not read.
     environment = UNBUNDLED.merge("GITHUB_API_URL" => url, "CUTTER_GITHUB_TOKEN" => "from-environment", **variables)
     StepEnvironment.open(environment) { |env| Open3.capture3(env, Gem.ruby, EXE, stdin_data: token) }
   end

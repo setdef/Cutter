@@ -4,6 +4,8 @@ require "test_helper"
 require "cutter/push_answer"
 
 class PushAnswerTest < Minitest::Test
+  # The lines are git's, with --porcelain, as GitHub's runners printed them for
+  # pushes made with a run's token.
   TO = "To https://github.com/acme/invoice.git\n"
   BEHIND_KNOWN = Cutter::PushAnswer.new("#{TO}!\tHEAD:refs/heads/trunk\t[rejected] (non-fast-forward)\nDone\n", false)
   BEHIND_UNKNOWN = Cutter::PushAnswer.new("#{TO}!\tHEAD:refs/heads/trunk\t[rejected] (fetch first)\nDone\n", false)

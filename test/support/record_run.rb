@@ -38,6 +38,8 @@ class RecordRun
   def authorizations = requests.reject { it.verb == "GET" }.map { it.headers["authorization"] }
 
   def self.execute(api_url, server_url, token)
+    # The token goes in on standard input; the one in the environment is a
+    # different one, which the run must not read.
     environment = ReleaseRun::UNBUNDLED.merge("GITHUB_API_URL" => api_url, "GITHUB_SERVER_URL" => server_url,
                                               "CUTTER_RECORD_COMMAND" => "", "CUTTER_WORKFLOW_REF" => WORKFLOW,
                                               "CUTTER_GITHUB_TOKEN" => "from-environment")

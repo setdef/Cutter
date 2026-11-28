@@ -44,6 +44,7 @@ class BareTrunk
   private
 
   def commit_from(clone, files, message)
+    # The clone is the pusher's own, as someone else's would be.
     BareTrunk.git("clone", "-q", url, clone)
     files.each { |path, content| BareTrunk.write(clone, path, content) }
     [%w[add -A], ["commit", "-q", "-m", message], %w[push -q origin HEAD:trunk]].each do |step|

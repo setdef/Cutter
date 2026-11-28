@@ -4,6 +4,8 @@ require "test_helper"
 require "support/release_test_case"
 
 class NewChangesTest < ReleaseTestCase
+  # The cases are those that docs/explanation/versions.md's "The release before
+  # it" tells apart.
   RELEASED = InvoiceRepository::RELEASED
   TAGGED = InvoiceRepository::TAGGED
   UPDATE = "- Update dependencies.\n"

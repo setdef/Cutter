@@ -4,6 +4,7 @@ require "test_helper"
 require "support/release_test_case"
 
 class ReleaseVersionTest < ReleaseTestCase
+  # These tests pin step 5 of docs/reference/release.md's "What a run does".
   RELEASED = InvoiceRepository::RELEASED
   TAGGED = InvoiceRepository::TAGGED
   MIDDLE = "7c0d3e1#{'0' * 33}".freeze

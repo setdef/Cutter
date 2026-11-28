@@ -5,6 +5,7 @@ require "support/changelog_test_case"
 
 class ChangelogFencedTest < ChangelogTestCase
   def test_skips_the_list_items_in_a_fenced_code_block
+    # The fences are those of CommonMark.
     under("Added", "```markdown\n- Hidden.\n### Breaking\n```\n- Reads CSV.\n")
 
     assert_equal [nil, ["Reads CSV."]], [problem, texts]

@@ -4,6 +4,8 @@ require "uri"
 require "support/invoice_repository"
 
 class CannedRelease
+  # The answers are shaped like those GitHub's REST API documents, cut to the
+  # fields Cutter reads.
   REPO = "/repos/acme/invoice"
   JOBS = "GET #{REPO}/actions/runs/7/jobs?filter=latest&per_page=100".freeze
   UPLOADS = "/uploads/5"
@@ -66,6 +68,8 @@ class CannedRelease
   def publishing(*names, stored: {})
     @stand_in.on("GET #{REPO}/releases?per_page=100", [])
     draft
+    # GitHub's answer to an upload gives the name it stores the file under,
+    # which may not be the one it was sent under.
     names.each { |name| upload(name, stored.fetch(name, name)) }
     @stand_in.on("PATCH #{REPO}/releases/5")
   end

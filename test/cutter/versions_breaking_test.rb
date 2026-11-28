@@ -5,6 +5,7 @@ require "support/changelog_test_case"
 
 class VersionsBreakingTest < ChangelogTestCase
   def test_counts_every_removed_entry_as_breaking_for_a_0_x_y_release
+    # Where docs/explanation/versions.md says an entry breaks something.
     under("Removed", "- `invoice print`.\n")
 
     assert_equal "0.4.0", after("0.3.2")

@@ -5,6 +5,7 @@ require "support/canned_release"
 class CannedTrouble < CannedRelease
   def failing_release
     release("tag")
+    # The body holds the token, which a run that fails mustn't write.
     stand_in.on(JOBS, { message: "secret-token" }, 500)
   end
 

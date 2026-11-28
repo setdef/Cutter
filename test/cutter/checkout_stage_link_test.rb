@@ -7,6 +7,8 @@ require "support/checkout_test_case"
 class CheckoutStageLinkTest < CheckoutTestCase
   def setup
     super
+    # The record step reads the staged list for a change under .github/workflows/
+    # before it pushes.
     trunk.push(".github/workflows/ci.yml" => "name: CI\n")
     checkout.fetch
   end
