@@ -225,6 +225,20 @@ module Cutter
       private def secure?: () -> bool
     end
 
+    # The text of a file, in the answer of GitHub's contents API.
+    class FileContent
+      @found: Hash[String, String] | Array[untyped]
+
+      # Wraps `found`, the answer's body parsed from JSON: the file's
+      # description, or a list for a folder.
+      def initialize: (Hash[String, String] | Array[untyped] found) -> void
+
+      # Returns the file's text, decoded from Base64 and read as UTF-8 with
+      # each invalid byte replaced, or nil when the answer holds no content,
+      # as for a folder, a symbolic link to no file, or a submodule.
+      def text: () -> String?
+    end
+
     # GitHub's answer to one request.
     class Response
       # Matches the next page's URL in a `Link` header.
@@ -244,7 +258,8 @@ module Cutter
 
       # Returns the text of the file in an answer of GitHub's contents API,
       # decoded from Base64 and read as UTF-8 with each invalid byte
-      # replaced, or nil for 404. Raises Error for any other status but 2xx.
+      # replaced, or nil for 404 and for an answer that holds no content, as
+      # for a folder. Raises Error for any other status but 2xx.
       def file_text: () -> String?
 
       # Returns the answer's body, parsed from JSON, followed by each later

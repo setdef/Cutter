@@ -28,6 +28,19 @@ class GitHubClientFileTest < ClientTestCase
     assert_nil client.file("CHANGELOG.md", TAGGED)
   end
 
+  def test_finds_no_file_where_github_gives_a_folder
+    stand_in.on("GET #{REPO}/contents/docs?ref=#{TAGGED}", [{ type: "file", name: "CHANGELOG.md" }])
+
+    assert_nil client.file("docs", TAGGED)
+  end
+
+  def test_finds_no_file_where_github_gives_a_symbolic_link_or_a_submodule
+    stand_in.on("GET #{REPO}/contents/link?ref=#{TAGGED}", { type: "symlink", target: "../outside" })
+    stand_in.on("GET #{REPO}/contents/vendor?ref=#{TAGGED}", { type: "submodule", sha: TAGGED })
+
+    assert_equal [nil, nil], [client.file("link", TAGGED), client.file("vendor", TAGGED)]
+  end
+
   private
 
   def contents(path, content)

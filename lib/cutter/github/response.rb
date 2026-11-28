@@ -3,6 +3,7 @@
 require "json"
 require "net/http"
 require_relative "error"
+require_relative "file_content"
 
 module Cutter
   module GitHub
@@ -32,8 +33,7 @@ module Cutter
       def file_text
         return unless found?
 
-        # GitHub's contents API gives a file's bytes in Base64.
-        json.fetch("content").unpack1("m").force_encoding(Encoding::UTF_8).scrub
+        FileContent.new(json).text
       end
 
       def pages(connection)
