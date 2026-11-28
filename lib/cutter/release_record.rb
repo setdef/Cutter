@@ -4,10 +4,10 @@ require_relative "listed_texts"
 
 module Cutter
   class ReleaseRecord
-    def initialize(tag:, date:, listed:, repository_url:)
+    def initialize(tag:, date:, news:, repository_url:)
       @tag = tag
       @date = date
-      @listed = listed
+      @news = news
       @url = repository_url
     end
 
@@ -15,9 +15,9 @@ module Cutter
 
     def version = @tag.version.to_s
 
-    def section = ["## [#{version}] - #{@date.utc.strftime('%F')}", "", *@listed.notes.lines(chomp: true)]
+    def section = ["## [#{version}] - #{@date.utc.strftime('%F')}", "", *@news.changes.notes.lines(chomp: true)]
 
-    def listed_texts = ListedTexts.new(@listed)
+    def listed_texts = ListedTexts.new(@news.listed)
 
     def unreleased_link(label) = "[#{label}]: #{@url}/compare/#{@tag}...HEAD"
 

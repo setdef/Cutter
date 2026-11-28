@@ -13,7 +13,9 @@ module Cutter
 
     def unreadable = @changelog.problem
 
-    def changes = @changes ||= @changelog.changes.since(listed)
+    def listed = @changelog.changes
+
+    def changes = @changes ||= listed.since(released_before)
 
     def previous_version = @history.latest&.version
 
@@ -23,7 +25,7 @@ module Cutter
 
     def released = @history.latest_released
 
-    def listed
+    def released_before
       before = released
       return @changelog.at(before.commit).changes if before && !@changelog.released?(before.version)
 

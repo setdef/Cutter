@@ -5,6 +5,7 @@ require_relative "changelog_file"
 require_relative "checkout"
 require_relative "git"
 require_relative "history"
+require_relative "new_changes"
 require_relative "record_command"
 require_relative "recording"
 require_relative "release_record"
@@ -37,7 +38,8 @@ module Cutter
     def command = CallerCommand.new(@env.fetch("CUTTER_RECORD_COMMAND"), @log)
 
     def recording(github, checkout, command)
-      Recording.new(checkout:, path:, record: record(github), command: RecordCommand.new(command, variables(github)),
+      news = news(github)
+      Recording.new(checkout:, path:, record: record(news), command: RecordCommand.new(command, variables(news)),
                     log: @log)
     end
 
@@ -49,13 +51,14 @@ module Cutter
 
     def repository_url = "#{@env.fetch('GITHUB_SERVER_URL')}/#{@env.fetch('GITHUB_REPOSITORY')}"
 
-    def record(github)
-      ReleaseRecord.new(tag:, date: @date, listed: ChangelogFile.new(github, path, commit).changes, repository_url:)
+    def news(github) = NewChanges.new(ChangelogFile.new(github, path, commit), History.new(github, commit))
+
+    def record(news)
+      ReleaseRecord.new(tag:, date: @date, news:, repository_url:)
     end
 
-    def variables(github)
-      previous = History.new(github, commit).latest&.version
-      { "CUTTER_VERSION" => tag.version.to_s, "CUTTER_PREVIOUS_VERSION" => previous.to_s }
+    def variables(news)
+      { "CUTTER_VERSION" => tag.version.to_s, "CUTTER_PREVIOUS_VERSION" => news.previous_version.to_s }
     end
   end
 end

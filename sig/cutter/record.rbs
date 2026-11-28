@@ -1,14 +1,26 @@
-# The record of a release in trunk's changelog: the dated section of what
-# its tagged commit listed, and the links at the changelog's foot.
+# The record of a release in a branch's changelog: the dated section of
+# what it released, and the links at the changelog's foot.
 module Cutter
+  # The entries a release's tagged commit listed under `## [Unreleased]`,
+  # as NewChanges has them.
+  interface _News
+    # Returns every entry the tagged commit listed.
+    def listed: () -> Changes
+
+    # Returns the entries among them that are new since the release before.
+    def changes: () -> Changes
+  end
+
   # A release to write into a changelog: its version, the day it was
   # published, the entries its tagged commit listed under `## [Unreleased]`,
-  # and the links to it on GitHub.
+  # the entries among them that it released, and the links to it on
+  # GitHub.
   class ReleaseRecord
-    # Records the release of `tag`, published at `date`, of the entries
-    # `listed`, from the repository whose page is at `repository_url`, such
-    # as `https://github.com/acme/invoice`.
-    def initialize: (tag: Tag, date: Time, listed: Changes, repository_url: String) -> void
+    # Records the release of `tag`, published at `date`, with `news`, the
+    # entries its tagged commit listed and the new ones among them, from the
+    # repository whose page is at `repository_url`, such as
+    # `https://github.com/acme/invoice`.
+    def initialize: (tag: Tag, date: Time, news: _News, repository_url: String) -> void
 
     # Returns the tag's name, such as `v0.4.0`.
     def tag: () -> String
@@ -18,7 +30,7 @@ module Cutter
 
     # Returns the release's section, without line endings: the heading
     # `## [0.4.0] - 2026-11-27`, dated with the day in UTC, a blank line,
-    # and the listed entries under their `###` headings, as a release's
+    # and the released entries under their `###` headings, as the release's
     # notes have them.
     def section: () -> Array[String]
 
@@ -37,7 +49,7 @@ module Cutter
 
     @tag: Tag
     @date: Time
-    @listed: Changes
+    @news: _News
     @url: String
   end
 

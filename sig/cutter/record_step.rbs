@@ -394,7 +394,8 @@ module Cutter
     def command: () -> CallerCommand
 
     # Returns the record of the release in `checkout`, with the entries the
-    # changelog at the tagged commit lists through `github`, and `command`
+    # changelog at the tagged commit lists through `github`, the ones among
+    # them new since the release before it, and `command`
     # run with `CUTTER_VERSION` and `CUTTER_PREVIOUS_VERSION`, the version
     # of the highest tag before the tagged commit, or empty when there is
     # none.
@@ -407,8 +408,9 @@ module Cutter
     private def path: () -> String
     private def commit: () -> String
     private def repository_url: () -> String
-    private def record: (_GitHub github) -> ReleaseRecord
-    private def variables: (_GitHub github) -> Hash[String, String]
+    private def news: (_GitHub github) -> NewChanges
+    private def record: (NewChanges news) -> ReleaseRecord
+    private def variables: (NewChanges news) -> Hash[String, String]
   end
 
   # The release workflow's record step, after a release was published.

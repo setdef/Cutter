@@ -406,6 +406,10 @@ module Cutter
     # nothing new.
     def unreadable: () -> String?
 
+    # Returns every entry the changelog lists under `## [Unreleased]`, new
+    # or not.
+    def listed: () -> Changes
+
     # Returns the new entries. Asks GitHub the first time.
     def changes: () -> Changes
 
@@ -422,7 +426,7 @@ module Cutter
     @changes: Changes?
 
     private def released: () -> Tagged?
-    private def listed: () -> Changes
+    private def released_before: () -> Changes
     private def nothing_new: () -> String?
   end
 

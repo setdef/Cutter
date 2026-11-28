@@ -6,6 +6,11 @@ require "cutter/release_record"
 require "cutter/tag"
 
 class RecordTestCase < Minitest::Test
+  # What the tagged commit listed, every entry of it new.
+  Listed = Data.define(:listed) do
+    def changes = listed
+  end
+
   TAGGED = <<~MARKDOWN
     ## [Unreleased]
 
@@ -55,10 +60,10 @@ class RecordTestCase < Minitest::Test
     # Published at ten past one in the morning in UTC+05:00, which is the
     # evening before in UTC.
     Cutter::ReleaseRecord.new(tag: Cutter::Tag.new("v0.4.0"), date: Time.new(2026, 11, 28, 1, 10, 0, "+05:00"),
-                              listed:, repository_url: "https://github.com/acme/invoice")
+                              news:, repository_url: "https://github.com/acme/invoice")
   end
 
-  def listed = Cutter::Changelog.new(@tagged).changes
+  def news = Listed.new(Cutter::Changelog.new(@tagged).changes)
 
   def recorded(markdown) = Cutter::RecordedChangelog.new(markdown, record)
 end

@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A push to a branch named `release/` and two numbers, such as `release/1.0`, no longer stops the release workflow. As for `trunk`, the run's summary and outputs show the version the commit would release as.
 
+### Fixed
+
+- The dated section that the record commit adds to the changelog lists the release's notes, the entries new since the release before it, and no longer an earlier release's entries that the changelog at the tagged commit still listed under `## [Unreleased]`.
+
 ## [0.1.0] - 2026-11-28
 
 ### Added

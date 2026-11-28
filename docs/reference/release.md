@@ -135,7 +135,7 @@ The workflow uses only the token GitHub gives each run. It takes no secrets. Wha
 
 After the release is published, Cutter checks out the branch the tag is on, as that branch stands then, and writes one commit. A run for a tag whose release is published and has no `## [X.Y.Z]` heading in that branch's changelog writes the same commit without publishing anything, so a record that stopped is made by running the job again. The commit holds:
 
-- In the changelog, a `## [X.Y.Z] - YYYY-MM-DD` heading, dated in UTC, with the entries the tagged commit listed under `## [Unreleased]`. Entries added after the tagged commit stay under `## [Unreleased]`. At the foot of the changelog, the `[Unreleased]` link compares from this release's tag, and an `[X.Y.Z]` link goes to the release's page.
+- In the changelog, a `## [X.Y.Z] - YYYY-MM-DD` heading, dated in UTC, with the release's notes: the entries new since the release before it, as step 5 counts them. Every entry the tagged commit listed leaves `## [Unreleased]`, and entries added after the tagged commit stay there. At the foot of the changelog, the `[Unreleased]` link compares from this release's tag, and an `[X.Y.Z]` link goes to the release's page.
 - The changes your `record-command` makes.
 
 When the branch's changelog already has a `## [X.Y.Z]` heading for the version, with or without a date, Cutter writes no second one. It makes no commit, starts no workflow, says on standard error that trunk already records the version, and the step succeeds. This is what a run finds when another run recorded the release first.
