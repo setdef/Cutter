@@ -1,0 +1,94 @@
+# The build cop's design
+
+This page is for the people who change Cutter's build cop. It explains how the build cop's parts fit, why they are shaped as they are, the traps in changing them, and what the build cop deliberately leaves undone. What the build cop does for the projects that call it is in [the build cop's reference](../../reference/build-cop.md), [Put a red trunk right](../../how-to/build-cop.md), and [Why the build cop reverts](../../explanation/build-cop.md). It rests on [ADR 0002](../decisions/0002-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md): Cutter's Ruby, from a checkout at the caller's pin, with the standard library alone. The contract of each class is in its doc comments in `sig/cutter/build_cop.rbs` and `sig/cutter/github.rbs`.
+
+## The parts
+
+The build cop is built as [the release workflow](release.md#the-parts) is, in four layers:
+
+| Part | Where | What it holds |
+| - | - | - |
+| The workflow | `.github/workflows/build-cop.yml` | One job, `build-cop`: it checks out Cutter at the caller's pin, installs Ruby, and runs `exe/build-cop`. |
+| The script | `exe/build-cop` | Wiring alone: it reads the token, builds the connection to GitHub and the clones, and hands the step's variables to `BuildCop::Command`. |
+| The deciding code | `lib/cutter/build_cop/` | Each branch's next step, decided from its CI runs and commits, and the hands that take the steps. It reaches GitHub only through a port, and git only through a clone. |
+| The adapters | `GitHub::BuildCopClient`, `BuildCop::Clone` | The port's production side over `Net::HTTP`, and the clone's over `git`. |
+
+The port is the `BuildCop::_GitHub` interface. It asks what the build cop needs to know and do: each branch's CI runs since a time, a run's red jobs, the commits between two commits, the files a commit changes, a rerun of a run's failed jobs, and the start of a workflow. It is shaped by those questions, not by GitHub's REST API, for the reason [the release workflow's design](release.md#github-behind-a-port) gives. `GitHub::BuildCopClient` answers it. It shares `GitHub::Repository` with the release's `GitHub::Client`, for the connection, the token's check, and the start of a workflow, and keeps the build cop's questions out of the release's client.
+
+`test/support/fake_ci.rb` is the port's fake, and `test/support/fake_clones.rb` the clone's, so every case of the reference is decided in memory. The adapter's tests run against the stand-in, the clone's against bare repositories in temporary folders, and `test/support/build_cop_run.rb` runs `exe/build-cop` in a child Ruby through `ChildRuby.capture`, against the stand-in and a bare repository, as `release_run.rb` runs `exe/release`.
+
+## One decision for each branch
+
+A run decides one next step for each guarded branch, from objects that each decide one part, in the order of the reference's [What a run does](../../reference/build-cop.md#what-a-run-does):
+
+1. `Branch` holds one branch's CI runs, newest first, and finds the newest run that counts. A green branch, or one with no counted run, gets a `Clear`.
+2. `Failure` is that run, when it failed. It asks GitHub for its red jobs, once. Before the run's failed jobs ran again, the step is a `Rerun`. After it, `Runnerless` decides first, then the batch.
+3. `Batch` holds the commits the run tested since the newest earlier run that passed. A commit on the branch after the run's that reverts one of them makes the step `Clear`. No commit makes it a `Report`, several a `Bisect`, and one makes it a `Culprit`.
+4. `Culprit` is that one commit. `Commit#refusal` and the check for a changed workflow file give the reasons the build cop never reverts it, each a `Report`. Otherwise it tries the revert in a clone of the branch, and the step is a `Revert` that holds the committed revert, or a `Report` that names the files it conflicts in.
+
+Each decision is a value with the step's `action`, `commit`, and `run` outputs, its line of the summary, whether it leaves the branch red, and `take`, which takes the step with the hands it's given. `Outcome` takes each step and writes the outputs, the summary, and the annotations, and `Command` turns a missing token, a bad `days` input, and an error of GitHub or git into a stopped run.
+
+Deciding is apart from acting. `Live` hands rerun the jobs, push the revert, and start CI; `Idle` hands, for `revert: false`, do nothing. Both modes decide by the same code, so a report-only run says exactly what a reverting one would do. The one difference outside the hands is the run's status: with `revert: true` a step that leaves a branch red fails the run, and with `revert: false` it doesn't, since the run only reports.
+
+### The options weighed
+
+- **The decisions as a chain of objects, each deciding one part,** chosen. Each part's tests set up only what the part reads, and the parts are where later work fits: #11's bisection replaces `Bisect`, and #12's GitHub App lifts the workflow check in `Culprit`.
+- **One object with a lazy list of checks,** as [the release's checks](release.md#the-checks) are. It lost because the build cop's steps aren't checks that pass or stop: each part answers with a different next step, and a list would need each check to know which step it stands for.
+- **A port shaped like GitHub's REST API,** with the deciding code reading JSON. It lost as it did for the release.
+- **The facts about a commit from the clone,** with `git show` and `git rev-list`. It lost because the deciding code's tests would then need a git repository for every case, while the API's answers come through the fake. The clone does only what needs git: the revert.
+- **A `revert: false` mode that decides less,** skipping the clone. It lost because the report would then say "would revert" for a commit whose revert doesn't apply. The clone fetches and reverts in a temporary folder, which changes nothing on GitHub.
+
+## Which runs count
+
+A run counts as passed for the conclusion `success` and as failed for `failure` and `timed_out`, the conclusions GitHub shows as red. Every other conclusion, and a run still in progress, counts as neither, and the build cop passes over it. That covers a waiting run GitHub canceled because a newer push queued another in the same concurrency group, so the canceled run's commits fall into the next counted run's batch. Cutter's CI has such runs: on 2026-11-28, runs 26, 28, and 42 of `ci.yml` on trunk ended `cancelled`, as GitHub's list of the workflow's runs gives them.
+
+A job is red when its conclusion is anything but `success`, `skipped`, or `neutral`.
+
+## A job that never got a runner
+
+GitHub cancels a job that no hosted runner took in time. Its job object then has the conclusion `cancelled`, no steps, an empty `runner_name`, and a `runner_id` of 0, and its check run carries the annotation "The job was not acquired by Runner of type hosted even after multiple attempts". This is how GitHub's API gave job 140032344398, `Build (arm64-darwin)`, of attempt 1 of setdef/Fledge's run 45854906499, read through the jobs and check-run annotations endpoints on 2026-11-28 ([setdef/Cutter#30](https://github.com/setdef/Cutter/issues/30)).
+
+`RunJobs.runner?` judges such a job from the job object alone: canceled, with no steps and no runner's name. It reads no annotation, because a job that ran no step ran none of the commit's code, whatever the reason, and an annotation costs a request for each such job.
+
+`RedJob` keeps that judgment as a separate kind, and `Runnerless` decides for a run whose every red job never got a runner. After the first rerun, which every failed run gets, it reports the run and reverts nothing, since no commit failed. #30's bounded reruns go in `Runnerless#decision`: it would answer a `Rerun` while the run has attempts left. A run with any job that ran and failed is judged by its commits, as any other.
+
+## Stateless
+
+Every run decides from GitHub's answers alone. A run's attempt number shows whether its failed jobs ran again. A revert's line `This reverts commit SHA.` on the branch after the failed run's commit says the branch is put right, so the next run, which still sees the failed run as the newest counted one until CI on the revert ends, leaves the branch alone. The build cop writes that line in every revert's message, and git writes it in each revert it makes.
+
+## The revert
+
+`Clone` makes the revert with `git` in a new folder, through the same `Checkout`, `Remote`, and `Credentials` as [the record commit](release.md#making-and-pushing-the-commit-with-git), so the token reaches git the same way and never its command line. A fetch takes the branch's tip and the culprit at depth 2, since a revert needs the commit and its parent. `git revert --no-commit` applies it, and a failure that leaves unmerged paths is a revert that doesn't apply cleanly; any other failure stops the run. The commit's author and committer are `github-actions[bot]`.
+
+The push never forces. A push that lost a race stops the run with the message that the branch moved, and the next run decides again on the new tip. It doesn't try again, unlike the record, since the commit that came first may be the fix.
+
+After a push, `Live` starts the caller's CI workflow on the branch, since GitHub starts none for a push made with the run's token.
+
+## The facts it rests on
+
+These come from other setdef repositories' runs and GitHub's documentation, as [setdef/Cutter#8](https://github.com/setdef/Cutter/issues/8) records them:
+
+- A push made with the run's token that changes a file in `.github/workflows/` is refused: setdef/Lota's revert run 43682948361 was refused three times with "refusing to allow a GitHub App to create or update workflow `.github/workflows/prepush.yml` without `workflows` permission". So `Culprit` reports such a commit instead of reverting it.
+- A CI run started with `workflow_dispatch` by the run's token sends no `workflow_run` event when it ends: setdef/Lota's dispatched runs 43575009709 and 43575011900 started no run of its revert workflow. So the caller's schedule is how the build cop learns the result of the CI it starts after a revert.
+- GitHub runs a `schedule` or `workflow_run` workflow from the newest commit on the default branch ([Events that trigger workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)).
+- In a `concurrency` group, GitHub cancels a waiting run when a newer one is queued ([Control the concurrency of workflows and jobs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)), and `queue: max` lets up to 100 wait instead. `build-cop.yml`'s job uses one group with `queue: max`, so one build cop run happens at a time in a repository and none cancels another.
+- GitHub's list of a workflow's runs takes `created` as `>=` and a date-time in UTC, percent-encoded, and gives each run's `head_branch`, `head_sha`, `run_attempt`, `conclusion`, `created_at`, and `html_url`; the compare endpoint lists its commits oldest first, with each one's message and parents, in pages its `Link` header lists; and a commit's endpoint lists its `files`. Each was read on setdef/Cutter's runs and commits on 2026-11-28.
+
+## Traps
+
+- **Permissions in `build-cop.yml`.** The workflow asks for none. GitHub lets a called workflow only keep or reduce the permissions its caller grants ([Reusing workflow configurations](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations)), so asking for `contents: write` would cap or refuse a caller that grants `contents: read` for `revert: false`. The job takes the calling job's permissions.
+- **A tag's run.** GitHub lists a run for a tag under the tag's name as its `head_branch`, as Cutter's run 46174551629 for `v0.1.0` shows, so a `branches` pattern that matches a tag's name guards it as a branch.
+- **The newest run is by when GitHub created it.** `WorkflowRuns` sorts by `created_at`. A rerun keeps its run's place.
+- **A run with no earlier passing run among those the build cop read** is reported, since the build cop can't tell which commits it tested. A `days` input shorter than the gaps between green runs makes this common.
+- **A revert that changes nothing,** because the change is already undone by a commit that isn't a revert, makes `git commit` fail, and the run stops with that git failure.
+- **actionlint rejects two lines of `build-cop.yml`,** `queue: max` and the `job.workflow_*` contexts, as it does in `release.yml`, and `.github/actionlint.yaml` ignores exactly those messages there.
+- **What only a real run on GitHub can show.** The stand-in answers what each test tells it to, so these rest on GitHub alone: that the run's token with `actions: write` may rerun failed jobs; that GitHub fetches a commit by its SHA at depth 2; the compare endpoint's list of commits for a branch name with `/` in it; and that a `workflow_run` job can call a reusable workflow ([setdef/Cutter#9](https://github.com/setdef/Cutter/issues/9)), which Cutter's caller, `trunk-build-cop.yml`, settles on its first run.
+
+## What it doesn't do
+
+- It doesn't bisect a batch. It reports one, with `action` `bisect` ([setdef/Cutter#11](https://github.com/setdef/Cutter/issues/11)).
+- It takes no GitHub App, so it reverts no commit that changes a workflow file ([setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12)).
+- It runs a runnerless run's failed jobs again only once ([setdef/Cutter#30](https://github.com/setdef/Cutter/issues/30)).
+- It stores nothing between runs, and keeps no record of what it did beyond the commits it pushes and the runs it starts.
+- It never forces a push, never deletes a branch, and runs none of the caller's code.
+- It doesn't retry a request. A failed request stops the run, and the next run decides again.
