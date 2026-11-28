@@ -1,36 +1,31 @@
 # frozen_string_literal: true
 
+require_relative "checksums"
+require_relative "folder"
+
 module Cutter
   class Artifact
     CHECKSUMS = "SHA256SUMS"
 
     def initialize(name, folder, github)
       @name = name
-      @folder = folder
+      @files = Folder.new(folder)
       @github = github
     end
 
-    def problem
-      # A link is checked before File.file? follows it.
-      return symlink_problem if symlink
+    def problem = symlink_problem || (paths.empty? ? missing_problem : listing_problem)
 
-      return missing_problem if paths.empty?
-
-      checksums_problem || duplicate_problem
-    end
-
-    def assets = paths.to_h { |path| [File.basename(path), File.join(@folder, path)] }.sort.to_h
+    def assets = @files.assets
 
     private
 
-    def entries = @entries ||= Dir.glob("**/*", File::FNM_DOTMATCH, base: @folder).sort
+    def paths = @files.paths
 
-    def paths = @paths ||= entries.select { |path| File.file?(File.join(@folder, path)) }
-
-    def symlink = entries.find { |path| File.symlink?(File.join(@folder, path)) }
+    def listing_problem = checksums_problem || duplicate_problem || unlistable_problem
 
     def symlink_problem
-      "the artifact #{@name} holds a symbolic link, #{symlink}; upload the file itself"
+      link = @files.symlink
+      "the artifact #{@name} holds a symbolic link, #{link}; upload the file itself" if link
     end
 
     def missing_problem
@@ -44,6 +39,11 @@ module Cutter
     def checksums_problem
       path = paths.find { |candidate| File.basename(candidate) == CHECKSUMS }
       "the artifact #{@name} holds #{path}; leave it out, since Cutter writes #{CHECKSUMS}" if path
+    end
+
+    def unlistable_problem
+      name = Checksums.new(assets).unlistable
+      "the artifact #{@name} holds a file whose name has a newline or a backslash: #{name.inspect}; rename it" if name
     end
 
     def duplicate_problem

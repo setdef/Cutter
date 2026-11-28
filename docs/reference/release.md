@@ -44,7 +44,7 @@ A release goes through these steps in order, and stops at the first one that fai
 5. The tag's version is the one the changelog at the tagged commit calls for, by the rules in [How Cutter picks a version](../explanation/versions.md), or it is `1.0.0` after a `0.X.Y` release. The changelog lists something the release before it didn't.
 6. No GitHub release for the tag exists yet.
 7. This run uploaded the artifact you name, and it holds at least one file.
-8. Cutter creates the GitHub release from the existing tag, titled with your title and the version. Its notes are the changelog's entries that the release before it didn't list. Its files are every file in the artifact, and a `SHA256SUMS` file that Cutter writes for them.
+8. Cutter creates the GitHub release from the existing tag, titled with your title and the version. Its notes are the changelog's entries that the release before it didn't list. Its files are every file in the artifact, and a `SHA256SUMS` file that Cutter writes for them and uploads last. GitHub renames a file whose name has special characters or a leading or trailing period, so `SHA256SUMS` lists each file under the name GitHub stored it by, and `sha256sum --check SHA256SUMS` works on the files as people download them.
 9. From 1.0.0 on, when the version is the highest released so far, Cutter moves the branch `stable` to the tagged commit, and creates it at the first stable release.
 10. Cutter records the release, as [The record commit](#the-record-commit) describes.
 
@@ -63,7 +63,7 @@ Cutter doesn't check who pushed a tag. GitHub lets only the accounts that your [
 
 ### `artifact`
 
-Every file in the artifact is published under its file name, whether it sits at the artifact's top level or in a folder. Two files with one name in different folders stop the run. A file named `SHA256SUMS` in the artifact stops the run too, since Cutter writes that one. So does a symbolic link, since it could point outside the artifact's folder: upload the file itself.
+Every file in the artifact is published under its file name, whether it sits at the artifact's top level or in a folder. Two files with one name in different folders stop the run, and so does a name with a newline or a backslash. A file named `SHA256SUMS` in the artifact stops the run too, since Cutter writes that one. So does a symbolic link, since it could point outside the artifact's folder: upload the file itself.
 
 The calling run uploads the artifact with [`actions/upload-artifact`](https://github.com/actions/upload-artifact), in a job the `release` job needs. On a tag run, that job builds your project with the tag's version: [Publish what your CI builds](../how-to/publish-ci-artifacts.md).
 
@@ -147,6 +147,7 @@ Each message gives what Cutter found and what to do. A run that stops before it 
 | `the artifact release could not be downloaded from this run; run the release job again` | This run uploaded the artifact, and downloading it failed. |
 | `the artifact release holds two or more files named invoice.gem: linux/invoice.gem, windows/invoice.gem; give each file a name of its own` | Two files of the artifact have one name, in different folders. |
 | `the artifact release holds checks/SHA256SUMS; leave it out, since Cutter writes SHA256SUMS` | The artifact holds a file named `SHA256SUMS`. |
+| `the artifact release holds a file whose name has a newline or a backslash: "a\nb.gem"; rename it` | A file's name holds a newline or a backslash, which a `SHA256SUMS` file can't list. The message shows the name escaped. |
 | `the artifact release holds a symbolic link, checks/latest.gem; upload the file itself` | The artifact holds a symbolic link, which could point outside the artifact's folder. |
 | `the release step got no GitHub token on standard input; run the release job again` | The step's token didn't reach Cutter. |
 | `this workflow runs for a branch or a tag, not for EVENT` | The calling workflow ran for another event. |

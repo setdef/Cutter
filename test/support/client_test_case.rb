@@ -11,6 +11,8 @@ require "support/github_stand_in"
 # GitHubStandIn of its own, and the log the client writes.
 class ClientTestCase < Minitest::Test
   REPO = CannedRelease::REPO
+  # A SHA256SUMS that holds each stored name, one to a line.
+  SUMS = ->(names) { { "SHA256SUMS" => "#{names.keys.join("\n")}\n" } }
 
   def initialize(name)
     super
@@ -29,11 +31,14 @@ class ClientTestCase < Minitest::Test
 
   attr_reader :stand_in, :canned, :log, :client
 
-  # Publishes v0.4.0 with one file, named `name`, that holds `content`.
-  def publish(name, content)
-    @canned.publishing(name)
+  # Publishes v0.4.0 with one file, named `name`, that holds `content`, and
+  # a SHA256SUMS that holds the names GitHub stored, one to a line. GitHub
+  # stores each file under the name `stored` maps it to, if it does.
+  def publish(name, content, stored: {})
+    @canned.publishing(name, "SHA256SUMS", stored:)
     ArtifactFolder.open("file" => content) do |folder|
-      @client.publish_release(tag: "v0.4.0", title: "Invoice 0.4.0", assets: { name => File.join(folder, "file") })
+      assets = { name => File.join(folder, "file") }
+      @client.publish_release(tag: "v0.4.0", title: "Invoice 0.4.0", assets:, &SUMS)
     end
   end
 

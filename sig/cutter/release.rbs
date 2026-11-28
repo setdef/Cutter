@@ -28,10 +28,14 @@ module Cutter
     def annotated_tag?: (String tag) -> bool
 
     # Publishes a release of the existing tag named `tag`, titled `title`,
-    # with each file of `assets`, which maps the name each file is published
+    # with each file of `assets`, which maps the name each file is sent
     # under to its path. Gives GitHub no target commit, so GitHub releases the
-    # commit the tag points at.
-    def publish_release: (tag: String, title: String, assets: Hash[String, String]) -> void
+    # commit the tag points at. GitHub may store a file under another name,
+    # so once every file is up, yields a Hash that maps each name GitHub
+    # stored a file under to the file's path. The block returns more files
+    # to publish after those, as a Hash that maps each one's name to its
+    # content.
+    def publish_release: (tag: String, title: String, assets: Hash[String, String]) { (Hash[String, String] stored) -> Hash[String, String] } -> void
   end
 
   # One reason a tag may not be released.
@@ -168,8 +172,9 @@ module Cutter
     # (to a file, to a folder, or to nothing), which could point outside its
     # folder; it is missing or holds no file, because the run uploaded none
     # or the download failed (asking GitHub which, once); it holds a file
-    # named `SHA256SUMS`; or two of its files have one name. Returns nil
-    # when it can be.
+    # named `SHA256SUMS`; two of its files have one name; or a file's name
+    # has a newline or a backslash, which `SHA256SUMS` can't hold. Returns
+    # nil when it can be.
     def problem: () -> String?
 
     # Returns each file's path, keyed by the name it is published under, in
@@ -177,18 +182,43 @@ module Cutter
     def assets: () -> Hash[String, String]
 
     @name: String
-    @folder: String
-    @entries: Array[String]?
-    @paths: Array[String]?
+    @files: Folder
     @github: _GitHub
 
-    private def entries: () -> Array[String]
     private def paths: () -> Array[String]
-    private def symlink: () -> String?
-    private def symlink_problem: () -> String
+    private def listing_problem: () -> String?
+    private def symlink_problem: () -> String?
     private def missing_problem: () -> String
     private def checksums_problem: () -> String?
     private def duplicate_problem: () -> String?
+    private def unlistable_problem: () -> String?
+  end
+
+  # A folder of files, as `actions/download-artifact` leaves an artifact,
+  # read once and then remembered.
+  class Folder
+    # Reads the folder at `path`.
+    def initialize: (String path) -> void
+
+    # Returns the path, inside the folder, of the first entry at any depth
+    # that is a symbolic link, to a file, to a folder, or to nothing, or nil
+    # when there is none. Follows no link.
+    def symlink: () -> String?
+
+    # Returns the path, inside the folder, of each file at any depth,
+    # dotfiles included, in order. A link to a file counts as a file, so
+    # check #symlink first.
+    def paths: () -> Array[String]
+
+    # Returns each file's full path, keyed by its file name, in the order of
+    # the names.
+    def assets: () -> Hash[String, String]
+
+    @path: String
+    @entries: Array[String]?
+    @paths: Array[String]?
+
+    private def entries: () -> Array[String]
   end
 
   # The contents of a `SHA256SUMS` file for a release's files.
@@ -201,6 +231,15 @@ module Cutter
     # SHA-256 in hexadecimal, two spaces, and its name. The lines are in the
     # order of the names, and each ends with a newline. Reads every file.
     def to_s: () -> String
+
+    # Returns the first name, in the order of the names, that a line can't
+    # hold, because it has a newline or a backslash, which `sha256sum`
+    # writes in a form of its own; or nil when every name can be listed.
+    def unlistable: () -> String?
+
+    # Matches a character no name in a `SHA256SUMS` file of these lines can
+    # have.
+    UNLISTABLE: Regexp
 
     @assets: Hash[String, String]
   end
@@ -218,9 +257,10 @@ module Cutter
     # asked GitHub nothing after it, or nil when every check passes.
     def problem: (_GitHub github, Integer own_job_id) -> String?
 
-    # Publishes the release through `github`, with the artifact's files and
-    # a `SHA256SUMS` file for them. Checks nothing: call it only once
-    # #problem has returned nil.
+    # Publishes the release through `github`, with the artifact's files and,
+    # after them, a `SHA256SUMS` file that lists each under the name GitHub
+    # stored it by. Checks nothing: call it only once #problem has returned
+    # nil.
     def publish: (_GitHub github) -> void
 
     @tag: Tag
@@ -229,6 +269,5 @@ module Cutter
     @commit: String
 
     private def checks: (_GitHub github, Integer own_job_id) -> Array[_Check]
-    private def with_checksums: () { (Hash[String, String] assets) -> void } -> void
   end
 end

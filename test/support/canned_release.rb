@@ -49,9 +49,13 @@ class CannedRelease
   end
 
   # Answers the requests that publish a release with files named `names`.
-  def publishing(*names)
+  # Each upload's answer gives the name GitHub stores the file under: the
+  # one it was sent under, unless `stored` maps it to another.
+  def publishing(*names, stored: {})
     @stand_in.on("POST #{REPO}/releases", { id: 5, upload_url: "#{@stand_in.url}#{UPLOADS}{?name,label}" }, 201)
-    names.each { |name| @stand_in.on("POST #{UPLOADS}?#{URI.encode_www_form(name:)}", {}, 201) }
+    names.each do |name|
+      @stand_in.on("POST #{UPLOADS}?#{URI.encode_www_form(name:)}", { name: stored.fetch(name, name) }, 201)
+    end
     @stand_in.on("PATCH #{REPO}/releases/5")
   end
 end

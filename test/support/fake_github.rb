@@ -9,15 +9,17 @@ require "support/step_environment"
 class FakeGitHub
   Published = Data.define(:tag, :title, :assets)
   # What GitHub holds, which a test sets and the fake only reads.
-  Held = Data.define(:jobs, :releases, :lightweight_tags, :artifacts, :tag_commits)
+  Held = Data.define(:jobs, :releases, :lightweight_tags, :artifacts, :tag_commits, :renames)
+  # What GitHub holds unless a test says otherwise, besides the jobs.
+  EMPTY = { releases: [], lightweight_tags: [], artifacts: [], tag_commits: {}, renames: {} }.freeze
   # The commit every tag points at, unless a test says otherwise: the one the
   # run built.
   COMMIT = StepEnvironment::SHA
 
   attr_reader :requests
 
-  def initialize(jobs: [], releases: [], lightweight_tags: [], artifacts: [], tag_commits: {})
-    @held = Held.new(jobs:, releases:, lightweight_tags:, artifacts:, tag_commits:)
+  def initialize(jobs: [], **state)
+    @held = Held.new(jobs:, **EMPTY, **state)
     @requests = []
   end
 
@@ -52,8 +54,16 @@ class FakeGitHub
   end
 
   # Reads each asset as it publishes it, as GitHub would, since the files
-  # may be gone once the call returns.
+  # may be gone once the call returns. Stores each under the name a test
+  # renamed it to, if one did, and yields the stored names, as GitHub's
+  # answers give them, for the files to publish after them.
   def publish_release(tag:, title:, assets:)
-    @requests << Published.new(tag, title, assets.transform_values { |path| File.binread(path) })
+    stored = assets.transform_keys { |name| stored_name(name) }
+    last = yield(stored)
+    @requests << Published.new(tag, title, stored.transform_values { |path| File.binread(path) }.merge(last))
   end
+
+  private
+
+  def stored_name(name) = @held.renames.fetch(name, name)
 end

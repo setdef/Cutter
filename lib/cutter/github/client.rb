@@ -3,6 +3,7 @@
 require "uri"
 require_relative "../job"
 require_relative "connection"
+require_relative "draft"
 require_relative "tags"
 
 module Cutter
@@ -37,10 +38,9 @@ module Cutter
       def publish_release(tag:, title:, assets:)
         # A draft takes its assets before anyone can see it, and so does a
         # repository whose releases GitHub keeps immutable once published.
-        draft = call("POST", "releases", tag_name: tag, name: title, draft: true)
-        upload_url = draft.fetch("upload_url").sub(/\{.*\}\z/, "")
-        assets.each { |name, path| @connection.upload("#{upload_url}?#{URI.encode_www_form(name:)}", path).json }
-        call("PATCH", "releases/#{draft.fetch('id')}", draft: false)
+        draft = Draft.new(@connection, @repository, call("POST", "releases", tag_name: tag, name: title, draft: true))
+        draft.upload_contents(yield(draft.upload_files(assets)))
+        draft.publish
       end
 
       private

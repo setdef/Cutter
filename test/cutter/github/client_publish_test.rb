@@ -30,11 +30,19 @@ class GitHubClientPublishTest < ClientTestCase
     assert_equal "application/octet-stream", request(1).headers["content-type"]
   end
 
+  def test_uploads_what_the_block_returns_after_the_files
+    assert_equal "POST /uploads/5?name=SHA256SUMS", request(2).line
+  end
+
+  def test_uploads_what_the_block_returns_as_the_content_of_the_file
+    assert_equal "invoice 0.4.0.gem\n", request(2).body
+  end
+
   def test_publishes_the_draft_once_its_files_are_up
-    assert_equal "PATCH #{REPO}/releases/5", request(2).line
+    assert_equal "PATCH #{REPO}/releases/5", request(3).line
   end
 
   def test_publishes_by_turning_the_draft_into_a_release
-    assert_equal({ "draft" => false }, request(2).json)
+    assert_equal({ "draft" => false }, request(3).json)
   end
 end
