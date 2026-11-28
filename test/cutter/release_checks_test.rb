@@ -2,10 +2,17 @@
 
 require "test_helper"
 require "support/release_test_case"
+require "support/tokenless_github"
 
 class ReleaseChecksTest < ReleaseTestCase
   def test_passes_a_tag_whose_every_check_passes
     assert_nil problem
+  end
+
+  def test_stops_when_github_has_a_problem_of_its_own_before_it_checks_anything_else
+    @github = TokenlessGitHub.new(jobs: PASSED)
+
+    assert_equal ["GitHub says no", []], [problem("v0.4"), github.requests]
   end
 
   def test_stops_a_malformed_tag

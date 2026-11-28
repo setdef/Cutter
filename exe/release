@@ -4,9 +4,9 @@
 require_relative "../lib/cutter/github/client"
 require_relative "../lib/cutter/release_command"
 
-# Taken out of the environment, so that no process this one starts inherits
-# the token.
-token = ENV.delete("CUTTER_GITHUB_TOKEN").to_s
+# The token arrives on standard input, and never in the environment, which
+# every process this one starts would inherit.
+token = $stdin.read.to_s.strip
 connection = Cutter::GitHub::Connection.new(ENV.fetch("GITHUB_API_URL"), token, $stderr)
 github = Cutter::GitHub::Client.new(connection, ENV.fetch("GITHUB_REPOSITORY"), ENV.fetch("GITHUB_RUN_ID"))
 exit Cutter::ReleaseCommand.new(ENV, $stdout).run(github)

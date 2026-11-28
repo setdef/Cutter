@@ -17,6 +17,10 @@ module Cutter
         @timeouts = timeouts
       end
 
+      def problem
+        "the release step got no GitHub token on standard input; run the release job again" if @token.empty?
+      end
+
       def request(method, target, body: nil)
         request = Net::HTTP.const_get(method.capitalize).new(uri(target), headers)
         request.body = JSON.generate(body) if body

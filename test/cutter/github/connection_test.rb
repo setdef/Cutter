@@ -19,6 +19,14 @@ class GitHubConnectionTest < Minitest::Test
     end
   end
 
+  def test_has_a_problem_without_a_token
+    assert_match(/no GitHub token/, Cutter::GitHub::Connection.new("http://127.0.0.1", "", StringIO.new).problem)
+  end
+
+  def test_has_no_problem_with_a_token
+    assert_nil Cutter::GitHub::Connection.new("http://127.0.0.1", "token", StringIO.new).problem
+  end
+
   def test_waits_a_limited_time_for_every_part_of_a_request
     assert_equal %i[open_timeout read_timeout write_timeout], Cutter::GitHub::Connection::TIMEOUTS.keys
   end

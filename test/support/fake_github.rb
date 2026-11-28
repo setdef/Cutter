@@ -19,6 +19,9 @@ class FakeGitHub
 
   def published = @requests.grep(Published)
 
+  # Nothing is wrong with this GitHub, and the question isn't a request.
+  def problem = nil
+
   def jobs
     @requests << :jobs
     @jobs

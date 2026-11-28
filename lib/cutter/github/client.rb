@@ -13,6 +13,8 @@ module Cutter
         @run_id = run_id
       end
 
+      def problem = @connection.problem
+
       def jobs
         pages = get("actions/runs/#{@run_id}/jobs?filter=latest&per_page=100").pages(@connection)
         pages.flat_map { |page| page.fetch("jobs") }.map do |job|

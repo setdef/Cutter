@@ -19,7 +19,7 @@ module Cutter
     def problem(github, own_job_id)
       # In the order of the reference's steps: a check asks GitHub only once
       # every check before it has passed.
-      [@tag, AnnotatedTag.new(github, @tag), PassedJobs.new(github, own_job_id, @tag),
+      [github, @tag, AnnotatedTag.new(github, @tag), PassedJobs.new(github, own_job_id, @tag),
        UnreleasedTag.new(github, @tag), @artifact].lazy.filter_map(&:problem).first
     end
 

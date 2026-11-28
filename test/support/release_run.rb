@@ -17,23 +17,25 @@ class ReleaseRun
   UNBUNDLED = %w[RUBYOPT RUBYLIB BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP GEM_HOME GEM_PATH].to_h { [it, nil] }
   # A run gives the same result each time, so each kind of run happens once
   # for all the tests that read it.
-  RUNS = Hash.new { |runs, tag_type| runs[tag_type] = run(tag_type) }
+  RUNS = Hash.new { |runs, key| runs[key] = run(*key) }
 
   # Returns the run of exe/release for v0.4.0, which points at an object of
-  # `tag_type`, while every other job of the run has passed.
-  def self.of(tag_type) = RUNS[tag_type]
+  # `tag_type`, while every other job of the run has passed. The run reads
+  # `token` from its standard input, and finds a different one in its
+  # environment, which it must not read.
+  def self.of(tag_type, token = "secret-token") = RUNS[[tag_type, token]]
 
-  def self.run(tag_type)
+  def self.run(tag_type, token)
     GitHubStandIn.open do |stand_in|
       CannedRelease.new(stand_in).release(tag_type)
-      out, err, status = execute(stand_in.url)
+      out, err, status = execute(stand_in.url, token)
       new(status.exitstatus, out, err, stand_in.requests)
     end
   end
 
-  def self.execute(url)
-    environment = UNBUNDLED.merge("GITHUB_API_URL" => url, "CUTTER_GITHUB_TOKEN" => "secret-token")
-    StepEnvironment.open(environment) { |env| Open3.capture3(env, Gem.ruby, EXE) }
+  def self.execute(url, token)
+    environment = UNBUNDLED.merge("GITHUB_API_URL" => url, "CUTTER_GITHUB_TOKEN" => "from-environment")
+    StepEnvironment.open(environment) { |env| Open3.capture3(env, Gem.ruby, EXE, stdin_data: token) }
   end
 
   def output = out + err

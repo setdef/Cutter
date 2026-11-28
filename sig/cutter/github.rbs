@@ -14,6 +14,10 @@ module Cutter
       # `run_id`, through `connection`.
       def initialize: (Connection connection, String repository, String run_id) -> void
 
+      # Returns why no request can be made, which is that the connection has
+      # no token, or nil when one can. Makes no request.
+      def problem: () -> String?
+
       # Returns every job of the run on its latest attempt, following
       # GitHub's pages of 100 jobs. One request for each page.
       def jobs: () -> Array[Job]
@@ -52,6 +56,11 @@ module Cutter
       # `https://api.github.com`, with `token`, and writes each request's
       # method and URL, never the token, to `log`.
       def initialize: (String api_url, String token, IO | StringIO log, ?timeouts: Hash[Symbol, Numeric]) -> void
+
+      # Returns why no request can be made: `Cutter` got no token, so GitHub
+      # would refuse each one. Returns nil when it has a token. Makes no
+      # request.
+      def problem: () -> String?
 
       # Sends a `method` request, such as `GET`, to `target`: a path under the
       # API's URL, or a whole URL GitHub gave. Sends `body` as JSON when

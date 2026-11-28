@@ -4,6 +4,10 @@ module Cutter
   # What Cutter asks of GitHub to release a tag from a CI run. A
   # Cutter::GitHub::Client answers for a repository and a run on GitHub.
   interface _GitHub
+    # Returns why GitHub can't be asked anything, such as a missing token, or
+    # nil when it can. Asks GitHub nothing.
+    def problem: () -> String?
+
     # Returns every job of the run, on its latest attempt, the job that asks
     # among them.
     def jobs: () -> Array[Job]
@@ -177,7 +181,7 @@ module Cutter
     # the files of `artifact`.
     def initialize: (tag: Tag, title: String, artifact: Artifact) -> void
 
-    # Checks, in order, that the tag is `v` plus a version and annotated,
+    # Checks, in order, that `github` can be asked, that the tag is `v` plus a version and annotated,
     # that every job of the run but the one whose ID is `own_job_id` passed, that
     # GitHub has no release for the tag, and that the artifact can be
     # published. Returns the message of the first check that fails, having
