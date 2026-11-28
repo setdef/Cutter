@@ -1,0 +1,26 @@
+# Selects the Ruby files that git tracks in a working copy, for the checks
+# that read every Ruby file. A file is Ruby when its name ends in `.rb`, when
+# it is a Rakefile, Gemfile, or Steepfile, or when its first line is a Ruby
+# shebang. A file git doesn't track is never selected.
+class TrackedRubyFiles
+  # The names of Ruby files that have no extension.
+  NAMES: Array[String]
+
+  # Matches a first line that starts a script with a Ruby interpreter.
+  SHEBANG: Regexp
+
+  # Selects from the git working copy at `directory`.
+  def initialize: (String directory) -> void
+
+  # Returns the path of each tracked Ruby file that is in the folder now,
+  # relative to `directory`, in git's order.
+  def paths: () -> Array[String]
+
+  @directory: String
+
+  private def tracked: () -> Array[String]
+
+  private def ruby?: (String path) -> bool
+
+  private def shebang?: (String path) -> bool
+end

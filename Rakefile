@@ -8,6 +8,7 @@ require_relative "tasks/doc_coverage"
 require_relative "tasks/doc_placement"
 require_relative "tasks/lockfile_check"
 require_relative "tasks/ruby_critic_report"
+require_relative "tasks/tracked_ruby_files"
 
 namespace :bundle do
   desc "Fail unless Gemfile.lock satisfies the Gemfile and matches git's staged copy"
@@ -52,9 +53,9 @@ namespace :rdoc do
 end
 
 namespace :docs do
-  desc "Fail on a comment directly above a def, class, or module in lib/"
+  desc "Fail on a comment directly above a def, class, or module in any Ruby file git tracks"
   task :placement do
-    misplaced = FileList["lib/**/*.rb"].flat_map { |path| DocPlacement.new(path).misplaced }
+    misplaced = TrackedRubyFiles.new(Dir.pwd).paths.flat_map { |path| DocPlacement.new(path).misplaced }
     abort misplaced.join("\n") unless misplaced.empty?
   end
 end
