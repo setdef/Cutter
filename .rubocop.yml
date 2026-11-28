@@ -15,3 +15,8 @@ Style/Documentation:
 
 Style/StringLiterals:
   EnforcedStyle: double_quotes
+
+# .gitattributes makes every text file LF in every checkout. RuboCop's default
+# style, native, expects CRLF on Windows.
+Layout/EndOfLine:
+  EnforcedStyle: lf
