@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "bundler"
+require "etc"
 require "minitest/test_task"
 require "rubocop/rake_task"
 
@@ -19,5 +20,12 @@ end
 
 RuboCop::RakeTask.new
 
+# The strict preset leaves some diagnostics at hint level, such as a method
+# sig/ declares that lib/ doesn't define; reporting from hint up fails on all.
+desc "Type-check the Ruby against sig/ with Steep's strict diagnostics"
+task :steep do
+  sh "steep", "check", "--severity-level=hint", "--jobs=#{Etc.nprocessors}"
+end
+
 desc "Run every quality gate"
-task default: %w[bundle:frozen test rubocop]
+task default: %w[bundle:frozen test rubocop steep]
