@@ -2,6 +2,7 @@
 
 require "test_helper"
 require "open3"
+require "tmpdir"
 require "cutter/credentials"
 
 class CredentialsTest < Minitest::Test
@@ -26,12 +27,24 @@ class CredentialsTest < Minitest::Test
     refute_path_exists store
   end
 
+  def test_asks_no_credential_helper_the_machine_configured
+    Dir.mktmpdir do |home|
+      other = File.join(home, "gitconfig")
+      File.write(other, %([credential]\n\thelper = "!echo username=other; echo password=other"\n))
+
+      answer = fill("GIT_CONFIG_GLOBAL" => other, "GIT_CONFIG_NOSYSTEM" => "1")
+
+      assert_equal ["username=x-access-token", "password=secret-token"], answer.lines(chomp: true).grep(/\A(user|pass)/)
+    end
+  end
+
   private
 
   # Returns git's answer when it asks its credential helpers for GitHub's.
-  def fill
+  def fill(variables = {})
     @credentials.with do |config|
-      Open3.capture2({ "GIT_TERMINAL_PROMPT" => "0" }, "git", *config, "credential", "fill", stdin_data: QUESTION).first
+      Open3.capture2({ "GIT_TERMINAL_PROMPT" => "0" }.merge(variables), "git", *config, "credential", "fill",
+                     stdin_data: QUESTION).first
     end
   end
 end
