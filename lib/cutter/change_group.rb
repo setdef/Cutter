@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "entry"
+require_relative "list_item"
 
 module Cutter
   class ChangeGroup
@@ -8,7 +9,7 @@ module Cutter
 
     def initialize(lines)
       @name = HEADING.match(lines.first.to_s)&.[](:name)
-      @items = lines.slice_before(Entry::ITEM).select { Entry::ITEM.match?(it.first.to_s) }
+      @items = ListItem.split(lines).select(&:item?)
     end
 
     def problem
@@ -21,7 +22,7 @@ module Cutter
       heading = @name
       return [] unless heading && Entry::HEADINGS.key?(heading)
 
-      @items.map { Entry.read(heading, it) }
+      @items.map { Entry.new(heading, it.text) }
     end
 
     private

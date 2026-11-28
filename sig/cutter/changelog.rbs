@@ -54,13 +54,6 @@ module Cutter
   # One entry of a changelog: a list item, under one of Keep a Changelog's
   # `###` headings.
   class Entry
-    # Matches the marker of a list item at the start of a line, and the
-    # spaces after it.
-    ITEM: Regexp
-
-    # Matches where an entry's lines end and other text begins.
-    ENDING: Regexp
-
     # The text an entry starts with to mark it breaking, whatever its
     # heading.
     MARKER: String
@@ -68,15 +61,6 @@ module Cutter
     # Keep a Changelog's six headings, each with the change an entry under
     # it makes unless it starts with MARKER.
     HEADINGS: Hash[String, change]
-
-    # Reads the entry under the heading `heading` from `lines`: a list item's
-    # line and the lines after it. Takes the lines a Markdown list item
-    # would: blank lines, indented lines, such as an entry's own list, and
-    # text right after a line of the entry's. Stops at a heading, or at text
-    # at the start of a line after a blank line. Leaves out the item's
-    # marker, the spaces at the end of each line, and the blank lines at the
-    # end.
-    def self.read: (String heading, Array[String] lines) -> Entry
 
     # The name of the heading the entry is under, such as `Added`.
     attr_reader heading: String
@@ -241,9 +225,43 @@ module Cutter
     def entries: () -> Array[Entry]
 
     @name: String?
-    @items: Array[Array[String]]
+    @items: Array[ListItem]
 
     private def heading_problem: () -> String?
+  end
+
+  # A list item at the start of a line of a changelog, with the lines after
+  # it up to the next such item. Its own lines are those a Markdown list
+  # item takes: blank lines, indented lines, such as the item's own list,
+  # and text right after a line of the item's. A heading, or text at the
+  # start of a line after a blank line, ends it.
+  class ListItem
+    # Matches the marker of a list item at the start of a line, and the
+    # spaces after it.
+    START: Regexp
+
+    # Matches where an item's own lines end and other text begins.
+    ENDING: Regexp
+
+    # Splits `lines` before each line that starts a list item. The first
+    # part holds the lines before the first item, when there are any, and
+    # is no item.
+    def self.split: (Array[String] lines) -> Array[ListItem]
+
+    # Reads `lines`: a list item's line and the lines after it, or lines
+    # that start no item.
+    def initialize: (Array[String] lines) -> void
+
+    # Returns true when the first line starts a list item.
+    def item?: () -> bool
+
+    # Returns the item's own lines as Markdown, without the item's marker,
+    # the spaces at the end of each line, and the blank lines at the end.
+    def text: () -> String
+
+    @lines: Array[String]
+
+    private def own: () -> String
   end
 
   # A tag and the commit it points at.
