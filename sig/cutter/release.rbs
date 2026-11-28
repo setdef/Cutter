@@ -43,15 +43,27 @@ module Cutter
     # the commit `commit`, or nil when there is no such file there.
     def file: (String path, String commit) -> String?
 
-    # Publishes a release of the existing tag named `tag`, titled `title`,
-    # with each file of `assets`, which maps the name each file is sent
+    # Publishes a release of the existing tag named `tag`, with the title
+    # and notes of `page`, and with each file of `assets`, which maps the name each file is sent
     # under to its path. Gives GitHub no target commit, so GitHub releases the
     # commit the tag points at. GitHub may store a file under another name,
     # so once every file is up, yields a Hash that maps each name GitHub
     # stored a file under to the file's path. The block returns more files
     # to publish after those, as a Hash that maps each one's name to its
     # content.
-    def publish_release: (tag: String, title: String, assets: Hash[String, String]) { (Hash[String, String] stored) -> Hash[String, String] } -> void
+    def publish_release: (tag: String, page: Page, assets: Hash[String, String]) { (Hash[String, String] stored) -> Hash[String, String] } -> void
+  end
+
+  # What a release's page on GitHub says: its title and its notes.
+  class Page
+    # The release's title, such as `Invoice 0.4.0`.
+    attr_reader title: String
+
+    # The release's notes, in Markdown.
+    attr_reader notes: String
+
+    # Makes the page titled `title`, with `notes`.
+    def initialize: (String title, String notes) -> void
   end
 
   # One reason a tag may not be released.

@@ -6,6 +6,7 @@ require_relative "called_version"
 require_relative "checksums"
 require_relative "moved_tag"
 require_relative "on_trunk"
+require_relative "page"
 require_relative "passed_jobs"
 require_relative "tagged"
 require_relative "unreleased_tag"
@@ -25,7 +26,8 @@ module Cutter
 
     def publish(github)
       tag = @tagged.tag
-      github.publish_release(tag: tag.to_s, title: "#{@title} #{tag.version}", assets: @artifact.assets) do |stored|
+      page = Page.new("#{@title} #{tag.version}", @news.changes.notes)
+      github.publish_release(tag: tag.to_s, page:, assets: @artifact.assets) do |stored|
         { Artifact::CHECKSUMS => Checksums.new(stored).to_s }
       end
     end

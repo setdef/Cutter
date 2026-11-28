@@ -10,7 +10,7 @@ require "support/step_environment"
 class FakeGitHub
   include FakeRepository
 
-  Published = Data.define(:tag, :title, :assets)
+  Published = Data.define(:tag, :title, :notes, :assets)
   # What GitHub holds, which a test sets and the fake only reads: besides the
   # run's jobs and artifacts, where each tag points, the commits of trunk,
   # oldest first, each tag's commit by its name, and each file's text by its
@@ -23,6 +23,10 @@ class FakeGitHub
   # The commit every tag points at, unless a test says otherwise: the one the
   # run built.
   COMMIT = StepEnvironment::SHA
+
+  # Reads each of the files `stored` maps a name to, and adds the contents
+  # `last` maps names to.
+  def self.contents(stored, last) = stored.transform_values { |path| File.binread(path) }.merge(last)
 
   attr_reader :requests
 
@@ -66,10 +70,10 @@ class FakeGitHub
   # may be gone once the call returns. Stores each under the name a test
   # renamed it to, if one did, and yields the stored names, as GitHub's
   # answers give them, for the files to publish after them.
-  def publish_release(tag:, title:, assets:)
+  def publish_release(tag:, page:, assets:)
     stored = assets.transform_keys { |name| stored_name(name) }
     last = yield(stored)
-    @requests << Published.new(tag, title, stored.transform_values { |path| File.binread(path) }.merge(last))
+    @requests << Published.new(tag, page.title, page.notes, FakeGitHub.contents(stored, last))
   end
 
   private

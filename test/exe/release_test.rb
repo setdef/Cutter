@@ -19,6 +19,12 @@ class ReleaseExecutableTest < Minitest::Test
     assert_equal PUBLISHING, ReleaseRun.of("tag").publishing
   end
 
+  def test_writes_the_changelogs_new_entries_as_the_releases_notes
+    draft = ReleaseRun.of("tag").requests.find { it.line == "POST #{REPO}/releases" }
+
+    assert_match(/\A### Added\n\n- `invoice export` writes a CSV file\.\n\n### Changed\n/, draft.json["body"])
+  end
+
   def test_publishes_checksums_for_the_artifacts_files
     assert_equal "#{Digest::SHA256.hexdigest('gem')}  invoice-0.4.0.gem\n", ReleaseRun.of("tag").upload("SHA256SUMS")
   end

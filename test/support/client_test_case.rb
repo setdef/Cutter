@@ -2,6 +2,7 @@
 
 require "stringio"
 require "cutter/github/client"
+require "cutter/page"
 require "support/artifact_folder"
 require "support/canned_release"
 require "support/github_stand_in"
@@ -38,7 +39,8 @@ class ClientTestCase < Minitest::Test
     @canned.publishing(name, "SHA256SUMS", stored:)
     ArtifactFolder.open("file" => content) do |folder|
       assets = { name => File.join(folder, "file") }
-      @client.publish_release(tag: "v0.4.0", title: "Invoice 0.4.0", assets:, &SUMS)
+      @client.publish_release(tag: "v0.4.0", page: Cutter::Page.new("Invoice 0.4.0", "### Added\n\n- Reads CSV.\n"),
+                              assets:, &SUMS)
     end
   end
 

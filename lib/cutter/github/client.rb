@@ -28,10 +28,11 @@ module Cutter
 
       def release?(tag) = get("releases/tags/#{tag}").found?
 
-      def publish_release(tag:, title:, assets:)
+      def publish_release(tag:, page:, assets:)
         # A draft takes its assets before anyone can see it, and so does a
         # repository whose releases GitHub keeps immutable once published.
-        draft = Draft.new(connection, repository, call("POST", "releases", tag_name: tag, name: title, draft: true))
+        draft = Draft.new(connection, repository,
+                          call("POST", "releases", tag_name: tag, name: page.title, body: page.notes, draft: true))
         draft.upload_contents(yield(draft.upload_files(assets)))
         draft.publish
       end

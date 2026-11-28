@@ -81,8 +81,8 @@ module Cutter
       # `tag`, and false when it answers 404. One request.
       def release?: (String tag) -> bool
 
-      # Creates a draft release of the existing tag named `tag`, titled
-      # `title`, with no target commit; uploads each of `assets`, which maps
+      # Creates a draft release of the existing tag named `tag`, with the
+      # title and notes of `page` and no target commit; uploads each of `assets`, which maps
       # the name each file is sent under to its path; then yields a Hash
       # that maps each name GitHub stored a file under, which its answer to
       # the upload gives and which may differ from the name sent, to the
@@ -90,7 +90,7 @@ module Cutter
       # name to its content; and then publishes the draft. One request for
       # the draft, one for each file, and one to publish it. A failed upload
       # leaves the draft unpublished.
-      def publish_release: (tag: String, title: String, assets: Hash[String, String]) { (Hash[String, String] stored) -> Hash[String, String] } -> void
+      def publish_release: (tag: String, page: Page, assets: Hash[String, String]) { (Hash[String, String] stored) -> Hash[String, String] } -> void
 
       @run_id: String
     end
