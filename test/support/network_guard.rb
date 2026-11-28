@@ -28,8 +28,25 @@ module NetworkGuard
     false
   end
 
-  module GuardedTCPSocket
-    def initialize(host, port, ...)
+  # TCPServer inherits these class methods, and takes a host to listen on
+  # rather than one to connect to, so only a client socket is checked.
+  def self.check_client(socket_class, host, port)
+    check(host, port) unless socket_class <= TCPServer
+  end
+
+  # Net::HTTP calls TCPSocket.open, which creates the socket in C without
+  # calling new, so both class methods need the check.
+  module GuardedTCPSocketClass
+    %i[new open].each do |method_name|
+      define_method(method_name) do |*arguments, **options, &block|
+        NetworkGuard.check_client(self, *arguments.first(2))
+        super(*arguments, **options, &block)
+      end
+    end
+  end
+
+  module GuardedSocketClass
+    def tcp(host, port, ...)
       NetworkGuard.check(host, port)
       super
     end
@@ -59,7 +76,8 @@ module NetworkGuard
     end
   end
 
-  TCPSocket.prepend(GuardedTCPSocket)
+  TCPSocket.singleton_class.prepend(GuardedTCPSocketClass)
+  Socket.singleton_class.prepend(GuardedSocketClass)
   Socket.prepend(GuardedSocket)
   UDPSocket.prepend(GuardedUDPSocket)
 end
