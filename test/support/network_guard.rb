@@ -20,6 +20,12 @@ module NetworkGuard
     check(address.ip_address, address.ip_port) if address.ip?
   end
 
+  # A datagram's destination is a host and a port, or a packed socket address,
+  # or absent when the socket is connected or the message goes to a stream.
+  def self.check_destination(*destination)
+    destination.size == 2 ? check(*destination) : destination.compact.each { |sockaddr| check_sockaddr(sockaddr) }
+  end
+
   # A nil host means localhost. A host name other than localhost is refused
   # without resolving it, because resolving it would itself reach the network.
   LOCALHOST = ["localhost", nil].freeze
@@ -71,9 +77,27 @@ module NetworkGuard
       NetworkGuard.check(host, port)
       super
     end
+  end
 
+  # UDPSocket defines its own send, apart from the BasicSocket#send that
+  # Socket uses, so both classes get this.
+  module GuardedSend
     def send(message, flags, *destination)
-      NetworkGuard.check(*destination) if destination.size == 2
+      NetworkGuard.check_destination(*destination)
+      super
+    end
+  end
+
+  module GuardedBasicSocket
+    include GuardedSend
+
+    def sendmsg(*arguments)
+      NetworkGuard.check_destination(arguments[2])
+      super
+    end
+
+    def sendmsg_nonblock(*arguments, **)
+      NetworkGuard.check_destination(arguments[2])
       super
     end
   end
@@ -81,5 +105,6 @@ module NetworkGuard
   TCPSocket.singleton_class.prepend(GuardedTCPSocketClass)
   Socket.singleton_class.prepend(GuardedSocketClass)
   Socket.prepend(GuardedSocket)
-  UDPSocket.prepend(GuardedUDPSocket)
+  UDPSocket.prepend(GuardedUDPSocket, GuardedSend)
+  BasicSocket.prepend(GuardedBasicSocket)
 end

@@ -7,6 +7,7 @@ class NetworkGuardRefusalTest < Minitest::Test
   # guard fails these tests with a timeout instead of reaching a real host.
   UNROUTED = "192.0.2.1"
   DATAGRAM = "query"
+  REMOTE_SOCKADDR = Socket.sockaddr_in(53, UNROUTED)
 
   def test_refuses_a_tcp_socket_to_a_remote_address
     error = assert_raises(NetworkGuard::Refused) do
@@ -44,17 +45,31 @@ class NetworkGuardRefusalTest < Minitest::Test
   end
 
   def test_refuses_a_udp_socket_connect_to_a_remote_address
-    socket = UDPSocket.new
-
-    assert_raises(NetworkGuard::Refused) { socket.connect(UNROUTED, 53) }
-  ensure
-    socket&.close
+    assert_udp_refused { |socket| socket.connect(UNROUTED, 53) }
   end
 
   def test_refuses_a_udp_datagram_to_a_remote_address
+    assert_udp_refused { |socket| socket.send(DATAGRAM, 0, UNROUTED, 53) }
+  end
+
+  def test_refuses_a_udp_datagram_sent_to_a_remote_socket_address
+    assert_udp_refused { |socket| socket.send(DATAGRAM, 0, REMOTE_SOCKADDR) }
+  end
+
+  def test_refuses_a_message_sent_with_sendmsg_to_a_remote_socket_address
+    assert_udp_refused { |socket| socket.sendmsg(DATAGRAM, 0, REMOTE_SOCKADDR) }
+  end
+
+  def test_refuses_a_message_sent_with_sendmsg_nonblock_to_a_remote_socket_address
+    assert_udp_refused { |socket| socket.sendmsg_nonblock(DATAGRAM, 0, REMOTE_SOCKADDR, exception: false) }
+  end
+
+  private
+
+  def assert_udp_refused(&)
     socket = UDPSocket.new
 
-    assert_raises(NetworkGuard::Refused) { socket.send(DATAGRAM, 0, UNROUTED, 53) }
+    assert_raises(NetworkGuard::Refused) { yield socket }
   ensure
     socket&.close
   end
