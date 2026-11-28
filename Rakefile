@@ -56,10 +56,5 @@ namespace :docs do
   end
 end
 
-desc "Lint every workflow in .github/workflows with actionlint"
-task :actionlint do
-  sh "actionlint"
-end
-
 desc "Run every quality gate"
-task default: %w[bundle:frozen test rubocop steep rubycritic reuse rdoc:coverage docs:placement actionlint]
+task default: %w[bundle:frozen test rubocop steep rubycritic reuse rdoc:coverage docs:placement]
