@@ -104,7 +104,7 @@ The command runs on the record step's runner with the run's token. It's your cod
 | `published` | `true` when this run published a release, and `false` otherwise, as for a run that only records a release published before it. |
 | `record` | `true` when the run goes on to record a release on trunk, whether this run published it or found it published and not recorded, and `false` otherwise. |
 
-A run on a branch whose changelog lists nothing new, or can't be read, sets `commit`, `version`, and `tag` to empty.
+A run on a branch whose changelog lists nothing new, or can't be read, sets `commit`, `version`, and `tag` to empty. A project installed from its git tag compares `version` with its version file: [Check the version file of a project installed from its tag](../how-to/check-version-file.md).
 
 ### The summary of a run on a branch
 

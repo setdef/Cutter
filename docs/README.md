@@ -5,7 +5,7 @@ These pages are for maintainers who call Cutter's workflows from their repositor
 | Kind | For | Pages |
 | - | - | - |
 | Tutorial | Your first release with Cutter, step by step | [Getting started](getting-started.md) |
-| How-to guides | One task each, once Cutter is set up | [Release a version](how-to/release.md), [Publish what your CI builds](how-to/publish-ci-artifacts.md), [Put a red trunk right](how-to/build-cop.md), [Release 1.0.0](how-to/release-1.0.md), [Release a fix for an older version](how-to/patch-release.md) |
+| How-to guides | One task each, once Cutter is set up | [Release a version](how-to/release.md), [Publish what your CI builds](how-to/publish-ci-artifacts.md), [Put a red trunk right](how-to/build-cop.md), [Release 1.0.0](how-to/release-1.0.md), [Release a fix for an older version](how-to/patch-release.md), [Check the version file of a project installed from its tag](how-to/check-version-file.md) |
 | Reference | Every input, output, permission, and reason a run stops | [Reference](reference/README.md): [the release workflow](reference/release.md) and [the build cop](reference/build-cop.md) |
 | Explanations | Why Cutter works the way it does | [How Cutter picks a version](explanation/versions.md), [Why a release is a tag on a proven commit](explanation/releases.md), [Why the build cop reverts](explanation/build-cop.md), [Tokens and permissions](explanation/security.md) |
 
