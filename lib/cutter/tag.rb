@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "version"
+
 module Cutter
   class Tag
     # \A and \z, not ^ and $, so that no line of a longer name can match.
@@ -9,7 +11,7 @@ module Cutter
       @name = name
     end
 
-    def version = NAME.match(@name)&.[](:version)
+    def version = NAME.match(@name)&.[](:version)&.then { Version.parse(it) }
 
     def problem
       "#{@name} is not v plus a version such as v0.4.0" unless version

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "uri"
-require "support/step_environment"
+require "support/invoice_repository"
 
 # The answers GitHub gives, through a GitHubStandIn, while Cutter releases
 # v0.4.0 of acme/invoice from run 7: shaped like the answers GitHub's REST
@@ -48,13 +48,37 @@ class CannedRelease
   end
 
   # Answers every request of a release of v0.4.0, which points at an object
-  # of `tag_type` on trunk, from a run whose other job passed, with one gem.
+  # of `tag_type` on trunk, from a run whose other job passed, with one gem,
+  # in InvoiceRepository.
   def release(tag_type)
     tag(tag_type)
-    tag_target("commit", StepEnvironment::SHA)
-    @stand_in.on("GET #{REPO}/compare/#{StepEnvironment::SHA}...trunk?per_page=1", { status: "ahead" })
+    tag_target("commit", InvoiceRepository::TAGGED)
     jobs([1, "test", "success"], [9, "release / release", nil])
+    history
     publishing("invoice-0.4.0.gem", "SHA256SUMS")
+  end
+
+  # Answers that `base` comes before `head`.
+  def compare(base, head)
+    @stand_in.on("GET #{REPO}/compare/#{base}...#{head}?per_page=1", { status: "ahead" })
+  end
+
+  # Answers with InvoiceRepository's history: its trunk, its tags, its
+  # release of v0.3.2, and its changelog at each commit.
+  def history
+    compare(InvoiceRepository::TAGGED, "trunk")
+    compare(InvoiceRepository::RELEASED, InvoiceRepository::TAGGED)
+    @stand_in.on("GET #{REPO}/releases/tags/v0.3.2", { id: 4 })
+    tags_and_changelogs
+  end
+
+  # Answers with InvoiceRepository's tags, and its changelog at each commit.
+  def tags_and_changelogs
+    @stand_in.on("GET #{REPO}/tags?per_page=100",
+                 InvoiceRepository::HELD.fetch(:tags).map { |name, sha| { name:, commit: { sha: } } })
+    InvoiceRepository::HELD.fetch(:files).each do |(path, sha), text|
+      @stand_in.on("GET #{REPO}/contents/#{path}?ref=#{sha}", { encoding: "base64", content: [text].pack("m") })
+    end
   end
 
   # Answers the requests that publish a release with files named `names`.

@@ -1,12 +1,15 @@
 # frozen_string_literal: true
 
 require "cutter/job"
+require "support/fake_repository"
 require "support/step_environment"
 
 # An in-memory GitHub for the tests of the code that decides. It holds one
 # repository's tags and releases and one run's jobs and artifacts, and records
 # each question it was asked and each release it published.
 class FakeGitHub
+  include FakeRepository
+
   Published = Data.define(:tag, :title, :assets)
   # What GitHub holds, which a test sets and the fake only reads: besides the
   # run's jobs and artifacts, where each tag points, the commits of trunk,
@@ -57,12 +60,6 @@ class FakeGitHub
   def artifact_uploaded?(name)
     @requests << :artifact_uploaded?
     @held.artifacts.include?(name)
-  end
-
-  # Knows only trunk.
-  def on_branch?(commit, branch)
-    @requests << :on_branch?
-    { "trunk" => @held.trunk }.fetch(branch, []).include?(commit)
   end
 
   # Reads each asset as it publishes it, as GitHub would, since the files

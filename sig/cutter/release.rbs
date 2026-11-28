@@ -71,7 +71,7 @@ module Cutter
 
     # Returns the version the name gives, such as `0.4.0` for `v0.4.0`, or
     # nil when the name isn't `v` plus a version.
-    def version: () -> String?
+    def version: () -> Version?
 
     # Returns why the name isn't `v` plus a version, or nil when it is.
     def problem: () -> String?
@@ -275,15 +275,18 @@ module Cutter
 
   # The release of one tag, from the artifact of the CI run for that tag.
   class Release
-    # Makes the release of `tag`, titled `title` and the tag's version, with
-    # the files of `artifact`, for the commit `commit`, which the run built.
-    def initialize: (tag: Tag, title: String, artifact: Artifact, commit: String) -> void
+    # Makes the release of `tagged`, the tag the run is for and the commit
+    # the run built, titled `title` and the tag's version, with the files of
+    # `artifact`, and with `news`, the entries its changelog lists that the
+    # release before it didn't.
+    def initialize: (tagged: Tagged, title: String, artifact: Artifact, news: NewChanges) -> void
 
     # Checks, in order, that `github` can be asked, that the tag is `v` plus a
-    # version and annotated, that it still points at `commit`, that `commit`
-    # is on trunk, that every job of the run but the one whose ID is
-    # `own_job_id` passed, that
-    # GitHub has no release for the tag, and that the artifact can be
+    # version and annotated, that it still points at its commit, that the
+    # commit is on trunk, that every job of the run but the one whose ID is
+    # `own_job_id` passed, that the changelog at the commit lists something
+    # new and calls for the tag's version, that GitHub has no release for
+    # the tag, and that the artifact can be
     # published. Returns the message of the first check that fails, having
     # asked GitHub nothing after it, or nil when every check passes.
     def problem: (_GitHub github, Integer own_job_id) -> String?
@@ -294,10 +297,10 @@ module Cutter
     # nil.
     def publish: (_GitHub github) -> void
 
-    @tag: Tag
+    @tagged: Tagged
     @title: String
     @artifact: Artifact
-    @commit: String
+    @news: NewChanges
 
     private def checks: (_GitHub github, Integer own_job_id) -> Array[_Check]
   end

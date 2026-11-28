@@ -1,0 +1,36 @@
+# frozen_string_literal: true
+
+require_relative "changes"
+
+module Cutter
+  class NewChanges
+    def initialize(changelog, history)
+      @changelog = changelog
+      @history = history
+    end
+
+    def problem = @changelog.problem || nothing_new
+
+    def changes = @changes ||= @changelog.changes.since(listed)
+
+    def previous_version = @history.latest&.version
+
+    def to_s = @changelog.to_s
+
+    private
+
+    def released = @history.latest_released
+
+    def listed
+      before = released
+      before ? @changelog.at(before.commit).changes : Changes.new([])
+    end
+
+    def nothing_new
+      return unless changes.empty?
+
+      before = released
+      before ? "#{self} lists nothing new since #{before.tag}" : "#{self} lists nothing under ## [Unreleased]"
+    end
+  end
+end

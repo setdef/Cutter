@@ -53,6 +53,8 @@ SPDX-SnippetCopyrightText: 2026 setdef
 > [!WARNING]
 > A breaking change with no marker, under any heading but `### Removed`, gets a minor or patch version, which by Semantic Versioning says nothing broke. Your users' version constraints then let them install it, and their code breaks. Mark every breaking entry.
 
+An entry is a list item at the start of a line, with the lines Markdown counts as part of it: indented lines, such as a nested list, and text right after one of its lines. The section runs to the next heading of level 1 or 2, such as `## [0.3.2] - 2026-11-02`. Cutter skips other text under `## [Unreleased]`, such as a paragraph or a link's definition, so write each change as an entry. A run for a tag stops when a `###` heading under `## [Unreleased]` isn't one of the six, such as `### Breaking`, or when an entry comes before the first of them, since Cutter can't tell what such an entry changes. The messages are in [Why a run stops](../reference/release.md#why-a-run-stops).
+
 ## The rules
 
 The version a release gets depends on the last release's version and on the entries listed since it:
@@ -63,6 +65,14 @@ The version a release gets depends on the last release's version and on the entr
 | `X.Y.Z`, from 1.0.0 on | `(X+1).0.0` | `X.(Y+1).0` | `X.Y.(Z+1)` |
 
 With no release before it, a project's first release is `0.1.0`.
+
+### The release before it
+
+The release before a tagged commit is the highest version among the tags named `v` plus a version on commits that come before it in its history. A tag on the tagged commit itself doesn't count, so a tag pushed again with the right version, on the same commit, follows the same release as the wrong one would have.
+
+For the version, a tag counts whether or not GitHub has a release of it. A tag never moves, so once a run for `v0.4.0` stops, by a failed job or a wrong version, `0.4.0` is used up: the next release after it is `0.4.1` or `0.5.0`, and you don't have to delete the tag to go on.
+
+For what's new, only a published release counts. Cutter compares `## [Unreleased]` at the tagged commit with `## [Unreleased]` at the commit of the highest such tag that GitHub has a release of, entry by entry, by their text. So when a run for `v0.4.0` stops, the release after it still lists the entries `v0.4.0` would have. With no published release before it, every entry is new.
 
 Take the example changelog. Because of its `**Breaking:**` entry, the release after `0.3.2` is `0.4.0`, and the release after `1.3.2` is `2.0.0`. Without that entry, the `### Added` entry would make them `0.3.3` and `1.4.0`.
 

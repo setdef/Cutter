@@ -8,7 +8,7 @@ class TagTest < Minitest::Test
     tag = Cutter::Tag.new("v0.4.0")
 
     assert_nil tag.problem
-    assert_equal "0.4.0", tag.version
+    assert_equal "0.4.0", tag.version.to_s
   end
 
   def test_takes_numbers_of_more_than_one_digit

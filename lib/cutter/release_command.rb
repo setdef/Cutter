@@ -1,9 +1,8 @@
 # frozen_string_literal: true
 
 require "English"
-require_relative "artifact"
 require_relative "github/error"
-require_relative "release"
+require_relative "release_inputs"
 require_relative "step"
 require_relative "tag"
 
@@ -25,21 +24,12 @@ module Cutter
     private
 
     def release_for(github)
-      candidate = release(github)
+      candidate = ReleaseInputs.new(@env, github).release
       problem = candidate.problem(github, Integer(@env.fetch("CUTTER_CHECK_RUN_ID")))
       problem ? stop(problem) : publish(candidate, github)
     end
 
     def tag = Tag.new(@env.fetch("GITHUB_REF_NAME"))
-
-    def release(github) = Release.new(tag:, title:, artifact: artifact(github), commit: @env.fetch("GITHUB_SHA"))
-
-    def title
-      given = @env.fetch("CUTTER_TITLE")
-      given.empty? ? @env.fetch("GITHUB_REPOSITORY").split("/").last.to_s : given
-    end
-
-    def artifact(github) = Artifact.new(@env.fetch("CUTTER_ARTIFACT"), @env.fetch("CUTTER_ARTIFACT_PATH"), github)
 
     def publish(candidate, github)
       candidate.publish(github)

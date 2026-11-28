@@ -2,20 +2,21 @@
 
 require_relative "annotated_tag"
 require_relative "artifact"
+require_relative "called_version"
 require_relative "checksums"
 require_relative "moved_tag"
 require_relative "on_trunk"
 require_relative "passed_jobs"
-require_relative "tag"
+require_relative "tagged"
 require_relative "unreleased_tag"
 
 module Cutter
   class Release
-    def initialize(tag:, title:, artifact:, commit:)
-      @tag = tag
+    def initialize(tagged:, title:, artifact:, news:)
+      @tagged = tagged
       @title = title
       @artifact = artifact
-      @commit = commit
+      @news = news
     end
 
     def problem(github, own_job_id)
@@ -23,7 +24,8 @@ module Cutter
     end
 
     def publish(github)
-      github.publish_release(tag: @tag.to_s, title: "#{@title} #{@tag.version}", assets: @artifact.assets) do |stored|
+      tag = @tagged.tag
+      github.publish_release(tag: tag.to_s, title: "#{@title} #{tag.version}", assets: @artifact.assets) do |stored|
         { Artifact::CHECKSUMS => Checksums.new(stored).to_s }
       end
     end
@@ -31,10 +33,12 @@ module Cutter
     private
 
     def checks(github, own_job_id)
+      tag = @tagged.tag
+      commit = @tagged.commit
       # In the order of the reference's steps: a check asks GitHub only once
       # every check before it has passed.
-      [github, @tag, AnnotatedTag.new(github, @tag), MovedTag.new(github, @tag, @commit),
-       OnTrunk.new(github, @tag, @commit), PassedJobs.new(github, own_job_id, @tag), UnreleasedTag.new(github, @tag),
+      [github, tag, AnnotatedTag.new(github, tag), MovedTag.new(github, tag, commit), OnTrunk.new(github, tag, commit),
+       PassedJobs.new(github, own_job_id, tag), @news, CalledVersion.new(tag, @news), UnreleasedTag.new(github, tag),
        @artifact]
     end
   end

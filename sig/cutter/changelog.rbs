@@ -188,4 +188,149 @@ module Cutter
 
     private def heading_problem: () -> String?
   end
+
+  # A tag and the commit it points at.
+  class Tagged
+    # The tag.
+    attr_reader tag: Tag
+
+    # The full SHA of the commit the tag points at.
+    attr_reader commit: String
+
+    # Makes `tag`, on the commit whose full SHA is `commit`.
+    def initialize: (Tag tag, String commit) -> void
+
+    # Returns the version the tag's name gives, or nil when it isn't `v`
+    # plus a version.
+    def version: () -> Version?
+  end
+
+  # The releases before a commit: the tags named `v` plus a version whose
+  # commits come before it in its history. A tag on the commit itself comes
+  # before it in no history.
+  class History
+    # Looks through `github` for the releases before the commit whose full
+    # SHA is `commit`.
+    def initialize: (_GitHub github, String commit) -> void
+
+    # Returns the tag of the highest version before the commit, whether or
+    # not GitHub has a release for it, or nil when there is none. Asks
+    # GitHub for the tags, and whether each comes before the commit, highest
+    # version first, until one does.
+    def latest: () -> Tagged?
+
+    # Returns the tag of the highest version before the commit that GitHub
+    # has a published release for, or nil when there is none. Asks GitHub
+    # once, the first time.
+    def latest_released: () -> Tagged?
+
+    @github: _GitHub
+    @commit: String
+    @ancestry: Hash[String, bool]
+    @tagged: Array[Tagged]?
+    @latest_released: Array[Tagged?]?
+
+    private def earlier: () -> Enumerable[Tagged]
+    private def tagged: () -> Array[Tagged]
+    private def by_version: () -> Array[[Version, Tagged]]
+    private def ancestor?: (String commit) -> bool
+  end
+
+  # A repository's changelog at one commit, which Cutter reads through
+  # GitHub.
+  class ChangelogFile
+    # Reads, through `github`, the changelog at `path`, from the
+    # repository's root, at the commit whose full SHA is `commit`.
+    def initialize: (_GitHub github, String path, String commit) -> void
+
+    # Returns the same changelog's path at the commit whose full SHA is
+    # `commit`.
+    def at: (String commit) -> ChangelogFile
+
+    # Returns why Cutter can't read the changelog, after its path and
+    # commit, such as `CHANGELOG.md at 4f2a9c1 has no ## [Unreleased]
+    # heading`, or nil when it can. Asks GitHub for the file the first time.
+    def problem: () -> String?
+
+    # Returns the entries under `## [Unreleased]`, or none when there is no
+    # such file. Asks GitHub for the file the first time.
+    def changes: () -> Changes
+
+    # Returns the path and the commit's first seven characters, such as
+    # `CHANGELOG.md at 4f2a9c1`.
+    def to_s: () -> String
+
+    @github: _GitHub
+    @path: String
+    @commit: String
+    @changelog: (Changelog | NoChangelog)?
+
+    private def changelog: () -> (Changelog | NoChangelog)
+    private def read: () -> (Changelog | NoChangelog)
+  end
+
+  # The changelog of a commit that has none at its path.
+  class NoChangelog
+    # Returns why Cutter can't read it, as words that follow its path.
+    def problem: () -> String
+
+    # Returns no entries.
+    attr_reader changes: Changes
+
+    # Makes the changelog of no entries.
+    def initialize: () -> void
+  end
+
+  # What a release lists that the release before it didn't: the entries
+  # under `## [Unreleased]` in the changelog at its commit, less those under
+  # `## [Unreleased]` in the changelog at the commit of the highest published
+  # release before it. Every entry is new when there is no such release, or
+  # no changelog at its commit.
+  class NewChanges
+    # Compares `changelog`, at the tagged commit, with the changelog at the
+    # latest release `history` finds.
+    def initialize: (ChangelogFile changelog, History history) -> void
+
+    # Returns why there is nothing to release: the changelog can't be read,
+    # or it lists nothing new. Returns nil when there is something.
+    def problem: () -> String?
+
+    # Returns the new entries. Asks GitHub the first time.
+    def changes: () -> Changes
+
+    # Returns the version of the highest tag before the commit, whether or
+    # not GitHub has a release for it, or nil when there is none.
+    def previous_version: () -> Version?
+
+    # Returns the changelog's path and commit, such as `CHANGELOG.md at
+    # 4f2a9c1`.
+    def to_s: () -> String
+
+    @changelog: ChangelogFile
+    @history: History
+    @changes: Changes?
+
+    private def released: () -> Tagged?
+    private def listed: () -> Changes
+    private def nothing_new: () -> String?
+  end
+
+  # The check that the tag's version is the one the changelog calls for:
+  # after the highest version tagged before the commit, by the largest change
+  # among the new entries, or 0.1.0 with no tag before it. 1.0.0 passes
+  # after a 0.X.Y version too.
+  class CalledVersion
+    # Checks `tag` against `news`.
+    def initialize: (Tag tag, NewChanges news) -> void
+
+    # Returns the version the changelog calls for and the tag's, when they
+    # differ, or nil when the tag passes.
+    def problem: () -> String?
+
+    @tag: Tag
+    @news: NewChanges
+
+    private def called: () -> Version
+    private def allowed: () -> Array[Version]
+  end
 end

@@ -41,7 +41,7 @@ A release goes through these steps in order, and stops at the first one that fai
 2. The tag still points at the commit this run built.
 3. The tagged commit is on `trunk`. A tag of a patch release from 1.0.0 on may instead be on the branch `release/X.Y` of its major and minor numbers: `v1.0.1` on `release/1.0`.
 4. Every other job of this run succeeded, on its latest attempt. A skipped job counts as failed.
-5. The tag's version is the one the changelog at the tagged commit calls for, by the rules in [How Cutter picks a version](../explanation/versions.md), or it is `1.0.0` after a `0.X.Y` release. The changelog lists something the release before it didn't.
+5. The tag's version is the one the changelog at the tagged commit calls for, by the rules in [How Cutter picks a version](../explanation/versions.md), or it is `1.0.0` after a `0.X.Y` release. The changelog lists something the release before it didn't. For the version, the release before it is the highest version tagged on a commit that comes before the tagged commit, whether or not GitHub has a release of it. For what's new, it is the highest such version that GitHub has a published release of.
 6. No GitHub release for the tag exists yet.
 7. This run uploaded the artifact you name, and it holds at least one file.
 8. Cutter creates the GitHub release from the existing tag, titled with your title and the version. Its notes are the changelog's entries that the release before it didn't list. Its files are every file in the artifact, and a `SHA256SUMS` file that Cutter writes for them and uploads last. GitHub renames a file whose name has special characters or a leading or trailing period, so `SHA256SUMS` lists each file under the name GitHub stored it by, and `sha256sum --check SHA256SUMS` works on the files as people download them.
@@ -142,6 +142,11 @@ Each message gives what Cutter found and what to do. A run that stops before it 
 | `test did not pass in this run, so v0.4.0 is not released` | A job of this run failed or was skipped. The message lists each one. |
 | `CHANGELOG.md at 4f2a9c1 calls for 0.4.0, not 0.3.3` | The tag's version isn't the one the changelog calls for. |
 | `CHANGELOG.md at 4f2a9c1 lists nothing new since v0.3.2` | Nothing to release. |
+| `CHANGELOG.md at 4f2a9c1 lists nothing under ## [Unreleased]` | Nothing to release, and GitHub has no release before it. |
+| `CHANGELOG.md at 4f2a9c1 does not exist; set the changelog input to your changelog's path` | The tagged commit has no file at the path the `changelog` input gives. |
+| `CHANGELOG.md at 4f2a9c1 has no ## [Unreleased] heading` | No line of the changelog is `## [Unreleased]`, with nothing before it on the line. |
+| `CHANGELOG.md at 4f2a9c1 has ### Breaking under ## [Unreleased], where Cutter reads only ### Added, ### Changed, ### Deprecated, ### Removed, ### Fixed, ### Security` | A heading under `## [Unreleased]` isn't one of Keep a Changelog's six, so Cutter can't tell what its entries change. |
+| `CHANGELOG.md at 4f2a9c1 lists an entry under ## [Unreleased] before its first ### heading` | An entry has no heading, so Cutter can't tell what it changes. |
 | `GitHub has a release v0.4.0 already` | The tag was released before. |
 | `this run uploaded no artifact named release` | The artifact is missing or empty. |
 | `the artifact release could not be downloaded from this run; run the release job again` | This run uploaded the artifact, and downloading it failed. |

@@ -35,6 +35,25 @@ module Cutter
     private def append: (String variable, String text) -> void
   end
 
+  # The release that the step's inputs describe.
+  class ReleaseInputs
+    # Reads the inputs from `env`, and asks `github` about them.
+    def initialize: (_Env env, _GitHub github) -> void
+
+    # Returns the release of the tag the run is for, on the commit it built,
+    # titled with the title input or the repository's name, with the
+    # artifact and the changelog the inputs name.
+    def release: () -> Release
+
+    @env: _Env
+    @github: _GitHub
+
+    private def commit: () -> String
+    private def title: () -> String
+    private def artifact: () -> Artifact
+    private def news: () -> NewChanges
+  end
+
   # The release workflow's step: it releases the tag a run is for, or, for
   # a branch, publishes nothing.
   class ReleaseCommand
@@ -55,9 +74,6 @@ module Cutter
 
     private def release_for: (_GitHub github) -> Integer
     private def tag: () -> Tag
-    private def release: (_GitHub github) -> Release
-    private def title: () -> String
-    private def artifact: (_GitHub github) -> Artifact
     private def publish: (Release candidate, _GitHub github) -> Integer
     private def skip: () -> Integer
     private def stop: (String message) -> Integer

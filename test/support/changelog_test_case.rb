@@ -1,25 +1,12 @@
 # frozen_string_literal: true
 
 require "cutter/changelog"
+require "support/invoice_changelog"
 
 # The tests of what Cutter reads in a changelog. Each test reads one
 # changelog, and asks about it.
 class ChangelogTestCase < Minitest::Test
-  EXAMPLE = <<~MARKDOWN
-    ## [Unreleased]
-
-    ### Added
-
-    - `invoice export` writes a CSV file.
-
-    ### Changed
-
-    - **Breaking:** `invoice total` rounds to cents, where it kept every digit before.
-
-    ### Fixed
-
-    - `invoice void` no longer fails on an invoice with no lines.
-  MARKDOWN
+  EXAMPLE = InvoiceChangelog::TAGGED
 
   def initialize(name)
     super
