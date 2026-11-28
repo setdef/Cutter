@@ -126,21 +126,38 @@ module Cutter
   class VisibleLines
     include Enumerable[String]
 
-    # Matches a line that opens and closes a comment.
-    COMMENT_OF_ONE_LINE: Regexp
-
     # Reads `lines`, a changelog's lines without their line endings.
     def initialize: (Array[String] lines) -> void
 
     # Yields each visible line, in order.
     def each: () { (String line) -> void } -> void
 
+    # Returns the place of each visible line among the lines, from 0, in
+    # order.
+    def indices: () -> Array[Integer]
+
     @lines: Array[String]
+  end
+
+  # Which of a changelog's lines, read one after another from the first,
+  # are in an HTML comment or a fenced code block.
+  class HiddenLines
+    # Starts before the first line, outside any comment or block.
+    def initialize: () -> void
+
+    # Returns true when `line`, the line after the one asked about before,
+    # is in a comment or a fenced code block, or opens or closes one.
+    def hide?: (String line) -> bool
+
+    @block: HiddenBlock?
   end
 
   # The lines from one that opens an HTML comment or a fenced code block to
   # the one that closes it.
   class HiddenBlock
+    # Matches a line that opens and closes a comment.
+    COMMENT_OF_ONE_LINE: Regexp
+
     # Matches a line that opens an HTML comment.
     COMMENT_OPEN: Regexp
 
@@ -150,7 +167,8 @@ module Cutter
     # Matches a line that opens a fenced code block, and captures its marks.
     FENCE_OPEN: Regexp
 
-    # Returns the block that `line` opens, or nil when it opens none.
+    # Returns the block that `line` opens, or nil when it opens none, as a
+    # line that also closes the comment it opens doesn't.
     def self.opened_by: (String line) -> HiddenBlock?
 
     # Makes the block that a line matching `closer` closes.

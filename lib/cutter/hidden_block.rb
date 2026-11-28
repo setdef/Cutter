@@ -2,6 +2,7 @@
 
 module Cutter
   class HiddenBlock
+    COMMENT_OF_ONE_LINE = /\A\s*<!--.*-->/
     COMMENT_OPEN = /\A\s*<!--/
     COMMENT_CLOSE = /-->/
     # A fence of three or more backticks, with none in its info string, or
@@ -9,6 +10,7 @@ module Cutter
     FENCE_OPEN = /\A\s*(?<marks>`{3,}(?=[^`]*\z)|~{3,})/
 
     def self.opened_by(line)
+      return if COMMENT_OF_ONE_LINE.match?(line)
       return new(COMMENT_CLOSE) if COMMENT_OPEN.match?(line)
 
       marks = FENCE_OPEN.match(line)&.[](:marks)
