@@ -27,6 +27,10 @@ module Cutter
         exchange(request)
       end
 
+      def raw(target)
+        exchange(Net::HTTP::Get.new(uri(target), headers.merge("Accept" => "#{Response::RAW}+json")))
+      end
+
       def upload(target, path)
         File.open(path, "rb") do |file|
           request = Net::HTTP::Post.new(uri(target), headers.merge("Content-Type" => "application/octet-stream",

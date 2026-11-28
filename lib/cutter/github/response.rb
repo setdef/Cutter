@@ -3,11 +3,11 @@
 require "json"
 require "net/http"
 require_relative "error"
-require_relative "file_content"
 
 module Cutter
   module GitHub
     class Response
+      RAW = "application/vnd.github.raw"
       NEXT_PAGE = /<([^>]+)>;\s*rel="next"/
 
       def initialize(request_line, response)
@@ -34,9 +34,13 @@ module Cutter
       end
 
       def file_text
-        return unless found?
+        return if @response.code == "404"
 
-        FileContent.new(json).text
+        check
+        # GitHub answers a request for a file's raw content with the file's
+        # bytes, and a folder, a symbolic link to no file, or a submodule with
+        # JSON.
+        @response.body.dup.force_encoding(Encoding::UTF_8).scrub if raw?
       end
 
       def pages(connection)
@@ -47,6 +51,8 @@ module Cutter
       private
 
       def success? = @response.is_a?(Net::HTTPSuccess)
+
+      def raw? = @response.content_type.to_s.start_with?(RAW)
     end
   end
 end

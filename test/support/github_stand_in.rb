@@ -58,6 +58,12 @@ class GitHubStandIn
     @answers[line] = Answer.new(status, JSON.generate(body), {})
   end
 
+  # Answers `line` with `bytes` as they are, as GitHub answers a request for
+  # a file's raw content.
+  def raw(line, bytes)
+    @answers[line] = Answer.new(200, bytes, { "Content-Type" => "application/vnd.github.raw; charset=utf-8" })
+  end
+
   # Answers `line` with `body` as one page of a list whose next page is at
   # `next_path`.
   def paginate(line, body, next_path)

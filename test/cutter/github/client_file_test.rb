@@ -7,13 +7,13 @@ class GitHubClientFileTest < ClientTestCase
   TAGGED = "2" * 40
 
   def test_reads_a_files_text_at_a_commit
-    contents("docs/CHANGELOG.md", ["## [Unreleased]\n\n- Écrit."].pack("m"))
+    contents("docs/CHANGELOG.md", "## [Unreleased]\n\n- Écrit.")
 
     assert_equal "## [Unreleased]\n\n- Écrit.", client.file("docs/CHANGELOG.md", TAGGED)
   end
 
   def test_reads_text_as_utf_8_and_replaces_invalid_bytes
-    contents("CHANGELOG.md", [[45, 32, 255, 46].pack("C*")].pack("m"))
+    contents("CHANGELOG.md", [45, 32, 255, 46].pack("C*"))
 
     assert_equal "- �.", client.file("CHANGELOG.md", TAGGED)
   end
@@ -43,7 +43,5 @@ class GitHubClientFileTest < ClientTestCase
 
   private
 
-  def contents(path, content)
-    stand_in.on("GET #{REPO}/contents/#{path}?ref=#{TAGGED}", { encoding: "base64", content: })
-  end
+  def contents(path, text) = stand_in.raw("GET #{REPO}/contents/#{path}?ref=#{TAGGED}", text)
 end

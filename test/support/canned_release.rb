@@ -75,7 +75,7 @@ class CannedRelease
     @stand_in.on("GET #{REPO}/tags?per_page=100",
                  InvoiceRepository::HELD.fetch(:tags).map { |name, sha| { name:, commit: { sha: } } })
     InvoiceRepository::HELD.fetch(:files).each do |(path, sha), text|
-      @stand_in.on("GET #{REPO}/contents/#{path}?ref=#{sha}", { encoding: "base64", content: [text].pack("m") })
+      @stand_in.raw("GET #{REPO}/contents/#{path}?ref=#{sha}", text)
     end
   end
 

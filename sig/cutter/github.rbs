@@ -231,6 +231,12 @@ module Cutter
       # system call error or failed host lookup.
       def request: (String method, String target, ?body: Hash[Symbol, untyped]?) -> Response
 
+      # Sends a GET request to `target`, as #request does, asking for the
+      # raw media type, so that the answer's body is the file's bytes, up to
+      # GitHub's limit of 100 MB. The JSON answer gives a file's content only
+      # up to 1 MB.
+      def raw: (String target) -> Response
+
       # Posts the file at `path` to `target`, a whole URL GitHub gave, as
       # `application/octet-stream`, and returns GitHub's answer.
       def upload: (String target, String path) -> Response
@@ -266,22 +272,11 @@ module Cutter
       private def secure?: () -> bool
     end
 
-    # The text of a file, in the answer of GitHub's contents API.
-    class FileContent
-      @found: Hash[String, String] | Array[untyped]
-
-      # Wraps `found`, the answer's body parsed from JSON: the file's
-      # description, or a list for a folder.
-      def initialize: (Hash[String, String] | Array[untyped] found) -> void
-
-      # Returns the file's text, decoded from Base64 and read as UTF-8 with
-      # each invalid byte replaced, or nil when the answer holds no content,
-      # as for a folder, a symbolic link to no file, or a submodule.
-      def text: () -> String?
-    end
-
     # GitHub's answer to one request.
     class Response
+      # The media type GitHub gives a file's raw content in.
+      RAW: String
+
       # Matches the next page's URL in a `Link` header.
       NEXT_PAGE: Regexp
 
@@ -301,11 +296,14 @@ module Cutter
       # other status.
       def found?: () -> bool
 
-      # Returns the text of the file in an answer of GitHub's contents API,
-      # decoded from Base64 and read as UTF-8 with each invalid byte
-      # replaced, or nil for 404 and for an answer that holds no content, as
-      # for a folder. Raises Error for any other status but 2xx.
+      # Returns the text of the file in an answer of GitHub's contents API to
+      # a request for the raw media type: the body, read as UTF-8 with each
+      # invalid byte replaced. Returns nil for 404 and for an answer that is
+      # not the file's raw content, as for a folder. Raises Error for any
+      # other status but 2xx.
       def file_text: () -> String?
+
+      private def raw?: () -> bool
 
       # Returns the answer's body, parsed from JSON, followed by each later
       # page of the list it begins, which it asks for through `connection`

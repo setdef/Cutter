@@ -32,7 +32,10 @@ module Cutter
 
       def on_branch?(commit, branch) = %w[ahead identical].include?(comparison(commit, branch))
 
-      def file(path, commit) = get("contents/#{RepositoryPath.new(path)}?#{URI.encode_www_form(ref: commit)}").file_text
+      def file(path, commit)
+        query = URI.encode_www_form(ref: commit)
+        @connection.raw("#{@repository}/contents/#{RepositoryPath.new(path)}?#{query}").file_text
+      end
 
       private
 
