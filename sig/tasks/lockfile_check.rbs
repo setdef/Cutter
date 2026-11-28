@@ -1,0 +1,16 @@
+# Finds a Gemfile.lock that no longer matches what git has staged for it.
+# After `bundle install` changes the lockfile to fit the Gemfile, the
+# contributor stages the lockfile with the Gemfile, and this check passes.
+class LockfileCheck
+  # What to do about a changed Gemfile.lock.
+  MESSAGE: String
+
+  # Checks the Gemfile.lock in the git working copy at `directory`.
+  def initialize: (String directory) -> void
+
+  # Returns `MESSAGE` when the working copy's Gemfile.lock differs from the
+  # copy in git's index, and nil when it matches.
+  def problem: () -> String?
+
+  @directory: String
+end

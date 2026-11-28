@@ -6,14 +6,17 @@ require "minitest/test_task"
 require "rubocop/rake_task"
 require_relative "tasks/doc_coverage"
 require_relative "tasks/doc_placement"
+require_relative "tasks/lockfile_check"
 require_relative "tasks/ruby_critic_report"
 
 namespace :bundle do
-  desc "Fail unless Gemfile.lock already satisfies the Gemfile"
+  desc "Fail unless Gemfile.lock satisfies the Gemfile and matches git's staged copy"
   task :frozen do
     Bundler.with_original_env do
       sh({ "BUNDLE_FROZEN" => "true" }, "bundle", "install", "--quiet")
     end
+    problem = LockfileCheck.new(Dir.pwd).problem
+    abort problem if problem
   end
 end
 

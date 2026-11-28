@@ -5,6 +5,6 @@ D = Steep::Diagnostic
 target :lib do
   signature "sig"
   check "lib", "tasks"
-  library "json", "prism", "tmpdir"
+  library "json", "open3", "prism", "tmpdir"
   configure_code_diagnostics(D::Ruby.strict)
 end
