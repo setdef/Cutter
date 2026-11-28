@@ -65,9 +65,11 @@ class GitHubStandIn
   end
 
   # Answers `line` with `body` as one page of a list whose next page is at
-  # `next_path`.
-  def paginate(line, body, next_path)
-    @answers[line] = Answer.new(200, JSON.generate(body), { "Link" => "<#{url}#{next_path}>; rel=\"next\"" })
+  # `next_link`, a path of this stand-in or a whole URL, which may be at
+  # another host.
+  def paginate(line, body, next_link)
+    link = URI.join(url, next_link)
+    @answers[line] = Answer.new(200, JSON.generate(body), { "Link" => "<#{link}>; rel=\"next\"" })
   end
 
   # Makes `line`, which it must already answer, wait `seconds` before it

@@ -4,6 +4,7 @@ require "json"
 require "net/http"
 require "uri"
 require_relative "exchange"
+require_relative "origin"
 
 module Cutter
   module GitHub
@@ -27,6 +28,15 @@ module Cutter
         exchange(request)
       end
 
+      def follow(link)
+        target = uri(link)
+        named = Origin.new(target)
+        own = Origin.new(@base)
+        raise Error, refusal(named, own) unless named == own
+
+        request("GET", target.to_s)
+      end
+
       def raw(target)
         exchange(Net::HTTP::Get.new(uri(target), headers.merge("Accept" => "#{Response::RAW}+json")))
       end
@@ -46,6 +56,10 @@ module Cutter
         # A target is a path under the API's URL, or a whole URL that GitHub
         # gave, such as a release's upload URL or the next page of a list.
         URI.join(@base, target.delete_prefix("/"))
+      end
+
+      def refusal(named, own)
+        "GitHub's Link header names #{named}, which is not the API's #{own}; Cutter did not send its token there"
       end
 
       def headers

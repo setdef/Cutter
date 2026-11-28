@@ -231,6 +231,12 @@ module Cutter
       # system call error or failed host lookup.
       def request: (String method, String target, ?body: Hash[Symbol, untyped]?) -> Response
 
+      # Sends a GET request to `link`, a URL from GitHub's `Link` header, as
+      # #request does, only when its scheme, host, and port are the API's,
+      # since the request carries the token. Raises Error, naming the link's
+      # scheme, host, and port, when they are not, and sends nothing.
+      def follow: (String link) -> Response
+
       # Sends a GET request to `target`, as #request does, asking for the
       # raw media type, so that the answer's body is the file's bytes, up to
       # GitHub's limit of 100 MB. The JSON answer gives a file's content only
@@ -247,8 +253,26 @@ module Cutter
       @timeouts: Hash[Symbol, Numeric]
 
       private def uri: (String target) -> URI::Generic
+      private def refusal: (Origin named, Origin own) -> String
       private def headers: () -> Hash[String, String]
       private def exchange: (Net::HTTPRequest request) -> Response
+    end
+
+    # The scheme, host, and port of a URL: where a request to it goes.
+    class Origin
+      # Reads the scheme, host, and port of `uri`.
+      def initialize: (URI::Generic uri) -> void
+
+      # Returns true when `other` is the same scheme, host, and port.
+      def ==: (untyped other) -> bool
+
+      # Returns the origin as a URL without a path, such as
+      # `https://api.github.com:443`.
+      def to_s: () -> String
+
+      @scheme: String?
+      @host: String?
+      @port: Integer?
     end
 
     # One request to GitHub and its answer.
@@ -307,7 +331,8 @@ module Cutter
 
       # Returns the answer's body, parsed from JSON, followed by each later
       # page of the list it begins, which it asks for through `connection`
-      # while GitHub's `Link` header names a next page.
+      # while GitHub's `Link` header names a next page. Raises Error when a
+      # next page is at another address than the API's.
       def pages: (Connection connection) -> Array[untyped]
 
       @request_line: String
