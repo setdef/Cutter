@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Installs the pinned tools and gems, and a pre-commit hook that runs the
-# quality gate. Safe to run again.
+# quality gate. Safe to run again: it writes the hook only where none exists
+# or the one there is the hook it writes, and leaves any other hook alone.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -8,10 +9,15 @@ mise install
 mise exec -- bundle install
 
 hook="$(git rev-parse --git-path hooks/pre-commit)"
+hook_body='#!/usr/bin/env bash
+exec mise exec -- bundle exec rake'
+
+if [[ -e $hook || -L $hook ]] && [[ "$(cat "$hook" 2>/dev/null)" != "$hook_body" ]]; then
+  echo "Left $hook alone: it is not the hook bin/setup writes, so the quality gate does not run before each commit. To run it, add 'mise exec -- bundle exec rake' to that hook." >&2
+  exit 0
+fi
+
 mkdir -p "$(dirname "$hook")"
-cat > "$hook" <<'HOOK'
-#!/usr/bin/env bash
-exec mise exec -- bundle exec rake
-HOOK
+printf '%s\n' "$hook_body" > "$hook"
 chmod +x "$hook"
 echo "Installed $hook, which runs bundle exec rake before each commit."
