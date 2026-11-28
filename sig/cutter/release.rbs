@@ -301,19 +301,6 @@ module Cutter
     @assets: Hash[String, String]
   end
 
-  # The check that the tagged commit is on trunk.
-  class OnTrunk < TagCheck
-    # Checks that `commit`, the full SHA of the commit `tag` points at, is on
-    # the branch `trunk` of the repository `github` answers for.
-    def initialize: (_GitHub github, Tag tag, String commit) -> void
-
-    # Returns why a tag on a commit off trunk isn't released, or nil for one
-    # on trunk. Asks GitHub each time.
-    def problem: () -> String?
-
-    @commit: String
-  end
-
   # The check that the tagged commit is on a branch Cutter releases its tag
   # from: trunk, or, for a patch release from 1.0.0 on, the release branch
   # of its major and minor numbers, such as `release/1.0` for `v1.0.1`.
@@ -374,11 +361,12 @@ module Cutter
 
     # Checks, in order, that `github` can be asked, that the tag is `v` plus a
     # version and annotated, that it still points at its commit, that the
-    # commit is on trunk, that every job of the run but the one whose ID is
-    # `own_job_id` passed, that the changelog at the commit lists something
-    # new and calls for the tag's version, and that the publication has no
-    # problem. Returns the message of the first check that fails, having
-    # asked GitHub nothing after it, or nil when every check passes.
+    # commit is on trunk, or, for a patch from 1.0.0 on, on the release branch
+    # of its major and minor numbers, that every job of the run but the one
+    # whose ID is `own_job_id` passed, that the changelog at the commit lists
+    # something new and calls for the tag's version, and that the publication
+    # has no problem. Returns the message of the first check that fails,
+    # having asked GitHub nothing after it, or nil when every check passes.
     def problem: (_GitHub github, Integer own_job_id) -> String?
 
     # Returns true when GitHub has a published release of the tag, which a

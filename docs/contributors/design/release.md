@@ -41,7 +41,7 @@ Each check of a release is an object with one query, `problem`, which returns th
 2. The tag's name is `v` plus a version.
 3. The tag is annotated.
 4. The tag still points at the commit this run built.
-5. That commit is on trunk.
+5. That commit is on a branch Cutter releases the tag from.
 6. Every other job of the run passed.
 7. The changelog at the commit can be read and lists something new.
 8. The tag's version is the one the changelog calls for.
@@ -49,6 +49,14 @@ Each check of a release is an object with one query, `problem`, which returns th
 10. The artifact can be published, unless GitHub has published the release already.
 
 The order matters beyond saving requests: a check may rely on what an earlier one proved. The moved-tag check follows the tag's objects to a commit, which needs the tag to exist and be annotated, and every check after it would pass for the wrong commit if the tag had moved.
+
+Check 5, `ReleaseBranch`, asks the compare endpoint whether the commit is on trunk, and only for a patch from 1.0.0 on, when it isn't, whether it is on `release/X.Y` of the tag's major and minor numbers: one request for a tag on trunk, and two for a tag on a release branch. It names the branch, which the record step needs. Three ways to find the branch were weighed:
+
+- **Ask about the branches the tag's version allows,** chosen. The rule in the reference names at most two branches, so asking about each costs at most two requests, and a branch the repository lacks answers 404, which the adapter reads as not on it.
+- **Take the branch from the run.** A run for a tag knows only the tag: `GITHUB_REF` is `refs/tags/v1.0.1`, and no context names the branch the commit came from.
+- **List the repository's `release/` branches and look for the commit on each.** It costs a request per page and one per branch, and finds branches the tag's version doesn't allow, which the check would refuse anyway.
+
+Trunk is asked first. A commit on both trunk and a release branch, as when `release/1.0` was cut from a trunk commit later than `v1.0.0`, is released from trunk and recorded on trunk alone, as any tag on trunk is.
 
 `Release#publish` checks nothing, and `ReleaseCommand` calls it only after `problem` returned nil and `published?` answered false. Keeping the two queries apart means a caller can't publish by accident while asking.
 

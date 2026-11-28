@@ -5,11 +5,11 @@ require_relative "artifact"
 require_relative "called_version"
 require_relative "checksums"
 require_relative "moved_tag"
-require_relative "on_trunk"
 require_relative "page"
 require_relative "passed_jobs"
 require_relative "publication"
 require_relative "recorded_tag"
+require_relative "release_branch"
 require_relative "tagged"
 
 module Cutter
@@ -50,8 +50,9 @@ module Cutter
       commit = @tagged.commit
       # In the order of the reference's steps: a check asks GitHub only once
       # every check before it has passed.
-      [github, tag, AnnotatedTag.new(github, tag), MovedTag.new(github, tag, commit), OnTrunk.new(github, tag, commit),
-       PassedJobs.new(github, own_job_id, tag), @news, CalledVersion.new(tag, @news), @publication]
+      [github, tag, AnnotatedTag.new(github, tag), MovedTag.new(github, tag, commit),
+       ReleaseBranch.new(github, tag, commit), PassedJobs.new(github, own_job_id, tag), @news,
+       CalledVersion.new(tag, @news), @publication]
     end
   end
 end

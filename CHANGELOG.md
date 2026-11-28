@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- From 1.0.0 on, the release workflow releases a tag of a patch version, such as `v1.0.1`, from the branch `release/` and its major and minor numbers, such as `release/1.0`, as well as from `trunk`. It dates the release in that branch's changelog and runs the `record-command` there, then adds the dated section to trunk's changelog in a second commit, where the fix's entry stays under `## [Unreleased]`, and starts the CI workflow on each branch.
+
 ### Changed
 
 - A push to a branch named `release/` and two numbers, such as `release/1.0`, no longer stops the release workflow. As for `trunk`, the run's summary and outputs show the version the commit would release as.
