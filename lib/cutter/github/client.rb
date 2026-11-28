@@ -31,6 +31,11 @@ module Cutter
 
       def discard_drafts(tag) = Drafts.new(connection, repository, tag).discard
 
+      def start_workflow(workflow, branch)
+        path = "#{repository}/actions/workflows/#{URI.encode_uri_component(workflow)}/dispatches"
+        connection.request("POST", path, body: { ref: branch }).check
+      end
+
       def publish_release(tag:, page:, assets:, &)
         # A draft takes its assets before anyone can see it, and so does a
         # repository whose releases GitHub keeps immutable once published.

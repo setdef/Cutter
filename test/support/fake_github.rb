@@ -11,6 +11,7 @@ class FakeGitHub
   include FakeRepository
 
   Published = Data.define(:tag, :title, :notes, :assets)
+  Started = Data.define(:workflow, :branch)
   # What GitHub holds, which a test sets and the fake only reads: besides the
   # run's jobs and artifacts, where each tag points, the commits of trunk,
   # oldest first, each tag's commit by its name, and each file's text by its
@@ -70,6 +71,10 @@ class FakeGitHub
   def discard_drafts(tag)
     @requests << :discard_drafts
     @held.drafts.fetch(tag, [])
+  end
+
+  def start_workflow(workflow, branch)
+    @requests << Started.new(workflow, branch)
   end
 
   # Reads each asset as it publishes it, as GitHub would, since the files

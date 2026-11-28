@@ -1,0 +1,9 @@
+# Open3 hands the options it doesn't read itself, such as `chdir:`, to
+# Process.spawn, which RBS's declaration of capture2e leaves out.
+module Open3
+  # Runs the command `command` names, with `env` added to the environment,
+  # in the folder `chdir`, and returns what it wrote on standard output and
+  # standard error together, and its status.
+  def self?.capture2e: (env env, *String command, chdir: String) -> [String, Process::Status]
+                     | ...
+end

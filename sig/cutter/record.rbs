@@ -10,6 +10,9 @@ module Cutter
     # as `https://github.com/acme/invoice`.
     def initialize: (tag: Tag, date: Time, listed: Changes, repository_url: String) -> void
 
+    # Returns the tag's name, such as `v0.4.0`.
+    def tag: () -> String
+
     # Returns the version, such as `0.4.0`.
     def version: () -> String
 

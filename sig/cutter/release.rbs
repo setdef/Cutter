@@ -47,6 +47,12 @@ module Cutter
     # run left unpublished, and returns the IDs of the drafts it deleted.
     def discard_drafts: (String tag) -> Array[Integer]
 
+    # Starts a run of the repository's workflow whose file is named
+    # `workflow`, such as `ci.yml`, on the branch named `branch`, as a
+    # `workflow_dispatch` event. Raises Cutter::GitHub::Error when GitHub
+    # refuses, as it does for a workflow without that trigger.
+    def start_workflow: (String workflow, String branch) -> void
+
     # Publishes a release of the existing tag named `tag`, with the title
     # and notes of `page`, and with each file of `assets`, which maps the name each file is sent
     # under to its path. Gives GitHub no target commit, so GitHub releases the

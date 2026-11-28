@@ -177,6 +177,14 @@ Each message gives what Cutter found and what to do. A run that stops before it 
 | `v0.4.0 is released by a push of its tag, not by workflow_dispatch; push the tag, or rerun the run its push started` | The calling workflow ran for a tag by another event than `push`, such as `workflow_dispatch`. Cutter releases a tag only for the push that created it. |
 | `this workflow runs for trunk or a tag, not for the branch release/1.0` | The calling workflow ran for a branch that Cutter doesn't release from: any branch but `trunk`. |
 | `trunk moved under every try to record v0.4.0` | Three pushes of the record commit lost races. The release is published; run the job again to record it. |
+| `the record-command exited with 1` | Your `record-command` failed. The release is published, and nothing is pushed to trunk. |
+| `the record-command changed .github/workflows/ci.yml, which the run's token can't push` | Your `record-command` changed a file under `.github/workflows/`, which GitHub refuses from the run's token. The release is published, and nothing is pushed to trunk. |
+| `CHANGELOG.md at 9c8b7a6 on trunk is not a file` | Trunk's tip has no file at the path the `changelog` input gives, or the path goes through a symbolic link. The release is published, and nothing is pushed to trunk. |
+| `CHANGELOG.md at 9c8b7a6 on trunk has no ## [Unreleased] heading` | Trunk's changelog lost its `## [Unreleased]` heading after the tagged commit. The release is published, and nothing is pushed to trunk. |
+| `GitHub refused the push to trunk: [remote rejected] (protected branch hook declined)` | GitHub refused the record commit for a reason other than another push, such as a rule of trunk's. The message gives git's reason. The release is published. |
+| `git fetch failed` | git failed while it made the record commit; what it wrote is in the step's log. The release is published. |
+| `the record step got no GitHub token on standard input` | The record step's token didn't reach Cutter. The release is published, and nothing is pushed to trunk. |
+| `GitHub answered 422 to POST /repos/acme/invoice/actions/workflows/ci.yml/dispatches; v0.4.0 is recorded on trunk in 9c8b7a6, and ci.yml did not start there` | The record commit is on trunk, and GitHub refused to start your CI workflow on it, as it does for a workflow without a `workflow_dispatch` trigger. |
 
 ## Cost
 

@@ -106,6 +106,12 @@ module Cutter
       # 100: one request for each page, and one for each draft.
       def discard_drafts: (String tag) -> Array[Integer]
 
+      # Starts the workflow whose file is named `workflow` on the branch
+      # named `branch`, with GitHub's workflow dispatch endpoint, which
+      # takes the file's name for the workflow's ID. Raises Error unless
+      # GitHub answers 2xx. One request.
+      def start_workflow: (String workflow, String branch) -> void
+
       @run_id: String
     end
 

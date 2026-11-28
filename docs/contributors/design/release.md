@@ -8,12 +8,12 @@ The workflow has four layers, from the outside in:
 
 | Part | Where | What it holds |
 | - | - | - |
-| The workflow | `.github/workflows/release.yml` | One job, `release`: it checks out Cutter at the caller's pin, installs Ruby, downloads the run's artifact, and runs `exe/release`. |
-| The script | `exe/release` | Wiring alone: it reads the token, builds the connection to GitHub, and hands the step's variables to `ReleaseCommand`. |
-| The deciding code | `lib/cutter/` | Each check of a release, the changelog reader, the version rules, and the release itself. It reaches GitHub only through a port. |
-| The adapter | `lib/cutter/github/` | The port's production side, over `Net::HTTP`. |
+| The workflow | `.github/workflows/release.yml` | One job, `release`: it checks out Cutter at the caller's pin, installs Ruby, downloads the run's artifact, runs `exe/release`, and, when that published a release, runs `exe/record`. |
+| The scripts | `exe/release`, `exe/record` | Wiring alone: each reads the token, builds the connection to GitHub, and hands the step's variables to `ReleaseCommand` or `RecordStep`. |
+| The deciding code | `lib/cutter/` | Each check of a release, the changelog reader, the version rules, the release itself, and its record on trunk. It reaches GitHub only through a port, and trunk's files only through a checkout. |
+| The adapters | `lib/cutter/github/`, `Checkout` | The port's production side, over `Net::HTTP`, and the checkout's, over `git`. |
 
-The port is the `_GitHub` interface in `sig/cutter/release.rbs`. It asks what a release needs to know: this run's jobs, where a tag points, whether one commit comes before another, a file at a commit, whether a release exists, and one operation that publishes a release with its files. `GitHub::Client` answers it for a real repository.
+The port is the `_GitHub` interface in `sig/cutter/release.rbs`. It asks what a release needs to know: this run's jobs, where a tag points, whether one commit comes before another, a file at a commit, whether a release exists, one operation that publishes a release with its files, and one that starts a workflow. `GitHub::Client` answers it for a real repository.
 
 ## GitHub behind a port
 
@@ -25,9 +25,9 @@ The adapter's tests run it against `test/support/github_stand_in.rb`, a WEBrick 
 
 `test/support/release_run.rb` runs `exe/release` as the workflow does: in a child Ruby process with Bundler's variables cleared, against the stand-in. A `require` of anything outside the standard library fails those tests. The test helper also refuses, in the process, every connection and name lookup that would leave the loopback address, so no test reaches GitHub by accident.
 
-## One script per workflow
+## One script per step
 
-Each workflow has one script in `exe/`, and the script holds no logic. Everything a run decides is in `lib/cutter/`, where tests reach it in the process, with the fake. The script reads its inputs from environment variables, which the workflow sets in the step's `env:` from `github`, `job`, and `inputs`. An input from the caller then never appears in the text of a `run:` script, where GitHub would paste it before the shell parses the line.
+Each step that runs Cutter's Ruby has one script in `exe/`, and the script holds no logic. Everything a run decides is in `lib/cutter/`, where tests reach it in the process, with the fake. The script reads its inputs from environment variables, which the workflow sets in the step's `env:` from `github`, `job`, and `inputs`. An input from the caller then never appears in the text of a `run:` script, where GitHub would paste it before the shell parses the line.
 
 The token is the exception: the script reads it from standard input. [CONTRIBUTING.md's Security section](../../../CONTRIBUTING.md#security) forbids a secret in an environment variable, since every child process inherits the environment. The workflow's step pipes the token into `env -u CUTTER_GITHUB_TOKEN ruby cutter/exe/release`, so the Ruby process never has it in its environment, and passes it to no child. A file was the other allowed way, and it would have put the token on disk for no gain.
 
@@ -126,9 +126,9 @@ It finds the section, its entries, and its hidden lines as the reader does, thro
 - **The footer is the run of blank lines and link definitions at the end of the file.** The dated section goes before it, even when `## [Unreleased]` is the only section and the footer is in it. The `[Unreleased]` link keeps its label's case, since Keep a Changelog writes it as `[unreleased]`. Without one, both links go before the first link of a version, as Keep a Changelog orders them.
 - **The text keeps its form:** its line ending, LF or CRLF; a byte-order mark; a line ending at the end, or none. Between the parts it writes, it puts one blank line.
 
-## The caller's repository, through the API alone
+## The caller's repository, through the API until the record
 
-The release job reads the caller's repository only through GitHub's API: the tags, the compare endpoint for history, and the contents endpoint for the changelog. It never checks out the caller's repository and runs none of the caller's code. So the job needs no clone of the caller's history, and nothing the caller committed can run with the release job's token.
+Until a release is published, the release job reads the caller's repository only through GitHub's API: the tags, the compare endpoint for history, and the contents endpoint for the changelog. It checks out nothing of the caller's and runs none of the caller's code, so nothing the caller committed can run with the token while the checks decide. Only the record step, after the release is published, checks out trunk, and the only code of the caller's it runs is the `record-command`, which the reference documents as the caller's own step ([The record commit](#the-record-commit)).
 
 The adapter follows a `next` link from GitHub's `Link` header only when its scheme, host, and port are those of `GITHUB_API_URL`. Every request carries the token, so a link to another host would hand it over. A link to another address raises `GitHub::Error` with the address it refused, and the run stops with the message `ReleaseCommand` writes for any GitHub error. The upload URL that GitHub gives for a release is on another host, `uploads.github.com`, and isn't a `Link` header, so this rule doesn't cover it.
 
@@ -157,6 +157,35 @@ The release job's concurrency group is one name for every tag run, `cutter-relea
 
 Without the one group, a release could read the repository's tags and releases while another release changes them. A run for `v0.4.1`, on a commit after `v0.4.0`'s, counts the tag `v0.4.0` for its version but counts only a published release for its news, so while `v0.4.0` is still publishing, `v0.4.1`'s notes would list `v0.4.0`'s entries again. GitHub's default for a concurrency group lets a newly queued run cancel one already waiting; `queue: max` lets up to 100 wait instead, so a third tag never cancels the second.
 
+## The record commit
+
+After `exe/release` publishes, the next step of the same job runs `exe/record`, only when the release step's `published` output is `true`. It is a step and not a job of its own, because check 6's rule is exact only while `release.yml` has one job (see [Traps](#traps)).
+
+`RecordStep` reads, through the port, the entries the tagged commit listed and the version before the release, and hands `Recording` a `Checkout` of trunk and the `record-command`. `Recording` makes up to three tries. Each try fetches trunk's tip, writes the changelog with `RecordedChangelog`, runs the command, stages every change, stops on a change under `.github/workflows/`, commits as `github-actions[bot]`, and pushes without force. A push git refuses because trunk has commits the push lacks is a lost race, and the next try starts from the new tip; any other refusal stops the record. Once a push lands, the step starts the caller's workflow on trunk through the port, since GitHub starts no workflow for a push made with the run's token. The workflow is the file that `github.workflow_ref` names, the caller's workflow whose run is releasing.
+
+### Making and pushing the commit with git
+
+`Checkout` makes and pushes the commit with `git` on the runner, in a temporary folder of its own: `git init`, a fetch of trunk's tip at depth 1, a forced checkout of it, and `git clean -ffdx`, the same on every try, so no try sees what an earlier one changed or left. The options weighed:
+
+- **git from a checkout,** chosen. A try costs no REST request, and the record-command needs a working tree of trunk's tip on every try anyway. git finds a lost race the way GitHub's server does, against the branch's tip that the server advertised. `Checkout`'s tests push to bare repositories in temporary folders and see git's own refusals, and `RecordStep`'s tests run against an in-memory checkout.
+- **The Git Data API:** a blob for each changed file, a tree, a commit, and a ref update without force, from the checkout's changed files. It lost because each try still needs trunk's tip on disk for the record-command, and fetching a private repository's tip needs git with credentials, or a tarball Cutter would unpack and compare with the command's result file by file, which is code that git already is. It costs four requests a try and one for each changed file. It would have given the commit GitHub's verified signature (see [Traps](#traps)).
+- **git with the token in the remote's URL, in an `http.extraHeader`, or in the credentials `actions/checkout` persists:** each puts the token on a command line or in `.git/config`, which [CONTRIBUTING.md's Security section](../../../CONTRIBUTING.md#security) forbids.
+
+The token reaches git through a file. `Credentials` writes `https://x-access-token:TOKEN@github.com` to a file in a new temporary folder that only the runner's user can read, and gives git `-c credential.helper= -c credential.helper=store --file=PATH`, so that git's own store helper reads it and no other helper is asked. The folder is deleted as soon as each fetch or push returns, so it doesn't exist while the record-command runs. Neither git's command line, nor its environment, nor the checkout's `.git/config` holds the token. An askpass program lost to the store helper: it is a script Cutter would have to write and git would run, to read the same file.
+
+git runs with `GIT_TERMINAL_PROMPT=0`, so it never waits for a password, and with `LC_ALL=C`, so its answer to a push is in English. The author and committer go in git's variables, which git takes over every setting, and over the same variables in the caller's workflow.
+
+The facts the record rests on come from probe run [46113789001](https://github.com/setdef/Cutter/actions/runs/46113789001), on the deleted branch `probe/5-record-push`, on `ubuntu-24.04` with git 2.56.1:
+
+- A fetch at depth 1 and a push with the run's token, through a store helper's file, both worked, and the push started no workflow run.
+- With `--porcelain`, git answered each refused push with a line that starts with `!`, then the refs and the reason, separated by tabs. The reason was `[rejected] (non-fast-forward)` for a push behind a commit the clone had, `[rejected] (fetch first)` for a push behind one it lacked, and ``[remote rejected] (refusing to allow a GitHub App to create or update workflow `.github/workflows/probe-5.yml` without `workflows` permission)`` for a push that changed a workflow file.
+- The clone's `.git/config` held no credential, and the runner's `/etc/gitconfig` sets only git-lfs's filters.
+- GitHub's workflow dispatch endpoint, called with the run's token and `actions: write`, answered 204 and started run [46113800535](https://github.com/setdef/Cutter/actions/runs/46113800535), whose actor was `github-actions[bot]`.
+
+### A record that stops
+
+The release stays published whatever the record does. A record that stops writes its message as an annotation and in the step's summary, and the step fails. A GitHub error in the record step ends with no advice to run the job again, since a rerun stops at check 9.
+
 ## Traps
 
 - **A second job in `release.yml`.** Check 6 leaves out only the job that asks. A second job of the release workflow, running beside it, would be listed under the caller's job name as `in_progress` and stop every release; one that the release job needs would count as one of the caller's jobs. The rule is exact while `release.yml` has one job. A second one means deciding again which jobs count.
@@ -167,6 +196,10 @@ Without the one group, a release could read the repository's tags and releases w
 - **An entry with the same text as one already released,** written again before the record commit, isn't new, by the rule in [What a release listed](#what-a-release-listed). After the record commit, it is.
 - **An entry reworded on trunk after the tag** no longer has the text the tagged commit listed, so the record leaves it under `## [Unreleased]`, and the release's dated section has the old words. The next release lists it again.
 - **What the reader skips, the dated section lacks.** An entry's lines in a comment or a fenced code block are in neither its text nor the release's notes, so the dated section doesn't have them, though the record takes them out of `## [Unreleased]` with the entry.
+- **A record that stopped can't be made by running the job again.** A rerun stops at check 9, because the release is published, so a person makes the record commit by hand.
+- **A trunk whose rules require signed commits** refuses the record commit, which git makes unsigned. A commit made through the Git Data API would carry GitHub's signature.
+- **A race GitHub's server sees only at its ref update,** after its advertisement, comes back as a `[remote rejected]` refusal rather than a fast-forward one, and stops the record instead of trying again.
+- **A failed record fails the release job,** so a later job of the caller's that needs it, and has no `if: always()`, doesn't run, though the release is published.
 - **The history search costs a request per tag.** `History` asks one compare request for each tag above the release before, highest first. Tags with high versions that aren't in the tagged commit's history, such as tags on another branch, each cost one.
 - **actionlint rejects two lines of `release.yml`,** `job.workflow_repository` with `job.workflow_sha`, and `queue: max`, though GitHub supports both ([setdef/Cutter#24](https://github.com/setdef/Cutter/issues/24)).
 - **What only a real tag run on GitHub can show.** The stand-in answers what each test tells it to, so the adapter's tests prove what Cutter sends and how it reads answers of the shape the tests give; they can't prove that GitHub answers in that shape. These rest on GitHub alone: that a draft created and published with the run's token, with no target commit, is allowed when trunk's tip changes workflow files (a release made with `gh release create --verify-tag` was, as setdef/Cutter#2 records); the compare endpoint's `ahead` and `identical` statuses for a commit and a branch; the names GitHub stores renamed files under; the contents endpoint's raw answer for a file between 1 and 100 MB, and for a file in a private repository; and `queue: max` holding a third tag's run.
@@ -181,3 +214,4 @@ Without the one group, a release could read the repository's tags and releases w
 - It doesn't retry a request. It stops, and a rerun starts the release again from check 1.
 - It escapes no file name for `SHA256SUMS`, and follows no symbolic link. It stops and says why.
 - It waits for no job. A job still running when the release job asks has not passed.
+- It never forces a push, and runs nothing from the caller's checkout but the `record-command`.

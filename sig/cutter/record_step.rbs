@@ -1,0 +1,331 @@
+# The record step of the release workflow: the commit on trunk that dates a
+# published release in the changelog, and the start of the caller's CI on
+# it.
+module Cutter
+  # Raised when git fails, with the command that failed. What git wrote on
+  # standard error is in the step's log.
+  class GitFailure < StandardError
+  end
+
+  # git, run in one folder.
+  class Git
+    # The variables git runs with: it asks no one for a password, and
+    # answers in English.
+    VARIABLES: Hash[String, String]
+
+    # Runs git in `folder`, and writes what git writes on standard error to
+    # `log`.
+    def initialize: (String folder, IO | StringIO log) -> void
+
+    # Runs `git`, with the settings `config` gives as `-c` options, and
+    # `arguments`, a command and what follows it, each as one argument,
+    # never through a shell, with `variables` added to VARIABLES. Returns
+    # what git wrote on standard output. Raises GitFailure, which names the
+    # command, when git fails.
+    def run: (Array[String] arguments, ?config: Array[String], ?variables: Hash[String, String]) -> String
+
+    # Runs git as #run does, and returns what it wrote on standard output
+    # and true when it passed, false when it failed.
+    def try: (Array[String] arguments, ?config: Array[String], ?variables: Hash[String, String]) -> [String, bool]
+
+    @folder: String
+    @log: IO | StringIO
+  end
+
+  # The run's token, for git to push to GitHub with.
+  class Credentials
+    # The user name GitHub takes with a run's token.
+    USER: String
+
+    # Holds `token`, for the server at `server_url`, such as
+    # `https://github.com`.
+    def initialize: (String token, String server_url) -> void
+
+    # Writes the token to a file in a new temporary folder, readable by
+    # this user alone, and yields the `-c` options that have git read it
+    # there with its store helper, in place of any other helper. Neither the
+    # options nor the variables hold the token. Deletes the folder once the
+    # block returns, and returns what the block returns.
+    def with: [T] () { (Array[String] config) -> T } -> T
+
+    @token: String
+    @server: URI::Generic
+
+    private def line: () -> String
+  end
+
+  # git's answer to a push, with --porcelain.
+  class PushAnswer
+    # What #problem returns when another push came first.
+    RACED: Symbol
+
+    # Matches git's line for a branch that has commits the push lacks.
+    LOST: Regexp
+
+    # Reads `out`, what git wrote on standard output, and `pushed`, true
+    # when git passed.
+    def initialize: (String out, bool pushed) -> void
+
+    # Returns nil when git pushed; RACED when it didn't because the branch
+    # has commits the push lacks, so another push came first; and otherwise
+    # `GitHub refused the push to trunk:` and git's reason, such as
+    # `[remote rejected] (protected branch hook declined)`, or `no answer`
+    # when git gave none.
+    def problem: () -> (String | Symbol | nil)
+
+    @out: String
+    @pushed: bool
+
+    private def refusal: () -> String
+  end
+
+  # A branch of the caller's repository on GitHub, which a checkout fetches
+  # and pushes to with the run's token.
+  class Remote
+    # Reaches the branch named `branch` of the repository at `url` with
+    # `credentials`.
+    def initialize: (url: String, branch: String, credentials: Credentials) -> void
+
+    # Fetches the branch's tip, and no more of its history, with `git`.
+    # Raises GitFailure when git fails.
+    def fetch: (Git git) -> void
+
+    # Pushes the commit checked out to the branch with `git`, never
+    # forcing, and returns git's answer.
+    def push: (Git git) -> PushAnswer
+
+    @url: String
+    @ref: String
+    @credentials: Credentials
+  end
+
+  # A file of a checkout, by its path from the checkout's root.
+  class CheckoutFile
+    # Reads `path`, with `/` between its parts, in the checkout at
+    # `folder`.
+    def initialize: (String folder, String path) -> void
+
+    # Returns the file's place on disk, or nil when there is no file there:
+    # when it is missing or a folder, when a part of the path is empty, `.`,
+    # or `..`, or when the path goes through a symbolic link.
+    def place: () -> String?
+
+    @folder: String
+    @parts: Array[String]
+
+    private def steps: () -> Array[String]
+    private def inside?: () -> bool
+  end
+
+  # A shallow checkout of one branch of the caller's repository, made with
+  # git, which takes nothing from the caller's history but the branch's tip.
+  class Checkout
+    # The variables that make github-actions[bot] the author and committer
+    # of a commit, whatever git's settings and the step's variables say.
+    IDENTITY: Hash[String, String]
+
+    # Works in `folder` with `git`, which runs there, on the branch
+    # `remote`.
+    def initialize: (Git git, String folder, Remote remote) -> void
+
+    # The folder the checkout is in.
+    attr_reader folder: String
+
+    # Makes the checkout the branch's tip as the repository has it now, with
+    # nothing else: no change a try before made, and no file it left. Each
+    # file holds its bytes as committed, with no line endings converted.
+    def fetch: () -> void
+
+    # Returns the full SHA of the commit checked out, or of the commit made
+    # on it.
+    def tip: () -> String
+
+    # Returns the text of the file at `path`, from the checkout's root, read
+    # as UTF-8 with each invalid byte replaced, or nil when there is no file
+    # there: when it is missing or a folder, when a part of the path is
+    # empty, `.`, or `..`, or when the path goes through a symbolic link.
+    def read: (String path) -> String?
+
+    # Writes `text` to the file at `path`, as it is. Call it only for a path
+    # #read read.
+    def write: (String path, String text) -> void
+
+    # Stages every change in the checkout and returns the path of each file
+    # it changes, adds, or deletes.
+    def stage: () -> Array[String]
+
+    # Commits what is staged with `message`, as IDENTITY.
+    def commit: (String message) -> void
+
+    # Pushes the commit to the branch, never forcing, and returns git's
+    # answer.
+    def push: () -> PushAnswer
+
+    @git: Git
+    @remote: Remote
+
+    private def place: (String path) -> String?
+  end
+
+  # The caller's record-command, which the record step runs in the
+  # checkout.
+  interface _Command
+    # Runs the command in the checkout at `folder`, with `variables` added
+    # to the step's, and returns why the record stops, or nil.
+    def problem: (String folder, Hash[String, String] variables) -> String?
+  end
+
+  # The `record-command` input: the caller's shell command.
+  class CallerCommand
+    # The shell and its options, as GitHub runs a step with `shell: bash`,
+    # before the command.
+    BASH: Array[String]
+
+    # Runs `command` with `shell` and writes all it writes to `log`.
+    def initialize: (String command, IO | StringIO log, ?shell: Array[String]) -> void
+
+    # Runs the command in `folder` with `variables` added to the step's, and
+    # returns `the record-command exited with` and its status when it fails,
+    # or nil when it passes. Runs nothing for an empty command.
+    def problem: (String folder, Hash[String, String] variables) -> String?
+
+    @command: String
+    @log: IO | StringIO
+    @shell: Array[String]
+  end
+
+  # The record-command, run with the variables of one release.
+  class RecordCommand
+    # Runs `command` with `variables`.
+    def initialize: (_Command command, Hash[String, String] variables) -> void
+
+    # Runs the command in the checkout at `folder`, and returns why the
+    # record stops, or nil.
+    def problem: (String folder) -> String?
+
+    @command: _Command
+    @variables: Hash[String, String]
+  end
+
+  # The checkout that the record step works in, as Recording asks it.
+  interface _Checkout
+    # Returns the folder the checkout is in.
+    def folder: () -> String
+
+    # Makes the checkout trunk's tip as it stands now, and nothing else.
+    def fetch: () -> void
+
+    # Returns the full SHA of the commit checked out, or made on it.
+    def tip: () -> String
+
+    # Returns the text of the file at `path`, or nil when there is none.
+    def read: (String path) -> String?
+
+    # Writes `text` to the file at `path`.
+    def write: (String path, String text) -> void
+
+    # Stages every change, and returns the path of each file it changes.
+    def stage: () -> Array[String]
+
+    # Commits what is staged with `message`.
+    def commit: (String message) -> void
+
+    # Pushes the commit to trunk, never forcing, and returns the answer.
+    def push: () -> PushAnswer
+  end
+
+  # The record commit of one release, made on trunk as it stands, and made
+  # again when another push wins the race to trunk.
+  class Recording
+    # How many times the record commit is made and pushed before the record
+    # stops.
+    TRIES: Integer
+
+    # The folder of the workflow files, which the run's token can't change.
+    WORKFLOWS: String
+
+    # Makes the record of `record` in the changelog at `path` of
+    # `checkout`, with the changes `command` makes.
+    def initialize: (checkout: _Checkout, path: String, record: ReleaseRecord, command: RecordCommand) -> void
+
+    # Tries up to TRIES times, each from trunk as it stands then: writes the
+    # record in the changelog, runs the command, and commits and pushes what
+    # changed. Returns nil once a push lands, or why the record stopped: the
+    # changelog is no file or has no `## [Unreleased]` heading, the command
+    # failed or changed a file under `.github/workflows/`, GitHub refused the
+    # push for a reason other than another push, or every try lost the race.
+    def problem: () -> String?
+
+    @checkout: _Checkout
+    @path: String
+    @record: ReleaseRecord
+    @command: RecordCommand
+
+    private def attempt: () -> (String | Symbol | nil)
+    private def write_changelog: () -> String?
+    private def write_record: (RecordedChangelog recorded) -> String?
+    private def commit_and_push: () -> (String | Symbol | nil)
+    private def changelog: () -> String
+  end
+
+  # The record that the step's inputs describe.
+  class RecordInputs
+    # The branch the record goes on.
+    BRANCH: String
+
+    # Reads the inputs from `env`, dates the record `date`, and writes what
+    # git and the command write to `log`.
+    def initialize: (_Env env, IO | StringIO log, Time date) -> void
+
+    # Returns the tag the run released.
+    def tag: () -> Tag
+
+    # Returns the name of the caller's workflow file, such as `ci.yml`.
+    def workflow: () -> String
+
+    # Returns a checkout of trunk in `folder`, from the repository under the
+    # server's URL, with `credentials`.
+    def checkout: (String folder, Credentials credentials) -> Checkout
+
+    # Returns the `record-command` input, run with bash.
+    def command: () -> CallerCommand
+
+    # Returns the record of the release in `checkout`, with the entries the
+    # changelog at the tagged commit lists through `github`, and `command`
+    # run with `CUTTER_VERSION` and `CUTTER_PREVIOUS_VERSION`, the version
+    # of the highest tag before the tagged commit, or empty when there is
+    # none.
+    def recording: (_GitHub github, _Checkout checkout, _Command command) -> Recording
+
+    @env: _Env
+    @log: IO | StringIO
+    @date: Time
+
+    private def path: () -> String
+    private def commit: () -> String
+    private def repository_url: () -> String
+    private def record: (_GitHub github) -> ReleaseRecord
+    private def variables: (_GitHub github) -> Hash[String, String]
+  end
+
+  # The release workflow's record step, after a release was published.
+  class RecordStep
+    # Records what `inputs` describe, and writes to `step`.
+    def initialize: (RecordInputs inputs, Step step) -> void
+
+    # Records the release in `checkout` with `command`, then starts the
+    # caller's workflow on trunk through `github`, says so in the summary,
+    # and returns 0. When the record stops, when `github` has no token, or
+    # when git fails or GitHub answers with an error, writes why as an
+    # annotation and in the summary, and returns 1. When the workflow
+    # doesn't start, says that too, with the record commit, and returns 1.
+    def run: (_GitHub github, _Checkout checkout, _Command command) -> Integer
+
+    @inputs: RecordInputs
+    @step: Step
+
+    private def start: (_GitHub github, String commit) -> Integer
+    private def unstarted: (String commit) -> String
+    private def stop: (String message) -> Integer
+  end
+end

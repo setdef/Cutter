@@ -1,0 +1,52 @@
+# frozen_string_literal: true
+
+require_relative "checkout_file"
+
+module Cutter
+  class Checkout
+    # The account GitHub shows as the actor of what the run's token does,
+    # with its user ID's noreply address. git takes these variables over any
+    # setting, and over the same variables in the caller's workflow.
+    IDENTITY = { "GIT_AUTHOR_NAME" => "github-actions[bot]", "GIT_COMMITTER_NAME" => "github-actions[bot]",
+                 "GIT_AUTHOR_EMAIL" => "41898282+github-actions[bot]@users.noreply.github.com",
+                 "GIT_COMMITTER_EMAIL" => "41898282+github-actions[bot]@users.noreply.github.com" }.freeze
+
+    def initialize(git, folder, remote)
+      @git = git
+      @folder = folder
+      @remote = remote
+    end
+
+    # @dynamic folder
+    attr_reader :folder
+
+    def fetch
+      @git.run(%w[init -q])
+      # The checkout holds each file's bytes as trunk has them, whatever the
+      # machine's git converts line endings to, as Git for Windows does.
+      @git.run(%w[config core.autocrlf false])
+      @remote.fetch(@git)
+      @git.run(%w[checkout -q --force --detach FETCH_HEAD])
+      @git.run(%w[clean -q -ffdx])
+    end
+
+    def tip = @git.run(%w[rev-parse HEAD]).strip
+
+    def read(path) = place(path)&.then { File.binread(it).force_encoding(Encoding::UTF_8).scrub }
+
+    def write(path, text) = File.binwrite(place(path).to_s, text)
+
+    def stage
+      @git.run(%w[add -A])
+      @git.run(%w[diff --cached --name-only -z --no-renames]).split("\0")
+    end
+
+    def commit(message) = @git.run(["commit", "-q", "-m", message], variables: IDENTITY)
+
+    def push = @remote.push(@git)
+
+    private
+
+    def place(path) = CheckoutFile.new(@folder, path).place
+  end
+end

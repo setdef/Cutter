@@ -11,6 +11,8 @@ module Cutter
       @url = repository_url
     end
 
+    def tag = @tag.to_s
+
     def version = @tag.version.to_s
 
     def section = ["## [#{version}] - #{@date.utc.strftime('%F')}", "", *@listed.notes.lines(chomp: true)]
