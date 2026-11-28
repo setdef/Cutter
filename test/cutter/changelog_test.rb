@@ -36,6 +36,12 @@ class ChangelogTest < ChangelogTestCase
     assert_equal ["`invoice export` writes a CSV file."], texts
   end
 
+  def test_ends_an_entry_at_a_blank_line_of_a_changelog_with_crlf_line_endings
+    under("Added", "- Reads CSV.\n\nA summary of the release.\n\n- Writes CSV.\n  Nested.\n".gsub("\n", "\r\n"))
+
+    assert_equal ["Reads CSV.", "Writes CSV.\n  Nested."], texts
+  end
+
   def test_runs_unreleased_to_the_end_of_the_file
     under("Added", "- `invoice export` writes a CSV file.\n\n[unreleased]: https://github.com/acme/invoice\n")
 
