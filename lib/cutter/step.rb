@@ -16,19 +16,19 @@ module Cutter
     def summarize(text) = append("GITHUB_STEP_SUMMARY", "#{text}\n")
 
     def publish(commit:, version:, tag:)
-      output(commit:, version:, tag:, published: true)
+      output(commit:, version:, tag:, published: true, record: true)
       summarize("Published the release #{tag} of #{commit}.")
     end
 
     def stop(message)
       error(message)
-      output(published: false)
+      output(published: false, record: false)
       summarize(message)
     end
 
     def preview(summary, problem: nil, **found)
       warning(problem) if problem
-      output({ commit: "", version: "", tag: "", **found, published: false })
+      output({ commit: "", version: "", tag: "", **found, published: false, record: false })
       summarize(summary)
     end
 

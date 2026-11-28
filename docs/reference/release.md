@@ -102,6 +102,7 @@ The command runs on the record step's runner with the run's token. It's your cod
 | `version` | The version, such as `0.4.0`. |
 | `tag` | `v` plus the version. |
 | `published` | `true` when the run published a release, and `false` otherwise. |
+| `record` | `true` when the run goes on to record a release on trunk, and `false` otherwise. |
 
 A run on a branch whose changelog lists nothing new, or can't be read, sets `commit`, `version`, and `tag` to empty.
 

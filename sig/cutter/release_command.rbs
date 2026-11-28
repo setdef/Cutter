@@ -25,18 +25,19 @@ module Cutter
     # as Markdown on the run's page.
     def summarize: (String text) -> void
 
-    # Sets the outputs of a release that was published, and says so in the
-    # summary.
+    # Sets the outputs of a release that was published, with `published` and
+    # `record` `true`, and says so in the summary.
     def publish: (commit: String, version: Version?, tag: Tag) -> void
 
     # Writes `message` as an error annotation and in the summary, and sets
-    # the `published` output to `false`.
+    # the `published` and `record` outputs to `false`.
     def stop: (String message) -> void
 
     # Sets the `commit`, `version`, and `tag` outputs, which are empty
-    # unless given, and `published` to `false`, and writes `summary` in the
-    # summary. For a run that published nothing, and shows what it would
-    # have. Given a `problem`, also writes it as a warning annotation.
+    # unless given, and `published` and `record` to `false`, and writes
+    # `summary` in the summary. For a run that published nothing, and shows
+    # what it would have. Given a `problem`, also writes it as a warning
+    # annotation.
     def preview: (String summary, ?problem: String?, **(String | Version | Tag) found) -> void
 
     # Writes `message` as an error annotation, which GitHub shows on the
@@ -109,15 +110,15 @@ module Cutter
     def initialize: (_Env env, IO | StringIO out, IO | StringIO err) -> void
 
     # Releases the tag through `github`, sets the step's `commit`,
-    # `version`, `tag`, and `published` outputs, and returns 0. For a push
+    # `version`, `tag`, `published`, and `record` outputs, and returns 0. For a push
     # to or `workflow_dispatch` on trunk, publishes nothing, only reads from
     # `github`, writes in the summary the version the commit would release
-    # as, sets `commit`, `version`, and `tag` to match, and `published` to
+    # as, sets `commit`, `version`, and `tag` to match, and `published` and `record` to
     # `false`, and returns 0. When the commit's changelog lists nothing new,
     # or can't be read, sets all three to empty, and says so in the summary;
     # a changelog that can't be read is also a warning annotation, and not
     # a failure. When a check stops the release, writes its message as an
-    # annotation and in the summary, sets `published` to `false`, and returns
+    # annotation and in the summary, sets `published` and `record` to `false`, and returns
     # 1. So does a run for any other event than `push` and
     # `workflow_dispatch`, for a tag by any other event than `push`, for any
     # other branch than trunk, and a

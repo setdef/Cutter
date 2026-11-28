@@ -22,7 +22,7 @@ class ReleaseCommandGitHubErrorTest < CommandTestCase
   def test_says_it_published_nothing
     run_with
 
-    assert_equal "published=false\n", outputs
+    assert_equal "published=false\nrecord=false\n", outputs
   end
 
   def test_says_what_failed_in_the_summary

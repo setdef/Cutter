@@ -6,7 +6,7 @@ require "support/tokenless_github"
 
 class ReleaseCommandBranchChangelogTest < CommandTestCase
   BRANCH = { "GITHUB_REF_TYPE" => "branch", "GITHUB_REF_NAME" => "trunk" }.freeze
-  NOTHING = "commit=\nversion=\ntag=\npublished=false\n"
+  NOTHING = "commit=\nversion=\ntag=\npublished=false\nrecord=false\n"
   UNREAD = "CHANGELOG.md at 4f2a9c1 does not exist; set the changelog input to your changelog's path"
   WITHOUT_CHANGELOG = InvoiceRepository::HELD.merge(
     files: InvoiceRepository::HELD.fetch(:files).except(["CHANGELOG.md", InvoiceRepository::TAGGED])

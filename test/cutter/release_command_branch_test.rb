@@ -18,7 +18,7 @@ class ReleaseCommandBranchTest < CommandTestCase
   def test_sets_the_outputs_of_the_release_the_commit_would_make
     run_with(BRANCH)
 
-    assert_equal "commit=#{SHA}\nversion=0.4.0\ntag=v0.4.0\npublished=false\n", outputs
+    assert_equal "commit=#{SHA}\nversion=0.4.0\ntag=v0.4.0\npublished=false\nrecord=false\n", outputs
   end
 
   def test_says_in_the_summary_which_release_the_commit_would_make

@@ -50,6 +50,6 @@ class ReleaseCommandStopTest < CommandTestCase
   def test_says_it_published_nothing_when_it_stopped
     run_with("GITHUB_REF_NAME" => "v0.4")
 
-    assert_equal "published=false\n", outputs
+    assert_equal "published=false\nrecord=false\n", outputs
   end
 end
