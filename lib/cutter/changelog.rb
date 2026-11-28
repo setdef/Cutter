@@ -2,6 +2,7 @@
 
 require_relative "change_group"
 require_relative "changes"
+require_relative "visible_lines"
 
 module Cutter
   class Changelog
@@ -13,7 +14,7 @@ module Cutter
     def initialize(text)
       @lines = text.lines(chomp: true)
       start = @lines.index { UNRELEASED.match?(it) }
-      @section = start && @lines.drop(start + 1).take_while { !SECTION_END.match?(it) }
+      @section = start && VisibleLines.new(@lines.drop(start + 1)).take_while { !SECTION_END.match?(it) }
     end
 
     def released?(version) = @lines.any? { it.match?(/\A## \[#{Regexp.escape(version.to_s)}\](?:\s|\z)/) }

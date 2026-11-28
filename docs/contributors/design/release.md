@@ -101,7 +101,7 @@ It reads:
 - the `###` headings in them;
 - each list item at the start of a line under a heading, with the lines a Markdown list item takes: indented lines, blank lines between them, and text right after one of its lines. Keep a Changelog's changelog writes entries with all of these.
 
-It skips any other text in the section, such as a paragraph, a comment, or a link's definition. Refusing a paragraph lost because Keep a Changelog's changelog has one under a release's heading.
+It skips every line from a line that opens `<!--` to the line that closes `-->`, and every line of a fenced code block, with backtick or tilde fences as CommonMark defines them, so that no line of either becomes an entry, a heading, or part of one. A comment or fence that is never closed runs to the end of the file, as it does in CommonMark, and a heading inside one doesn't end the section. It skips any other text in the section, such as a paragraph or a link's definition. Refusing a paragraph lost because Keep a Changelog's changelog has one under a release's heading.
 
 It refuses a `###` heading that isn't one of Keep a Changelog's six, and an entry before the first heading. Reading such an entry as a patch lost because it gives a wrong version silently: a `### Breaking` entry would get a patch release, and nothing would warn anyone. A refused changelog stops the run, and the message gives the heading.
 
