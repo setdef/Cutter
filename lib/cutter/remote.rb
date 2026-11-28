@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
+require "English"
+require_relative "git"
 require_relative "push_answer"
+require_relative "record_again"
 
 module Cutter
   class Remote
@@ -18,6 +21,8 @@ module Cutter
     def fetch(git)
       @log.puts "Cutter: git fetch #{@url} #{@ref}"
       @credentials.with { git.run(["fetch", "-q", "--depth=1", "--no-tags", @url, @ref], config: LIMIT + it) }
+    rescue GitFailure
+      raise GitFailure, RecordAgain.to($ERROR_INFO.to_s)
     end
 
     def push(git)

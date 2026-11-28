@@ -3,6 +3,7 @@
 require "English"
 require_relative "git"
 require_relative "github/error"
+require_relative "record_again"
 require_relative "record_inputs"
 
 module Cutter
@@ -15,13 +16,20 @@ module Cutter
     def run(github, checkout, command)
       return stop("the record step got no GitHub token on standard input") if github.problem
 
-      problem = @inputs.recording(github, checkout, command).problem
+      problem = recording_problem(github, checkout, command)
       problem ? stop(problem) : start(github, checkout.tip)
-    rescue GitHub::Error, GitFailure
+    rescue GitFailure
       stop($ERROR_INFO.to_s)
     end
 
     private
+
+    def recording_problem(github, checkout, command)
+      @inputs.recording(github, checkout, command).problem
+    rescue GitHub::Error
+      # Before the record commit, so running the job again can put it right.
+      RecordAgain.to($ERROR_INFO.to_s)
+    end
 
     def start(github, commit)
       workflow = @inputs.workflow

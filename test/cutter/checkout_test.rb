@@ -29,7 +29,9 @@ class CheckoutTest < CheckoutTestCase
     assert_equal [false, "# Invoice\n"], [File.exist?(left), checkout.read("README.md")]
   end
 
-  def test_fails_when_trunk_cannot_be_fetched
-    assert_raises(Cutter::GitFailure) { checkout_of(path("missing.git")).fetch }
+  def test_fails_when_trunk_cannot_be_fetched_and_says_a_rerun_helps
+    failure = assert_raises(Cutter::GitFailure) { checkout_of(path("missing.git")).fetch }
+
+    assert_equal "git fetch failed; run the release job again to record it", failure.message
   end
 end

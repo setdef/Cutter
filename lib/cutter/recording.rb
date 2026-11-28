@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "push_answer"
+require_relative "record_again"
 require_relative "recorded_changelog"
 
 module Cutter
@@ -20,7 +21,7 @@ module Cutter
         found = attempt
         return found unless found.is_a?(Symbol)
       end
-      "trunk moved under every try to record #{@record.tag}"
+      RecordAgain.to("trunk moved under every try to record #{@record.tag}")
     end
 
     private

@@ -69,16 +69,16 @@ module Cutter
     def initialize: (String out, bool pushed) -> void
 
     # Returns nil when git pushed; RACED when it didn't because the branch
-    # has commits the push lacks, so another push came first; and otherwise
+    # has commits the push lacks, so another push came first; when git gave
+    # no refusal, `git push failed` and RecordAgain's advice; and otherwise
     # `GitHub refused the push to trunk:` and git's reason, such as
-    # `[remote rejected] (protected branch hook declined)`, or `no answer`
-    # when git gave none.
+    # `[remote rejected] (protected branch hook declined)`.
     def problem: () -> (String | Symbol | nil)
 
     @out: String
     @pushed: bool
 
-    private def refusal: () -> String
+    private def refusal: () -> String?
   end
 
   # A branch of the caller's repository on GitHub, which a checkout fetches
@@ -93,7 +93,8 @@ module Cutter
     def initialize: (url: String, branch: String, credentials: Credentials, log: IO | StringIO) -> void
 
     # Fetches the branch's tip, and no more of its history, with `git`.
-    # Raises GitFailure when git fails.
+    # Raises GitFailure when git fails, with `git fetch failed` and
+    # RecordAgain's advice.
     def fetch: (Git git) -> void
 
     # Pushes the commit checked out to the branch with `git`, never
@@ -241,6 +242,16 @@ module Cutter
     def push: () -> PushAnswer
   end
 
+  # What the record step says when a run of the release job again would
+  # record the release, as a stopped record that a rerun puts right.
+  module RecordAgain
+    # The advice to run the release job again.
+    ADVICE: String
+
+    # Returns `message`, a semicolon, and ADVICE.
+    def self.to: (String message) -> String
+  end
+
   # The record commit of one release, made on trunk as it stands, and made
   # again when another push wins the race to trunk.
   class Recording
@@ -260,7 +271,8 @@ module Cutter
     # changed. Returns nil once a push lands, or why the record stopped: the
     # changelog is no file or has no `## [Unreleased]` heading, the command
     # failed or changed a file under `.github/workflows/`, GitHub refused the
-    # push for a reason other than another push, or every try lost the race.
+    # push for a reason other than another push, or every try lost the race,
+    # which RecordAgain's advice follows.
     def problem: () -> String?
 
     @checkout: _Checkout
@@ -324,13 +336,16 @@ module Cutter
     # caller's workflow on trunk through `github`, says so in the summary,
     # and returns 0. When the record stops, when `github` has no token, or
     # when git fails or GitHub answers with an error, writes why as an
-    # annotation and in the summary, and returns 1. When the workflow
-    # doesn't start, says that too, with the record commit, and returns 1.
+    # annotation and in the summary, and returns 1; a failed fetch or push,
+    # and an error GitHub answers before the record is made, end with
+    # RecordAgain's advice. When the workflow doesn't start, says that too,
+    # with the record commit, and returns 1.
     def run: (_GitHub github, _Checkout checkout, _Command command) -> Integer
 
     @inputs: RecordInputs
     @step: Step
 
+    private def recording_problem: (_GitHub github, _Checkout checkout, _Command command) -> String?
     private def start: (_GitHub github, String commit) -> Integer
     private def unstarted: (String commit) -> String
     private def stop: (String message) -> Integer

@@ -27,8 +27,8 @@ class PushAnswerTest < Minitest::Test
                  "update workflow `.github/workflows/ci.yml` without `workflows` permission)", REFUSED.problem
   end
 
-  def test_says_when_git_gave_no_reason
-    assert_equal "GitHub refused the push to trunk: no answer", Cutter::PushAnswer.new("", false).problem
+  def test_says_a_rerun_helps_when_git_failed_without_a_refusal
+    assert_equal "git push failed; run the release job again to record it", Cutter::PushAnswer.new("", false).problem
   end
 
   def test_finds_nothing_wrong_with_a_push_that_landed

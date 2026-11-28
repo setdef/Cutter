@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "record_again"
+
 module Cutter
   class PushAnswer
     # What #problem returns when another push came first.
@@ -17,14 +19,17 @@ module Cutter
     def problem
       return if @pushed
 
-      LOST.match?(@out) ? RACED : "GitHub refused the push to trunk: #{refusal}"
+      return RACED if LOST.match?(@out)
+
+      reason = refusal
+      reason ? "GitHub refused the push to trunk: #{reason}" : RecordAgain.to("git push failed")
     end
 
     private
 
     def refusal
       line = @out.lines.find { it.start_with?("!") }
-      line ? line.split("\t").last.to_s.strip : "no answer"
+      line.split("\t").last.to_s.strip if line
     end
   end
 end

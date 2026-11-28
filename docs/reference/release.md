@@ -144,7 +144,7 @@ For a tag on a `release/X.Y` branch, Cutter also adds the dated section to trunk
 
 ## Why a run stops
 
-Each message gives what Cutter found and what to do. A run that stops before it publishes changes nothing: fix the cause, and push a new tag or run the workflow again.
+Each message gives what Cutter found and what to do. A run that stops before it publishes changes nothing: fix the cause, and push a new tag or run the workflow again. A record step that stops leaves the release published. When running the job again can put the cause right, the message ends with `; run the release job again to record it`; every other record message is for a cause that a run of the job again finds again.
 
 | Message | Cause |
 | - | - |
@@ -177,13 +177,16 @@ Each message gives what Cutter found and what to do. A run that stops before it 
 | `this workflow runs for a branch or a tag, not for EVENT` | The calling workflow ran for another event than `push` or `workflow_dispatch`, such as `pull_request`. |
 | `v0.4.0 is released by a push of its tag, not by workflow_dispatch; push the tag, or rerun the run its push started` | The calling workflow ran for a tag by another event than `push`, such as `workflow_dispatch`. Cutter releases a tag only for the push that created it. |
 | `this workflow runs for trunk or a tag, not for the branch release/1.0` | The calling workflow ran for a branch that Cutter doesn't release from: any branch but `trunk`. |
-| `trunk moved under every try to record v0.4.0` | Three pushes of the record commit lost races. The release is published; run the job again to record it. |
+| `trunk moved under every try to record v0.4.0; run the release job again to record it` | Three pushes of the record commit lost races. The release is published, and running the job again records it. |
 | `the record-command exited with 1` | Your `record-command` failed. The release is published, and nothing is pushed to trunk. |
 | `the record-command changed .github/workflows/ci.yml, which the run's token can't push` | Your `record-command` changed a file under `.github/workflows/`, which GitHub refuses from the run's token. The release is published, and nothing is pushed to trunk. |
 | `CHANGELOG.md at 9c8b7a6 on trunk is not a file` | Trunk's tip has no file at the path the `changelog` input gives, or the path goes through a symbolic link. The release is published, and nothing is pushed to trunk. |
 | `CHANGELOG.md at 9c8b7a6 on trunk has no ## [Unreleased] heading` | Trunk's changelog lost its `## [Unreleased]` heading after the tagged commit. The release is published, and nothing is pushed to trunk. |
 | `GitHub refused the push to trunk: [remote rejected] (protected branch hook declined)` | GitHub refused the record commit for a reason other than another push, such as a rule of trunk's. The message gives git's reason. The release is published. |
-| `git fetch failed` | git failed while it made the record commit; what it wrote is in the step's log. The release is published. |
+| `git fetch failed; run the release job again to record it` | git failed to fetch trunk; what it wrote is in the step's log. The release is published, and running the job again records it. |
+| `git push failed; run the release job again to record it` | git failed to push the record commit, and GitHub gave no refusal, as when the connection failed or stalled. The release is published, and running the job again records it. |
+| `git commit failed` | A git command other than the fetch and the push failed while it made the record commit, such as `git commit`; what it wrote is in the step's log. The release is published, and nothing is pushed to trunk. |
+| `GitHub answered 500 to GET /repos/acme/invoice/contents/CHANGELOG.md; run the release job again to record it` | GitHub answered a request that the record step made before the record commit with a status Cutter didn't expect, or the request failed on the network. The message gives the request's method and path, and never GitHub's answer. The release is published, and running the job again records it. |
 | `the record step got no GitHub token on standard input` | The record step's token didn't reach Cutter. The release is published, and nothing is pushed to trunk. |
 | `GitHub answered 422 to POST /repos/acme/invoice/actions/workflows/ci.yml/dispatches; v0.4.0 is recorded on trunk in 9c8b7a6, and ci.yml did not start there` | The record commit is on trunk, and GitHub refused to start your CI workflow on it, as it does for a workflow without a `workflow_dispatch` trigger. |
 

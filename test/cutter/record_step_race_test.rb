@@ -27,7 +27,8 @@ class RecordStepRaceTest < RecordStepTestCase
   def test_stops_after_three_lost_races
     lose(3)
 
-    assert_equal [1, [], "::error::trunk moved under every try to record v0.4.0\n"], [record, pushed, out.string]
+    assert_equal [1, [], "::error::trunk moved under every try to record v0.4.0; run the release job again to " \
+                         "record it\n"], [record, pushed, out.string]
   end
 
   def test_starts_no_workflow_after_three_lost_races

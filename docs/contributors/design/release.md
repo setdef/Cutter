@@ -192,7 +192,9 @@ The facts the record rests on come from probe run [46113789001](https://github.c
 
 ### A record that stops
 
-The release stays published whatever the record does. A record that stops writes its message as an annotation and in the step's summary, and the step fails. A GitHub error in the record step ends with its message alone. Running the job again records the release, since a rerun passes checks 1 to 8, finds the release published with no heading on trunk, and goes on to the record step.
+The release stays published whatever the record does. A record that stops writes its message as an annotation and in the step's summary, and the step fails. Running the job again records the release, since a rerun passes checks 1 to 8, finds the release published with no heading on trunk, and goes on to the record step.
+
+So a stop that a rerun can put right ends with `; run the release job again to record it`, which `RecordAgain` adds: a record that lost every race, a git fetch or push that failed, and a GitHub error before the record commit. A stop that a rerun repeats keeps its message alone: a `record-command` that failed or changed a workflow file, a changelog on trunk that isn't a file or has no `## [Unreleased]` heading, a push that GitHub refused, and a git command other than the fetch and the push that failed. So does a caller's workflow that didn't start, since the record commit is on trunk by then and a rerun stops at check 9.
 
 ## Traps
 
