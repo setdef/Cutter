@@ -27,6 +27,22 @@ module Cutter
     # the repository has no such tag.
     def annotated_tag?: (String tag) -> bool
 
+    # Returns the full SHA of the commit each tag of the repository points
+    # at, keyed by the tag's name.
+    def tags: () -> Hash[String, String]
+
+    # Returns true when the commit `commit` comes before `descendant`, a
+    # commit, in its history, and is not the same commit.
+    def ancestor?: (String commit, String descendant) -> bool
+
+    # Returns true when the commit `commit` is on the branch named `branch`:
+    # its tip, or before it in its history.
+    def on_branch?: (String commit, String branch) -> bool
+
+    # Returns the text of the file at `path`, from the repository's root, at
+    # the commit `commit`, or nil when there is no such file there.
+    def file: (String path, String commit) -> String?
+
     # Publishes a release of the existing tag named `tag`, titled `title`,
     # with each file of `assets`, which maps the name each file is sent
     # under to its path. Gives GitHub no target commit, so GitHub releases the
@@ -244,6 +260,19 @@ module Cutter
     @assets: Hash[String, String]
   end
 
+  # The check that the tagged commit is on trunk.
+  class OnTrunk < TagCheck
+    # Checks that `commit`, the full SHA of the commit `tag` points at, is on
+    # the branch `trunk` of the repository `github` answers for.
+    def initialize: (_GitHub github, Tag tag, String commit) -> void
+
+    # Returns why a tag on a commit off trunk isn't released, or nil for one
+    # on trunk. Asks GitHub each time.
+    def problem: () -> String?
+
+    @commit: String
+  end
+
   # The release of one tag, from the artifact of the CI run for that tag.
   class Release
     # Makes the release of `tag`, titled `title` and the tag's version, with
@@ -251,7 +280,9 @@ module Cutter
     def initialize: (tag: Tag, title: String, artifact: Artifact, commit: String) -> void
 
     # Checks, in order, that `github` can be asked, that the tag is `v` plus a
-    # version and annotated, that it still points at `commit`, that every job of the run but the one whose ID is `own_job_id` passed, that
+    # version and annotated, that it still points at `commit`, that `commit`
+    # is on trunk, that every job of the run but the one whose ID is
+    # `own_job_id` passed, that
     # GitHub has no release for the tag, and that the artifact can be
     # published. Returns the message of the first check that fails, having
     # asked GitHub nothing after it, or nil when every check passes.

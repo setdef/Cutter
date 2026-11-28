@@ -7,9 +7,57 @@ module Cutter
     class Error < StandardError
     end
 
+    # A repository on GitHub, and the questions Cutter asks of its tags,
+    # commits, and files, over a Connection.
+    class Repository
+      # Answers for the repository `repository`, as `owner/name`, through
+      # `connection`.
+      def initialize: (Connection connection, String repository) -> void
+
+      # Returns true when the tag named `tag` points at a tag object. One
+      # request.
+      def annotated_tag?: (String tag) -> bool
+
+      # Returns the full SHA of the commit the tag named `tag` points at, by
+      # following each tag object to the object it names. One request for the
+      # tag's ref, and one for each tag object after it.
+      def tag_commit: (String tag) -> String
+
+      # Returns the commit each of the repository's tags points at, as its
+      # full SHA keyed by the tag's name, following GitHub's pages of 100
+      # tags. One request for each page.
+      def tags: () -> Hash[String, String]
+
+      # Returns true when the commit `commit` comes before the commit or
+      # branch `descendant` in its history, and is not the same commit. One
+      # request.
+      def ancestor?: (String commit, String descendant) -> bool
+
+      # Returns true when the commit `commit` is the tip of the branch named
+      # `branch` or comes before it in its history. One request.
+      def on_branch?: (String commit, String branch) -> bool
+
+      # Returns the text of the file at `path`, from the repository's root,
+      # at the commit `commit`, decoded as UTF-8 with each invalid byte
+      # replaced, or nil when GitHub has no such file there. Reads a file of
+      # up to 1 MB, as GitHub's contents API gives one. Raises Error for a
+      # path with an empty, `.`, or `..` part. One request.
+      def file: (String path, String commit) -> String?
+
+      @connection: Connection
+      @repository: String
+      @refs: Tags
+
+      private attr_reader connection: Connection
+      private attr_reader repository: String
+      private def get: (String path) -> Response
+      private def call: (String method, String path, **untyped body) -> untyped
+      private def comparison: (String base, String head) -> String
+    end
+
     # The repository and the CI run a release is for, on GitHub: Cutter's
     # _GitHub, over a Connection.
-    class Client
+    class Client < Repository
       # Answers for the repository `repository`, as `owner/name`, and its run
       # `run_id`, through `connection`.
       def initialize: (Connection connection, String repository, String run_id) -> void
@@ -30,15 +78,6 @@ module Cutter
       # `tag`, and false when it answers 404. One request.
       def release?: (String tag) -> bool
 
-      # Returns true when the tag named `tag` points at a tag object. One
-      # request.
-      def annotated_tag?: (String tag) -> bool
-
-      # Returns the full SHA of the commit the tag named `tag` points at, by
-      # following each tag object to the object it names. One request for the
-      # tag's ref, and one for each tag object after it.
-      def tag_commit: (String tag) -> String
-
       # Creates a draft release of the existing tag named `tag`, titled
       # `title`, with no target commit; uploads each of `assets`, which maps
       # the name each file is sent under to its path; then yields a Hash
@@ -50,13 +89,21 @@ module Cutter
       # leaves the draft unpublished.
       def publish_release: (tag: String, title: String, assets: Hash[String, String]) { (Hash[String, String] stored) -> Hash[String, String] } -> void
 
-      @connection: Connection
-      @repository: String
       @run_id: String
-      @tags: Tags
+    end
 
-      private def get:(String path) -> Response
-      private def call: (String method, String path, **untyped body) -> untyped
+    # A path of a file in a repository, as it goes in a URL of GitHub's
+    # contents API.
+    class RepositoryPath
+      # Takes `path`, from the repository's root, with `/` between its
+      # parts. Raises Error when a part is empty, `.`, or `..`, since a URL
+      # would resolve it to somewhere outside the repository's contents.
+      def initialize: (String path) -> void
+
+      # Returns the path with each part percent-encoded.
+      def to_s: () -> String
+
+      @segments: Array[String]
     end
 
     # A release that GitHub shows to nobody yet, to which files go before it
@@ -188,6 +235,11 @@ module Cutter
       # Returns true for a 2xx answer and false for 404. Raises Error for any
       # other status.
       def found?: () -> bool
+
+      # Returns the text of the file in an answer of GitHub's contents API,
+      # decoded from Base64 and read as UTF-8 with each invalid byte
+      # replaced, or nil for 404. Raises Error for any other status but 2xx.
+      def file_text: () -> String?
 
       # Returns the answer's body, parsed from JSON, followed by each later
       # page of the list it begins, which it asks for through `connection`

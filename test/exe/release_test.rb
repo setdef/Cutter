@@ -20,7 +20,7 @@ class ReleaseExecutableTest < Minitest::Test
   end
 
   def test_publishes_checksums_for_the_artifacts_files
-    assert_equal "#{Digest::SHA256.hexdigest('gem')}  invoice-0.4.0.gem\n", ReleaseRun.of("tag").requests.fetch(7).body
+    assert_equal "#{Digest::SHA256.hexdigest('gem')}  invoice-0.4.0.gem\n", ReleaseRun.of("tag").upload("SHA256SUMS")
   end
 
   def test_says_what_it_requests

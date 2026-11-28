@@ -1,0 +1,53 @@
+# frozen_string_literal: true
+
+require "uri"
+require_relative "connection"
+require_relative "repository_path"
+require_relative "tags"
+
+module Cutter
+  module GitHub
+    class Repository
+      def initialize(connection, repository)
+        @connection = connection
+        @repository = "repos/#{repository}"
+        @refs = Tags.new(connection, @repository)
+      end
+
+      def annotated_tag?(tag) = @refs.annotated?(tag)
+
+      def tag_commit(tag) = @refs.commit(tag)
+
+      def tags
+        pages = get("tags?per_page=100").pages(@connection)
+        pages.flatten.to_h { |tag| [tag.fetch("name"), tag.fetch("commit").fetch("sha")] }
+      end
+
+      def ancestor?(commit, descendant)
+        # GitHub compares `base...head` as `git log base..head` would, and
+        # says `ahead` when `head` has commits `base` lacks and lacks none of
+        # its.
+        comparison(commit, descendant) == "ahead"
+      end
+
+      def on_branch?(commit, branch) = %w[ahead identical].include?(comparison(commit, branch))
+
+      def file(path, commit) = get("contents/#{RepositoryPath.new(path)}?#{URI.encode_www_form(ref: commit)}").file_text
+
+      private
+
+      # @dynamic connection, repository
+      attr_reader :connection, :repository
+
+      def get(path) = @connection.request("GET", "#{@repository}/#{path}")
+
+      def call(method, path, **body) = @connection.request(method, "#{@repository}/#{path}", body:).json
+
+      def comparison(base, head)
+        # One commit of the comparison is enough to read its status, and
+        # fewer make a shorter answer.
+        get("compare/#{base}...#{head}?per_page=1").json.fetch("status")
+      end
+    end
+  end
+end

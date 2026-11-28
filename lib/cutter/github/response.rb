@@ -29,6 +29,13 @@ module Cutter
         true
       end
 
+      def file_text
+        return unless found?
+
+        # GitHub's contents API gives a file's bytes in Base64.
+        json.fetch("content").unpack1("m").force_encoding(Encoding::UTF_8).scrub
+      end
+
       def pages(connection)
         following = NEXT_PAGE.match(@response["link"].to_s)&.[](1)
         [json, *(following ? connection.request("GET", following).pages(connection) : [])]

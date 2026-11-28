@@ -22,6 +22,13 @@ class ReleaseCommandStopTest < CommandTestCase
     assert_equal "published=false\n", outputs
   end
 
+  def test_stops_a_tag_on_a_commit_off_trunk
+    @github = FakeGitHub.new(jobs: PASSED)
+    run_with
+
+    assert_equal "v0.4.0 points at 4f2a9c1, which is on no branch Cutter releases from\n", summary
+  end
+
   def test_fails_when_a_check_stops_the_release
     assert_equal 1, run_with("GITHUB_REF_NAME" => "v0.4")
   end
@@ -45,7 +52,7 @@ class ReleaseCommandStopTest < CommandTestCase
   end
 
   def test_says_when_the_run_uploaded_the_artifact_but_it_could_not_be_downloaded
-    @github = FakeGitHub.new(jobs: PASSED, artifacts: ["release"])
+    @github = FakeGitHub.new(**InvoiceRepository::HELD, jobs: PASSED, artifacts: ["release"])
     run_with("CUTTER_ARTIFACT_PATH" => "no-such-folder")
 
     assert_equal "the artifact release could not be downloaded from this run; run the release job again\n", summary

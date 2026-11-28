@@ -2,6 +2,7 @@
 
 require "support/artifact_folder"
 require "support/fake_github"
+require "support/invoice_repository"
 require "cutter/release"
 
 # The tests of Cutter::Release. Each test releases a tag of Invoice from a
@@ -13,7 +14,7 @@ class ReleaseTestCase < Minitest::Test
 
   def initialize(name)
     super
-    @github = FakeGitHub.new(jobs: PASSED)
+    @github = FakeGitHub.new(**InvoiceRepository::HELD, jobs: PASSED)
     @files = { "invoice-0.4.0.gem" => "gem" }
     @title = "Invoice"
   end
@@ -23,7 +24,7 @@ class ReleaseTestCase < Minitest::Test
   attr_reader :github
 
   def github_with(**state)
-    @github = FakeGitHub.new(**state)
+    @github = FakeGitHub.new(**InvoiceRepository::HELD, **state)
   end
 
   def empty_artifact = @files = {}

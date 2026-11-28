@@ -4,6 +4,7 @@ require_relative "annotated_tag"
 require_relative "artifact"
 require_relative "checksums"
 require_relative "moved_tag"
+require_relative "on_trunk"
 require_relative "passed_jobs"
 require_relative "tag"
 require_relative "unreleased_tag"
@@ -33,7 +34,8 @@ module Cutter
       # In the order of the reference's steps: a check asks GitHub only once
       # every check before it has passed.
       [github, @tag, AnnotatedTag.new(github, @tag), MovedTag.new(github, @tag, @commit),
-       PassedJobs.new(github, own_job_id, @tag), UnreleasedTag.new(github, @tag), @artifact]
+       OnTrunk.new(github, @tag, @commit), PassedJobs.new(github, own_job_id, @tag), UnreleasedTag.new(github, @tag),
+       @artifact]
     end
   end
 end

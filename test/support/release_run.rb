@@ -40,9 +40,11 @@ class ReleaseRun
 
   def output = out + err
 
-  # The requests after the checks that ask GitHub: the tag's ref, the tag
-  # and its commit, the run's jobs, and the tag's release.
-  def publishing = requests.drop(5).map(&:line)
+  # The requests after the checks, which only ask.
+  def publishing = requests.drop_while { it.verb == "GET" }.map(&:line)
+
+  # The body of the upload of the file named `name`.
+  def upload(name) = requests.find { it.line.end_with?("?name=#{name}") }.body
 
   def methods_used = requests.map(&:verb).uniq
 end

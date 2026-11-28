@@ -2,24 +2,21 @@
 
 require "uri"
 require_relative "../job"
-require_relative "connection"
 require_relative "draft"
-require_relative "tags"
+require_relative "repository"
 
 module Cutter
   module GitHub
-    class Client
+    class Client < Repository
       def initialize(connection, repository, run_id)
-        @connection = connection
-        @repository = "repos/#{repository}"
+        super(connection, repository)
         @run_id = run_id
-        @tags = Tags.new(connection, @repository)
       end
 
-      def problem = @connection.problem
+      def problem = connection.problem
 
       def jobs
-        pages = get("actions/runs/#{@run_id}/jobs?filter=latest&per_page=100").pages(@connection)
+        pages = get("actions/runs/#{@run_id}/jobs?filter=latest&per_page=100").pages(connection)
         pages.flat_map { |page| page.fetch("jobs") }.map do |job|
           Job.new(job.fetch("id"), job.fetch("name"), job["conclusion"])
         end
@@ -31,23 +28,13 @@ module Cutter
 
       def release?(tag) = get("releases/tags/#{tag}").found?
 
-      def annotated_tag?(tag) = @tags.annotated?(tag)
-
-      def tag_commit(tag) = @tags.commit(tag)
-
       def publish_release(tag:, title:, assets:)
         # A draft takes its assets before anyone can see it, and so does a
         # repository whose releases GitHub keeps immutable once published.
-        draft = Draft.new(@connection, @repository, call("POST", "releases", tag_name: tag, name: title, draft: true))
+        draft = Draft.new(connection, repository, call("POST", "releases", tag_name: tag, name: title, draft: true))
         draft.upload_contents(yield(draft.upload_files(assets)))
         draft.publish
       end
-
-      private
-
-      def get(path) = @connection.request("GET", "#{@repository}/#{path}")
-
-      def call(method, path, **body) = @connection.request(method, "#{@repository}/#{path}", body:).json
     end
   end
 end

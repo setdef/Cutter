@@ -8,10 +8,14 @@ require "support/step_environment"
 # each question it was asked and each release it published.
 class FakeGitHub
   Published = Data.define(:tag, :title, :assets)
-  # What GitHub holds, which a test sets and the fake only reads.
-  Held = Data.define(:jobs, :releases, :lightweight_tags, :artifacts, :tag_commits, :renames)
+  # What GitHub holds, which a test sets and the fake only reads: besides the
+  # run's jobs and artifacts, where each tag points, the commits of trunk,
+  # oldest first, each tag's commit by its name, and each file's text by its
+  # path and commit.
+  Held = Data.define(:jobs, :releases, :lightweight_tags, :artifacts, :tag_commits, :renames, :trunk, :tags, :files)
   # What GitHub holds unless a test says otherwise, besides the jobs.
-  EMPTY = { releases: [], lightweight_tags: [], artifacts: [], tag_commits: {}, renames: {} }.freeze
+  EMPTY = { releases: [], lightweight_tags: [], artifacts: [], tag_commits: {}, renames: {}, trunk: [], tags: {},
+            files: {} }.freeze
   # The commit every tag points at, unless a test says otherwise: the one the
   # run built.
   COMMIT = StepEnvironment::SHA
@@ -51,6 +55,12 @@ class FakeGitHub
   def artifact_uploaded?(name)
     @requests << :artifact_uploaded?
     @held.artifacts.include?(name)
+  end
+
+  # Knows only trunk.
+  def on_branch?(commit, branch)
+    @requests << :on_branch?
+    { "trunk" => @held.trunk }.fetch(branch, []).include?(commit)
   end
 
   # Reads each asset as it publishes it, as GitHub would, since the files

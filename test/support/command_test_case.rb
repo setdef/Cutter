@@ -2,19 +2,19 @@
 
 require "stringio"
 require "support/fake_github"
-require "support/step_environment"
+require "support/invoice_repository"
 require "cutter/release_command"
 
 # The tests of Cutter::ReleaseCommand. Each test runs the command in a
 # StepEnvironment, with `overrides` in its variables, against a FakeGitHub
-# whose run passed, and keeps what the step wrote.
+# of InvoiceRepository whose run passed, and keeps what the step wrote.
 class CommandTestCase < Minitest::Test
   SHA = StepEnvironment::SHA
   PASSED = [Cutter::Job.new(1, "test", "success"), Cutter::Job.new(9, "release / release", nil)].freeze
 
   def initialize(name)
     super
-    @github = FakeGitHub.new(jobs: PASSED)
+    @github = FakeGitHub.new(**InvoiceRepository::HELD, jobs: PASSED)
     @out = StringIO.new
     @files = {}
   end

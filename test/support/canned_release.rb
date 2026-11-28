@@ -40,10 +40,11 @@ class CannedRelease
   end
 
   # Answers every request of a release of v0.4.0, which points at an object
-  # of `tag_type`, from a run whose other job passed, with one gem.
+  # of `tag_type` on trunk, from a run whose other job passed, with one gem.
   def release(tag_type)
     tag(tag_type)
     tag_target("commit", StepEnvironment::SHA)
+    @stand_in.on("GET #{REPO}/compare/#{StepEnvironment::SHA}...trunk?per_page=1", { status: "ahead" })
     jobs([1, "test", "success"], [9, "release / release", nil])
     publishing("invoice-0.4.0.gem", "SHA256SUMS")
   end
