@@ -42,6 +42,13 @@ class ReleaseChecksTest < ReleaseTestCase
     assert_equal "this run uploaded no artifact named release", problem
   end
 
+  def test_checks_that_no_release_exists_before_it_checks_the_artifact
+    github_with(jobs: PASSED, releases: ["v0.4.0"])
+    empty_artifact
+
+    assert_equal "GitHub has a release v0.4.0 already", problem
+  end
+
   def test_asks_in_the_order_of_the_steps_and_stops_at_the_first_that_fails
     github_with(jobs: [Cutter::Job.new(1, "test", "failure")])
     problem
