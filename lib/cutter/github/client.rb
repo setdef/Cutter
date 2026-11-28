@@ -22,6 +22,10 @@ module Cutter
         end
       end
 
+      def artifact_uploaded?(name)
+        get("actions/runs/#{@run_id}/artifacts?#{URI.encode_www_form(name:)}").json.fetch("total_count").positive?
+      end
+
       def release?(tag) = get("releases/tags/#{tag}").found?
 
       def annotated_tag?(tag) = get("git/ref/tags/#{tag}").json.dig("object", "type") == "tag"

@@ -52,9 +52,9 @@ module Cutter
     @step: Step
 
     private def tag: () -> Tag
-    private def release: () -> Release
+    private def release: (_GitHub github) -> Release
     private def title: () -> String
-    private def artifact: () -> Artifact
+    private def artifact: (_GitHub github) -> Artifact
     private def publish: (Release candidate, _GitHub github) -> Integer
     private def skip: () -> Integer
     private def stop: (String message) -> Integer

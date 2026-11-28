@@ -142,6 +142,9 @@ Each message gives what Cutter found and what to do. A run that stops before it 
 | `CHANGELOG.md at 4f2a9c1 lists nothing new since v0.3.2` | Nothing to release. |
 | `GitHub has a release v0.4.0 already` | The tag was released before. |
 | `this run uploaded no artifact named release` | The artifact is missing or empty. |
+| `the artifact release could not be downloaded from this run; run the release job again` | This run uploaded the artifact, and downloading it failed. |
+| `the artifact release holds two or more files named invoice.gem: linux/invoice.gem, windows/invoice.gem; give each file a name of its own` | Two files of the artifact have one name, in different folders. |
+| `the artifact release holds checks/SHA256SUMS; leave it out, since Cutter writes SHA256SUMS` | The artifact holds a file named `SHA256SUMS`. |
 | `the release step got no GitHub token on standard input; run the release job again` | The step's token didn't reach Cutter. |
 | `this workflow runs for a branch or a tag, not for EVENT` | The calling workflow ran for another event. |
 | `trunk moved under every try to record v0.4.0` | Three pushes of the record commit lost races. The release is published; run the job again to record it. |

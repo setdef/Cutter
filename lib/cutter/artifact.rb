@@ -4,13 +4,14 @@ module Cutter
   class Artifact
     CHECKSUMS = "SHA256SUMS"
 
-    def initialize(name, folder)
+    def initialize(name, folder, github)
       @name = name
       @folder = folder
+      @github = github
     end
 
     def problem
-      return "this run uploaded no artifact named #{@name}" if paths.empty?
+      return missing_problem if paths.empty?
 
       checksums_problem || duplicate_problem
     end
@@ -23,6 +24,14 @@ module Cutter
       @paths ||= Dir.glob("**/*", File::FNM_DOTMATCH, base: @folder).select do |path|
         File.file?(File.join(@folder, path))
       end.sort
+    end
+
+    def missing_problem
+      # The download step fails for any reason, so only GitHub knows whether
+      # this run uploaded the artifact.
+      return "this run uploaded no artifact named #{@name}" unless @github.artifact_uploaded?(@name)
+
+      "the artifact #{@name} could not be downloaded from this run; run the release job again"
     end
 
     def checksums_problem

@@ -15,7 +15,7 @@ module Cutter
     def run(github)
       return skip unless @env.fetch("GITHUB_REF_TYPE") == "tag"
 
-      candidate = release
+      candidate = release(github)
       problem = candidate.problem(github, Integer(@env.fetch("CUTTER_CHECK_RUN_ID")))
       problem ? stop(problem) : publish(candidate, github)
     end
@@ -24,14 +24,14 @@ module Cutter
 
     def tag = Tag.new(@env.fetch("GITHUB_REF_NAME"))
 
-    def release = Release.new(tag:, title:, artifact:)
+    def release(github) = Release.new(tag:, title:, artifact: artifact(github))
 
     def title
       given = @env.fetch("CUTTER_TITLE")
       given.empty? ? @env.fetch("GITHUB_REPOSITORY").split("/").last.to_s : given
     end
 
-    def artifact = Artifact.new(@env.fetch("CUTTER_ARTIFACT"), @env.fetch("CUTTER_ARTIFACT_PATH"))
+    def artifact(github) = Artifact.new(@env.fetch("CUTTER_ARTIFACT"), @env.fetch("CUTTER_ARTIFACT_PATH"), github)
 
     def publish(candidate, github)
       candidate.publish(github)

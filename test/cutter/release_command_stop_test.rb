@@ -44,6 +44,13 @@ class ReleaseCommandStopTest < CommandTestCase
     assert_equal "v0.4 is not v plus a version such as v0.4.0\n", summary
   end
 
+  def test_says_when_the_run_uploaded_the_artifact_but_it_could_not_be_downloaded
+    @github = FakeGitHub.new(jobs: PASSED, artifacts: ["release"])
+    run_with("CUTTER_ARTIFACT_PATH" => "no-such-folder")
+
+    assert_equal "the artifact release could not be downloaded from this run; run the release job again\n", summary
+  end
+
   def test_says_it_published_nothing_when_it_stopped
     run_with("GITHUB_REF_NAME" => "v0.4")
 

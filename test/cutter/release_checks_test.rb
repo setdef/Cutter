@@ -49,6 +49,13 @@ class ReleaseChecksTest < ReleaseTestCase
     assert_equal "this run uploaded no artifact named release", problem
   end
 
+  def test_stops_when_the_artifact_was_uploaded_but_not_downloaded
+    github_with(jobs: PASSED, artifacts: ["release"])
+    empty_artifact
+
+    assert_equal "the artifact release could not be downloaded from this run; run the release job again", problem
+  end
+
   def test_checks_that_no_release_exists_before_it_checks_the_artifact
     github_with(jobs: PASSED, releases: ["v0.4.0"])
     empty_artifact

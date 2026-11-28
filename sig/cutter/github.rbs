@@ -22,6 +22,10 @@ module Cutter
       # GitHub's pages of 100 jobs. One request for each page.
       def jobs: () -> Array[Job]
 
+      # Returns true when the run uploaded an artifact named `name`, by
+      # asking for the run's artifacts of that name. One request.
+      def artifact_uploaded?: (String name) -> bool
+
       # Returns true when GitHub finds a published release for the tag named
       # `tag`, and false when it answers 404. One request.
       def release?: (String tag) -> bool

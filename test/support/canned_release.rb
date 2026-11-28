@@ -25,6 +25,13 @@ class CannedRelease
     @stand_in.on(JOBS, { jobs: jobs.map { |id, name, conclusion| { id:, name:, conclusion: } } })
   end
 
+  # Answers that the run uploaded `count` artifacts named `name`.
+  def artifacts(name, count)
+    artifacts = Array.new(count) { |index| { id: index + 1, name: } }
+    @stand_in.on("GET #{REPO}/actions/runs/7/artifacts?#{URI.encode_www_form(name:)}",
+                 { total_count: count, artifacts: })
+  end
+
   # Answers every request of a release of v0.4.0, which points at an object
   # of `tag_type`, from a run whose other job passed, with one gem.
   def release(tag_type)
