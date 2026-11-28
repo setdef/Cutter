@@ -30,7 +30,7 @@ class ReleaseTestCase < Minitest::Test
 
   def release(tag, folder)
     artifact = Cutter::Artifact.new("release", folder, @github)
-    Cutter::Release.new(tag: Cutter::Tag.new(tag), title: @title, artifact:)
+    Cutter::Release.new(tag: Cutter::Tag.new(tag), title: @title, artifact:, commit: FakeGitHub::COMMIT)
   end
 
   def publish(tag) = ArtifactFolder.open(@files) { |folder| release(tag, folder).publish(@github) }

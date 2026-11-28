@@ -67,6 +67,6 @@ class ReleaseChecksTest < ReleaseTestCase
     github_with(jobs: [Cutter::Job.new(1, "test", "failure")])
     problem
 
-    assert_equal %i[annotated_tag? jobs], github.requests
+    assert_equal %i[annotated_tag? tag_commit jobs], github.requests
   end
 end

@@ -51,6 +51,13 @@ class ReleaseCommandStopTest < CommandTestCase
     assert_equal "the artifact release could not be downloaded from this run; run the release job again\n", summary
   end
 
+  def test_says_when_the_tag_points_at_another_commit_than_the_run_built
+    run_with("GITHUB_SHA" => "1a2b3c4#{'0' * 33}")
+
+    assert_equal "v0.4.0 now points at 4f2a9c1, not 1a2b3c4, which this run built; " \
+                 "push a new tag on the commit you mean to release\n", summary
+  end
+
   def test_says_it_published_nothing_when_it_stopped
     run_with("GITHUB_REF_NAME" => "v0.4")
 

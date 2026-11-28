@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "cutter/job"
+require "support/step_environment"
 
 # An in-memory GitHub for the tests of the code that decides. It holds one
 # repository's tags and releases and one run's jobs and artifacts, and records
@@ -8,12 +9,15 @@ require "cutter/job"
 class FakeGitHub
   Published = Data.define(:tag, :title, :assets)
   # What GitHub holds, which a test sets and the fake only reads.
-  Held = Data.define(:jobs, :releases, :lightweight_tags, :artifacts)
+  Held = Data.define(:jobs, :releases, :lightweight_tags, :artifacts, :tag_commits)
+  # The commit every tag points at, unless a test says otherwise: the one the
+  # run built.
+  COMMIT = StepEnvironment::SHA
 
   attr_reader :requests
 
-  def initialize(jobs: [], releases: [], lightweight_tags: [], artifacts: [])
-    @held = Held.new(jobs:, releases:, lightweight_tags:, artifacts:)
+  def initialize(jobs: [], releases: [], lightweight_tags: [], artifacts: [], tag_commits: {})
+    @held = Held.new(jobs:, releases:, lightweight_tags:, artifacts:, tag_commits:)
     @requests = []
   end
 
@@ -35,6 +39,11 @@ class FakeGitHub
   def annotated_tag?(tag)
     @requests << :annotated_tag?
     !@held.lightweight_tags.include?(tag)
+  end
+
+  def tag_commit(tag)
+    @requests << :tag_commit
+    @held.tag_commits.fetch(tag, COMMIT)
   end
 
   def artifact_uploaded?(name)

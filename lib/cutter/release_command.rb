@@ -24,7 +24,7 @@ module Cutter
 
     def tag = Tag.new(@env.fetch("GITHUB_REF_NAME"))
 
-    def release(github) = Release.new(tag:, title:, artifact: artifact(github))
+    def release(github) = Release.new(tag:, title:, artifact: artifact(github), commit: @env.fetch("GITHUB_SHA"))
 
     def title
       given = @env.fetch("CUTTER_TITLE")

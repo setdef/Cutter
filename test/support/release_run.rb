@@ -40,8 +40,9 @@ class ReleaseRun
 
   def output = out + err
 
-  # The requests after the three checks that ask GitHub.
-  def publishing = requests.drop(3).map(&:line)
+  # The requests after the checks that ask GitHub: the tag's ref, the tag
+  # and its commit, the run's jobs, and the tag's release.
+  def publishing = requests.drop(5).map(&:line)
 
   def methods_used = requests.map(&:verb).uniq
 end

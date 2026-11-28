@@ -34,6 +34,11 @@ module Cutter
       # request.
       def annotated_tag?: (String tag) -> bool
 
+      # Returns the full SHA of the commit the tag named `tag` points at, by
+      # following each tag object to the object it names. One request for the
+      # tag's ref, and one for each tag object after it.
+      def tag_commit: (String tag) -> String
+
       # Creates a draft release of the existing tag named `tag`, titled
       # `title`, with no target commit; uploads each of `assets` to it; and
       # then publishes the draft. One request for the draft, one for each
@@ -44,9 +49,33 @@ module Cutter
       @connection: Connection
       @repository: String
       @run_id: String
+      @tags: Tags
 
-      private def get: (String path) -> Response
+      private def get:(String path) -> Response
       private def call: (String method, String path, **untyped body) -> untyped
+    end
+
+    # What GitHub says about the tags of one repository.
+    class Tags
+      # Asks through `connection` about the tags of the repository whose API
+      # path is `repository`, such as `repos/acme/invoice`.
+      def initialize: (Connection connection, String repository) -> void
+
+      # Returns true when the tag named `name` points at a tag object. One
+      # request.
+      def annotated?: (String name) -> bool
+
+      # Returns the full SHA of the commit the tag named `name` points at, by
+      # following each tag object to the object it names. One request for the
+      # tag's ref, and one for each tag object after it.
+      def commit: (String name) -> String
+
+      @connection: Connection
+      @repository: String
+
+      private def ref: (String name) -> untyped
+      private def commit_of: (Hash[String, String] object) -> String
+      private def get: (String path) -> Response
     end
 
     # Requests to GitHub's API with one token. Before each request, it

@@ -3,6 +3,7 @@
 require "uri"
 require_relative "../job"
 require_relative "connection"
+require_relative "tags"
 
 module Cutter
   module GitHub
@@ -11,6 +12,7 @@ module Cutter
         @connection = connection
         @repository = "repos/#{repository}"
         @run_id = run_id
+        @tags = Tags.new(connection, @repository)
       end
 
       def problem = @connection.problem
@@ -28,7 +30,9 @@ module Cutter
 
       def release?(tag) = get("releases/tags/#{tag}").found?
 
-      def annotated_tag?(tag) = get("git/ref/tags/#{tag}").json.dig("object", "type") == "tag"
+      def annotated_tag?(tag) = @tags.annotated?(tag)
+
+      def tag_commit(tag) = @tags.commit(tag)
 
       def publish_release(tag:, title:, assets:)
         # A draft takes its assets before anyone can see it, and so does a

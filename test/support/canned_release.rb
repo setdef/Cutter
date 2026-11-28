@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "uri"
+require "support/step_environment"
 
 # The answers GitHub gives, through a GitHubStandIn, while Cutter releases
 # v0.4.0 of acme/invoice from run 7: shaped like the answers GitHub's REST
@@ -20,6 +21,12 @@ class CannedRelease
     @stand_in.on("GET #{REPO}/git/ref/tags/v0.4.0", { object: { type:, sha: "a" * 40 } })
   end
 
+  # Answers that the tag object `tag`'s ref names, `a` repeated, points at an
+  # object of `type` with the SHA `sha`.
+  def tag_target(type, sha)
+    @stand_in.on("GET #{REPO}/git/tags/#{'a' * 40}", { object: { type:, sha: } })
+  end
+
   # Answers with `jobs`, each `[id, name, conclusion]`.
   def jobs(*jobs)
     @stand_in.on(JOBS, { jobs: jobs.map { |id, name, conclusion| { id:, name:, conclusion: } } })
@@ -36,6 +43,7 @@ class CannedRelease
   # of `tag_type`, from a run whose other job passed, with one gem.
   def release(tag_type)
     tag(tag_type)
+    tag_target("commit", StepEnvironment::SHA)
     jobs([1, "test", "success"], [9, "release / release", nil])
     publishing("invoice-0.4.0.gem", "SHA256SUMS")
   end

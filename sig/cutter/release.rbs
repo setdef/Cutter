@@ -12,6 +12,9 @@ module Cutter
     # among them.
     def jobs: () -> Array[Job]
 
+    # Returns the full SHA of the commit the tag named `tag` points at now.
+    def tag_commit: (String tag) -> String
+
     # Returns true when the run uploaded an artifact named `name`.
     def artifact_uploaded?: (String name) -> bool
 
@@ -110,6 +113,20 @@ module Cutter
     def problem: () -> String?
   end
 
+  # The check that the tag still names the commit the run built.
+  class MovedTag < TagCheck
+    # Checks `tag` in the repository `github` answers for against `built`,
+    # the full SHA of the commit the run built.
+    def initialize: (_GitHub github, Tag tag, String built) -> void
+
+    # Returns why a tag that points at another commit than `built` isn't
+    # released, with the first seven characters of each SHA, or nil when it
+    # points at `built`. Asks GitHub each time.
+    def problem: () -> String?
+
+    @built: String
+  end
+
   # The check that every other job of the run passed.
   class PassedJobs
     # Checks the jobs of the run `github` answers for, leaving out the job
@@ -185,11 +202,11 @@ module Cutter
   # The release of one tag, from the artifact of the CI run for that tag.
   class Release
     # Makes the release of `tag`, titled `title` and the tag's version, with
-    # the files of `artifact`.
-    def initialize: (tag: Tag, title: String, artifact: Artifact) -> void
+    # the files of `artifact`, for the commit `commit`, which the run built.
+    def initialize: (tag: Tag, title: String, artifact: Artifact, commit: String) -> void
 
-    # Checks, in order, that `github` can be asked, that the tag is `v` plus a version and annotated,
-    # that every job of the run but the one whose ID is `own_job_id` passed, that
+    # Checks, in order, that `github` can be asked, that the tag is `v` plus a
+    # version and annotated, that it still points at `commit`, that every job of the run but the one whose ID is `own_job_id` passed, that
     # GitHub has no release for the tag, and that the artifact can be
     # published. Returns the message of the first check that fails, having
     # asked GitHub nothing after it, or nil when every check passes.
@@ -203,7 +220,9 @@ module Cutter
     @tag: Tag
     @title: String
     @artifact: Artifact
+    @commit: String
 
+    private def checks: (_GitHub github, Integer own_job_id) -> Array[_Check]
     private def with_checksums: () { (Hash[String, String] assets) -> void } -> void
   end
 end

@@ -38,16 +38,17 @@ Pin the full commit SHA of a Cutter release in place of `v0.1.0`. The workflow t
 A release goes through these steps in order, and stops at the first one that fails, with the message [Why a run stops](#why-a-run-stops) gives:
 
 1. The tag is an annotated tag named `v` plus a version, such as `v0.4.0` or `v1.0.1`.
-2. The tagged commit is on `trunk`. A tag of a patch release from 1.0.0 on may instead be on the branch `release/X.Y` of its major and minor numbers: `v1.0.1` on `release/1.0`.
-3. Every other job of this run succeeded, on its latest attempt. A skipped job counts as failed.
-4. The tag's version is the one the changelog at the tagged commit calls for, by the rules in [How Cutter picks a version](../explanation/versions.md), or it is `1.0.0` after a `0.X.Y` release. The changelog lists something the release before it didn't.
-5. No GitHub release for the tag exists yet.
-6. This run uploaded the artifact you name, and it holds at least one file.
-7. Cutter creates the GitHub release from the existing tag, titled with your title and the version. Its notes are the changelog's entries that the release before it didn't list. Its files are every file in the artifact, and a `SHA256SUMS` file that Cutter writes for them.
-8. From 1.0.0 on, when the version is the highest released so far, Cutter moves the branch `stable` to the tagged commit, and creates it at the first stable release.
-9. Cutter records the release, as [The record commit](#the-record-commit) describes.
+2. The tag still points at the commit this run built.
+3. The tagged commit is on `trunk`. A tag of a patch release from 1.0.0 on may instead be on the branch `release/X.Y` of its major and minor numbers: `v1.0.1` on `release/1.0`.
+4. Every other job of this run succeeded, on its latest attempt. A skipped job counts as failed.
+5. The tag's version is the one the changelog at the tagged commit calls for, by the rules in [How Cutter picks a version](../explanation/versions.md), or it is `1.0.0` after a `0.X.Y` release. The changelog lists something the release before it didn't.
+6. No GitHub release for the tag exists yet.
+7. This run uploaded the artifact you name, and it holds at least one file.
+8. Cutter creates the GitHub release from the existing tag, titled with your title and the version. Its notes are the changelog's entries that the release before it didn't list. Its files are every file in the artifact, and a `SHA256SUMS` file that Cutter writes for them.
+9. From 1.0.0 on, when the version is the highest released so far, Cutter moves the branch `stable` to the tagged commit, and creates it at the first stable release.
+10. Cutter records the release, as [The record commit](#the-record-commit) describes.
 
-A run that stops before step 7 publishes nothing. A run that stops after it has published the release, and a later run for the same tag stops at step 5.
+A run that stops before step 8 publishes nothing. A run that stops after it has published the release, and a later run for the same tag stops at step 6.
 
 Cutter doesn't check who pushed a tag. GitHub lets only the accounts that your [tag ruleset](../how-to/release-1.0.md) allows push a tag from `v1.0.0` on, and refuses the push from anyone else.
 
@@ -136,6 +137,7 @@ Each message gives what Cutter found and what to do. A run that stops before it 
 | - | - |
 | `v0.4 is not v plus a version such as v0.4.0` | The tag's name isn't `v` followed by three numbers. |
 | `v0.4.0 is a lightweight tag; push an annotated tag (git tag -a)` | The tag has no tag object. |
+| `v0.4.0 now points at 1a2b3c4, not 4f2a9c1, which this run built; push a new tag on the commit you mean to release` | The tag points at another commit than this run built: it was moved after the run began, or this is a rerun of an older tag's run. |
 | `v0.4.0 points at 4f2a9c1, which is on no branch Cutter releases from` | The commit isn't on `trunk`, or on the right `release/X.Y` branch. |
 | `test did not pass in this run, so v0.4.0 is not released` | A job of this run failed or was skipped. The message lists each one. |
 | `CHANGELOG.md at 4f2a9c1 calls for 0.4.0, not 0.3.3` | The tag's version isn't the one the changelog calls for. |
