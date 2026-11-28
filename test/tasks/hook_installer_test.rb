@@ -16,9 +16,10 @@ class HookInstallerTest < Minitest::Test
 
   def test_makes_the_hook_executable
     hook = hook_in("hooks")
-    install(hook)
+    requests = []
+    HookInstaller.new(hook, git_directory, chmod: ->(mode, path) { requests << [mode, path] }).install
 
-    assert_predicate File.stat(hook), :executable?
+    assert_equal [[0o755, hook]], requests
   end
 
   def test_says_where_it_wrote_the_hook

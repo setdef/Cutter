@@ -1,0 +1,26 @@
+# The file at a hook path: what is there, and writing the hook into it.
+class HookFile
+  # Sets the permissions of a file, as `File.chmod` does with a mode and a path.
+  interface _Chmod
+    # Sets the permissions `mode` on the file at `path`.
+    def call: (Integer mode, String path) -> untyped
+  end
+
+  # Takes the hook path, the text of the hook, and the function that sets the hook's permissions.
+  def initialize: (String path, String body, _Chmod chmod) -> void
+
+  # Whether a file, or a symlink, other than the hook is at the path.
+  def foreign?: () -> bool
+
+  # Writes the hook, with its folder, and makes it executable.
+  def write: () -> void
+
+  # The hook path.
+  def to_s: () -> String
+
+  @path: String
+
+  @body: String
+
+  @chmod: _Chmod
+end

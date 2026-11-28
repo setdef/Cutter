@@ -31,10 +31,10 @@ class HookInstaller
   # What the installer did, and what to tell the person who ran bin/setup.
   class Result
     # The result of writing the hook at `hook`.
-    def self.installed: (String hook) -> Result
+    def self.installed: (HookFile hook) -> Result
 
     # The result of leaving `subject`, a hook or a folder, alone for `reason`.
-    def self.left_alone: (ResolvedPath | String subject, String reason) -> Result
+    def self.left_alone: (ResolvedPath | HookFile subject, String reason) -> Result
 
     # True when the hook was written.
     attr_reader written: bool
@@ -47,24 +47,18 @@ class HookInstaller
   end
 
   # Takes the path where the hook would go and the repository's git directory.
-  def initialize: (String hook, String git_directory) -> void
+  # `chmod` sets the hook's permissions; Windows keeps no executable bit, so a
+  # test passes its own to see which mode the installer asks for.
+  def initialize: (String hook, String git_directory, ?chmod: HookFile::_Chmod) -> void
 
   # Writes an executable hook at the hook path when its folder lies inside the
   # git directory, with symlinks resolved, and nothing there differs from the
   # hook it writes. Otherwise writes nothing and says why in the message.
   def install: () -> Result
 
-  @hook: String
+  @hook: HookFile
 
   @hooks_directory: ResolvedPath
 
   @git_directory: ResolvedPath
-
-  private
-
-  # Whether a file, or a symlink, other than the hook the installer writes is at the hook path.
-  def foreign_hook?: () -> bool
-
-  # Writes the hook, with its folder, and returns the result.
-  def write: () -> Result
 end

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "fileutils"
+require_relative "hook_file"
 
 class HookInstaller
   BODY = "#!/usr/bin/env bash\nexec mise exec -- bundle exec rake\n"
@@ -8,29 +8,17 @@ class HookInstaller
   OUTSIDE = "it is outside this repository's git directory, where other repositories may share it"
   FOREIGN = "it is not the hook bin/setup writes"
 
-  def initialize(hook, git_directory)
-    @hook = hook
+  def initialize(hook, git_directory, chmod: File.method(:chmod))
+    @hook = HookFile.new(hook, BODY, chmod)
     @hooks_directory = ResolvedPath.new(File.dirname(hook))
     @git_directory = ResolvedPath.new(git_directory)
   end
 
   def install
     return Result.left_alone(@hooks_directory, OUTSIDE) unless @hooks_directory.inside?(@git_directory)
-    return Result.left_alone(@hook, FOREIGN) if foreign_hook?
+    return Result.left_alone(@hook, FOREIGN) if @hook.foreign?
 
-    write
-  end
-
-  private
-
-  def foreign_hook?
-    (File.exist?(@hook) || File.symlink?(@hook)) && (!File.file?(@hook) || File.read(@hook) != BODY)
-  end
-
-  def write
-    FileUtils.mkdir_p(File.dirname(@hook))
-    File.write(@hook, BODY)
-    File.chmod(0o755, @hook)
+    @hook.write
     Result.installed(@hook)
   end
 
