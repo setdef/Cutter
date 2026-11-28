@@ -16,6 +16,10 @@ class NetworkGuardTCPLoopbackTest < Minitest::Test
     assert_connects { |port| TCPSocket.new("localhost", port) }
   end
 
+  def test_creates_a_tcp_socket_with_no_host_which_means_localhost
+    assert_connects { |port| TCPSocket.new(nil, port) }
+  end
+
   def test_connects_a_socket_to_a_loopback_address
     assert_connects { |port| Socket.tcp("127.0.0.1", port) }
   end

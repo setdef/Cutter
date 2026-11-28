@@ -20,10 +20,12 @@ module NetworkGuard
     check(address.ip_address, address.ip_port) if address.ip?
   end
 
-  # A host name other than localhost is refused without resolving it, because
-  # resolving it would itself reach the network.
+  # A nil host means localhost. A host name other than localhost is refused
+  # without resolving it, because resolving it would itself reach the network.
+  LOCALHOST = ["localhost", nil].freeze
+
   def self.loopback?(host)
-    host == "localhost" || IPAddr.new(host).loopback?
+    LOCALHOST.include?(host) || IPAddr.new(host).loopback?
   rescue IPAddr::InvalidAddressError
     false
   end
