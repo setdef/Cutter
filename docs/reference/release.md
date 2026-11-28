@@ -138,6 +138,8 @@ After the release is published, Cutter checks out the branch the tag is on, as t
 - In the changelog, a `## [X.Y.Z] - YYYY-MM-DD` heading, dated in UTC, with the entries the tagged commit listed under `## [Unreleased]`. Entries added after the tagged commit stay under `## [Unreleased]`. At the foot of the changelog, the `[Unreleased]` link compares from this release's tag, and an `[X.Y.Z]` link goes to the release's page.
 - The changes your `record-command` makes.
 
+When the branch's changelog already has a `## [X.Y.Z]` heading for the version, with or without a date, Cutter writes no second one. It makes no commit, starts no workflow, says on standard error that trunk already records the version, and the step succeeds. This is what a run finds when another run recorded the release first.
+
 The commit's message is `chore: record vX.Y.Z in the changelog`, and its author is `github-actions[bot]`. Cutter pushes it to the branch. When the push loses a race with another push, Cutter fetches the branch and writes the commit again, up to three times in all. Then it starts your CI workflow on the branch with `workflow_dispatch`, since a push made with the run's token starts no workflow.
 
 For a tag on a `release/X.Y` branch, Cutter also adds the dated section to trunk's changelog, in a second commit with the same message, and runs no `record-command` there. Trunk's `## [Unreleased]` keeps the fix's entry: the next release from trunk brings the fix to people on other versions, and its notes list it for them.
@@ -179,8 +181,8 @@ Each message gives what Cutter found and what to do. A run that stops before it 
 | `this workflow runs for trunk or a tag, not for the branch release/1.0` | The calling workflow ran for a branch that Cutter doesn't release from: any branch but `trunk`. |
 | `trunk moved under every try to record v0.4.0; run the release job again to record it` | Three pushes of the record commit lost races. The release is published, and running the job again records it. |
 | `the record-command exited with 1` | Your `record-command` failed. The release is published, and nothing is pushed to trunk. |
-| `the record-command changed .github/workflows/ci.yml, which the run's token can't push` | Your `record-command` changed a file under `.github/workflows/`, which GitHub refuses from the run's token. The release is published, and nothing is pushed to trunk. |
-| `CHANGELOG.md at 9c8b7a6 on trunk is not a file` | Trunk's tip has no file at the path the `changelog` input gives, or the path goes through a symbolic link. The release is published, and nothing is pushed to trunk. |
+| `the record-command changed .github/workflows/ci.yml, which the run's token can't push` | Your `record-command` changed a file under `.github/workflows/`, or `.github/workflows` itself, as when it replaces the folder with a file or a symbolic link. GitHub refuses either from the run's token. The release is published, and nothing is pushed to trunk. |
+| `CHANGELOG.md at 9c8b7a6 on trunk is not a file` | Trunk's tip has no file at the path the `changelog` input gives, or the path goes through a symbolic link or has a backslash in it. The release is published, and nothing is pushed to trunk. |
 | `CHANGELOG.md at 9c8b7a6 on trunk is not UTF-8; save it as UTF-8` | Trunk's changelog has a byte that isn't valid UTF-8. Cutter writes nothing to it, since writing it back would change that byte. The release is published, and nothing is pushed to trunk. |
 | `CHANGELOG.md at 9c8b7a6 on trunk has no ## [Unreleased] heading` | Trunk's changelog lost its `## [Unreleased]` heading after the tagged commit. The release is published, and nothing is pushed to trunk. |
 | `GitHub refused the push to trunk: [remote rejected] (protected branch hook declined)` | GitHub refused the record commit for a reason other than another push, such as a rule of trunk's. The message gives git's reason. The release is published. |

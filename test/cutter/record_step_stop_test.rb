@@ -17,10 +17,11 @@ class RecordStepStopTest < RecordStepTestCase
   end
 
   def test_stops_when_the_record_command_changes_a_workflow
-    @command = FakeCommand.new { checkout.write(".github/workflows/ci.yml", "") && nil }
+    assert_stops_for_a_change_to(".github/workflows/ci.yml")
+  end
 
-    assert_equal [1, [], "the record-command changed .github/workflows/ci.yml, which the run's token can't push\n"],
-                 [record, pushed, summary]
+  def test_stops_when_the_record_command_changes_the_workflows_folder_itself
+    assert_stops_for_a_change_to(".github/workflows")
   end
 
   def test_stops_when_git_fails
@@ -41,5 +42,14 @@ class RecordStepStopTest < RecordStepTestCase
 
     assert_equal [1, [], 0, "the record step got no GitHub token on standard input\n"],
                  [record, github.requests, checkout.fetches, summary]
+  end
+
+  private
+
+  def assert_stops_for_a_change_to(path)
+    @command = FakeCommand.new { checkout.write(path, "") && nil }
+
+    assert_equal [1, [], "the record-command changed #{path}, which the run's token can't push\n"],
+                 [record, pushed, summary]
   end
 end

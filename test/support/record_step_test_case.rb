@@ -26,7 +26,7 @@ class RecordStepTestCase < Minitest::Test
     @github = FakeGitHub.new(**InvoiceRepository::HELD)
     @checkout = FakeCheckout.new(TRUNK)
     @command = FakeCommand.new
-    @written = { out: StringIO.new }
+    @written = { out: StringIO.new, log: StringIO.new }
   end
 
   private
@@ -35,7 +35,7 @@ class RecordStepTestCase < Minitest::Test
 
   def record
     StepEnvironment.open(VARIABLES) do |env|
-      step = Cutter::RecordStep.new(Cutter::RecordInputs.new(env, StringIO.new, PUBLISHED), Cutter::Step.new(env, out))
+      step = Cutter::RecordStep.new(Cutter::RecordInputs.new(env, log, PUBLISHED), Cutter::Step.new(env, out))
       @written[:status] = step.run(@github, @checkout, @command)
       @written[:summary] = File.read(env.fetch("GITHUB_STEP_SUMMARY"))
       @written.fetch(:status)
@@ -43,6 +43,8 @@ class RecordStepTestCase < Minitest::Test
   end
 
   def out = @written.fetch(:out)
+
+  def log = @written.fetch(:log)
 
   def summary = @written.fetch(:summary)
 

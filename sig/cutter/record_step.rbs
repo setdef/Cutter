@@ -261,33 +261,90 @@ module Cutter
     # stops.
     TRIES: Integer
 
-    # The folder of the workflow files, which the run's token can't change.
-    WORKFLOWS: String
-
     # Makes the record of `record` in the changelog at `path` of
-    # `checkout`, with the changes `command` makes.
-    def initialize: (checkout: _Checkout, path: String, record: ReleaseRecord, command: RecordCommand) -> void
+    # `checkout`, with the changes `command` makes, and says on `log` when
+    # trunk already records the release.
+    def initialize: (checkout: _Checkout, path: String, record: ReleaseRecord, command: RecordCommand, log: IO | StringIO) -> void
 
-    # Tries up to TRIES times, each from trunk as it stands then: writes the
-    # record in the changelog, runs the command, and commits and pushes what
-    # changed. Returns nil once a push lands, or why the record stopped: the
+    # Tries up to TRIES times, each from trunk as it stands then, as
+    # RecordAttempt does, until one is not a lost race. Makes no commit when
+    # the changelog has a `## [X.Y.Z]` heading for the release's version
+    # already, with or without a date. Returns nil once a push lands or
+    # trunk already records the release, or why the record stopped: the
     # changelog is no file, is not UTF-8, or has no `## [Unreleased]`
-    # heading, the command
-    # failed or changed a file under `.github/workflows/`, GitHub refused the
-    # push for a reason other than another push, or every try lost the race,
-    # which RecordAgain's advice follows.
+    # heading, the command failed or changed the folder `.github/workflows`
+    # or a file under it, GitHub refused the push for a reason other than
+    # another push, or every try lost the race, which RecordAgain's advice
+    # follows.
     def problem: () -> String?
+
+    # Returns true when #problem found nil because a push landed, and false
+    # before it ran, when it found a problem, and when trunk already
+    # records the release.
+    def pushed?: () -> bool
+
+    @attempt: RecordAttempt
+    @tag: String
+    @result: String | Symbol | nil
+
+    private def tries: () -> Enumerable[String | Symbol]
+  end
+
+  # One try at the record commit: trunk as it stands, the record written in
+  # its changelog, the caller's command run, and the commit pushed.
+  class RecordAttempt
+    # What #result returns when the push landed.
+    PUSHED: Symbol
+
+    # Matches the path of the folder of the workflow files, and of anything
+    # under it, which the run's token can't change.
+    WORKFLOWS: Regexp
+
+    # Tries to record `record` in `changelog` of `checkout`, with the
+    # changes `command` makes.
+    def initialize: (checkout: _Checkout, changelog: TrunkChangelog, command: RecordCommand, record: ReleaseRecord) -> void
+
+    # Fetches trunk's tip, then writes the record in its changelog, runs the
+    # command, and commits and pushes what changed. Returns PUSHED when the
+    # push landed, TrunkChangelog::RECORDED when trunk's changelog has a
+    # heading for the release already, PushAnswer::RACED when another push
+    # came first, and otherwise why the record stops, as Recording#problem
+    # gives it.
+    def result: () -> (String | Symbol)
+
+    @checkout: _Checkout
+    @changelog: TrunkChangelog
+    @command: RecordCommand
+    @record: ReleaseRecord
+
+    private def commit_and_push: () -> (String | Symbol)
+  end
+
+  # The changelog in a checkout of trunk, which the record is written in.
+  class TrunkChangelog
+    # What #write returns when the changelog has a heading for the release.
+    RECORDED: Symbol
+
+    # Writes `record` in the changelog at `path` of `checkout`, and says on
+    # `log` when it has no need to.
+    def initialize: (checkout: _Checkout, path: String, record: ReleaseRecord, log: IO | StringIO) -> void
+
+    # Writes the record in the changelog, and returns nil. Writes nothing
+    # and returns RECORDED when the changelog has a `## [X.Y.Z]` heading for
+    # the release's version, with or without a date, after saying so on the
+    # log. Writes nothing and returns why the record stops, beginning with
+    # the changelog's path and the commit, when the changelog is no file, is
+    # not UTF-8, or has no `## [Unreleased]` heading.
+    def write: () -> (String | Symbol | nil)
 
     @checkout: _Checkout
     @path: String
     @record: ReleaseRecord
-    @command: RecordCommand
+    @log: IO | StringIO
 
-    private def attempt: () -> (String | Symbol | nil)
-    private def write_changelog: () -> String?
-    private def write_text: (String text) -> String?
+    private def write_text: (String text) -> (String | Symbol | nil)
+    private def already_recorded: () -> Symbol
     private def write_record: (RecordedChangelog recorded) -> String?
-    private def commit_and_push: () -> (String | Symbol | nil)
     private def changelog: () -> String
   end
 
@@ -343,13 +400,17 @@ module Cutter
     # annotation and in the summary, and returns 1; a failed fetch or push,
     # and an error GitHub answers before the record is made, end with
     # RecordAgain's advice. When the workflow doesn't start, says that too,
-    # with the record commit, and returns 1.
+    # with the record commit, and returns 1. When trunk's changelog has a
+    # heading for the release already, makes no commit, starts no workflow,
+    # says so in the summary, and returns 0.
     def run: (_GitHub github, _Checkout checkout, _Command command) -> Integer
 
     @inputs: RecordInputs
     @step: Step
 
-    private def recording_problem: (_GitHub github, _Checkout checkout, _Command command) -> String?
+    private def record: (_GitHub github, _Checkout checkout, _Command command) -> Integer
+    private def finish: (Recording recording, _GitHub github, String commit) -> Integer
+    private def unchanged: () -> Integer
     private def start: (_GitHub github, String commit) -> Integer
     private def unstarted: (String commit) -> String
     private def stop: (String message) -> Integer

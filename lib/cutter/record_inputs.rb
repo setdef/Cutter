@@ -37,7 +37,8 @@ module Cutter
     def command = CallerCommand.new(@env.fetch("CUTTER_RECORD_COMMAND"), @log)
 
     def recording(github, checkout, command)
-      Recording.new(checkout:, path:, record: record(github), command: RecordCommand.new(command, variables(github)))
+      Recording.new(checkout:, path:, record: record(github), command: RecordCommand.new(command, variables(github)),
+                    log: @log)
     end
 
     private

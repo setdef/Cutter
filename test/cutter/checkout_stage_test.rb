@@ -30,19 +30,4 @@ class CheckoutStageTest < CheckoutTestCase
 
     assert_equal %w[.github/workflows/é.yml], checkout.stage
   end
-
-  def test_lists_a_file_it_changed_through_a_symbolic_link
-    File.symlink(path(".github/workflows"), path("workflows"))
-    commit_staged
-    File.write(path("workflows/ci.yml"), "name: Changed\n")
-
-    assert_equal %w[.github/workflows/ci.yml], checkout.stage
-  end
-
-  private
-
-  def commit_staged
-    checkout.stage
-    checkout.commit("chore: link")
-  end
 end

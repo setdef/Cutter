@@ -16,19 +16,27 @@ module Cutter
     def run(github, checkout, command)
       return stop("the record step got no GitHub token on standard input") if github.problem
 
-      problem = recording_problem(github, checkout, command)
-      problem ? stop(problem) : start(github, checkout.tip)
+      record(github, checkout, command)
     rescue GitFailure
       stop($ERROR_INFO.to_s)
     end
 
     private
 
-    def recording_problem(github, checkout, command)
-      @inputs.recording(github, checkout, command).problem
+    def record(github, checkout, command)
+      recording = @inputs.recording(github, checkout, command)
+      problem = recording.problem
+      problem ? stop(problem) : finish(recording, github, checkout.tip)
     rescue GitHub::Error
       # Before the record commit, so running the job again can put it right.
-      RecordAgain.to($ERROR_INFO.to_s)
+      stop(RecordAgain.to($ERROR_INFO.to_s))
+    end
+
+    def finish(recording, github, commit) = recording.pushed? ? start(github, commit) : unchanged
+
+    def unchanged
+      @step.summarize("Trunk already records #{@inputs.tag}, so Cutter made no commit and started no workflow.")
+      0
     end
 
     def start(github, commit)

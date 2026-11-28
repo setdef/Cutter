@@ -1,0 +1,35 @@
+# frozen_string_literal: true
+
+require_relative "push_answer"
+
+module Cutter
+  class RecordAttempt
+    # What #result returns when the push landed.
+    PUSHED = :pushed
+    WORKFLOWS = %r{\A\.github/workflows(?:/|\z)}
+
+    def initialize(checkout:, changelog:, command:, record:)
+      @checkout = checkout
+      @changelog = changelog
+      @command = command
+      @record = record
+    end
+
+    def result
+      # Each try starts from trunk as it stands then, so a try after a lost
+      # race writes the changelog and runs the command again on the new tip.
+      @checkout.fetch
+      @changelog.write || @command.problem(@checkout.folder) || commit_and_push
+    end
+
+    private
+
+    def commit_and_push
+      workflow = @checkout.stage.find { WORKFLOWS.match?(it) }
+      return "the record-command changed #{workflow}, which the run's token can't push" if workflow
+
+      @checkout.commit("chore: record #{@record.tag} in the changelog")
+      @checkout.push.problem || PUSHED
+    end
+  end
+end

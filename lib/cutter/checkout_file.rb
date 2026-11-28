@@ -18,8 +18,10 @@ module Cutter
 
     def inside?
       # A symbolic link could take the read or the write outside the
-      # checkout, and so could `..`.
-      @parts.none? { %w[. ..].include?(it) || it.empty? } && steps.none? { File.symlink?(it) }
+      # checkout, and so could `..`. Windows takes a backslash for a
+      # separator, so a part with one could mean `..` or another folder
+      # there, and means a file of its own name elsewhere.
+      @parts.none? { %w[. ..].include?(it) || it.empty? || it.include?("\\") } && steps.none? { File.symlink?(it) }
     end
   end
 end
