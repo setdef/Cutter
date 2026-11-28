@@ -20,6 +20,8 @@ module Cutter
 
     def text = own.gsub(/[ \t]+$/, "").rstrip.sub(START, "")
 
+    def size = own.count("\n") + 1
+
     private
 
     def own = @lines.join("\n").split(ENDING, 2).first.to_s

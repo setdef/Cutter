@@ -1,0 +1,24 @@
+# frozen_string_literal: true
+
+require_relative "listed_texts"
+
+module Cutter
+  class ReleaseRecord
+    def initialize(tag:, date:, listed:, repository_url:)
+      @tag = tag
+      @date = date
+      @listed = listed
+      @url = repository_url
+    end
+
+    def version = @tag.version.to_s
+
+    def section = ["## [#{version}] - #{@date.utc.strftime('%F')}", "", *@listed.notes.lines(chomp: true)]
+
+    def listed_texts = ListedTexts.new(@listed)
+
+    def unreleased_link(label) = "[#{label}]: #{@url}/compare/#{@tag}...HEAD"
+
+    def release_link = "[#{version}]: #{@url}/releases/tag/#{@tag}"
+  end
+end

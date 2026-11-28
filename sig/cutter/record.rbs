@@ -1,0 +1,250 @@
+# The record of a release in trunk's changelog: the dated section of what
+# its tagged commit listed, and the links at the changelog's foot.
+module Cutter
+  # A release to write into a changelog: its version, the day it was
+  # published, the entries its tagged commit listed under `## [Unreleased]`,
+  # and the links to it on GitHub.
+  class ReleaseRecord
+    # Records the release of `tag`, published at `date`, of the entries
+    # `listed`, from the repository whose page is at `repository_url`, such
+    # as `https://github.com/acme/invoice`.
+    def initialize: (tag: Tag, date: Time, listed: Changes, repository_url: String) -> void
+
+    # Returns the version, such as `0.4.0`.
+    def version: () -> String
+
+    # Returns the release's section, without line endings: the heading
+    # `## [0.4.0] - 2026-11-27`, dated with the day in UTC, a blank line,
+    # and the listed entries under their `###` headings, as a release's
+    # notes have them.
+    def section: () -> Array[String]
+
+    # Returns the texts of the listed entries, to take away from a
+    # changelog's `## [Unreleased]`. Each call returns a new one.
+    def listed_texts: () -> ListedTexts
+
+    # Returns the definition of the link `label`, the name of the
+    # `## [Unreleased]` heading, as written in the changelog: what changed
+    # on GitHub from the release's tag to the newest commit.
+    def unreleased_link: (String label) -> String
+
+    # Returns the definition of the link to the release's page on GitHub,
+    # under its version.
+    def release_link: () -> String
+
+    @tag: Tag
+    @date: Time
+    @listed: Changes
+    @url: String
+  end
+
+  # The texts of the entries a release listed, each to be taken away once.
+  class ListedTexts
+    # Counts each text among `changes`.
+    def initialize: (Changes changes) -> void
+
+    # Returns true, and counts one fewer of its text, when `item` is a list
+    # item whose text has not yet been taken as often as it was listed.
+    # Returns false for any other item, and for lines that start none.
+    def take?: (ListItem item) -> bool
+
+    @counts: Hash[String, Integer]
+  end
+
+  # A changelog's text as Cutter writes it again: with the line ending it
+  # uses, LF or CRLF, a byte-order mark if it starts with one, and a line
+  # ending at the end if it has one.
+  class TextLines
+    # Reads `text`.
+    def initialize: (String text) -> void
+
+    # Returns the lines without their line endings or a byte-order mark.
+    def to_a: () -> Array[String]
+
+    # Returns `lines` as text in the same form as the text read.
+    def join: (Array[String] lines) -> String
+
+    @text: String
+  end
+
+  # A changelog at trunk's tip, with the record of one release written in:
+  # the release's entries taken out of `## [Unreleased]`, its dated section
+  # after that, and the links at the foot.
+  class RecordedChangelog
+    # Writes `record` into `text`, the changelog's Markdown.
+    def initialize: (String text, ReleaseRecord record) -> void
+
+    # Returns why the record can't be written, as words that follow the
+    # changelog's name, which is that it has no `## [Unreleased]` heading,
+    # or nil when it can.
+    def problem: () -> String?
+
+    # Returns the changelog with the record written in. Under
+    # `## [Unreleased]`, takes away each entry with the text of one the
+    # release listed, as many times as it listed that text, with the blank
+    # and indented lines after it, and each `###` heading left with nothing
+    # under it. Lines in a comment or a fenced code block stay. Then a blank
+    # line, the release's section, and the older sections and other text as
+    # they were. At the foot, the `[Unreleased]` link compares from the
+    # release's tag, and a link to the release follows it. Call it only when
+    # #problem is nil.
+    def to_s: () -> String
+
+    @text: TextLines
+    @lines: Array[String]
+    @record: ReleaseRecord
+    @start: Integer?
+
+    private def unreleased: (ChangelogLayout layout) -> Array[String]
+    private def footer: (ChangelogLayout layout) -> Array[String]
+  end
+
+  # Where the parts of a changelog are among its lines: the lines up to
+  # `## [Unreleased]`, its section, the older sections and other text after
+  # it, and the link definitions at the foot.
+  class ChangelogLayout
+    # Reads `lines`, every line of a changelog, whose `## [Unreleased]`
+    # heading is at the place `start`, from 0.
+    def initialize: (Array[String] lines, Integer start) -> void
+
+    # Returns the places of the lines up to and with the heading.
+    def head: () -> Range[Integer]
+
+    # Returns the places of the section's lines after its heading, up to
+    # the next heading of level 1 or 2 outside a comment or a fenced code
+    # block, or up to the footer.
+    def unreleased: () -> Range[Integer]
+
+    # Returns the places of the section's lines outside comments and fenced
+    # code blocks, as Changelog reads them.
+    def visible: () -> Array[Integer]
+
+    # Returns the places of the lines between the section and the footer.
+    def older: () -> Range[Integer]
+
+    # Returns the place where the footer starts: the run of blank lines and
+    # link definitions at the end of the file, after the section's heading.
+    def footer: () -> Integer
+
+    @lines: Array[String]
+    @first: Integer
+
+    private def stop: () -> Integer
+    private def visible_after: () -> Array[Integer]
+  end
+
+  # The lines of a changelog's `## [Unreleased]` section.
+  class UnreleasedSection
+    # Reads the section of `lines`, every line of the changelog, that
+    # `range` holds the places of. `visible` gives the places of its lines
+    # outside comments and fenced code blocks.
+    def initialize: (Array[String] lines, Array[Integer] visible, Range[Integer] range) -> void
+
+    # Returns the section's lines without the entries `listed` takes, each
+    # with the lines that go with it, and without a heading left with
+    # nothing under it. A `###` heading that followed a line of text gets a
+    # blank line before it.
+    def without: (ListedTexts listed) -> Array[String]
+
+    @lines: Array[String]
+    @visible: Array[Integer]
+    @range: Range[Integer]
+
+    private def groups: () -> Array[SectionGroup]
+    private def spaced: (Array[Integer] places) -> Array[String]
+    private def gap: (Integer? before, Integer place) -> Array[String]
+    private def heading?: (Integer place) -> bool
+  end
+
+  # The lines of `## [Unreleased]` under one `###` heading, or before the
+  # first one, by their places among a changelog's lines.
+  class SectionGroup
+    # Reads the group whose visible lines are at `places` in `lines`, up to
+    # the place `finish`, where the next group starts.
+    def initialize: (Array[String] lines, Array[Integer] places, Integer finish) -> void
+
+    # Returns the places of the lines that go when the entries `listed`
+    # takes go: each entry's, or, when no entry and no other text is left,
+    # the whole group's, heading and all.
+    def spans_without: (ListedTexts listed) -> Array[Range[Integer]]
+
+    @lines: Array[String]
+    @places: Array[Integer]
+    @finish: Integer
+
+    private def parts: () -> Array[SectionPart]
+    private def emptied?: (Array[Range[Integer]] spans) -> bool
+  end
+
+  # One list item of `## [Unreleased]`, or the lines of a group before its
+  # first item, by their places among a changelog's lines.
+  class SectionPart
+    # Reads the part whose visible lines are at `places` in `lines`, up to
+    # the place `finish`, where the next part starts.
+    def initialize: (Array[String] lines, Array[Integer] places, Integer finish) -> void
+
+    # Returns the part's visible lines as a list item.
+    def item: () -> ListItem
+
+    # Returns the places of the item's own lines, and of the blank and
+    # indented lines after them, such as an indented code block, up to the
+    # next line that starts at the margin, or `finish`.
+    def span: () -> Range[Integer]
+
+    @lines: Array[String]
+    @places: Array[Integer]
+    @finish: Integer
+  end
+
+  # The link definitions at the foot of a changelog, after its last
+  # section.
+  class ChangelogFooter
+    # Matches a link's definition at the start of a line, and captures its
+    # label.
+    DEFINITION: Regexp
+
+    # Matches a label that is a version, such as `0.3.2`.
+    VERSION: Regexp
+
+    # Returns true when `line` is blank or a link's definition, as every
+    # line of a footer is.
+    def self.line?: (String line) -> bool
+
+    # Returns the label of the link `line` defines, such as `0.3.2`, or nil
+    # when it defines none.
+    def self.label: (String line) -> String?
+
+    # Reads the footer's `lines`, to write the links of `record` in.
+    def initialize: (Array[String] lines, ReleaseRecord record) -> void
+
+    # Returns the footer with the `[Unreleased]` link, whatever the case of
+    # its label, comparing from the release's tag, and the release's link
+    # after it, unless a link of that version is there already. Without an
+    # `[Unreleased]` link, puts both before the first link of a version, or
+    # at the end.
+    def lines: () -> Array[String]
+
+    @lines: Array[String]
+    @record: ReleaseRecord
+
+    private def around: (Integer at, String label, Integer replaced) -> Array[String]
+    private def release_link: () -> Array[String]
+    private def place: () { (String label) -> bool } -> Integer?
+    private def label_at: (Integer index) -> String
+  end
+
+  # Blocks of a changelog's lines, as they go one after another with one
+  # blank line between them.
+  module LineBlocks
+    # Returns the lines of `blocks`, each without blank lines at its start
+    # or end, with one blank line between them. Leaves out a block of blank
+    # lines alone.
+    def self.join: (Array[Array[String]] blocks) -> Array[String]
+
+    # Returns `lines` without the blank lines at their start and end.
+    def self.trim: (Array[String] lines) -> Array[String]
+
+    # Returns true when `line` holds nothing but spaces.
+    def self.blank?: (String line) -> bool
+  end
+end

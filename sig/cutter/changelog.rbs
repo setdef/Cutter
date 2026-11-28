@@ -277,6 +277,9 @@ module Cutter
     # the spaces at the end of each line, and the blank lines at the end.
     def text: () -> String
 
+    # Returns how many of the lines are the item's own, from the first.
+    def size: () -> Integer
+
     @lines: Array[String]
 
     private def own: () -> String
