@@ -108,7 +108,7 @@ Without the App, nothing about the build cop is stored: it uses only the token G
 ## What it needs from your CI
 
 - The workflow runs on every push to the branches the build cop guards, and can be started with `workflow_dispatch`. Its runs for tags are releases, and the build cop leaves them alone.
-- It never cancels a run in progress on those branches. When pushes come faster than runs, let one run wait and a newer push cancel it and take its place, which is what a `concurrency` group without `cancel-in-progress` does on those branches. Each run then tests a batch of commits, and the build cop bisects a failed batch.
+- It never cancels a run in progress on those branches. When pushes come faster than runs, one run waits, and when a newer push queues another, GitHub cancels the waiting run and the newer one takes its place, which is what a `concurrency` group without `cancel-in-progress` does on those branches. Each run then tests a batch of commits, and the build cop bisects a failed batch.
 - It runs on pushes to `bisect/**` branches only when started with `workflow_dispatch`, so a `bisect/` branch doesn't start a second run.
 - Its job names stay the same from run to run. The build cop judges a commit by the names of the jobs that failed.
 
