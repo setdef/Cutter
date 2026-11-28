@@ -27,5 +27,10 @@ task :steep do
   sh "steep", "check", "--severity-level=hint", "--jobs=#{Etc.nprocessors}"
 end
 
+desc "Check every file's copyright and license against the REUSE Specification"
+task :reuse do
+  sh "reuse", "lint", "--lines"
+end
+
 desc "Run every quality gate"
-task default: %w[bundle:frozen test rubocop steep]
+task default: %w[bundle:frozen test rubocop steep reuse]
