@@ -17,9 +17,12 @@ module Loopback
 
   def self.udp_pair
     udp_receiver do |receiver, port|
-      UDPSocket.open do |sender|
+      sender = UDPSocket.new
+      begin
         sender.connect("127.0.0.1", port)
         yield sender, receiver
+      ensure
+        sender.close
       end
     end
   end

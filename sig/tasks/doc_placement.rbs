@@ -18,11 +18,28 @@ class DocPlacement
     def to_s: () -> String
   end
 
+  # The comments on consecutive lines of their own, ending directly above a
+  # definition.
+  class CommentBlock
+    # Matches one SPDX snippet comment line.
+    SPDX_SNIPPET_TAG: Regexp
+
+    # Makes a block of `comments`, each one line's text with its `#`.
+    def initialize: (Array[String] comments) -> void
+
+    # Returns true when RDoc would read the block as documentation: it has a
+    # comment, and not every comment is an SPDX snippet tag.
+    def documentation?: () -> bool
+
+    @comments: Array[String]
+  end
+
   # The kinds of node that RDoc documents from the comment above them.
   DEFINITIONS: Array[Class]
 
-  # Matches one SPDX snippet comment line.
-  SPDX_SNIPPET_TAG: Regexp
+  # Returns the first line of each definition in `node` and the nodes under
+  # it, in source order.
+  def self.definition_lines: (Prism::node node) -> Array[Integer]
 
   # Parses the Ruby file at `path`.
   def initialize: (String path) -> void
@@ -32,14 +49,8 @@ class DocPlacement
   def misplaced: () -> Array[Misplaced]
 
   @path: String
-  @result: Prism::ParseResult
-  @own_line_comments: Hash[Integer, String]?
+  @definition_lines: Array[Integer]
+  @own_line_comments: Hash[Integer, String]
 
-  private def definition_lines: (Prism::node node) -> Array[Integer]
-
-  private def comment_block_ending_at: (Integer line) -> Array[String]
-
-  private def documentation?: (Array[String] comments) -> bool
-
-  private def own_line_comments: () -> Hash[Integer, String]
+  private def comment_block_ending_at: (Integer line) -> CommentBlock
 end
