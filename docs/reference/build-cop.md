@@ -93,7 +93,7 @@ The build cop checks the second with git, in a clone of the branch, and needs gi
 
 The build cop judges a branch with such a commit as if the commit weren't a revert. To have it leave a branch alone while CI runs on your revert, make the revert with `git revert`, and edit its message as you like.
 
-This judgment decides each of these: whether a commit on the branch after a failed run reverts a commit the run tested, so the build cop leaves the branch alone, and whether a commit and its revert are set aside within a batch. The build cop asks git only about a line that holds the SHA of a commit the run tested, and about no other SHA a message holds. So a commit that reverts a commit the run didn't test is a revert for the build cop only by its subject, as [What it never reverts](#what-it-never-reverts) says.
+This judgment decides each of these: whether a commit on the branch after a failed run reverts a commit the run tested, so the build cop leaves the branch alone, and whether a commit and its revert are set aside within a batch. The build cop asks git only about a line that holds the SHA of a commit the run tested, and about no other SHA a message holds. It asks git nothing about a commit it might revert: it never reverts a commit whose message has such a line, whichever commit the line names, as [What it never reverts](#what-it-never-reverts) says.
 
 ### Bisecting a batch
 
@@ -156,6 +156,7 @@ Your build cop workflow needs `workflow_dispatch:` in its `on:` for the watch. W
 
 - A commit that is itself a revert: one whose subject starts with `Revert "`, or with `revert:` or `revert(SCOPE):`, with or without a `!` before the colon.
 - A record commit from Cutter's release workflow, `chore: record vX.Y.Z in the changelog`, or, for a package of several, with the package's tag prefix before the `v`, as in `chore: record invoice/v0.4.0 in the changelog`.
+- A commit whose message has the line `This reverts commit SHA.`, for any commit, whatever its subject. It may be a revert with a subject that a person rewrote, and reverting it would bring back the change it reverted. The line alone decides: the build cop asks git nothing and fetches nothing, and it reports the commit as a possible revert, even when the line only mentions the commit.
 - A merge commit.
 - A commit whose revert doesn't apply cleanly to the branch as it stands.
 - A commit that changes a file in `.github/workflows/`. GitHub refuses a push made with the run's token that creates or changes a workflow file, and reverting such a commit changes that file back. Not in v0.1.3 or earlier: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12). With a GitHub App, the build cop reverts such a commit: [GitHub App](#github-app).

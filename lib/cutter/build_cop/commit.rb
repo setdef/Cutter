@@ -8,6 +8,8 @@ module Cutter
       REVERT = /\A(?:revert(?:\([^)]*\))?!?:|Revert ")/
       # The line git, and the build cop, write in a revert's body.
       REVERTED = /^This reverts commit (\h{40})\b/
+      # Why a commit with that line is never reverted, whatever its subject.
+      MAY_REVERT = "it may be a revert, since its message has a line `This reverts commit SHA.`"
       # The subject of the commit with which Cutter's release workflow records
       # a release in the changelog: of a project's tag, or of a package's,
       # whose tag prefix comes before the `v`.
@@ -36,7 +38,9 @@ module Cutter
         return "it is a merge commit" if @parents.size > 1
         return "it is a revert" if REVERT.match?(subject)
 
-        "it is the commit that records a release in the changelog" if RECORD.match?(subject)
+        return "it is the commit that records a release in the changelog" if RECORD.match?(subject)
+
+        MAY_REVERT if named.any?
       end
     end
   end

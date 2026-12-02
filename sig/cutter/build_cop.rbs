@@ -414,6 +414,10 @@ module Cutter
       # captures the full SHA.
       REVERTED: Regexp
 
+      # What the build cop says of a commit whose message has such a line,
+      # which it never reverts, whatever the subject.
+      MAY_REVERT: String
+
       # Matches the subject of the commit with which Cutter's release
       # workflow records a release in the changelog, such as `chore: record
       # v0.4.0 in the changelog`, or, for a package of several, with its tag
@@ -451,9 +455,10 @@ module Cutter
       def names?: (Commit other) -> bool
 
       # Returns why the build cop never reverts the commit, or nil: it is a
-      # merge commit, a revert by its subject, or the commit that records a
-      # release in the changelog. A line `This reverts commit SHA.` makes a
-      # commit no refusal: see Reverts.
+      # merge commit, a revert by its subject, the commit that records a
+      # release in the changelog, or its message has a line `This reverts
+      # commit SHA.`, which makes it a possible revert whatever the subject
+      # and whichever commit the line names. It asks git nothing.
       def refusal: () -> String?
 
       @parents: Array[String]
@@ -464,8 +469,9 @@ module Cutter
     # SHA, and it undoes the other's change, as a clone of the branch judges
     # with git: see _Clone#undoes?. A commit whose line only holds the SHA,
     # or that undoes part of the change, reverts nothing. Every judgment of the
-    # build cop that reads the line is this object's, and it asks git only
-    # about a commit that the line names, never about another SHA it holds.
+    # build cop that asks git whether a commit undoes another is this
+    # object's, and it asks git only about a commit that the line names,
+    # never about another SHA it holds.
     class Reverts
       # Judges the commits of the branch named `branch`, in a clone of its
       # own that it asks `clones` for, only when a line of a commit's message
