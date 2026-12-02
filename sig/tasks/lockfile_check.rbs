@@ -9,7 +9,9 @@ class LockfileCheck
   def initialize: (String directory) -> void
 
   # Returns `MESSAGE` when the working copy's Gemfile.lock differs from the
-  # copy in git's index, and nil when it matches.
+  # copy in git's index, and nil when it matches. Raises RuntimeError with
+  # git's error when git can't compare them, since a comparison that never
+  # ran shows no difference.
   def problem: () -> String?
 
   @directory: String

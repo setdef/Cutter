@@ -26,6 +26,15 @@ class LockfileCheckTest < Minitest::Test
     end
   end
 
+  def test_stops_with_gits_error_when_git_cannot_compare_the_lockfile
+    Dir.mktmpdir do |directory|
+      missing = File.join(directory, "missing")
+
+      assert_match(/\Agit diff failed in #{Regexp.escape(missing)}: .*missing/,
+                   assert_raises(RuntimeError) { LockfileCheck.new(missing).problem }.message)
+    end
+  end
+
   private
 
   def in_repository
