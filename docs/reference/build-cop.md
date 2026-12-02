@@ -174,6 +174,7 @@ The same limit applies to bisecting: when a commit in the batch, or one on the b
 | `watch` | boolean | `false` | With `revert: true`, whether a second job waits for each CI run that the run's token started with `workflow_dispatch` to end, and then starts your build cop workflow again, as [Watching the runs it started](#watching-the-runs-it-started) describes. It needs `workflow_dispatch` in your build cop workflow's `on:`. |
 | `days` | number | `3` | How far back it reads CI runs: a decimal number above 0 and at most 400, such as `3`, `0.5`, or `1e2`, with at most 20 digits on each side of the point and at most 2 in an exponent. Any other value stops the run before it reads anything, and its summary says so: a number outside that range, no finite number, or a form such as `0x10` or `1_0`. |
 | `app-id` | string | empty | The ID, or client ID, of the GitHub App that the `app-private-key` secret belongs to, as [GitHub App](#github-app) describes. Empty means no App. |
+| `app-environment` | string | empty | The name of the environment of your repository that holds the `app-private-key` secret, as [Keep the key in an environment](#keep-the-key-in-an-environment) describes. Empty means none. Not in v0.1.4 or earlier: [setdef/Cutter#50](https://github.com/setdef/Cutter/issues/50). |
 
 Start with `revert: false`, read a few runs' summaries, and then set it to `true`.
 
@@ -185,6 +186,7 @@ To revert commits that change workflow files, and to bisect batches that hold th
 | - | - | - |
 | `app-id` | input, string | The App's ID, or its client ID. Empty, the default, means no App. |
 | `app-private-key` | secret | The App's private key: the whole PEM file GitHub gave you for it. |
+| `app-environment` | input, string | The name of the environment that holds the key. Empty, the default, means none. Not in v0.1.4 or earlier: [setdef/Cutter#50](https://github.com/setdef/Cutter/issues/50). |
 
 The build cop takes a step with the App's token only when GitHub refuses that step to the run's token: when it pushes a revert that changes a workflow file, and when it creates a `bisect/` branch for a batch in which a commit, or one after the batch on the branch, changes a workflow file. For either, it first mints a token of the App's installation on your repository, for that repository alone. It mints at most one token in a run, and a run that takes neither step mints none, so with `revert: false` it never mints one. Not in v0.1.4 or earlier: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12). As soon as it mints the token, it writes the workflow command `::add-mask::` and the token to standard output, so that GitHub's runner hides the token in the rest of the job's log. The token expires an hour after it is minted. Every other request and push uses the run's token, deleting a `bisect/` branch and starting your CI workflow on it among them.
 
@@ -192,7 +194,39 @@ GitHub starts the workflows that run on a push for a push made with the App's to
 
 A run stops before it reads anything, and its summary says why, when you give `app-id` without `app-private-key`, `app-private-key` without `app-id`, or a key that is no RSA private key in PEM form. When GitHub refuses to mint the token, as it does for an App that isn't installed on your repository, the run stops with GitHub's status and the request it refused, and pushes nothing.
 
-Without the App, nothing about the build cop is stored: it uses only the token GitHub gives each run. With it, anyone who obtains the private key can push to your repository and change its workflows. A job that calls a reusable workflow can't name an environment, so the key has to be a repository or organization secret, and every workflow in your repository can read it. Weigh that before you add one: [Tokens and permissions](../explanation/security.md).
+Without the App, nothing about the build cop is stored: it uses only the token GitHub gives each run. With it, anyone who obtains the private key can push to your repository and change its workflows. Kept as a repository or organization secret, the key can be read by every workflow in your repository. Weigh that before you add one, and consider [keeping it in an environment](#keep-the-key-in-an-environment): [Tokens and permissions](../explanation/security.md).
+
+### Keep the key in an environment
+
+Not in v0.1.4 or earlier: [setdef/Cutter#50](https://github.com/setdef/Cutter/issues/50).
+
+A secret of an environment is available only to the jobs that name that environment. The build cop's job names the environment that `app-environment` holds, and no other job of Cutter's does, so with the key in that environment alone, none of your other workflows' jobs can read it. A job of yours that names the same environment can, so the environment's own rules are what keep the key from them.
+
+1. Open **Settings**, **Environments** in your repository, create an environment such as `build-cop`, and add the key as one of its secrets, such as `BUILD_COP_APP_PRIVATE_KEY`. Delete any repository or organization secret that holds the key. GitHub also creates an environment that doesn't exist yet, with no secrets, the first time a job names it.
+2. Pass `app-environment`, and pass the secret by name. Your calling job can't name an environment itself, and passing a secret by name works even when the secret exists only in an environment:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+    with:
+      revert: true
+      app-id: ${{ vars.BUILD_COP_APP_ID }}
+      app-environment: build-cop
+    secrets:
+      app-private-key: ${{ secrets.BUILD_COP_APP_PRIVATE_KEY }}
+```
+<!-- SPDX-SnippetEnd -->
+
+The build cop's job names the environment in every run, with the option `deployment: false`, so GitHub creates no deployment for it and your repository's Deployments list stays as it was. With an empty `app-environment`, the job names no environment, as before.
+
+Limits to know before you use it:
+
+- **Protection rules apply to every run.** A wait timer or a required reviewer on the environment still applies to the build cop's job, with `deployment: false` too. Each run, including each run with `revert: false`, would then wait for the timer or an approval, and the build cop's runs queue behind it, so leave both off. A deployment branch or tag rule is matched against the ref of the run that calls the build cop, which is your default branch for a `schedule` or `workflow_run` run.
+- **A secret of the environment wins.** When a repository or organization secret has the same name, the build cop's job receives the environment's value.
+- **Your plan limits environments.** On GitHub Free, environment secrets are available only in public repositories, and on Free, Pro, and Team, required reviewers and wait timers are available only for public repositories, as GitHub's [Deployments and environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) says.
 
 ## Outputs
 
@@ -331,6 +365,31 @@ jobs:
     with:
       revert: true
       app-id: ${{ vars.BUILD_COP_APP_ID }}
+    secrets:
+      app-private-key: ${{ secrets.BUILD_COP_APP_PRIVATE_KEY }}
+```
+<!-- SPDX-SnippetEnd -->
+
+### Keep the App's key in an environment
+
+Not in v0.1.4 or earlier: [setdef/Cutter#50](https://github.com/setdef/Cutter/issues/50).
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+jobs:
+  build-cop:
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@9a37d0ea5749e1a918cc3fbe8d2ff927ce2b31e5 # v0.1.4
+    permissions:
+      contents: write
+      actions: write
+    with:
+      revert: true
+      app-id: ${{ vars.BUILD_COP_APP_ID }}
+      app-environment: build-cop
     secrets:
       app-private-key: ${{ secrets.BUILD_COP_APP_PRIVATE_KEY }}
 ```

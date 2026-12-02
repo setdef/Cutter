@@ -16,6 +16,21 @@ class BuildCopWorkflowTest < Minitest::Test
     assert_empty JOBS.select { |_name, job| job.key?("permissions") }.keys
   end
 
+  def test_takes_the_name_of_the_environment_that_holds_an_apps_key_as_an_input_a_caller_may_leave_out
+    input = WORKFLOW.fetch(true).fetch("workflow_call").fetch("inputs").fetch("app-environment")
+
+    assert_equal [false, "string", ""], input.values_at("required", "type", "default")
+  end
+
+  def test_the_build_cop_job_names_that_environment_and_creates_no_deployment_for_it
+    assert_equal({ "name" => "${{ inputs.app-environment }}", "deployment" => false },
+                 JOBS.fetch("build-cop").fetch("environment"))
+  end
+
+  def test_the_watch_job_names_no_environment_so_the_apps_key_is_out_of_its_reach
+    refute WATCH.key?("environment")
+  end
+
   def test_takes_an_apps_private_key_as_a_secret_a_caller_may_leave_out
     secret = WORKFLOW.fetch(true).fetch("workflow_call").fetch("secrets").fetch("app-private-key")
 

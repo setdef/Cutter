@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- With its `app-environment` input, the build cop's job names an environment of your repository, so that you can keep the GitHub App's private key as a secret of that environment, where only the jobs that name it can read it, and pass it as `app-private-key: ${{ secrets.NAME }}`. Cutter's other job, `watch`, names none. The job names the environment with no deployment, so GitHub creates no deployment for it. A wait timer or a required reviewer on the environment applies to every run of the build cop. Empty, the default, means no environment, and the build cop runs as before.
+
 ### Changed
 
 - With the GitHub App that its `app-id` input and `app-private-key` secret give it, the build cop has GitHub's runner hide the App's token in the job's log as soon as it mints the token.

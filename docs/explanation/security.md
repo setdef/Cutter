@@ -27,7 +27,12 @@ Grant them on the job that calls Cutter, and keep `permissions:` empty, or read-
 
 The build cop can take a [GitHub App](../reference/build-cop.md#github-app) whose token may change workflow files. With it, the build cop reverts and bisects past workflow changes too.
 
-The App's private key is a stored credential. Anyone who obtains it can push to your repository and change its workflows, for as long as the key works. A job that calls a reusable workflow can't name an environment, so the key has to be a repository or organization secret, which every workflow in the repository can read. Add the App only if reverting workflow changes by hand costs you more than that risk.
+The App's private key is a stored credential. Anyone who obtains it can push to your repository and change its workflows, for as long as the key works. Where you keep it decides who can read it:
+
+- **A repository or organization secret** can be read by every workflow in your repository.
+- **A secret of an environment** is available only to the jobs that name that environment. Not in v0.1.4 or earlier: [setdef/Cutter#50](https://github.com/setdef/Cutter/issues/50). With the `app-environment` input, the build cop's job, and no other job of Cutter's, names the environment, and you pass the key by name. Your other workflows can't read it, unless one of their jobs names the same environment. The environment's rules for who may do that, such as required reviewers, are yours to set, and a required reviewer or a wait timer applies to every run of the build cop's job, so each run would wait for an approval or the timer: [Keep the key in an environment](../reference/build-cop.md#keep-the-key-in-an-environment).
+
+Add the App only if reverting workflow changes by hand costs you more than the risk that remains.
 
 Within the build cop's job, Cutter keeps the key and the token it mints from the key out of sight:
 
