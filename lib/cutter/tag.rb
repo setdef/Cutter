@@ -4,9 +4,9 @@ require_relative "version"
 
 module Cutter
   class Tag
-    # A number has no leading zero, as Semantic Versioning says. A name is
-    # anchored with \A and \z, not ^ and $, so that no line of a longer name
-    # can match.
+    # A number has no leading zero, as Semantic Versioning says. The end of a
+    # name is anchored with \z here, and its start with \A where a tag builds
+    # its pattern, not with $ and ^, so that no line of a longer name can match.
     VERSION = /v(?<version>(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2})\z/
 
     def initialize(name, prefix = "")
