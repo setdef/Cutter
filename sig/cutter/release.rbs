@@ -109,6 +109,21 @@ module Cutter
     # `v0.4 is not v plus a version such as v0.4.0`, or nil when it is.
     def problem: () -> String?
 
+    # Returns the branch besides trunk that the tag may be released from:
+    # for a patch release from 1.0.0 on, `release/` and its major and minor
+    # numbers, such as `release/1.0` for `v1.0.1`. Returns nil for any other
+    # version, which only trunk releases.
+    def release_branch: () -> String?
+
+    # Returns what to say of a commit on no branch the tag may be released
+    # from, after `which is`: `on no branch Cutter releases from`.
+    def off_branch: () -> String
+
+    # Returns why the tag isn't released when the changelog `news` describes
+    # calls for the version `called` instead, such as `CHANGELOG.md at
+    # 4f2a9c1 calls for 0.4.0, not 0.3.3`.
+    def uncalled: (_ToS news, Version called) -> String
+
     # Returns the tag's name.
     def to_s: () -> String
 
@@ -117,6 +132,14 @@ module Cutter
 
     private def pattern: () -> Regexp
     private def form: () -> String
+  end
+
+  # A tag of one package of several in a repository, such as
+  # `ferro-url/v0.3.0`. Cutter releases it from trunk alone, so its
+  # #release_branch is nil, and its #off_branch says so. Its #uncalled names
+  # both versions as the package's tags, such as `gems/url/CHANGELOG.md at
+  # 4f2a9c1 calls for ferro-url/v0.4.0, not ferro-url/v0.3.3`.
+  class PackageTag < Tag
   end
 
   # One job of a CI run, on its latest attempt.
@@ -382,6 +405,9 @@ module Cutter
     # has no problem. Returns the message of the first check that fails,
     # having asked GitHub nothing after it, or nil when every check passes.
     def problem: (_GitHub github, Integer own_job_id) -> String?
+
+    # The tag the run is for, and the commit the run built.
+    attr_reader tagged: Tagged
 
     # Returns true when GitHub has a published release of the tag, which a
     # run goes on to record, and not to publish again, once #problem has

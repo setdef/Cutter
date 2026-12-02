@@ -25,6 +25,9 @@ module Cutter
       checks(github, own_job_id).lazy.filter_map(&:problem).first
     end
 
+    # @dynamic tagged
+    attr_reader :tagged
+
     def published? = @publication.published?
 
     def publish(github, err)

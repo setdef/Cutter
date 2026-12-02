@@ -4,26 +4,25 @@ require_relative "artifact"
 require_relative "changelog_file"
 require_relative "new_changes"
 require_relative "preview"
-require_relative "project"
 require_relative "publication"
 require_relative "recorded_tag"
 require_relative "release"
-require_relative "tag"
 require_relative "tagged"
 
 module Cutter
   class ReleaseInputs
-    def initialize(env, github)
+    def initialize(env, github, packages)
       @env = env
       @github = github
+      @project = packages.of_tag(env.fetch("GITHUB_REF_NAME"))
     end
 
     def release
-      tag = Tag.new(@env.fetch("GITHUB_REF_NAME"))
+      tag = @project.tag(@env.fetch("GITHUB_REF_NAME"))
       Release.new(tagged: Tagged.new(tag, commit), title:, news:, publication: publication(tag))
     end
 
-    def preview = Preview.new(news, commit, @env.fetch("CUTTER_CHANGELOG"))
+    def preview = Preview.new(news, commit, @project.changelog)
 
     private
 
@@ -31,15 +30,17 @@ module Cutter
 
     def publication(tag) = Publication.new(RecordedTag.new(@github, tag, trunk), artifact)
 
-    def trunk = ChangelogFile.new(@github, @env.fetch("CUTTER_CHANGELOG"), "trunk")
+    def trunk = ChangelogFile.new(@github, @project.changelog, "trunk")
 
-    def title
+    def title = @project.name || named
+
+    def named
       given = @env.fetch("CUTTER_TITLE")
       given.empty? ? @env.fetch("GITHUB_REPOSITORY").split("/").last.to_s : given
     end
 
     def artifact = Artifact.new(@env.fetch("CUTTER_ARTIFACT"), @env.fetch("CUTTER_ARTIFACT_PATH"), @github)
 
-    def news = NewChanges.at(@github, Project.new(@env.fetch("CUTTER_CHANGELOG")), commit)
+    def news = NewChanges.at(@github, @project, commit)
   end
 end

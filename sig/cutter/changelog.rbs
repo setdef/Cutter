@@ -304,6 +304,10 @@ module Cutter
     # Returns the version the tag's name gives, or nil when it isn't `v`
     # plus a version.
     def version: () -> Version?
+
+    # Returns the commit, the version, and the tag, as a release's outputs
+    # give them.
+    def outputs: () -> { commit: String, version: Version?, tag: Tag }
   end
 
   # The releases before a commit: the tags of one project, `v` plus a

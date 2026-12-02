@@ -10,8 +10,7 @@ module Cutter
     end
 
     def problem
-      version = @tag.version
-      "#{@news} calls for #{called}, not #{version}" unless allowed.include?(version)
+      @tag.uncalled(@news, called) unless allowed.include?(@tag.version)
     end
 
     private

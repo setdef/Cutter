@@ -37,5 +37,5 @@ class PackagesProblemTest < Minitest::Test
 
   private
 
-  def problem(text) = Cutter::Packages.new(text, @changelog).problem
+  def problem(text) = Cutter::Packages.read(text, @changelog).problem
 end

@@ -20,6 +20,12 @@ module Cutter
       "#{@name} is not #{form} plus a version such as #{form}0.4.0" unless version
     end
 
+    def release_branch = version&.release_branch
+
+    def off_branch = "on no branch Cutter releases from"
+
+    def uncalled(news, called) = "#{news} calls for #{called}, not #{version}"
+
     def to_s = @name
 
     private

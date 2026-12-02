@@ -62,26 +62,31 @@ module Cutter
 
   # The release that the step's inputs describe.
   class ReleaseInputs
-    # Reads the inputs from `env`, and asks `github` about them.
-    def initialize: (_Env env, _GitHub github) -> void
+    # Reads the inputs from `env`, for the project or package of `packages`
+    # that the run's tag is of, and asks `github` about them.
+    def initialize: (_Env env, _GitHub github, _Packages packages) -> void
 
-    # Returns the release of the tag the run is for, on the commit it built,
-    # titled with the title input or the repository's name, with the
-    # artifact and the changelog the inputs name, and trunk's copy of the
-    # changelog, which says whether GitHub's release is recorded.
+    # Returns the release of the tag the run is for, read as the project's
+    # tag, on the commit it built. Titles it with the project's name, or,
+    # for a project that has none, with the title input or the repository's
+    # name. Takes the project's changelog, at the commit and at trunk's tip,
+    # which says whether GitHub's release is recorded, and the artifact the
+    # inputs name.
     def release: () -> Release
 
     # Returns what the commit the run is for would release as, with the
-    # changelog the inputs name.
+    # project's changelog.
     def preview: () -> Preview
 
     @env: _Env
     @github: _GitHub
+    @project: Project
 
     private def commit: () -> String
     private def publication: (Tag tag) -> Publication
     private def trunk: () -> ChangelogFile
     private def title: () -> String
+    private def named: () -> String
     private def artifact: () -> Artifact
     private def news: () -> NewChanges
   end
@@ -137,7 +142,8 @@ module Cutter
     # annotation and in the summary, sets `published` and `record` to `false`,
     # and returns 1. So does a run for any other event than `push` and
     # `workflow_dispatch`, for a tag by any other event than `push`, for any
-    # other branch than trunk and a release branch, and a GitHub::Error from
+    # other branch than trunk and a release branch, with a packages input
+    # that Packages can't read, and a GitHub::Error from
     # `github`, whose message it writes followed by `run the release job
     # again`; an error of any other kind it raises.
     def run: (_GitHub github) -> Integer
@@ -145,12 +151,13 @@ module Cutter
     @env: _Env
     @err: IO | StringIO
     @step: Step
+    @packages: _Packages
 
     private def preview_for: (_GitHub github) -> Integer
     private def release_for: (_GitHub github) -> Integer
-    private def tag: () -> Tag
+    private def inputs: (_GitHub github) -> ReleaseInputs
     private def publish: (Release candidate, _GitHub github) -> Integer
-    private def record: () -> Integer
+    private def record: (Release candidate) -> Integer
     private def stop: (String message) -> Integer
   end
 end

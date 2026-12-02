@@ -13,12 +13,12 @@ module Cutter
     end
 
     def problem
-      "#{tag} points at #{@commit[0, 7]}, which is on no branch Cutter releases from" unless name
+      "#{tag} points at #{@commit[0, 7]}, which is #{tag.off_branch}" unless name
     end
 
     def name
       # In an array, since nil is an answer to keep too.
-      (@found ||= [[TRUNK, tag.version&.release_branch].compact.find { github.on_branch?(@commit, it) }]).first
+      (@found ||= [[TRUNK, tag.release_branch].compact.find { github.on_branch?(@commit, it) }]).first
     end
   end
 end

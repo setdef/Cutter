@@ -48,9 +48,9 @@ class PackagesTest < Minitest::Test
 
   private
 
-  def changelogs(text) = Cutter::Packages.new(text, @changelog).to_a.map(&:changelog)
+  def changelogs(text) = Cutter::Packages.read(text, @changelog).to_a.map(&:changelog)
 
-  def package_of(name, text) = Cutter::Packages.new(text, @changelog).of_tag(name)
+  def package_of(name, text) = Cutter::Packages.read(text, @changelog).of_tag(name)
 
   def version_of(name, text) = package_of(name, text).tag(name).version.to_s
 end

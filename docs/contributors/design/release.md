@@ -38,7 +38,7 @@ A token that didn't arrive is the first check of a release, not an error at star
 Each check of a release is an object with one query, `problem`, which returns the message that stops the run, or nil. `Release#problem` lists the checks in the order of the reference's steps and runs them lazily, so a check asks GitHub nothing until every check before it has passed, and GitHub gets no request after the first failure. The order is:
 
 1. The connection has a token.
-2. The tag's name is `v` plus a version.
+2. The tag's name is `v` plus a version, or, for a package of several, its tag prefix, `v`, and a version.
 3. The tag is annotated.
 4. The tag still points at the commit this run built.
 5. That commit is on a branch Cutter releases the tag from.
@@ -55,6 +55,8 @@ Check 5, `ReleaseBranch`, asks the compare endpoint whether the commit is on tru
 - **Ask about the branches the tag's version allows,** chosen. The rule in the reference names at most two branches, so asking about each costs at most two requests, and a branch the repository lacks answers 404, which the adapter reads as not on it.
 - **Take the branch from the run.** A run for a tag knows only the tag: `GITHUB_REF` is `refs/tags/v1.0.1`, and no context names the branch the commit came from.
 - **List the repository's `release/` branches and look for the commit on each.** It costs a request per page and one per branch, and finds branches the tag's version doesn't allow, which the check would refuse anyway.
+
+A package's tag has no release branch, so check 5 asks about trunk alone, and its message says that Cutter releases a package's tag from trunk alone.
 
 Trunk is asked first. A commit on both trunk and a release branch, as when `release/1.0` was cut from a trunk commit later than `v1.0.0`, is released from trunk and recorded on trunk alone, as any tag on trunk is.
 
@@ -79,6 +81,16 @@ It leaves out the checks only a tag has: its name, that it is annotated and unmo
 A changelog that can't be read is a warning and an exit status of 0, where it stops a tag run. A tag run stops because someone asked for a release, while a branch run answers a question nobody asked, so a changelog's problem must not turn trunk's CI red. A failure of GitHub, or a missing token, still fails the run: no problem of the changelog is behind it, and a rerun fixes it.
 
 A run for any other event than `push` and `workflow_dispatch`, or for any other branch than `trunk` and those named `release/` and two numbers, stops before it asks GitHub anything. A release branch needs nothing of its own: the release before its commit is the highest tag in the commit's history, so on `release/1.0` it is a 1.0 release, whatever trunk has released since. A run for `release/0.4` previews too, though Cutter releases no tag of 0.4 from it: a branch run knows only the branch's name, and the version it shows comes from the changelog, as on trunk. Whether a tag may be released from the branch is the tag run's check.
+
+## Several packages in one repository
+
+A repository may hold several packages, such as one gem for each of several libraries, each with a tag prefix, a changelog, and versions that no other package shares. The `packages` input lists them, one line each: the package's tag prefix, such as `ferro-url/`, and its changelog's path. `Packages` reads the input, and `ReleaseCommand` asks it, through `ReleaseInputs`, for the `Project` the run's tag is of. Every part of a release that reads tags or the changelog asks that `Project`, so a package's checks, version, notes, and outputs concern it alone.
+
+- **No input is one project.** `Packages.read` gives a `SoleProject` for an input with no line, whose one `Project` has the `changelog` input's path and reads `v` tags. A caller that sets no `packages` input goes through the same objects as before, with the same answers.
+- **A tag goes to the package of the longest prefix it starts with,** so a package named `a/b/` keeps its tags from a package named `a/`. A tag that starts with no prefix goes to `Strays`, a `Project` whose tag is a `StrayTag`: check 2 stops it with a message that lists the prefixes. Stopping it there, as any check does, keeps the order of the checks, and the run asks GitHub nothing before check 1 has passed. Refusing such a tag before the checks lost for that reason.
+- **The input is checked before anything else,** as `Trigger` is, on a run for a branch as well as a tag: an input that gives a prefix twice, or a line with no changelog, is the caller's mistake on every run. A prefix holds only letters, digits, `.`, `_`, `-`, and `@`, in parts between slashes that don't start with a period. The tag's name goes into the paths of requests to GitHub's API, as in `git/ref/tags/` and `releases/tags/`, so nothing in it may change a path's meaning. A slash may stay as it is: on 2026-12-01, GitHub's API answered `releases/tags/storage/v1.71.1` and `git/ref/tags/storage/v1.71.1` of the public repository googleapis/google-cloud-go with that release and that tag's ref, for an authenticated request, and `releases/tags/storage%2Fv1.71.1` with the same release.
+- **A package's release is titled with its name:** its prefix without the characters at its end that aren't letters or digits, such as `ferro-url` for `ferro-url/`. Cutter can't title every package's releases from one `title` input, so it uses that input for a project's alone.
+- **A package releases from trunk alone.** `PackageTag` returns no release branch, so check 5 asks about trunk and nothing else.
 
 ## Which jobs count
 
@@ -237,6 +249,7 @@ So a stop that a rerun can put right ends with `; run the release job again to r
 
 ## What it doesn't do
 
+- It releases no package's tag from a release branch, and moves no `stable` branch for a package.
 - It doesn't build or test anything. It publishes the files the caller's run uploaded, as ADR 0003 records.
 - It never moves or deletes a tag, and never sends a target commit.
 - It doesn't check who pushed a tag. A tag ruleset on GitHub does that from `v1.0.0` on.

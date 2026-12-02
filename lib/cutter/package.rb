@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "package_tag"
 require_relative "project"
 
 module Cutter
@@ -13,5 +14,9 @@ module Cutter
     attr_reader :prefix
 
     def claims?(name) = name.start_with?(@prefix)
+
+    def tag(name) = PackageTag.new(name, @prefix)
+
+    def name = @prefix.sub(/[^[:alnum:]]+\z/, "")
   end
 end

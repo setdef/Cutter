@@ -2,9 +2,9 @@
 
 require "English"
 require_relative "github/error"
+require_relative "packages"
 require_relative "release_inputs"
 require_relative "step"
-require_relative "tag"
 require_relative "trigger"
 
 module Cutter
@@ -13,10 +13,11 @@ module Cutter
       @env = env
       @err = err
       @step = Step.new(env, out)
+      @packages = Packages.from(env)
     end
 
     def run(github)
-      reason = Trigger.new(@env).refusal
+      reason = Trigger.new(@env).refusal || @packages.problem
       return stop(reason) if reason
 
       @env.fetch("GITHUB_REF_TYPE") == "tag" ? release_for(github) : preview_for(github)
@@ -30,28 +31,28 @@ module Cutter
       broken = github.problem
       return stop(broken) if broken
 
-      ReleaseInputs.new(@env, github).preview.report(@step)
+      inputs(github).preview.report(@step)
       0
     end
 
     def release_for(github)
-      candidate = ReleaseInputs.new(@env, github).release
+      candidate = inputs(github).release
       problem = candidate.problem(github, Integer(@env.fetch("CUTTER_CHECK_RUN_ID")))
       return stop(problem) if problem
 
-      candidate.published? ? record : publish(candidate, github)
+      candidate.published? ? record(candidate) : publish(candidate, github)
     end
 
-    def tag = Tag.new(@env.fetch("GITHUB_REF_NAME"))
+    def inputs(github) = ReleaseInputs.new(@env, github, @packages)
 
     def publish(candidate, github)
       candidate.publish(github, @err)
-      @step.publish(commit: @env.fetch("GITHUB_SHA"), version: tag.version, tag:)
+      @step.publish(**candidate.tagged.outputs)
       0
     end
 
-    def record
-      @step.unrecorded(commit: @env.fetch("GITHUB_SHA"), version: tag.version, tag:)
+    def record(candidate)
+      @step.unrecorded(**candidate.tagged.outputs)
       0
     end
 

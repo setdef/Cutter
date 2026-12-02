@@ -13,6 +13,8 @@ module Cutter
 
     def tag(name) = Tag.new(name, prefix)
 
+    def name = nil
+
     private
 
     def prefix = ""

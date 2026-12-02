@@ -11,5 +11,7 @@ module Cutter
     end
 
     def version = @tag.version
+
+    def outputs = { commit: @commit, version:, tag: @tag }
   end
 end

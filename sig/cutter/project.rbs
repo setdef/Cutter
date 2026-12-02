@@ -14,6 +14,11 @@ module Cutter
     # Returns the tag named `name`, read as a tag of this project.
     def tag: (String name) -> Tag
 
+    # Returns the name each release's title starts with in place of the
+    # `title` input, or nil, as for a project, which takes its title from
+    # the input or the repository's name.
+    def name: () -> String?
+
     @changelog: String
 
     private def prefix: () -> String
@@ -34,6 +39,14 @@ module Cutter
 
     # Returns true when the tag named `name` starts with the prefix.
     def claims?: (String name) -> bool
+
+    # Returns the tag named `name`, read as a tag of this package.
+    def tag: (String name) -> PackageTag
+
+    # Returns the prefix without the characters that end it and aren't
+    # letters or digits, such as `ferro-url` for `ferro-url/`, which each
+    # release's title starts with.
+    def name: () -> String
 
     @prefix: String
   end
@@ -70,35 +83,70 @@ module Cutter
     @prefixes: Array[String]
   end
 
-  # The `packages` input: one line for each package of several in a
-  # repository, each its tag prefix, spaces, and the path of its changelog,
-  # from the repository's root, such as `ferro-url/ gems/url/CHANGELOG.md`.
-  # Blank lines and the spaces around a line don't count. Without a line,
-  # the repository has one project, with the `changelog` input's changelog.
+  # What a run releases or previews: the packages the `packages` input
+  # names, or, without one, the repository's one project.
+  interface _Packages
+    # Returns why the input can't be read, or nil when it can.
+    def problem: () -> String?
+
+    # Returns each package, in the input's order, or the one project.
+    def to_a: () -> Array[Project]
+
+    # Returns the package or project the tag named `name` is of.
+    def of_tag: (String name) -> Project
+  end
+
+  # The `packages` input of a repository of several packages: one line for
+  # each, its tag prefix, spaces, and the path of its changelog, from the
+  # repository's root, such as `ferro-url/ gems/url/CHANGELOG.md`.
   class Packages
-    # Reads `text`, the input, for a repository whose one project, with no
-    # package, has its changelog at `changelog`.
-    def initialize: (String text, String changelog) -> void
+    # Returns the input that `env` gives in `CUTTER_PACKAGES`, with the
+    # `changelog` input in `CUTTER_CHANGELOG`, as #read reads it.
+    def self.from: (_Env env) -> _Packages
+
+    # Reads `text`, the input. Blank lines and the spaces around a line don't
+    # count. With no line left, returns the SoleProject whose changelog is
+    # at `changelog`, and otherwise the packages of the lines.
+    def self.read: (String text, String changelog) -> _Packages
+
+    # Holds the packages of `lines`, in a repository whose `changelog` input
+    # names `changelog`.
+    def initialize: (Array[PackageLine] lines, String changelog) -> void
 
     # Returns why the input can't be read: a line has no changelog after its
     # prefix, a prefix is given twice, or a prefix has a character or a part
     # it may not. Returns nil when it can be read.
     def problem: () -> String?
 
-    # Returns each package, in the input's order, or the one project when
-    # there is no package.
-    def to_a: () -> Array[Project]
+    # Returns each package, in the input's order.
+    def to_a: () -> Array[Package]
 
     # Returns the package of the tag named `name`: the one with the longest
     # prefix that the name starts with, or Strays when it starts with none.
-    # Returns the one project when there is no package.
     def of_tag: (String name) -> Project
 
     @lines: Array[PackageLine]
     @changelog: String
 
-    private def packages: () -> Array[Package]
-    private def stray: () -> Strays
+    private def prefixes: () -> Array[String]
+  end
+
+  # A repository's one project, as a run releases it when the `packages`
+  # input names no package.
+  class SoleProject
+    # Holds the project whose changelog is at `changelog`.
+    def initialize: (String changelog) -> void
+
+    # Returns nil: there is no input to read.
+    def problem: () -> nil
+
+    # Returns the project alone.
+    def to_a: () -> Array[Project]
+
+    # Returns the project, whatever the tag's name.
+    def of_tag: (String _name) -> Project
+
+    @project: Project
   end
 
   # One line of the `packages` input: a package's tag prefix, spaces, and
