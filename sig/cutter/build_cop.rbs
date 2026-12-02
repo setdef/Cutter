@@ -235,11 +235,30 @@ module Cutter
       @attempt: Attempt
     end
 
-    # A job of a CI run that didn't pass.
-    class RedJob
-      # Matches each character that `in_markdown` puts a backslash before.
+    # A name from the calling repository, such as a job's, a branch's, or a
+    # file's path, as the text it is.
+    class Verbatim
+      # Matches each character that `to_s` puts a backslash before.
       MARKDOWN: Regexp
 
+      # Holds `text`, a name as the caller's repository has it.
+      def initialize: (String text) -> void
+
+      # Returns the name with each run of whitespace and control characters,
+      # line breaks included, as one space, and none at either end, so that
+      # it stays on one line.
+      def on_a_line: () -> String
+
+      # Returns the name on one line, as `on_a_line` gives it, with a
+      # backslash before each character that Markdown could read as markup,
+      # so that GitHub shows it as the text it is.
+      def to_s: () -> String
+
+      @text: String
+    end
+
+    # A job of a CI run that didn't pass.
+    class RedJob
       # Makes the job named `name`, which got a runner when `runner` is true,
       # and so ran and failed, and otherwise never got one.
       def initialize: (String name, runner: bool) -> void

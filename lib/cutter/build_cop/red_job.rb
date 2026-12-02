@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
+require_relative "verbatim"
+
 module Cutter
   module BuildCop
     class RedJob
-      MARKDOWN = /[\\`*_\[\]<>&|~#@:]/
-
       def initialize(name, runner:)
         @name = name
         @runner = runner
@@ -14,9 +14,9 @@ module Cutter
 
       def to_s = @name
 
-      def on_a_line = @name.gsub(/[[:cntrl:]\p{Z}]+/, " ").strip
+      def on_a_line = Verbatim.new(@name).on_a_line
 
-      def in_markdown = on_a_line.gsub(MARKDOWN) { "\\#{it}" }
+      def in_markdown = Verbatim.new(@name).to_s
     end
   end
 end
