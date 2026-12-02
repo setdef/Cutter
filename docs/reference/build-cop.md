@@ -130,7 +130,7 @@ With `revert: true` and `watch: true`, each run of the build cop has a second jo
 
 The run it starts takes the next step, and its own `watch` waits for the run that step started. When no such run is queued or in progress, the watch starts nothing, and its summary says so.
 
-A watch waits 50 minutes at most. When none of its runs has ended by then, it starts your build cop workflow anyway, and that run's watch waits on. A run that GitHub created more than 6 hours ago is stuck, since GitHub ends a job after 6 hours of work, so no watch waits for it, and a run that stays queued ends the chain of watches once it is that old. One watch waits at a time in a repository: a newer run's `watch` job cancels the one waiting, and lists the runs again.
+A watch waits 50 minutes at most. When none of its runs has ended by then, it starts your build cop workflow anyway, and that run's watch waits on. No watch waits for a run that GitHub created more than 6 hours ago: a run that never ends, such as one queued for a runner that doesn't exist, would otherwise keep the chain of watches going, with a runner busy each hour, and a run queued that long ends the chain. The build cop learns the end of such a run, even one that ran that long on a self-hosted runner, at the schedule's pace. One watch waits at a time in a repository: a newer run's `watch` job cancels the one waiting, and lists the runs again.
 
 Your build cop workflow needs `workflow_dispatch:` in its `on:` for the watch. Without it, GitHub refuses to start the workflow, and the `watch` job fails with GitHub's answer.
 
