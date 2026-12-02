@@ -156,7 +156,7 @@ The run's summary has one line, in one of four forms:
 | The changelog | The summary says |
 | - | - |
 | Lists something new, for a version a tag on the commit can release | `4f2a9c1 would release as v0.4.0: CHANGELOG.md lists 3 new entries under Unreleased, one of them under Added, one under Changed, and one under Fixed.` With one entry, it says `CHANGELOG.md lists 1 new entry under Unreleased, under Added.` With every entry under one heading, `2 new entries under Unreleased, both under Fixed`, or `3 new entries under Unreleased, all under Fixed`. |
-| Lists something new, for a version a tag on the commit can't release | `4f2a9c1 can't release as v1.1.0: it is on no branch Cutter releases from.` The reason is one of two. `the tag v1.0.1 exists already` says that the repository has a tag of that version on another commit. `it is on no branch Cutter releases from` says that the commit is on no branch that [step 3](#what-a-run-does) lets a tag of that version be released from, and for a package, `it is on neither trunk nor invoice/release/1.0` for a patch from 1.0.0 on, and `it is not on trunk, and Cutter releases a package's tag from a release branch only for a patch from 1.0.0 on` for any other version. The run doesn't fail and writes no warning, and sets `commit`, `version`, and `tag` to empty. |
+| Lists something new, for a version a tag on the commit can't release | `4f2a9c1 can't release as v1.1.0: it is on no branch Cutter releases from.` The reason is one of two. `the tag v1.0.1 exists already` says that the repository has a tag of that version on another commit. `it is on no branch Cutter releases from` says that the commit is on no branch that [step 3](#what-a-run-does) lets a tag of that version be released from. Not in v0.1.5 or earlier: [setdef/Cutter#45](https://github.com/setdef/Cutter/issues/45). For a package, the reason is `it is on neither trunk nor invoice/release/1.0` for a patch from 1.0.0 on, and `it is not on trunk, and Cutter releases a package's tag from a release branch only for a patch from 1.0.0 on` for any other version. The run doesn't fail and writes no warning, and sets `commit`, `version`, and `tag` to empty. |
 | Lists nothing new | `Nothing to release: CHANGELOG.md at 4f2a9c1 lists nothing new since v0.3.2.` With no release before it, `lists nothing under ## [Unreleased]` ends the line. |
 | Can't be read | `Cutter can't tell what 4f2a9c1 would release as: CHANGELOG.md at 4f2a9c1 does not exist; set the changelog input to your changelog's path`. The run also writes the same problem as a warning, and doesn't fail: a change that no one asked to release shouldn't turn your trunk red. The problem is one of the changelog's, which [Why a run stops](#why-a-run-stops) lists. |
 
@@ -169,7 +169,7 @@ A tag on the commit can release a version when the repository has no tag of it o
 
 A tag of the version on the commit itself doesn't count against it: a run for that tag releases the commit.
 
-With the [`packages`](#packages) input, the summary has one such line for each package, in the input's order, and a warning for each changelog that can't be read.:
+With the [`packages`](#packages) input, the summary has one such line for each package, in the input's order, and a warning for each changelog that can't be read:
 
 ```text
 4f2a9c1 would release as invoice/v0.4.0: gems/invoice/CHANGELOG.md lists 2 new entries under Unreleased, one of them under Added and one under Changed.
