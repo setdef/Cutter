@@ -20,7 +20,12 @@ The target has no wildcard, so it matches the tag `v1.0.0` and no other. Every o
 > [!WARNING]
 > GitHub matches the bypass list by role, not by person. An automated agent whose account has the admin role on the repository can push `v1.0.0` past this ruleset. Give such accounts the maintain or write role instead: [Who may release](../explanation/security.md#who-may-release). Each account's role is in your repository's **Settings**, in the sidebar's **Access** section.
 
-Check it: from a clone, as an account without the admin role, push `v1.0.0` itself, on a throwaway commit that is on no branch. The commit has the tree of your clone's `HEAD`, and its parent is `HEAD`:
+Check it before the repository has any other rule that restricts deleting tags, such as a ruleset that targets `v*` and lets no one bypass it. GitHub applies the rules of every ruleset that targets a tag together ([About rule layering](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets#about-rule-layering)), so with such a ruleset, GitHub would also refuse to delete a `v1.0.0` that got through, and the check is a real push of that tag. Make the `v1.0.0` ruleset, check it, and only then add any ruleset that restricts tag deletions.
+
+> [!WARNING]
+> If your repository already has a ruleset that restricts tag deletions with no one allowed to bypass it, don't push `v1.0.0` to check. A `v1.0.0` that a misconfigured ruleset lets through can't be removed by a push, and 1.0.0 is used up on a commit nobody meant to release. Read the ruleset's settings in **Settings** under **Rulesets** instead: its target is `v1.0.0`, its enforcement status is **Active**, its bypass list holds the repository admin role and nothing else, and **Restrict creations** and **Restrict updates** are selected.
+
+From a clone, as an account without the admin role, push `v1.0.0` itself, on a throwaway commit that is on no branch. The commit has the tree of your clone's `HEAD`, and its parent is `HEAD`:
 
 <!--
 SPDX-SnippetBegin
@@ -35,7 +40,7 @@ git tag -d v1.0.0
 ```
 <!-- SPDX-SnippetEnd -->
 
-GitHub refuses the push, and the last command deletes the tag from your clone. If GitHub accepts it, the ruleset isn't active, or that account can bypass it. Delete the tag from GitHub at once with `git push origin --delete v1.0.0`, and check the ruleset again. Meanwhile, the tag's CI run doesn't release it: the commit is on no branch, so the `release` job stops at the check that the tagged commit is on `trunk` ([What a run does](../reference/release.md#what-a-run-does)).
+GitHub refuses the push, and the last command deletes the tag from your clone. If GitHub accepts it, the ruleset isn't active, or that account can bypass it. Delete the tag from GitHub at once with `git push origin --delete v1.0.0`, and check the ruleset again before you add a ruleset that restricts tag deletions. Meanwhile, the tag's CI run doesn't release it: the commit is on no branch, so the `release` job stops at the check that the tagged commit is on `trunk` ([What a run does](../reference/release.md#what-a-run-does)).
 
 ## Release 1.0.0
 
