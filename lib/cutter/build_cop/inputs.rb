@@ -9,6 +9,7 @@ module Cutter
   module BuildCop
     class Inputs
       DAY = 86_400
+      MOST_DAYS = 400
 
       def initialize(env, now)
         @env = env
@@ -16,7 +17,9 @@ module Cutter
       end
 
       def problem
-        "the days input is #{@env.fetch('CUTTER_DAYS')}, and it has to be a number above 0" unless days&.positive?
+        return if days&.then { it.positive? && it <= MOST_DAYS }
+
+        "the days input is #{@env.fetch('CUTTER_DAYS')}, and it has to be a number above 0 and at most #{MOST_DAYS}"
       end
 
       def workflow = @env.fetch("CUTTER_CI_WORKFLOW")

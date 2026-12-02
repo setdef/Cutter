@@ -24,7 +24,7 @@ on:
         default: false
       days:
         description: >-
-          How many days back the build cop reads CI runs.
+          How many days back the build cop reads CI runs, from above 0 to 400. Any other value stops the run.
         required: false
         type: number
         default: 3

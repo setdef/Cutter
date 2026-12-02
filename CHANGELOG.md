@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The build cop judges a CI run by its latest attempt that ended `success`, `failure`, or `timed_out`, and reverts a commit only for the failure of an attempt after the first. A rerun of a run's failed jobs that is queued or in progress makes the build cop wait, reverting and rerunning nothing, so a flaky failure no longer gets a good commit reverted before its rerun ends. A rerun that GitHub canceled, such as one a newer push replaced, doesn't count: the build cop runs the failed jobs again, and reports the run to a person when it has 3 attempts. A run whose attempts were all canceled still counts as neither passed nor failed.
 
+### Fixed
+
+- The build cop stops a run, with its usual summary and outputs and a message that gives the value and the range, when its `days` input isn't a finite number from above 0 to 400. A value such as `1e999` ended the run with a stack trace instead.
+
 ## [0.1.2] - 2026-12-02
 
 ### Added

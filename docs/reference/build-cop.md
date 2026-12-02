@@ -85,7 +85,7 @@ The same limit applies to bisecting: when a commit in the batch changes a workfl
 | `ci-workflow` | string | `ci.yml` | The file name, in `.github/workflows/`, of the CI workflow the build cop follows. |
 | `branches` | string | `trunk release/*` | The branches it guards, separated by spaces. `*` matches any characters but `/`. |
 | `revert` | boolean | `false` | Whether it pushes reverts and `bisect/` branches. With `false`, every run reports what it would do and changes nothing. |
-| `days` | number | `3` | How far back it reads CI runs. |
+| `days` | number | `3` | How far back it reads CI runs, from above 0 to 400. A value outside that range, or no finite number, stops the run before it reads anything, and its summary says so. |
 
 Start with `revert: false`, read a few runs' summaries, and then set it to `true`.
 

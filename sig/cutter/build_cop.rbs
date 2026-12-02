@@ -701,11 +701,15 @@ module Cutter
       # Seconds in a day.
       DAY: Integer
 
+      # The most days the `days` input may be, which is how far back the build
+      # cop reads CI runs at most.
+      MOST_DAYS: Integer
+
       # Reads the inputs from `env`, and counts days back from `now`.
       def initialize: (_Env env, Time now) -> void
 
       # Returns why the inputs can't be used, which is a `days` input that is
-      # no number above 0, or nil.
+      # no finite number above 0 and at most MOST_DAYS, or nil.
       def problem: () -> String?
 
       # Returns the file name of the CI workflow the build cop follows.
