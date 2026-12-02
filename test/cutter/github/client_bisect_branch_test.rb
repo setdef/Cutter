@@ -2,28 +2,13 @@
 
 require "test_helper"
 require "support/client_test_case"
+require "support/not_bisect_branches"
 
 class GitHubClientBisectBranchTest < ClientTestCase
-  SHA = "b" * 40
-  NEXT = "c" * 40
-  MATCHING = "GET #{REPO}/git/matching-refs/heads/bisect/?per_page=100".freeze
+  SHA = NotBisectBranches::SHA
   CREATE = "POST #{REPO}/git/refs".freeze
-  DELETE = "DELETE #{REPO}/git/refs/heads/bisect/#{SHA}".freeze
 
-  def test_lists_the_branches_whose_names_start_with_bisect
-    stand_in.on(MATCHING, [{ ref: "refs/heads/bisect/#{SHA}", object: { sha: SHA } }])
-
-    assert_equal ["bisect/#{SHA}"], cop.bisect_branches
-  end
-
-  def test_follows_the_pages_of_branches
-    stand_in.paginate(MATCHING, [{ ref: "refs/heads/bisect/#{SHA}" }], "/refs-page-2")
-    stand_in.on("GET /refs-page-2", [{ ref: "refs/heads/bisect/#{NEXT}" }])
-
-    assert_equal ["bisect/#{SHA}", "bisect/#{NEXT}"], cop.bisect_branches
-  end
-
-  def test_creates_a_branch_at_a_commit
+  def test_creates_a_branch_at_the_commit_whose_sha_is_in_its_name
     stand_in.on(CREATE, { ref: "refs/heads/bisect/#{SHA}" }, 201)
     cop.create_branch("bisect/#{SHA}", SHA)
     created = request(0)
@@ -38,16 +23,17 @@ class GitHubClientBisectBranchTest < ClientTestCase
     assert_equal "GitHub answered 422 to #{CREATE}", error.message
   end
 
-  def test_deletes_a_branch
-    stand_in.on(DELETE, {}, 204)
-    cop.delete_branch("bisect/#{SHA}")
+  def test_creates_no_branch_with_another_name
+    NotBisectBranches::NAMES.each { |name| assert_raises(Cutter::GitHub::Error, name) { cop.create_branch(name, SHA) } }
 
-    assert_equal DELETE, request(0).line
+    assert_empty stand_in.requests
   end
 
-  def test_raises_when_github_refuses_to_delete_a_branch
-    stand_in.on(DELETE, { message: "Reference does not exist" }, 422)
+  def test_creates_no_branch_at_a_commit_other_than_the_one_in_its_name
+    ["trunk", "c" * 40, SHA.upcase].each do |commit|
+      assert_raises(Cutter::GitHub::Error, commit) { cop.create_branch("bisect/#{SHA}", commit) }
+    end
 
-    assert_raises(Cutter::GitHub::Error) { cop.delete_branch("bisect/#{SHA}") }
+    assert_empty stand_in.requests
   end
 end

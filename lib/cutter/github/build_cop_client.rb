@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "attempt_jobs"
-require_relative "branch_refs"
+require_relative "bisect_branches"
 require_relative "history_between"
 require_relative "repository"
 require_relative "workflow_runs"
@@ -25,7 +25,7 @@ module Cutter
         connection.request("POST", "#{repository}/actions/runs/#{run}/rerun-failed-jobs").check
       end
 
-      def bisect_branches = refs.starting("bisect/")
+      def bisect_branches = refs.names
 
       def create_branch(branch, commit) = refs.create(branch, commit)
 
@@ -35,7 +35,7 @@ module Cutter
 
       def history = HistoryBetween.new(connection, repository)
 
-      def refs = BranchRefs.new(connection, repository)
+      def refs = BisectBranches.new(connection, repository)
     end
   end
 end

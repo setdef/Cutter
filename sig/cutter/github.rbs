@@ -148,47 +148,63 @@ module Cutter
       # for that. Raises Error unless GitHub answers 2xx. One request.
       def rerun_failed_jobs: (Integer run) -> void
 
-      # Returns the name of each of the repository's branches whose name
-      # starts with `bisect/`, from GitHub's list of matching references. One
-      # request for each page of 100 branches.
+      # Returns the name of each of the repository's branches named `bisect/`
+      # and a full SHA of lowercase hexadecimal digits, from GitHub's list of
+      # matching references. A branch with any other name, such as
+      # `bisect/feature`, is left out. One request for each page of 100
+      # branches.
       def bisect_branches: () -> Array[String]
 
-      # Creates the branch named `branch` at the commit `commit`, by its full
-      # SHA, with GitHub's endpoint for creating a reference. Raises Error
-      # unless GitHub answers 2xx, as it doesn't when the branch exists. One
-      # request.
+      # Creates the branch `branch` at the commit `commit`, with GitHub's
+      # endpoint for creating a reference. Raises Error, before it asks GitHub
+      # anything, unless `branch` is `bisect/` and `commit`, a full SHA of
+      # lowercase hexadecimal digits, and unless GitHub answers 2xx, as it
+      # doesn't when the branch exists. One request.
       def create_branch: (String branch, String commit) -> void
 
-      # Deletes the branch named `branch`, with GitHub's endpoint for
-      # deleting a reference. Raises Error unless GitHub answers 2xx. One
-      # request.
+      # Deletes the branch `branch`, with GitHub's endpoint for deleting a
+      # reference. Raises Error, before it asks GitHub anything, unless
+      # `branch` is `bisect/` and a full SHA of lowercase hexadecimal digits,
+      # and unless GitHub answers 2xx. One request.
       def delete_branch: (String branch) -> void
 
       private def history: () -> HistoryBetween
-      private def refs: () -> BranchRefs
+      private def refs: () -> BisectBranches
     end
 
-    # The branches of one repository, as references.
-    class BranchRefs
+    # The branches of one repository that the build cop makes to try one
+    # commit, each named `bisect/` and the commit's full SHA. A request never
+    # names any other branch.
+    class BisectBranches
       # The prefix of a branch's reference.
       HEADS: String
+
+      # The start of the name of each branch.
+      PREFIX: String
+
+      # Matches the name of a branch: `bisect/` and a full SHA of lowercase
+      # hexadecimal digits.
+      NAME: Regexp
 
       # Asks through `connection` about the branches of the repository whose
       # API path is `repository`, such as `repos/acme/invoice`.
       def initialize: (Connection connection, String repository) -> void
 
-      # Returns the name of each branch whose name starts with `prefix`, from
-      # GitHub's list of matching references. One request for each page of
-      # 100 branches.
-      def starting: (String prefix) -> Array[String]
+      # Returns the name of each branch of the repository that matches NAME.
+      # One request for each page of 100 branches.
+      def names: () -> Array[String]
 
-      # Creates the branch named `branch` at the commit `commit`, by its full
-      # SHA. Raises Error unless GitHub answers 2xx. One request.
+      # Creates the branch `branch` at `commit`. Raises Error, before any
+      # request, unless `branch` is `bisect/` and `commit`, a full SHA of
+      # lowercase hexadecimal digits, and unless GitHub answers 2xx. One
+      # request.
       def create: (String branch, String commit) -> void
 
-      # Deletes the branch named `branch`. Raises Error unless GitHub answers
-      # 2xx. One request.
+      # Deletes the branch `branch`. Raises Error, before any request, unless
+      # it matches NAME, and unless GitHub answers 2xx. One request.
       def delete: (String branch) -> void
+
+      private def ref: (String branch) -> String
 
       @connection: Connection
       @path: String
