@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-02
+
 ### Added
 
 - With its `app-environment` input, the build cop's job names an environment of your repository, so that you can keep the GitHub App's private key as a secret of that environment, where only the jobs that name it can read it, and pass it as `app-private-key: ${{ secrets.NAME }}`. Cutter's other job, `watch`, names none. The job names the environment with no deployment, so GitHub creates no deployment for it. A wait timer or a required reviewer on the environment applies to every run of the build cop. Empty, the default, means no environment, and the build cop runs as before.
@@ -95,7 +97,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.1.4...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.1.5...HEAD
+[0.1.5]: https://github.com/setdef/Cutter/releases/tag/v0.1.5
 [0.1.4]: https://github.com/setdef/Cutter/releases/tag/v0.1.4
 [0.1.3]: https://github.com/setdef/Cutter/releases/tag/v0.1.3
 [0.1.2]: https://github.com/setdef/Cutter/releases/tag/v0.1.2
