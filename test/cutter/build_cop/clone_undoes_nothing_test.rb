@@ -19,6 +19,14 @@ class BuildCopCloneUndoesNothingTest < CloneTestCase
     refute clone.undoes?(tip, culprit)
   end
 
+  def test_tells_that_a_revert_whose_conflicts_a_person_resolved_doesnt_undo_the_commit
+    culprit = tip
+    trunk.push({ "lib/invoice.rb" => "csv = :sometimes\n" }, "feat: writes CSV sometimes")
+    trunk.push({ "lib/invoice.rb" => "csv = true\n" }, "revert: feat: writes CSV\n\nThis reverts commit #{culprit}.\n")
+
+    refute clone.undoes?(tip, culprit)
+  end
+
   def test_tells_that_a_commit_doesnt_undo_one_the_remote_lacks
     refute clone.undoes?(tip, "f" * 40)
   end

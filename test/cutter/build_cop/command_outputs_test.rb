@@ -24,4 +24,14 @@ class BuildCopCommandOutputsTest < BuildCopCommandTestCase
     assert_equal ["action=report\ncommit=\nrun=2\n", %w[release/1.0 trunk]],
                  [outputs, summary.scan(/^- \*\*(\S+)\*\*/).flatten]
   end
+
+  def test_outputs_the_first_of_two_steps_that_only_report
+    stranded = Cutter::BuildCop::RedJob.new("test", runner: false)
+    hold(jobs: { 2 => [stranded], 7 => [stranded] })
+    runs_on("release/1.0" => [attempted(7, BROKE, Cutter::BuildCop::Attempt.new(3, "failure"))],
+            "trunk" => [attempted(2, BROKE, Cutter::BuildCop::Attempt.new(3, "failure")), ci_run(1, PASSED, "success")])
+    command
+
+    assert_equal "action=report\ncommit=\nrun=7\n", outputs
+  end
 end
