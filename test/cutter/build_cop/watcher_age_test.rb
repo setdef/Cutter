@@ -4,11 +4,11 @@ require "test_helper"
 require "support/watcher_test_case"
 
 class BuildCopWatcherAgeTest < WatcherTestCase
-  def test_lists_only_runs_created_within_the_age_a_run_may_have
+  def test_lists_only_runs_created_within_the_last_6_hours
     github = FakeWatch.new
     watch(github)
 
-    assert_equal [NOW - Cutter::BuildCop::Watch::AGE], github.sinces.uniq
+    assert_equal [NOW - (6 * 3600)], github.sinces.uniq
   end
 
   def test_lists_no_run_older_than_the_days_input_either
