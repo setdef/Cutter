@@ -9,8 +9,9 @@ module Cutter
       # The line git, and the build cop, write in a revert's body.
       REVERTED = /^This reverts commit (\h{40})\b/
       # The subject of the commit with which Cutter's release workflow records
-      # a release in the changelog.
-      RECORD = /\Achore: record v\d+\.\d+\.\d+ in the changelog\z/
+      # a release in the changelog: of a project's tag, or of a package's,
+      # whose tag prefix comes before the `v`.
+      RECORD = %r{\Achore: record [\w.@/-]*v\d+\.\d+\.\d+ in the changelog\z}
 
       # @dynamic sha, message
       attr_reader :sha, :message

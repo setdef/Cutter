@@ -63,7 +63,7 @@ A revert is one commit, `revert: SUBJECT`, where SUBJECT is the reverted commit'
 ## What it never reverts
 
 - A commit that is itself a revert.
-- A record commit from Cutter's release workflow, `chore: record vX.Y.Z in the changelog`.
+- A record commit from Cutter's release workflow, `chore: record vX.Y.Z in the changelog`, or, for a package of several, with the package's tag prefix before the `v`, as in `chore: record invoice/v0.4.0 in the changelog`.
 - A merge commit.
 - A commit whose revert doesn't apply cleanly to the branch as it stands.
 - A commit that changes a file in `.github/workflows/`, unless you give the build cop a GitHub App, as [GitHub App](#github-app) describes. GitHub refuses a push made with the run's token that creates or changes a workflow file, and reverting such a commit changes that file back.

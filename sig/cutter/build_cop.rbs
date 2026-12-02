@@ -211,7 +211,10 @@ module Cutter
       REVERTED: Regexp
 
       # Matches the subject of the commit with which Cutter's release
-      # workflow records a release in the changelog.
+      # workflow records a release in the changelog, such as `chore: record
+      # v0.4.0 in the changelog`, or, for a package of several, with its tag
+      # prefix before the `v`, such as `chore: record ferro-url/v0.3.0 in the
+      # changelog`.
       RECORD: Regexp
 
       # The commit's full SHA.

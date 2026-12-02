@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The build cop also reports, and never reverts, a record commit whose tag has a prefix before its `v`, such as `chore: record invoice/v0.4.0 in the changelog`.
+
 ## [0.1.1] - 2026-12-02
 
 ### Added

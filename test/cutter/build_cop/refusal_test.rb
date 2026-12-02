@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require "support/build_cop_test_case"
+require "support/refusal_test_case"
 
-class BuildCopRefusalTest < BuildCopTestCase
+class BuildCopRefusalTest < RefusalTestCase
   def test_reports_a_merge_commit
     assert_reported(commit("merge", "Merge branch 'csv'", parents: 2), "it is a merge commit")
   end
@@ -35,23 +35,5 @@ class BuildCopRefusalTest < BuildCopTestCase
 
   def test_reverts_a_commit_whose_subject_goes_on_after_the_record_of_a_release
     assert_reverted(commit("mention", "chore: record v0.4.0 in the changelog again"))
-  end
-
-  private
-
-  def assert_reverted(culprit)
-    hold(trunk: [PASSED, culprit], runs: [again(2, culprit, "failure"), RUNS.last])
-
-    assert_equal ["revert", culprit.sha], [decision.action, decision.commit]
-  end
-
-  def assert_reported(culprit, reason)
-    hold(trunk: [PASSED, culprit], runs: [again(2, culprit, "failure"), RUNS.last])
-
-    assert_equal [["report", culprit.sha, "2"], [], "**trunk**: CI run [2](#{PAGE}/2) failed. #{culprit.short} is " \
-                                                    "the only commit it tested since the last passing run, and the " \
-                                                    "build cop doesn't revert it: #{reason}. trunk stays red until " \
-                                                    "a person fixes it."],
-                 [outputs, clones.made, decision.summary]
   end
 end
