@@ -145,7 +145,7 @@ One job calls the release workflow for every package, so the run has one release
 | `version` | The version, such as `0.4.0`. |
 | `tag` | `v` plus the version, or a package's tag prefix, `v`, and the version, such as `invoice/v0.4.0`. |
 | `published` | `true` when this run published a release, and `false` otherwise, as for a run that only records a release published before it. |
-| `record` | `true` when the run goes on to record a release on trunk, whether this run published it or found it published and not recorded, and `false` otherwise. |
+| `record` | `true` when the run goes on to record a release, whether this run published it or found it published and not recorded, and `false` otherwise. |
 
 A run on a branch whose changelog lists nothing new, or can't be read, sets `commit`, `version`, and `tag` to empty. So does a run on a branch with two or more packages in the [`packages`](#packages) input, since one output can't hold the release of each; with one package, they hold its release. A project installed from its git tag compares `version` with its version file: [Check the version file of a project installed from its tag](../how-to/check-version-file.md).
 
@@ -260,7 +260,7 @@ One release runs at a time in each repository: a run for a second tag waits for 
 
 ### Release a Ruby gem
 
-The `package` job builds the gem with the tag's version and uploads it as `release`, and the release raises the version in the version file and lockfile on trunk:
+The `package` job builds the gem with the tag's version and uploads it as `release`, and the release raises the version in the version file and lockfile on the branch the tag is on:
 
 <!--
 SPDX-SnippetBegin
