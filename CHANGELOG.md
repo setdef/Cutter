@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The build cop also reports, and never reverts, a record commit whose tag has a prefix before its `v`, such as `chore: record invoice/v0.4.0 in the changelog`.
+- The build cop judges a CI run by its latest attempt that ended `success`, `failure`, or `timed_out`. A rerun of a run's failed jobs that GitHub canceled, or that hasn't finished, no longer hides the failure of the attempt before it, so a red branch isn't left alone because its rerun was replaced by a newer push. A run whose attempts were all canceled still counts as neither passed nor failed.
 
 ## [0.1.1] - 2026-12-02
 

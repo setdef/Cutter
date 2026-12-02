@@ -10,8 +10,10 @@ module Cutter
     class WorkflowRuns
       def self.run(json)
         BuildCop::CIRun.new(id: json.fetch("id"), commit: json.fetch("head_sha"), url: json.fetch("html_url"),
-                            attempt: BuildCop::Attempt.new(json.fetch("run_attempt"), json["conclusion"]))
+                            attempt: attempt(json))
       end
+
+      def self.attempt(json) = BuildCop::Attempt.new(json.fetch("run_attempt"), json["conclusion"])
 
       def initialize(connection, repository, workflow)
         @connection = connection

@@ -7,6 +7,9 @@ module Cutter
       # canceled or skipped, is neither a pass nor a failure.
       FAILED = %w[failure timed_out].freeze
 
+      # @dynamic number
+      attr_reader :number
+
       def initialize(number, conclusion)
         @number = number
         @conclusion = conclusion

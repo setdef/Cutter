@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
+require_relative "attempt_jobs"
 require_relative "history_between"
 require_relative "repository"
-require_relative "run_jobs"
 require_relative "workflow_runs"
 
 module Cutter
@@ -10,7 +10,11 @@ module Cutter
     class BuildCopClient < Repository
       def runs(workflow, since) = WorkflowRuns.new(connection, repository, workflow).since(since)
 
-      def red_jobs(run) = RunJobs.new(connection, repository, run).red
+      def attempt(run, number)
+        WorkflowRuns.attempt(connection.request("GET", "#{repository}/actions/runs/#{run}/attempts/#{number}").json)
+      end
+
+      def red_jobs(run, attempt) = AttemptJobs.new(connection, repository, run, attempt).red
 
       def commits(base, head) = history.commits(base, head)
 

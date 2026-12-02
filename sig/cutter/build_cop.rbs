@@ -16,10 +16,14 @@ module Cutter
       # first. A run for a tag is under the tag's name.
       def runs: (String workflow, Time since) -> Hash[String, Array[CIRun]]
 
-      # Returns the jobs of the CI run `run` that didn't pass on its latest
-      # attempt, whether they failed or never got a runner. A skipped job
-      # passed.
-      def red_jobs: (Integer run) -> Array[RedJob]
+      # Returns the attempt numbered `number`, the first being 1, of the CI
+      # run `run`, with how it ended. Asks GitHub once.
+      def attempt: (Integer run, Integer number) -> Attempt
+
+      # Returns the jobs of the attempt numbered `attempt` of the CI run
+      # `run` that didn't pass, whether they failed or never got a runner. A
+      # skipped job passed.
+      def red_jobs: (Integer run, Integer attempt) -> Array[RedJob]
 
       # Returns the commits in the history of `head`, a commit or a branch,
       # that aren't in the history of the commit `base`, oldest first.
@@ -96,18 +100,21 @@ module Cutter
       def summary: () -> String
 
       # Runs the failed jobs of `run` again, and returns nil.
-      def rerun: (CIRun run) -> String?
+      def rerun: (SettledRun run) -> String?
 
       # Pushes the revert that `clone` holds to its branch, and starts CI
       # there. Returns why it couldn't, or nil.
       def revert: (_Clone clone) -> String?
     end
 
-    # The latest attempt of a CI run: its number, and how it ended.
+    # One attempt of a CI run: its number, and how it ended.
     class Attempt
       # The conclusions of a run that GitHub shows as red: `failure` and
       # `timed_out`.
       FAILED: Array[String]
+
+      # The attempt's number, the first being 1.
+      attr_reader number: Integer
 
       # Makes the attempt numbered `number`, the first being 1, which ended
       # with the conclusion `conclusion`, such as `success`, or nil while it
@@ -156,12 +163,61 @@ module Cutter
       # Returns true when the run's latest attempt passed or failed.
       def counted?: () -> bool
 
-      # Returns true when the run's failed jobs ran again.
+      # Returns true when the run's failed jobs ran again: the run has an
+      # attempt after the first, however that attempt ended.
       def rerun?: () -> bool
+
+      # Returns the run as its latest attempt that passed or failed judges it.
+      # Asks `github` for each attempt, from the one before the run's latest,
+      # until it finds one that did, and asks for none when the latest did or is
+      # the first. A rerun that a newer push canceled, or that hasn't finished,
+      # then leaves the failure of the attempt before it showing. When no
+      # attempt did, the run counts as neither passed nor failed.
+      def settled: (_GitHub github) -> SettledRun
 
       # Returns `CI run` and the ID, linked to the run's page, in Markdown.
       def to_s: () -> String
 
+      @attempt: Attempt
+    end
+
+    # A CI run as one of its attempts judges it, which is its latest
+    # attempt that passed or failed, as CIRun#settled finds.
+    class SettledRun
+      # The run's ID.
+      def id: () -> Integer
+
+      # The full SHA of the commit the run checked out.
+      def commit: () -> String
+
+      # The run's page on GitHub.
+      def url: () -> String
+
+      # Makes the run `run`, judged by `attempt`.
+      def initialize: (CIRun run, Attempt attempt) -> void
+
+      # Returns true when the run's failed jobs ran again, as CIRun#rerun?
+      # says.
+      def rerun?: () -> bool
+
+      # Returns true when the attempt that judges the run succeeded.
+      def passed?: () -> bool
+
+      # Returns true when the attempt that judges the run failed or timed
+      # out.
+      def failed?: () -> bool
+
+      # Returns true when the attempt that judges the run passed or failed.
+      def counted?: () -> bool
+
+      # Returns the jobs of the attempt that judges the run that didn't
+      # pass, asking `github`.
+      def red_jobs: (_GitHub github) -> Array[RedJob]
+
+      # Returns `CI run` and the ID, linked to the run's page, in Markdown.
+      def to_s: () -> String
+
+      @run: CIRun
       @attempt: Attempt
     end
 
@@ -272,30 +328,31 @@ module Cutter
       def initialize: (String name, Array[CIRun] runs) -> void
 
       # Returns the next step for the branch, asking `github`, and making a
-      # revert in a clone from `clones` when the step is one. Looks at the
-      # newest run that passed or failed, passing over every run that did
-      # neither: when it passed, or no run did either, there is nothing to
-      # do; when it failed, Failure#decision decides.
+      # revert in a clone from `clones` when the step is one. Judges each run
+      # as CIRun#settled does, and looks at the newest run that passed or
+      # failed, passing over every run that did neither: when it passed, or
+      # no run did either, there is nothing to do; when it failed,
+      # Failure#decision decides.
       def decision: (_GitHub github, _Clones clones) -> _Decision
 
       # Returns the newest run that passed among the runs older than `run`,
-      # one of the branch's runs, or nil.
-      def pass_before: (CIRun run) -> CIRun?
+      # one of the branch's runs, found by its ID, or nil.
+      def pass_before: (SettledRun run) -> CIRun?
 
       @runs: Array[CIRun]
 
-      private def quiet: (CIRun? run) -> String
+      private def quiet: (SettledRun? run) -> String
     end
 
-    # The newest counted CI run of a branch, which failed, and what the
-    # build cop learns about it.
+    # The newest counted CI run of a branch, which failed, as the attempt
+    # that judges it ended, and what the build cop learns about it.
     class Failure
       # The failed run.
-      attr_reader run: CIRun
+      attr_reader run: SettledRun
 
       # Makes the failure of `run` on `branch`, about which it asks `github`,
       # and for which it gets a clone from `clones`.
-      def initialize: (Branch branch, CIRun run, _GitHub github, _Clones clones) -> void
+      def initialize: (Branch branch, SettledRun run, _GitHub github, _Clones clones) -> void
 
       # Returns the branch's name.
       def branch: () -> String
@@ -307,7 +364,8 @@ module Cutter
       # commits the run tested since the newest earlier run that passed.
       def decision: () -> _Decision
 
-      # Returns the run's red jobs, asking GitHub once.
+      # Returns the red jobs of the attempt that judges the run, asking
+      # GitHub once.
       def red_jobs: () -> RedJobs
 
       # Returns the commits on the branch after the run's commit, oldest
@@ -545,7 +603,7 @@ module Cutter
       def summary: () -> String
 
       # Runs the failed jobs of `run` again, and returns nil.
-      def rerun: (CIRun run) -> nil
+      def rerun: (SettledRun run) -> nil
 
       # Pushes the revert that `clone` holds to its branch, never forcing,
       # and then starts the workflow there, since GitHub starts none for a
@@ -564,7 +622,7 @@ module Cutter
       def summary: () -> String
 
       # Does nothing, and returns nil, whatever `_run` is.
-      def rerun: (CIRun _run) -> nil
+      def rerun: (SettledRun _run) -> nil
 
       # Does nothing, and returns nil, whatever `_clone` is.
       def revert: (_Clone _clone) -> nil

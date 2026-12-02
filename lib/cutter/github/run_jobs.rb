@@ -16,7 +16,7 @@ module Cutter
 
       def initialize(connection, repository, run)
         @connection = connection
-        @path = "#{repository}/actions/runs/#{run}/jobs?filter=latest&per_page=100"
+        @path = "#{repository}/actions/runs/#{run}/#{listing}"
       end
 
       def all = @connection.request("GET", @path).pages(@connection).flat_map { it.fetch("jobs") }
@@ -26,6 +26,10 @@ module Cutter
           BuildCop::RedJob.new(job.fetch("name"), runner: RunJobs.runner?(job))
         end
       end
+
+      private
+
+      def listing = "jobs?filter=latest&per_page=100"
     end
   end
 end

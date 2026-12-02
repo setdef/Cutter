@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "settled_run"
+
 module Cutter
   module BuildCop
     class CIRun
@@ -20,6 +22,16 @@ module Cutter
       def counted? = @attempt.counted?
 
       def rerun? = @attempt.again?
+
+      def settled(github)
+        # A newer push can cancel a rerun that waits, so a run whose first
+        # attempt failed can end canceled. The run is judged by its latest
+        # attempt that ended as success, failure, or timed out, not by the
+        # latest.
+        attempt = @attempt
+        attempt = github.attempt(@id, attempt.number - 1) until attempt.counted? || !attempt.again?
+        SettledRun.new(self, attempt)
+      end
 
       def to_s = "CI run [#{@id}](#{@url})"
     end

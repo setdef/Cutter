@@ -4,18 +4,18 @@ require "test_helper"
 require "support/client_test_case"
 
 class GitHubClientRedJobsTest < ClientTestCase
-  JOBS = "GET #{REPO}/actions/runs/12/jobs?filter=latest&per_page=100".freeze
+  JOBS = "GET #{REPO}/actions/runs/12/attempts/1/jobs?per_page=100".freeze
 
   def self.job(name, conclusion, **fields)
     { id: name.sum, name:, conclusion:, steps: [{ name: "Run tests" }], runner_name: "GitHub Actions 1000050598",
       **fields }
   end
 
-  def test_lists_each_job_that_didnt_pass_on_the_latest_attempt
+  def test_lists_each_job_that_didnt_pass_on_the_attempt_it_asks_for
     jobs(job("lint", "success"), job("test", "failure"), job("docs", "skipped"), job("note", "neutral"),
          job("slow", "timed_out"))
 
-    assert_equal %w[test slow], cop.red_jobs(12).map(&:to_s)
+    assert_equal %w[test slow], red_jobs.map(&:to_s)
   end
 
   def test_reads_a_canceled_job_with_no_steps_and_no_runner_as_one_that_never_got_a_runner
@@ -54,5 +54,7 @@ class GitHubClientRedJobsTest < ClientTestCase
 
   def jobs(*jobs) = stand_in.on(JOBS, { jobs: })
 
-  def red = cop.red_jobs(12).first
+  def red_jobs = cop.red_jobs(12, 1)
+
+  def red = red_jobs.first
 end

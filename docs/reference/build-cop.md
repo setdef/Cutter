@@ -45,7 +45,9 @@ GitHub runs a `schedule` or `workflow_run` workflow from the newest commit on yo
 
 Every run reads your CI runs of the last three days on each branch the build cop guards, decides on one next step for each branch, and takes it. It keeps no state between runs: everything it decides comes from your CI runs and your branches' commits.
 
-A CI run counts as passed when it succeeded, and as failed when it failed or timed out. Any other run counts as neither, such as one that GitHub canceled while it waited because a newer push took its place. The build cop passes over such a run when it looks for a branch's newest finished run and its last passing run, so the canceled run's commits fall into the next finished run's batch.
+The build cop judges a CI run by its latest attempt that ended `success`, `failure`, or `timed_out`. That attempt counts as passed when it succeeded, and as failed when it failed or timed out. A run's failed jobs run again as a new attempt, and when that attempt is canceled or hasn't finished, the earlier attempt's failure still counts, so a canceled rerun doesn't hide it.
+
+A run none of whose attempts ended in one of the three counts as neither, such as one that GitHub canceled while it waited because a newer push took its place. The build cop passes over such a run when it looks for a branch's newest finished run and its last passing run, so the canceled run's commits fall into the next finished run's batch.
 
 For a branch whose newest finished CI run failed:
 
@@ -143,7 +145,7 @@ concurrency:
 | A rerun of a run's failed jobs | `ci-refs/heads/trunk-RUN_ID-2`, with the run's ID and its attempt | It doesn't wait for the branch's pushes, and no push replaces it. |
 | A run started with `workflow_dispatch` | `ci-refs/heads/trunk-RUN_ID-1`, with its own ID | The same. |
 
-A rerun has `github.run_attempt` 2 or more, so its group differs from its push's, and a started run's group holds its own run ID.
+A rerun has `github.run_attempt` 2 or more, so its group differs from its push's, and a started run's group holds its own run ID. Without the group the build cop still judges a run by its latest attempt that ended, as [What a run does](#what-a-run-does) says, but a rerun that a push replaced never runs again, so the build cop judges the run by the failure of its first attempt, without the rerun.
 
 ## Cost
 

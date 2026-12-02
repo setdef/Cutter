@@ -18,13 +18,13 @@ module Cutter
         # A run GitHub canceled, as it does a waiting run that a newer push
         # replaced, neither passed nor failed, so its commits belong to the
         # next run that did.
-        run = @runs.find(&:counted?)
+        run = @runs.lazy.map { it.settled(github) }.find(&:counted?)
         return Clear.new(@name, quiet(run)) unless run&.failed?
 
         Failure.new(self, run, github, clones).decision
       end
 
-      def pass_before(run) = @runs.drop_while { !it.equal?(run) }.find(&:passed?)
+      def pass_before(run) = @runs.drop_while { it.id != run.id }.find(&:passed?)
 
       private
 

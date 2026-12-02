@@ -125,10 +125,14 @@ module Cutter
       # each page.
       def runs: (String workflow, Time since) -> Hash[String, Array[BuildCop::CIRun]]
 
-      # Returns the jobs of the run `run` that didn't pass on its latest
-      # attempt, as RunJobs#red reads them. One request for each page of 100
-      # jobs.
-      def red_jobs: (Integer run) -> Array[BuildCop::RedJob]
+      # Returns the attempt numbered `number` of the run `run`, with how it
+      # ended, from GitHub's endpoint for one attempt of a run. One request.
+      def attempt: (Integer run, Integer number) -> BuildCop::Attempt
+
+      # Returns the jobs of the attempt numbered `attempt` of the run `run`
+      # that didn't pass, as RunJobs#red reads them. One request for each
+      # page of 100 jobs.
+      def red_jobs: (Integer run, Integer attempt) -> Array[BuildCop::RedJob]
 
       # Returns the commits in the history of `head`, a commit or a branch,
       # that aren't in the history of the commit `base`, oldest first. One
@@ -164,6 +168,11 @@ module Cutter
       # describes.
       def self.run: (Hash[String, untyped] json) -> BuildCop::CIRun
 
+      # Returns the attempt that `json`, one of GitHub's workflow run objects,
+      # describes: the run's latest, or the one that GitHub's endpoint for one
+      # attempt of a run gives.
+      def self.attempt: (Hash[String, untyped] json) -> BuildCop::Attempt
+
       @connection: Connection
       @path: String
 
@@ -196,6 +205,21 @@ module Cutter
 
       @connection: Connection
       @path: String
+
+      private def listing: () -> String
+    end
+
+    # The jobs of one attempt of a run, which GitHub lists apart from the
+    # run's latest attempt.
+    class AttemptJobs < RunJobs
+      # Asks through `connection` about the attempt numbered `attempt` of the
+      # run `run` of the repository whose API path is `repository`, such as
+      # `repos/acme/invoice`.
+      def initialize: (Connection connection, String repository, Integer | String run, Integer attempt) -> void
+
+      @attempt: Integer
+
+      private def listing: () -> String
     end
 
     # The history between two commits, and what one commit changed.

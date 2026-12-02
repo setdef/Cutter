@@ -6,7 +6,7 @@ require "cutter/build_cop/branch"
 require "cutter/build_cop/ci_run"
 require "cutter/build_cop/commit"
 require "cutter/build_cop/red_job"
-require "support/fake_ci"
+require "support/fake_ci_attempts"
 require "support/fake_clones"
 
 class BuildCopTestCase < Minitest::Test
@@ -46,11 +46,13 @@ class BuildCopTestCase < Minitest::Test
 
   def again(...) = self.class.again(...)
 
+  def attempted(...) = self.class.attempted(...)
+
   def hold(**held) = @held.merge!(held)
 
-  def github = @github ||= FakeCI.new(**@held, runs: { "trunk" => @held.fetch(:runs) })
+  def github = @github ||= FakeCIAttempts.new(**@held, runs: { "trunk" => @held.fetch(:runs) })
 
-  def runs_on(branches) = @github = FakeCI.new(**@held, runs: branches)
+  def runs_on(branches) = @github = FakeCIAttempts.new(**@held, runs: branches)
 
   def decision = @decision ||= Cutter::BuildCop::Branch.new("trunk", @held.fetch(:runs)).decision(github, clones)
 

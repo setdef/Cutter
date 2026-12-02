@@ -23,7 +23,7 @@ module Cutter
 
       def decision = @run.rerun? ? judged : Rerun.new(self)
 
-      def red_jobs = @red_jobs ||= RedJobs.new(@github.red_jobs(@run.id))
+      def red_jobs = @red_jobs ||= RedJobs.new(@run.red_jobs(@github))
 
       def later = @later ||= @github.commits(@run.commit, branch)
 

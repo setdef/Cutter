@@ -36,7 +36,7 @@ class CannedBuildCop
   end
 
   def jobs
-    @stand_in.on("GET #{REPO}/actions/runs/2/jobs?filter=latest&per_page=100",
+    @stand_in.on("GET #{REPO}/actions/runs/2/attempts/2/jobs?per_page=100",
                  { jobs: [{ name: "test", conclusion: "failure", steps: [{}], runner_name: "GitHub Actions 2" }] })
   end
 
