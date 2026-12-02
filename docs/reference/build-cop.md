@@ -86,8 +86,9 @@ With the `per-push-workflow` input, the build cop follows a second workflow, one
 2. **The parent's run passed.** When an attempt after the first failed or timed out, and the newest run of the per-push workflow on the branch before it, for another commit, is the run of the commit's parent and passed, the build cop reverts the commit.
 3. **The parent's run failed.** The build cop judges the parent's run first, by these same steps, since the parent may be the commit that broke the branch.
 4. **The parent's run hasn't ended.** The build cop reverts nothing for the run, and its summary says which run it waits for.
+5. **The parent's run neither passed nor failed, and isn't queued or in progress.** Such a run is no parent's run, as [What a run does](#what-a-run-does) says of a run that counts as neither. GitHub canceled it, for one, and it never runs again. The build cop doesn't wait for it, and treats the red run as one with no run before it.
 
-When the per-push workflow has no run before the red run on the branch, or the red run tested several commits pushed together, the build cop can't judge one commit alone. It reverts nothing for that run, and its summary says so. The CI workflow's runs, which hold the same commits, are judged as usual.
+When the per-push workflow has no run before the red run on the branch, or its parent's run is one that counts as neither, or the red run tested several commits pushed together, the build cop can't judge one commit alone. It reverts nothing for that run, and its summary says so. The CI workflow's runs, which hold the same commits, are judged as usual.
 
 For each branch, the build cop judges the per-push workflow's runs first. When their step does something, such as running failed jobs again or reverting a commit, that is the branch's step, and the CI workflow's red run waits for a later run of the build cop. When their step is to do nothing, because the per-push workflow is green on the branch or a run waits, the build cop judges the CI workflow's runs as well. After a revert, it starts both workflows on the branch, so that the next push's run has a run of its parent to compare with.
 

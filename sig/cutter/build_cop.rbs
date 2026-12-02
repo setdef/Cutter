@@ -246,6 +246,11 @@ module Cutter
       # ended, as CIRun#waiting? says.
       def waiting?: () -> bool
 
+      # Returns true when the run's latest attempt has ended, with any
+      # conclusion, as CIRun#ended? says. A run whose latest attempt is queued
+      # or in progress hasn't.
+      def ended?: () -> bool
+
       # Returns true when the attempt that judges the run succeeded.
       def passed?: () -> bool
 
@@ -1203,23 +1208,30 @@ module Cutter
       # `suspects`, several commits pushed together, to the CI workflow.
       def several: (Failure failure, Array[Commit] suspects) -> _Decision
 
-      private def alone: (Failure failure, String why) -> Clear
+      # Returns a Clear that leaves the run of `failure` to the CI workflow,
+      # because `why`.
+      def alone: (Failure failure, String why) -> Clear
     end
 
     # A red run of the per-push workflow, judged by the run of its commit's
     # parent.
     class Pushed
-      # Judges `failure` with `parent`, the run of the parent's commit.
-      def initialize: (Failure failure, CIRun parent) -> void
+      # Judges `failure` with `parent`, the run of the parent's commit, for
+      # `per_push`, the branch that holds them.
+      def initialize: (Failure failure, CIRun parent, PerPushBranch per_push) -> void
 
       # Returns, when the parent's run passed, what Batch#decision decides for
       # the commits since the parent's; when it failed, the step for the
-      # parent's run, judged first; and otherwise a Clear that waits for it.
+      # parent's run, judged first; when it hasn't ended, a Clear that waits
+      # for it; and when it ended without passing or failing, a Clear that
+      # leaves the run to the CI workflow, as for a run with no run before it.
       def decision: () -> _Decision
 
       @failure: Failure
       @parent: CIRun
+      @per_push: PerPushBranch
 
+      private def unjudged: (SettledRun parent) -> Clear
       private def waiting: (SettledRun parent) -> Clear
     end
 

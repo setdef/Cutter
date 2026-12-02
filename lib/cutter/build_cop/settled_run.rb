@@ -21,6 +21,8 @@ module Cutter
 
       def waiting? = @run.waiting?
 
+      def ended? = @run.ended?
+
       def passed? = @attempt.passed?
 
       def failed? = @attempt.failed?

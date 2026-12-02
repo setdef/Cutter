@@ -6,9 +6,10 @@ require_relative "clear"
 module Cutter
   module BuildCop
     class Pushed
-      def initialize(failure, parent)
+      def initialize(failure, parent, per_push)
         @failure = failure
         @parent = parent
+        @per_push = per_push
       end
 
       def decision
@@ -18,10 +19,16 @@ module Cutter
         # one that broke the branch.
         return @failure.before(parent).decision if parent.failed?
 
-        waiting(parent)
+        parent.ended? ? unjudged(parent) : waiting(parent)
       end
 
       private
+
+      def unjudged(parent)
+        # A run GitHub canceled never runs again, so waiting for it would wait
+        # forever: it is no parent's run.
+        @per_push.alone(@failure, "#{parent}, of its parent, #{parent.commit[0, 7]}, ended without passing or failing")
+      end
 
       def waiting(parent)
         Clear.new(@failure.branch, "#{@failure.run} failed, and #{parent}, of its parent, #{parent.commit[0, 7]}, " \
