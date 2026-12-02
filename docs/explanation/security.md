@@ -6,11 +6,11 @@ Cutter's workflows push commits, create releases from tags, move branches, and r
 
 Every GitHub Actions job gets a token, `GITHUB_TOKEN`, that GitHub creates for it and that expires when the job finishes. Its rights are the ones your workflow grants it in `permissions:`, limited to your repository. A workflow that calls one of Cutter's can only pass on those rights, or fewer: GitHub doesn't let a called workflow raise them.
 
-Cutter's release workflow uses this token and nothing else, and so does the build cop unless you give it a GitHub App. Not yet in a release: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12). Nothing about them is stored where someone could steal it later.
+Cutter's release workflow uses this token and nothing else, and so does the build cop unless you give it a GitHub App. Not in v0.1.3 or earlier: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12). Nothing about them is stored where someone could steal it later.
 
 The token has limits that shape what Cutter does:
 
-- **A push made with it starts no workflow,** apart from `workflow_dispatch`. After Cutter pushes a record commit or a revert, it starts your CI workflow by hand, and no `workflow_run` event comes when it ends, so the build cop learns the result from its schedule. Not yet in a release: [setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48). With `watch: true`, it learns the result from its `watch` job instead.
+- **A push made with it starts no workflow,** apart from `workflow_dispatch`. After Cutter pushes a record commit or a revert, it starts your CI workflow by hand, and no `workflow_run` event comes when it ends, so the build cop learns the result from its schedule. Not in v0.1.3 or earlier: [setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48). With `watch: true`, it learns the result from its `watch` job instead.
 - **It can't create or change a workflow file.** GitHub refuses a push made with it that adds or changes a file under `.github/workflows/`. The build cop therefore can't revert a commit that changed one, or bisect past it, and leaves those to you.
 - **It can't create a release whose target commit changes a workflow file** compared with your default branch. Cutter creates each release from the tag you pushed, and passes no target commit, which GitHub allows.
 
@@ -18,14 +18,14 @@ The token has limits that shape what Cutter does:
 
 | Permission | Release workflow | Build cop |
 | - | - | - |
-| `contents: write` | creates the release, uploads its files, pushes the record commit. Not yet in a release: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). From 1.0.0 on, it also moves `stable` | pushes reverts and `bisect/` branches |
+| `contents: write` | creates the release, uploads its files, pushes the record commit. Not in v0.1.3 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). From 1.0.0 on, it also moves `stable` | pushes reverts and `bisect/` branches |
 | `actions: write` | reads the run's jobs, downloads its artifact, starts your CI | reads CI runs, runs failed jobs again, starts your CI |
 
 Grant them on the job that calls Cutter, and keep `permissions:` empty, or read-only, at the top of the workflow, so your other jobs get none of them.
 
 ## A GitHub App, for the build cop
 
-Not yet in a release: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12).
+Not in v0.1.3 or earlier: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12).
 
 The build cop can take a [GitHub App](../reference/build-cop.md#github-app) whose token may change workflow files. With it, the build cop reverts and bisects past workflow changes too.
 
