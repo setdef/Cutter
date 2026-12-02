@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "bisect"
 require_relative "red_jobs"
 require_relative "reruns"
 require_relative "report"
@@ -25,7 +24,7 @@ module Cutter
 
       def short = @trial.short
 
-      def pending(failure, suspects) = stalled(failure) || Bisect.next(failure, suspects, @trial)
+      def pending(failure, _suspects) = stalled(failure)
 
       private
 

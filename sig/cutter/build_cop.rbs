@@ -860,9 +860,8 @@ module Cutter
       # Returns the step for a trial whose `failing` is nil: what
       # Reruns#decision decides for the run, or, once an attempt after the
       # first failed, a Report that a job named among `jobs` never got a
-      # runner; and what Bisect.next gives for the trial when the run hasn't
-      # failed. `failure` is the failure of the branch the trial bisects, and
-      # `suspects` the commits it bisects.
+      # runner. `failure` is the failure of the branch the trial bisects; `suspects`,
+      # the commits it bisects, is no part of that step.
       def pending: (Failure failure, Array[Commit] suspects) -> _Decision
 
       @trial: Trial
