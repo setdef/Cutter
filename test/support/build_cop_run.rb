@@ -6,6 +6,7 @@ require "support/github_stand_in"
 BuildCopRun = Data.define(:status, :out, :err, :outputs, :summary, :trace, :requests, :log, :culprit)
 
 class BuildCopRun
+  MASK = /^::add-mask::.*\n/
   # A run gives the same result each time, so each kind of run happens once
   # for all the tests that read it.
   RUNS = Hash.new { |runs, kind| runs[kind] = new(*GitHubStandIn.open { BuildCopKind.run(kind, it) }) }
@@ -18,7 +19,11 @@ class BuildCopRun
 
   def output = out + err
 
-  def written(secrets) = secrets.select { [output, summary, trace].join.include?(it) }
+  def masks = out.scan(MASK).map(&:chomp)
+
+  def shown = [out.gsub(MASK, ""), err, summary, trace].join
+
+  def written(secrets) = secrets.select { shown.include?(it) }
 
   def minted = requests.map(&:line).grep(%r{/installation\z|\A[A-Z]+ /app/})
 

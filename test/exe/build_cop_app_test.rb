@@ -35,6 +35,14 @@ class BuildCopAppExecutableTest < Minitest::Test
     assert_empty BuildCopRun.with_app(true).written(SECRETS)
   end
 
+  def test_masks_the_apps_token_on_standard_output
+    assert_equal ["::add-mask::#{CannedApp::TOKEN}"], BuildCopRun.with_app(true).masks
+  end
+
+  def test_masks_nothing_when_it_mints_no_token
+    assert_empty BuildCopRun.with_app(false).masks
+  end
+
   def test_runs_git_where_the_secrets_could_have_shown
     pushed = / start .*credential\.helper=store --file=.* push --porcelain /
 

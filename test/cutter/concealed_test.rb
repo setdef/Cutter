@@ -3,6 +3,7 @@
 require "test_helper"
 require "pp"
 require "cutter/credentials"
+require "cutter/step"
 require "support/installation_test_case"
 require "cutter/github/app_token"
 require "cutter/github/connection"
@@ -28,7 +29,7 @@ class ConcealedTest < InstallationTestCase
     app = Cutter::GitHub::App.new("1234", AppKey::PEM, Time)
     installation = Cutter::GitHub::Installation.new(app, api, "acme/invoice", log)
     # Minted, so that it holds the token of the App.
-    app_token = Cutter::GitHub::AppToken.new(app, installation, SERVER).tap(&:minted)
+    app_token = Cutter::GitHub::AppToken.new(app, installation, SERVER, Cutter::Step.new({}, log)).tap(&:minted)
     { app:, installation:, app_token:, credentials: Cutter::Credentials.new(TOKEN, SERVER),
       connection: Cutter::GitHub::Connection.new(api, TOKEN, log) }
   end

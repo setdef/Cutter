@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require "cutter/github/app_token"
 require "support/installation_test_case"
 
 class GitHubAppTokenTest < InstallationTestCase
@@ -22,13 +21,5 @@ class GitHubAppTokenTest < InstallationTestCase
 
   def test_gives_the_apps_problem
     assert_equal "the app-id input is set, but the build cop got no app-private-key secret", app_token("").problem
-  end
-
-  private
-
-  def app_token(pem = AppKey::PEM)
-    app = Cutter::GitHub::App.new("1234", pem, Time)
-    installation = Cutter::GitHub::Installation.new(app, stand_in.url, "acme/invoice", log)
-    Cutter::GitHub::AppToken.new(app, installation, "https://github.com")
   end
 end

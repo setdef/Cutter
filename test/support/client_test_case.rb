@@ -8,6 +8,7 @@ require "cutter/github/installation"
 require "cutter/github/client"
 require "cutter/github/watch_client"
 require "cutter/page"
+require "cutter/step"
 require "support/app_key"
 require "support/artifact_folder"
 require "support/canned_release"
@@ -45,7 +46,7 @@ class ClientTestCase < Minitest::Test
   def app_token(id, pem)
     app = Cutter::GitHub::App.new(id, pem, Time)
     installation = Cutter::GitHub::Installation.new(app, @stand_in.url, "acme/invoice", @log)
-    Cutter::GitHub::AppToken.new(app, installation, "https://github.com")
+    Cutter::GitHub::AppToken.new(app, installation, "https://github.com", Cutter::Step.new({}, StringIO.new))
   end
 
   def watch = Cutter::GitHub::WatchClient.new(@connection, "acme/invoice")

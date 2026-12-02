@@ -9,6 +9,7 @@ require_relative "../lib/cutter/github/app"
 require_relative "../lib/cutter/github/app_token"
 require_relative "../lib/cutter/github/build_cop_client"
 require_relative "../lib/cutter/github/installation"
+require_relative "../lib/cutter/step"
 
 # The token arrives on the first line of standard input, and a GitHub App's
 # private key, when the caller gave one, on the lines after it: never in the
@@ -21,7 +22,8 @@ server = ENV.fetch("GITHUB_SERVER_URL")
 repository = ENV.fetch("GITHUB_REPOSITORY")
 app = Cutter::GitHub::App.new(ENV.fetch("CUTTER_APP_ID"), pem.to_s, Time)
 # One token of the App, minted at most once, for both git and the API.
-app_token = Cutter::GitHub::AppToken.new(app, Cutter::GitHub::Installation.new(app, api, repository, $stderr), server)
+installation = Cutter::GitHub::Installation.new(app, api, repository, $stderr)
+app_token = Cutter::GitHub::AppToken.new(app, installation, server, Cutter::Step.new(ENV, $stdout))
 github = Cutter::GitHub::BuildCopClient.new(Cutter::GitHub::Connection.new(api, token, $stderr), repository, app_token)
 command = Cutter::BuildCop::Command.new(ENV, $stdout, Time.now)
 exit(Dir.mktmpdir("cutter-build-cop") do |folder|

@@ -44,13 +44,17 @@ module Cutter
       summarize(summary)
     end
 
+    def mask(value) = command("add-mask", value)
+
     def error(message) = annotate("error", message)
 
     def warning(message) = annotate("warning", message)
 
     private
 
-    def annotate(level, message) = @out.puts("::#{level}::#{message.gsub(/[%\r\n]/, ESCAPES)}")
+    def annotate(level, message) = command(level, message)
+
+    def command(name, message) = @out.puts("::#{name}::#{message.gsub(/[%\r\n]/, ESCAPES)}")
 
     def append(variable, text) = File.write(@env.fetch(variable), text, mode: "ab")
   end

@@ -8,10 +8,11 @@ module Cutter
     class AppToken
       include Concealed
 
-      def initialize(app, installation, server_url)
+      def initialize(app, installation, server_url, step)
         @app = app
         @installation = installation
         @server_url = server_url
+        @step = step
       end
 
       def given? = @app.given?
@@ -21,7 +22,7 @@ module Cutter
       def minted
         # The token is minted when it is first needed, so a run that changes
         # no workflow file never asks GitHub for one.
-        @minted ||= @installation.mint
+        @minted ||= @installation.mint.tap { @step.mask(it) }
       end
 
       def with(&) = Credentials.new(minted, @server_url).with(&)

@@ -601,8 +601,9 @@ module Cutter
       include Concealed
 
       # The token of `app` that `installation` mints, for git on the server
-      # at `server_url`, such as `https://github.com`. Mints nothing yet.
-      def initialize: (App app, Installation installation, String server_url) -> void
+      # at `server_url`, such as `https://github.com`, which `step` masks in
+      # the run's log. Mints nothing yet.
+      def initialize: (App app, Installation installation, String server_url, Step step) -> void
 
       # Returns App#given?.
       def given?: () -> bool
@@ -611,7 +612,10 @@ module Cutter
       def problem: () -> String?
 
       # Returns the token, minting it on the first call, as
-      # Installation#mint does.
+      # Installation#mint does. Before it returns the token the first time,
+      # it has Step#mask write the workflow command that has GitHub's runner
+      # hide the token in the job's log, before anything that gives the token
+      # to a request or to git has it.
       def minted: () -> String
 
       # Yields what Credentials#with yields for #minted, and returns what the
@@ -625,6 +629,7 @@ module Cutter
       @app: App
       @installation: Installation
       @server_url: String
+      @step: Step
       @minted: String?
     end
 
