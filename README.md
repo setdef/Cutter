@@ -44,8 +44,13 @@ on:
 permissions:
   contents: read
 
+# A push waits behind the run in progress for its branch or tag, and a newer
+# push may replace a push that is still waiting, so one run tests every
+# commit pushed meanwhile. A run is never canceled while it runs. A rerun of
+# a run's failed jobs and a run started by workflow_dispatch each get a group
+# of their own, so that no push replaces them while they wait.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}${{ (github.event_name == 'workflow_dispatch' || github.run_attempt != '1') && format('-{0}-{1}', github.run_id, github.run_attempt) || '' }}
   cancel-in-progress: false
 
 jobs:

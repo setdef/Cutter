@@ -113,10 +113,37 @@ Without the App, nothing about the build cop is stored: it uses only the token G
 
 - The workflow runs on every push to the branches the build cop guards, and can be started with `workflow_dispatch`. Its runs for tags are releases, and the build cop leaves them alone.
 - It never cancels a run in progress on those branches. When pushes come faster than runs, one run waits, and when a newer push queues another, GitHub cancels the waiting run and the newer one takes its place, which is what a `concurrency` group without `cancel-in-progress` does on those branches. Each run then tests a batch of commits, and the build cop bisects a failed batch.
+- A rerun of a run's failed jobs, and a run started with `workflow_dispatch`, each have a concurrency group of their own. See [A concurrency group for reruns and started runs](#a-concurrency-group-for-reruns-and-started-runs).
 - It runs on pushes to `bisect/**` branches only when started with `workflow_dispatch`, so a `bisect/` branch doesn't start a second run.
 - Its job names stay the same from run to run. The build cop judges a commit by the names of the jobs that failed.
 
-[Getting started](../getting-started.md) shows a CI workflow that does all four.
+[Getting started](../getting-started.md) shows a CI workflow that does all five.
+
+### A concurrency group for reruns and started runs
+
+Without a group of their own, a rerun of a run's failed jobs and a run started with `workflow_dispatch` share their branch's group with its pushes. They wait behind the run in progress, and a newer push replaces them while they wait. A replaced rerun ends `cancelled` and doesn't run again, and its run's conclusion then no longer shows the failure it reran. A replaced started run ends `cancelled` too, so a run the build cop starts after a revert may never finish.
+
+Give both a group of their own:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+concurrency:
+  group: ci-${{ github.ref }}${{ (github.event_name == 'workflow_dispatch' || github.run_attempt != '1') && format('-{0}-{1}', github.run_id, github.run_attempt) || '' }}
+  cancel-in-progress: false
+```
+<!-- SPDX-SnippetEnd -->
+
+| Event | Group | What happens |
+| - | - | - |
+| A push to a branch | `ci-refs/heads/trunk` | It waits behind the run in progress, and a newer push may replace it while it waits. |
+| A rerun of a run's failed jobs | `ci-refs/heads/trunk-RUN_ID-2`, with the run's ID and its attempt | It doesn't wait for the branch's pushes, and no push replaces it. |
+| A run started with `workflow_dispatch` | `ci-refs/heads/trunk-RUN_ID-1`, with its own ID | The same. |
+
+A rerun has `github.run_attempt` 2 or more, so its group differs from its push's, and a started run's group holds its own run ID.
 
 ## Cost
 
