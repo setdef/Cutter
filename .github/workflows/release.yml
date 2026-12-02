@@ -53,7 +53,8 @@ on:
           invoice/v0.4.0, and Cutter releases it as that package alone, from trunk alone: its changelog, its last
           release, its version, its title, its record, and the outputs. A tag that starts with no package's tag
           prefix stops the run. A run for a branch shows the version each package would release as. A prefix
-          holds letters, digits, and . _ - @, in parts between slashes that don't start with a period. Empty,
+          holds letters, digits, and . _ - @, in parts between slashes that don't start with a period, and has at
+          least one letter or digit. Empty,
           the default, releases the repository as one project, whose tags are v plus a version.
         required: false
         type: string

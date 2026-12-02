@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The release workflow stops a run whose `packages` input gives a tag prefix with no letter or digit, such as `-/`, with a message that gives the prefix. A release of such a package was titled with its version alone, since its title is its prefix without the characters at its end that aren't letters or digits.
 - The build cop stops a run, with its usual summary and outputs and a message that gives the value and the range, when its `days` input isn't a finite number from above 0 to 400. A value such as `1e999` ended the run with a stack trace instead.
 - The build cop shows the name of a failed job as the text it is. In a run's summary, Markdown in a job's name, such as `*` or `[`, no longer changes how the summary looks, and in a revert's commit message, a job's name stays on one line, so a name with a line break can't add lines to the message.
 

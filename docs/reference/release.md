@@ -104,7 +104,7 @@ The command runs on the record step's runner with the run's token. It's your cod
 
 ### `packages`
 
-Each line gives one package: its tag prefix, one or more spaces, and the path of its changelog from the repository's root. Blank lines, and spaces at the start and end of a line, don't count. A tag prefix holds letters, digits, `.`, `_`, `-`, and `@`, in parts between slashes, none of which starts with a period, such as `invoice/`, `invoice-`, or `gems/invoice/`. A changelog's path may hold spaces.
+Each line gives one package: its tag prefix, one or more spaces, and the path of its changelog from the repository's root. Blank lines, and spaces at the start and end of a line, don't count. A tag prefix holds letters, digits, `.`, `_`, `-`, and `@`, in parts between slashes, none of which starts with a period, such as `invoice/`, `invoice-`, or `gems/invoice/`, and at least one of them is a letter or a digit, since each of the package's releases is titled with its prefix. A changelog's path may hold spaces.
 
 For a repository of two gems, `gems/invoice/` and `gems/receipt/`, each with its changelog and its version file:
 
@@ -134,7 +134,7 @@ With the input set, each release is of one package, the one whose tag prefix the
 | The `record-command`'s `CUTTER_VERSION`, `CUTTER_PREVIOUS_VERSION`, and `CUTTER_CHANGELOG` | The package's versions, and the path its line gives | The versions, and the `changelog` input's path |
 | The `record-command`'s `CUTTER_TAG_PREFIX` | The package's tag prefix | Not set |
 
-A tag that starts with no package's prefix, such as `v0.4.0`, stops the run, and so does an input that gives a prefix twice or a line with no changelog, on every run. With the input set, Cutter reads neither `title` nor `changelog`.
+A tag that starts with no package's prefix, such as `v0.4.0`, stops the run, and so does an input that gives a prefix twice, a line with no changelog, or a prefix with no letter or digit, on every run. With the input set, Cutter reads neither `title` nor `changelog`.
 
 One job calls the release workflow for every package, so the run has one release job, whichever package its tag is of, and the check that every other job passed works as for one project. Your CI workflow runs for each package's tags, and on a tag run builds the package whose prefix the tag starts with: [Release one package of several](../how-to/release-packages.md).
 
@@ -233,6 +233,7 @@ Each message gives what Cutter found and what to do. A run that stops before it 
 | `the packages input's line invoice/ has no changelog path after its tag prefix` | A line of the [`packages`](#packages) input has one word. |
 | `the packages input gives the tag prefix invoice/ twice` | Two lines of the `packages` input have one prefix. |
 | `the packages input's tag prefix invoice?/ is not letters, digits, and . _ - @, in parts between slashes that don't start with a period` | A prefix has another character, an empty part, or a part that starts with a period, such as `../`. |
+| `the packages input's tag prefix -/ has no letter or digit to title its releases with` | A prefix has no letter or digit, such as `-/` or `_/`, so the package's releases would have no title. |
 | `this workflow runs for a branch or a tag, not for EVENT` | The calling workflow ran for another event than `push` or `workflow_dispatch`, such as `pull_request`. |
 | `v0.4.0 is released by a push of its tag, not by workflow_dispatch; push the tag, or rerun the run its push started` | The calling workflow ran for a tag by another event than `push`, such as `workflow_dispatch`. Cutter releases a tag only for the push that created it. |
 | `this workflow runs for trunk, a release/X.Y branch, or a tag, not for the branch feature/csv` | The calling workflow ran for a branch that Cutter doesn't release from: any branch but `trunk` and those named `release/` and two numbers, such as `release/1.0`. |

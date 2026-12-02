@@ -21,12 +21,22 @@ module Cutter
       return "the packages input's line #{@prefix} has no changelog path after its tag prefix" unless @changelog
       return "the packages input gives the tag prefix #{@prefix} twice" if prefixes.count(@prefix) > 1
 
-      return if PREFIX.match?(@prefix)
+      return form_problem unless PREFIX.match?(@prefix)
 
+      untitled_problem if package.name.empty?
+    end
+
+    def package = Package.new(@prefix, @changelog.to_s)
+
+    private
+
+    def form_problem
       "the packages input's tag prefix #{@prefix} is not letters, digits, and . _ - @, in parts between slashes " \
         "that don't start with a period"
     end
 
-    def package = Package.new(@prefix, @changelog.to_s)
+    def untitled_problem
+      "the packages input's tag prefix #{@prefix} has no letter or digit to title its releases with"
+    end
   end
 end

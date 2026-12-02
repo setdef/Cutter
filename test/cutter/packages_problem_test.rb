@@ -30,6 +30,17 @@ class PackagesProblemTest < Minitest::Test
     end
   end
 
+  def test_stops_a_prefix_with_no_letter_or_digit_to_title_its_releases_with
+    ["-/", "_/", "@/", "--/", "-/_/", "@-"].each do |prefix|
+      assert_equal "the packages input's tag prefix #{prefix} has no letter or digit to title its releases with",
+                   problem("#{prefix} CHANGELOG.md"), prefix
+    end
+  end
+
+  def test_reads_a_prefix_with_a_letter_or_digit_among_other_characters
+    assert_nil problem("-a/ CHANGELOG.md\n_9-/ a/CHANGELOG.md\n")
+  end
+
   def test_stops_a_prefix_given_twice
     assert_equal "the packages input gives the tag prefix ferro-url/ twice",
                  problem("ferro-url/ gems/url/CHANGELOG.md\nferro-url/ CHANGELOG.md\n")
