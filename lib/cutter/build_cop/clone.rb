@@ -23,6 +23,18 @@ module Cutter
         []
       end
 
+      def undoes?(later, commit)
+        @checkout.fetch(later, commit, depth: 2)
+        # git reverts a commit by merging its parent into the branch, with the
+        # commit as the merge's base. A commit that undoes it holds the tree
+        # that merge makes on the commit's own parent.
+        tree, clean = @git.try(["merge-tree", "--write-tree", "--merge-base=#{commit}", "#{later}^", "#{commit}^"])
+        clean && tree.lines.first.to_s.strip == @git.run(["rev-parse", "#{later}^{tree}"]).strip
+      rescue GitFailure
+        # A commit the remote lacks undoes nothing on the branch.
+        false
+      end
+
       def push
         moved = "#{branch} moved while the build cop reverted a commit on it; its next run decides again"
         @checkout.push.unpushed(moved, "git push failed")

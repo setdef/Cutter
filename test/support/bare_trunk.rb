@@ -40,6 +40,12 @@ class BareTrunk
     Dir.mktmpdir { |clone| commit_from(clone, files, steps) }
   end
 
+  def revert(commit, message = nil)
+    edit = message ? [["commit", "--amend", "-q", "-m", message]] : []
+    steps = [["revert", "--no-edit", commit], *edit, %w[push -q origin HEAD:trunk]]
+    Dir.mktmpdir { |clone| commit_from(clone, {}, steps) }
+  end
+
   def file(path, branch = "trunk") = BareTrunk.git("--git-dir", url, "show", "#{branch}:#{path}")
 
   def log(branch = "trunk")

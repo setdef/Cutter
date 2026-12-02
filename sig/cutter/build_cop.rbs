@@ -1191,6 +1191,15 @@ module Cutter
       # conflict, as for a merge commit.
       def revert: (String commit, String message) -> Array[String]
 
+      # Fetches the branch's tip, and the commits `later` and `commit` with
+      # their parents, by their full SHAs. Returns true when `later`'s tree is
+      # the one `git revert` makes of `commit` on `later`'s parent, with no
+      # conflict: true for a revert git made, whatever its message says, and
+      # false for a commit that undoes part of `commit`'s change, or none of
+      # it. Returns false, too, when the remote lacks either commit, or
+      # `commit` has no parent. Needs git 2.40 or later.
+      def undoes?: (String later, String commit) -> bool
+
       # Pushes the revert to the branch, never forcing. Returns nil when it
       # landed; that the branch moved since the fetch, when another push came
       # first; GitHub's refusal, as PushAnswer#unpushed gives it; or `git push
