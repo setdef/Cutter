@@ -35,6 +35,8 @@ Before 1.0.0, anyone who may push tags can release. That includes an automated a
 
 From 1.0.0 on, a release is a promise that the public interface keeps working, so a person makes it. A [tag ruleset](../how-to/release-1.0.md) lets only the accounts on its bypass list push a tag from `v1.0.0` on, and GitHub refuses the push from anyone else. GitHub matches that list by role, so an account with the admin role passes it, whether a person or an agent uses it.
 
+That ruleset's pattern matches no package's tag. In a repository of several packages, each package's tag prefix needs a target of its own in the ruleset from 1.0.0 on, or anyone who may push tags can release a package's 1.0.0 and later versions: [Keep 1.0.0 and later a person's](../how-to/release-packages.md#keep-100-and-later-a-persons).
+
 Cutter doesn't check who pushed a tag. GitHub enforces the ruleset at the push, before any workflow runs.
 
 ## Pinning Cutter
