@@ -35,4 +35,21 @@ class BuildCopBatchStandingTest < BuildCopTestCase
 
     assert_equal ["bisect", "", "2"], outputs
   end
+
+  def test_asks_git_nothing_about_a_commit_of_no_commit_the_run_tested
+    outside = commit("outside", "revert: feat: reads CSV\n\nThis reverts commit #{PASSED.sha}.\n")
+    fail_after(FIRST, outside, BROKE)
+    decision
+
+    assert_empty clones.asked
+  end
+
+  def test_asks_git_only_about_the_commit_a_line_names_among_many
+    first = FIRST.sha
+    many = commit("many", "revert: x\n\nThis reverts commit #{PASSED.sha}.\nThis reverts commit #{first}.\n")
+    fail_after(FIRST, many, BROKE)
+    decision
+
+    assert_equal [[many.sha, first]], clones.asked
+  end
 end

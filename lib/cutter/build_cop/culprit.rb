@@ -16,13 +16,11 @@ module Cutter
       end
 
       def decision
-        refusal = @commit.refusal || undoing || workflow_change
+        refusal = @commit.refusal || workflow_change
         refusal ? refused(refusal) : revert
       end
 
       private
-
-      def undoing = ("it is a revert" if @failure.reverts.revert?(@commit))
 
       def workflow_change
         file = @failure.workflow_file(@commit)

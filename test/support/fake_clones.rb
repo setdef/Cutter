@@ -10,12 +10,13 @@ class FakeClones
     # A clone reverts and pushes as its answers say, and records each revert
     # and push. A commit undoes the commit it names, but for those whose
     # SHAs the answers list as mentions.
-    attr_reader :branch, :events
+    attr_reader :branch, :events, :asked
 
     def initialize(branch, answers)
       @branch = branch
       @answers = answers
       @events = []
+      @asked = []
     end
 
     def revert(commit, message)
@@ -23,7 +24,10 @@ class FakeClones
       @answers.conflicts
     end
 
-    def undoes?(later, _commit) = !@answers.mentions.include?(later)
+    def undoes?(later, commit)
+      @asked << [later, commit]
+      !@answers.mentions.include?(later)
+    end
 
     def push
       @events << :push
@@ -41,4 +45,6 @@ class FakeClones
   def of(branch) = Clone.new(branch, @answers).tap { @made << it }
 
   def events = @made.flat_map(&:events)
+
+  def asked = @made.flat_map(&:asked)
 end

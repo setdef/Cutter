@@ -31,15 +31,26 @@ class BuildCopRevertsTest < Minitest::Test
   end
 
   def test_judges_a_commit_against_the_sha_its_line_holds_once_however_often_it_is_asked
-    @reverts.of?(REVERT, BROKE)
-    @reverts.of?(REVERT, OTHER)
-    @reverts.revert?(REVERT)
+    2.times { @reverts.of?(REVERT, BROKE) }
 
     assert_equal [[REVERT.sha, BROKE.sha]], @clone.asked
   end
 
+  def test_asks_the_clone_nothing_about_a_commit_whose_line_holds_another_sha
+    refute @reverts.of?(REVERT, OTHER)
+    assert_empty @clone.asked
+  end
+
+  def test_asks_the_clone_about_the_one_sha_of_many_lines_that_it_judges
+    message = "#{MESSAGE}This reverts commit #{'e' * 40}.\n"
+    many = Cutter::BuildCop::Commit.new(sha: "d" * 40, message:, parents: [])
+
+    assert @reverts.of?(many, BROKE)
+    assert_equal [[many.sha, BROKE.sha]], @clone.asked
+  end
+
   def test_asks_the_clone_nothing_for_a_commit_whose_message_holds_no_line
-    refute @reverts.revert?(BROKE)
+    refute @reverts.of?(BROKE, OTHER)
     assert_empty @clone.asked
   end
 end

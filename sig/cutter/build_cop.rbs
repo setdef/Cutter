@@ -430,7 +430,8 @@ module Cutter
 
       # Returns why the build cop never reverts the commit, or nil: it is a
       # merge commit, a revert by its subject, or the commit that records a
-      # release in the changelog. Reverts#revert? tells a revert by its line.
+      # release in the changelog. A line `This reverts commit SHA.` makes a
+      # commit no refusal: see Reverts.
       def refusal: () -> String?
 
       @parents: Array[String]
@@ -441,24 +442,22 @@ module Cutter
     # SHA, and it undoes the other's change, as a clone of the branch judges
     # with git: see _Clone#undoes?. A commit whose line only holds the SHA,
     # or that undoes part of the change, reverts nothing. Every judgment of the
-    # build cop that reads the line is this object's.
+    # build cop that reads the line is this object's, and it asks git only
+    # about a commit that the line names, never about another SHA it holds.
     class Reverts
       # Judges the commits of `failure`'s branch, in the clone Failure#clone
       # gives, which it asks for only when a commit's line holds a SHA.
       def initialize: (Failure failure) -> void
 
-      # Returns true when `later` reverts `commit`. Judges `later` against
-      # each SHA its lines hold, once in a run, and asks nothing when they
-      # hold none.
+      # Returns true when `later` reverts `commit`. Asks the clone only when
+      # a line of `later`'s message holds `commit`'s SHA, and once for each
+      # pair in a run.
       def of?: (Commit later, Commit commit) -> bool
 
-      # Returns true when `commit` reverts a commit whose SHA its line holds.
-      def revert?: (Commit commit) -> bool
-
       @failure: Failure
-      @undone: Hash[String, Array[String]]
+      @undone: Hash[Array[Commit], bool]
 
-      private def undone: (Commit later) -> Array[String]
+      private def undone?: (Commit later, Commit commit) -> bool
     end
 
     # The branches the build cop guards, as the `branches` input names them.
@@ -700,18 +699,16 @@ module Cutter
       def initialize: (Failure failure, Blame blame) -> void
 
       # Returns a Report when the build cop never reverts the commit: when
-      # Commit#refusal gives a reason, when the commit reverts one whose SHA
-      # its line holds, as Reverts#revert? judges, when the commit changes a
-      # workflow file, or when its revert conflicts in a clone of the branch
-      # as it stands. Returns a Revert, which holds that clone with the
-      # revert committed, otherwise.
+      # Commit#refusal gives a reason, when the commit changes a workflow
+      # file, or when its revert conflicts in a clone of the branch as it
+      # stands. Returns a Revert, which holds that clone with the revert
+      # committed, otherwise.
       def decision: () -> _Decision
 
       @failure: Failure
       @blame: Blame
       @commit: Commit
 
-      private def undoing: () -> String?
       private def workflow_change: () -> String?
       private def revert: () -> _Decision
       private def refused: (String reason) -> Report

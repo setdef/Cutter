@@ -93,7 +93,7 @@ The build cop checks the second with git, in a clone of the branch, and needs gi
 
 The build cop judges a branch with such a commit as if the commit weren't a revert. To have it leave a branch alone while CI runs on your revert, make the revert with `git revert`, and edit its message as you like.
 
-This judgment decides each of these: whether a commit on the branch after a failed run reverts a commit the run tested, so the build cop leaves the branch alone; whether a commit and its revert are set aside within a batch; and whether a commit is itself a revert, which the build cop never reverts.
+This judgment decides each of these: whether a commit on the branch after a failed run reverts a commit the run tested, so the build cop leaves the branch alone, and whether a commit and its revert are set aside within a batch. The build cop asks git only about a line that holds the SHA of a commit the run tested, and about no other SHA a message holds. So a commit that reverts a commit the run didn't test is a revert for the build cop only by its subject, as [What it never reverts](#what-it-never-reverts) says.
 
 ### Bisecting a batch
 
@@ -154,7 +154,7 @@ Your build cop workflow needs `workflow_dispatch:` in its `on:` for the watch. W
 
 ## What it never reverts
 
-- A commit that is itself a revert: one whose subject starts with `Revert "`, or with `revert:` or `revert(SCOPE):`, with or without a `!` before the colon, or one that reverts the commit whose SHA its line holds, as [How the build cop tells a revert](#how-the-build-cop-tells-a-revert) describes.
+- A commit that is itself a revert: one whose subject starts with `Revert "`, or with `revert:` or `revert(SCOPE):`, with or without a `!` before the colon.
 - A record commit from Cutter's release workflow, `chore: record vX.Y.Z in the changelog`, or, for a package of several, with the package's tag prefix before the `v`, as in `chore: record invoice/v0.4.0 in the changelog`.
 - A merge commit.
 - A commit whose revert doesn't apply cleanly to the branch as it stands.
@@ -259,7 +259,7 @@ A rerun has `github.run_attempt` 2 or more, so its group differs from its push's
 
 Each run makes a few dozen GitHub API requests, and bisecting a batch of N commits starts about log₂ N runs of your CI workflow, one for each commit it tries, and runs the failed jobs of each that fails again. GitHub allows a run's token 1,000 API requests per hour in a repository, shared with your other workflows' runs.
 
-When a commit's line `This reverts commit SHA.` holds another commit's SHA, the build cop fetches both commits and their parents with git, into a clone of the branch, to tell whether it is a revert, once for each commit with such a line in a run. That fetch makes no API request.
+When a commit's line `This reverts commit SHA.` holds the SHA of a commit the failed run tested, the build cop fetches both commits and their parents with git, into a clone of the branch, to tell whether it is a revert, once for each such pair in a run. It fetches nothing for another SHA, however many lines a message holds. That fetch makes no API request.
 
 One build cop run happens at a time in each repository; another waits, and neither cancels the other.
 

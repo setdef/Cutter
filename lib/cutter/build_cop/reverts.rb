@@ -8,16 +8,14 @@ module Cutter
         @undone = {}
       end
 
-      def of?(later, commit) = undone(later).include?(commit.sha)
-
-      def revert?(commit) = undone(commit).any?
+      def of?(later, commit) = later.names?(commit) && undone?(later, commit)
 
       private
 
-      def undone(later)
-        # Each judgment fetches both commits, so a run judges a commit once.
-        sha = later.sha
-        @undone[sha] ||= later.named.select { @failure.clone.undoes?(sha, it) }
+      def undone?(later, commit)
+        # Each judgment fetches both commits, so a run judges a pair once.
+        pair = [later, commit]
+        @undone.fetch(pair) { @undone[pair] = @failure.clone.undoes?(later.sha, commit.sha) }
       end
     end
   end

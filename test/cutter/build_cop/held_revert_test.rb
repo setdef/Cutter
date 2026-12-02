@@ -40,4 +40,13 @@ class BuildCopHeldRevertTest < BuildCopTestCase
 
     assert_equal ["revert", BROKE.sha, "2"], outputs
   end
+
+  def test_asks_git_only_about_the_commit_a_later_commit_names_among_many
+    broke = BROKE.sha
+    many = commit("many", "revert: x\n\nThis reverts commit #{FIRST.sha}.\nThis reverts commit #{broke}.\n")
+    hold(trunk: [PASSED, BROKE, many])
+    decision
+
+    assert_equal [[many.sha, broke]], clones.asked
+  end
 end
