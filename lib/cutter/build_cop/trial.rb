@@ -27,11 +27,21 @@ module Cutter
 
       def branched? = @branched
 
+      def shown = "`#{branch}`"
+
+      def create(github) = github.create_branch(branch, @commit)
+
       def running = @runs.find { !it.ended? }
 
       def tried(github, jobs)
         run = settled(github)
         run ? Tried.new(self, run, github, jobs) : Untried.new(self)
+      end
+
+      class WithApp < Trial
+        def shown = "#{super} with the GitHub App's token"
+
+        def create(github) = github.create_branch_with_app(branch, commit)
       end
 
       private

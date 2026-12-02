@@ -21,6 +21,16 @@ class BuildCopCommandAppTest < BuildCopCommandTestCase
     assert_equal [0, [:app_push], []], [command(REVERT), clones.events.grep(Symbol), github.changes]
   end
 
+  def test_bisects_a_batch_with_a_workflow_change_with_the_apps_token
+    first = commit("reads TSV")
+    sha = first.sha
+    hold(app: true, trunk: [PASSED, first, BROKE], files: { sha => [".github/workflows/ci.yml"] })
+    branch = "bisect/#{sha}"
+
+    assert_equal [0, [FakeCI::AppCreated.new(branch, sha), FakeCI::Started.new("ci.yml", branch)]],
+                 [command(REVERT), github.changes]
+  end
+
   def test_reports_a_workflow_change_without_an_app
     assert_equal [1, []], [command(REVERT), clones.events.grep(Symbol)]
   end

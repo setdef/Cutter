@@ -9,6 +9,7 @@ class FakeCI
   Started = Data.define(:workflow, :branch)
   Listed = Data.define(:workflow, :since)
   Created = Data.define(:branch, :commit)
+  AppCreated = Data.define(:branch, :commit)
   Deleted = Data.define(:branch)
   # What GitHub holds, which a test sets and the fake only reads: the CI runs
   # of each branch, newest first, each run's red jobs by its ID, trunk's

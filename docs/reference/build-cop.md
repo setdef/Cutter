@@ -162,7 +162,7 @@ Your build cop workflow needs `workflow_dispatch:` in its `on:` for the watch. W
 
 For each of these, the run reports the commit and the reason, and fails, so the failed run shows in your Actions tab. The branch stays red until a person fixes or reverts it, unless another step of the run puts it right, as [A per-push workflow](#a-per-push-workflow) says. With `revert: false`, the run reports the same, and succeeds.
 
-The same limit applies to bisecting: when a commit in the batch, or one on the branch after it, changes a workflow file, a `bisect/` branch at a commit before it would hold a workflow file that differs from the branch's, and GitHub refuses to make such a branch with the run's token. Without a GitHub App, the build cop reports such a batch instead of bisecting it. Not in v0.1.3 or earlier: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12).
+The same limit applies to bisecting: when a commit in the batch, or one on the branch after it, changes a workflow file, a `bisect/` branch at a commit before it would hold a workflow file that differs from the branch's, and GitHub refuses to make such a branch with the run's token, so the build cop reports such a batch instead of bisecting it. Not in v0.1.3 or earlier: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12). With a [GitHub App](#github-app), it bisects the batch, and creates each of its `bisect/` branches with the App's token.
 
 ## Inputs
 
@@ -186,7 +186,9 @@ Not in v0.1.3 or earlier: [setdef/Cutter#12](https://github.com/setdef/Cutter/is
 | `app-id` | input, string | The App's ID, or its client ID. Empty, the default, means no App. |
 | `app-private-key` | secret | The App's private key: the whole PEM file GitHub gave you for it. |
 
-The build cop takes a step with the App's token only when GitHub refuses that step to the run's token. When it pushes a revert that changes a workflow file, it first mints a token of the App's installation on your repository, for that repository alone, and pushes with it. It mints at most one token in a run, and a run that pushes no such revert mints none, so with `revert: false` it never mints one. The token expires an hour after it is minted. Every other request and push uses the run's token.
+The build cop takes a step with the App's token only when GitHub refuses that step to the run's token: when it pushes a revert that changes a workflow file, and when it creates a `bisect/` branch for a batch in which a commit, or one after the batch on the branch, changes a workflow file. For either, it first mints a token of the App's installation on your repository, for that repository alone. It mints at most one token in a run, and a run that takes neither step mints none, so with `revert: false` it never mints one. The token expires an hour after it is minted. Every other request and push uses the run's token, deleting a `bisect/` branch and starting your CI workflow on it among them.
+
+GitHub starts the workflows that run on a push for a push made with the App's token, as for a person's push, and that includes a `bisect/` branch the App's token creates. Your CI workflow doesn't run there, since it runs on pushes to `bisect/**` branches only when started with `workflow_dispatch`, as [What it needs from your CI](#what-it-needs-from-your-ci) says, but a workflow of yours that runs on a push to any branch does.
 
 A run stops before it reads anything, and its summary says why, when you give `app-id` without `app-private-key`, `app-private-key` without `app-id`, or a key that is no RSA private key in PEM form. When GitHub refuses to mint the token, as it does for an App that isn't installed on your repository, the run stops with GitHub's status and the request it refused, and pushes nothing.
 

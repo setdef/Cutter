@@ -119,24 +119,26 @@ module Cutter
     # The repository whose branches the build cop guards, on GitHub: the
     # build cop's _GitHub, over a Connection.
     class BuildCopClient < Repository
-      # The App of a caller that names none.
-      NO_APP: App
-
       # Why the build cop can't ask GitHub anything without a token.
       TOKENLESS: String
 
       # Asks GitHub through `connection` about the repository `repository`,
-      # such as `acme/invoice`, for the caller who named `app`, or none.
-      def initialize: (Connection connection, String repository, ?App app) -> void
+      # such as `acme/invoice`, for the caller whose App, or none, `app`
+      # stands for.
+      def initialize: (Connection connection, String repository, AppToken app) -> void
 
       # Returns true when the caller named a GitHub App. Asks GitHub nothing.
       def app?: () -> bool
 
       # Returns TOKENLESS when the build cop got no token, and otherwise
-      # App#problem for the App the caller named. Asks GitHub nothing.
+      # AppToken#problem for the App the caller named. Asks GitHub nothing.
       def problem: () -> String?
 
-      @app: App
+      # Creates the branch named `branch` at `commit`, as #create_branch
+      # does, with the App's token, through AppToken#bisect_branches.
+      def create_branch_with_app: (String branch, String commit) -> void
+
+      @app: AppToken
 
       # Returns the runs of the workflow whose file is named `workflow` that
       # GitHub created at or after `since`, keyed by the branch each is for,
@@ -574,27 +576,47 @@ module Cutter
       # refuses, as it does for an App that isn't installed on the repository.
       def mint: () -> String
 
+      # Returns the repository's `bisect/` branches, which it creates and
+      # deletes with `token`, a token of the installation.
+      def bisect_branches: (String token) -> BisectBranches
+
       @app: App
       @api_url: String
       @repository: String
       @log: IO | StringIO
+
+      private def connected: (String token) -> Connection
     end
 
-    # The credentials git pushes a workflow change with: a token of a
-    # GitHub App's installation.
-    class AppCredentials
-      # Gives git a token that `installation` mints, for the server at
-      # `server_url`, such as `https://github.com`. Mints nothing yet.
-      def initialize: (Installation installation, String server_url) -> void
+    # A run's token of a GitHub App's installation, which the build cop
+    # pushes a workflow change, and makes a `bisect/` branch, with.
+    class AppToken
+      # The token of `app` that `installation` mints, for git on the server
+      # at `server_url`, such as `https://github.com`. Mints nothing yet.
+      def initialize: (App app, Installation installation, String server_url) -> void
 
-      # Mints the token on the first call, as Installation#mint does, and
-      # then yields what Credentials#with yields for it, and returns what the
+      # Returns App#given?.
+      def given?: () -> bool
+
+      # Returns App#problem.
+      def problem: () -> String?
+
+      # Returns the token, minting it on the first call, as
+      # Installation#mint does.
+      def minted: () -> String
+
+      # Yields what Credentials#with yields for #minted, and returns what the
       # block returns.
       def with: [T] () { (Array[String] config) -> T } -> T
 
+      # Returns the repository's `bisect/` branches, as
+      # Installation#bisect_branches gives them for #minted.
+      def bisect_branches: () -> BisectBranches
+
+      @app: App
       @installation: Installation
       @server_url: String
-      @token: String?
+      @minted: String?
     end
 
     # A JSON Web Token that a GitHub App signs with its private key, to ask

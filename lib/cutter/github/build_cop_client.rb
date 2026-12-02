@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "app"
 require_relative "attempt_jobs"
 require_relative "bisect_branches"
 require_relative "history_between"
@@ -10,11 +9,9 @@ require_relative "workflow_runs"
 module Cutter
   module GitHub
     class BuildCopClient < Repository
-      # The App of a caller that names none.
-      NO_APP = App.new("", "", Time)
       TOKENLESS = "the build cop got no GitHub token on standard input"
 
-      def initialize(connection, repository, app = NO_APP)
+      def initialize(connection, repository, app)
         super(connection, repository)
         @app = app
       end
@@ -25,9 +22,7 @@ module Cutter
 
       def runs(workflow, since) = WorkflowRuns.new(connection, repository, workflow).since(since)
 
-      def attempt(run, number)
-        WorkflowRuns.attempt(connection.request("GET", "#{repository}/actions/runs/#{run}/attempts/#{number}").json)
-      end
+      def attempt(run, number) = WorkflowRuns.attempt(get("actions/runs/#{run}/attempts/#{number}").json)
 
       def red_jobs(run, attempt) = AttemptJobs.new(connection, repository, run, attempt).red
 
@@ -42,6 +37,8 @@ module Cutter
       def bisect_branches = refs.names
 
       def create_branch(branch, commit) = refs.create(branch, commit)
+
+      def create_branch_with_app(branch, commit) = @app.bisect_branches.create(branch, commit)
 
       def delete_branch(branch) = refs.delete(branch)
 

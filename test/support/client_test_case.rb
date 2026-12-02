@@ -1,10 +1,14 @@
 # frozen_string_literal: true
 
 require "stringio"
+require "cutter/github/app"
+require "cutter/github/app_token"
 require "cutter/github/build_cop_client"
+require "cutter/github/installation"
 require "cutter/github/client"
 require "cutter/github/watch_client"
 require "cutter/page"
+require "support/app_key"
 require "support/artifact_folder"
 require "support/canned_release"
 require "support/github_stand_in"
@@ -32,7 +36,17 @@ class ClientTestCase < Minitest::Test
 
   def client = Cutter::GitHub::Client.new(@connection, "acme/invoice", "7")
 
-  def cop = Cutter::GitHub::BuildCopClient.new(@connection, "acme/invoice")
+  def cop = Cutter::GitHub::BuildCopClient.new(@connection, "acme/invoice", app_token("", ""))
+
+  def app_cop(id = "1234", pem = AppKey::PEM)
+    Cutter::GitHub::BuildCopClient.new(@connection, "acme/invoice", app_token(id, pem))
+  end
+
+  def app_token(id, pem)
+    app = Cutter::GitHub::App.new(id, pem, Time)
+    installation = Cutter::GitHub::Installation.new(app, @stand_in.url, "acme/invoice", @log)
+    Cutter::GitHub::AppToken.new(app, installation, "https://github.com")
+  end
 
   def watch = Cutter::GitHub::WatchClient.new(@connection, "acme/invoice")
 

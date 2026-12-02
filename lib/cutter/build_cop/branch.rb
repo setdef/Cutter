@@ -2,7 +2,6 @@
 
 require_relative "batch"
 require_relative "ci_run"
-require_relative "bisection"
 require_relative "clear"
 require_relative "failure"
 require_relative "report"
@@ -43,9 +42,7 @@ module Cutter
 
       def settle(run, github) = run.settled(github, self.class::LABEL)
 
-      def several(failure, suspects)
-        Unbranchable.new(failure, suspects).decision || Bisection.new(failure, suspects, @trials).decision
-      end
+      def several(failure, suspects) = Unbranchable.new(failure, suspects, @trials).decision
 
       private
 

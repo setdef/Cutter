@@ -18,7 +18,7 @@ module Cutter
 
       def bisect(trial)
         branch = trial.branch
-        @github.create_branch(branch, trial.commit) unless trial.branched?
+        trial.create(@github) unless trial.branched?
         # A trial is of the CI workflow, the first, whose failed jobs it
         # judges the commit by.
         @github.start_workflow(@workflows.batched, branch)

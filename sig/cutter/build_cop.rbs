@@ -57,6 +57,11 @@ module Cutter
       # GitHub refuses.
       def delete_branch: (String branch) -> void
 
+      # Creates the branch named `branch` at the commit `commit`, as
+      # #create_branch does, but with a GitHub App's token, which may make a
+      # branch whose workflow files differ from the default branch's.
+      def create_branch_with_app: (String branch, String commit) -> void
+
       # Returns true when the caller named a GitHub App, whose token may push
       # a change to a workflow file. Asks GitHub nothing.
       def app?: () -> bool
@@ -525,9 +530,8 @@ module Cutter
       def judge: (Failure failure) -> _Decision
 
       # Returns the next step for `suspects`, several commits that `failure`
-      # tested, one of which broke the branch: a Report when
-      # Unbranchable#decision gives one, and what Bisection#decision decides
-      # otherwise.
+      # tested, one of which broke the branch, as Unbranchable#decision
+      # decides it with the branch's trials.
       def several: (Failure failure, Array[Commit] suspects) -> _Decision
 
       # Returns `run`, one of the branch's runs, as CIRun#settled judges it,
@@ -1056,6 +1060,14 @@ module Cutter
       # Returns true when the branch is there.
       def branched?: () -> bool
 
+      # Returns the name of the branch in backticks, for a sentence that says
+      # the build cop pushes it.
+      def shown: () -> String
+
+      # Creates the branch at the commit through `github`, with the run's
+      # token.
+      def create: (_GitHub github) -> void
+
       # Returns the newest run whose latest attempt hasn't ended, or nil.
       def running: () -> CIRun?
 
@@ -1064,6 +1076,18 @@ module Cutter
       # the branch it bisects; or an Untried while a run hasn't ended, or when
       # none passed or failed. Asks `github` as CIRun#settled does.
       def tried: (_GitHub github, RedJobs jobs) -> (Tried | Untried)
+
+      # A trial whose branch the build cop creates with a GitHub App's token,
+      # since its workflow files may differ from the default branch's.
+      class WithApp < Trial
+        # Returns the branch's name in backticks, and that the build cop
+        # pushes it with the App's token.
+        def shown: () -> String
+
+        # Creates the branch at the commit through `github`, with the App's
+        # token.
+        def create: (_GitHub github) -> void
+      end
 
       @runs: Array[CIRun]
       @branched: bool
@@ -1075,7 +1099,11 @@ module Cutter
     class Trials
       # Takes the CI runs keyed by branch, as _GitHub#runs gives them, and
       # asks `github` once, when first needed, for the `bisect/` branches.
-      def initialize: (Hash[String, Array[CIRun]] runs, _GitHub github) -> void
+      # Makes each trial a `kind`.
+      def initialize: (Hash[String, Array[CIRun]] runs, _GitHub github, ?singleton(Trial) kind) -> void
+
+      # Returns these trials, each a Trial::WithApp.
+      def with_app: () -> Trials
 
       # Returns the trial of `commit`, a full SHA.
       def of: (String commit) -> Trial
@@ -1086,6 +1114,7 @@ module Cutter
 
       @runs: Hash[String, Array[CIRun]]
       @github: _GitHub
+      @kind: singleton(Trial)
       @branches: Array[String]?
 
       private def branches: () -> Array[String]
@@ -1174,20 +1203,26 @@ module Cutter
     # with the run's token.
     class Unbranchable
       # Checks `suspects`, the commits the run of `failure` tested, and the
-      # commits on its branch after them.
-      def initialize: (Failure failure, Array[Commit] suspects) -> void
+      # commits on its branch after them, before it bisects them with
+      # `trials`.
+      def initialize: (Failure failure, Array[Commit] suspects, Trials trials) -> void
 
-      # Returns a Report when one of those commits changes a workflow file,
-      # since a branch at a commit before it would then hold workflow files
-      # that differ from the branch's, and nil otherwise. Asks for the files
-      # of each commit until one changes a workflow file.
-      def decision: () -> Report?
+      # Returns a Report when one of those commits changes a workflow file
+      # and the build cop has no GitHub App, since a branch at a commit before
+      # it would then hold workflow files that differ from the branch's.
+      # Otherwise returns what Bisection#decision decides, with the trials,
+      # or with Trials#with_app of them when one of those commits changes a
+      # workflow file. Asks for the files of each commit until one changes a
+      # workflow file.
+      def decision: () -> _Decision
 
       @failure: Failure
       @suspects: Array[Commit]
+      @trials: Trials
 
-      private def changed: (Commit commit) -> [Commit, String]?
-      private def refusal: (Commit commit, String file) -> String
+      private def bisected: (Trials trials) -> _Decision
+      private def refusal: () -> String?
+      private def refused: (Commit commit, String file) -> String
     end
 
     # Reverts the one commit a failed run tested.

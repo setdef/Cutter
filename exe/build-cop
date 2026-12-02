@@ -6,7 +6,7 @@ require_relative "../lib/cutter/build_cop/clones"
 require_relative "../lib/cutter/build_cop/command"
 require_relative "../lib/cutter/credentials"
 require_relative "../lib/cutter/github/app"
-require_relative "../lib/cutter/github/app_credentials"
+require_relative "../lib/cutter/github/app_token"
 require_relative "../lib/cutter/github/build_cop_client"
 require_relative "../lib/cutter/github/installation"
 
@@ -20,11 +20,12 @@ api = ENV.fetch("GITHUB_API_URL")
 server = ENV.fetch("GITHUB_SERVER_URL")
 repository = ENV.fetch("GITHUB_REPOSITORY")
 app = Cutter::GitHub::App.new(ENV.fetch("CUTTER_APP_ID"), pem.to_s, Time)
-github = Cutter::GitHub::BuildCopClient.new(Cutter::GitHub::Connection.new(api, token, $stderr), repository, app)
-pushes = Cutter::GitHub::AppCredentials.new(Cutter::GitHub::Installation.new(app, api, repository, $stderr), server)
+# One token of the App, minted at most once, for both git and the API.
+app_token = Cutter::GitHub::AppToken.new(app, Cutter::GitHub::Installation.new(app, api, repository, $stderr), server)
+github = Cutter::GitHub::BuildCopClient.new(Cutter::GitHub::Connection.new(api, token, $stderr), repository, app_token)
 command = Cutter::BuildCop::Command.new(ENV, $stdout, Time.now)
 exit(Dir.mktmpdir("cutter-build-cop") do |folder|
   clones = Cutter::BuildCop::Clones.new(folder, url: "#{server}/#{repository}.git",
                                                 credentials: Cutter::Credentials.new(token, server), log: $stderr)
-  command.run(github, clones, pushes)
+  command.run(github, clones, app_token)
 end)

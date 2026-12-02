@@ -29,5 +29,7 @@ class FakeCIAttempts < FakeCI
 
   def create_branch(branch, commit) = requests << Created.new(branch, commit)
 
+  def create_branch_with_app(branch, commit) = requests << AppCreated.new(branch, commit)
+
   def delete_branch(branch) = requests << Deleted.new(branch)
 end
