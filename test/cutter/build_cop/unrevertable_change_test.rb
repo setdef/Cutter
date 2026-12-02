@@ -17,6 +17,12 @@ class BuildCopUnrevertableChangeTest < BuildCopTestCase
     assert_equal "revert", decision.action
   end
 
+  def test_reverts_a_commit_that_changes_a_file_in_a_folder_of_the_same_name_deeper_down
+    hold(files: { BROKE.sha => ["docs/.github/workflows/ci.yml"] })
+
+    assert_equal "revert", decision.action
+  end
+
   def test_reports_a_commit_whose_revert_conflicts
     @clones = FakeClones.new(conflicts: %w[lib/invoice.rb README.md])
 

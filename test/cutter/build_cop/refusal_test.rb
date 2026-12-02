@@ -29,7 +29,21 @@ class BuildCopRefusalTest < BuildCopTestCase
                     "it is the commit that records a release in the changelog")
   end
 
+  def test_reverts_a_commit_whose_subject_ends_in_the_record_of_a_release
+    assert_reverted(commit("mention", "fix: chore: record v0.4.0 in the changelog"))
+  end
+
+  def test_reverts_a_commit_whose_subject_goes_on_after_the_record_of_a_release
+    assert_reverted(commit("mention", "chore: record v0.4.0 in the changelog again"))
+  end
+
   private
+
+  def assert_reverted(culprit)
+    hold(trunk: [PASSED, culprit], runs: [again(2, culprit, "failure"), RUNS.last])
+
+    assert_equal ["revert", culprit.sha], [decision.action, decision.commit]
+  end
 
   def assert_reported(culprit, reason)
     hold(trunk: [PASSED, culprit], runs: [again(2, culprit, "failure"), RUNS.last])

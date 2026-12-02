@@ -30,6 +30,12 @@ class GitHubClientRedJobsTest < ClientTestCase
     refute_predicate red, :runnerless?
   end
 
+  def test_reads_a_canceled_job_that_ran_a_step_without_a_runner_name_as_one_that_ran
+    jobs(job("test", "cancelled", runner_name: ""))
+
+    refute_predicate red, :runnerless?
+  end
+
   def test_reads_a_canceled_job_that_got_a_runner_as_one_that_ran
     jobs(job("test", "cancelled", steps: []))
 
