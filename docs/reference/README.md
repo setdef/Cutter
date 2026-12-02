@@ -13,7 +13,7 @@ Cutter has two reusable workflows. A job in your repository calls each one with 
 
 ## Pinning Cutter
 
-Every example pins Cutter as `@v0.1.0`, so the version shows. In your workflows, pin the full 40-character commit SHA of a Cutter release's tag instead, with the version in a comment after it, since anyone with push access to Cutter can move a tag, and nobody can move a commit. The release's page on GitHub lists the commit of its tag.
+Every example pins Cutter's newest release by the full 40-character commit SHA of its tag, with the tag in a comment after it. Pin your workflows the same way, since anyone with push access to Cutter can move a tag, and nobody can move a commit. The release's page on GitHub lists the commit of its tag.
 
 To upgrade, change the SHA to a newer release's, and read [CHANGELOG.md](../../CHANGELOG.md) for what changed. Before 1.0.0, any release may change an input, an output, or a permission. From 1.0.0 on, only a major release does.
 

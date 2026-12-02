@@ -255,6 +255,14 @@ The release stays published whatever the record does. A record that stops writes
 
 So a stop that a rerun can put right ends with `; run the release job again to record it`, which `RecordAgain` adds: a record that lost every race, a git fetch or push that failed, and a GitHub error before the record commit. A stop that a rerun repeats keeps its message alone: a `record-command` that failed or changed a workflow file, a changelog on trunk that isn't a file, isn't UTF-8, or has no `## [Unreleased]` heading, a push that GitHub refused, and a git command other than the fetch and the push that failed. So does a caller's workflow that didn't start, since the record commit is on trunk by then and a rerun stops at check 9.
 
+### Pages that run ahead of the releases
+
+The user pages are written ahead of the code, as its requirements, and a project that pins a release reads that release's pages. So a part that a page describes before a release has it starts with one line: `Not yet in a release: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12).` It links the issue that builds the part, and in a table row it goes in the row's description. Whoever writes a part ahead of its code adds the line with it.
+
+The line comes out in the commit that makes it true, the commit that releases the part. A release is a tag on a commit that already exists, and the record commit comes after the tag, so a line that waited for the record would stay in the pages at the tag. The commit that is tagged therefore removes the line, together with the lines of every other part that the release brings.
+
+Examples pin the newest release, as [Pinning Cutter](../../reference/README.md#pinning-cutter) says. An example that uses a part that no release has yet keeps that pin, below the part's line.
+
 ## Traps
 
 - **A second job in `release.yml`.** Check 6 leaves out only the job that asks. A second job of the release workflow, running beside it, would be listed under the caller's job name as `in_progress` and stop every release; one that the release job needs would count as one of the caller's jobs. The rule is exact while `release.yml` has one job. A second one means deciding again which jobs count. The same holds from the caller's side: a caller that calls `release.yml` from two jobs, as one for each package would, stops every release, which is why the `packages` input takes every package at once.

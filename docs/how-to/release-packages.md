@@ -78,7 +78,7 @@ jobs:
 
   release:
     needs: [test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@v0.1.0
+    uses: setdef/Cutter/.github/workflows/release.yml@c96f7a9c54a37ffb1453e60d5b9e73edd5f15ab8 # v0.1.2
     permissions:
       contents: write
       actions: write
@@ -93,7 +93,7 @@ jobs:
 ```
 <!-- SPDX-SnippetEnd -->
 
-Pin Cutter by the full commit SHA of a release's tag in place of `v0.1.0`, as [Pinning Cutter](../reference/README.md#pinning-cutter) says. Four parts of this file differ from a repository of one project:
+The `release` job pins Cutter by commit, as [Pinning Cutter](../reference/README.md#pinning-cutter) says. Four parts of this file differ from a repository of one project:
 
 - **`tags: ["*/v*"]`** runs CI for a tag whose prefix is one name and a slash, such as `invoice/v0.4.0`. In GitHub's filter, `*` matches no slash, so a prefix of another form needs another pattern, such as `invoice-v*` for `invoice-`, or `*/*/v*` for `gems/invoice/`. CI doesn't run for a tag that no pattern matches, so no release job starts for it, and nothing is released.
 - **The build step** reads the gem from the tag: `${REF_NAME%%/*}` is `invoice` for `invoice/v0.4.0`, and `${REF_NAME#*/v}` is `0.4.0`. On a run for trunk it builds every gem, so each one is tested as it would be released.
@@ -113,13 +113,13 @@ SPDX-SnippetCopyrightText: 2026 setdef
   # Wrong: a run for invoice/v0.4.0 runs release-receipt too.
   release-invoice:
     needs: [test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@v0.1.0
+    uses: setdef/Cutter/.github/workflows/release.yml@c96f7a9c54a37ffb1453e60d5b9e73edd5f15ab8 # v0.1.2
     with:
       artifact: release
       packages: invoice/ gems/invoice/CHANGELOG.md
   release-receipt:
     needs: [test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@v0.1.0
+    uses: setdef/Cutter/.github/workflows/release.yml@c96f7a9c54a37ffb1453e60d5b9e73edd5f15ab8 # v0.1.2
     with:
       artifact: release
       packages: receipt/ gems/receipt/CHANGELOG.md

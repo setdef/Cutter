@@ -103,7 +103,7 @@ jobs:
 
   release:
     needs: [test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@v0.1.0
+    uses: setdef/Cutter/.github/workflows/release.yml@c96f7a9c54a37ffb1453e60d5b9e73edd5f15ab8 # v0.1.2
     permissions:
       contents: write
       actions: write
@@ -115,7 +115,7 @@ jobs:
 ```
 <!-- SPDX-SnippetEnd -->
 
-Pin Cutter by the full commit SHA of a release's tag in place of `v0.1.0`: [Pinning Cutter](reference/README.md#pinning-cutter).
+The `release` job pins Cutter by the full commit SHA of its newest release's tag, with the tag in a comment: [Pinning Cutter](reference/README.md#pinning-cutter).
 
 Three parts of this file matter to Cutter:
 
@@ -206,7 +206,7 @@ permissions: {}
 
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@v0.1.0
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@c96f7a9c54a37ffb1453e60d5b9e73edd5f15ab8 # v0.1.2
     permissions:
       contents: write
       actions: write

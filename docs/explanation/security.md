@@ -18,12 +18,14 @@ The token has limits that shape what Cutter does:
 
 | Permission | Release workflow | Build cop |
 | - | - | - |
-| `contents: write` | creates the release, uploads its files, moves `stable`, pushes the record commit | pushes reverts and `bisect/` branches |
+| `contents: write` | creates the release, uploads its files, pushes the record commit. Not yet in a release: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). From 1.0.0 on, it also moves `stable` | pushes reverts and `bisect/` branches |
 | `actions: write` | reads the run's jobs, downloads its artifact, starts your CI | reads CI runs, runs failed jobs again, starts your CI |
 
 Grant them on the job that calls Cutter, and keep `permissions:` empty, or read-only, at the top of the workflow, so your other jobs get none of them.
 
 ## A GitHub App, for the build cop
+
+Not yet in a release: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12).
 
 The build cop can take a [GitHub App](../reference/build-cop.md#github-app) whose token may change workflow files. With it, the build cop reverts and bisects past workflow changes too.
 

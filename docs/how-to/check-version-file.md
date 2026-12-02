@@ -168,7 +168,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
   release:
     needs: [test, package, tag-version-file]
-    uses: setdef/Cutter/.github/workflows/release.yml@v0.1.0
+    uses: setdef/Cutter/.github/workflows/release.yml@c96f7a9c54a37ffb1453e60d5b9e73edd5f15ab8 # v0.1.2
     permissions:
       contents: write
       actions: write
@@ -205,7 +205,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
   release:
     needs: [test, package, tag-version-file]
-    uses: setdef/Cutter/.github/workflows/release.yml@v0.1.0
+    uses: setdef/Cutter/.github/workflows/release.yml@c96f7a9c54a37ffb1453e60d5b9e73edd5f15ab8 # v0.1.2
     permissions:
       contents: write
       actions: write

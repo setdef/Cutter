@@ -26,7 +26,7 @@ permissions: {}
 
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@v0.1.0
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@c96f7a9c54a37ffb1453e60d5b9e73edd5f15ab8 # v0.1.2
     permissions:
       contents: write
       actions: write
@@ -35,11 +35,13 @@ jobs:
 ```
 <!-- SPDX-SnippetEnd -->
 
-`workflows: [CI]` lists your CI workflow by its `name:`, not its file name. Pin the full commit SHA of a Cutter release in place of `v0.1.0`.
+`workflows: [CI]` lists your CI workflow by its `name:`, not its file name. The job pins Cutter by commit, as [Pinning Cutter](README.md#pinning-cutter) says.
 
 The schedule matters. A CI run that the build cop starts with the run's token sends no `workflow_run` event when it ends, so without the schedule the build cop wouldn't see the results of the runs it starts itself. Each scheduled run looks at the branches as they stand, so a missed or late run costs only time.
 
-GitHub runs a `schedule` or `workflow_run` workflow from the newest commit on your default branch. From 1.0.0 on, when `stable` is your default branch, the build cop runs as your newest stable release has it, and a change to the calling workflow on trunk takes effect with the next stable release.
+GitHub runs a `schedule` or `workflow_run` workflow from the newest commit on your default branch.
+
+Not yet in a release: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). From 1.0.0 on, when `stable` is your default branch, the build cop runs as your newest stable release has it, and a change to the calling workflow on trunk takes effect with the next stable release.
 
 ## What a run does
 
@@ -113,7 +115,7 @@ on:
 - A record commit from Cutter's release workflow, `chore: record vX.Y.Z in the changelog`, or, for a package of several, with the package's tag prefix before the `v`, as in `chore: record invoice/v0.4.0 in the changelog`.
 - A merge commit.
 - A commit whose revert doesn't apply cleanly to the branch as it stands.
-- A commit that changes a file in `.github/workflows/`, unless you give the build cop a GitHub App, as [GitHub App](#github-app) describes. GitHub refuses a push made with the run's token that creates or changes a workflow file, and reverting such a commit changes that file back.
+- A commit that changes a file in `.github/workflows/`. GitHub refuses a push made with the run's token that creates or changes a workflow file, and reverting such a commit changes that file back. Not yet in a release: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12). With a GitHub App, the build cop reverts such a commit: [GitHub App](#github-app).
 
 For each of these, the run reports the commit and the reason, and fails, so the failed run shows in your Actions tab. The branch stays red until a person fixes or reverts it. With `revert: false`, the run reports the same, and succeeds.
 
@@ -133,7 +135,7 @@ Start with `revert: false`, read a few runs' summaries, and then set it to `true
 
 ## GitHub App
 
-To revert commits that change workflow files, and to bisect batches that hold them, the build cop needs a token that may change workflow files. Give it a [GitHub App](https://docs.github.com/en/apps/creating-github-apps/about-creating-github-apps/about-creating-github-apps) installed on your repository alone, with the repository permissions Contents and Workflows, both read and write. Cutter mints a token from the App in its job, asks for those two permissions and no more, and uses it only to push.
+Not yet in a release: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12). To revert commits that change workflow files, and to bisect batches that hold them, the build cop needs a token that may change workflow files. Give it a [GitHub App](https://docs.github.com/en/apps/creating-github-apps/about-creating-github-apps/about-creating-github-apps) installed on your repository alone, with the repository permissions Contents and Workflows, both read and write. Cutter mints a token from the App in its job, asks for those two permissions and no more, and uses it only to push.
 
 | Name | Kind | What it is |
 | - | - | - |
@@ -252,6 +254,8 @@ SPDX-SnippetCopyrightText: 2026 setdef
 
 ### Revert workflow changes too, with a GitHub App
 
+Not yet in a release: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12).
+
 <!--
 SPDX-SnippetBegin
 SPDX-License-Identifier: MIT-0
@@ -260,7 +264,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@v0.1.0
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@c96f7a9c54a37ffb1453e60d5b9e73edd5f15ab8 # v0.1.2
     permissions:
       contents: write
       actions: write
