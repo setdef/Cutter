@@ -7,9 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
+### Changed
 
-- With its `app-id` input and `app-private-key` secret, the build cop takes a GitHub App installed on your repository, and reverts a commit that changes a file in `.github/workflows/` instead of reporting it. It also bisects a batch in which a commit, or one after the batch on the branch, changes a workflow file, where it reported the batch. It mints a token of the App, for your repository alone, with Contents and Workflows write, only when it pushes such a revert or creates a `bisect/` branch for such a batch, and does that with the App's token. As soon as it mints the token, it has GitHub's runner hide the token in the job's log. After a revert pushed with it, GitHub starts the workflows that run on a push, and the build cop starts none. A run given an `app-id` without the key, or the key without an `app-id`, stops before it reads anything.
+- With the GitHub App that its `app-id` input and `app-private-key` secret give it, the build cop has GitHub's runner hide the App's token in the job's log as soon as it mints the token.
 
 ## [0.1.4] - 2026-12-02
 
