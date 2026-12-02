@@ -86,6 +86,10 @@ module Cutter
 
   # A tag, by its name, which a release takes its version from.
   class Tag
+    # Matches the end of a name that is `v` plus three numbers, such as
+    # `v0.4.0`, and captures the version.
+    VERSION: Regexp
+
     # Matches a name that is `v` plus three numbers, such as `v0.4.0`, and
     # nothing else.
     NAME: Regexp
@@ -104,6 +108,22 @@ module Cutter
     def to_s: () -> String
 
     @name: String
+
+    private def pattern: () -> Regexp
+    private def form: () -> String
+  end
+
+  # A tag of one package of several in a repository, whose name is the
+  # package's tag prefix, `v`, and a version, such as `ferro-url/v0.3.0`.
+  # Its #version is the version after the prefix and `v`, such as `0.3.0`,
+  # or nil for a name that isn't the prefix, `v`, and a version, and its
+  # #problem says so with the prefix.
+  class PackageTag < Tag
+    # Makes the tag named `name` of the package whose tags start with
+    # `prefix`, such as `ferro-url/`.
+    def initialize: (String name, String prefix) -> void
+
+    @prefix: String
   end
 
   # One job of a CI run, on its latest attempt.

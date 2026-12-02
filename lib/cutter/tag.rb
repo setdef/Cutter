@@ -4,20 +4,27 @@ require_relative "version"
 
 module Cutter
   class Tag
-    # \A and \z, not ^ and $, so that no line of a longer name can match.
     # A number has no leading zero, as Semantic Versioning says.
-    NAME = /\Av(?<version>(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2})\z/
+    VERSION = /v(?<version>(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2})\z/
+    # \A and \z, not ^ and $, so that no line of a longer name can match.
+    NAME = /\A#{VERSION}/
 
     def initialize(name)
       @name = name
     end
 
-    def version = NAME.match(@name)&.[](:version)&.then { Version.parse(it) }
+    def version = pattern.match(@name)&.[](:version)&.then { Version.parse(it) }
 
     def problem
-      "#{@name} is not v plus a version such as v0.4.0" unless version
+      "#{@name} is not #{form} plus a version such as #{form}0.4.0" unless version
     end
 
     def to_s = @name
+
+    private
+
+    def pattern = NAME
+
+    def form = "v"
   end
 end
