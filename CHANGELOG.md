@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The build cop judges a CI run by its latest attempt that ended `success`, `failure`, or `timed_out`, and reverts a commit only for the failure of an attempt after the first. A rerun of a run's failed jobs that is queued or in progress makes the build cop wait, reverting and rerunning nothing, so a flaky failure no longer gets a good commit reverted before its rerun ends. A rerun that GitHub canceled, such as one a newer push replaced, doesn't count: the build cop runs the failed jobs again, and reports the run to a person when it has 3 attempts. A run whose attempts were all canceled still counts as neither passed nor failed.
+
+## [0.1.2] - 2026-12-02
+
 ### Added
 
 - With its `packages` input, the release workflow releases one package of several in a repository. Each line gives a package's tag prefix and its changelog's path, such as `invoice/ gems/invoice/CHANGELOG.md`. A tag such as `invoice/v0.4.0` then releases that package alone, from trunk: its version comes from its changelog and its last tag, the release is titled `invoice 0.4.0`, the record dates its changelog alone, the `record-command` also gets `CUTTER_TAG_PREFIX` and `CUTTER_CHANGELOG`, and the outputs give its tag. A tag that starts with no package's prefix stops the run.
@@ -15,7 +21,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The build cop also reports, and never reverts, a record commit whose tag has a prefix before its `v`, such as `chore: record invoice/v0.4.0 in the changelog`.
-- The build cop judges a CI run by its latest attempt that ended `success`, `failure`, or `timed_out`, and reverts a commit only for the failure of an attempt after the first. A rerun of a run's failed jobs that is queued or in progress makes the build cop wait, reverting and rerunning nothing, so a flaky failure no longer gets a good commit reverted before its rerun ends. A rerun that GitHub canceled, such as one a newer push replaced, doesn't count: the build cop runs the failed jobs again, and reports the run to a person when it has 3 attempts. A run whose attempts were all canceled still counts as neither passed nor failed.
 
 ## [0.1.1] - 2026-12-02
 
@@ -44,6 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/setdef/Cutter/releases/tag/v0.1.2
 [0.1.1]: https://github.com/setdef/Cutter/releases/tag/v0.1.1
 [0.1.0]: https://github.com/setdef/Cutter/releases/tag/v0.1.0
