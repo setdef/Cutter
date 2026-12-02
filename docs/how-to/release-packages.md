@@ -95,7 +95,7 @@ jobs:
 
 Pin Cutter by the full commit SHA of a release's tag in place of `v0.1.0`, as [Pinning Cutter](../reference/README.md#pinning-cutter) says. Four parts of this file differ from a repository of one project:
 
-- **`tags: ["*/v*"]`** runs CI for a tag of every prefix that ends with a slash, such as `invoice/v0.4.0`. In GitHub's filter, `*` matches no slash, so a prefix of another form needs another pattern, such as `invoice-v*` for `invoice-`.
+- **`tags: ["*/v*"]`** runs CI for a tag whose prefix is one name and a slash, such as `invoice/v0.4.0`. In GitHub's filter, `*` matches no slash, so a prefix of another form needs another pattern, such as `invoice-v*` for `invoice-`, or `*/*/v*` for `gems/invoice/`. CI doesn't run for a tag that no pattern matches, so no release job starts for it, and nothing is released.
 - **The build step** reads the gem from the tag: `${REF_NAME%%/*}` is `invoice` for `invoice/v0.4.0`, and `${REF_NAME#*/v}` is `0.4.0`. On a run for trunk it builds every gem, so each one is tested as it would be released.
 - **`packages`** gives Cutter each package. A tag that starts with no package's prefix, such as `v0.4.0`, stops the run.
 - **`record-command`** runs after each release with `CUTTER_TAG_PREFIX` set to the released package's prefix, so one command raises the version file of whichever gem was released. `CUTTER_CHANGELOG` holds that package's changelog path too, if your packages' folders don't follow from their prefixes.
