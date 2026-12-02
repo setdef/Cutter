@@ -1,13 +1,17 @@
 # frozen_string_literal: true
 
+require_relative "batch"
+require_relative "bisection"
 require_relative "clear"
 require_relative "failure"
+require_relative "report"
+require_relative "unbranchable"
 
 module Cutter
   module BuildCop
     class Branch
-      # @dynamic name, trials
-      attr_reader :name, :trials
+      # @dynamic name
+      attr_reader :name
 
       def initialize(name, runs, trials)
         @name = name
@@ -25,9 +29,25 @@ module Cutter
         Failure.new(self, run, github, clones).decision
       end
 
-      def pass_before(run) = @runs.drop_while { it.id != run.id }.find(&:passed?)
+      def judge(failure)
+        pass = pass_before(failure.run)
+        return Report.new(failure, unbased) unless pass
+
+        Batch.new(failure, failure.since(pass.commit), pass).decision
+      end
+
+      def several(failure, suspects)
+        Unbranchable.new(failure, suspects).decision || Bisection.new(failure, suspects, @trials).decision
+      end
 
       private
+
+      def pass_before(run) = @runs.drop_while { it.id != run.id }.find(&:passed?)
+
+      def unbased
+        "No earlier CI run on #{@name} passed among the runs the build cop read, so it can't tell which commits " \
+          "this run tested."
+      end
 
       def quiet(run)
         return "no CI run on #{@name} passed or failed among the runs the build cop read." unless run

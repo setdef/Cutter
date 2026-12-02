@@ -16,19 +16,15 @@ module Cutter
 
       def parent = @culprit.parent
 
-      def blamed = cleaned(Culprit.new(@failure, Blame.new(@culprit, finding)).decision)
+      def blamed(branches) = Bisected.new(Culprit.new(@failure, Blame.new(@culprit, finding)).decision, branches)
 
-      def parent_fails(parent)
-        cleaned(Report.new(@failure, "B#{finding.delete_prefix('b')}, and its parent, #{parent.short}, fails them " \
-                                     "too, so the break came from before it, or from outside the code, and the " \
-                                     "build cop reverts nothing.", commit: @culprit))
+      def parent_fails(parent, branches)
+        Bisected.new(Report.new(@failure, "B#{finding.delete_prefix('b')}, and its parent, #{parent.short}, fails " \
+                                          "them too, so the break came from before it, or from outside the code, " \
+                                          "and the build cop reverts nothing.", commit: @culprit), branches)
       end
 
       private
-
-      def cleaned(decision)
-        Bisected.new(decision, @failure.trials.branched([*@suspects.map(&:sha), @suspects.fetch(0).parent]))
-      end
 
       def finding
         "bisecting the #{@suspects.size} commits it tested since the last passing run found that #{@culprit.short} " \

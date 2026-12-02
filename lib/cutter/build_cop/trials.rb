@@ -15,7 +15,9 @@ module Cutter
         Trial.new(commit, @runs.fetch(branch, []), branched: branches.include?(branch))
       end
 
-      def branched(commits) = commits.map { of(it) }.select(&:branched?).map(&:branch)
+      def branched(suspects)
+        [*suspects.map(&:sha), suspects.fetch(0).parent].map { of(it) }.select(&:branched?).map(&:branch)
+      end
 
       private
 

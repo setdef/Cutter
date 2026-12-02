@@ -408,10 +408,6 @@ module Cutter
       # The branch's name.
       attr_reader name: String
 
-      # What the build cop learns from the commits it tried on `bisect/`
-      # branches.
-      attr_reader trials: Trials
-
       # Makes the branch named `name`, whose CI runs are `runs`, newest
       # first, which bisects with `trials`.
       def initialize: (String name, Array[CIRun] runs, Trials trials) -> void
@@ -424,12 +420,23 @@ module Cutter
       # Failure#decision decides.
       def decision: (_GitHub github, _Clones clones) -> _Decision
 
-      # Returns the newest run that passed among the runs older than `run`,
-      # one of the branch's runs, found by its ID, or nil.
-      def pass_before: (SettledRun run) -> CIRun?
+      # Returns the next step for `failure`, the branch's newest counted run,
+      # which failed, after its reruns: a Report when no earlier run on the
+      # branch passed, and otherwise what Batch#decision decides, for the
+      # commits the run tested since the newest earlier run that passed.
+      def judge: (Failure failure) -> _Decision
+
+      # Returns the next step for `suspects`, several commits that `failure`
+      # tested, one of which broke the branch: a Report when
+      # Unbranchable#decision gives one, and what Bisection#decision decides
+      # otherwise.
+      def several: (Failure failure, Array[Commit] suspects) -> _Decision
 
       @runs: Array[CIRun]
+      @trials: Trials
 
+      private def pass_before: (SettledRun run) -> CIRun?
+      private def unbased: () -> String
       private def quiet: (SettledRun? run) -> String
     end
 
@@ -452,9 +459,8 @@ module Cutter
 
       # Returns the next step. Before a rerun of the run's failed jobs has
       # ended, what Reruns#decision decides. After it, a Report when every
-      # red job never got a runner, as Runnerless#decision decides; a Report when no earlier run on the
-      # branch passed; and otherwise what Batch#decision decides, for the
-      # commits the run tested since the newest earlier run that passed.
+      # red job never got a runner, as Runnerless#decision decides, and
+      # otherwise what the branch's judge decides, as Branch#judge does.
       def decision: () -> _Decision
 
       # Returns the red jobs of the attempt that judges the run, asking
@@ -469,9 +475,6 @@ module Cutter
       # changes, or nil when it changes none.
       def workflow_file: (Commit commit) -> String?
 
-      # Returns the trials of the run's branch.
-      def trials: () -> Trials
-
       # Returns true when `trial` fails a job that failed in the run, false
       # when it passed them, and nil while it is untried or running, as
       # Trial#failing judges it.
@@ -480,6 +483,14 @@ module Cutter
       # Returns a new clone of the branch.
       def clone: () -> _Clone
 
+      # Returns the commits the run tested since `commit`, a full SHA, oldest
+      # first, asking GitHub.
+      def since: (String commit) -> Array[Commit]
+
+      # Returns the next step for `suspects`, several commits the run tested,
+      # as the branch decides it in Branch#several.
+      def several: (Array[Commit] suspects) -> _Decision
+
       @branch: Branch
       @github: _GitHub
       @clones: _Clones
@@ -487,8 +498,6 @@ module Cutter
       @later: Array[Commit]?
 
       private def judged: () -> _Decision
-      private def batch: () -> _Decision
-      private def unbased: () -> String
     end
 
     # A failed run that no rerun of its failed jobs has judged yet.
@@ -538,8 +547,7 @@ module Cutter
       # less each commit the batch also reverts, and that revert: nothing,
       # when a commit on the branch after the run's reverts a suspect; a
       # Report when there is no suspect; what Culprit#decision decides for
-      # one; and, for several, a Report when Unbranchable#decision gives one,
-      # and what Bisection#decision decides otherwise.
+      # one; and, for several, what Failure#several decides.
       def decision: () -> _Decision
 
       @failure: Failure
@@ -801,9 +809,9 @@ module Cutter
       # Returns the trial of `commit`, a full SHA.
       def of: (String commit) -> Trial
 
-      # Returns the name of the branch of each of `commits`, full SHAs, that
-      # is there.
-      def branched: (Array[String] commits) -> Array[String]
+      # Returns the name of the branch of each of `suspects`, a bisection's
+      # commits, oldest first, and of the first one's parent, that is there.
+      def branched: (Array[Commit] suspects) -> Array[String]
 
       @runs: Hash[String, Array[CIRun]]
       @github: _GitHub
@@ -846,9 +854,9 @@ module Cutter
     # did, by halving them, one CI run on a `bisect/` branch at a time.
     class Bisection
       # Bisects `suspects`, oldest first, the commits the run of `failure`
-      # tested that may have broken its branch. The last of them failed in
-      # that run.
-      def initialize: (Failure failure, Array[Commit] suspects) -> void
+      # tested that may have broken its branch, with `trials`. The last of
+      # them failed in that run.
+      def initialize: (Failure failure, Array[Commit] suspects, Trials trials) -> void
 
       # Returns the next step: what Bisect.next gives for the next commit to
       # try; and, once one suspect is left, what Found#blamed decides, after
@@ -858,12 +866,14 @@ module Cutter
 
       @failure: Failure
       @suspects: Array[Commit]
+      @trials: Trials
 
       private def search: (Span span) -> _Decision
       private def found: (Span span) -> _Decision
       private def by_parent: (Found found) -> _Decision
       private def pending: (Trial trial) -> (Bisect | Clear)
       private def trial: (String commit) -> Trial
+      private def branched: () -> Array[String]
     end
 
     # The commit a bisection found, the first of its suspects that fails.
@@ -875,18 +885,18 @@ module Cutter
       def parent: () -> String
 
       # Returns what Culprit#decision decides for the culprit, which ends the
-      # bisection.
-      def blamed: () -> Bisected
+      # bisection, and after which the build cop deletes `branches`.
+      def blamed: (Array[String] branches) -> Bisected
 
       # Returns a Report, which ends the bisection, that the culprit's parent,
-      # tried in `parent`, fails the same jobs.
-      def parent_fails: (Trial parent) -> Bisected
+      # tried in `parent`, fails the same jobs, after which the build cop
+      # deletes `branches`.
+      def parent_fails: (Trial parent, Array[String] branches) -> Bisected
 
       @failure: Failure
       @suspects: Array[Commit]
       @culprit: Commit
 
-      private def cleaned: (_Decision decision) -> Bisected
       private def finding: () -> String
     end
 

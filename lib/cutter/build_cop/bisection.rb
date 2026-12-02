@@ -7,9 +7,10 @@ require_relative "span"
 module Cutter
   module BuildCop
     class Bisection
-      def initialize(failure, suspects)
+      def initialize(failure, suspects, trials)
         @failure = failure
         @suspects = suspects
+        @trials = trials
       end
 
       def decision
@@ -35,21 +36,23 @@ module Cutter
         found = Found.new(@failure, @suspects, @suspects.fetch(span.failed))
         # Each suspect's parent passed in a trial of this bisection but the
         # first's, which last passed on the branch, perhaps long ago.
-        span.tried? ? found.blamed : by_parent(found)
+        span.tried? ? found.blamed(branched) : by_parent(found)
       end
 
       def by_parent(found)
         parent = trial(found.parent)
         case @failure.failing(parent)
-        when true then found.parent_fails(parent)
-        when false then found.blamed
+        when true then found.parent_fails(parent, branched)
+        when false then found.blamed(branched)
         else pending(parent)
         end
       end
 
       def pending(trial) = Bisect.next(@failure, @suspects, trial)
 
-      def trial(commit) = @failure.trials.of(commit)
+      def trial(commit) = @trials.of(commit)
+
+      def branched = @trials.branched(@suspects)
     end
   end
 end
