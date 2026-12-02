@@ -26,6 +26,8 @@ module Cutter
 
       def short = @sha[0, 7].to_s
 
+      def parent = @parents.first.to_s
+
       def reverts?(other) = reverted.include?(other.sha)
 
       def paired?(other) = reverts?(other) || other.reverts?(self)

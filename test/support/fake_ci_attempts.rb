@@ -4,7 +4,8 @@ require "support/fake_ci"
 
 class FakeCIAttempts < FakeCI
   # FakeCI that also holds the attempts of runs, by the run's ID and the
-  # attempt's number, and records each question about one.
+  # attempt's number, and records each question about one, and each
+  # question and change about the branches that start with `bisect/`.
 
   def initialize(attempts: {}, **held)
     super(**held)
@@ -15,4 +16,13 @@ class FakeCIAttempts < FakeCI
     requests << :attempt
     @attempts.fetch([run, number])
   end
+
+  def bisect_branches
+    requests << :bisect_branches
+    held.branches
+  end
+
+  def create_branch(branch, commit) = requests << Created.new(branch, commit)
+
+  def delete_branch(branch) = requests << Deleted.new(branch)
 end

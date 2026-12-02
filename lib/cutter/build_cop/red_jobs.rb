@@ -11,6 +11,10 @@ module Cutter
 
       def runnerless? = @jobs.any? && @jobs.all?(&:runnerless?)
 
+      def ran = @jobs.reject(&:runnerless?).map(&:to_s)
+
+      def shares?(other) = ran.intersect?(other.ran)
+
       def lines = @jobs.map { "- #{it.on_a_line}\n" }.join
 
       def to_s = Series.new(@jobs.map(&:in_markdown)).to_s

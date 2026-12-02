@@ -6,19 +6,11 @@ require "support/build_cop_test_case"
 class BuildCopBatchTest < BuildCopTestCase
   FIRST = commit("reads TSV")
 
-  def test_would_bisect_several_commits
+  def test_bisects_several_commits_and_tries_the_first_of_two
     hold(trunk: [PASSED, FIRST, BROKE])
 
-    assert_equal ["bisect", "", "2", true], [*outputs, decision.stops?]
-  end
-
-  def test_says_it_would_bisect_and_leaves_the_branch_red
-    hold(trunk: [PASSED, FIRST, BROKE])
-
-    assert_equal "**trunk**: CI run [2](#{PAGE}/2) failed. It tested 2 commits since the last passing run, from " \
-                 "#{FIRST.short} to #{BROKE.short}, and one of them broke trunk. The build cop would bisect them to " \
-                 "find it, and this version of it doesn't bisect, so trunk stays red until a person fixes it.",
-                 decision.summary
+    assert_equal [["bisect", "", "2"], false], [outputs, decision.stops?]
+    assert_match(/judge #{FIRST.short} by/, decision.summary)
   end
 
   def test_reports_a_run_that_tested_no_commit_since_a_pass

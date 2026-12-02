@@ -8,6 +8,10 @@ module Cutter
       def rerun(_run) = nil
 
       def revert(_clone) = nil
+
+      def bisect(_trial) = nil
+
+      def delete(_branches) = nil
     end
   end
 end

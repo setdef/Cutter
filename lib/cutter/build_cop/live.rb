@@ -15,6 +15,18 @@ module Cutter
         nil
       end
 
+      def bisect(trial)
+        branch = trial.branch
+        @github.create_branch(branch, trial.commit) unless trial.branched?
+        @github.start_workflow(@workflow, branch)
+        nil
+      end
+
+      def delete(branches)
+        branches.each { @github.delete_branch(it) }
+        nil
+      end
+
       def revert(clone)
         problem = clone.push
         return problem if problem

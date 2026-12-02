@@ -8,10 +8,6 @@ require_relative "../series"
 module Cutter
   module BuildCop
     class Culprit
-      # Matches the path of a workflow file, which GitHub refuses a push made
-      # with the run's token to change.
-      WORKFLOWS = %r{\A\.github/workflows/}
-
       def initialize(failure, blame)
         @failure = failure
         @blame = blame
@@ -26,7 +22,7 @@ module Cutter
       private
 
       def workflow_change
-        file = @failure.changed_files(@commit).find { WORKFLOWS.match?(it) }
+        file = @failure.workflow_file(@commit)
         "it changes #{file}, and GitHub refuses a push made with the run's token that changes a workflow file" if file
       end
 

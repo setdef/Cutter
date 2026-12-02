@@ -25,6 +25,8 @@ module Cutter
 
       def waiting? = @attempt.again? && !@attempt.ended?
 
+      def ended? = @attempt.ended?
+
       def settled(github)
         # A newer push can cancel a rerun that waits, so a run whose first
         # attempt failed can end canceled. The run is judged by its latest

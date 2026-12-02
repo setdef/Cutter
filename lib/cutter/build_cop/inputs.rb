@@ -4,6 +4,7 @@ require_relative "branch"
 require_relative "guarded"
 require_relative "idle"
 require_relative "live"
+require_relative "trials"
 
 module Cutter
   module BuildCop
@@ -34,7 +35,8 @@ module Cutter
       def branches(github)
         guarded = Guarded.new(@env.fetch("CUTTER_BRANCHES"))
         runs = github.runs(workflow, @now - (days.to_f * DAY))
-        runs.filter_map { |name, each| Branch.new(name, each) if guarded.include?(name) }.sort_by(&:name)
+        trials = Trials.new(runs, github)
+        runs.filter_map { |name, each| Branch.new(name, each, trials) if guarded.include?(name) }.sort_by(&:name)
       end
 
       def quiet

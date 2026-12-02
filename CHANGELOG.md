@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The build cop bisects a failed CI run that tested several commits, instead of reporting it. To try a commit, it pushes the branch `bisect/` and the commit's SHA and starts the CI workflow there, one commit in each of its runs, and judges the commit by the jobs that failed on the branch. Once one commit is left, it reverts that commit, or reports it when the commit is the batch's first and its parent fails the same jobs, and deletes the `bisect/` branches. Without a GitHub App, it reports a batch when a commit in it, or after it on the branch, changes a workflow file. With `revert: false`, it pushes no branch and says which commit it would try.
+
 ### Changed
 
 - When the commits a failed CI run tested hold a commit and its revert, the build cop sets both aside. When one commit is left, it reverts that one, as for a run that tested one commit, instead of reporting a batch, and when none is left, it reports the run.

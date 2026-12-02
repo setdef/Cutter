@@ -1,10 +1,11 @@
 # frozen_string_literal: true
 
-require_relative "bisect"
+require_relative "bisection"
 require_relative "blame"
 require_relative "clear"
 require_relative "culprit"
 require_relative "report"
+require_relative "unbranchable"
 
 module Cutter
   module BuildCop
@@ -40,7 +41,7 @@ module Cutter
         return Report.new(@failure, none) unless culprit
         return Culprit.new(@failure, alone(culprit)).decision if others.empty?
 
-        Bisect.new(@failure, suspects)
+        Unbranchable.new(@failure, suspects).decision || Bisection.new(@failure, suspects).decision
       end
 
       def none

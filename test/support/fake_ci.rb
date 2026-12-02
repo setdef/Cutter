@@ -8,20 +8,27 @@ class FakeCI
   Rerun = Data.define(:run)
   Started = Data.define(:workflow, :branch)
   Listed = Data.define(:workflow, :since)
+  Created = Data.define(:branch, :commit)
+  Deleted = Data.define(:branch)
   # What GitHub holds, which a test sets and the fake only reads: the CI runs
   # of each branch, newest first, each run's red jobs by its ID, trunk's
-  # commits, oldest first, the files each commit changes, by its SHA, and an
-  # error that the list of runs raises.
-  Held = Data.define(:runs, :jobs, :trunk, :files, :error)
+  # commits, oldest first, the files each commit changes, by its SHA, an
+  # error that the list of runs raises, and the names of the branches that
+  # start with `bisect/`.
+  Held = Data.define(:runs, :jobs, :trunk, :files, :error, :branches)
+  NOTHING = { runs: {}, jobs: {}, trunk: [], files: {}, error: nil, branches: [] }.freeze
 
   attr_reader :requests
 
-  def initialize(runs: {}, jobs: {}, trunk: [], files: {}, error: nil)
-    @held = Held.new(runs:, jobs:, trunk:, files:, error:)
+  def initialize(**held)
+    @held = Held.new(**NOTHING, **held)
     @requests = []
   end
 
-  def changes = @requests.grep(Rerun) + @requests.grep(Started)
+  def changes
+    # Every request but a question is a change.
+    @requests.grep_v(Symbol).grep_v(Listed)
+  end
 
   def problem = nil
 
@@ -54,6 +61,8 @@ class FakeCI
   def start_workflow(workflow, branch) = @requests << Started.new(workflow, branch)
 
   private
+
+  attr_reader :held
 
   def after(base) = @held.trunk.drop_while { it.sha != base }.drop(1)
 

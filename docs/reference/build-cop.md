@@ -53,7 +53,7 @@ For a branch whose newest finished CI run failed:
 
 1. **A failed job could be flaky.** If no attempt after the first ended `success`, `failure`, or `timed_out`, the build cop runs the failed jobs again, or waits for a rerun that hasn't ended, as the paragraphs after this list describe.
 2. **The run tested one commit.** If an attempt after the first failed or timed out, and the run's commit is the only one since the branch's last passing run, that commit broke the branch, and the build cop reverts it.
-3. **The run tested several commits.** Your CI tested a batch of commits in one run. The build cop finds the first one that fails: for each commit it needs to try, it pushes a branch named `bisect/SHA` at that commit, starts your CI workflow there with `workflow_dispatch`, and judges the commit by the jobs that failed on trunk. Then it reverts that commit, and deletes its `bisect/` branches.
+3. **The run tested several commits.** Your CI tested a batch of commits in one run. The build cop finds the first one that fails, as [Bisecting a batch](#bisecting-a-batch) describes. Then it reverts that commit, and deletes its `bisect/` branches.
 4. **The commit's parent fails too.** A commit whose parent fails the same jobs didn't break the branch, so the build cop reverts nothing and reports it.
 
 While a rerun is queued or in progress, the build cop waits for it. It reverts nothing and runs nothing again, its `action` output is `none`, and its summary says it waits for that attempt. A later run of the build cop judges the run once the rerun has ended.
@@ -65,6 +65,14 @@ A job that never got a runner ran none of a commit's code, so its failure is no 
 A branch is put right, and the build cop leaves it alone, once a CI run newer than the failed one passes, or once the branch holds a revert of the commit that broke it.
 
 When the commits a run tested hold a commit and its revert, the two together change nothing, so neither broke the branch. The build cop sets both aside and judges the commits left: when one is left, it reverts that one, and when none is, it reports the run.
+
+### Bisecting a batch
+
+The build cop finds the first commit of a batch that fails by halving the batch, one CI run at a time. To try a commit, it pushes a branch named `bisect/` and the commit's full SHA, at that commit, and starts your CI workflow there with `workflow_dispatch`. The commit fails when a job that failed on the branch it bisects, and that got a runner, fails in that run too. A commit whose run failed only other jobs passes. Then the build cop tries a commit in the half that holds the first failure, and so on, until one commit is left. When that commit is the first of the batch, the build cop tries its parent as well, since the parent last passed on the branch, perhaps long ago, and when the parent fails the same jobs, it reports the commit instead of reverting it.
+
+Each run of the build cop takes one step of a bisection: it pushes a `bisect/` branch and starts CI there, or, while that CI run is queued or in progress, it waits for it, with the `action` output `none`. A later run learns the result from the CI runs on the `bisect/` branches, which is why the build cop needs its schedule. Once one commit is left, it reverts or reports the commit, and deletes the batch's `bisect/` branches. The CI runs on those branches stay, so a later run that judges the same batch finds the same commit without trying any commit again.
+
+With `revert: false`, the build cop pushes no branch and starts no run, and its summary names the branch it would push and the commit it would try.
 
 A revert is one commit, `revert: SUBJECT`, where SUBJECT is the reverted commit's subject. Its body has the line `This reverts commit SHA.`, the failed jobs, and a link to the failed run. Each job's name is on one line, with each run of whitespace in it as a single space, and in a run's summary a job's name shows as the text it is, with any Markdown in it shown literally. The build cop pushes it to the branch with no force, and then starts your CI workflow on the branch.
 
@@ -78,7 +86,7 @@ A revert is one commit, `revert: SUBJECT`, where SUBJECT is the reverted commit'
 
 For each of these, the run reports the commit and the reason, and fails, so the failed run shows in your Actions tab. The branch stays red until a person fixes or reverts it. With `revert: false`, the run reports the same, and succeeds.
 
-The same limit applies to bisecting: when a commit in the batch changes a workflow file, the `bisect/` branch for a commit before it would hold a workflow file that no branch holds, and GitHub refuses that push too. Without a GitHub App, the build cop reports such a batch instead of bisecting it.
+The same limit applies to bisecting: when a commit in the batch, or one on the branch after it, changes a workflow file, a `bisect/` branch at a commit before it would hold a workflow file that differs from the branch's, and GitHub refuses to make such a branch with the run's token. Without a GitHub App, the build cop reports such a batch instead of bisecting it.
 
 ## Inputs
 

@@ -41,6 +41,19 @@ module Cutter
       # branch named `branch`, as a `workflow_dispatch` event. Raises
       # Cutter::GitHub::Error when GitHub refuses.
       def start_workflow: (String workflow, String branch) -> void
+
+      # Returns the name of each branch whose name starts with `bisect/`.
+      def bisect_branches: () -> Array[String]
+
+      # Creates the branch named `branch` at the commit `commit`, by its
+      # full SHA. Raises Cutter::GitHub::Error when GitHub refuses, as it
+      # does when the branch exists, or when the commit's workflow files
+      # differ from the default branch's.
+      def create_branch: (String branch, String commit) -> void
+
+      # Deletes the branch named `branch`. Raises Cutter::GitHub::Error when
+      # GitHub refuses.
+      def delete_branch: (String branch) -> void
     end
 
     # A clone of one branch of the caller's repository, in which the build
@@ -105,6 +118,13 @@ module Cutter
       # Pushes the revert that `clone` holds to its branch, and starts CI
       # there. Returns why it couldn't, or nil.
       def revert: (_Clone clone) -> String?
+
+      # Pushes the branch of `trial` unless it is there, and starts CI on
+      # it. Returns nil.
+      def bisect: (Trial trial) -> String?
+
+      # Deletes the branches named `branches`. Returns nil.
+      def delete: (Array[String] branches) -> String?
     end
 
     # One attempt of a CI run: its number, and how it ended.
@@ -173,6 +193,9 @@ module Cutter
       # Returns true when the run's latest attempt is after the first and
       # hasn't ended: a rerun that is queued or in progress.
       def waiting?: () -> bool
+
+      # Returns true when the run's latest attempt has ended, whichever way.
+      def ended?: () -> bool
 
       # Returns the run as its latest attempt that passed or failed judges it.
       # Asks `github` for each attempt, from the one before the run's latest,
@@ -296,6 +319,14 @@ module Cutter
       # after `- `, one to a line, as a list in a commit message.
       def lines: () -> String
 
+      # Returns the name of each job that got a runner, and so ran and
+      # failed.
+      def ran: () -> Array[String]
+
+      # Returns true when a job that ran and failed here ran and failed in
+      # `other` too, by its name.
+      def shares?: (RedJobs other) -> bool
+
       # Returns the jobs' names, as RedJob#in_markdown gives them, joined as
       # a sentence joins them.
       def to_s: () -> String
@@ -336,6 +367,10 @@ module Cutter
       # Returns the first 7 characters of the SHA.
       def short: () -> String
 
+      # Returns the full SHA of the commit's first parent, or an empty string
+      # for a commit with none.
+      def parent: () -> String
+
       # Returns true when the message says the commit reverts `other`, with
       # the line `This reverts commit SHA.` that git writes.
       def reverts?: (Commit other) -> bool
@@ -373,9 +408,13 @@ module Cutter
       # The branch's name.
       attr_reader name: String
 
+      # What the build cop learns from the commits it tried on `bisect/`
+      # branches.
+      attr_reader trials: Trials
+
       # Makes the branch named `name`, whose CI runs are `runs`, newest
-      # first.
-      def initialize: (String name, Array[CIRun] runs) -> void
+      # first, which bisects with `trials`.
+      def initialize: (String name, Array[CIRun] runs, Trials trials) -> void
 
       # Returns the next step for the branch, asking `github`, and making a
       # revert in a clone from `clones` when the step is one. Judges each run
@@ -397,6 +436,10 @@ module Cutter
     # The newest counted CI run of a branch, which failed, as the attempt
     # that judges it ended, and what the build cop learns about it.
     class Failure
+      # Matches the path of a file in `.github/workflows/`, which GitHub
+      # refuses a push made with the run's token to change.
+      WORKFLOWS: Regexp
+
       # The failed run.
       attr_reader run: SettledRun
 
@@ -422,8 +465,17 @@ module Cutter
       # first, asking GitHub once.
       def later: () -> Array[Commit]
 
-      # Returns the path of each file `commit` changes.
-      def changed_files: (Commit commit) -> Array[String]
+      # Returns the path of a file in `.github/workflows/` that `commit`
+      # changes, or nil when it changes none.
+      def workflow_file: (Commit commit) -> String?
+
+      # Returns the trials of the run's branch.
+      def trials: () -> Trials
+
+      # Returns true when `trial` fails a job that failed in the run, false
+      # when it passed them, and nil while it is untried or running, as
+      # Trial#failing judges it.
+      def failing: (Trial trial) -> bool?
 
       # Returns a new clone of the branch.
       def clone: () -> _Clone
@@ -486,7 +538,8 @@ module Cutter
       # less each commit the batch also reverts, and that revert: nothing,
       # when a commit on the branch after the run's reverts a suspect; a
       # Report when there is no suspect; what Culprit#decision decides for
-      # one; and a Bisect for several.
+      # one; and, for several, a Report when Unbranchable#decision gives one,
+      # and what Bisection#decision decides otherwise.
       def decision: () -> _Decision
 
       @failure: Failure
@@ -505,9 +558,6 @@ module Cutter
     # The one commit a failed run tested since the last passing run, which
     # broke the branch.
     class Culprit
-      # Matches the path of a file in `.github/workflows/`.
-      WORKFLOWS: Regexp
-
       # Makes the culprit of `failure` that `blame` names, with how the build
       # cop found it.
       def initialize: (Failure failure, Blame blame) -> void
@@ -646,24 +696,218 @@ module Cutter
       @reported: Commit?
     end
 
-    # Finds the commit that broke a branch among several a run tested.
+    # Tries a commit on a `bisect/` branch, to find the commit that broke a
+    # branch among several a run tested.
     class Bisect < Decision
-      # Makes the step for `failure`, whose run tested `commits`, oldest
-      # first.
-      def initialize: (Failure failure, Array[Commit] commits) -> void
+      # Returns a Clear that waits while `trial` has a run that hasn't ended,
+      # and a Bisect that tries it otherwise, for `failure`, whose run tested
+      # `commits`.
+      def self.next: (Failure failure, Array[Commit] commits, Trial trial) -> (Bisect | Clear)
+
+      # Makes the step that tries `trial`, for `failure`, whose run tested
+      # `commits`, oldest first.
+      def initialize: (Failure failure, Array[Commit] commits, Trial trial) -> void
 
       # Returns `bisect`.
       def action: () -> String
 
       # Returns the branch's name in bold, the failed run, how many commits
-      # it tested, the first and the last, and that this version of the build
-      # cop leaves the branch red.
+      # it tested, the first and the last, the branch the build cop pushes to
+      # try a commit, and the jobs it judges the commit by.
       def summary: () -> String
 
-      # Returns true.
-      def stops?: () -> bool
+      # Pushes the trial's branch and starts CI there with `hands`, and
+      # returns nil.
+      def take: (_Hands hands) -> String?
 
       @commits: Array[Commit]
+      @trial: Trial
+    end
+
+    # A step that ends a bisection, which deletes the bisection's branches
+    # once it is taken.
+    class Bisected
+      # Makes the step `decision`, after which the build cop deletes the
+      # branches named `branches`.
+      def initialize: (_Decision decision, Array[String] branches) -> void
+
+      # Returns the action of the step.
+      def action: () -> String
+
+      # Returns the commit of the step.
+      def commit: () -> String
+
+      # Returns the run of the step.
+      def run: () -> String
+
+      # Returns the summary of the step.
+      def summary: () -> String
+
+      # Returns whether the step leaves the branch red.
+      def stops?: () -> bool
+
+      # Takes the step with `hands`, then deletes the branches, whether or
+      # not the step could be taken, and returns why it couldn't, or nil.
+      def take: (_Hands hands) -> String?
+
+      @decision: _Decision
+      @branches: Array[String]
+    end
+
+    # A commit the build cop tries on its own branch, `bisect/SHA`, and the
+    # CI runs there.
+    class Trial
+      # The start of the name of each branch the build cop pushes to try a
+      # commit: `bisect/`.
+      PREFIX: String
+
+      # The full SHA of the commit.
+      attr_reader commit: String
+
+      # Makes the trial of `commit`, a full SHA, whose CI runs on its branch
+      # are `runs`, newest first, and whose branch is there when `branched`
+      # is true.
+      def initialize: (String commit, Array[CIRun] runs, branched: bool) -> void
+
+      # Returns the name of the branch: `bisect/` and the full SHA.
+      def branch: () -> String
+
+      # Returns the first 7 characters of the commit's SHA.
+      def short: () -> String
+
+      # Returns true when the branch is there.
+      def branched?: () -> bool
+
+      # Returns the newest run whose latest attempt hasn't ended, or nil.
+      def running: () -> CIRun?
+
+      # Returns nil while a run hasn't ended, or when no run passed or
+      # failed; true when the newest run that did failed a job that ran,
+      # named among `jobs`, the jobs that ran and failed on the branch it
+      # bisects; and false otherwise. Asks `github` as CIRun#settled does,
+      # and for the red jobs of a run that failed.
+      def failing: (_GitHub github, RedJobs jobs) -> bool?
+
+      @runs: Array[CIRun]
+      @branched: bool
+    end
+
+    # What the build cop learns, in one run, from the commits it tried.
+    class Trials
+      # Takes the CI runs keyed by branch, as _GitHub#runs gives them, and
+      # asks `github` once, when first needed, for the `bisect/` branches.
+      def initialize: (Hash[String, Array[CIRun]] runs, _GitHub github) -> void
+
+      # Returns the trial of `commit`, a full SHA.
+      def of: (String commit) -> Trial
+
+      # Returns the name of the branch of each of `commits`, full SHAs, that
+      # is there.
+      def branched: (Array[String] commits) -> Array[String]
+
+      @runs: Hash[String, Array[CIRun]]
+      @github: _GitHub
+      @branches: Array[String]?
+
+      private def branches: () -> Array[String]
+    end
+
+    # The suspects a bisection hasn't ruled out, by their index in the
+    # bisected commits: after the one at `passed`, up to the one at
+    # `failed`.
+    class Span
+      # The index of the suspect known to fail.
+      attr_reader failed: Integer
+
+      # Makes the span after the suspect at `passed`, -1 for the one before
+      # the first, up to the one at `failed`.
+      def initialize: (Integer passed, Integer failed) -> void
+
+      # Returns true when one suspect is left, the one at `failed`.
+      def narrow?: () -> bool
+
+      # Returns the index of the suspect to try next, halfway along.
+      def middle: () -> Integer
+
+      # Returns true when the suspect at `passed` was tried, and false while
+      # it is the one before the first suspect.
+      def tried?: () -> bool
+
+      # Returns the span up to the middle, for a middle that failed.
+      def earlier: () -> Span
+
+      # Returns the span after the middle, for a middle that passed.
+      def later: () -> Span
+
+      @passed: Integer
+    end
+
+    # Finds the first of several commits that fails as a branch's failed run
+    # did, by halving them, one CI run on a `bisect/` branch at a time.
+    class Bisection
+      # Bisects `suspects`, oldest first, the commits the run of `failure`
+      # tested that may have broken its branch. The last of them failed in
+      # that run.
+      def initialize: (Failure failure, Array[Commit] suspects) -> void
+
+      # Returns the next step: what Bisect.next gives for the next commit to
+      # try; and, once one suspect is left, what Found#blamed decides, after
+      # the suspect's parent passed, or Found#parent_fails, after it failed.
+      # The parent of the first suspect is tried too.
+      def decision: () -> _Decision
+
+      @failure: Failure
+      @suspects: Array[Commit]
+
+      private def search: (Span span) -> _Decision
+      private def found: (Span span) -> _Decision
+      private def by_parent: (Found found) -> _Decision
+      private def pending: (Trial trial) -> (Bisect | Clear)
+      private def trial: (String commit) -> Trial
+    end
+
+    # The commit a bisection found, the first of its suspects that fails.
+    class Found
+      # Makes the finding of `culprit` among `suspects`, for `failure`.
+      def initialize: (Failure failure, Array[Commit] suspects, Commit culprit) -> void
+
+      # Returns the full SHA of the culprit's parent.
+      def parent: () -> String
+
+      # Returns what Culprit#decision decides for the culprit, which ends the
+      # bisection.
+      def blamed: () -> Bisected
+
+      # Returns a Report, which ends the bisection, that the culprit's parent,
+      # tried in `parent`, fails the same jobs.
+      def parent_fails: (Trial parent) -> Bisected
+
+      @failure: Failure
+      @suspects: Array[Commit]
+      @culprit: Commit
+
+      private def cleaned: (_Decision decision) -> Bisected
+      private def finding: () -> String
+    end
+
+    # The check that every `bisect/` branch of a bisection can be pushed
+    # with the run's token.
+    class Unbranchable
+      # Checks `suspects`, the commits the run of `failure` tested, and the
+      # commits on its branch after them.
+      def initialize: (Failure failure, Array[Commit] suspects) -> void
+
+      # Returns a Report when one of those commits changes a workflow file,
+      # since a branch at a commit before it would then hold workflow files
+      # that differ from the branch's, and nil otherwise. Asks for the files
+      # of each commit until one changes a workflow file.
+      def decision: () -> Report?
+
+      @failure: Failure
+      @suspects: Array[Commit]
+
+      private def changed: (Commit commit) -> [Commit, String]?
+      private def refusal: (Commit commit, String file) -> String
     end
 
     # Reverts the one commit a failed run tested.
@@ -708,6 +952,13 @@ module Cutter
       # workflow, why the push didn't land.
       def revert: (_Clone clone) -> String?
 
+      # Creates the branch of `trial` at its commit, unless the branch is
+      # there, and starts the workflow on it. Returns nil.
+      def bisect: (Trial trial) -> nil
+
+      # Deletes each branch named in `branches`. Returns nil.
+      def delete: (Array[String] branches) -> nil
+
       @github: _GitHub
       @workflow: String
     end
@@ -723,6 +974,12 @@ module Cutter
 
       # Does nothing, and returns nil, whatever `_clone` is.
       def revert: (_Clone _clone) -> nil
+
+      # Does nothing, and returns nil, whatever `_trial` is.
+      def bisect: (Trial _trial) -> nil
+
+      # Does nothing, and returns nil, whatever `_branches` are.
+      def delete: (Array[String] _branches) -> nil
     end
 
     # A clone of a branch, made with git in a folder of its own.

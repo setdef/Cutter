@@ -6,12 +6,13 @@ require_relative "failure"
 module Cutter
   module BuildCop
     class Branch
-      # @dynamic name
-      attr_reader :name
+      # @dynamic name, trials
+      attr_reader :name, :trials
 
-      def initialize(name, runs)
+      def initialize(name, runs, trials)
         @name = name
         @runs = runs
+        @trials = trials
       end
 
       def decision(github, clones)
