@@ -72,17 +72,16 @@ The calling run uploads the artifact with [`actions/upload-artifact`](https://gi
 
 The command runs with `bash`, in a checkout of the branch the release is recorded on, with these variables set:
 
-| Variable | Holds | Set for |
-| - | - | - |
-| `CUTTER_VERSION` | The released version, such as `0.4.0`. | Every release |
-| `CUTTER_PREVIOUS_VERSION` | The version of the release before it on that branch, or empty for the first release. | Every release |
-| `CUTTER_TAG_PREFIX` | The package's tag prefix, such as `invoice/`. | A package's release |
-| `CUTTER_CHANGELOG` | The path of the changelog the record dates. For a project, it is the `changelog` input's path, such as `CHANGELOG.md`. For a package, it is the path its line gives, such as `gems/invoice/CHANGELOG.md`. | Every release |
-| `CUTTER_PACKAGES` | The `packages` input as given, empty for a project. | Every release |
-| `CUTTER_RECORD_COMMAND` | The text of the `record-command` input. | Every release |
-| `CUTTER_WORKFLOW_REF` | The ref of the calling workflow's file, such as `acme/invoice/.github/workflows/ci.yml@refs/tags/v0.4.0`. | Every release |
+| Variable | Holds |
+| - | - |
+| `CUTTER_VERSION` | The released version, such as `0.4.0`. |
+| `CUTTER_PREVIOUS_VERSION` | The version of the release before it on that branch, or empty for the first release. |
+| `CUTTER_CHANGELOG` | The path of the changelog the release is recorded in. For a repository's one project, the `changelog` input's path, such as `CHANGELOG.md`. For a package, the path its line gives, such as `gems/invoice/CHANGELOG.md`. |
+| `CUTTER_TAG_PREFIX` | For a package's release, its tag prefix, such as `invoice/`. Not set for a repository's one project. |
 
-The command also sees the environment that GitHub gives the record step, such as `GITHUB_REF_NAME` and `GITHUB_SHA`. The run's token isn't among them: Cutter reads it from standard input, and leaves it out of the environment.
+Any other variable whose name starts with `CUTTER_` is Cutter's own, and may change in any release.
+
+The command also sees the environment that GitHub gives the record step, such as `GITHUB_REF_NAME` and `GITHUB_SHA`. The run's token isn't in it: Cutter reads the token from standard input, and leaves it out of the environment.
 
 Whatever files the command changes go into the record commit with the changelog. A command that exits with a status other than 0 stops the record step, and the release stays published. For a gem whose version lives in `lib/invoice/version.rb` and `Gemfile.lock`:
 
@@ -100,7 +99,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```
 <!-- SPDX-SnippetEnd -->
 
-The command runs on the record step's runner with the run's token. It's your code, in your repository: write it as you would any other step.
+The command runs on the record step's runner. It's your code, in your repository: write it as you would any other step.
 
 ### `packages`
 

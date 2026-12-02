@@ -33,15 +33,15 @@ on:
         description: >-
           A shell command that the record step runs after it dates the changelog on the branch the tag is on, to
           raise the version in your version files. It runs with bash, as a step with shell: bash does, at the root
-          of a checkout of that branch's tip, and never on trunk for a tag on a release branch, with
-          CUTTER_VERSION set to the released version and CUTTER_PREVIOUS_VERSION to the version of the release
-          before it, or empty for the first, and CUTTER_CHANGELOG set to the path of the changelog the record
-          dates. For a package that the packages input names, the versions and the changelog are the package's,
-          and CUTTER_TAG_PREFIX is set to its tag prefix too. The record step's own CUTTER_PACKAGES,
-          CUTTER_RECORD_COMMAND, and CUTTER_WORKFLOW_REF are in its environment as well, and the run's token is
-          not. Whatever files it changes go into the record commit, except under
-          .github/workflows/, which stops the record. A command that fails stops the record, and the release
-          stays published. Empty, the default, runs no command.
+          of a checkout of that branch's tip, and never on trunk for a tag on a release branch. It can rely on
+          these variables: CUTTER_VERSION, the released version; CUTTER_PREVIOUS_VERSION, the version of the
+          release before it, or empty for the first; CUTTER_CHANGELOG, the path of the changelog the release is
+          recorded in; and, for a package that the packages input lists, CUTTER_TAG_PREFIX, its tag prefix. For a
+          package, the versions and the changelog are the package's. Any other variable whose name starts with
+          CUTTER_ is Cutter's own, and may change in any release. The run's token isn't in the command's environment.
+          Whatever files it changes go into the record commit, except under .github/workflows/, which stops the
+          record. A command that fails stops the record, and the release stays published. Empty, the default,
+          runs no command.
         required: false
         type: string
         default: ""
