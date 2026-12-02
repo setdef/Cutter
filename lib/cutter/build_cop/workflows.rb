@@ -22,6 +22,10 @@ module Cutter
         Guards.new(guarded, Trials.new(batches, github)).of(batches, pushes)
       end
 
+      def started(github, since, guarded)
+        all.flat_map { github.started(it, since) }.select { it.watched?(guarded) }
+      end
+
       def to_s = all.join(" or ")
     end
   end

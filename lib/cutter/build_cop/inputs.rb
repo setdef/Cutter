@@ -35,9 +35,11 @@ module Cutter
 
       def hands(github) = revert? ? Live.new(github, workflows) : Idle.new
 
-      def branches(github)
-        workflows.guards(github, @now - (days.to_f * DAY), Guarded.new(@env.fetch("CUTTER_BRANCHES")))
-      end
+      def branches(github) = workflows.guards(github, since, guarded)
+
+      def since = @now - (days.to_f * DAY)
+
+      def guarded = Guarded.new(@env.fetch("CUTTER_BRANCHES"))
 
       def quiet
         "No CI run of #{Verbatim.new(workflows.to_s)} on a branch the build cop guards, #{shown('CUTTER_BRANCHES')}, " \

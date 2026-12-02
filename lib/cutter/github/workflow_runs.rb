@@ -24,16 +24,16 @@ module Cutter
         newest(time).group_by { it.fetch("head_branch") }.transform_values { |runs| runs.map { WorkflowRuns.run(it) } }
       end
 
+      def listed(time)
+        query = URI.encode_www_form(created: ">=#{time.utc.iso8601}", per_page: 100)
+        @connection.request("GET", "#{@path}?#{query}").pages(@connection).flat_map { it.fetch("workflow_runs") }
+      end
+
       private
 
       def newest(time)
         # Newest first, whatever order the pages came in.
         listed(time).sort_by { it.fetch("created_at") }.reverse
-      end
-
-      def listed(time)
-        query = URI.encode_www_form(created: ">=#{time.utc.iso8601}", per_page: 100)
-        @connection.request("GET", "#{@path}?#{query}").pages(@connection).flat_map { it.fetch("workflow_runs") }
       end
     end
   end

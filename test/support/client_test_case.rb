@@ -3,6 +3,7 @@
 require "stringio"
 require "cutter/github/build_cop_client"
 require "cutter/github/client"
+require "cutter/github/watch_client"
 require "cutter/page"
 require "support/artifact_folder"
 require "support/canned_release"
@@ -32,6 +33,8 @@ class ClientTestCase < Minitest::Test
   def client = Cutter::GitHub::Client.new(@connection, "acme/invoice", "7")
 
   def cop = Cutter::GitHub::BuildCopClient.new(@connection, "acme/invoice")
+
+  def watch = Cutter::GitHub::WatchClient.new(@connection, "acme/invoice")
 
   def publish(name, content, stored: {})
     @canned.publishing(name, "SHA256SUMS", stored:)

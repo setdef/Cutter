@@ -223,6 +223,11 @@ module Cutter
       # of 100 runs.
       def since: (Time time) -> Hash[String, Array[BuildCop::CIRun]]
 
+      # Returns GitHub's run objects for the workflow's runs that GitHub
+      # created at or after `time`, in the order its pages give them. One
+      # request for each page of 100 runs.
+      def listed: (Time time) -> Array[Hash[String, untyped]]
+
       # Returns the run that `json`, one of GitHub's workflow run objects,
       # describes.
       def self.run: (Hash[String, untyped] json) -> BuildCop::CIRun
@@ -236,7 +241,46 @@ module Cutter
       @path: String
 
       private def newest: (Time time) -> Array[Hash[String, untyped]]
-      private def listed: (Time time) -> Array[Hash[String, untyped]]
+    end
+
+    # The runs of one workflow that the run's token started with
+    # `workflow_dispatch`, and whose latest attempt hasn't ended.
+    class StartedRuns
+      # The login of the run's token, as the actor of a run it started.
+      TOKEN: String
+
+      # Returns true when `json`, one of GitHub's workflow run objects, is of
+      # a run whose actor is the run's token and whose status isn't
+      # `completed`.
+      def self.started?: (Hash[String, untyped] json) -> bool
+
+      # Returns the run that `json`, one of GitHub's workflow run objects,
+      # describes.
+      def self.run: (Hash[String, untyped] json) -> BuildCop::StartedRun
+
+      # Reads the runs from `runs`.
+      def initialize: (WorkflowRuns runs) -> void
+
+      # Returns the started runs that haven't ended among those GitHub
+      # created at or after `time`.
+      def since: (Time time) -> Array[BuildCop::StartedRun]
+
+      @runs: WorkflowRuns
+    end
+
+    # The build cop's watch's port to GitHub, over a repository's REST API.
+    class WatchClient < Repository
+      # Returns the runs of the workflow whose file is named `workflow` that
+      # GitHub created at or after `since`, that the run's token started with
+      # `workflow_dispatch`, and whose latest attempt hasn't ended. One request
+      # for each page of 100 runs.
+      def started: (String workflow, Time since) -> Array[BuildCop::StartedRun]
+
+      # Returns true when GitHub gives the run whose ID is `run` the status
+      # `completed`. One request.
+      def ended?: (Integer run) -> bool
+
+      private def status: (Integer run) -> String
     end
 
     # The jobs of one run, on its latest attempt.

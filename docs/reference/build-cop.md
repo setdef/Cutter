@@ -32,12 +32,13 @@ jobs:
       actions: write
     with:
       revert: true
+      watch: true
 ```
 <!-- SPDX-SnippetEnd -->
 
 `workflows: [CI]` lists your CI workflow by its `name:`, not its file name. The job pins Cutter by commit, as [Pinning Cutter](README.md#pinning-cutter) says.
 
-The schedule matters. A CI run that the build cop starts with the run's token sends no `workflow_run` event when it ends, so without the schedule the build cop wouldn't see the results of the runs it starts itself. Each scheduled run looks at the branches as they stand, so a missed or late run costs only time.
+GitHub sends no `workflow_run` event when a CI run that the build cop started with `workflow_dispatch` ends, such as the run after a revert or a run on a `bisect/` branch. With `watch: true`, the build cop watches such a run and starts its calling workflow again once the run ends, through the `workflow_dispatch` trigger, as [Watching the runs it started](#watching-the-runs-it-started) describes. GitHub also runs the build cop on the schedule, for any run that nothing else started it after. GitHub may start a scheduled run late, or drop it when GitHub Actions is busy, so scheduled runs come at most as often as the cron asks. Each run looks at the branches as they stand, so a missed or late run costs only time.
 
 GitHub runs a `schedule` or `workflow_run` workflow from the newest commit on your default branch.
 
@@ -76,7 +77,7 @@ In a run's summary, every name from your repository shows as the text it is, wit
 
 The build cop finds the first commit of a batch that fails by halving the batch, one CI run at a time. To try a commit, it pushes a branch named `bisect/` and the commit's full SHA, at that commit, and starts your CI workflow there with `workflow_dispatch`. A run on a `bisect/` branch is judged as a red run on the branch is. When a job fails in it, the build cop runs its failed jobs again, or waits for a rerun that hasn't ended, and a run has at most 3 attempts. The commit fails when a job that failed on the branch it bisects, and that got a runner, fails in an attempt after the first too. A commit whose run failed only other jobs, or whose failed jobs passed on the rerun, passes. When a job that failed on the branch never got a runner in the run, even after the rerun, the build cop can't tell whether the commit fails it, so it reverts nothing and reports the run. Then the build cop tries a commit in the half that holds the first failure, and so on, until one commit is left. When that commit is the first of the batch, the build cop tries its parent as well, since the parent last passed on the branch, perhaps long ago, and when the parent fails the same jobs, it reports the commit instead of reverting it.
 
-Each run of the build cop takes one step of a bisection: it pushes a `bisect/` branch and starts CI there, or runs that run's failed jobs again, or, while that CI run or its rerun is queued or in progress, it waits for it, with the `action` output `none`. A later run learns the result from the CI runs on the `bisect/` branches, which is why the build cop needs its schedule. Once one commit is left, it reverts or reports the commit, and deletes the batch's `bisect/` branches. The CI runs on those branches stay, so a later run that judges the same batch finds the same commit without trying any commit again.
+Each run of the build cop takes one step of a bisection: it pushes a `bisect/` branch and starts CI there, or runs that run's failed jobs again, or, while that CI run or its rerun is queued or in progress, it waits for it, with the `action` output `none`. A later run learns the result from the CI runs on the `bisect/` branches. With `watch: true`, that run starts within minutes of the trial's run ending; without it, the next scheduled run learns the result. Once one commit is left, it reverts or reports the commit, and deletes the batch's `bisect/` branches. The CI runs on those branches stay, so a later run that judges the same batch finds the same commit without trying any commit again.
 
 With `revert: false`, the build cop pushes no branch and starts no run, and its summary names the branch it would push and the commit it would try.
 
@@ -109,6 +110,22 @@ on:
 ```
 <!-- SPDX-SnippetEnd -->
 
+### Watching the runs it started
+
+GitHub runs the build cop through `workflow_run` when a CI run for a push ends, and when a rerun of such a run's failed jobs ends, whoever ran them again. When a run that the run's token started with `workflow_dispatch` ends, GitHub sends no `workflow_run` event, and none when a rerun of such a run ends either. The build cop starts such runs after a revert and on each `bisect/` branch, and Cutter's release workflow starts one after each record commit.
+
+With `revert: true` and `watch: true`, each run of the build cop has a second job, `watch`, which starts once the `build-cop` job has ended:
+
+1. It lists the runs of your CI workflow, and of your per-push workflow when you follow one, that the run's token started with `workflow_dispatch` in the last `days` days, on a branch the build cop guards or a `bisect/` branch, and that are queued or in progress.
+2. It asks GitHub about each of them once a minute.
+3. When one has ended, it starts your build cop workflow again with `workflow_dispatch`, on the branch or tag its own run was for. For a run that `workflow_run` or `schedule` started, that is your default branch.
+
+The run it starts takes the next step, and its own `watch` waits for the run that step started. When no such run is queued or in progress, the watch starts nothing, and its summary says so.
+
+A watch waits 50 minutes at most. When none of its runs has ended by then, it starts your build cop workflow anyway, and that run's watch waits on. One watch waits at a time in a repository: a newer run's `watch` job cancels the one waiting, and lists the runs again.
+
+Your build cop workflow needs `workflow_dispatch:` in its `on:` for the watch. Without it, GitHub refuses to start the workflow, and the `watch` job fails with GitHub's answer.
+
 ## What it never reverts
 
 - A commit that is itself a revert.
@@ -129,6 +146,7 @@ The same limit applies to bisecting: when a commit in the batch, or one on the b
 | `per-push-workflow` | string | empty | The file name, in `.github/workflows/`, of a workflow that gives each push a run of its own, which the build cop judges first, as [A per-push workflow](#a-per-push-workflow) describes. Empty means none. |
 | `branches` | string | `trunk release/*` | The branches it guards, separated by spaces. `*` matches any characters but `/`. |
 | `revert` | boolean | `false` | Whether it pushes reverts and `bisect/` branches. With `false`, every run reports what it would do and changes nothing. |
+| `watch` | boolean | `false` | With `revert: true`, whether a second job waits for each CI run that the run's token started with `workflow_dispatch` to end, and then starts your build cop workflow again, as [Watching the runs it started](#watching-the-runs-it-started) describes. It needs `workflow_dispatch` in your build cop workflow's `on:`. |
 | `days` | number | `3` | How far back it reads CI runs: a decimal number above 0 and at most 400, such as `3`, `0.5`, or `1e2`, with at most 20 digits on each side of the point and at most 2 in an exponent. Any other value stops the run before it reads anything, and its summary says so: a number outside that range, no finite number, or a form such as `0x10` or `1_0`. |
 
 Start with `revert: false`, read a few runs' summaries, and then set it to `true`.
@@ -159,7 +177,7 @@ A run takes a step for each branch it guards, and two for a branch whose per-pus
 | Permission | Why |
 | - | - |
 | `contents: write` | To push a revert, and to push and delete `bisect/` branches. With `revert: false`, `contents: read` is enough. |
-| `actions: write` | To read your CI runs and their jobs, run failed jobs again, and start your CI workflow. |
+| `actions: write` | To read your CI runs and their jobs, run failed jobs again, start your CI workflow, and, with `watch: true`, start your build cop workflow. |
 
 ## What it needs from your CI
 
@@ -210,6 +228,8 @@ A rerun has `github.run_attempt` 2 or more, so its group differs from its push's
 Each run makes a few dozen GitHub API requests, and bisecting a batch of N commits starts about log₂ N runs of your CI workflow, one for each commit it tries, and runs the failed jobs of each that fails again. GitHub allows a run's token 1,000 API requests per hour in a repository, shared with your other workflows' runs.
 
 One build cop run happens at a time in each repository; another waits, and neither cancels the other.
+
+With `watch: true`, the `watch` job holds a GitHub-hosted runner while a run it watches is queued or in progress, for up to 50 minutes in each run of the build cop, and asks GitHub about each run it watches once a minute. When no such run is going, the job ends once it has checked Cutter out, installed Ruby, and listed the runs.
 
 ## Examples
 

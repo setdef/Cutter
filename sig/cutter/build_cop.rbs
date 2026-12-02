@@ -1207,6 +1207,13 @@ module Cutter
       # in the last `days` days, with those runs, asking `github`, by name.
       def branches: (_GitHub github) -> Array[Guard]
 
+      # Returns the time `days` days before now, from which the build cop
+      # reads runs.
+      def since: () -> Time
+
+      # Returns the branches that the `branches` input names.
+      def guarded: () -> Guarded
+
       # Returns the summary's sentence for a run that found no CI run on a
       # guarded branch, with the workflows, the branches it guards, and the
       # days shown as the text they are.
@@ -1315,6 +1322,11 @@ module Cutter
       # once for each workflow.
       def guards: (_GitHub github, Time since, Guarded guarded) -> Array[Guard]
 
+      # Returns the runs of either workflow that `github` lists as created at
+      # or after `since`, started by the run's token, and not ended, on a
+      # branch that `guarded` holds or a `bisect/` branch.
+      def started: (_Watching github, Time since, Guarded guarded) -> Array[StartedRun]
+
       # Returns the file names, joined with `or`.
       def to_s: () -> String
 
@@ -1407,6 +1419,149 @@ module Cutter
       @url: String
       @credentials: Credentials
       @log: IO | StringIO
+    end
+
+    # What the build cop's watch asks GitHub and has it do.
+    interface _Watching
+      # Returns why GitHub can't be asked anything, such as a missing token,
+      # or nil when it can. Asks GitHub nothing.
+      def problem: () -> String?
+
+      # Returns the runs of the workflow whose file is named `workflow`, such
+      # as `ci.yml`, that GitHub created at or after `since`, that the run's
+      # token started with `workflow_dispatch`, and that haven't ended. GitHub
+      # sends no `workflow_run` event when such a run ends.
+      def started: (String workflow, Time since) -> Array[StartedRun]
+
+      # Returns true when the run whose ID is `run` has ended, its latest
+      # attempt included. Asks GitHub once.
+      def ended?: (Integer run) -> bool
+
+      # Starts a run of the workflow whose file is named `workflow` on the
+      # branch or tag named `ref`, as a `workflow_dispatch` event. Raises
+      # Cutter::GitHub::Error when GitHub refuses.
+      def start_workflow: (String workflow, String ref) -> void
+    end
+
+    # What says whether a wait has lasted long enough, and waits.
+    interface _Timer
+      # Returns true once the wait has lasted as long as it may.
+      def over?: () -> bool
+
+      # Waits `seconds` seconds. Returns nil.
+      def pause: (Integer | Float seconds) -> nil
+    end
+
+    # A wait on the clock of the machine the watch runs on, which may last
+    # a number of seconds from when the timer is made.
+    class Timer
+      # Makes a timer whose wait may last `seconds` seconds from now.
+      def initialize: (Integer | Float seconds) -> void
+
+      # Returns true once `seconds` seconds have passed since the timer was
+      # made.
+      def over?: () -> bool
+
+      # Sleeps `seconds` seconds. Returns nil.
+      def pause: (Integer | Float seconds) -> nil
+
+      @deadline: Time
+    end
+
+    # A run of the CI workflow or the per-push workflow that the run's token
+    # started, which hasn't ended.
+    class StartedRun
+      # The run's ID.
+      attr_reader id: Integer
+
+      # The name of the branch the run is for.
+      attr_reader branch: String
+
+      # Makes the run whose ID is `id`, for the branch named `branch`, whose
+      # page is at `url`.
+      def initialize: (id: Integer, branch: String, url: String) -> void
+
+      # Returns true when the build cop judges the run: when its branch is
+      # one that `guarded` holds, or a `bisect/` branch.
+      def watched?: (Guarded guarded) -> bool
+
+      # Returns `run [ID](URL)`, for the summary.
+      def to_s: () -> String
+
+      @id: Integer
+      @branch: String
+      @url: String
+    end
+
+    # A wait for the first of several runs to end, looking at each once a
+    # minute, for 50 minutes at most.
+    class Watch
+      # Seconds between looks.
+      INTERVAL: Integer
+
+      # Seconds a watch lasts at most.
+      LIMIT: Integer
+
+      # Watches `runs`, waiting with `timer`, which says when LIMIT has
+      # passed.
+      def initialize: (Array[StartedRun] runs, _Timer timer) -> void
+
+      # Returns the first of the runs that `github` says has ended, looking
+      # at each once at the start and again after each INTERVAL, or nil when
+      # none has ended once `timer` is over.
+      def ended: (_Watching github) -> StartedRun?
+
+      @runs: Array[StartedRun]
+      @timer: _Timer
+    end
+
+    # The workflow that called the build cop, which the watch starts again.
+    class CallingWorkflow
+      # Reads the caller's ref path, as `owner/repo/.github/workflows/FILE@REF`,
+      # from `CUTTER_CALLER_WORKFLOW`, and the branch or tag to start it on
+      # from `CUTTER_CALLER_REF`, in `env`.
+      def initialize: (_Env env) -> void
+
+      # Starts the workflow on its branch or tag through `github`. Raises
+      # Cutter::GitHub::Error when GitHub refuses.
+      def start: (_Watching github) -> void
+
+      # Returns the workflow's file name and its branch or tag, shown as the
+      # text they are.
+      def to_s: () -> String
+
+      @file: String
+      @ref: String
+    end
+
+    # The build cop's watch: it waits for a run that the run's token started
+    # to end, and then starts the calling workflow again.
+    class Watcher
+      # The summary of a watch with no run to watch.
+      NONE: String
+
+      # Reads the step's inputs from `env`, counts days back from `now`,
+      # waits with `timer`, and writes its annotations to `out`.
+      def initialize: (_Env env, IO | StringIO out, Time now, _Timer timer) -> void
+
+      # Watches the runs that `github` lists as started and not ended, on a
+      # guarded or `bisect/` branch, until one ends or Watch::LIMIT passes,
+      # then starts the calling workflow again, and says so in the summary.
+      # Starts nothing when no such run is going. Returns 0. Returns 1, with
+      # the reason as an error annotation, without asking anything when
+      # `github` has no token or the `days` input is no number above 0, and
+      # after a GitHub::Error.
+      def run: (_Watching github) -> Integer
+
+      @inputs: Inputs
+      @calling: CallingWorkflow
+      @step: Step
+      @timer: _Timer
+
+      private def watch: (_Watching github, Array[StartedRun] runs) -> Integer
+      private def late: () -> String
+      private def note: (String text) -> Integer
+      private def stop: (String message) -> Integer
     end
   end
 end

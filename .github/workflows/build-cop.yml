@@ -30,6 +30,15 @@ on:
         required: false
         type: boolean
         default: false
+      watch:
+        description: >-
+          Whether, with revert true, the build cop watches the CI runs that the run's token started and that haven't
+          ended, and starts the calling workflow again with workflow_dispatch once one ends, so that it takes its
+          next step within minutes. The calling workflow needs the workflow_dispatch trigger. A later run's watch
+          replaces an earlier one's, which then ends canceled.
+        required: false
+        type: boolean
+        default: false
       days:
         description: >-
           How many days back the build cop reads CI runs, from above 0 to 400. Any other value stops the run.
@@ -95,3 +104,40 @@ jobs:
         # The token goes in on standard input, and `env -u` leaves it out of
         # the environment of the Ruby process, which passes none to git.
         run: printf '%s' "$CUTTER_GITHUB_TOKEN" | env -u CUTTER_GITHUB_TOKEN ruby cutter/exe/build-cop
+
+  # GitHub sends no workflow_run event when a run that the run's token started
+  # with workflow_dispatch ends, so this job watches such runs and starts the
+  # calling workflow again when one ends. It holds no place in the build cop's
+  # group while it waits, and a newer watch replaces it.
+  watch:
+    name: watch
+    needs: build-cop
+    if: ${{ !cancelled() && inputs.revert && inputs.watch }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    concurrency:
+      group: cutter-build-cop-watch
+      cancel-in-progress: true
+    steps:
+      - name: Check out Cutter at the commit the caller pinned
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: cutter
+          persist-credentials: false
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          working-directory: cutter
+          bundler: none
+      - name: Watch the runs the build cop started
+        env:
+          CUTTER_GITHUB_TOKEN: ${{ github.token }}
+          CUTTER_CI_WORKFLOW: ${{ inputs.ci-workflow }}
+          CUTTER_PER_PUSH_WORKFLOW: ${{ inputs.per-push-workflow }}
+          CUTTER_BRANCHES: ${{ inputs.branches }}
+          CUTTER_DAYS: ${{ inputs.days }}
+          # In a called workflow, github is the caller's context.
+          CUTTER_CALLER_WORKFLOW: ${{ github.workflow_ref }}
+          CUTTER_CALLER_REF: ${{ github.ref_name }}
+        run: printf '%s' "$CUTTER_GITHUB_TOKEN" | env -u CUTTER_GITHUB_TOKEN ruby cutter/exe/build-cop-watch

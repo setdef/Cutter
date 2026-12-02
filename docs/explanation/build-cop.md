@@ -22,7 +22,9 @@ When pushes come faster than CI runs, a run tests several commits at once: every
 
 The build cop finds the first one that fails. It pushes a branch, `bisect/SHA`, at a commit in the middle of the batch, starts your CI there, and judges the commit by the jobs that failed on trunk, after running its failed jobs again. Then it halves the part of the batch that holds the break, and repeats, until one commit is left. A batch of 8 commits takes 3 such runs, and a batch of 30 takes 5.
 
-The build cop keeps nothing between its runs, so it can't sit and wait for a CI run to end. Each of its runs takes one step: it starts CI on a `bisect/` branch, or finds that run still going and leaves it, or reads its result and starts the next. Your schedule for the build cop sets the pace, so a bisection of 8 commits takes at least four of its runs: three that start CI, and one that reads the last result and reverts, and two more for each CI run that fails, one to run its failed jobs again and one to read the result.
+The build cop keeps nothing between its runs, and a run of it doesn't wait for a CI run to end. Each of its runs takes one step: it starts CI on a `bisect/` branch, or finds that run still going and leaves it, or reads its result and starts the next. A bisection of 8 commits takes at least four of its runs: three that start CI, and one that reads the last result and reverts, and two more for each CI run that fails, one to run its failed jobs again and one to read the result.
+
+GitHub starts no workflow when a run that the build cop started ends, so something else has to start the build cop's next run. With `watch: true`, a second job of each build cop run waits for the CI run that its step started, and starts the build cop again once that run ends, so the bisection goes at the pace of your CI. That job waits apart from the build cop's step, so another build cop run doesn't queue behind it. Without `watch: true`, the build cop's schedule sets the pace, and GitHub may run a schedule late or skip it.
 
 It reverts that one commit, and leaves the rest of the batch on trunk, since they passed.
 
@@ -50,3 +52,4 @@ Each of these leaves trunk red, and the build cop's run fails with the reason, s
 - A revert can surprise the commit's author, who finds their change gone from trunk. The revert's message links the failed run, which says why.
 - Bisecting a batch starts extra CI runs, on top of trunk's.
 - The build cop runs on a schedule as well as after each CI run, which adds to your Actions usage.
+- With `watch: true`, a job holds a runner while each CI run that the build cop started is queued or in progress.
