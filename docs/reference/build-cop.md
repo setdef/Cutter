@@ -74,7 +74,7 @@ Each run of the build cop takes one step of a bisection: it pushes a `bisect/` b
 
 With `revert: false`, the build cop pushes no branch and starts no run, and its summary names the branch it would push and the commit it would try.
 
-A revert is one commit, `revert: SUBJECT`, where SUBJECT is the reverted commit's subject. Its body has the line `This reverts commit SHA.`, the failed jobs, and a link to the failed run. Each job's name is on one line, with each run of whitespace in it as a single space, and in a run's summary a job's name shows as the text it is, with any Markdown in it shown literally. The build cop pushes it to the branch with no force, and then starts your CI workflow on the branch.
+A revert is one commit, `revert: SUBJECT`, where SUBJECT is the reverted commit's subject. Its body has the line `This reverts commit SHA.`, the failed jobs, and a link to the failed run. Each job's name is on one line, with each run of whitespace in it as a single space. In a run's summary, every name from your repository shows as the text it is, with any Markdown in it shown literally and each run of whitespace in it as a single space: a job's name, a branch's name, the path of a changed workflow file, a file a revert conflicts in, and the `ci-workflow` and `branches` inputs. The build cop pushes it to the branch with no force, and then starts your CI workflow on the branch.
 
 ## What it never reverts
 
