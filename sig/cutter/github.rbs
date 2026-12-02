@@ -502,6 +502,96 @@ module Cutter
       private def exchange: (Net::HTTPRequest request) -> Response
     end
 
+    # Something that tells the time.
+    interface _Clock
+      # Returns the time now.
+      def now: () -> Time
+    end
+
+    # A GitHub App that the caller names, by its ID and its private key.
+    class App
+      # The App whose ID, or client ID, is `id`, with its private key `pem`,
+      # in PEM form, which reads the time from `clock` when it signs. An
+      # empty `id` and `pem` mean no App.
+      def initialize: (String id, String pem, _Clock clock) -> void
+
+      # Returns true when the caller named an App, by its ID.
+      def given?: () -> bool
+
+      # Returns nil when the caller gave neither an ID nor a key, or both, and
+      # the key is an RSA private key. Otherwise returns why the App can't be
+      # used: an ID without a key, a key without an ID, or a key that is no
+      # RSA private key in PEM form.
+      def problem: () -> String?
+
+      # Returns a JSON Web Token of the App, signed with its key, which
+      # GitHub takes as the App's for JSONWebToken::LIFETIME seconds. Raises
+      # Error, with #problem, when the key is no RSA private key.
+      def signed: () -> String
+
+      @id: String
+      @pem: String
+      @clock: _Clock
+
+      private def key: () -> OpenSSL::PKey::RSA?
+    end
+
+    # A GitHub App's installation on the caller's repository, which mints the
+    # token the build cop pushes a workflow change with.
+    class Installation
+      # The permissions a token is asked for: Contents and Workflows, write.
+      PERMISSIONS: Hash[Symbol, String]
+
+      # The installation of `app` on the repository `repository`, as
+      # `acme/invoice`, through the API at `api_url`. Writes each request's
+      # method and URL to `log`, never the key or a token.
+      def initialize: (App app, String api_url, String repository, IO | StringIO log) -> void
+
+      # Asks GitHub for the App's installation on the repository, and then for
+      # a token of it, for that repository alone, with PERMISSIONS, each with
+      # a JSON Web Token of the App, and returns the token. GitHub's
+      # installation tokens expire one hour after they are made. Raises
+      # Error, naming the request but nothing GitHub answered, when GitHub
+      # refuses, as it does for an App that isn't installed on the repository.
+      def mint: () -> String
+
+      @app: App
+      @api_url: String
+      @repository: String
+      @log: IO | StringIO
+    end
+
+    # A JSON Web Token that a GitHub App signs with its private key, to ask
+    # for its installation's token.
+    class JSONWebToken
+      # The token's header: RS256, a signature with SHA-256 and RSA.
+      HEADER: Hash[Symbol, String]
+
+      # The seconds before `now` that the token says it was issued, against
+      # clock drift.
+      DRIFT: Integer
+
+      # The seconds after `now` that the token expires.
+      LIFETIME: Integer
+
+      # Returns `bytes` in Base64 for URLs, without padding.
+      def self.encode: (String bytes) -> String
+
+      # The token of the App whose ID, or client ID, is `issuer`, signed with
+      # `key`, at the time `now`.
+      def initialize: (String issuer, OpenSSL::PKey::RSA key, Time now) -> void
+
+      # Returns the token, signed, in its compact form: header, claims, and
+      # signature, each encoded, joined by dots.
+      def signed: () -> String
+
+      @issuer: String
+      @key: OpenSSL::PKey::RSA
+      @now: Integer
+
+      private def claims: () -> Hash[Symbol, Integer | String]
+    end
+
     # The scheme, host, and port of a URL: where a request to it goes.
     class Origin
       # Reads the scheme, host, and port of `uri`.
