@@ -1,6 +1,6 @@
 # The build cop's design
 
-This page is for the people who change Cutter's build cop. It explains how the build cop's parts fit, why they are shaped as they are, the traps in changing them, and what the build cop deliberately leaves undone. What the build cop does for the projects that call it is in [the build cop's reference](../../reference/build-cop.md), [Put a red trunk right](../../how-to/build-cop.md), and [Why the build cop reverts](../../explanation/build-cop.md). It rests on [ADR 0002](../decisions/0002-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md): Cutter's Ruby, from a checkout at the caller's pin, with the standard library alone. The contract of each class is in its doc comments in `sig/cutter/build_cop.rbs` and `sig/cutter/github.rbs`.
+This page is for the people who change Cutter's build cop. It explains how the build cop's parts fit, why they are shaped as they are, the traps in changing them, and what the build cop deliberately leaves undone. What the build cop does for the projects that call it is in [the build cop's reference](../../reference/build-cop.md), [Put a red trunk right](../../how-to/build-cop.md), and [Why the build cop reverts](../../explanation/build-cop.md). It rests on [ADR 0002](../decisions/0002-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md): Cutter's Ruby, from a checkout at the caller's pin, with the standard library alone. It also rests on [ADR 0004](../decisions/0004-the-build-cop-keeps-no-state-between-runs-and-decides-each-branchs-next-step-from-githubs-answers-alone.md): the build cop keeps no state between runs. The contract of each class is in its doc comments in `sig/cutter/build_cop.rbs` and `sig/cutter/github.rbs`.
 
 ## The parts
 
@@ -127,7 +127,7 @@ A caller may name a second workflow, with the `per-push-workflow` input, that gi
 
 ## Stateless
 
-Every run decides from GitHub's answers alone. A run's attempts show whether its failed jobs ran again, and whether a rerun is still going. A bisection's CI runs on `bisect/` branches show which commits it tried and how each did. A revert's line `This reverts commit SHA.` on the branch after the failed run's commit says the branch is put right, so the next run, which still sees the failed run as the newest counted one until CI on the revert ends, leaves the branch alone. The build cop writes that line in every revert's message, and git writes it in each revert it makes.
+Every run decides from GitHub's answers alone ([ADR 0004](../decisions/0004-the-build-cop-keeps-no-state-between-runs-and-decides-each-branchs-next-step-from-githubs-answers-alone.md)). A run's attempts show whether its failed jobs ran again, and whether a rerun is still going. A bisection's CI runs on `bisect/` branches show which commits it tried and how each did. A revert's line `This reverts commit SHA.` on the branch after the failed run's commit says the branch is put right, so the next run, which still sees the failed run as the newest counted one until CI on the revert ends, leaves the branch alone. The build cop writes that line in every revert's message, and git writes it in each revert it makes.
 
 ## The revert
 
