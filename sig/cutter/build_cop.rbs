@@ -338,6 +338,13 @@ module Cutter
       # `other` too, by its name.
       def shares?: (RedJobs other) -> bool
 
+      # Returns the jobs that never got a runner and whose names are among
+      # `names`.
+      def stranded: (Array[String] names) -> RedJobs
+
+      # Returns true when there is no job.
+      def none?: () -> bool
+
       # Returns the jobs' names, as RedJob#in_markdown gives them, joined as
       # a sentence joins them.
       def to_s: () -> String
@@ -497,10 +504,9 @@ module Cutter
       # changes, or nil when it changes none.
       def workflow_file: (Commit commit) -> String?
 
-      # Returns true when `trial` fails a job that failed in the run, false
-      # when it passed them, and nil while it is untried or running, as
-      # Trial#failing judges it.
-      def failing: (Trial trial) -> bool?
+      # Returns what `trial` showed of the commit it tries, as Trial#tried
+      # gives it, judged against the red jobs of the run.
+      def tried: (Trial trial) -> (Tried | Untried)
 
       # Returns a new clone of the branch.
       def clone: () -> _Clone
@@ -811,6 +817,65 @@ module Cutter
       @branches: Array[String]
     end
 
+    # A trial's newest run that passed or failed, as it shows the commit the
+    # trial tries.
+    class Tried
+      # Makes what `run` shows of the commit of `trial`, against `jobs`, the
+      # jobs that ran and failed on the branch the trial bisects, asking
+      # `github` for the run's red jobs.
+      def initialize: (Trial trial, SettledRun run, _GitHub github, RedJobs jobs) -> void
+
+      # Returns true when an attempt of the run after the first failed a job
+      # that ran, named among `jobs`; false when the run passed, or no job
+      # named among `jobs` failed or never got a runner in it; and nil when
+      # the run failed and none of its attempts after the first has, or a
+      # job named among `jobs` never got a runner in it.
+      def failing: () -> bool?
+
+      # Returns the first 7 characters of the trial's commit's SHA.
+      def short: () -> String
+
+      # Returns the step for a trial whose `failing` is nil: what
+      # Reruns#decision decides for the run, or, once an attempt after the
+      # first failed, a Report that a job named among `jobs` never got a
+      # runner; and what Bisect.next gives for the trial when the run hasn't
+      # failed. `failure` is the failure of the branch the trial bisects, and
+      # `suspects` the commits it bisects.
+      def pending: (Failure failure, Array[Commit] suspects) -> _Decision
+
+      @trial: Trial
+      @run: SettledRun
+      @github: _GitHub
+      @jobs: RedJobs
+      @red: RedJobs?
+
+      private def stalled: (Failure failure) -> _Decision
+      private def judged: () -> bool?
+      private def red: () -> RedJobs
+      private def stranded: () -> RedJobs
+      private def unplaced: () -> String
+    end
+
+    # A trial that no run has shown the commit of: its run hasn't ended, it
+    # has none, or each was canceled.
+    class Untried
+      # Makes what `trial` shows so far.
+      def initialize: (Trial trial) -> void
+
+      # Returns nil.
+      def failing: () -> nil
+
+      # Returns the first 7 characters of the trial's commit's SHA.
+      def short: () -> String
+
+      # Returns what Bisect.next gives for the trial: a wait while a run is
+      # going, and otherwise the push of its branch and the start of CI
+      # there.
+      def pending: (Failure failure, Array[Commit] suspects) -> _Decision
+
+      @trial: Trial
+    end
+
     # A commit the build cop tries on its own branch, `bisect/SHA`, and the
     # CI runs there.
     class Trial
@@ -838,15 +903,16 @@ module Cutter
       # Returns the newest run whose latest attempt hasn't ended, or nil.
       def running: () -> CIRun?
 
-      # Returns nil while a run hasn't ended, or when no run passed or
-      # failed; true when the newest run that did failed a job that ran,
-      # named among `jobs`, the jobs that ran and failed on the branch it
-      # bisects; and false otherwise. Asks `github` as CIRun#settled does,
-      # and for the red jobs of a run that failed.
-      def failing: (_GitHub github, RedJobs jobs) -> bool?
+      # Returns the newest run that passed or failed, judged as CIRun#settled
+      # judges it, as a Tried against `jobs`, the jobs that ran and failed on
+      # the branch it bisects; or an Untried while a run hasn't ended, or when
+      # none passed or failed. Asks `github` as CIRun#settled does.
+      def tried: (_GitHub github, RedJobs jobs) -> (Tried | Untried)
 
       @runs: Array[CIRun]
       @branched: bool
+
+      private def settled: (_GitHub github) -> SettledRun?
     end
 
     # What the build cop learns, in one run, from the commits it tried.
@@ -920,8 +986,7 @@ module Cutter
       private def search: (Span span) -> _Decision
       private def found: (Span span) -> _Decision
       private def by_parent: (Found found) -> _Decision
-      private def pending: (Trial trial) -> (Bisect | Clear)
-      private def trial: (String commit) -> Trial
+      private def tried: (String commit) -> (Tried | Untried)
       private def branched: () -> Array[String]
     end
 
@@ -940,7 +1005,7 @@ module Cutter
       # Returns a Report, which ends the bisection, that the culprit's parent,
       # tried in `parent`, fails the same jobs, after which the build cop
       # deletes `branches`.
-      def parent_fails: (Trial parent, Array[String] branches) -> Bisected
+      def parent_fails: ((Tried | Untried) parent, Array[String] branches) -> Bisected
 
       @failure: Failure
       @suspects: Array[Commit]

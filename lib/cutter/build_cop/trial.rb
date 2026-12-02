@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-require_relative "red_jobs"
+require_relative "tried"
+require_relative "untried"
 
 module Cutter
   module BuildCop
@@ -26,14 +27,14 @@ module Cutter
 
       def running = @runs.find { !it.ended? }
 
-      def failing(github, jobs)
-        return if running
-
-        run = @runs.lazy.map { it.settled(github) }.find(&:counted?)
-        # A job that ran on the branch and failed on the trial too says the
-        # commit fails as the branch did.
-        run&.failed? && jobs.shares?(RedJobs.new(run.red_jobs(github)))
+      def tried(github, jobs)
+        run = settled(github)
+        run ? Tried.new(self, run, github, jobs) : Untried.new(self)
       end
+
+      private
+
+      def settled(github) = running ? nil : @runs.lazy.map { it.settled(github) }.find(&:counted?)
     end
   end
 end

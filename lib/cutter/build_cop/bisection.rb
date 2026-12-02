@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "bisect"
 require_relative "found"
 require_relative "span"
 
@@ -24,11 +23,11 @@ module Cutter
       def search(span)
         return found(span) if span.narrow?
 
-        trial = trial(@suspects.fetch(span.middle).sha)
-        case @failure.failing(trial)
+        tried = tried(@suspects.fetch(span.middle).sha)
+        case tried.failing
         when true then search(span.earlier)
         when false then search(span.later)
-        else pending(trial)
+        else tried.pending(@failure, @suspects)
         end
       end
 
@@ -40,17 +39,15 @@ module Cutter
       end
 
       def by_parent(found)
-        parent = trial(found.parent)
-        case @failure.failing(parent)
-        when true then found.parent_fails(parent, branched)
+        tried = tried(found.parent)
+        case tried.failing
+        when true then found.parent_fails(tried, branched)
         when false then found.blamed(branched)
-        else pending(parent)
+        else tried.pending(@failure, @suspects)
         end
       end
 
-      def pending(trial) = Bisect.next(@failure, @suspects, trial)
-
-      def trial(commit) = @trials.of(commit)
+      def tried(commit) = @failure.tried(@trials.of(commit))
 
       def branched = @trials.branched(@suspects)
     end

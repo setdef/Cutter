@@ -34,7 +34,7 @@ module Cutter
 
       def workflow_file(commit) = @github.changed_files(commit.sha).find { WORKFLOWS.match?(it) }
 
-      def failing(trial) = trial.failing(@github, red_jobs)
+      def tried(trial) = trial.tried(@github, red_jobs)
 
       def clone = @clones.of(branch)
 

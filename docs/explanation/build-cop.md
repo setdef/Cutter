@@ -12,15 +12,17 @@ A fix in a later commit takes as long as its author takes to find the cause, wri
 
 A test that fails now and then, for reasons outside the commit, would otherwise get good commits reverted. So the build cop runs a red run's failed jobs once more before it acts. If they pass, it does nothing. If they fail again, the commit is broken, as far as the build cop can tell. It waits for a rerun that is still going, and when a newer push replaced the rerun before it ran, it runs the failed jobs again, up to two times.
 
+The build cop judges a run it starts on a `bisect/` branch the same way, so a flaky job doesn't point it at the wrong commit of a batch: a commit fails only when its failed jobs fail again.
+
 A flaky test that fails twice in a row still gets a commit reverted. Fix such a test, or set it aside with the reason written down, as soon as you know about it.
 
 ## Finding the commit in a batch
 
 When pushes come faster than CI runs, a run tests several commits at once: every commit pushed since the last run, with the newest one checked out. When such a run fails, any of its commits could have broken it.
 
-The build cop finds the first one that fails. It pushes a branch, `bisect/SHA`, at a commit in the middle of the batch, starts your CI there, and judges the commit by the jobs that failed on trunk. Then it halves the part of the batch that holds the break, and repeats, until one commit is left. A batch of 8 commits takes 3 such runs, and a batch of 30 takes 5.
+The build cop finds the first one that fails. It pushes a branch, `bisect/SHA`, at a commit in the middle of the batch, starts your CI there, and judges the commit by the jobs that failed on trunk, after running its failed jobs again. Then it halves the part of the batch that holds the break, and repeats, until one commit is left. A batch of 8 commits takes 3 such runs, and a batch of 30 takes 5.
 
-The build cop keeps nothing between its runs, so it can't sit and wait for a CI run to end. Each of its runs takes one step: it starts CI on a `bisect/` branch, or finds that run still going and leaves it, or reads its result and starts the next. Your schedule for the build cop sets the pace, so a bisection of 8 commits takes at least four of its runs: three that start CI, and one that reads the last result and reverts.
+The build cop keeps nothing between its runs, so it can't sit and wait for a CI run to end. Each of its runs takes one step: it starts CI on a `bisect/` branch, or finds that run still going and leaves it, or reads its result and starts the next. Your schedule for the build cop sets the pace, so a bisection of 8 commits takes at least four of its runs: three that start CI, and one that reads the last result and reverts, and two more for each CI run that fails, one to run its failed jobs again and one to read the result.
 
 It reverts that one commit, and leaves the rest of the batch on trunk, since they passed.
 

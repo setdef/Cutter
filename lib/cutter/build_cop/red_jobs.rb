@@ -15,6 +15,10 @@ module Cutter
 
       def shares?(other) = ran.intersect?(other.ran)
 
+      def stranded(names) = RedJobs.new(@jobs.select { it.runnerless? && names.include?(it.to_s) })
+
+      def none? = @jobs.empty?
+
       def lines = @jobs.map { "- #{it.on_a_line}\n" }.join
 
       def to_s = Series.new(@jobs.map(&:in_markdown)).to_s

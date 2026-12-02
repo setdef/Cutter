@@ -37,16 +37,17 @@ class BisectTestCase < BuildCopTestCase
 
   def assert_tries(commit) = assert_match(/judge #{commit.short} by/, decision.summary)
 
-  def tried_with(commit, conclusion, jobs = [TEST])
-    # A CI run on `bisect/SHA` of `commit`, with `jobs` red. Each run's ID
-    # is the next after 9.
+  def tried_with(commit, attempt, jobs = [TEST])
+    # A CI run on `bisect/SHA` of `commit`, whose latest attempt is `attempt`, its number and conclusion,
+    # with `jobs` red. Each run's ID is the next after 9. A trial fails once a
+    # rerun of its failed jobs has failed.
     id = 10 + @bisects.size
     @red[id] = jobs
     hold(jobs: { 2 => [TEST], **@red })
-    tried(commit, ci_run(id, commit, conclusion))
+    tried(commit, attempted(id, commit, Cutter::BuildCop::Attempt.new(*attempt)))
   end
 
-  def failing(commit) = tried_with(commit, "failure")
+  def failing(commit) = tried_with(commit, [2, "failure"])
 
-  def passing(commit) = tried_with(commit, "success", [])
+  def passing(commit) = tried_with(commit, [1, "success"], [])
 end
