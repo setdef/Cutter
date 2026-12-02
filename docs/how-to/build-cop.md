@@ -78,7 +78,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```
 <!-- SPDX-SnippetEnd -->
 
-The build cop starts CI itself after a revert and on each `bisect/` branch, and GitHub sends no `workflow_run` event when such a run ends. With `watch: true`, a second job of each build cop run waits for such a run to end, and then starts the build cop again, so a bisection takes its next step within minutes. That job holds a runner while it waits: [Watching the runs it started](../reference/build-cop.md#watching-the-runs-it-started). Without `watch: true`, each step waits for a scheduled run.
+The build cop starts CI itself after a revert it pushes with the run's token and on each `bisect/` branch, and GitHub sends no `workflow_run` event when such a run ends. With `watch: true`, a second job of each build cop run waits for such a run to end, and then starts the build cop again, so a bisection takes its next step within minutes. That job holds a runner while it waits: [Watching the runs it started](../reference/build-cop.md#watching-the-runs-it-started). Without `watch: true`, each step waits for a scheduled run.
 
 When the build cop reverts your commit, fix it on your clone and push it again. The revert stays in trunk's history.
 

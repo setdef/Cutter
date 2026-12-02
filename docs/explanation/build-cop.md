@@ -38,7 +38,7 @@ If the commit's parent fails the same jobs too, the break came from before the b
 
 Bisecting takes a CI run for each half, and a run of the build cop for each step. A second workflow that gives every push a run of its own, with the checks that finish in minutes, shows the commit that broke trunk in its first red run. The build cop judges such a run before a red run of your CI workflow, by the run of the commit's parent: when the parent's run passed and the commit's failed twice, the commit broke trunk, and the build cop reverts it without bisecting.
 
-When the parent's run failed too, the parent may be the commit that broke trunk, so the build cop judges the parent's run first. When the parent's run hasn't finished, the build cop waits for it. A commit pushed together with others has no run of its parent, and neither does the first commit after a revert that the build cop pushed, unless the build cop starts the workflow there, which it does after each revert. The CI workflow's runs judge what the per-push workflow can't.
+When the parent's run failed too, the parent may be the commit that broke trunk, so the build cop judges the parent's run first. When the parent's run hasn't finished, the build cop waits for it. A commit pushed together with others has no run of its parent, and neither does the first commit after a revert that the build cop pushed, unless a run of the workflow starts there, which one does after each revert: the build cop starts it, or, for a revert pushed with a GitHub App's token, GitHub does. The CI workflow's runs judge what the per-push workflow can't.
 
 ## What it leaves to you
 

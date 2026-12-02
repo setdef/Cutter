@@ -115,7 +115,7 @@ With the `per-push-workflow` input, the build cop follows a second workflow, one
 
 When the per-push workflow has no run before the red run on the branch, or its parent's run is one that counts as neither, or the red run tested several commits pushed together, the build cop can't judge one commit alone. It reverts nothing for that run, and its summary says so. The CI workflow's runs, which hold the same commits, are judged as usual.
 
-For each branch, the build cop judges the per-push workflow's runs first. When their step acts on GitHub, by running failed jobs again or reverting a commit, that is the branch's step, and the CI workflow's red run waits for a later run of the build cop. When their step acts on nothing, because the per-push workflow is green on the branch, a run waits, the red run is left to the CI workflow, or the build cop only reports the run, the build cop judges the CI workflow's runs as well. After a revert, it starts both workflows on the branch, so that the next push's run has a run of its parent to compare with.
+For each branch, the build cop judges the per-push workflow's runs first. When their step acts on GitHub, by running failed jobs again or reverting a commit, that is the branch's step, and the CI workflow's red run waits for a later run of the build cop. When their step acts on nothing, because the per-push workflow is green on the branch, a run waits, the red run is left to the CI workflow, or the build cop only reports the run, the build cop judges the CI workflow's runs as well. After a revert it pushes with the run's token, it starts both workflows on the branch, so that the next push's run has a run of its parent to compare with. GitHub starts them after a revert pushed with a [GitHub App](#github-app)'s token.
 
 With `revert: true`, a report fails the run when it leaves its branch red, and a branch is left red only when none of its steps in the run acts on GitHub to put it right. Running failed jobs again, pushing a revert, and pushing a `bisect/` branch act. A report and a wait don't. So a report for the per-push workflow's red run, followed by a revert of the CI workflow's red run on the same branch, doesn't fail the run, and the summary's line for the report keeps its reason without saying that the branch stays red. A report for each workflow's red run fails it, and so does a report followed by a step that waits or does nothing.
 
@@ -136,7 +136,7 @@ on:
 
 ### Watching the runs it started
 
-GitHub runs the build cop through `workflow_run` when a CI run for a push ends, and when a rerun of such a run's failed jobs ends, whoever ran them again. When a run that the run's token started with `workflow_dispatch` ends, GitHub sends no `workflow_run` event, and none when a rerun of such a run ends either. The build cop starts such runs after a revert and on each `bisect/` branch, and Cutter's release workflow starts one after each record commit.
+GitHub runs the build cop through `workflow_run` when a CI run for a push ends, and when a rerun of such a run's failed jobs ends, whoever ran them again. When a run that the run's token started with `workflow_dispatch` ends, GitHub sends no `workflow_run` event, and none when a rerun of such a run ends either. The build cop starts such runs after a revert it pushes with the run's token and on each `bisect/` branch, and Cutter's release workflow starts one after each record commit.
 
 With `revert: true` and `watch: true`, each run of the build cop has a second job, `watch`, which starts once the `build-cop` job has ended:
 
