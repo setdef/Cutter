@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - With the GitHub App that its `app-id` input and `app-private-key` secret give it, the build cop has GitHub's runner hide the App's token in the job's log as soon as it mints the token.
 
+### Fixed
+
+- When GitHub answers a request with a body that is no JSON, the run stops as it does for any other failed request, with a message that gives the request and not the body, where it ended with an error that quoted the body in the job's log.
+
 ## [0.1.4] - 2026-12-02
 
 ### Added
