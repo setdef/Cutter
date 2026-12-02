@@ -332,15 +332,30 @@ module Cutter
 
     @github: _GitHub
     @commit: String
-    @project: Project
+    @tags: ProjectTags
     @ancestry: Hash[String, bool]
-    @tagged: Array[Tagged]?
     @latest_released: Array[Tagged?]?
 
     private def earlier: () -> Enumerable[Tagged]
-    private def tagged: () -> Array[Tagged]
-    private def by_version: () -> Array[[Version, Tagged]]
     private def ancestor?: (String commit) -> bool
+  end
+
+  # The tags of one project, `v` plus a version, or of one package, its tag
+  # prefix, `v`, and a version, which a repository holds.
+  class ProjectTags
+    # Looks through `github` for the tags of `project`.
+    def initialize: (_GitHub github, Project project) -> void
+
+    # Returns each tag of the project that names a version, with the commit
+    # it points at, the highest version first. Asks GitHub for the tags the
+    # first time, and not again.
+    def highest_first: () -> Array[Tagged]
+
+    @github: _GitHub
+    @project: Project
+    @highest_first: Array[Tagged]?
+
+    private def by_version: () -> Array[[Version, Tagged]]
   end
 
   # A repository's changelog at one commit, which Cutter reads through
