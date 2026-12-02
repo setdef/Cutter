@@ -9,8 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- With `revert: true` and its `watch` input set to `true`, the build cop takes its next step within minutes of the end of a CI run it started itself, such as the run after a revert or a run on a `bisect/` branch, instead of at its next scheduled run. A second job of each build cop run waits for such a run to end, for up to 50 minutes, and then starts your build cop workflow again with `workflow_dispatch`, which that workflow needs in its `on:`. The job holds a runner while it waits.
 - With its `app-id` input and `app-private-key` secret, the build cop takes a GitHub App installed on your repository, and reverts a commit that changes a file in `.github/workflows/` instead of reporting it. It also bisects a batch in which a commit, or one after the batch on the branch, changes a workflow file, where it reported the batch. It mints a token of the App, for your repository alone, with Contents and Workflows write, only when it pushes such a revert or creates a `bisect/` branch for such a batch, and does that with the App's token. As soon as it mints the token, it has GitHub's runner hide the token in the job's log. After a revert pushed with it, GitHub starts the workflows that run on a push, and the build cop starts none. A run given an `app-id` without the key, or the key without an `app-id`, stops before it reads anything.
+
+## [0.1.4] - 2026-12-02
+
+### Added
+
+- With `revert: true` and its `watch` input set to `true`, the build cop takes its next step within minutes of the end of a CI run it started itself, such as the run after a revert or a run on a `bisect/` branch, instead of at its next scheduled run. A second job of each build cop run waits for such a run to end, for up to 50 minutes, and then starts your build cop workflow again with `workflow_dispatch`, which that workflow needs in its `on:`. The job holds a runner while it waits.
+- With its `app-id` input and `app-private-key` secret, the build cop takes a GitHub App installed on your repository, and reverts a commit that changes a file in `.github/workflows/` instead of reporting it. It also bisects a batch in which a commit, or one after the batch on the branch, changes a workflow file, where it reported the batch. It mints a token of the App, for your repository alone, with Contents and Workflows write, only when it pushes such a revert or creates a `bisect/` branch for such a batch, and does that with the App's token. After a revert pushed with it, GitHub starts the workflows that run on a push, and the build cop starts none. A run given an `app-id` without the key, or the key without an `app-id`, stops before it reads anything.
 
 ### Changed
 
@@ -81,7 +87,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/setdef/Cutter/releases/tag/v0.1.4
 [0.1.3]: https://github.com/setdef/Cutter/releases/tag/v0.1.3
 [0.1.2]: https://github.com/setdef/Cutter/releases/tag/v0.1.2
 [0.1.1]: https://github.com/setdef/Cutter/releases/tag/v0.1.1
