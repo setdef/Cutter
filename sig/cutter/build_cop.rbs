@@ -78,7 +78,9 @@ module Cutter
       # commit `commit`: its tree is the one `git revert` makes of `commit` on
       # `later`'s parent. Returns false when it undoes part of the change or
       # none of it, or when either commit can't be fetched. Raises
-      # Cutter::OldGit when the clone's git is older than 2.40.
+      # Cutter::OldGit when the clone's git is older than 2.40. It fetches and
+      # checks out, so it discards a revert not yet pushed: ask a clone that
+      # makes no revert.
       def undoes?: (String later, String commit) -> bool
 
       # Pushes the revert to the branch, never forcing, with the run's
@@ -460,19 +462,24 @@ module Cutter
     # build cop that reads the line is this object's, and it asks git only
     # about a commit that the line names, never about another SHA it holds.
     class Reverts
-      # Judges the commits of `failure`'s branch, in the clone Failure#clone
-      # gives, which it asks for only when a commit's line holds a SHA.
-      def initialize: (Failure failure) -> void
+      # Judges the commits of the branch named `branch`, in a clone of its
+      # own that it asks `clones` for, only when a line of a commit's message
+      # holds the SHA of the commit it judges it against. It never judges in
+      # the clone that makes a revert, which each judgment would reset.
+      def initialize: (_Clones clones, String branch) -> void
 
       # Returns true when `later` reverts `commit`. Asks the clone only when
       # a line of `later`'s message holds `commit`'s SHA, and once for each
       # pair in a run.
       def of?: (Commit later, Commit commit) -> bool
 
-      @failure: Failure
+      @clones: _Clones
+      @branch: String
+      @clone: _Clone?
       @undone: Hash[Array[Commit], bool]
 
       private def undone?: (Commit later, Commit commit) -> bool
+      private def clone: () -> _Clone
     end
 
     # The branches the build cop guards, as the `branches` input names them.
@@ -575,11 +582,12 @@ module Cutter
       # gives it, judged against the red jobs of the run.
       def tried: (Trial trial) -> (Tried | Untried)
 
-      # Returns a clone of the branch, the same one each time.
+      # Returns the clone of the branch that makes the revert, the same one
+      # each time. It judges no commit: see #reverts.
       def clone: () -> _Clone
 
-      # Returns which commits of the branch revert which, judged in the
-      # clone that #clone gives.
+      # Returns which commits of the branch revert which, judged in a clone
+      # of the branch apart from the one #clone gives.
       def reverts: () -> Reverts
 
       # Returns the commits the run tested since `commit`, a full SHA, oldest
@@ -1314,7 +1322,9 @@ module Cutter
       # false for a commit that undoes part of `commit`'s change, or none of
       # it. Returns false, too, when the remote lacks either commit, or
       # `commit` has no parent. Needs git 2.40 or later: raises OldGit when
-      # git doesn't know the option of `git merge-tree` that it needs.
+      # git doesn't know the option of `git merge-tree` that it needs. It
+      # checks out the branch's tip, so it discards a revert not yet pushed:
+      # ask a clone that makes no revert.
       def undoes?: (String later, String commit) -> bool
 
       # Pushes the revert to the branch, never forcing. Returns nil when it

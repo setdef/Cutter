@@ -18,16 +18,14 @@ class BuildCopRevertsTest < Minitest::Test
     def undoes?(later, commit) = @asked.push([later, commit]).then { true }
   end
 
-  class Failure
-    def initialize(clone) = @clone = clone
-
-    attr_reader :clone
+  Clones = Data.define(:answer) do
+    def of(_branch) = answer
   end
 
   def initialize(name)
     super
     @clone = Clone.new
-    @reverts = Cutter::BuildCop::Reverts.new(Failure.new(@clone))
+    @reverts = Cutter::BuildCop::Reverts.new(Clones.new(@clone), "trunk")
   end
 
   def test_judges_a_commit_against_the_sha_its_line_holds_once_however_often_it_is_asked

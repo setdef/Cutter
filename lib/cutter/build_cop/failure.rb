@@ -36,7 +36,7 @@ module Cutter
 
       def clone = @clone ||= @clones.of(branch)
 
-      def reverts = @reverts ||= Reverts.new(self)
+      def reverts = @reverts ||= Reverts.new(@clones, branch)
 
       def since(commit) = @github.commits(commit, @run.commit)
 

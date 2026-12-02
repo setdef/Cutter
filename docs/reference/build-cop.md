@@ -263,7 +263,7 @@ A rerun has `github.run_attempt` 2 or more, so its group differs from its push's
 
 Each run makes a few dozen GitHub API requests, and bisecting a batch of N commits starts about log₂ N runs of your CI workflow, one for each commit it tries, and runs the failed jobs of each that fails again. GitHub allows a run's token 1,000 API requests per hour in a repository, shared with your other workflows' runs.
 
-When a commit's line `This reverts commit SHA.` holds the SHA of a commit the failed run tested, the build cop fetches both commits and their parents with git, into a clone of the branch, to tell whether it is a revert, once for each such pair in a run. It fetches nothing for another SHA, however many lines a message holds. That fetch makes no API request.
+When a commit's line `This reverts commit SHA.` holds the SHA of a commit the failed run tested, the build cop fetches both commits and their parents with git, into a clone of the branch that it keeps apart from the clone that makes a revert, to tell whether it is a revert, once for each such pair in a run. It fetches nothing for another SHA, however many lines a message holds. That fetch makes no API request.
 
 One build cop run happens at a time in each repository; another waits, and neither cancels the other.
 
