@@ -6,7 +6,7 @@ The steps to set it up are in [Put a red trunk right](../how-to/build-cop.md).
 
 ## Calling it
 
-Not in v0.1.3 or earlier: [setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48). The `watch: true` line of this example sets the `watch` input.
+The `watch: true` line of this example sets the `watch` input.
 
 <!--
 SPDX-SnippetBegin
@@ -28,7 +28,7 @@ permissions: {}
 
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@78ea82c53bd4a467fa8026d4787f3ebdc8beeffe # v0.1.3
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@9a37d0ea5749e1a918cc3fbe8d2ff927ce2b31e5 # v0.1.4
     permissions:
       contents: write
       actions: write
@@ -42,11 +42,11 @@ jobs:
 
 GitHub sends no `workflow_run` event when a CI run that the build cop started with `workflow_dispatch` ends, such as the run after a revert or a run on a `bisect/` branch. GitHub also runs the build cop on the schedule, for any run that nothing else started it after. GitHub may start a scheduled run late, or drop it when GitHub Actions is busy, so scheduled runs come at most as often as the cron asks. Each run looks at the branches as they stand, so a missed or late run costs only time.
 
-Not in v0.1.3 or earlier: [setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48). With `watch: true`, the build cop watches such a run and starts its calling workflow again once the run ends, through the `workflow_dispatch` trigger, as [Watching the runs it started](#watching-the-runs-it-started) describes.
+With `watch: true`, the build cop watches such a run and starts its calling workflow again once the run ends, through the `workflow_dispatch` trigger, as [Watching the runs it started](#watching-the-runs-it-started) describes.
 
 GitHub runs a `schedule` or `workflow_run` workflow from the newest commit on your default branch.
 
-Not in v0.1.3 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). From 1.0.0 on, when `stable` is your default branch, the build cop runs as your newest stable release has it, and a change to the calling workflow on trunk takes effect with the next stable release.
+Not in v0.1.4 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). From 1.0.0 on, when `stable` is your default branch, the build cop runs as your newest stable release has it, and a change to the calling workflow on trunk takes effect with the next stable release.
 
 ## What a run does
 
@@ -73,7 +73,7 @@ A branch is put right, and the build cop leaves it alone, once a CI run newer th
 
 When the commits a run tested hold a commit and its revert, the two together change nothing, so neither broke the branch. The build cop sets both aside and judges the commits left: when one is left, it reverts that one, and when none is, it reports the run. A revert of that revert, and a second revert of the commit, aren't set aside: the run tested what they change.
 
-A revert is one commit, `revert: SUBJECT`, where SUBJECT is the reverted commit's subject. Its body has the line `This reverts commit SHA.`, the failed jobs, and a link to the failed run. Each job's name is on one line, with each run of whitespace in it as a single space. The build cop pushes the revert to the branch with no force, and then starts your CI workflow on the branch, and your per-push workflow when you follow one. Not in v0.1.3 or earlier: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12). A revert that changes a workflow file it pushes with a [GitHub App](#github-app)'s token, and it starts no workflow then: GitHub starts the workflows that run on a push, as it does for a person's push, and runs the build cop through `workflow_run` when your CI run ends.
+A revert is one commit, `revert: SUBJECT`, where SUBJECT is the reverted commit's subject. Its body has the line `This reverts commit SHA.`, the failed jobs, and a link to the failed run. Each job's name is on one line, with each run of whitespace in it as a single space. The build cop pushes the revert to the branch with no force, and then starts your CI workflow on the branch, and your per-push workflow when you follow one. A revert that changes a workflow file it pushes with a [GitHub App](#github-app)'s token, and it starts no workflow then: GitHub starts the workflows that run on a push, as it does for a person's push, and runs the build cop through `workflow_run` when your CI run ends.
 
 In a run's summary, every name from your repository shows as the text it is, with any Markdown in it shown literally and each run of whitespace in it as a single space: a job's name, a branch's name, the path of a changed workflow file, a file a revert conflicts in, the `ci-workflow`, `per-push-workflow`, and `branches` inputs, and the paths and branches in a message about a failed request or a refused push.
 
@@ -99,7 +99,7 @@ This judgment decides each of these: whether a commit on the branch after a fail
 
 The build cop finds the first commit of a batch that fails by halving the batch, one CI run at a time. To try a commit, it pushes a branch named `bisect/` and the commit's full SHA, at that commit, and starts your CI workflow there with `workflow_dispatch`. A run on a `bisect/` branch is judged as a red run on the branch is. When a job fails in it, the build cop runs its failed jobs again, or waits for a rerun that hasn't ended, and a run has at most 3 attempts. The commit fails when a job that failed on the branch it bisects, and that got a runner, fails in an attempt after the first too. A commit whose run failed only other jobs, or whose failed jobs passed on the rerun, passes. When a job that failed on the branch never got a runner in the run, even after its reruns, the build cop can't tell whether the commit fails it, so it reverts nothing and reports the run. Then the build cop tries a commit in the half that holds the first failure, and so on, until one commit is left. When that commit is the first of the batch, the build cop tries its parent as well, since the parent last passed on the branch, perhaps long ago, and when the parent fails the same jobs, it reports the commit instead of reverting it.
 
-Each run of the build cop takes one step of a bisection: it pushes a `bisect/` branch and starts CI there, or runs that run's failed jobs again, or, while that CI run or its rerun is queued or in progress, it waits for it, with the `action` output `none`. A later run learns the result from the CI runs on the `bisect/` branches. Not in v0.1.3 or earlier: [setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48). With `watch: true`, that run starts within minutes of the trial's run ending; without it, the next scheduled run learns the result. Once one commit is left, it reverts or reports the commit, and deletes the batch's `bisect/` branches. The CI runs on those branches stay, so a later run that judges the same batch finds the same commit without trying any commit again.
+Each run of the build cop takes one step of a bisection: it pushes a `bisect/` branch and starts CI there, or runs that run's failed jobs again, or, while that CI run or its rerun is queued or in progress, it waits for it, with the `action` output `none`. A later run learns the result from the CI runs on the `bisect/` branches. With `watch: true`, that run starts within minutes of the trial's run ending; without it, the next scheduled run learns the result. Once one commit is left, it reverts or reports the commit, and deletes the batch's `bisect/` branches. The CI runs on those branches stay, so a later run that judges the same batch finds the same commit without trying any commit again.
 
 With `revert: false`, the build cop pushes no branch and starts no run, and its summary names the branch it would push and the commit it would try.
 
@@ -117,7 +117,7 @@ When the per-push workflow has no run before the red run on the branch, or its p
 
 For each branch, the build cop judges the per-push workflow's runs first. When their step acts on GitHub, by running failed jobs again or reverting a commit, that is the branch's step, and the CI workflow's red run waits for a later run of the build cop. When their step acts on nothing, because the per-push workflow is green on the branch, a run waits, the red run is left to the CI workflow, or the build cop only reports the run, the build cop judges the CI workflow's runs as well. After a revert, it starts both workflows on the branch, so that the next push's run has a run of its parent to compare with.
 
-Not in v0.1.3 or earlier: [setdef/Cutter#37](https://github.com/setdef/Cutter/issues/37). With `revert: true`, a report fails the run when it leaves its branch red, and a branch is left red only when none of its steps in the run acts on GitHub to put it right. Running failed jobs again, pushing a revert, and pushing a `bisect/` branch act. A report and a wait don't. So a report for the per-push workflow's red run, followed by a revert of the CI workflow's red run on the same branch, doesn't fail the run, and the summary's line for the report keeps its reason without saying that the branch stays red. A report for each workflow's red run fails it, and so does a report followed by a step that waits or does nothing.
+With `revert: true`, a report fails the run when it leaves its branch red, and a branch is left red only when none of its steps in the run acts on GitHub to put it right. Running failed jobs again, pushing a revert, and pushing a `bisect/` branch act. A report and a wait don't. So a report for the per-push workflow's red run, followed by a revert of the CI workflow's red run on the same branch, doesn't fail the run, and the summary's line for the report keeps its reason without saying that the branch stays red. A report for each workflow's red run fails it, and so does a report followed by a step that waits or does nothing.
 
 List both workflows in your calling workflow's `workflow_run` trigger. GitHub runs the build cop when either of them completes:
 
@@ -135,8 +135,6 @@ on:
 <!-- SPDX-SnippetEnd -->
 
 ### Watching the runs it started
-
-Not in v0.1.3 or earlier: [setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48).
 
 GitHub runs the build cop through `workflow_run` when a CI run for a push ends, and when a rerun of such a run's failed jobs ends, whoever ran them again. When a run that the run's token started with `workflow_dispatch` ends, GitHub sends no `workflow_run` event, and none when a rerun of such a run ends either. The build cop starts such runs after a revert and on each `bisect/` branch, and Cutter's release workflow starts one after each record commit.
 
@@ -159,11 +157,11 @@ Your build cop workflow needs `workflow_dispatch:` in its `on:` for the watch. W
 - A commit whose message has the line `This reverts commit SHA.`, for any commit, whatever its subject. It may be a revert with a subject that a person rewrote, and reverting it would bring back the change it reverted. The line alone decides: the build cop asks git nothing and fetches nothing, and it reports the commit as a possible revert, even when the line only mentions the commit.
 - A merge commit.
 - A commit whose revert doesn't apply cleanly to the branch as it stands.
-- A commit that changes a file in `.github/workflows/`. GitHub refuses a push made with the run's token that creates or changes a workflow file, and reverting such a commit changes that file back. Not in v0.1.3 or earlier: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12). With a GitHub App, the build cop reverts such a commit: [GitHub App](#github-app).
+- A commit that changes a file in `.github/workflows/`. GitHub refuses a push made with the run's token that creates or changes a workflow file, and reverting such a commit changes that file back. With a GitHub App, the build cop reverts such a commit: [GitHub App](#github-app).
 
 For each of these, the run reports the commit and the reason, and fails, so the failed run shows in your Actions tab. The branch stays red until a person fixes or reverts it, unless another step of the run puts it right, as [A per-push workflow](#a-per-push-workflow) says. With `revert: false`, the run reports the same, and succeeds.
 
-The same limit applies to bisecting: when a commit in the batch, or one on the branch after it, changes a workflow file, a `bisect/` branch at a commit before it would hold a workflow file that differs from the branch's, and GitHub refuses to make such a branch with the run's token, so the build cop reports such a batch instead of bisecting it. Not in v0.1.3 or earlier: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12). With a [GitHub App](#github-app), it bisects the batch, and creates each of its `bisect/` branches with the App's token.
+The same limit applies to bisecting: when a commit in the batch, or one on the branch after it, changes a workflow file, a `bisect/` branch at a commit before it would hold a workflow file that differs from the branch's, and GitHub refuses to make such a branch with the run's token, so the build cop reports such a batch instead of bisecting it. With a [GitHub App](#github-app), it bisects the batch, and creates each of its `bisect/` branches with the App's token.
 
 ## Inputs
 
@@ -173,22 +171,22 @@ The same limit applies to bisecting: when a commit in the batch, or one on the b
 | `per-push-workflow` | string | empty | The file name, in `.github/workflows/`, of a workflow that gives each push a run of its own, which the build cop judges first, as [A per-push workflow](#a-per-push-workflow) describes. Empty means none. |
 | `branches` | string | `trunk release/*` | The branches it guards, separated by spaces. `*` matches any characters but `/`. |
 | `revert` | boolean | `false` | Whether it pushes reverts and `bisect/` branches. With `false`, every run reports what it would do and changes nothing. |
-| `watch` | boolean | `false` | Not in v0.1.3 or earlier: [setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48). With `revert: true`, whether a second job waits for each CI run that the run's token started with `workflow_dispatch` to end, and then starts your build cop workflow again, as [Watching the runs it started](#watching-the-runs-it-started) describes. It needs `workflow_dispatch` in your build cop workflow's `on:`. |
+| `watch` | boolean | `false` | With `revert: true`, whether a second job waits for each CI run that the run's token started with `workflow_dispatch` to end, and then starts your build cop workflow again, as [Watching the runs it started](#watching-the-runs-it-started) describes. It needs `workflow_dispatch` in your build cop workflow's `on:`. |
 | `days` | number | `3` | How far back it reads CI runs: a decimal number above 0 and at most 400, such as `3`, `0.5`, or `1e2`, with at most 20 digits on each side of the point and at most 2 in an exponent. Any other value stops the run before it reads anything, and its summary says so: a number outside that range, no finite number, or a form such as `0x10` or `1_0`. |
-| `app-id` | string | empty | Not in v0.1.3 or earlier: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12). The ID, or client ID, of the GitHub App that the `app-private-key` secret belongs to, as [GitHub App](#github-app) describes. Empty means no App. |
+| `app-id` | string | empty | The ID, or client ID, of the GitHub App that the `app-private-key` secret belongs to, as [GitHub App](#github-app) describes. Empty means no App. |
 
 Start with `revert: false`, read a few runs' summaries, and then set it to `true`.
 
 ## GitHub App
 
-Not in v0.1.3 or earlier: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12). To revert commits that change workflow files, and to bisect batches that hold them, the build cop needs a token that may change workflow files. Give it a [GitHub App](https://docs.github.com/en/apps/creating-github-apps/about-creating-github-apps/about-creating-github-apps) installed on your repository alone, with the repository permissions Contents and Workflows, both read and write. Cutter mints a token from the App in its job, asks for those two permissions and no more, and uses it only to push a revert that changes a workflow file and to create `bisect/` branches.
+To revert commits that change workflow files, and to bisect batches that hold them, the build cop needs a token that may change workflow files. Give it a [GitHub App](https://docs.github.com/en/apps/creating-github-apps/about-creating-github-apps/about-creating-github-apps) installed on your repository alone, with the repository permissions Contents and Workflows, both read and write. Cutter mints a token from the App in its job, asks for those two permissions and no more, and uses it only to push a revert that changes a workflow file and to create `bisect/` branches.
 
 | Name | Kind | What it is |
 | - | - | - |
 | `app-id` | input, string | The App's ID, or its client ID. Empty, the default, means no App. |
 | `app-private-key` | secret | The App's private key: the whole PEM file GitHub gave you for it. |
 
-The build cop takes a step with the App's token only when GitHub refuses that step to the run's token: when it pushes a revert that changes a workflow file, and when it creates a `bisect/` branch for a batch in which a commit, or one after the batch on the branch, changes a workflow file. For either, it first mints a token of the App's installation on your repository, for that repository alone. It mints at most one token in a run, and a run that takes neither step mints none, so with `revert: false` it never mints one. As soon as it mints the token, it writes the workflow command `::add-mask::` and the token to standard output, so that GitHub's runner hides the token in the rest of the job's log. The token expires an hour after it is minted. Every other request and push uses the run's token, deleting a `bisect/` branch and starting your CI workflow on it among them.
+The build cop takes a step with the App's token only when GitHub refuses that step to the run's token: when it pushes a revert that changes a workflow file, and when it creates a `bisect/` branch for a batch in which a commit, or one after the batch on the branch, changes a workflow file. For either, it first mints a token of the App's installation on your repository, for that repository alone. It mints at most one token in a run, and a run that takes neither step mints none, so with `revert: false` it never mints one. Not in v0.1.4 or earlier: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12). As soon as it mints the token, it writes the workflow command `::add-mask::` and the token to standard output, so that GitHub's runner hides the token in the rest of the job's log. The token expires an hour after it is minted. Every other request and push uses the run's token, deleting a `bisect/` branch and starting your CI workflow on it among them.
 
 GitHub starts the workflows that run on a push for a push made with the App's token, as for a person's push, and that includes a `bisect/` branch the App's token creates. Your CI workflow doesn't run there, since it runs on pushes to `bisect/**` branches only when started with `workflow_dispatch`, as [What it needs from your CI](#what-it-needs-from-your-ci) says, but a workflow of yours that runs on a push to any branch does.
 
@@ -198,11 +196,11 @@ Without the App, nothing about the build cop is stored: it uses only the token G
 
 ## Outputs
 
-Not in v0.1.3 or earlier: [setdef/Cutter#37](https://github.com/setdef/Cutter/issues/37). A run takes a step for each branch it guards, and two for a branch whose per-push workflow's step acts on nothing, as [A per-push workflow](#a-per-push-workflow) describes. A step acts on GitHub when it runs failed jobs again, pushes a revert or a `bisect/` branch, or deletes a bisection's `bisect/` branches. With `revert: false`, a step that would act counts as acting. The outputs come from the first step that acts on GitHub, and when no step does, from the first step whose `action` isn't `none`. When every step is `none`, `action` is `none`, and `commit` and `run` are empty. So a per-push report and a revert of the CI workflow's red run in one run give `action` `revert`.
+A run takes a step for each branch it guards, and two for a branch whose per-push workflow's step acts on nothing, as [A per-push workflow](#a-per-push-workflow) describes. A step acts on GitHub when it runs failed jobs again, pushes a revert or a `bisect/` branch, or deletes a bisection's `bisect/` branches. With `revert: false`, a step that would act counts as acting. The outputs come from the first step that acts on GitHub, and when no step does, from the first step whose `action` isn't `none`. When every step is `none`, `action` is `none`, and `commit` and `run` are empty. So a per-push report and a revert of the CI workflow's red run in one run give `action` `revert`.
 
 | Output | Holds |
 | - | - |
-| `action` | Not in v0.1.3 or earlier: [setdef/Cutter#37](https://github.com/setdef/Cutter/issues/37). What that step did: `none`, `rerun`, `bisect`, `revert`, or `report`. |
+| `action` | What that step did: `none`, `rerun`, `bisect`, `revert`, or `report`. |
 | `commit` | The commit that step reverted or reported, or empty. |
 | `run` | The ID of the failed run that step acted on, or empty. |
 
@@ -211,7 +209,7 @@ Not in v0.1.3 or earlier: [setdef/Cutter#37](https://github.com/setdef/Cutter/is
 | Permission | Why |
 | - | - |
 | `contents: write` | To push a revert, and to push and delete `bisect/` branches. With `revert: false`, `contents: read` is enough. |
-| `actions: write` | To read your CI runs and their jobs, run failed jobs again, and start your CI workflow. Not in v0.1.3 or earlier: [setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48). With `watch: true`, it also lets the build cop start your build cop workflow. |
+| `actions: write` | To read your CI runs and their jobs, run failed jobs again, and start your CI workflow. With `watch: true`, it also lets the build cop start your build cop workflow. |
 
 ## Git on the runner
 
@@ -271,7 +269,7 @@ When a commit's line `This reverts commit SHA.` holds the SHA of a commit the fa
 
 One build cop run happens at a time in each repository; another waits, and neither cancels the other.
 
-Not in v0.1.3 or earlier: [setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48). With `watch: true`, the `watch` job holds a GitHub-hosted runner while a run it watches is queued or in progress, for up to 50 minutes in each run of the build cop, and asks GitHub about each run it watches once a minute. When no such run is going, the job ends once it has checked Cutter out, installed Ruby, and listed the runs.
+With `watch: true`, the `watch` job holds a GitHub-hosted runner while a run it watches is queued or in progress, for up to 50 minutes in each run of the build cop, and asks GitHub about each run it watches once a minute. When no such run is going, the job ends once it has checked Cutter out, installed Ruby, and listed the runs.
 
 ## Examples
 
@@ -318,8 +316,6 @@ SPDX-SnippetCopyrightText: 2026 setdef
 
 ### Revert workflow changes too, with a GitHub App
 
-Not in v0.1.3 or earlier: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12).
-
 <!--
 SPDX-SnippetBegin
 SPDX-License-Identifier: MIT-0
@@ -328,7 +324,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@78ea82c53bd4a467fa8026d4787f3ebdc8beeffe # v0.1.3
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@9a37d0ea5749e1a918cc3fbe8d2ff927ce2b31e5 # v0.1.4
     permissions:
       contents: write
       actions: write

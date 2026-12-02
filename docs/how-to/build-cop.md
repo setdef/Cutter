@@ -28,7 +28,7 @@ permissions: {}
 
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@78ea82c53bd4a467fa8026d4787f3ebdc8beeffe # v0.1.3
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@9a37d0ea5749e1a918cc3fbe8d2ff927ce2b31e5 # v0.1.4
     permissions:
       contents: write
       actions: write
@@ -37,7 +37,7 @@ jobs:
 ```
 <!-- SPDX-SnippetEnd -->
 
-Put your CI workflow's `name:` in `workflows: [CI]`. GitHub runs the build cop when a CI run ends. GitHub also runs it on the schedule, but may start a scheduled run late, or drop it when GitHub Actions is busy, so expect fewer runs than the cron asks for. Not in v0.1.3 or earlier: [setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48). Keep `workflow_dispatch:`: the watch in [Let it revert](#let-it-revert) starts the build cop through it.
+Put your CI workflow's `name:` in `workflows: [CI]`. GitHub runs the build cop when a CI run ends. GitHub also runs it on the schedule, but may start a scheduled run late, or drop it when GitHub Actions is busy, so expect fewer runs than the cron asks for. Keep `workflow_dispatch:`: the watch in [Let it revert](#let-it-revert) starts the build cop through it.
 
 Push the file to trunk. GitHub runs `workflow_run` and `schedule` workflows only once the file is on your default branch.
 
@@ -45,7 +45,7 @@ Push the file to trunk. GitHub runs `workflow_run` and `schedule` workflows only
 
 With `revert: false`, each run writes what it would do in its summary, and changes nothing. After your next red CI run on trunk, open the **Actions** tab, choose **Build cop**, and read the newest run's summary. It gives the failed run, and either the jobs it would run again, the commit it would revert, or why it would leave the branch to you.
 
-Expect a report that leaves a red trunk to you when the commit that broke it changes a file in `.github/workflows/`: the build cop can't revert that commit without a GitHub App, and reports it instead. Not in v0.1.3 or earlier: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12). [What it never reverts](../reference/build-cop.md#what-it-never-reverts) lists every such case.
+Expect a report that leaves a red trunk to you when the commit that broke it changes a file in `.github/workflows/`: the build cop can't revert that commit without a GitHub App, and reports it instead. [What it never reverts](../reference/build-cop.md#what-it-never-reverts) lists every such case.
 
 ## Let it revert
 
@@ -64,7 +64,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 
 From then on, the build cop pushes reverts, and `bisect/` branches to find the commit that broke a batch. Each revert is a commit whose subject starts with `revert:` and whose body links the failed run.
 
-Not in v0.1.3 or earlier: [setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48). To have the build cop take its next step within minutes of a CI run it started, add `watch: true` too:
+To have the build cop take its next step within minutes of a CI run it started, add `watch: true` too:
 
 <!--
 SPDX-SnippetBegin

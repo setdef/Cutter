@@ -28,7 +28,7 @@ The build cop keeps nothing between its runs, and a run of it doesn't wait for a
 
 GitHub starts no workflow when a run that the build cop started ends, so something else has to start the build cop's next run. The build cop's schedule sets the pace, and GitHub may run a schedule late or skip it.
 
-Not in v0.1.3 or earlier: [setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48). With `watch: true`, a second job of each build cop run waits for the CI run that its step started, and starts the build cop again once that run ends, so the bisection goes at the pace of your CI. That job waits apart from the build cop's step, so another build cop run doesn't queue behind it.
+With `watch: true`, a second job of each build cop run waits for the CI run that its step started, and starts the build cop again once that run ends, so the bisection goes at the pace of your CI. That job waits apart from the build cop's step, so another build cop run doesn't queue behind it.
 
 It reverts that one commit, and leaves the rest of the batch on trunk, since they passed.
 
@@ -44,7 +44,7 @@ When the parent's run failed too, the parent may be the commit that broke trunk,
 
 The build cop reverts only what it can revert safely and push with the token it has:
 
-- **A commit that changes a workflow file.** The run's token can't push a change to `.github/workflows/`, and reverting such a commit changes that file back. Without a GitHub App, the build cop reports the commit instead. Not in v0.1.3 or earlier: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12). A GitHub App lets it revert such a commit.
+- **A commit that changes a workflow file.** The run's token can't push a change to `.github/workflows/`, and reverting such a commit changes that file back. Without a GitHub App, the build cop reports the commit instead. A GitHub App lets it revert such a commit.
 - **A merge commit,** whose revert needs a choice of parent.
 - **A commit whose revert doesn't apply cleanly,** because later commits changed the same lines.
 - **A revert,** and Cutter's record commits, which nobody should need to undo.
@@ -56,4 +56,4 @@ Each of these leaves trunk red, and the build cop's run fails with the reason, s
 - A revert can surprise the commit's author, who finds their change gone from trunk. The revert's message links the failed run, which says why.
 - Bisecting a batch starts extra CI runs, on top of trunk's.
 - The build cop runs on a schedule as well as after each CI run, which adds to your Actions usage.
-- Not in v0.1.3 or earlier: [setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48). With `watch: true`, a job holds a runner while each CI run that the build cop started is queued or in progress.
+- With `watch: true`, a job holds a runner while each CI run that the build cop started is queued or in progress.

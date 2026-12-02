@@ -66,7 +66,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
   release:
     needs: [test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@78ea82c53bd4a467fa8026d4787f3ebdc8beeffe # v0.1.3
+    uses: setdef/Cutter/.github/workflows/release.yml@9a37d0ea5749e1a918cc3fbe8d2ff927ce2b31e5 # v0.1.4
 ```
 <!-- SPDX-SnippetEnd -->
 

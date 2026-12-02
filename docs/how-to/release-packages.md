@@ -78,7 +78,7 @@ jobs:
 
   release:
     needs: [test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@78ea82c53bd4a467fa8026d4787f3ebdc8beeffe # v0.1.3
+    uses: setdef/Cutter/.github/workflows/release.yml@9a37d0ea5749e1a918cc3fbe8d2ff927ce2b31e5 # v0.1.4
     permissions:
       contents: write
       actions: write
@@ -113,13 +113,13 @@ SPDX-SnippetCopyrightText: 2026 setdef
   # Wrong: a run for invoice/v0.4.0 runs release-receipt too.
   release-invoice:
     needs: [test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@78ea82c53bd4a467fa8026d4787f3ebdc8beeffe # v0.1.3
+    uses: setdef/Cutter/.github/workflows/release.yml@9a37d0ea5749e1a918cc3fbe8d2ff927ce2b31e5 # v0.1.4
     with:
       artifact: release
       packages: invoice/ gems/invoice/CHANGELOG.md
   release-receipt:
     needs: [test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@78ea82c53bd4a467fa8026d4787f3ebdc8beeffe # v0.1.3
+    uses: setdef/Cutter/.github/workflows/release.yml@9a37d0ea5749e1a918cc3fbe8d2ff927ce2b31e5 # v0.1.4
     with:
       artifact: release
       packages: receipt/ gems/receipt/CHANGELOG.md
@@ -161,7 +161,7 @@ The tag ruleset of [Release 1.0.0](release-1.0.md) targets `v[1-9]*`, which no p
 
 ## What this guide doesn't cover
 
-- **Release branches and `stable`.** Cutter releases a package's tag from `trunk` alone, and, from 1.0.0 on, moves `stable` for no package. Not in v0.1.3 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). A package's tag on a commit off trunk stops the run.
+- **Release branches and `stable`.** Cutter releases a package's tag from `trunk` alone, and, from 1.0.0 on, moves `stable` for no package. Not in v0.1.4 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). A package's tag on a commit off trunk stops the run.
 - **The outputs of a run for trunk.** With two or more packages, the release job's `commit`, `version`, and `tag` outputs are empty on a run for trunk, since one output can't hold each package's release. On a tag run they hold the released package's: [Outputs](../reference/release.md#outputs).
 - **The `title` and `changelog` inputs.** With `packages` set, Cutter reads neither: each release is titled with its prefix without the slash, such as `invoice 0.4.0`, and each package's changelog is the one its line gives.
 
