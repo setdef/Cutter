@@ -40,6 +40,9 @@ class GitHubStandIn
 
   def start
     @thread = Thread.new { @server.start }
+    # WEBrick ends a server that was shut down before it started only by
+    # never returning from `start`, which `stop` then waits for.
+    Thread.pass until @server.status == :Running
     self
   end
 
