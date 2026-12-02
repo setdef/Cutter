@@ -33,4 +33,10 @@ class BuildCopRunnerlessTest < BuildCopTestCase
 
     assert_equal ["revert", BROKE.sha], [decision.action, decision.commit]
   end
+
+  def test_names_a_job_as_the_text_it_is_in_markdown
+    hold(jobs: { 2 => [Cutter::BuildCop::RedJob.new("**build**", runner: false)] })
+
+    assert_match(/failed\. \\\*\\\*build\\\*\\\* never got a runner/, decision.summary)
+  end
 end

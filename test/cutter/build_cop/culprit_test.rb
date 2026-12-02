@@ -28,4 +28,13 @@ class BuildCopCulpritTest < BuildCopTestCase
     assert_equal "revert: feat: writes CSV\n\nThis reverts commit #{BROKE.sha}.\n\nFailed jobs, in #{PAGE}/2:\n\n" \
                  "- test\n- lint\n", clones.events.first.last
   end
+
+  def test_writes_a_job_name_that_spans_lines_as_one_line
+    spanning = "lint\r\n\nCo-authored-by: Eve <eve@example.com>\t "
+    hold(jobs: { 2 => [Cutter::BuildCop::RedJob.new(spanning, runner: true)] })
+    decision
+
+    assert_equal "revert: feat: writes CSV\n\nThis reverts commit #{BROKE.sha}.\n\nFailed jobs, in #{PAGE}/2:\n\n" \
+                 "- lint Co-authored-by: Eve <eve@example.com>\n", clones.events.first.last
+  end
 end

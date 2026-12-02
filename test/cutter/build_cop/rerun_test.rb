@@ -31,4 +31,21 @@ class BuildCopRerunTest < BuildCopTestCase
 
     assert_equal [:red_jobs], github.requests
   end
+
+  def test_names_a_job_as_the_text_it_is_in_markdown
+    named("*a* `b` [c](http://example.com) <d> &e | ~f~ #1 @g :h: i_j\\k")
+
+    assert_equal "once: \\*a\\* \\`b\\` \\[c\\](http\\://example.com) \\<d\\> \\&e \\| \\~f\\~ \\#1 \\@g " \
+                 "\\:h\\: i\\_j\\\\k.", decision.summary[/once: .*/]
+  end
+
+  def test_names_a_job_that_spans_lines_on_one_line
+    named("lint\n# Heading\r\n- item")
+
+    assert_equal "once: lint \\# Heading - item.", decision.summary[/once: .*/]
+  end
+
+  private
+
+  def named(name) = hold(jobs: { 2 => [Cutter::BuildCop::RedJob.new(name, runner: true)] })
 end

@@ -11,9 +11,9 @@ module Cutter
 
       def runnerless? = @jobs.any? && @jobs.all?(&:runnerless?)
 
-      def lines = @jobs.map { "- #{it}\n" }.join
+      def lines = @jobs.map { "- #{it.on_a_line}\n" }.join
 
-      def to_s = Series.new(@jobs.map(&:to_s)).to_s
+      def to_s = Series.new(@jobs.map(&:in_markdown)).to_s
     end
   end
 end
