@@ -50,4 +50,12 @@ class BisectTestCase < BuildCopTestCase
   def failing(commit) = tried_with(commit, [2, "failure"])
 
   def passing(commit) = tried_with(commit, [1, "success"], [])
+
+  def branched(*tried)
+    # The branches of `tried` are still there, beside a branch of another
+    # bisection. Returns their deletions.
+    branches = BRANCHES.values_at(*tried)
+    hold(branches: [*branches, "bisect/#{'f' * 40}"])
+    branches.map { FakeCI::Deleted.new(it) }
+  end
 end

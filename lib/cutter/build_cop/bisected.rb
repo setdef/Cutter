@@ -16,7 +16,7 @@ module Cutter
 
       def summary = @decision.summary
 
-      def acts? = true
+      def acts? = !@branches.empty? || @decision.acts?
 
       def stops? = @decision.stops?
 

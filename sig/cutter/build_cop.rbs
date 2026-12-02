@@ -833,8 +833,8 @@ module Cutter
       # Returns the summary of the step.
       def summary: () -> String
 
-      # Returns true: the step deletes the bisection's branches, whatever else
-      # it does.
+      # Returns true when the step acts, or when a branch of the bisection is
+      # left for it to delete, whatever the step is.
       def acts?: () -> bool
 
       # Returns whether the step leaves the branch red.
