@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- With its `per-push-workflow` input, the build cop follows a second workflow that gives each push a run of its own. For a red run of it, the build cop runs the failed jobs again, and when they fail again and the run of the commit's parent passed, it reverts that commit without bisecting. When the parent's run failed, it judges that run first, and while the parent's run hasn't ended, it reverts nothing and says which run it waits for. It judges the per-push workflow's red run on a branch before the CI workflow's, and after a revert it starts both workflows.
 - The build cop bisects a failed CI run that tested several commits, instead of reporting it. To try a commit, it pushes the branch `bisect/` and the commit's SHA and starts the CI workflow there, one commit in each of its runs, and judges the commit by the jobs that failed on the branch. Once one commit is left, it reverts that commit, or reports it when the commit is the batch's first and its parent fails the same jobs, and deletes the `bisect/` branches. Without a GitHub App, it reports a batch when a commit in it, or after it on the branch, changes a workflow file. With `revert: false`, it pushes no branch and says which commit it would try.
 
 ### Changed

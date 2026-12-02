@@ -57,6 +57,81 @@ When the build cop reverts your commit, fix it on your clone and push it again. 
 
 From 1.0.0 on, the build cop guards `release/X.Y` branches as well as trunk, with the default `branches` input. Your CI workflow has to run on pushes to them too, with `release/**` in its `branches:`.
 
+## Follow a per-push workflow
+
+Your CI workflow tests, in one run, every commit pushed while its last run went on, so the build cop has to bisect a red run to find the commit that broke trunk. A second workflow that gives each push a run of its own shows that commit at once. Give it the checks that finish in minutes, and leave the slow ones to your CI workflow, since GitHub ends a run only when its slowest job ends.
+
+Create `.github/workflows/per-push.yml`:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+name: Per-push
+
+on:
+  push:
+    branches: [trunk, "release/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Each push gets a run of its own, in a group named for its commit, so no
+# push waits behind another's run or replaces it. A rerun of a run's failed
+# jobs and a run started by workflow_dispatch each get a group of their own
+# as well.
+concurrency:
+  group: per-push-${{ github.sha }}${{ (github.event_name == 'workflow_dispatch' || github.run_attempt != '1') && format('-{0}-{1}', github.run_id, github.run_attempt) || '' }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          bundler-cache: true
+      - run: bundle exec rake test
+```
+<!-- SPDX-SnippetEnd -->
+
+Each push gets a group named for its commit, so no push waits behind another's run or replaces it. A rerun and a run started with `workflow_dispatch` get a group of their own, as in your CI workflow, so that a second run of the same commit doesn't wait behind the first.
+
+Then name the workflow in your build cop's workflow, and list it beside your CI workflow by its `name:`, so that either one's run starts the build cop:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+on:
+  workflow_run:
+    workflows: [CI, Per-push]
+    types: [completed]
+```
+<!-- SPDX-SnippetEnd -->
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+    with:
+      revert: false
+      per-push-workflow: per-push.yml
+```
+<!-- SPDX-SnippetEnd -->
+
+Push both files to trunk. From then on, the build cop judges a red run of `per-push.yml` before a red run of your CI workflow, and reverts the one commit it ran once the run of that commit's parent passed: [A per-push workflow](../reference/build-cop.md#a-per-push-workflow).
+
 ## Related
 
 - Every input, the GitHub App option, and what a run costs: [The build cop](../reference/build-cop.md).

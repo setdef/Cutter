@@ -8,6 +8,7 @@ module BuildCopChild
   # The token goes in on standard input; the one in the environment is a
   # different one, which the run must not read.
   INPUTS = { "CUTTER_CI_WORKFLOW" => "ci.yml", "CUTTER_BRANCHES" => "trunk", "CUTTER_DAYS" => "3",
+             "CUTTER_PER_PUSH_WORKFLOW" => "",
              "CUTTER_GITHUB_TOKEN" => "from-environment" }.freeze
 
   def self.run(api_url, server_url, key)

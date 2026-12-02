@@ -9,6 +9,14 @@ on:
         required: false
         type: string
         default: ci.yml
+      per-push-workflow:
+        description: >-
+          The file name, in .github/workflows/, of a workflow that gives each push a run of its own, whose red run
+          the build cop judges by the run of its commit's parent, before the CI workflow's. Empty, the default, means
+          none.
+        required: false
+        type: string
+        default: ""
       branches:
         description: >-
           The branches the build cop guards, separated by spaces. A * matches any characters but /.
@@ -80,6 +88,7 @@ jobs:
         env:
           CUTTER_GITHUB_TOKEN: ${{ github.token }}
           CUTTER_CI_WORKFLOW: ${{ inputs.ci-workflow }}
+          CUTTER_PER_PUSH_WORKFLOW: ${{ inputs.per-push-workflow }}
           CUTTER_BRANCHES: ${{ inputs.branches }}
           CUTTER_REVERT: ${{ inputs.revert }}
           CUTTER_DAYS: ${{ inputs.days }}

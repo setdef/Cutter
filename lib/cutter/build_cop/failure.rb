@@ -42,6 +42,10 @@ module Cutter
 
       def several(suspects) = @branch.several(self, suspects)
 
+      def settle(run) = @branch.settle(run, @github)
+
+      def before(run) = Failure.new(@branch, run, @github, @clones)
+
       private
 
       def judged = Runnerless.new(self).decision || @branch.judge(self)

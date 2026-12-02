@@ -66,6 +66,8 @@ A branch is put right, and the build cop leaves it alone, once a CI run newer th
 
 When the commits a run tested hold a commit and its revert, the two together change nothing, so neither broke the branch. The build cop sets both aside and judges the commits left: when one is left, it reverts that one, and when none is, it reports the run.
 
+A revert is one commit, `revert: SUBJECT`, where SUBJECT is the reverted commit's subject. Its body has the line `This reverts commit SHA.`, the failed jobs, and a link to the failed run. Each job's name is on one line, with each run of whitespace in it as a single space. In a run's summary, every name from your repository shows as the text it is, with any Markdown in it shown literally and each run of whitespace in it as a single space: a job's name, a branch's name, the path of a changed workflow file, a file a revert conflicts in, and the `ci-workflow`, `per-push-workflow`, and `branches` inputs. The build cop pushes it to the branch with no force, and then starts your CI workflow on the branch, and your per-push workflow when you follow one.
+
 ### Bisecting a batch
 
 The build cop finds the first commit of a batch that fails by halving the batch, one CI run at a time. To try a commit, it pushes a branch named `bisect/` and the commit's full SHA, at that commit, and starts your CI workflow there with `workflow_dispatch`. The commit fails when a job that failed on the branch it bisects, and that got a runner, fails in that run too. A commit whose run failed only other jobs passes. Then the build cop tries a commit in the half that holds the first failure, and so on, until one commit is left. When that commit is the first of the batch, the build cop tries its parent as well, since the parent last passed on the branch, perhaps long ago, and when the parent fails the same jobs, it reports the commit instead of reverting it.
@@ -74,7 +76,33 @@ Each run of the build cop takes one step of a bisection: it pushes a `bisect/` b
 
 With `revert: false`, the build cop pushes no branch and starts no run, and its summary names the branch it would push and the commit it would try.
 
-A revert is one commit, `revert: SUBJECT`, where SUBJECT is the reverted commit's subject. Its body has the line `This reverts commit SHA.`, the failed jobs, and a link to the failed run. Each job's name is on one line, with each run of whitespace in it as a single space. In a run's summary, every name from your repository shows as the text it is, with any Markdown in it shown literally and each run of whitespace in it as a single space: a job's name, a branch's name, the path of a changed workflow file, a file a revert conflicts in, and the `ci-workflow` and `branches` inputs. The build cop pushes it to the branch with no force, and then starts your CI workflow on the branch.
+### A per-push workflow
+
+With the `per-push-workflow` input, the build cop follows a second workflow, one that gives each push to a guarded branch a run of its own, as [What it needs from a per-push workflow](#what-it-needs-from-a-per-push-workflow) describes. A red run of it shows the commit that broke the branch, so the build cop judges that commit alone and bisects nothing:
+
+1. **A failed job could be flaky.** The build cop runs the failed jobs again, and waits for that rerun, by the same rules as for your CI workflow.
+2. **The parent's run passed.** When an attempt after the first failed or timed out, and the newest run of the per-push workflow on the branch before it, for another commit, is the run of the commit's parent and passed, the build cop reverts the commit.
+3. **The parent's run failed.** The build cop judges the parent's run first, by these same steps, since the parent may be the commit that broke the branch.
+4. **The parent's run hasn't ended.** The build cop reverts nothing for the run, and its summary says which run it waits for.
+
+When the per-push workflow has no run before the red run on the branch, or the red run tested several commits pushed together, the build cop can't judge one commit alone. It reverts nothing for that run, and its summary says so. The CI workflow's runs, which hold the same commits, are judged as usual.
+
+For each branch, the build cop judges the per-push workflow's runs first. When their step does something, such as running failed jobs again or reverting a commit, that is the branch's step, and the CI workflow's red run waits for a later run of the build cop. When their step is to do nothing, because the per-push workflow is green on the branch or a run waits, the build cop judges the CI workflow's runs as well. After a revert, it starts both workflows on the branch, so that the next push's run has a run of its parent to compare with.
+
+List both workflows in your calling workflow's `workflow_run` trigger. GitHub runs the build cop when either of them completes:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+on:
+  workflow_run:
+    workflows: [CI, Per-push]
+    types: [completed]
+```
+<!-- SPDX-SnippetEnd -->
 
 ## What it never reverts
 
@@ -93,6 +121,7 @@ The same limit applies to bisecting: when a commit in the batch, or one on the b
 | Input | Type | Default | What it is |
 | - | - | - | - |
 | `ci-workflow` | string | `ci.yml` | The file name, in `.github/workflows/`, of the CI workflow the build cop follows. |
+| `per-push-workflow` | string | empty | The file name, in `.github/workflows/`, of a workflow that gives each push a run of its own, which the build cop judges first, as [A per-push workflow](#a-per-push-workflow) describes. Empty means none. |
 | `branches` | string | `trunk release/*` | The branches it guards, separated by spaces. `*` matches any characters but `/`. |
 | `revert` | boolean | `false` | Whether it pushes reverts and `bisect/` branches. With `false`, every run reports what it would do and changes nothing. |
 | `days` | number | `3` | How far back it reads CI runs, from above 0 to 400. A value outside that range, or no finite number, stops the run before it reads anything, and its summary says so. |
@@ -134,6 +163,14 @@ Without the App, nothing about the build cop is stored: it uses only the token G
 - Its job names stay the same from run to run. The build cop judges a commit by the names of the jobs that failed.
 
 [Getting started](../getting-started.md) shows a CI workflow that does all five.
+
+### What it needs from a per-push workflow
+
+- The workflow runs on every push to the branches the build cop guards, and can be started with `workflow_dispatch`.
+- Every push gets a run that no other push cancels or replaces: a `concurrency` group named for the commit does that. A rerun of a run's failed jobs and a run started with `workflow_dispatch` each have a group of their own, as for your CI workflow.
+- It holds what can give a verdict in minutes, such as lint and unit tests, and leaves the rest to your CI workflow. GitHub ends a run, and the build cop judges it, only when its slowest job ends.
+
+[Follow a per-push workflow](../how-to/build-cop.md#follow-a-per-push-workflow) shows one.
 
 ### A concurrency group for reruns and started runs
 
@@ -193,6 +230,20 @@ SPDX-SnippetCopyrightText: 2026 setdef
     with:
       revert: true
       branches: trunk
+```
+<!-- SPDX-SnippetEnd -->
+
+### Follow a per-push workflow too
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+    with:
+      revert: true
+      per-push-workflow: per-push.yml
 ```
 <!-- SPDX-SnippetEnd -->
 

@@ -12,6 +12,11 @@ class FakeCIAttempts < FakeCI
     @attempts = attempts
   end
 
+  def runs(workflow, since)
+    all = super
+    held.pushes.fetch(workflow, all)
+  end
+
   def attempt(run, number)
     requests << :attempt
     @attempts.fetch([run, number])

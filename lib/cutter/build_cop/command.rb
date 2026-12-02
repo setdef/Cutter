@@ -31,7 +31,7 @@ module Cutter
         branches = @inputs.branches(github)
         return quiet if branches.empty?
 
-        decisions = branches.map { it.decision(github, clones) }
+        decisions = branches.flat_map { it.decisions(github, clones) }
         Outcome.new(decisions, @inputs.hands(github), revert: @inputs.revert?).take(@step)
       end
 

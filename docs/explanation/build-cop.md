@@ -26,6 +26,12 @@ It reverts that one commit, and leaves the rest of the batch on trunk, since the
 
 If the commit's parent fails the same jobs too, the break came from before the batch, or from outside your code, such as a service your tests reach. The build cop reverts nothing then, and reports it. When the one commit left is the first of the batch, its parent last passed on trunk perhaps long ago, so the build cop tries the parent again, which takes one more CI run.
 
+## A workflow that judges each push alone
+
+Bisecting takes a CI run for each half, and a run of the build cop for each step. A second workflow that gives every push a run of its own, with the checks that finish in minutes, shows the commit that broke trunk in its first red run. The build cop judges such a run before a red run of your CI workflow, by the run of the commit's parent: when the parent's run passed and the commit's failed twice, the commit broke trunk, and the build cop reverts it without bisecting.
+
+When the parent's run failed too, the parent may be the commit that broke trunk, so the build cop judges the parent's run first. When the parent's run hasn't finished, the build cop waits for it. A commit pushed together with others has no run of its parent, and neither does the first commit after a revert that the build cop pushed, unless the build cop starts the workflow there, which it does after each revert. The CI workflow's runs judge what the per-push workflow can't.
+
 ## What it leaves to you
 
 The build cop reverts only what it can revert safely and push with the token it has:

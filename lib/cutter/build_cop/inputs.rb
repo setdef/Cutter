@@ -1,10 +1,9 @@
 # frozen_string_literal: true
 
-require_relative "branch"
 require_relative "guarded"
+require_relative "workflows"
 require_relative "idle"
 require_relative "live"
-require_relative "trials"
 require_relative "verbatim"
 
 module Cutter
@@ -27,22 +26,22 @@ module Cutter
         "the days input is #{@env.fetch('CUTTER_DAYS')}, and it has to be a number above 0 and at most #{MOST_DAYS}"
       end
 
-      def workflow = @env.fetch("CUTTER_CI_WORKFLOW")
-
       def revert? = @env.fetch("CUTTER_REVERT") == "true"
 
-      def hands(github) = revert? ? Live.new(github, workflow) : Idle.new
+      def workflows
+        per_push = @env.fetch("CUTTER_PER_PUSH_WORKFLOW")
+        Workflows.new(@env.fetch("CUTTER_CI_WORKFLOW"), (per_push unless per_push.empty?))
+      end
+
+      def hands(github) = revert? ? Live.new(github, workflows) : Idle.new
 
       def branches(github)
-        guarded = Guarded.new(@env.fetch("CUTTER_BRANCHES"))
-        runs = github.runs(workflow, @now - (days.to_f * DAY))
-        trials = Trials.new(runs, github)
-        runs.filter_map { |name, each| Branch.new(name, each, trials) if guarded.include?(name) }.sort_by(&:name)
+        workflows.guards(github, @now - (days.to_f * DAY), Guarded.new(@env.fetch("CUTTER_BRANCHES")))
       end
 
       def quiet
         patterns = Verbatim.new(@env.fetch("CUTTER_BRANCHES"))
-        "No CI run of #{Verbatim.new(workflow)} on a branch the build cop guards, #{patterns}, began in the " \
+        "No CI run of #{Verbatim.new(workflows.to_s)} on a branch the build cop guards, #{patterns}, began in the " \
           "last #{@env.fetch('CUTTER_DAYS')} days."
       end
 

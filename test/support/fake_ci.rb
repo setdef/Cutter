@@ -13,10 +13,11 @@ class FakeCI
   # What GitHub holds, which a test sets and the fake only reads: the CI runs
   # of each branch, newest first, each run's red jobs by its ID, trunk's
   # commits, oldest first, the files each commit changes, by its SHA, an
-  # error that the list of runs raises, and the names of the branches that
-  # start with `bisect/`.
-  Held = Data.define(:runs, :jobs, :trunk, :files, :error, :branches)
-  NOTHING = { runs: {}, jobs: {}, trunk: [], files: {}, error: nil, branches: [] }.freeze
+  # error that the list of runs raises, the names of the branches that
+  # start with `bisect/`, and the runs of each branch of another workflow,
+  # by its file name, such as `per-push.yml`.
+  Held = Data.define(:runs, :jobs, :trunk, :files, :error, :branches, :pushes)
+  NOTHING = { runs: {}, jobs: {}, trunk: [], files: {}, error: nil, branches: [], pushes: {} }.freeze
 
   attr_reader :requests
 

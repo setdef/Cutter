@@ -3,9 +3,9 @@
 module Cutter
   module BuildCop
     class Live
-      def initialize(github, workflow)
+      def initialize(github, workflows)
         @github = github
-        @workflow = workflow
+        @workflows = workflows
       end
 
       def summary = "The build cop took each step below."
@@ -18,7 +18,9 @@ module Cutter
       def bisect(trial)
         branch = trial.branch
         @github.create_branch(branch, trial.commit) unless trial.branched?
-        @github.start_workflow(@workflow, branch)
+        # A trial is of the CI workflow, the first, whose failed jobs it
+        # judges the commit by.
+        @github.start_workflow(@workflows.batched, branch)
         nil
       end
 
@@ -31,8 +33,9 @@ module Cutter
         problem = clone.push
         return problem if problem
 
-        # GitHub starts no workflow for a push made with the run's token.
-        @github.start_workflow(@workflow, clone.branch)
+        # GitHub starts no workflow for a push made with the run's token, and
+        # the next push's run of the per-push workflow needs its parent's.
+        @workflows.all.each { @github.start_workflow(it, clone.branch) }
         nil
       end
     end

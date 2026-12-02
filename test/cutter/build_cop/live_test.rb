@@ -3,6 +3,7 @@
 require "test_helper"
 require "support/build_cop_test_case"
 require "cutter/build_cop/live"
+require "cutter/build_cop/workflows"
 
 class BuildCopLiveTest < BuildCopTestCase
   def test_runs_the_failed_jobs_again
@@ -30,5 +31,5 @@ class BuildCopLiveTest < BuildCopTestCase
 
   private
 
-  def live = Cutter::BuildCop::Live.new(github, "ci.yml")
+  def live = Cutter::BuildCop::Live.new(github, Cutter::BuildCop::Workflows.new("ci.yml", nil))
 end
