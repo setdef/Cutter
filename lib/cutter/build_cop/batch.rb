@@ -4,6 +4,7 @@ require_relative "blame"
 require_relative "clear"
 require_relative "culprit"
 require_relative "report"
+require_relative "standing"
 
 module Cutter
   module BuildCop
@@ -22,9 +23,10 @@ module Cutter
       private
 
       def suspects
-        # A commit the batch also reverts, and its revert, change nothing the
-        # run tested, so neither broke the branch.
-        @suspects ||= @commits.reject { |commit| @commits.any? { commit.paired?(it) } }
+        # A commit and the revert that follows it change nothing the run
+        # tested, so neither broke the branch. A revert of that revert, or a
+        # second revert of the commit, changes what the run tested.
+        @suspects ||= @commits.reduce(Standing.new) { |standing, commit| standing.after(commit) }.to_a
       end
 
       def held_revert = @failure.later.find { |later| suspects.any? { later.reverts?(it) } }
@@ -45,11 +47,11 @@ module Cutter
       def none
         return "It tested no commit since #{@pass}, which passed." if @commits.empty?
 
-        "Each commit it tested since #{@pass}, which passed, is a revert or reverted."
+        "The commits it tested since #{@pass}, which passed, undo one another."
       end
 
       def alone(commit)
-        set_aside = " that isn't a revert or reverted" unless suspects.size == @commits.size
+        set_aside = " that none of the others undoes" unless suspects.size == @commits.size
         Blame.new(commit, "#{commit.short} is the only commit it tested since the last passing run#{set_aside}")
       end
     end

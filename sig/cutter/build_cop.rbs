@@ -386,9 +386,6 @@ module Cutter
       # the line `This reverts commit SHA.` that git writes.
       def reverts?: (Commit other) -> bool
 
-      # Returns true when the commit reverts `other`, or `other` reverts it.
-      def paired?: (Commit other) -> bool
-
       # Returns why the build cop never reverts the commit, or nil: it is a
       # merge commit, a revert, or the commit that records a release in the
       # changelog.
@@ -568,6 +565,24 @@ module Cutter
       @failure: Failure
     end
 
+    # The commits of a batch whose change is still in place, as far as the
+    # commits seen so far go: those that no later commit has reverted.
+    class Standing
+      # Makes the commits `commits`, oldest first, whose change is in place.
+      def initialize: (?Array[Commit] commits) -> void
+
+      # Returns the commits in place once `commit`, the next after those seen,
+      # lands: without each one it reverts, and without it too, when it
+      # reverts one, since the two change nothing together; with it,
+      # otherwise.
+      def after: (Commit commit) -> Standing
+
+      # Returns the commits, oldest first.
+      def to_a: () -> Array[Commit]
+
+      @commits: Array[Commit]
+    end
+
     # The commits a failed run tested since the newest earlier run on its
     # branch that passed.
     class Batch
@@ -575,11 +590,13 @@ module Cutter
       # tested since `pass`, the run that passed.
       def initialize: (Failure failure, Array[Commit] commits, CIRun | SettledRun pass) -> void
 
-      # Returns the next step for the batch's suspects, which are its commits
-      # less each commit the batch also reverts, and that revert: nothing,
-      # when a commit on the branch after the run's reverts a suspect; a
-      # Report when there is no suspect; what Culprit#decision decides for
-      # one; and, for several, what Failure#several decides.
+      # Returns the next step for the batch's suspects. Each commit of the
+      # batch is one, except a commit that a later commit of the batch
+      # reverts, and that revert. A revert of such a revert, and a second
+      # revert of a commit, are suspects. The next step is nothing, when a
+      # commit on the branch after the run's reverts a suspect; a Report when
+      # there is no suspect; what Culprit#decision decides for one; and, for
+      # several, what Failure#several decides.
       def decision: () -> _Decision
 
       @failure: Failure

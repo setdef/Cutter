@@ -30,8 +30,6 @@ module Cutter
 
       def reverts?(other) = reverted.include?(other.sha)
 
-      def paired?(other) = reverts?(other) || other.reverts?(self)
-
       def refusal
         return "it is a merge commit" if @parents.size > 1
         return "it is a revert" if REVERT.match?(subject) || reverted.any?
