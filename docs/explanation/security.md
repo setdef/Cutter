@@ -10,7 +10,7 @@ Cutter's release workflow uses this token and nothing else, and so does the buil
 
 The token has limits that shape what Cutter does:
 
-- **A push made with it starts no workflow,** apart from `workflow_dispatch`. After Cutter pushes a record commit or a revert, it starts your CI workflow by hand, and the build cop learns the result of a run it started from its schedule, since no `workflow_run` event comes.
+- **A push made with it starts no workflow,** apart from `workflow_dispatch`. After Cutter pushes a record commit or a revert, it starts your CI workflow by hand, and no `workflow_run` event comes when it ends, so the build cop learns the result from its `watch` job, with `watch: true`, or else from its schedule.
 - **It can't create or change a workflow file.** GitHub refuses a push made with it that adds or changes a file under `.github/workflows/`. The build cop therefore can't revert a commit that changed one, or bisect past it, and leaves those to you.
 - **It can't create a release whose target commit changes a workflow file** compared with your default branch. Cutter creates each release from the tag you pushed, and passes no target commit, which GitHub allows.
 
