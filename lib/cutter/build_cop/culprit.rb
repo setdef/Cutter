@@ -36,7 +36,7 @@ module Cutter
         return Revert.new(@failure, @blame, clone) if conflicts.empty?
 
         refused("its revert doesn't apply cleanly to #{@failure.shown_branch} as it stands: it conflicts in " \
-                "#{Series.new(conflicts)}")
+                "#{Series.new(conflicts.map { Verbatim.new(it).to_s })}")
       end
 
       def refused(reason)
