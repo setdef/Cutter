@@ -116,13 +116,13 @@ GitHub runs the build cop through `workflow_run` when a CI run for a push ends, 
 
 With `revert: true` and `watch: true`, each run of the build cop has a second job, `watch`, which starts once the `build-cop` job has ended:
 
-1. It lists the runs of your CI workflow, and of your per-push workflow when you follow one, that the run's token started with `workflow_dispatch` in the last `days` days, on a branch the build cop guards or a `bisect/` branch, and that are queued or in progress.
+1. It lists the runs of your CI workflow, and of your per-push workflow when you follow one, that the run's token started with `workflow_dispatch` in the last 6 hours (and the last `days` days, when that is shorter), on a branch the build cop guards or a `bisect/` branch, and that are queued or in progress.
 2. It asks GitHub about each of them once a minute.
 3. When one has ended, it starts your build cop workflow again with `workflow_dispatch`, on the branch or tag its own run was for. For a run that `workflow_run` or `schedule` started, that is your default branch.
 
 The run it starts takes the next step, and its own `watch` waits for the run that step started. When no such run is queued or in progress, the watch starts nothing, and its summary says so.
 
-A watch waits 50 minutes at most. When none of its runs has ended by then, it starts your build cop workflow anyway, and that run's watch waits on. One watch waits at a time in a repository: a newer run's `watch` job cancels the one waiting, and lists the runs again.
+A watch waits 50 minutes at most. When none of its runs has ended by then, it starts your build cop workflow anyway, and that run's watch waits on. A run that GitHub created more than 6 hours ago is stuck, since GitHub ends a job after 6 hours of work, so no watch waits for it, and a run that stays queued ends the chain of watches once it is that old. One watch waits at a time in a repository: a newer run's `watch` job cancels the one waiting, and lists the runs again.
 
 Your build cop workflow needs `workflow_dispatch:` in its `on:` for the watch. Without it, GitHub refuses to start the workflow, and the `watch` job fails with GitHub's answer.
 

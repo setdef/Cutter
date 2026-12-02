@@ -1493,6 +1493,24 @@ module Cutter
       @url: String
     end
 
+    # The runs a watch may wait for, among those the run's token started.
+    class Watched
+      # Reads the inputs from `inputs`, and counts back from `now`.
+      def initialize: (Inputs inputs, Time now) -> void
+
+      # Returns the problem with the inputs, or nil.
+      def problem: () -> String?
+
+      # Returns the runs of the CI workflow and the per-push workflow that
+      # `github` lists as started with the run's token and not ended, on a
+      # guarded or `bisect/` branch, created within the `days` input and
+      # within Watch::AGE.
+      def runs: (_Watching github) -> Array[StartedRun]
+
+      @inputs: Inputs
+      @now: Time
+    end
+
     # A wait for the first of several runs to end, looking at each once a
     # minute, for 50 minutes at most.
     class Watch
@@ -1501,6 +1519,10 @@ module Cutter
 
       # Seconds a watch lasts at most.
       LIMIT: Integer
+
+      # Seconds a run may have gone on, since GitHub created it, and still
+      # be watched. A run older than this is stuck, and no watch waits for it.
+      AGE: Integer
 
       # Watches `runs`, waiting with `timer`, which says when LIMIT has
       # passed.
@@ -1547,13 +1569,14 @@ module Cutter
       # Watches the runs that `github` lists as started and not ended, on a
       # guarded or `bisect/` branch, until one ends or Watch::LIMIT passes,
       # then starts the calling workflow again, and says so in the summary.
-      # Starts nothing when no such run is going. Returns 0. Returns 1, with
-      # the reason as an error annotation, without asking anything when
-      # `github` has no token or the `days` input is no number above 0, and
-      # after a GitHub::Error.
+      # Lists no run that GitHub created more than Watch::AGE ago, nor one
+      # older than the `days` input. Starts nothing when no such run is
+      # going. Returns 0. Returns 1, with the reason as an error annotation,
+      # without asking anything when `github` has no token or the `days`
+      # input is no number above 0, and after a GitHub::Error.
       def run: (_Watching github) -> Integer
 
-      @inputs: Inputs
+      @watched: Watched
       @calling: CallingWorkflow
       @step: Step
       @timer: _Timer

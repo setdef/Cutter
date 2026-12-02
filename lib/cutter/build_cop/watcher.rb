@@ -3,6 +3,7 @@
 require "English"
 require_relative "calling_workflow"
 require_relative "inputs"
+require_relative "watched"
 require_relative "verbatim"
 require_relative "watch"
 require_relative "../github/error"
@@ -14,15 +15,15 @@ module Cutter
       NONE = "No CI run that the run's token started is queued or in progress, so the build cop watches none."
 
       def initialize(env, out, now, timer)
-        @inputs = Inputs.new(env, now)
+        @watched = Watched.new(Inputs.new(env, now), now)
         @calling = CallingWorkflow.new(env)
         @step = Step.new(env, out)
         @timer = timer
       end
 
       def run(github)
-        problem = github.problem ? "the build cop's watch got no GitHub token on standard input" : @inputs.problem
-        problem ? stop(problem) : watch(github, @inputs.workflows.started(github, @inputs.since, @inputs.guarded))
+        problem = github.problem ? "the build cop's watch got no GitHub token on standard input" : @watched.problem
+        problem ? stop(problem) : watch(github, @watched.runs(github))
       rescue GitHub::Error
         stop("#{$ERROR_INFO}; the build cop's schedule runs it again")
       end
