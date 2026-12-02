@@ -8,7 +8,7 @@ module Cutter
       def action = "rerun"
 
       def summary
-        said("A failed job could be flaky, so the build cop runs its failed jobs again, once: #{failure.red_jobs}.")
+        said("A failed job could be flaky, so the build cop runs its failed jobs again: #{failure.red_jobs}.")
       end
 
       def take(hands) = hands.rerun(failure.run)

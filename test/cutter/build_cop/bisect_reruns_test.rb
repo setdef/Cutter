@@ -14,7 +14,7 @@ class BuildCopBisectRerunsTest < BisectTestCase
     tried_with(SECOND, [1, "failure"])
 
     assert_equal "**trunk**: CI run [10](#{PAGE}/10) (on `#{BRANCHES.fetch(SECOND)}`, which tests #{SECOND.short}) " \
-                 "failed. A failed job could be flaky, so the build cop runs its failed jobs again, once: test.",
+                 "failed. A failed job could be flaky, so the build cop runs its failed jobs again: test.",
                  decision.summary
   end
 

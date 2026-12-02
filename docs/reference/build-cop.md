@@ -67,7 +67,7 @@ While a rerun is queued or in progress, the build cop waits for it. It reverts n
 
 A rerun that GitHub canceled, as it does a waiting rerun that a newer push replaced, ran none of the failed jobs, so it doesn't count as the run's rerun. The build cop runs the failed jobs again. A run has at most 3 attempts: its first and two reruns. When the third attempt was canceled too, the build cop reverts nothing, reports the run, and leaves it to a person.
 
-A job that never got a runner ran none of a commit's code, so its failure is no commit's. GitHub cancels a job that no runner took in time, and the job has no steps. When every failed job of a run that ran again is such a job, the build cop reverts nothing, and reports the run instead.
+A job that never got a runner ran none of a commit's code, so its failure is no commit's. GitHub cancels a job that no runner took in time, and the job has no steps and no runner's name. A job that GitHub skipped because a job it needs never got a runner isn't a failed job, so it counts for nothing against the run. When every failed job of a run is a job that never got a runner, the build cop runs the failed jobs again, as the flaky-job paragraphs say, up to the run's third attempt: its first and two reruns. Then it reverts nothing, bisects nothing, and reports the run, which leaves it to a person. When any failed job ran, the build cop judges the run by its commits, as above.
 
 A branch is put right, and the build cop leaves it alone, once a CI run newer than the failed one passes, or once the branch holds a revert of the commit that broke it.
 

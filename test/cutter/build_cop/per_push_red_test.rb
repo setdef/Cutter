@@ -6,7 +6,7 @@ require "support/per_push_command_test_case"
 class BuildCopPerPushRedTest < PerPushCommandTestCase
   def test_leaves_a_branch_red_when_no_step_acts_on_it
     reported_per_push_run
-    hold(jobs: { 2 => [Cutter::BuildCop::RedJob.new("test", runner: false)], 12 => [TEST] })
+    hold_stranded(Cutter::BuildCop::RedJob.new("test", runner: false))
 
     assert_equal [1, 2], [command(REVERTING), out.string.scan(/^::error::\*\*trunk\*\*/).size]
   end

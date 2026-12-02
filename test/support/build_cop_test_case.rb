@@ -9,8 +9,11 @@ require "cutter/build_cop/red_job"
 require "cutter/build_cop/trials"
 require "support/fake_ci_attempts"
 require "support/fake_clones"
+require "support/held_failures"
 
 class BuildCopTestCase < Minitest::Test
+  include HeldFailures
+
   PAGE = "https://github.com/acme/invoice/actions/runs"
   TEST = Cutter::BuildCop::RedJob.new("test", runner: true)
 

@@ -14,6 +14,8 @@ A test that fails now and then, for reasons outside the commit, would otherwise 
 
 The build cop judges a run it starts on a `bisect/` branch the same way, so a flaky job doesn't point it at the wrong commit of a batch: a commit fails only when its failed jobs fail again.
 
+A job that never got a runner, because GitHub's hosted runners ran out, ran none of the commit's code, so the build cop never reverts a commit for it. It runs the failed jobs again, up to two times, and when the jobs still got no runner, it reports the run and leaves it to a person.
+
 A flaky test that fails twice in a row still gets a commit reverted. Fix such a test, or set it aside with the reason written down, as soon as you know about it.
 
 ## Finding the commit in a batch

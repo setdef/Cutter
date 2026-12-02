@@ -510,9 +510,9 @@ module Cutter
       def shown_branch: () -> String
 
       # Returns the next step. Before a rerun of the run's failed jobs has
-      # ended, what Reruns#decision decides. After it, a Report when every
-      # red job never got a runner, as Runnerless#decision decides, and
-      # otherwise what the branch's judge decides, as Branch#judge does.
+      # ended, what Reruns#decision decides. After it, what Runnerless#decision
+      # decides when every red job never got a runner, and otherwise what
+      # the branch's judge decides, as Branch#judge does.
       def decision: () -> _Decision
 
       # Returns the red jobs of the attempt that judges the run, asking
@@ -587,8 +587,9 @@ module Cutter
       # Judges the red jobs of `failure`.
       def initialize: (Failure failure) -> void
 
-      # Returns a Report, which reverts nothing, when every red job never got
-      # a runner, and nil when any red job ran.
+      # Returns nil when any red job ran. When every red job never got a
+      # runner, returns a Rerun while the run has fewer attempts than
+      # Reruns::ATTEMPTS, and a Report, which reverts nothing, after.
       def decision: () -> _Decision?
 
       @failure: Failure

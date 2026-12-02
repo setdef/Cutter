@@ -19,7 +19,7 @@ class BuildCopCommandTest < BuildCopCommandTestCase
   end
 
   def test_succeeds_for_a_report_without_revert
-    hold(jobs: { 2 => [Cutter::BuildCop::RedJob.new("test", runner: false)] })
+    hold_stranded(Cutter::BuildCop::RedJob.new("test", runner: false))
 
     assert_equal [0, "action=report\ncommit=\nrun=2\n", ""], [command, outputs, out.string]
   end

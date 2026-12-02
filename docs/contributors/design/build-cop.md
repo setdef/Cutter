@@ -22,7 +22,7 @@ The port is the `BuildCop::_GitHub` interface. It asks what the build cop needs 
 A run decides one next step for each guarded branch, from objects that each decide one part, in the order of the reference's [What a run does](../../reference/build-cop.md#what-a-run-does). A `Guard` holds a branch's runs of each workflow, and decides for the per-push workflow first, as [A per-push workflow](#a-per-push-workflow) says. For the CI workflow:
 
 1. `Branch` holds one branch's CI runs, newest first, and finds the newest run that counts, judging each by its latest attempt that ended, as [Which runs count](#which-runs-count) says. A green branch, or one with no counted run, gets a `Clear`.
-2. `Failure` is that run, when it failed. It asks GitHub for the red jobs of the attempt that judged it, once. `Reruns` decides first, for a trial's run as well, as [A trial's failed run](#a-trials-failed-run) says: while the run's latest attempt is a rerun that hasn't ended, the step is a `Clear` that waits for it; before an attempt after the first has failed, a `Rerun`, or a `Report` once the run has 3 attempts. After an attempt after the first failed, `Runnerless` decides, then the branch, in `Branch#judge`: for the CI workflow, the batch.
+2. `Failure` is that run, when it failed. It asks GitHub for the red jobs of the attempt that judged it, once. `Reruns` decides first, for a trial's run as well, as [A trial's failed run](#a-trials-failed-run) says: while the run's latest attempt is a rerun that hasn't ended, the step is a `Clear` that waits for it; before an attempt after the first has failed, a `Rerun`, or a `Report` once the run has 3 attempts. After an attempt after the first failed, `Runnerless` decides, as [A job that never got a runner](#a-job-that-never-got-a-runner) says, then the branch, in `Branch#judge`: for the CI workflow, the batch.
 3. `Batch` holds the commits the run tested since the newest earlier run that passed, and its suspects: those commits less each one a later commit of the batch reverts, and that revert. Reverts pair off oldest first, so a revert of a revert, and a second revert of a commit, stay suspects, since the first puts the commit's change back and the second reverts what the first undid. A commit on the branch after the run's that reverts a suspect makes the step `Clear`. No suspect makes it a `Report`, and one makes it a `Culprit`. Several go to `Unbranchable`, which makes the step a `Report` when the build cop can't push their `bisect/` branches, and then to `Bisection`, as [Bisecting](#bisecting) says.
 4. `Culprit` is that one commit. `Commit#refusal` and the check for a changed workflow file give the reasons the build cop never reverts it, each a `Report`. Otherwise it tries the revert in a clone of the branch, and the step is a `Revert` that holds the committed revert, or a `Report` that names the files it conflicts in.
 
@@ -79,7 +79,9 @@ GitHub cancels a job that no hosted runner took in time. Its job object then has
 
 `RunJobs.runner?` judges such a job from the job object alone: canceled, with no steps and no runner's name. It reads no annotation, because a job that ran no step ran none of the commit's code, whatever the reason, and an annotation costs a request for each such job.
 
-`RedJob` keeps that judgment as a separate kind, and `Runnerless` decides for a run whose every red job never got a runner. After the first rerun, which every failed run gets, it reports the run and reverts nothing, since no commit failed. #30's bounded reruns go in `Runnerless#decision`: it would answer a `Rerun` while the run has fewer than `Reruns::ATTEMPTS` attempts, and a `Report` after. A run with any job that ran and failed is judged by its commits, as any other.
+`RedJob` keeps that judgment as a separate kind, and `Runnerless` decides for a run whose every red job never got a runner. While the run has fewer than `Reruns::ATTEMPTS` attempts, the step is a `Rerun`, and after, a `Report` that reverts nothing, since no commit failed. `Reruns` decides the first rerun, for every failed run, and `Runnerless` the second, which a rerun that also got no runner needs. A run with any job that ran and failed is judged by its commits, as any other.
+
+A job that GitHub skipped because a job it needs never got a runner has the conclusion `skipped`, which is no red job, so it never reaches `Runnerless`: the run's red jobs are the jobs that never got a runner alone. No fact on record tells such a skipped job apart from any other skipped job, and none is needed.
 
 ## Bisecting
 
@@ -221,7 +223,7 @@ These come from other setdef repositories' runs and GitHub's documentation, as [
 ## What it doesn't do
 
 - It takes no GitHub App, so it reverts no commit that changes a workflow file ([setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12)).
-- It runs a runnerless run's failed jobs again only once ([setdef/Cutter#30](https://github.com/setdef/Cutter/issues/30)).
+- It runs a runnerless run's failed jobs again only until the run has `Reruns::ATTEMPTS` attempts, and then leaves the run to a person ([setdef/Cutter#30](https://github.com/setdef/Cutter/issues/30)).
 - It stores nothing between runs, and keeps no record of what it did beyond the commits it pushes and the runs it starts.
 - It never forces a push, deletes no branch but its own `bisect/` branches, and runs none of the caller's code.
 - It doesn't delete the `bisect/` branches of a bisection that ended another way, such as a branch that a person put right meanwhile, or a trial it reported because a job of the branch's never got a runner in it.

@@ -8,7 +8,7 @@ class BuildCopRerunTest < BuildCopTestCase
 
   def initialize(name)
     super
-    hold(runs: [ci_run(2, BROKE, "failure"), ci_run(1, PASSED, "success")], jobs: { 2 => [TEST, LINT] })
+    hold_failed_on(1, TEST, LINT)
   end
 
   def test_runs_the_failed_jobs_of_a_run_on_its_first_attempt_again
@@ -21,7 +21,7 @@ class BuildCopRerunTest < BuildCopTestCase
 
   def test_names_the_jobs_it_runs_again
     assert_equal "**trunk**: CI run [2](#{PAGE}/2) failed. A failed job could be flaky, so the build cop runs its " \
-                 "failed jobs again, once: test and lint.", decision.summary
+                 "failed jobs again: test and lint.", decision.summary
   end
 
   def test_runs_them_again_even_when_none_got_a_runner
@@ -39,14 +39,14 @@ class BuildCopRerunTest < BuildCopTestCase
   def test_names_a_job_as_the_text_it_is_in_markdown
     named("*a* `b` [c](http://example.com) <d> &e | ~f~ #1 @g :h: i_j\\k")
 
-    assert_equal "once: \\*a\\* \\`b\\` \\[c\\](http\\://example.com) \\<d\\> \\&e \\| \\~f\\~ \\#1 \\@g " \
-                 "\\:h\\: i\\_j\\\\k.", decision.summary[/once: .*/]
+    assert_equal "again: \\*a\\* \\`b\\` \\[c\\](http\\://example.com) \\<d\\> \\&e \\| \\~f\\~ \\#1 \\@g " \
+                 "\\:h\\: i\\_j\\\\k.", decision.summary[/again: .*/]
   end
 
   def test_names_a_job_that_spans_lines_on_one_line
     named("lint\n# Heading\r\n- item")
 
-    assert_equal "once: lint \\# Heading - item.", decision.summary[/once: .*/]
+    assert_equal "again: lint \\# Heading - item.", decision.summary[/again: .*/]
   end
 
   private
