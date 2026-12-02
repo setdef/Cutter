@@ -16,7 +16,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
   release:
     needs: [test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@9a37d0ea5749e1a918cc3fbe8d2ff927ce2b31e5 # v0.1.4
+    uses: setdef/Cutter/.github/workflows/release.yml@080889f2894edff8cb447ff50a65ad3419490824 # v0.1.5
     permissions:
       contents: write
       actions: write
@@ -45,7 +45,7 @@ A release goes through these steps in order, and stops at the first one that fai
 6. GitHub has no published release for the tag, or has one that trunk's changelog doesn't record yet. A published release is recorded when trunk's changelog has a `## [X.Y.Z]` heading for its version, with or without a date. When a release is published and not recorded, the run publishes nothing and goes on to step 10, so a record that stopped is made by running the job again. A draft release for the tag, which an earlier run left when it failed in the middle of step 8, doesn't stop the run: step 8 deletes it.
 7. This run uploaded the artifact you name, and it holds at least one file.
 8. Cutter deletes each draft release of the tag, and says on standard error that it did, with the draft's ID. Then it creates the GitHub release from the existing tag as a draft, titled with your title and the version. Its notes are the changelog's entries that are new since the published release before it, as step 5 counts them, each under its `###` heading. Its files are every file in the artifact, and a `SHA256SUMS` file that Cutter writes for them and uploads last. GitHub renames a file whose name has special characters or a leading or trailing period, so `SHA256SUMS` lists each file under the name GitHub stored it by, and `sha256sum --check SHA256SUMS` works on the files as people download them. Once every file is up, it publishes the draft. When an upload or the publishing fails, Cutter deletes its draft, as far as it can, and stops with a message that says whether the release was published.
-9. Not in v0.1.4 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). From 1.0.0 on, when the version is the highest released so far, Cutter moves the branch `stable` to the tagged commit, and creates it at the first stable release. It moves `stable` for no package.
+9. Not in v0.1.5 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). From 1.0.0 on, when the version is the highest released so far, Cutter moves the branch `stable` to the tagged commit, and creates it at the first stable release. It moves `stable` for no package.
 10. Cutter records the release, as [The record commit](#the-record-commit) describes.
 
 A run that stops before step 8 publishes nothing, and so does a run that stops in step 8 with a message that says the release was not published. A run that stops after it has published the release leaves it published. A later run for the same tag goes on to step 10 when trunk's changelog has no heading for the release, and stops at step 6 when it has. Each run first passes steps 1 to 5, so a run records only a release that its tag and commit would have released.
@@ -182,7 +182,7 @@ Grant the calling job these two, and no others:
 
 | Permission | Why |
 | - | - |
-| `contents: write` | To create the release, upload its files, and push the record commit. Not in v0.1.4 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). From 1.0.0 on, it also lets the release workflow move `stable`. |
+| `contents: write` | To create the release, upload its files, and push the record commit. Not in v0.1.5 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). From 1.0.0 on, it also lets the release workflow move `stable`. |
 | `actions: write` | To read this run's jobs, download its artifact, and start your CI workflow on the record commit. |
 
 Cutter's jobs ask for no more than each needs: a run on a branch only reads. A called workflow can't get more permissions than its caller grants, so a calling job that grants less stops at the first step that needs more.
@@ -279,7 +279,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
   release:
     needs: [test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@9a37d0ea5749e1a918cc3fbe8d2ff927ce2b31e5 # v0.1.4
+    uses: setdef/Cutter/.github/workflows/release.yml@080889f2894edff8cb447ff50a65ad3419490824 # v0.1.5
     permissions:
       contents: write
       actions: write
@@ -304,7 +304,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
   release:
     needs: [test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@9a37d0ea5749e1a918cc3fbe8d2ff927ce2b31e5 # v0.1.4
+    uses: setdef/Cutter/.github/workflows/release.yml@080889f2894edff8cb447ff50a65ad3419490824 # v0.1.5
     permissions:
       contents: write
       actions: write

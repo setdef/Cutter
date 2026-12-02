@@ -69,7 +69,7 @@ git push origin v1.0.1
 
 Cutter releases `v1.0.1` from the branch, dates it in the branch's changelog, and adds its dated section to trunk's changelog too, so trunk's changelog records every release. The fix's entry stays under trunk's `## [Unreleased]`, since the next release from trunk brings the fix to everyone on other versions.
 
-Not in v0.1.4 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). Cutter moves `stable` only when `v1.0.1` is the highest version released so far, which it isn't once 1.1.0 is out.
+Not in v0.1.5 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). Cutter moves `stable` only when `v1.0.1` is the highest version released so far, which it isn't once 1.1.0 is out.
 
 ## When the branch is done
 

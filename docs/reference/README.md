@@ -13,9 +13,9 @@ Cutter has two reusable workflows. A job in your repository calls each one with 
 
 ## Pinning Cutter
 
-Pin each `uses:` line that calls Cutter to the full 40-character SHA of a release's commit, and write the release's tag after it in a comment, as `build-cop.yml@9a37d0ea5749e1a918cc3fbe8d2ff927ce2b31e5 # v0.1.4` does. Anyone with push access to Cutter can move a tag, and nobody can move a commit. Every example pins Cutter's newest release this way.
+Pin each `uses:` line that calls Cutter to the full 40-character SHA of a release's commit, and write the release's tag after it in a comment, as `build-cop.yml@080889f2894edff8cb447ff50a65ad3419490824 # v0.1.5` does. Anyone with push access to Cutter can move a tag, and nobody can move a commit. Every example pins Cutter's newest release this way.
 
-To find the commit of a release, run `git rev-parse 'v0.1.4^{commit}'` in a clone of Cutter. Cutter's tags are annotated, so `git rev-parse v0.1.4` prints the SHA of the tag itself, which isn't the commit's.
+To find the commit of a release, run `git rev-parse 'v0.1.5^{commit}'` in a clone of Cutter. Cutter's tags are annotated, so `git rev-parse v0.1.5` prints the SHA of the tag itself, which isn't the commit's.
 
 To upgrade, change the SHA to a newer release's, and read [CHANGELOG.md](../../CHANGELOG.md) for what changed. Before 1.0.0, any release may change an input, an output, or a permission. From 1.0.0 on, only a major release does.
 

@@ -18,7 +18,7 @@ The token has limits that shape what Cutter does:
 
 | Permission | Release workflow | Build cop |
 | - | - | - |
-| `contents: write` | creates the release, uploads its files, pushes the record commit. Not in v0.1.4 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). From 1.0.0 on, it also moves `stable` | pushes reverts and `bisect/` branches |
+| `contents: write` | creates the release, uploads its files, pushes the record commit. Not in v0.1.5 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). From 1.0.0 on, it also moves `stable` | pushes reverts and `bisect/` branches |
 | `actions: write` | reads the run's jobs, downloads its artifact, starts your CI | reads CI runs, runs failed jobs again, starts your CI |
 
 Grant them on the job that calls Cutter, and keep `permissions:` empty, or read-only, at the top of the workflow, so your other jobs get none of them.
@@ -30,7 +30,7 @@ The build cop can take a [GitHub App](../reference/build-cop.md#github-app) whos
 The App's private key is a stored credential. Anyone who obtains it can push to your repository and change its workflows, for as long as the key works. Where you keep it decides who can read it:
 
 - **A repository or organization secret** can be read by every workflow in your repository.
-- **A secret of an environment** is available only to the jobs that name that environment. Not in v0.1.4 or earlier: [setdef/Cutter#50](https://github.com/setdef/Cutter/issues/50). With the `app-environment` input, the build cop's job, and no other job of Cutter's, names the environment, and you pass the key by name. Your other workflows can't read it, unless one of their jobs names the same environment. The environment's rules for who may do that, such as required reviewers, are yours to set, and a required reviewer or a wait timer applies to every run of the build cop's job, so each run would wait for an approval or the timer: [Keep the key in an environment](../reference/build-cop.md#keep-the-key-in-an-environment).
+- **A secret of an environment** is available only to the jobs that name that environment. With the `app-environment` input, the build cop's job, and no other job of Cutter's, names the environment, and you pass the key by name. Your other workflows can't read it, unless one of their jobs names the same environment. The environment's rules for who may do that, such as required reviewers, are yours to set, and a required reviewer or a wait timer applies to every run of the build cop's job, so each run would wait for an approval or the timer: [Keep the key in an environment](../reference/build-cop.md#keep-the-key-in-an-environment).
 
 Add the App only if reverting workflow changes by hand costs you more than the risk that remains.
 
@@ -40,7 +40,7 @@ Within the build cop's job, Cutter keeps the key and the token it mints from the
 - Cutter mints a token from the App only when it pushes a revert that changes a workflow file, or creates a `bisect/` branch for a batch that holds a workflow change, and asks GitHub for a token of your repository alone, with Contents and Workflows write and nothing else. Every other request and push uses the run's token. The App's token expires an hour after Cutter mints it.
 - To ask for the token, Cutter signs a JSON Web Token with the key, which GitHub takes as the App's for 5 minutes.
 - git gets the App's token as it gets the run's: from a file that only the runner's user can read, which Cutter deletes once the push returns. Neither token is ever on git's command line, in its environment, or in the clone's `.git/config`.
-- Cutter writes neither the key nor a token in the job's log, its summary, or its annotations. Not in v0.1.4 or earlier: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12). As soon as it mints a token, it writes the workflow command `::add-mask::` and the token to standard output, so that GitHub's runner hides the token in the rest of the job's log. The runner doesn't echo that command into the log: in [`src/Runner.Worker/ActionCommandManager.cs`](https://github.com/actions/runner/blob/main/src/Runner.Worker/ActionCommandManager.cs), `AddMaskCommandExtension` has `public bool OmitEcho => true;`, and the runner echoes a command's line only when `!extension.OmitEcho`. When GitHub refuses a request, Cutter writes the request and GitHub's status, and nothing of GitHub's answer.
+- Cutter writes neither the key nor a token in the job's log, its summary, or its annotations. As soon as it mints a token, it writes the workflow command `::add-mask::` and the token to standard output, so that GitHub's runner hides the token in the rest of the job's log. The runner doesn't echo that command into the log: in [`src/Runner.Worker/ActionCommandManager.cs`](https://github.com/actions/runner/blob/main/src/Runner.Worker/ActionCommandManager.cs), `AddMaskCommandExtension` has `public bool OmitEcho => true;`, and the runner echoes a command's line only when `!extension.OmitEcho`. When GitHub refuses a request, Cutter writes the request and GitHub's status, and nothing of GitHub's answer.
 
 ## Who may release
 
