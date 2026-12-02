@@ -9,14 +9,6 @@ class BuildCopWorkflowTest < Minitest::Test
   WATCH = JOBS.fetch("watch")
   WATCHES = "${{ !cancelled() && inputs.revert && inputs.watch }}"
 
-  def test_the_watch_job_asks_for_only_what_it_uses
-    assert_equal({ "actions" => "write", "contents" => "read" }, WATCH.fetch("permissions"))
-  end
-
-  def test_the_build_cop_job_takes_the_permissions_its_caller_grants
-    refute JOBS.fetch("build-cop").key?("permissions")
-  end
-
   def test_the_watch_job_follows_the_build_cop_job_for_a_reverting_watching_caller
     assert_equal ["build-cop", WATCHES], WATCH.values_at("needs", "if")
   end

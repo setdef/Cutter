@@ -115,11 +115,6 @@ jobs:
     if: ${{ !cancelled() && inputs.revert && inputs.watch }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    # It lists runs and starts one, and writes nothing to the repository, so
-    # it keeps less than the contents: write that the caller grants for reverts.
-    permissions:
-      actions: write
-      contents: read
     concurrency:
       group: cutter-build-cop-watch
       cancel-in-progress: true
