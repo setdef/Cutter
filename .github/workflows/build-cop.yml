@@ -25,8 +25,8 @@ on:
         default: trunk release/*
       revert:
         description: >-
-          Whether the build cop runs failed jobs again, pushes reverts, and starts CI. With false, every run writes
-          in its summary what it would do, and changes nothing.
+          Whether the build cop runs failed jobs again, pushes reverts and bisect/ branches, and starts CI. With
+          false, every run writes in its summary what it would do, and changes nothing.
         required: false
         type: boolean
         default: false
