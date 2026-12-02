@@ -13,7 +13,8 @@ class BuildCopBisectCanceledTest < BisectTestCase
   def test_reports_a_trial_whose_reruns_never_ran_the_jobs
     canceled_after_failing(3)
 
-    assert_equal [%w[report 10], true], [[decision.action, decision.run], decision.stops?]
+    assert_equal [%w[report 10], true, "(on `#{BRANCHES.fetch(SECOND)}`, which tests #{SECOND.short})"],
+                 [[decision.action, decision.run], decision.stops?, decision.summary[/\(on [^)]*\)/]]
   end
 
   def test_counts_a_commit_whose_failed_jobs_passed_on_the_rerun_as_passed

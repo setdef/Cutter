@@ -29,8 +29,8 @@ module Cutter
       private
 
       def stalled(failure)
-        tried = failure.before(@run)
-        Reruns.new(tried).decision || Report.new(tried, unplaced)
+        # The report of a stranded job says where the trial ran itself.
+        Reruns.new(failure.before(@run.placed(@trial.place))).decision || Report.new(failure.before(@run), unplaced)
       end
 
       def judged

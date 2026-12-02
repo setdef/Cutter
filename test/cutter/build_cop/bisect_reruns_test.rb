@@ -13,8 +13,9 @@ class BuildCopBisectRerunsTest < BisectTestCase
   def test_says_it_runs_the_trials_failed_jobs_again
     tried_with(SECOND, [1, "failure"])
 
-    assert_equal "**trunk**: CI run [10](#{PAGE}/10) failed. A failed job could be flaky, so the build cop runs its " \
-                 "failed jobs again, once: test.", decision.summary
+    assert_equal "**trunk**: CI run [10](#{PAGE}/10) (on `#{BRANCHES.fetch(SECOND)}`, which tests #{SECOND.short}) " \
+                 "failed. A failed job could be flaky, so the build cop runs its failed jobs again, once: test.",
+                 decision.summary
   end
 
   def test_takes_the_rerun_of_the_trial

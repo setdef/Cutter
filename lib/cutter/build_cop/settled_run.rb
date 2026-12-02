@@ -3,11 +3,14 @@
 module Cutter
   module BuildCop
     class SettledRun
-      def initialize(run, attempt, label)
+      def initialize(run, attempt, label, place = "")
         @run = run
         @attempt = attempt
         @label = label
+        @place = place
       end
+
+      def placed(place) = SettledRun.new(@run, @attempt, @label, place)
 
       def id = @run.id
 
@@ -31,7 +34,10 @@ module Cutter
 
       def red_jobs(github) = github.red_jobs(@run.id, @attempt.number)
 
-      def to_s = @run.named(@label)
+      def to_s
+        named = @run.named(@label)
+        @place.empty? ? named : "#{named} (#{@place})"
+      end
     end
   end
 end

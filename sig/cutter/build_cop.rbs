@@ -238,8 +238,13 @@ module Cutter
       def url: () -> String
 
       # Makes the run `run`, judged by `attempt`, which the summary calls
-      # `label`.
-      def initialize: (CIRun run, Attempt attempt, String label) -> void
+      # `label`, and, when `place` isn't empty, says where it ran, as
+      # `placed` does.
+      def initialize: (CIRun run, Attempt attempt, String label, ?String place) -> void
+
+      # Returns the same run, which the summary also says ran at `place`, in
+      # parentheses after its label and ID.
+      def placed: (String place) -> SettledRun
 
       # Returns true when the attempt that judges the run is after the first:
       # a rerun of the run's failed jobs ended, and failed or timed out.
@@ -272,12 +277,14 @@ module Cutter
       def red_jobs: (_GitHub github) -> Array[RedJob]
 
       # Returns the run's label and its ID, linked to the run's page, in
-      # Markdown, as CIRun#named gives them.
+      # Markdown, as CIRun#named gives them, and in parentheses where it ran,
+      # when it has a place.
       def to_s: () -> String
 
       @run: CIRun
       @attempt: Attempt
       @label: String
+      @place: String
     end
 
     # A name from the calling repository, such as a job's, a branch's, or a
