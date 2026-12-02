@@ -13,4 +13,15 @@ class BuildCopCommandOutputsTest < BuildCopCommandTestCase
     assert_equal ["action=revert\ncommit=#{BROKE.sha}\nrun=2\n", %w[release/1.0 trunk]],
                  [outputs, summary.scan(/^- \*\*(\S+)\*\*/).flatten]
   end
+
+  def test_outputs_the_first_step_that_isnt_none_when_no_step_acts
+    # release/1.0 is green, so its step is none, and the red run of trunk gets a report.
+    hold(jobs: { 2 => [Cutter::BuildCop::RedJob.new("test", runner: false)] })
+    stranded = attempted(2, BROKE, Cutter::BuildCop::Attempt.new(3, "failure"))
+    runs_on("release/1.0" => [ci_run(7, PASSED, "success")], "trunk" => [stranded, ci_run(1, PASSED, "success")])
+    command
+
+    assert_equal ["action=report\ncommit=\nrun=2\n", %w[release/1.0 trunk]],
+                 [outputs, summary.scan(/^- \*\*(\S+)\*\*/).flatten]
+  end
 end
