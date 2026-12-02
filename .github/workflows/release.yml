@@ -50,12 +50,14 @@ on:
           The packages of a repository that holds several, each released apart from the others: one line for
           each, its tag prefix, spaces, and the path of its changelog from the repository's root, such as
           "invoice/ gems/invoice/CHANGELOG.md". A tag is then a package's tag prefix, v, and a version, such as
-          invoice/v0.4.0, and Cutter releases it as that package alone, from trunk alone: its changelog, its last
-          release, its version, its title, its record, and the outputs. A tag that starts with no package's tag
-          prefix stops the run. A run for a branch shows the version each package would release as. A prefix
-          holds letters, digits, and . _ - @, in parts between slashes that don't start with a period, and has at
-          least one letter or digit. Empty, the default, releases the repository as one project, whose tags are v
-          plus a version.
+          invoice/v0.4.0, and Cutter releases it as that package alone, from trunk, or for a patch from 1.0.0 on
+          from the package's release branch, its tag prefix and then release/ and two numbers, such as
+          invoice/release/1.0: its changelog, its last release, its version, its title, its record, and the
+          outputs. A tag that starts with no package's tag prefix stops the run. A run for a branch shows the
+          version each package would release as, and a run for a package's release branch shows that package's
+          alone. A prefix holds letters, digits, and . _ - @, in parts between slashes that don't start with a
+          period, and has at least one letter or digit. Empty, the default, releases the repository as one
+          project, whose tags are v plus a version.
         required: false
         type: string
         default: ""
@@ -65,21 +67,21 @@ on:
           The full SHA of the commit the run released, or, for a branch, would release. Empty when a branch's
           changelog lists nothing new, can't be read, or calls for a version that a tag on the commit can't
           release, when a check stopped the run, and for a branch of a repository whose packages input names
-          two or more packages.
+          two or more packages, unless it is one package's release branch.
         value: ${{ jobs.release.outputs.commit }}
       version:
         description: >-
           The version the run released, such as 0.4.0, or, for a branch, would release. Empty when a branch's
           changelog lists nothing new, can't be read, or calls for a version that a tag on the commit can't
           release, when a check stopped the run, and for a branch of a repository whose packages input names
-          two or more packages.
+          two or more packages, unless it is one package's release branch.
         value: ${{ jobs.release.outputs.version }}
       tag:
         description: >-
           The tag the run released, v plus the version, or a package's tag prefix, v, and the version, or, for a
           branch, would release. Empty when a branch's changelog lists nothing new, can't be read, or calls for a
           version that a tag on the commit can't release, when a check stopped the run, and for a branch of a
-          repository whose packages input names two or more packages.
+          repository whose packages input names two or more packages, unless it is one package's release branch.
         value: ${{ jobs.release.outputs.tag }}
       published:
         description: >-
