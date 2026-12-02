@@ -13,6 +13,11 @@ module Cutter
     # each one is written there.
     ESCAPES: Hash[String, String]
 
+    # The outputs of a run that releases nothing, and names no release: the
+    # `commit`, `version`, and `tag` outputs empty, and `published` and
+    # `record` `false`.
+    UNRELEASED: Hash[Symbol, String | bool]
+
     # Writes to the files at the paths `env` holds in `GITHUB_OUTPUT` and
     # `GITHUB_STEP_SUMMARY`, and its annotations to `out`.
     def initialize: (_Env env, IO | StringIO out) -> void
@@ -45,6 +50,10 @@ module Cutter
     # annotation.
     def preview: (String summary, ?problem: String?, **(String | Version | Tag) found) -> void
 
+    # Writes `summary` in the summary, and, given a `problem`, writes it as a
+    # warning annotation. Sets no output.
+    def note: (String summary, ?String? problem) -> void
+
     # Writes `message` as an error annotation, which GitHub shows on the
     # run's page.
     def error: (String message) -> void
@@ -74,12 +83,14 @@ module Cutter
     # inputs name.
     def release: () -> Release
 
-    # Returns what the commit the run is for would release as, with the
-    # project's changelog.
-    def preview: () -> Preview
+    # Returns what the commit the run is for would release as: for the
+    # repository's one project, or for each package, in the order the
+    # packages input gives them, each with its changelog.
+    def preview: () -> _Report
 
     @env: _Env
     @github: _GitHub
+    @packages: _Packages
     @project: Project
 
     private def commit: () -> String
@@ -88,7 +99,7 @@ module Cutter
     private def title: () -> String
     private def named: () -> String
     private def artifact: () -> Artifact
-    private def news: () -> NewChanges
+    private def news: (Project project) -> NewChanges
   end
 
   # What a workflow run is for: its event, and the branch or tag it ran for.

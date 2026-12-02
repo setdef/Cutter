@@ -5,6 +5,8 @@ module Cutter
     # GitHub reads a workflow command's message up to the end of its line, and
     # decodes these escapes in it.
     ESCAPES = { "%" => "%25", "\r" => "%0D", "\n" => "%0A" }.freeze
+    # The outputs of a run that releases nothing, and names no release.
+    UNRELEASED = { commit: "", version: "", tag: "", published: false, record: false }.freeze
 
     def initialize(env, out)
       @env = env
@@ -33,8 +35,12 @@ module Cutter
     end
 
     def preview(summary, problem: nil, **found)
+      output({ **UNRELEASED, **found })
+      note(summary, problem)
+    end
+
+    def note(summary, problem = nil)
       warning(problem) if problem
-      output({ commit: "", version: "", tag: "", **found, published: false, record: false })
       summarize(summary)
     end
 

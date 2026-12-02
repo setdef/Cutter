@@ -1,11 +1,26 @@
 module Cutter
+  # Where a preview says what a commit would release as: a Step, or a
+  # PreviewLines that takes the summary's line alone.
+  interface _PreviewStep
+    # Writes `summary` in the summary, `problem` as a warning when given,
+    # and the outputs `found` gives, as Step#preview does.
+    def preview: (String summary, ?problem: String?, **(String | Version | Tag) found) -> void
+  end
+
+  # What a run for a branch says: one Preview, or the Previews of several
+  # packages.
+  interface _Report
+    # Writes what each commit would release as to `step`.
+    def report: (Step step) -> void
+  end
+
   # What a commit on trunk or a release branch would release as, said in a
   # run's summary and outputs.
   class Preview
     # Asks `news`, the changelog's new entries at the commit `commit` (a
-    # full SHA), what it would release as. `path` is the changelog's path,
-    # as the summary names it.
-    def initialize: (NewChanges news, String commit, String path) -> void
+    # full SHA), what `project` would release it as. The summary names the
+    # project's changelog by its path, and the release by the project's tag.
+    def initialize: (NewChanges news, String commit, Project project) -> void
 
     # Writes to `step`, which publishes nothing, one of three things. For a
     # changelog that lists something new, the version the commit would
@@ -15,18 +30,49 @@ module Cutter
     # lists nothing new, that there is nothing to release, with empty
     # outputs. For one that can't be read, a warning and that Cutter can't
     # tell, with empty outputs.
-    def report: (Step step) -> void
+    def report: (_PreviewStep step) -> void
 
     @news: NewChanges
     @commit: String
-    @path: String
+    @project: Project
 
     private def release_line: () -> String
     private def short: () -> String
     private def version: () -> Version
     private def tag: () -> Tag
-    private def hold: (Step step, String problem) -> void
+    private def hold: (_PreviewStep step, String problem) -> void
     private def undecided: (String problem) -> String
+  end
+
+  # What a commit would release as for each of several packages, said in a
+  # run's summary.
+  class Previews
+    # Returns the one preview of `previews` when it holds one, and otherwise
+    # the Previews of them all.
+    def self.of: (Array[Preview] previews) -> _Report
+
+    # Holds `previews`, one for each package.
+    def initialize: (Array[Preview] previews) -> void
+
+    # Writes each preview's line to `step`'s summary, in order, with each
+    # warning, and sets the `commit`, `version`, and `tag` outputs to empty,
+    # since one output can't hold the release of each package, and
+    # `published` and `record` to `false`.
+    def report: (Step step) -> void
+
+    @previews: Array[Preview]
+  end
+
+  # A Step that a Preview writes its line of the summary to, and no outputs.
+  class PreviewLines
+    # Writes to `step`.
+    def initialize: (Step step) -> void
+
+    # Writes `summary` in the summary, and `problem` as a warning when given,
+    # as Step#note does. Sets no output.
+    def preview: (String summary, ?problem: String?, **(String | Version | Tag) found) -> void
+
+    @step: Step
   end
 
   # How many entries a changelog lists under `## [Unreleased]`, and how

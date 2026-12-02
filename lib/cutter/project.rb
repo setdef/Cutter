@@ -13,6 +13,8 @@ module Cutter
 
     def tag(name) = Tag.new(name, prefix)
 
+    def tag_of(version) = tag("#{prefix}v#{version}")
+
     def name = nil
 
     private

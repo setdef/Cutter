@@ -14,6 +14,11 @@ module Cutter
     # Returns the tag named `name`, read as a tag of this project.
     def tag: (String name) -> Tag
 
+    # Returns the tag of this project's release of `version`, such as
+    # `v0.4.0`, or `ferro-url/v0.4.0` for the package whose prefix is
+    # `ferro-url/`.
+    def tag_of: (_ToS version) -> Tag
+
     # Returns the name each release's title starts with in place of the
     # `title` input, or nil, as for a project, which takes its title from
     # the input or the repository's name.
