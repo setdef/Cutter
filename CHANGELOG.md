@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The build cop counts a commit as a revert of another only when the commit's message has the line `This reverts commit SHA.` with the other's SHA, and its files are what `git revert` makes of the other on the commit's parent. A commit whose line only holds the SHA of the commit that broke a branch, or a revert that undid part of its change, no longer makes the build cop leave the branch red, no longer sets the broken commit aside within a batch, and no longer keeps the build cop from reverting the commit itself. A revert made with `git revert` still counts when a person edited its message, but not when a person resolved a conflict in it.
+- The build cop counts a commit as a revert of another only when the commit's message has the line `This reverts commit SHA.` with the other's SHA, and its files are what `git revert` makes of the other on the commit's parent. A commit whose line only holds the SHA of the commit that broke a branch, or a revert that undid part of its change, no longer makes the build cop leave the branch red, no longer sets the broken commit aside within a batch, and no longer keeps the build cop from reverting the commit itself. A revert made with `git revert` still counts when a person edited its message, but not when a person resolved a conflict in it. The build cop needs git 2.40 or later to judge this, as the `ubuntu-24.04` runners have. On an older git, a run that has to judge a commit whose message has such a line stops and says so.
 
 ## [0.1.3] - 2026-12-02
 

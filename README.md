@@ -122,7 +122,7 @@ GitHub runs CI for the tag. When every other job passes, the `release` job publi
 
 | What | Needs |
 | - | - |
-| Where it runs | GitHub Actions on github.com, on GitHub-hosted Linux runners |
+| Where it runs | GitHub Actions on github.com, on GitHub-hosted Linux runners. The build cop needs git 2.40 or later on the runner, as the `ubuntu-24.04` runners have: [Git on the runner](docs/reference/build-cop.md#git-on-the-runner) |
 | Your branches | `trunk`, and from 1.0.0 on, `release/X.Y` branches |
 | Your versions | [Semantic Versioning](https://semver.org/): `0.X.Y` before 1.0.0, then `X.Y.Z`; tags are `v` plus the version, or, in a repository of several packages, a package's tag prefix, `v`, and the version, such as `invoice/v0.4.0` |
 | Your changelog | `CHANGELOG.md`, or one for each package, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form, with an `## [Unreleased]` section |

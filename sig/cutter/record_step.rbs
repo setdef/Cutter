@@ -7,6 +7,11 @@ module Cutter
   class GitFailure < StandardError
   end
 
+  # Raised when the git on the machine is too old for a command the build cop
+  # needs. Running the step again gives the same answer.
+  class OldGit < StandardError
+  end
+
   # git, run in one folder.
   class Git
     # The variables git runs with: it asks no one for a password, and
@@ -28,8 +33,17 @@ module Cutter
     # and true when it passed, false when it failed.
     def try: (Array[String] arguments, ?config: Array[String], ?variables: Hash[String, String]) -> [String, bool]
 
+    # Runs git as #run does, with no settings and no added variables, and
+    # returns what it wrote on standard output and its Process::Status, whose
+    # exit status tells a command git can't read (129) from one that failed
+    # (128).
+    def attempt: (Array[String] arguments) -> [String, Process::Status]
+
     @folder: String
     @log: IO | StringIO
+
+    private def command: (Array[String] settings, Array[String] words) -> Array[String]
+    private def capture: (Array[String] line, Hash[String, String] variables) -> [String, Process::Status]
   end
 
   # The run's token, for git to push to GitHub with.

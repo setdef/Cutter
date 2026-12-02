@@ -84,7 +84,7 @@ A commit is a revert of another, for the build cop, only when both of these hold
 1. Its message has the line `This reverts commit SHA.`, with the other commit's full SHA, as `git revert` writes it.
 2. Its files are exactly what `git revert` makes of the other commit on the commit's parent, with no conflict.
 
-The build cop checks the second with git, in a clone of the branch. So a revert that `git revert` made counts, whatever a person wrote in its message around the line, and so does a revert of a change to a binary file. These don't count:
+The build cop checks the second with git, in a clone of the branch, and needs git 2.40 or later to ([Git on the runner](#git-on-the-runner)). So a revert that `git revert` made counts, whatever a person wrote in its message around the line, and so does a revert of a change to a binary file. These don't count:
 
 - A commit whose line only holds another's SHA, such as a fix whose author wrote the line to say which commit the fix replaces.
 - A revert that undid part of the other commit's change.
@@ -205,6 +205,12 @@ Not in v0.1.3 or earlier: [setdef/Cutter#37](https://github.com/setdef/Cutter/is
 | `contents: write` | To push a revert, and to push and delete `bisect/` branches. With `revert: false`, `contents: read` is enough. |
 | `actions: write` | To read your CI runs and their jobs, run failed jobs again, and start your CI workflow. Not in v0.1.3 or earlier: [setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48). With `watch: true`, it also lets the build cop start your build cop workflow. |
 
+## Git on the runner
+
+The build cop needs git 2.40 or later on its runner. It runs `git merge-tree` with the `--merge-base` option to tell whether a commit undoes another, as [How the build cop tells a revert](#how-the-build-cop-tells-a-revert) describes. The `ubuntu-24.04` runners that `build-cop.yml` runs on have it.
+
+When a run has to judge a commit whose message has the line `This reverts commit SHA.`, and the runner's git is older, git refuses the option and the run stops. It fails, its `action` output is `none`, and its summary and error say that the build cop needs git 2.40 or later. It doesn't guess whether the commit is a revert, and it doesn't say that running it again helps: another run stops the same way until the runner's git is newer. A run that judges no such commit doesn't use the option.
+
 ## What it needs from your CI
 
 - The workflow runs on every push to the branches the build cop guards, and can be started with `workflow_dispatch`. Its runs for tags are releases, and the build cop leaves them alone.
@@ -253,7 +259,7 @@ A rerun has `github.run_attempt` 2 or more, so its group differs from its push's
 
 Each run makes a few dozen GitHub API requests, and bisecting a batch of N commits starts about log₂ N runs of your CI workflow, one for each commit it tries, and runs the failed jobs of each that fails again. GitHub allows a run's token 1,000 API requests per hour in a repository, shared with your other workflows' runs.
 
-When a commit's line `This reverts commit SHA.` holds another commit's SHA, the build cop fetches both commits and their parents with git, into a clone of the branch, once in a run, to tell whether it is a revert. That fetch makes no API request.
+When a commit's line `This reverts commit SHA.` holds another commit's SHA, the build cop fetches both commits and their parents with git, into a clone of the branch, to tell whether it is a revert, once for each commit with such a line in a run. That fetch makes no API request.
 
 One build cop run happens at a time in each repository; another waits, and neither cancels the other.
 

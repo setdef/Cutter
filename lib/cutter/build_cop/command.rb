@@ -19,13 +19,18 @@ module Cutter
       end
 
       def run(github, clones)
-        problem = github.problem ? "the build cop got no GitHub token on standard input" : @inputs.problem
+        problem = problem_of(github)
         problem ? stop(problem) : act(github, clones)
+      rescue OldGit
+        # Running it again gives the same answer.
+        stop($ERROR_INFO.to_s)
       rescue GitHub::Error, GitFailure
         stop("#{$ERROR_INFO}; run the build cop again")
       end
 
       private
+
+      def problem_of(github) = github.problem ? "the build cop got no GitHub token on standard input" : @inputs.problem
 
       def act(github, clones)
         branches = @inputs.branches(github)

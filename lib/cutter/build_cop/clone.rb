@@ -5,6 +5,11 @@ require_relative "../git"
 module Cutter
   module BuildCop
     class Clone
+      # The status git exits with for a command line it can't read, as an
+      # option an older git doesn't know.
+      USAGE = 129
+      TOO_OLD = "the build cop needs git 2.40 or later: this runner's git doesn't know `git merge-tree --merge-base`"
+
       def initialize(checkout, git)
         @checkout = checkout
         @git = git
@@ -25,11 +30,7 @@ module Cutter
 
       def undoes?(later, commit)
         @checkout.fetch(later, commit, depth: 2)
-        # git reverts a commit by merging its parent into the branch, with the
-        # commit as the merge's base. A commit that undoes it holds the tree
-        # that merge makes on the commit's own parent.
-        tree, clean = @git.try(["merge-tree", "--write-tree", "--merge-base=#{commit}", "#{later}^", "#{commit}^"])
-        clean && tree.lines.first.to_s.strip == @git.run(["rev-parse", "#{later}^{tree}"]).strip
+        reverse(later, commit) == @git.run(["rev-parse", "#{later}^{tree}"]).strip
       rescue GitFailure
         # A commit the remote lacks undoes nothing on the branch.
         false
@@ -41,6 +42,17 @@ module Cutter
       end
 
       private
+
+      def reverse(later, commit)
+        # git reverts a commit by merging its parent into the branch, with the
+        # commit as the merge's base. A commit that undoes it holds the tree
+        # that merge makes on the commit's own parent.
+        tree, status = @git.attempt(["merge-tree", "--write-tree", "--merge-base=#{commit}", "#{later}^", "#{commit}^"])
+        # Without the option, the run would judge every revert as no revert.
+        raise OldGit, TOO_OLD if status.exitstatus == USAGE
+
+        status.success? ? tree.lines.first.to_s.strip : ""
+      end
 
       def conflicts
         paths = @git.run(%w[diff --name-only -z --diff-filter=U]).split("\0")

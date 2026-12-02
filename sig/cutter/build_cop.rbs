@@ -71,7 +71,8 @@ module Cutter
       # Returns true when the commit `later`, by its full SHA, undoes the
       # commit `commit`: its tree is the one `git revert` makes of `commit` on
       # `later`'s parent. Returns false when it undoes part of the change or
-      # none of it, or when either commit can't be fetched.
+      # none of it, or when either commit can't be fetched. Raises
+      # Cutter::OldGit when the clone's git is older than 2.40.
       def undoes?: (String later, String commit) -> bool
 
       # Pushes the revert to the branch, never forcing. Returns why it didn't
@@ -1226,6 +1227,13 @@ module Cutter
 
     # A clone of a branch, made with git in a folder of its own.
     class Clone
+      # The status git exits with for a command line it can't read, such as
+      # an option an older git doesn't know.
+      USAGE: Integer
+
+      # What the run says when git is older than 2.40.
+      TOO_OLD: String
+
       # Works in the checkout `checkout` of the branch, with `git`, which
       # runs in the checkout's folder.
       def initialize: (Checkout checkout, Git git) -> void
@@ -1248,7 +1256,8 @@ module Cutter
       # conflict: true for a revert git made, whatever its message says, and
       # false for a commit that undoes part of `commit`'s change, or none of
       # it. Returns false, too, when the remote lacks either commit, or
-      # `commit` has no parent. Needs git 2.40 or later.
+      # `commit` has no parent. Needs git 2.40 or later: raises OldGit when
+      # git doesn't know the option of `git merge-tree` that it needs.
       def undoes?: (String later, String commit) -> bool
 
       # Pushes the revert to the branch, never forcing. Returns nil when it
@@ -1260,6 +1269,7 @@ module Cutter
       @checkout: Checkout
       @git: Git
 
+      private def reverse: (String later, String commit) -> String
       private def conflicts: () -> Array[String]
     end
 
@@ -1489,13 +1499,16 @@ module Cutter
       # branch stays red; returns 0 otherwise. Returns 1 without asking
       # anything when `github` has no token or the `days` input is no number
       # above 0, and, after a GitHub::Error or a GitFailure, with its message
-      # and `run the build cop again`. The summary shows the names in that
-      # message as the text they are, and the annotation as they are.
+      # and `run the build cop again`, but for an OldGit, with its message
+      # alone, since another run gives the same answer. The summary shows the
+      # names in that message as the text they are, and the annotation as they
+      # are.
       def run: (_GitHub github, _Clones clones) -> Integer
 
       @inputs: Inputs
       @step: Step
 
+      private def problem_of: (_GitHub github) -> String?
       private def act: (_GitHub github, _Clones clones) -> Integer
       private def quiet: () -> Integer
       private def stop: (String message) -> Integer

@@ -1,0 +1,32 @@
+# frozen_string_literal: true
+
+require "fileutils"
+require "stringio"
+require "test_helper"
+require "tmpdir"
+require "cutter/git"
+
+class GitAttemptTest < Minitest::Test
+  def initialize(name)
+    super
+    @folder = Dir.mktmpdir
+    @git = Cutter::Git.new(@folder, StringIO.new)
+    @git.run(%w[init -q])
+  end
+
+  def teardown = FileUtils.rm_rf(@folder)
+
+  def test_gives_what_git_wrote_and_zero_for_a_command_that_passed
+    out, status = @git.attempt(%w[rev-parse --is-inside-work-tree])
+
+    assert_equal ["true\n", 0], [out, status.exitstatus]
+  end
+
+  def test_gives_the_status_git_exits_with_for_an_option_it_doesnt_know
+    assert_equal 129, @git.attempt(%w[merge-tree --no-such-option]).last.exitstatus
+  end
+
+  def test_gives_the_status_git_exits_with_when_it_fails_otherwise
+    assert_equal 128, @git.attempt(%w[rev-parse --verify HEAD]).last.exitstatus
+  end
+end
