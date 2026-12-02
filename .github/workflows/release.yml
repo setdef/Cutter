@@ -131,6 +131,7 @@ jobs:
         env:
           CUTTER_GITHUB_TOKEN: ${{ github.token }}
           CUTTER_CHANGELOG: ${{ inputs.changelog }}
+          CUTTER_PACKAGES: ""
           CUTTER_RECORD_COMMAND: ${{ inputs.record-command }}
           CUTTER_WORKFLOW_REF: ${{ github.workflow_ref }}
         # As in the release step, the token goes in on standard input. git

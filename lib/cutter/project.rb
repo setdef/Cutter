@@ -17,6 +17,8 @@ module Cutter
 
     def name = nil
 
+    def variables = {}
+
     private
 
     def prefix = ""

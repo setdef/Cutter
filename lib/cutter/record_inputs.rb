@@ -4,11 +4,9 @@ require_relative "branch_records"
 require_relative "caller_command"
 require_relative "checkouts"
 require_relative "new_changes"
-require_relative "project"
-require_relative "record_command"
+require_relative "packages"
 require_relative "release_branch"
 require_relative "release_record"
-require_relative "tag"
 
 module Cutter
   class RecordInputs
@@ -19,7 +17,7 @@ module Cutter
       @branch = nil
     end
 
-    def tag = Tag.new(@env.fetch("GITHUB_REF_NAME"))
+    def tag = project.tag(name)
 
     def workflow
       # A workflow's ref is its repository, its path, and the run's ref, such
@@ -34,15 +32,15 @@ module Cutter
     def problem(github) = branch(github).problem
 
     def recordings(github, checkouts, command)
-      news = news(github)
-      record = ReleaseRecord.new(tag:, date: @date, news:, repository_url:)
-      records = BranchRecords.new(record:, path:, log: @log)
-      records.on(branch(github).name.to_s, checkouts, RecordCommand.of(command, tag.version, news.previous_version))
+      record = ReleaseRecord.new(tag:, date: @date, news: news(github), repository_url:)
+      BranchRecords.new(record:, project:, log: @log).on(branch(github).name.to_s, checkouts, command)
     end
 
     private
 
-    def path = @env.fetch("CUTTER_CHANGELOG")
+    def name = @env.fetch("GITHUB_REF_NAME")
+
+    def project = Packages.from(@env).of_tag(name)
 
     def commit = @env.fetch("GITHUB_SHA")
 
@@ -50,6 +48,6 @@ module Cutter
 
     def branch(github) = @branch ||= ReleaseBranch.new(github, tag, commit)
 
-    def news(github) = NewChanges.at(github, Project.new(path), commit)
+    def news(github) = NewChanges.at(github, project, commit)
   end
 end

@@ -12,5 +12,7 @@ module Cutter
     end
 
     def problem(folder) = @command.problem(folder, @variables)
+
+    def with(variables) = RecordCommand.new(@command, @variables.merge(variables))
   end
 end

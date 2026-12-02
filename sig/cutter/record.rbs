@@ -9,6 +9,10 @@ module Cutter
 
     # Returns the entries among them that are new since the release before.
     def changes: () -> Changes
+
+    # Returns the version of the highest tag before the tagged commit, or
+    # nil when there is none.
+    def previous_version: () -> Version?
   end
 
   # A release to write into a changelog: its version, the day it was
@@ -50,6 +54,11 @@ module Cutter
     # Returns the definition of the link to the release's page on GitHub,
     # under its version.
     def release_link: () -> String
+
+    # Returns `caller`, the record-command, run with `CUTTER_VERSION`, the
+    # released version, and `CUTTER_PREVIOUS_VERSION`, the version of the
+    # highest tag before the tagged commit, or empty when there is none.
+    def command: (_Command caller) -> RecordCommand
 
     # Returns the record of the same release in trunk's changelog, for a
     # release from a release branch.

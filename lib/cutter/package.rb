@@ -18,5 +18,7 @@ module Cutter
     def tag(name) = PackageTag.new(name, @prefix)
 
     def name = @prefix.sub(/[^[:alnum:]]+\z/, "")
+
+    def variables = { "CUTTER_TAG_PREFIX" => @prefix, "CUTTER_CHANGELOG" => changelog }
   end
 end

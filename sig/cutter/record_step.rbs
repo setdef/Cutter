@@ -236,6 +236,10 @@ module Cutter
     # record stops, or nil.
     def problem: (String folder) -> String?
 
+    # Returns the same command, run with `variables` too, which replace any
+    # of the same name.
+    def with: (Hash[String, String] variables) -> RecordCommand
+
     @command: _Command
     @variables: Hash[String, String]
   end
@@ -440,20 +444,23 @@ module Cutter
 
   # The records of one release on the branches it is recorded on.
   class BranchRecords
-    # Makes the records of `record` in the changelog at `path`, and says on
-    # `log` when a branch records it already.
-    def initialize: (record: ReleaseRecord, path: String, log: IO | StringIO) -> void
+    # Makes the records of `record` in the changelog of `project`, and says
+    # on `log` when a branch records it already.
+    def initialize: (record: ReleaseRecord, project: Project, log: IO | StringIO) -> void
 
     # Returns the record on `branch`, the branch the tagged commit is on,
-    # with `command`, in its checkout from `checkouts`. For a release branch,
-    # returns after it the record copied to trunk, which runs no command.
-    def on: (String branch, _Checkouts checkouts, RecordCommand command) -> Array[Recording]
+    # with `command`, the record-command, run with the record's versions and
+    # the project's variables, in its checkout from `checkouts`. For a
+    # release branch, returns after it the record copied to trunk, which
+    # runs no command.
+    def on: (String branch, _Checkouts checkouts, _Command command) -> Array[Recording]
 
     @record: ReleaseRecord
-    @path: String
+    @project: Project
     @log: IO | StringIO
 
     private def none: () -> CallerCommand
+    private def run: (_Command command) -> RecordCommand
     private def recording: (_Checkout checkout, ReleaseRecord record, RecordCommand command) -> Recording
   end
 
@@ -463,7 +470,9 @@ module Cutter
     # git and the command write to `log`.
     def initialize: (_Env env, IO | StringIO log, Time date) -> void
 
-    # Returns the tag the run released.
+    # Returns the tag the run released, as a tag of the package whose prefix
+    # it starts with, or of the repository's one project when the packages
+    # input names none.
     def tag: () -> Tag
 
     # Returns the name of the caller's workflow file, such as `ci.yml`.
@@ -483,11 +492,14 @@ module Cutter
     def problem: (_GitHub github) -> String?
 
     # Returns the records of the release to make, in order, through
-    # `github`. The first is on the branch the tagged commit is on, from
-    # `checkouts`, with the entries the changelog at the tagged commit lists,
-    # the ones among them new since the release before it, and `command` run
-    # with `CUTTER_VERSION` and `CUTTER_PREVIOUS_VERSION`, the version of the
-    # highest tag before the tagged commit, or empty when there is none. For
+    # `github`, in the changelog of the package or project the tag is of.
+    # The first is on the branch the tagged commit is on, from `checkouts`,
+    # with the entries the changelog at the tagged commit lists, the ones
+    # among them new since the release before it, and `command` run with
+    # `CUTTER_VERSION` and `CUTTER_PREVIOUS_VERSION`, the version of the
+    # highest of its tags before the tagged commit, or empty when there is
+    # none, and for a package with `CUTTER_TAG_PREFIX` and
+    # `CUTTER_CHANGELOG` too. For
     # a release branch, the second adds the release's dated section and link
     # to trunk's changelog, leaves `## [Unreleased]` and its link as they
     # are, and runs no command. Call it only once #problem is nil.
@@ -498,7 +510,8 @@ module Cutter
     @date: Time
     @branch: ReleaseBranch?
 
-    private def path: () -> String
+    private def name: () -> String
+    private def project: () -> Project
     private def commit: () -> String
     private def repository_url: () -> String
     private def branch: (_GitHub github) -> ReleaseBranch

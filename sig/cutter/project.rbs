@@ -24,6 +24,10 @@ module Cutter
     # the input or the repository's name.
     def name: () -> String?
 
+    # Returns the variables the record-command runs with for this project,
+    # besides the versions: none.
+    def variables: () -> Hash[String, String]
+
     @changelog: String
 
     private def prefix: () -> String
@@ -52,6 +56,11 @@ module Cutter
     # letters or digits, such as `ferro-url` for `ferro-url/`, which each
     # release's title starts with.
     def name: () -> String
+
+    # Returns the variables the record-command runs with for this package,
+    # besides the versions: `CUTTER_TAG_PREFIX`, the package's tag prefix,
+    # and `CUTTER_CHANGELOG`, its changelog's path.
+    def variables: () -> Hash[String, String]
 
     @prefix: String
   end

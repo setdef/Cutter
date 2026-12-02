@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "listed_texts"
+require_relative "record_command"
 
 module Cutter
   class ReleaseRecord
@@ -24,6 +25,8 @@ module Cutter
     def unreleased_link(label) = "[#{label}]: #{@url}/compare/#{@tag}...HEAD"
 
     def release_link = "[#{version}]: #{@url}/releases/tag/#{@tag}"
+
+    def command(caller) = RecordCommand.of(caller, @tag.version, @news.previous_version)
 
     def copy = CopiedRecord.new(tag: @tag, date: @date, news: @news, repository_url: @url)
   end
