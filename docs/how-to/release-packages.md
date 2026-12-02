@@ -161,7 +161,7 @@ The tag ruleset of [Release 1.0.0](release-1.0.md) targets `v[1-9]*`, which no p
 
 ## What this guide doesn't cover
 
-- **Release branches and `stable`.** Cutter releases a package's tag from `trunk` alone, and moves `stable` for no package. A package's tag on a commit off trunk stops the run.
+- **Release branches and `stable`.** Cutter releases a package's tag from `trunk` alone, and, from 1.0.0 on, moves `stable` for no package. Not yet in a release: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). A package's tag on a commit off trunk stops the run.
 - **The outputs of a run for trunk.** With two or more packages, the release job's `commit`, `version`, and `tag` outputs are empty on a run for trunk, since one output can't hold each package's release. On a tag run they hold the released package's: [Outputs](../reference/release.md#outputs).
 - **The `title` and `changelog` inputs.** With `packages` set, Cutter reads neither: each release is titled with its prefix without the slash, such as `invoice 0.4.0`, and each package's changelog is the one its line gives.
 

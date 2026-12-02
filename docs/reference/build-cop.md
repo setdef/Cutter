@@ -144,7 +144,7 @@ Your build cop workflow needs `workflow_dispatch:` in its `on:` for the watch. W
 
 For each of these, the run reports the commit and the reason, and fails, so the failed run shows in your Actions tab. The branch stays red until a person fixes or reverts it, unless another step of the run puts it right, as [A per-push workflow](#a-per-push-workflow) says. With `revert: false`, the run reports the same, and succeeds.
 
-The same limit applies to bisecting: when a commit in the batch, or one on the branch after it, changes a workflow file, a `bisect/` branch at a commit before it would hold a workflow file that differs from the branch's, and GitHub refuses to make such a branch with the run's token. Without a GitHub App, the build cop reports such a batch instead of bisecting it.
+The same limit applies to bisecting: when a commit in the batch, or one on the branch after it, changes a workflow file, a `bisect/` branch at a commit before it would hold a workflow file that differs from the branch's, and GitHub refuses to make such a branch with the run's token. Without a GitHub App, the build cop reports such a batch instead of bisecting it. Not yet in a release: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12).
 
 ## Inputs
 

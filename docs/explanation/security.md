@@ -6,7 +6,7 @@ Cutter's workflows push commits, create releases from tags, move branches, and r
 
 Every GitHub Actions job gets a token, `GITHUB_TOKEN`, that GitHub creates for it and that expires when the job finishes. Its rights are the ones your workflow grants it in `permissions:`, limited to your repository. A workflow that calls one of Cutter's can only pass on those rights, or fewer: GitHub doesn't let a called workflow raise them.
 
-Cutter's release workflow uses this token and nothing else, and so does the build cop unless you give it a GitHub App. Nothing about them is stored where someone could steal it later.
+Cutter's release workflow uses this token and nothing else, and so does the build cop unless you give it a GitHub App. Not yet in a release: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12). Nothing about them is stored where someone could steal it later.
 
 The token has limits that shape what Cutter does:
 

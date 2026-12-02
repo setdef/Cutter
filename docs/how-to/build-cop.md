@@ -45,7 +45,7 @@ Push the file to trunk. GitHub runs `workflow_run` and `schedule` workflows only
 
 With `revert: false`, each run writes what it would do in its summary, and changes nothing. After your next red CI run on trunk, open the **Actions** tab, choose **Build cop**, and read the newest run's summary. It gives the failed run, and either the jobs it would run again, the commit it would revert, or why it would leave the branch to you.
 
-Expect a report that leaves a red trunk to you when the commit that broke it changes a file in `.github/workflows/`: the build cop can't revert that commit without a GitHub App, and reports it instead. [What it never reverts](../reference/build-cop.md#what-it-never-reverts) lists every such case.
+Expect a report that leaves a red trunk to you when the commit that broke it changes a file in `.github/workflows/`: the build cop can't revert that commit without a GitHub App, and reports it instead. Not yet in a release: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12). [What it never reverts](../reference/build-cop.md#what-it-never-reverts) lists every such case.
 
 ## Let it revert
 

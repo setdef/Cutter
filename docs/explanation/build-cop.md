@@ -26,7 +26,9 @@ The build cop finds the first one that fails. It pushes a branch, `bisect/SHA`, 
 
 The build cop keeps nothing between its runs, and a run of it doesn't wait for a CI run to end. Each of its runs takes one step: it starts CI on a `bisect/` branch, or finds that run still going and leaves it, or reads its result and starts the next. A bisection of 8 commits takes at least four of its runs: three that start CI, and one that reads the last result and reverts, and two more for each CI run that fails, one to run its failed jobs again and one to read the result.
 
-Not yet in a release: [setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48). GitHub starts no workflow when a run that the build cop started ends, so something else has to start the build cop's next run. With `watch: true`, a second job of each build cop run waits for the CI run that its step started, and starts the build cop again once that run ends, so the bisection goes at the pace of your CI. That job waits apart from the build cop's step, so another build cop run doesn't queue behind it. Without `watch: true`, the build cop's schedule sets the pace, and GitHub may run a schedule late or skip it.
+GitHub starts no workflow when a run that the build cop started ends, so something else has to start the build cop's next run. The build cop's schedule sets the pace, and GitHub may run a schedule late or skip it.
+
+Not yet in a release: [setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48). With `watch: true`, a second job of each build cop run waits for the CI run that its step started, and starts the build cop again once that run ends, so the bisection goes at the pace of your CI. That job waits apart from the build cop's step, so another build cop run doesn't queue behind it.
 
 It reverts that one commit, and leaves the rest of the batch on trunk, since they passed.
 
@@ -42,7 +44,7 @@ When the parent's run failed too, the parent may be the commit that broke trunk,
 
 The build cop reverts only what it can revert safely and push with the token it has:
 
-- **A commit that changes a workflow file.** The run's token can't push a change to `.github/workflows/`, and reverting such a commit changes that file back. Without a GitHub App, the build cop reports the commit instead.
+- **A commit that changes a workflow file.** The run's token can't push a change to `.github/workflows/`, and reverting such a commit changes that file back. Without a GitHub App, the build cop reports the commit instead. Not yet in a release: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12). A GitHub App lets it revert such a commit.
 - **A merge commit,** whose revert needs a choice of parent.
 - **A commit whose revert doesn't apply cleanly,** because later commits changed the same lines.
 - **A revert,** and Cutter's record commits, which nobody should need to undo.
