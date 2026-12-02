@@ -2,6 +2,7 @@
 
 require "support/canned_release"
 require "support/github_stand_in"
+require "support/passing_release"
 require "support/patch_repository"
 require "support/release_run"
 
@@ -22,15 +23,9 @@ module PatchReleaseRun
   def self.run = @run ||= GitHubStandIn.open { answered(it) }
 
   def self.answered(stand_in)
-    answer(CannedRelease.new(stand_in))
+    PassingRelease.answer(CannedRelease.new(stand_in), PatchRepository::HELD)
     ANSWERS.each { |line, body| stand_in.on(line, body) }
     out, err, status = ReleaseRun.execute(stand_in.url, "secret-token", "GITHUB_REF_NAME" => "v1.0.1")
     ReleaseRun.new(status.exitstatus, out, err, stand_in.requests)
-  end
-
-  def self.answer(canned)
-    canned.tags_and_changelogs(PatchRepository::HELD)
-    canned.jobs([1, "test", "success"], [9, "release / release", nil])
-    canned.publishing("invoice-0.4.0.gem", "SHA256SUMS")
   end
 end

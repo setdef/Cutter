@@ -8,7 +8,7 @@ Cutter has two reusable workflows. A job in your repository calls each one with 
 ## What both need
 
 - **A branch named `trunk`,** and from 1.0.0 on, a `release/X.Y` branch for each version you still fix.
-- **A CI workflow** that runs on every push to those branches and of a `v*` tag, can be started with `workflow_dispatch`, and never cancels a run in progress on them. A newer push may replace a run still waiting, so one run can test several commits. The release workflow runs as its last job, and the build cop reads its runs on the branches to find a red one. [Getting started](../getting-started.md) shows one.
+- **A CI workflow** that runs on every push to those branches and of a `v*` tag, or of each package's tags in a repository of several packages, can be started with `workflow_dispatch`, and never cancels a run in progress on them. A newer push may replace a run still waiting, so one run can test several commits. The release workflow runs as its last job, and the build cop reads its runs on the branches to find a red one. [Getting started](../getting-started.md) shows one.
 - **A changelog** in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form, for the release workflow: [How Cutter picks a version](../explanation/versions.md).
 
 ## Pinning Cutter

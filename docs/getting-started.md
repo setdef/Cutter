@@ -125,6 +125,25 @@ Three parts of this file matter to Cutter:
 
 Commit both files, and push them to trunk.
 
+> [!NOTE]
+> **A repository of several packages.** When your repository holds several gems, each with its changelog, version file, and tags, such as `gems/invoice/` and `gems/receipt/`, give the release job one line for each, its tag prefix and its changelog, and tag each release with its prefix, such as `invoice/v0.1.0`:
+>
+> <!--
+> SPDX-SnippetBegin
+> SPDX-License-Identifier: MIT-0
+> SPDX-SnippetCopyrightText: 2026 setdef
+> -->
+> ```yaml
+>     with:
+>       artifact: release
+>       packages: |
+>         invoice/ gems/invoice/CHANGELOG.md
+>         receipt/ gems/receipt/CHANGELOG.md
+> ```
+> <!-- SPDX-SnippetEnd -->
+>
+> Each gem then releases apart from the others. [Release one package of several](how-to/release-packages.md) shows the whole workflow, with the trigger and the build that such a repository needs.
+
 ## 3. Read what the release would be
 
 Open the **Actions** tab and wait for the run of **CI** for your commit to pass. Before you open it: what version do you expect its summary to show, for a gem with no release yet and one entry under `### Added`?

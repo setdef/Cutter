@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- With its `packages` input, the release workflow releases one package of several in a repository. Each line gives a package's tag prefix and its changelog's path, such as `invoice/ gems/invoice/CHANGELOG.md`. A tag such as `invoice/v0.4.0` then releases that package alone, from trunk: its version comes from its changelog and its last tag, the release is titled `invoice 0.4.0`, the record dates its changelog alone, the `record-command` also gets `CUTTER_TAG_PREFIX` and `CUTTER_CHANGELOG`, and the outputs give its tag. A tag that starts with no package's prefix stops the run.
+- With the `packages` input, a run for a branch shows in its summary the version each package would release as. With two or more packages, it sets the `commit`, `version`, and `tag` outputs to empty.
+
 ### Changed
 
 - The build cop also reports, and never reverts, a record commit whose tag has a prefix before its `v`, such as `chore: record invoice/v0.4.0 in the changelog`.

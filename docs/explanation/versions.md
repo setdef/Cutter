@@ -70,6 +70,8 @@ With no release before it, a project's first release is `0.1.0`.
 
 The release before a tagged commit is the highest version among the tags named `v` plus a version on commits that come before it in its history. A tag on the tagged commit itself doesn't count, so a tag pushed again with the right version, on the same commit, follows the same release as the wrong one would have.
 
+In a repository of several packages, each package's tags are its tag prefix, `v`, and a version, such as `invoice/v0.3.2`, and only its tags count for it: a release of another package, such as `receipt/v1.2.0`, says nothing of the release before `invoice/v0.4.0` ([`packages`](../reference/release.md#packages)).
+
 For the version, a tag counts whether or not GitHub has a release of it. A tag never moves, so once a run for `v0.4.0` stops, by a failed job or a wrong version, `0.4.0` is used up: the next release after it is `0.4.1` or `0.5.0`, and you don't have to delete the tag to go on.
 
 For what's new, only a published release counts. Cutter takes the highest such tag that GitHub has a release of, and counts the entries under `## [Unreleased]` at the tagged commit in one of two ways:

@@ -121,9 +121,9 @@ GitHub runs CI for the tag. When every other job passes, the `release` job publi
 | - | - |
 | Where it runs | GitHub Actions on github.com, on GitHub-hosted Linux runners |
 | Your branches | `trunk`, and from 1.0.0 on, `release/X.Y` branches |
-| Your versions | [Semantic Versioning](https://semver.org/): `0.X.Y` before 1.0.0, then `X.Y.Z`; tags are `v` plus the version |
-| Your changelog | `CHANGELOG.md` in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form, with an `## [Unreleased]` section |
-| Your CI | A workflow that runs on every push to `trunk`, to `release/**`, and of a `v*` tag, can be started with `workflow_dispatch`, never cancels a run in progress (a newer push may replace a run still waiting), and on a tag builds your project with the tag's version |
+| Your versions | [Semantic Versioning](https://semver.org/): `0.X.Y` before 1.0.0, then `X.Y.Z`; tags are `v` plus the version, or, in a repository of several packages, a package's tag prefix, `v`, and the version, such as `invoice/v0.4.0` |
+| Your changelog | `CHANGELOG.md`, or one for each package, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form, with an `## [Unreleased]` section |
+| Your CI | A workflow that runs on every push to `trunk`, to `release/**`, and of a `v*` tag or each package's tag, can be started with `workflow_dispatch`, never cancels a run in progress (a newer push may replace a run still waiting), and on a tag builds your project with the tag's version |
 | Your repository | Before your 1.0.0 release, a tag ruleset that lets only admins create tags from `v1.0.0` on; from 1.0.0 on, `stable` as the default branch |
 
 Cutter doesn't build your project or run your tests: your CI workflow does both. Cutter reads its results.
@@ -148,7 +148,7 @@ There is nothing to install. Add a job to your CI workflow and a workflow file f
 
 - [The documentation's map](docs/README.md): every page, by what it's for, and where to start.
 - [Getting started](docs/getting-started.md): a project's first release with Cutter, from an empty workflow folder to a published release.
-- How-to guides, each for one task: [release a version](docs/how-to/release.md), [publish what your CI builds](docs/how-to/publish-ci-artifacts.md), [put a red trunk right](docs/how-to/build-cop.md), [release 1.0.0](docs/how-to/release-1.0.md), and [release a fix for an older version](docs/how-to/patch-release.md).
+- How-to guides, each for one task: [release a version](docs/how-to/release.md), [publish what your CI builds](docs/how-to/publish-ci-artifacts.md), [put a red trunk right](docs/how-to/build-cop.md), [release 1.0.0](docs/how-to/release-1.0.md), [release a fix for an older version](docs/how-to/patch-release.md), and [release one package of several](docs/how-to/release-packages.md).
 - [Reference](docs/reference/README.md): every workflow's inputs, outputs, permissions, and the reasons a run stops.
 - Explanations: [how Cutter picks a version](docs/explanation/versions.md), [why a release is a tag on a proven commit](docs/explanation/releases.md), [why the build cop reverts](docs/explanation/build-cop.md), and [tokens and permissions](docs/explanation/security.md).
 - [CHANGELOG.md](CHANGELOG.md): what changed in each of Cutter's releases.

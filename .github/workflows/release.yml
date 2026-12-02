@@ -14,7 +14,9 @@ on:
       title:
         description: >-
           The start of each release's title: the release of v0.4.0 is titled "TITLE 0.4.0". Empty, the default,
-          titles it with your repository's name.
+          titles it with your repository's name. A release of a package that the packages input names is titled
+          with its tag prefix instead, without the characters at its end that aren't letters or digits, as
+          "invoice 0.4.0" for invoice/v0.4.0.
         required: false
         type: string
         default: ""
@@ -22,7 +24,8 @@ on:
         description: >-
           The path of your changelog, from the repository's root. Cutter reads it at the tagged commit, through
           GitHub's API, and releases a tag only when its version is the one the changelog's Unreleased section
-          calls for.
+          calls for. With the packages input set, each package's changelog is the one its line gives, and this
+          input isn't read.
         required: false
         type: string
         default: CHANGELOG.md
@@ -32,9 +35,24 @@ on:
           raise the version in your version files. It runs with bash, as a step with shell: bash does, at the root
           of a checkout of that branch's tip, and never on trunk for a tag on a release branch, with
           CUTTER_VERSION set to the released version and CUTTER_PREVIOUS_VERSION to the version of the release
-          before it, or empty for the first. Whatever files it changes go into the record commit, except under
+          before it, or empty for the first. For a package that the packages input names, it runs with
+          CUTTER_TAG_PREFIX set to the package's tag prefix and CUTTER_CHANGELOG to its changelog's path too, and
+          the versions are the package's. Whatever files it changes go into the record commit, except under
           .github/workflows/, which stops the record. A command that fails stops the record, and the release
           stays published. Empty, the default, runs no command.
+        required: false
+        type: string
+        default: ""
+      packages:
+        description: >-
+          The packages of a repository that holds several, each released apart from the others: one line for
+          each, its tag prefix, spaces, and the path of its changelog from the repository's root, such as
+          "invoice/ gems/invoice/CHANGELOG.md". A tag is then a package's tag prefix, v, and a version, such as
+          invoice/v0.4.0, and Cutter releases it as that package alone, from trunk alone: its changelog, its last
+          release, its version, its title, its record, and the outputs. A tag that starts with no package's tag
+          prefix stops the run. A run for a branch shows the version each package would release as. A prefix
+          holds letters, digits, and . _ - @, in parts between slashes that don't start with a period. Empty,
+          the default, releases the repository as one project, whose tags are v plus a version.
         required: false
         type: string
         default: ""
@@ -42,17 +60,21 @@ on:
       commit:
         description: >-
           The full SHA of the commit the run released, or, for a branch, would release. Empty when a branch's
-          changelog lists nothing new or can't be read, and when a check stopped the run.
+          changelog lists nothing new or can't be read, when a check stopped the run, and for a branch of a
+          repository whose packages input names two or more packages.
         value: ${{ jobs.release.outputs.commit }}
       version:
         description: >-
           The version the run released, such as 0.4.0, or, for a branch, would release. Empty when a branch's
-          changelog lists nothing new or can't be read, and when a check stopped the run.
+          changelog lists nothing new or can't be read, when a check stopped the run, and for a branch of a
+          repository whose packages input names two or more packages.
         value: ${{ jobs.release.outputs.version }}
       tag:
         description: >-
-          The tag the run released, v plus the version, or, for a branch, would release. Empty when a branch's
-          changelog lists nothing new or can't be read, and when a check stopped the run.
+          The tag the run released, v plus the version, or a package's tag prefix, v, and the version, or, for a
+          branch, would release. Empty when a branch's changelog lists nothing new or can't be read, when a
+          check stopped the run, and for a branch of a repository whose packages input names two or more
+          packages.
         value: ${{ jobs.release.outputs.tag }}
       published:
         description: >-
@@ -119,7 +141,7 @@ jobs:
           CUTTER_ARTIFACT_PATH: ${{ runner.temp }}/cutter-artifact
           CUTTER_TITLE: ${{ inputs.title }}
           CUTTER_CHANGELOG: ${{ inputs.changelog }}
-          CUTTER_PACKAGES: ""
+          CUTTER_PACKAGES: ${{ inputs.packages }}
           CUTTER_CHECK_RUN_ID: ${{ job.check_run_id }}
         # The token goes in on standard input, and `env -u` leaves it out of
         # the environment of the Ruby process, which passes none to a child.
@@ -131,7 +153,7 @@ jobs:
         env:
           CUTTER_GITHUB_TOKEN: ${{ github.token }}
           CUTTER_CHANGELOG: ${{ inputs.changelog }}
-          CUTTER_PACKAGES: ""
+          CUTTER_PACKAGES: ${{ inputs.packages }}
           CUTTER_RECORD_COMMAND: ${{ inputs.record-command }}
           CUTTER_WORKFLOW_REF: ${{ github.workflow_ref }}
         # As in the release step, the token goes in on standard input. git

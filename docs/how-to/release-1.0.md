@@ -15,7 +15,7 @@ GitHub's [tag rulesets](https://docs.github.com/en/repositories/configuring-bran
 5. Under **Tag protections**, select **Restrict creations** and **Restrict updates**. **Restrict deletions** is selected already; leave it.
 6. Choose **Create**.
 
-The pattern matches every tag from `v1.0.0` on, such as `v1.0.0` and `v12.3.4`, and no `v0` tag, so `v0.X.Y` releases go on as before.
+The pattern matches every tag from `v1.0.0` on, such as `v1.0.0` and `v12.3.4`, and no `v0` tag, so `v0.X.Y` releases go on as before. It matches no package's tag in a repository of several packages: add a target for each package's tag prefix, such as `invoice/v[1-9]*` ([Release one package of several](release-packages.md)).
 
 > [!WARNING]
 > GitHub matches the bypass list by role, not by person. An automated agent whose account has the admin role on the repository can push a stable tag past this ruleset. Give such accounts the maintain or write role instead: [Who may release](../explanation/security.md#who-may-release). Each account's role is in your repository's **Settings**, in the sidebar's **Access** section.
