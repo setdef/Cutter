@@ -6,8 +6,8 @@ require "support/package_command_test_case"
 class ReleaseCommandPackageBranchUnreleasableTest < PackageCommandTestCase
   BRANCH = { "GITHUB_REF_TYPE" => "branch", "GITHUB_REF_NAME" => "trunk" }.freeze
   NOTHING = "commit=\nversion=\ntag=\npublished=false\nrecord=false\n"
-  OFF_TRUNK = "it is not on trunk, and Cutter releases a package's tag from trunk alone, " \
-              "not from a release/X.Y branch."
+  OFF_TRUNK = "it is not on trunk, and Cutter releases a package's tag from a release branch only for a patch " \
+              "from 1.0.0 on."
   ELSEWHERE = "6d4e5f0#{'0' * 33}".freeze
   ON_BRANCH = [BillingRepository::INVOICE_RELEASED, "5c3d4e0#{'0' * 33}", StepEnvironment::SHA].freeze
 

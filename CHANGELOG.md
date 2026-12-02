@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- From 1.0.0 on, a package of a repository of several releases a patch tag such as `invoice/v1.0.1` from the release branch `invoice/release/1.0`, which is its tag prefix, then `release/` and the tag's major and minor numbers. Cutter records the release in that package's changelog alone, on that branch with the `record-command` and then on trunk without it, as it does for a repository's one project. A package's tag of any other version still releases from trunk alone.
+
+### Changed
+
+- When a package's tag points at a commit that is on none of the branches it releases from, the message gives the package's release branch for a patch from 1.0.0 on, such as `which is on neither trunk nor invoice/release/1.0`. For any other version it says that Cutter releases a package's tag from a release branch only for a patch from 1.0.0 on, where it said that Cutter releases a package's tag from trunk alone.
+
 ## [0.1.5] - 2026-12-02
 
 ### Added

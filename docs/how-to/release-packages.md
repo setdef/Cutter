@@ -155,13 +155,49 @@ Cutter releases a tag only when every other job of its run passed. In a run for 
 
 `receipt` releases the same way, from its line of the summary, whenever you choose: before `invoice`, after it, or not at all.
 
+## Release a fix for an older version of a package
+
+Not in v0.1.5 or earlier: [setdef/Cutter#45](https://github.com/setdef/Cutter/issues/45). From 1.0.0 on, a package releases a fix for an older version from a release branch named for the package, as a repository of one project does: [Release a fix for an older version](patch-release.md) gives the reasons for each step. The branch's name is the package's tag prefix and then `release/X.Y`, such as `invoice/release/1.0` for `invoice/` and `gems/invoice/release/1.0` for `gems/invoice/`. A tag of `invoice` on another package's branch, or on `release/1.0` with no prefix, stops the run.
+
+In this example, `invoice` is at 1.0.0 and trunk is working toward 1.2. You fix the bug on trunk first, with a test and an entry under `### Fixed` in `gems/invoice/CHANGELOG.md`, and wait for trunk's CI run for that commit to pass. Then, when 1.0 first needs a fix, cut the branch at the 1.0 release's tag and cherry-pick the fix:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```zsh
+git fetch origin --tags
+git switch -c invoice/release/1.0 invoice/v1.0.0
+git cherry-pick -x 7c1e5ab
+git push origin invoice/release/1.0
+```
+<!-- SPDX-SnippetEnd -->
+
+Tag the cherry-picked commit with the patch version, and push the tag:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```zsh
+git tag -a invoice/v1.0.1 -m "invoice/v1.0.1" 3d9e0f2
+git push origin invoice/v1.0.1
+```
+<!-- SPDX-SnippetEnd -->
+
+CI runs for the tag. When its other jobs pass, the `release` job publishes the GitHub release `invoice/v1.0.1` from the branch, and records it twice: first on `invoice/release/1.0`, where it dates the release in `gems/invoice/CHANGELOG.md` and runs your `record-command`, and then on trunk, where it adds the dated section to the same changelog and runs no command. The fix's entry stays under trunk's `## [Unreleased]`, so the next release of `invoice` from trunk brings the fix to everyone on other versions.
+
+A package's tag of any other version, such as `invoice/v1.1.0`, releases from trunk alone. `receipt` releases its fixes from `receipt/release/X.Y`, and those releases never touch `invoice`'s changelog.
+
 ## Keep each package's 1.0.0 a person's
 
 The tag ruleset of [Release 1.0.0](release-1.0.md) targets exactly `v1.0.0`, which no package's tag matches. Add a target for each package's 1.0.0 tag to that ruleset, such as `invoice/v1.0.0` and `receipt/v1.0.0`. Every other tag of a package, before its 1.0.0 and after it, stays open to anyone who may push tags.
 
 ## What this guide doesn't cover
 
-- **Release branches and `stable`.** Cutter releases a package's tag from `trunk` alone, and, from 1.0.0 on, moves `stable` for no package. Not in v0.1.5 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). A package's tag on a commit off trunk stops the run.
+- **`stable`.** From 1.0.0 on, Cutter moves `stable` for no package. Not in v0.1.5 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). A package's tag on a commit that is on neither trunk nor, for a patch from 1.0.0 on, the package's release branch stops the run.
 - **The outputs of a run for trunk.** With two or more packages, the release job's `commit`, `version`, and `tag` outputs are empty on a run for trunk, since one output can't hold each package's release. On a tag run they hold the released package's: [Outputs](../reference/release.md#outputs).
 - **The `title` and `changelog` inputs.** With `packages` set, Cutter reads neither: each release is titled with its prefix without the slash, such as `invoice 0.4.0`, and each package's changelog is the one its line gives.
 

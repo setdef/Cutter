@@ -22,16 +22,15 @@ class ReleaseCommandPackageStopTest < PackageCommandTestCase
     run_with
 
     assert_equal "invoice/v0.4.0 points at 4f2a9c1, which is not on trunk, and Cutter releases a package's tag " \
-                 "from trunk alone, not from a release/X.Y branch\n", summary
+                 "from a release branch only for a patch from 1.0.0 on\n", summary
   end
 
-  def test_stops_a_package_patch_tag_on_a_release_branch
-    # A project's v1.0.1 may be released from release/1.0; a package's may not.
+  def test_stops_a_package_patch_tag_on_the_projects_release_branch
+    # A project's v1.0.1 may be released from release/1.0; a package's comes from its prefix's.
     github_with(trunk: [INVOICE_RELEASED], branches: { "release/1.0" => [INVOICE_RELEASED, SHA] })
     run_with("GITHUB_REF_NAME" => "invoice/v1.0.1")
 
-    assert_equal "invoice/v1.0.1 points at 4f2a9c1, which is not on trunk, and Cutter releases a package's tag " \
-                 "from trunk alone, not from a release/X.Y branch\n", summary
+    assert_equal "invoice/v1.0.1 points at 4f2a9c1, which is on neither trunk nor invoice/release/1.0\n", summary
   end
 
   def test_stops_a_package_release_published_and_recorded

@@ -2,7 +2,7 @@
 
 In this guide, you release a fix for a version that people already depend on, after trunk has moved past it: for example, `v1.0.1` while trunk is working toward 1.2. You fix the bug on trunk, cherry-pick the fix onto a `release/1.0` branch, and release from that branch.
 
-This applies from 1.0.0 on. Before 1.0.0, release the fix from trunk as the next version: [Release a version](release.md). It applies to a repository's one project, and not to a package of several, which Cutter releases from trunk alone: [Release one package of several](release-packages.md).
+This applies from 1.0.0 on. Before 1.0.0, release the fix from trunk as the next version: [Release a version](release.md). It describes a repository's one project. A package of several releases its fix from a release branch named with its tag prefix: [Release a fix for an older version of a package](release-packages.md#release-a-fix-for-an-older-version-of-a-package).
 
 ## Fix the bug on trunk first
 

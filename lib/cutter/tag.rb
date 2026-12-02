@@ -30,8 +30,11 @@ module Cutter
 
     private
 
-    def pattern = /\A#{Regexp.escape(@prefix)}#{VERSION}/
+    # @dynamic prefix
+    attr_reader :prefix
 
-    def form = "#{@prefix}v"
+    def pattern = /\A#{Regexp.escape(prefix)}#{VERSION}/
+
+    def form = "#{prefix}v"
   end
 end

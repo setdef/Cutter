@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "support/billing_repository"
+require "support/package_patch_repository"
 require "support/patch_repository"
 
 # What a run of a patch is about: the repository it happens in, the patch's
@@ -14,3 +16,7 @@ end
 
 # A repository's one project, with the patch tag v1.0.1.
 PatchScenario::PROJECT = PatchScenario.new(PatchRepository, "v1.0.1", "v1.0.0", "CHANGELOG.md", "")
+
+# A repository of two gems, with the patch tag invoice/v1.0.1 of one.
+PatchScenario::PACKAGE = PatchScenario.new(PackagePatchRepository, "invoice/v1.0.1", "invoice/v1.0.0",
+                                           BillingRepository::INVOICE, BillingRepository::PACKAGES)

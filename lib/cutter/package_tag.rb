@@ -4,10 +4,12 @@ require_relative "tag"
 
 module Cutter
   class PackageTag < Tag
-    def release_branch = nil
+    def release_branch = super&.then { "#{prefix}#{it}" }
 
     def off_branch
-      "not on trunk, and Cutter releases a package's tag from trunk alone, not from a release/X.Y branch"
+      return "on neither trunk nor #{release_branch}" if release_branch
+
+      "not on trunk, and Cutter releases a package's tag from a release branch only for a patch from 1.0.0 on"
     end
 
     def uncalled(news, called) = "#{news} calls for #{form}#{called}, not #{self}"

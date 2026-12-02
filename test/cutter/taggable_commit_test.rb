@@ -31,11 +31,17 @@ class TaggableCommitTest < Minitest::Test
     assert_equal "it is on no branch Cutter releases from", commit.problem(Cutter::Tag.new("v1.1.0"), Taken.new([]))
   end
 
-  def test_stops_a_package_tag_off_trunk
+  def test_stops_a_package_tag_on_neither_trunk_nor_its_release_branch
+    # The project's release/1.0 holds the commit, which is no branch of the package's.
     problem = commit.problem(Cutter::PackageTag.new("invoice/v1.0.1", "invoice/"), Taken.new([]))
 
-    assert_equal "it is not on trunk, and Cutter releases a package's tag from trunk alone, " \
-                 "not from a release/X.Y branch", problem
+    assert_equal "it is on neither trunk nor invoice/release/1.0", problem
+  end
+
+  def test_passes_a_package_patch_on_its_release_branch
+    @github = FakeGitHub.new(**PatchRepository::HELD, branches: { "invoice/release/1.0" => [TAGGED] })
+
+    assert_nil commit.problem(Cutter::PackageTag.new("invoice/v1.0.1", "invoice/"), Taken.new([]))
   end
 
   def test_passes_a_patch_on_the_release_branch_of_its_minor_version
