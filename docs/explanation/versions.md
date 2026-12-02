@@ -91,7 +91,7 @@ Semantic Versioning says that a `0.y.z` version "is for initial development. Any
 
 ### 1.0.0
 
-Cutter never picks 1.0.0. Going from `0.X.Y` to `1.0.0` is a promise to your users that the public interface is stable, and only a person can make it. You push the tag `v1.0.0` on a commit whose changelog lists something new since the last release, and Cutter releases it. A tag ruleset makes sure only a person can: [Release 1.0.0](../how-to/release-1.0.md).
+Cutter never picks 1.0.0. Going from `0.X.Y` to `1.0.0` is a one-time promise to your users that the public interface is stable, and a person settles what goes with it, such as your gem's name on a registry. So only a person makes it. You push the tag `v1.0.0` on a commit whose changelog lists something new since the last release, and Cutter releases it. A tag ruleset that targets exactly `v1.0.0` makes sure only a person can: [Release 1.0.0](../how-to/release-1.0.md). After 1.0.0, Cutter picks each version by the rules above, and anyone who may push tags can release it, as before 1.0.0.
 
 ### Nothing new to release
 

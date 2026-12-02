@@ -10,7 +10,7 @@ Cutter is for maintainers who practice [trunk-based development](https://trunkba
 
 - **A release is a tag.** You push a tag such as `v0.4.0` on a commit on trunk. Your CI runs for the tag, builds your project with that version, and runs your tests. Its last job calls Cutter, which checks the commit and the version, publishes the files that run built, writes the release notes from your changelog, and then dates your changelog on trunk. Nobody makes a release commit, and nobody waits for a quiet trunk.
 - **Every passing CI run on trunk shows its release.** On trunk, the same last job publishes nothing: it writes in the run's summary the version the commit would release as.
-- **Only a person releases 1.0.0 and later.** With a tag ruleset on your repository, GitHub lets only its admins push a tag from `v1.0.0` on, so the step to a stable version, and every release after it, is a person's.
+- **Only a person releases 1.0.0.** With a tag ruleset on your repository, GitHub lets only its admins push the tag `v1.0.0`, so the step to a stable version is a person's. Every release before it and after it can be made by anyone who may push tags, an automated agent included.
 - **A red trunk gets put right.** When a CI run on trunk fails, Cutter runs the failed jobs once more. If they fail again, it finds the commit that broke trunk, reverts it, and starts CI on the revert.
 - **Libraries get patch releases after 1.0.** From 1.0.0 on, you can cut a `release/1.0` branch from a release's tag, cherry-pick fixes from trunk onto it, and release `v1.0.1` from that branch the same way.
 - **`stable` is your newest stable release.** Not in v0.1.5 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). From 1.0.0 on, Cutter moves a `stable` branch to each newest stable release, and you make it your repository's default branch.
@@ -127,7 +127,7 @@ GitHub runs CI for the tag. When every other job passes, the `release` job publi
 | Your versions | [Semantic Versioning](https://semver.org/): `0.X.Y` before 1.0.0, then `X.Y.Z`; tags are `v` plus the version, or, in a repository of several packages, a package's tag prefix, `v`, and the version, such as `invoice/v0.4.0` |
 | Your changelog | `CHANGELOG.md`, or one for each package, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form, with an `## [Unreleased]` section |
 | Your CI | A workflow that runs on every push to `trunk`, to `release/**`, and of a `v*` tag or each package's tag, can be started with `workflow_dispatch`, never cancels a run in progress (a newer push may replace a run still waiting), and on a tag builds your project with the tag's version |
-| Your repository | Not in v0.1.5 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). From 1.0.0 on, `stable` is the repository's default branch. Before your 1.0.0 release, a tag ruleset that lets only admins create tags from `v1.0.0` on. |
+| Your repository | Not in v0.1.5 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). From 1.0.0 on, `stable` is the repository's default branch. Before your 1.0.0 release, a tag ruleset that lets only admins create the tag `v1.0.0`. |
 
 Cutter doesn't build your project or run your tests: your CI workflow does both. Cutter reads its results.
 
@@ -144,7 +144,7 @@ There is nothing to install. Add a job to your CI workflow and a workflow file f
 3. **Add the release job** to your CI workflow, as in [A first example](#a-first-example). Its inputs and permissions are in [the release workflow's reference](docs/reference/release.md).
 4. **Release.** Pick a commit whose CI run passed, read the version its summary shows, and push that tag: [Release a version](docs/how-to/release.md).
 5. **Add the build cop,** which watches your CI on trunk and reverts the commit that turns it red: [Put a red trunk right](docs/how-to/build-cop.md).
-6. **Before 1.0.0, protect the tags from `v1.0.0` on,** so only a person can release 1.0.0 and later: [Release 1.0.0](docs/how-to/release-1.0.md).
+6. **Before 1.0.0, protect the tag `v1.0.0`,** so only a person can release 1.0.0: [Release 1.0.0](docs/how-to/release-1.0.md).
 7. **From 1.0.0 on, patch older versions** from `release/X.Y` branches: [Release a fix for an older version](docs/how-to/patch-release.md).
 
 ## Documentation

@@ -54,7 +54,7 @@ Wait for the branch's CI run for the cherry-picked commit to pass. Its summary s
 3d9e0f2 would release as v1.0.1: CHANGELOG.md lists 1 new entry under Unreleased, under Fixed.
 ```
 
-As an admin, tag that commit on the release branch, and push the tag:
+Tag that commit on the release branch, and push the tag:
 
 <!--
 SPDX-SnippetBegin

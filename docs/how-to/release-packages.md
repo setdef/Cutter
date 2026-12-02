@@ -155,9 +155,9 @@ Cutter releases a tag only when every other job of its run passed. In a run for 
 
 `receipt` releases the same way, from its line of the summary, whenever you choose: before `invoice`, after it, or not at all.
 
-## Keep 1.0.0 and later a person's
+## Keep each package's 1.0.0 a person's
 
-The tag ruleset of [Release 1.0.0](release-1.0.md) targets `v[1-9]*`, which no package's tag matches. Add a target for each package's prefix to that ruleset, such as `invoice/v[1-9]*` and `receipt/v[1-9]*`.
+The tag ruleset of [Release 1.0.0](release-1.0.md) targets exactly `v1.0.0`, which no package's tag matches. Add a target for each package's 1.0.0 tag to that ruleset, such as `invoice/v1.0.0` and `receipt/v1.0.0`. Every other tag of a package, before its 1.0.0 and after it, stays open to anyone who may push tags.
 
 ## What this guide doesn't cover
 

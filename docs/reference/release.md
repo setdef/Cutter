@@ -50,7 +50,7 @@ A release goes through these steps in order, and stops at the first one that fai
 
 A run that stops before step 8 publishes nothing, and so does a run that stops in step 8 with a message that says the release was not published. A run that stops after it has published the release leaves it published. A later run for the same tag goes on to step 10 when trunk's changelog has no heading for the release, and stops at step 6 when it has. Each run first passes steps 1 to 5, so a run records only a release that its tag and commit would have released.
 
-Cutter doesn't check who pushed a tag. GitHub lets only the accounts that your [tag ruleset](../how-to/release-1.0.md) allows push a tag from `v1.0.0` on, and refuses the push from anyone else.
+Cutter doesn't check who pushed a tag. GitHub lets only the accounts that your [tag ruleset](../how-to/release-1.0.md) allows push the tag `v1.0.0`, and refuses that push from anyone else. Anyone who may push tags can push every other tag.
 
 ## Inputs
 
