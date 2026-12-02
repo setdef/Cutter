@@ -2,6 +2,7 @@
 
 require_relative "bisect_branches"
 require_relative "connection"
+require_relative "error"
 
 module Cutter
   module GitHub
@@ -20,12 +21,23 @@ module Cutter
 
       def mint
         signed = connected(@app.signed)
-        id = signed.request("GET", "repos/#{@repository}/installation").json.fetch("id")
+        id = installation_id(signed)
         body = { repositories: [@repository.split("/").last], permissions: PERMISSIONS }
         signed.request("POST", "app/installations/#{id}/access_tokens", body:).json.fetch("token")
       end
 
       private
+
+      def installation_id(signed)
+        path = "repos/#{@repository}/installation"
+        answer = signed.request("GET", path).json
+        id = answer["id"] if answer.is_a?(Hash)
+        return id if id.is_a?(Integer) && id.positive?
+
+        # The answer's text stays out of the message, which a log shows, and
+        # the id is checked because it goes into a path.
+        raise Error, "GitHub's answer to GET /#{path} holds no installation ID that is a positive integer"
+      end
 
       def connected(token) = Connection.new(@api_url, token, @log)
     end

@@ -577,7 +577,9 @@ module Cutter
       # a JSON Web Token of the App, and returns the token. GitHub's
       # installation tokens expire one hour after they are made. Raises
       # Error, naming the request but nothing GitHub answered, when GitHub
-      # refuses, as it does for an App that isn't installed on the repository.
+      # refuses, as it does for an App that isn't installed on the repository,
+      # and when the installation's ID in GitHub's answer is not a positive
+      # integer, before it asks for a token.
       def mint: () -> String
 
       # Returns the repository's `bisect/` branches, which it creates and
@@ -590,6 +592,7 @@ module Cutter
       @log: IO | StringIO
 
       private def connected: (String token) -> Connection
+      private def installation_id: (Connection signed) -> Integer
     end
 
     # A run's token of a GitHub App's installation, which the build cop
