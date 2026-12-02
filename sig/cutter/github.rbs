@@ -475,6 +475,8 @@ module Cutter
     # writes the method and URL to its log. No request waits on the network
     # longer than its timeouts.
     class Connection
+      include Concealed
+
       # The seconds a request waits to connect, and for each read and write.
       TIMEOUTS: Hash[Symbol, Numeric]
 
@@ -531,6 +533,8 @@ module Cutter
 
     # A GitHub App that the caller names, by its ID and its private key.
     class App
+      include Concealed
+
       # The App whose ID, or client ID, is `id`, with its private key `pem`,
       # in PEM form, which reads the time from `clock` when it signs. An
       # empty `id` and `pem` mean no App.
@@ -591,6 +595,8 @@ module Cutter
     # A run's token of a GitHub App's installation, which the build cop
     # pushes a workflow change, and makes a `bisect/` branch, with.
     class AppToken
+      include Concealed
+
       # The token of `app` that `installation` mints, for git on the server
       # at `server_url`, such as `https://github.com`. Mints nothing yet.
       def initialize: (App app, Installation installation, String server_url) -> void

@@ -1,12 +1,15 @@
 # frozen_string_literal: true
 
 require "openssl"
+require_relative "../concealed"
 require_relative "error"
 require_relative "json_web_token"
 
 module Cutter
   module GitHub
     class App
+      include Concealed
+
       def initialize(id, pem, clock)
         @id = id
         @pem = pem

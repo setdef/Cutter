@@ -3,12 +3,15 @@
 require "json"
 require "net/http"
 require "uri"
+require_relative "../concealed"
 require_relative "exchange"
 require_relative "origin"
 
 module Cutter
   module GitHub
     class Connection
+      include Concealed
+
       TIMEOUTS = { open_timeout: 10, read_timeout: 60, write_timeout: 60 }.freeze
 
       def initialize(api_url, token, log, timeouts: TIMEOUTS)

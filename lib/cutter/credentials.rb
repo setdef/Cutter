@@ -3,9 +3,12 @@
 require "shellwords"
 require "tmpdir"
 require "uri"
+require_relative "concealed"
 
 module Cutter
   class Credentials
+    include Concealed
+
     # GitHub takes a run's token as the password of any user name; this is
     # the one actions/checkout gives.
     USER = "x-access-token"

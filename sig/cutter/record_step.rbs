@@ -55,6 +55,8 @@ module Cutter
 
   # The run's token, for git to push to GitHub with.
   class Credentials
+    include Concealed
+
     # The user name GitHub takes with a run's token.
     USER: String
 

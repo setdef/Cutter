@@ -1,10 +1,13 @@
 # frozen_string_literal: true
 
+require_relative "../concealed"
 require_relative "../credentials"
 
 module Cutter
   module GitHub
     class AppToken
+      include Concealed
+
       def initialize(app, installation, server_url)
         @app = app
         @installation = installation

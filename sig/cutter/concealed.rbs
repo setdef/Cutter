@@ -1,0 +1,10 @@
+module Cutter
+  # What an object that holds a secret, such as a token or a private key,
+  # includes, so that a message that inspects it shows nothing of the secret.
+  module Concealed
+    # Returns the object's class, in `#<` and `>`, with none of the instance
+    # variables that Object#inspect would show. Pretty-printing, PP.pp and
+    # Object#pretty_inspect, uses it too.
+    def inspect: () -> String
+  end
+end
