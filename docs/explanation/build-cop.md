@@ -47,6 +47,7 @@ The build cop reverts only what it can revert safely and push with the token it 
 - **A commit that changes a workflow file.** The run's token can't push a change to `.github/workflows/`, and reverting such a commit changes that file back. Without a GitHub App, the build cop reports the commit instead. A GitHub App lets it revert such a commit.
 - **A merge commit,** whose revert needs a choice of parent.
 - **A commit whose revert doesn't apply cleanly,** because later commits changed the same lines.
+- **A commit whose message has the line `This reverts commit SHA.`,** which may be a revert whose subject a person rewrote. Reverting it would bring back the change it reverted.
 - **A revert,** and Cutter's record commits, which nobody should need to undo.
 
 Each of these leaves trunk red, and the build cop's run fails with the reason, so it shows in your Actions tab.
