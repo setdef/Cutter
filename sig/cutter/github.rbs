@@ -715,7 +715,8 @@ module Cutter
       def initialize: (String request_line, Net::HTTPResponse response) -> void
 
       # Returns the answer's body, parsed from JSON. Raises Error, with the
-      # status and the request but not the body, unless the status is 2xx.
+      # status and the request but not the body, unless the status is 2xx,
+      # and, with the request but not the body, when the body is no JSON.
       def json: () -> untyped
 
       # Raises Error, as #json does, unless the status is 2xx, and reads no
