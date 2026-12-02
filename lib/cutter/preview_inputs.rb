@@ -13,11 +13,13 @@ module Cutter
       @packages = packages
     end
 
-    def preview = Previews.of(@packages.to_a.map { Preview.new(news(it), it, TaggableCommit.new(@github, commit)) })
+    def preview = Previews.of(projects.map { Preview.new(news(it), it, TaggableCommit.new(@github, commit)) })
 
     private
 
     def commit = @env.fetch("GITHUB_SHA")
+
+    def projects = @packages.of_branch(@env.fetch("GITHUB_REF_NAME")).then { it.empty? ? @packages.to_a : it }
 
     def news(project) = NewChanges.at(@github, project, commit)
   end

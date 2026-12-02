@@ -25,13 +25,13 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```
 <!-- SPDX-SnippetEnd -->
 
-The job pins Cutter by commit, as [Pinning Cutter](README.md#pinning-cutter) says. The workflow that calls it runs for pushes to `trunk`, to `release/**`, and of `v*` tags, and for `workflow_dispatch`. [Getting started](../getting-started.md) shows such a workflow in full.
+The job pins Cutter by commit, as [Pinning Cutter](README.md#pinning-cutter) says. The workflow that calls it runs for pushes to `trunk`, to `release/**`, and of `v*` tags, and for `workflow_dispatch`. Not in v0.1.5 or earlier: [setdef/Cutter#45](https://github.com/setdef/Cutter/issues/45). With the [`packages`](#packages) input, it also runs for pushes to each package's release branches, which `*/release/*` matches for `invoice/`, and `*/*/release/*` for `gems/invoice/`, since `*` matches no slash in GitHub's filter. [Getting started](../getting-started.md) shows such a workflow in full.
 
 ## What a run does
 
 | The run is for | What the job does |
 | - | - |
-| A push to, or `workflow_dispatch` on, `trunk` or a `release/X.Y` branch | It works out the version the commit would release as, and writes it in the run's summary and its outputs, as [The summary of a run on a branch](#the-summary-of-a-run-on-a-branch) shows. When a tag of that version on the commit couldn't release it, it says so and why, and writes no version. With the [`packages`](#packages) input, it does so for each package. It publishes nothing and pushes nothing. It doesn't look at the run's other jobs: your calling job's `needs:` keeps it from running unless they passed. |
+| A push to, or `workflow_dispatch` on, `trunk` or a `release/X.Y` branch | It works out the version the commit would release as, and writes it in the run's summary and its outputs, as [The summary of a run on a branch](#the-summary-of-a-run-on-a-branch) shows. When a tag of that version on the commit couldn't release it, it says so and why, and writes no version. With the [`packages`](#packages) input, it does so for each package. Not in v0.1.5 or earlier: [setdef/Cutter#45](https://github.com/setdef/Cutter/issues/45). With that input, a package's release branch, such as `invoice/release/1.0`, is the same kind of run, for that package alone. It publishes nothing and pushes nothing. It doesn't look at the run's other jobs: your calling job's `needs:` keeps it from running unless they passed. |
 | A push of a tag | It releases the tagged commit, in the steps below. |
 | Anything else | It stops with an error and changes nothing. |
 
@@ -147,7 +147,7 @@ One job calls the release workflow for every package, so the run has one release
 | `published` | `true` when this run published a release, and `false` otherwise, as for a run that only records a release published before it. |
 | `record` | `true` when the run goes on to record a release, whether this run published it or found it published and not recorded, and `false` otherwise. |
 
-A run on a branch whose changelog lists nothing new, or can't be read, or calls for a version that [a tag on the commit couldn't release](#the-summary-of-a-run-on-a-branch), sets `commit`, `version`, and `tag` to empty. So does a run on a branch with two or more packages in the [`packages`](#packages) input, since one output can't hold the release of each; with one package, they hold its release. A project installed from its git tag compares `version` with its version file: [Check the version file of a project installed from its tag](../how-to/check-version-file.md).
+A run on a branch whose changelog lists nothing new, or can't be read, or calls for a version that [a tag on the commit couldn't release](#the-summary-of-a-run-on-a-branch), sets `commit`, `version`, and `tag` to empty. So does a run on a branch with two or more packages in the [`packages`](#packages) input, since one output can't hold the release of each; with one package, they hold its release. Not in v0.1.5 or earlier: [setdef/Cutter#45](https://github.com/setdef/Cutter/issues/45). On a package's release branch, they hold that package's release. A project installed from its git tag compares `version` with its version file: [Check the version file of a project installed from its tag](../how-to/check-version-file.md).
 
 ### The summary of a run on a branch
 
@@ -169,12 +169,14 @@ A tag on the commit can release a version when the repository has no tag of it o
 
 A tag of the version on the commit itself doesn't count against it: a run for that tag releases the commit.
 
-With the [`packages`](#packages) input, the summary has one such line for each package, in the input's order, and a warning for each changelog that can't be read:
+With the [`packages`](#packages) input, the summary has one such line for each package, in the input's order, and a warning for each changelog that can't be read.:
 
 ```text
 4f2a9c1 would release as invoice/v0.4.0: gems/invoice/CHANGELOG.md lists 2 new entries under Unreleased, one of them under Added and one under Changed.
 4f2a9c1 would release as receipt/v1.3.0: gems/receipt/CHANGELOG.md lists 1 new entry under Unreleased, under Added.
 ```
+
+Not in v0.1.5 or earlier: [setdef/Cutter#45](https://github.com/setdef/Cutter/issues/45). A run for a package's release branch, such as `invoice/release/1.0`, has the line of that package alone, and the outputs hold its release, as for a one-package input.
 
 ## Permissions
 
@@ -248,6 +250,7 @@ Each message gives what Cutter found and what to do. A run that stops before it 
 | `this workflow runs for a branch or a tag, not for EVENT` | The calling workflow ran for another event than `push` or `workflow_dispatch`, such as `pull_request`. |
 | `v0.4.0 is released by a push of its tag, not by workflow_dispatch; push the tag, or rerun the run its push started` | The calling workflow ran for a tag by another event than `push`, such as `workflow_dispatch`. Cutter releases a tag only for the push that created it. |
 | `this workflow runs for trunk, a release/X.Y branch, or a tag, not for the branch feature/csv` | The calling workflow ran for a branch that Cutter doesn't release from: any branch but `trunk` and those named `release/` and two numbers, such as `release/1.0`. |
+| `this workflow runs for trunk, a release/X.Y branch, invoice/release/X.Y, receipt/release/X.Y, or a tag, not for the branch feature/csv` | Not in v0.1.5 or earlier: [setdef/Cutter#45](https://github.com/setdef/Cutter/issues/45). The same, in a run with the [`packages`](#packages) input: it lists each package's release branch, its tag prefix and then `release/X.Y`, and Cutter runs for no other branch. |
 | `trunk moved under every try to record v0.4.0; run the release job again to record it` | Three pushes of the record commit to the branch the message names lost races. The release is published, and running the job again records it. |
 | `the record-command exited with 1` | Your `record-command` failed. The release is published, and nothing is pushed. |
 | `the record-command changed .github/workflows/ci.yml, which the run's token can't push` | Your `record-command` changed a file under `.github/workflows/`, or `.github/workflows` itself, as when it replaces the folder with a file or a symbolic link. GitHub refuses either from the run's token. The release is published, and nothing is pushed. |

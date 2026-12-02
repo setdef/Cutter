@@ -49,6 +49,11 @@ module Cutter
     # Returns true when the tag named `name` starts with the prefix.
     def claims?: (String name) -> bool
 
+    # Returns true when `branch` is the package's release branch of some
+    # minor version: the prefix, `release/`, and a major and a minor number,
+    # such as `ferro-url/release/1.0`.
+    def releases_from?: (String branch) -> bool
+
     # Returns the tag named `name`, read as a tag of this package.
     def tag: (String name) -> PackageTag
 
@@ -108,6 +113,14 @@ module Cutter
 
     # Returns the package or project the tag named `name` is of.
     def of_tag: (String name) -> Project
+
+    # Returns the package whose release branch is `name`, or none when it
+    # is no package's.
+    def of_branch: (String name) -> Array[Project]
+
+    # Returns what each package's release branch looks like, such as
+    # `ferro-url/release/X.Y`.
+    def release_branches: () -> Array[String]
   end
 
   # The `packages` input of a repository of several packages: one line for
@@ -139,6 +152,16 @@ module Cutter
     # prefix that the name starts with, or Strays when it starts with none.
     def of_tag: (String name) -> Project
 
+    # Returns the package whose prefix `name` starts with and whose release
+    # branch it is, such as the package of `ferro-url/` for
+    # `ferro-url/release/1.0`, or none when `name` is no package's release
+    # branch.
+    def of_branch: (String name) -> Array[Package]
+
+    # Returns each package's release branch as a pattern, in the input's
+    # order, such as `ferro-url/release/X.Y`.
+    def release_branches: () -> Array[String]
+
     @lines: Array[PackageLine]
     @changelog: String
 
@@ -159,6 +182,12 @@ module Cutter
 
     # Returns the project, whatever the tag's name.
     def of_tag: (String _name) -> Project
+
+    # Returns none: a project's release branches have no prefix.
+    def of_branch: (String _name) -> Array[Project]
+
+    # Returns no pattern: a project's release branch is `release/X.Y`.
+    def release_branches: () -> Array[String]
 
     @project: Project
   end

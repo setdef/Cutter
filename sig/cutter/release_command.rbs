@@ -112,7 +112,9 @@ module Cutter
     # Returns what the commit the run is for would release as: for the
     # repository's one project, or for each package, in the order the
     # packages input gives them, each with its changelog, and each with
-    # whether a tag of its version can be pushed on the commit.
+    # whether a tag of its version can be pushed on the commit. For a
+    # package's release branch, such as `ferro-url/release/1.0`, it is that
+    # package alone.
     def preview: () -> _Report
 
     @env: _Env
@@ -121,6 +123,7 @@ module Cutter
 
     private def commit: () -> String
     private def news: (Project project) -> NewChanges
+    private def projects: () -> Array[Project]
   end
 
   # What a workflow run is for: its event, and the branch or tag it ran for.
@@ -128,22 +131,27 @@ module Cutter
     # The events whose runs Cutter looks at: `push` and `workflow_dispatch`.
     EVENTS: Array[String]
 
-    # Reads the run's event and ref from `env`.
-    def initialize: (_Env env) -> void
+    # Reads the run's event and ref from `env`, and a branch's package from
+    # `packages`.
+    def initialize: (_Env env, _Packages packages) -> void
 
     # Returns why Cutter doesn't act on the run, or nil when it does. A run
     # for any other event than `push` and `workflow_dispatch`, for a tag by
     # any other event than `push`, or for any other branch than trunk and a
-    # release branch, is one Cutter doesn't act on.
+    # release branch, is one Cutter doesn't act on. With packages, a package's
+    # release branch, such as `ferro-url/release/1.0`, is one it acts on.
     def refusal: () -> String?
 
     @env: _Env
+    @packages: _Packages
 
     private def event: () -> String
     private def name: () -> String
     private def tag?: () -> bool
     private def tag_refusal: () -> String?
     private def branch_refusal: () -> String?
+    private def accepted?: (String branch) -> bool
+    private def runs_for: () -> Series
   end
 
   # The release workflow's step: it releases the tag a run is for, or, for

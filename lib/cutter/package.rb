@@ -2,6 +2,7 @@
 
 require_relative "package_tag"
 require_relative "project"
+require_relative "version"
 
 module Cutter
   class Package < Project
@@ -14,6 +15,8 @@ module Cutter
     attr_reader :prefix
 
     def claims?(name) = name.start_with?(@prefix)
+
+    def releases_from?(branch) = claims?(branch) && Version::RELEASE_BRANCH.match?(branch.delete_prefix(@prefix))
 
     def tag(name) = PackageTag.new(name, @prefix)
 

@@ -17,4 +17,7 @@ module PackagePatchRepository
            tags: { "invoice/v1.0.0" => RELEASED, "invoice/v1.0.1" => TAGGED }, releases: ["invoice/v1.0.0"],
            files: { [BillingRepository::INVOICE, RELEASED] => PatchChangelog::RELEASED,
                     [BillingRepository::INVOICE, TAGGED] => PatchChangelog::TAGGED } }.freeze
+
+  # The same before anyone pushes the tag of the fix.
+  UNTAGGED = HELD.merge(tags: HELD.fetch(:tags).except("invoice/v1.0.1")).freeze
 end

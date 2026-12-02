@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "series"
 require_relative "version"
 
 module Cutter
@@ -7,8 +8,9 @@ module Cutter
     # The events whose runs Cutter looks at.
     EVENTS = %w[push workflow_dispatch].freeze
 
-    def initialize(env)
+    def initialize(env, packages)
       @env = env
+      @packages = packages
     end
 
     def refusal
@@ -32,10 +34,13 @@ module Cutter
     end
 
     def branch_refusal
-      branch = name
-      return if branch == "trunk" || Version::RELEASE_BRANCH.match?(branch)
-
-      "this workflow runs for trunk, a release/X.Y branch, or a tag, not for the branch #{branch}"
+      "this workflow runs for #{runs_for}, not for the branch #{name}" unless accepted?(name)
     end
+
+    def accepted?(branch)
+      branch == "trunk" || Version::RELEASE_BRANCH.match?(branch) || @packages.of_branch(branch).any?
+    end
+
+    def runs_for = Series.new(["trunk", "a release/X.Y branch", *@packages.release_branches, "a tag"], "or")
   end
 end

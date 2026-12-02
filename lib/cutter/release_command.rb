@@ -18,7 +18,7 @@ module Cutter
     end
 
     def run(github)
-      reason = Trigger.new(@env).refusal || @packages.problem
+      reason = Trigger.new(@env, @packages).refusal || @packages.problem
       return stop(reason) if reason
 
       @env.fetch("GITHUB_REF_TYPE") == "tag" ? release_for(github) : preview_for(github)

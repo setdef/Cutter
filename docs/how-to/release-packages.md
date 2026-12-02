@@ -22,7 +22,7 @@ name: CI
 
 on:
   push:
-    branches: [trunk]
+    branches: [trunk, "*/release/*"]
     tags: ["*/v*"]
   workflow_dispatch:
 
@@ -93,9 +93,10 @@ jobs:
 ```
 <!-- SPDX-SnippetEnd -->
 
-The `release` job pins Cutter by commit, as [Pinning Cutter](../reference/README.md#pinning-cutter) says. Four parts of this file differ from a repository of one project:
+The `release` job pins Cutter by commit, as [Pinning Cutter](../reference/README.md#pinning-cutter) says. Five parts of this file differ from a repository of one project:
 
 - **`tags: ["*/v*"]`** runs CI for a tag whose prefix is one name and a slash, such as `invoice/v0.4.0`. In GitHub's filter, `*` matches no slash, so a prefix of another form needs another pattern, such as `invoice-v*` for `invoice-`, or `*/*/v*` for `gems/invoice/`. CI doesn't run for a tag that no pattern matches, so no release job starts for it, and nothing is released.
+- **`"*/release/*"` in `branches`:** Not in v0.1.5 or earlier: [setdef/Cutter#45](https://github.com/setdef/Cutter/issues/45). It runs CI for a push to a package's release branch, such as `invoice/release/1.0`. In GitHub's filter, `*` matches no slash, so a prefix of another form needs another pattern, such as `"*/*/release/*"` for `gems/invoice/`. Cutter's release job runs for such a branch for that package alone: [`packages`](../reference/release.md#packages).
 - **The build step** reads the gem from the tag: `${REF_NAME%%/*}` is `invoice` for `invoice/v0.4.0`, and `${REF_NAME#*/v}` is `0.4.0`. On a run for trunk it builds every gem, so each one is tested as it would be released.
 - **`packages`** gives Cutter each package. A tag that starts with no package's prefix, such as `v0.4.0`, stops the run.
 - **`record-command`** runs after each release with `CUTTER_TAG_PREFIX` set to the released package's prefix, so one command raises the version file of whichever gem was released. `CUTTER_CHANGELOG` holds that package's changelog path too, if your packages' folders don't follow from their prefixes.
@@ -174,7 +175,13 @@ git push origin invoice/release/1.0
 ```
 <!-- SPDX-SnippetEnd -->
 
-Tag the cherry-picked commit with the patch version, and push the tag:
+Wait for the branch's CI run for the cherry-picked commit to pass. The `release` job's summary has the package's line alone:
+
+```text
+3d9e0f2 would release as invoice/v1.0.1: gems/invoice/CHANGELOG.md lists 1 new entry under Unreleased, under Fixed.
+```
+
+Tag that commit with the patch version, and push the tag:
 
 <!--
 SPDX-SnippetBegin
