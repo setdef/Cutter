@@ -224,7 +224,7 @@ Each message gives what Cutter found and what to do. A run that stops before it 
 | `CHANGELOG.md at 4f2a9c1 has ### Breaking under ## [Unreleased], where Cutter reads only ### Added, ### Changed, ### Deprecated, ### Removed, ### Fixed, ### Security` | A heading under `## [Unreleased]` isn't one of Keep a Changelog's six, so Cutter can't tell what its entries change. |
 | `CHANGELOG.md at 4f2a9c1 lists an entry under ## [Unreleased] before its first ### heading` | An entry has no heading, so Cutter can't tell what it changes. |
 | `GitHub has a release v0.4.0 already` | The tag was released before, and trunk's changelog has a `## [0.4.0]` heading for it. When trunk's changelog has no such heading, the run doesn't stop here: it publishes nothing and records the release, as [The record commit](#the-record-commit) says. |
-| `this run uploaded no artifact named release` | The artifact is missing or empty. |
+| `this run uploaded no artifact named release` | The artifact is missing. |
 | `the artifact release could not be downloaded from this run; run the release job again` | This run uploaded the artifact, and downloading it failed. |
 | `the artifact release holds two or more files named invoice.gem: linux/invoice.gem, windows/invoice.gem; give each file a name of its own` | Two files of the artifact have one name, in different folders. |
 | `the artifact release holds checks/SHA256SUMS; leave it out, since Cutter writes SHA256SUMS` | The artifact holds a file named `SHA256SUMS`. |
