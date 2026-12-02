@@ -10,8 +10,9 @@ module Cutter
     class App
       include Concealed
 
-      def initialize(id, pem, clock)
+      def initialize(id, pem, clock, reader:)
         @id = id
+        @reader = reader
         @pem = pem
         @clock = clock
       end
@@ -21,8 +22,8 @@ module Cutter
       def problem
         keyless = @pem.empty?
         return if !given? && keyless
-        return "the app-id input is set, but the build cop got no app-private-key secret" if keyless
-        return "the build cop got an app-private-key secret, but the app-id input is empty" unless given?
+        return "the app-id input is set, but #{@reader} got no app-private-key secret" if keyless
+        return "#{@reader} got an app-private-key secret, but the app-id input is empty" unless given?
 
         "the app-private-key secret is no RSA private key in PEM form" unless key
       end

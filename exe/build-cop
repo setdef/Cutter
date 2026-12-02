@@ -20,7 +20,7 @@ token = first.to_s.strip
 api = ENV.fetch("GITHUB_API_URL")
 server = ENV.fetch("GITHUB_SERVER_URL")
 repository = ENV.fetch("GITHUB_REPOSITORY")
-app = Cutter::GitHub::App.new(ENV.fetch("CUTTER_APP_ID"), pem.to_s, Time)
+app = Cutter::GitHub::App.new(ENV.fetch("CUTTER_APP_ID"), pem.to_s, Time, reader: "the build cop")
 # One token of the App, minted at most once, for both git and the API.
 installation = Cutter::GitHub::Installation.new(app, api, repository, $stderr)
 app_token = Cutter::GitHub::AppToken.new(app, installation, server, Cutter::Step.new(ENV, $stdout))

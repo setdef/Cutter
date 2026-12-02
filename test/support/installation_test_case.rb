@@ -35,13 +35,13 @@ class InstallationTestCase < Minitest::Test
   def lines = requests.map(&:line)
 
   def app_token(pem = AppKey::PEM, out = StringIO.new)
-    app = Cutter::GitHub::App.new("1234", pem, Time)
+    app = Cutter::GitHub::App.new("1234", pem, Time, reader: "the build cop")
     installation = Cutter::GitHub::Installation.new(app, stand_in.url, "acme/invoice", log)
     Cutter::GitHub::AppToken.new(app, installation, "https://github.com", Cutter::Step.new({}, out))
   end
 
   def mint
-    app = Cutter::GitHub::App.new("1234", AppKey::PEM, Time)
+    app = Cutter::GitHub::App.new("1234", AppKey::PEM, Time, reader: "the build cop")
     Cutter::GitHub::Installation.new(app, @stand_in.url, "acme/invoice", @log).mint
   end
 end

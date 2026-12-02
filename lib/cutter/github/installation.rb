@@ -1,13 +1,12 @@
 # frozen_string_literal: true
 
-require_relative "bisect_branches"
 require_relative "connection"
 require_relative "error"
 
 module Cutter
   module GitHub
     class Installation
-      # What the build cop pushes with the App's token, and no more.
+      # What Cutter pushes with the App's token, and no more.
       PERMISSIONS = { contents: "write", workflows: "write" }.freeze
 
       def initialize(app, api_url, repository, log)
@@ -17,10 +16,10 @@ module Cutter
         @log = log
       end
 
-      def bisect_branches(token) = BisectBranches.new(connected(token), "repos/#{@repository}")
+      def connection(token) = Connection.new(@api_url, token, @log)
 
       def mint
-        signed = connected(@app.signed)
+        signed = connection(@app.signed)
         id = installation_id(signed)
         body = { repositories: [@repository.split("/").last], permissions: PERMISSIONS }
         signed.request("POST", "app/installations/#{id}/access_tokens", body:).json.fetch("token")
@@ -38,8 +37,6 @@ module Cutter
         # the id is checked because it goes into a path.
         raise Error, "GitHub's answer to GET /#{path} holds no installation ID that is a positive integer"
       end
-
-      def connected(token) = Connection.new(@api_url, token, @log)
     end
   end
 end

@@ -135,7 +135,7 @@ module Cutter
       def problem: () -> String?
 
       # Creates the branch named `branch` at `commit`, as #create_branch
-      # does, with the App's token, through AppToken#bisect_branches.
+      # does, with the App's token, through AppToken#connection.
       def create_branch_with_app: (String branch, String commit) -> void
 
       @app: AppToken
@@ -190,7 +190,7 @@ module Cutter
       def delete_branch: (String branch) -> void
 
       private def history: () -> HistoryBetween
-      private def refs: () -> BisectBranches
+      private def refs: (?Connection through) -> BisectBranches
     end
 
     # The branches of one repository that the build cop makes to try one
@@ -537,16 +537,18 @@ module Cutter
 
       # The App whose ID, or client ID, is `id`, with its private key `pem`,
       # in PEM form, which reads the time from `clock` when it signs. An
-      # empty `id` and `pem` mean no App.
-      def initialize: (String id, String pem, _Clock clock) -> void
+      # empty `id` and `pem` mean no App. `reader` names the step that reads
+      # the key, such as `the build cop`, in #problem's messages.
+      def initialize: (String id, String pem, _Clock clock, reader: String) -> void
 
       # Returns true when the caller named an App, by its ID.
       def given?: () -> bool
 
       # Returns nil when the caller gave neither an ID nor a key, or both, and
       # the key is an RSA private key. Otherwise returns why the App can't be
-      # used: an ID without a key, a key without an ID, or a key that is no
-      # RSA private key in PEM form.
+      # used: an ID without a key, such as `the app-id input is set, but the
+      # build cop got no app-private-key secret`, a key without an ID, or a
+      # key that is no RSA private key in PEM form.
       def problem: () -> String?
 
       # Returns a JSON Web Token of the App, signed with its key, which
@@ -557,12 +559,13 @@ module Cutter
       @id: String
       @pem: String
       @clock: _Clock
+      @reader: String
 
       private def key: () -> OpenSSL::PKey::RSA?
     end
 
     # A GitHub App's installation on the caller's repository, which mints the
-    # token the build cop pushes a workflow change with.
+    # token Cutter takes a step with where GitHub refuses the run's token.
     class Installation
       # The permissions a token is asked for: Contents and Workflows, write.
       PERMISSIONS: Hash[Symbol, String]
@@ -582,21 +585,21 @@ module Cutter
       # integer, before it asks for a token.
       def mint: () -> String
 
-      # Returns the repository's `bisect/` branches, which it creates and
-      # deletes with `token`, a token of the installation.
-      def bisect_branches: (String token) -> BisectBranches
+      # Returns a connection to the API that sends `token`, a token of the
+      # installation or a JSON Web Token of the App, with each request.
+      def connection: (String token) -> Connection
 
       @app: App
       @api_url: String
       @repository: String
       @log: IO | StringIO
 
-      private def connected: (String token) -> Connection
       private def installation_id: (Connection signed) -> Integer
     end
 
-    # A run's token of a GitHub App's installation, which the build cop
-    # pushes a workflow change, and makes a `bisect/` branch, with.
+    # A run's token of a GitHub App's installation, which Cutter takes a step
+    # with where GitHub refuses the run's token, such as the build cop's push
+    # of a workflow change and its `bisect/` branches.
     class AppToken
       include Concealed
 
@@ -622,9 +625,9 @@ module Cutter
       # block returns.
       def with: [T] () { (Array[String] config) -> T } -> T
 
-      # Returns the repository's `bisect/` branches, as
-      # Installation#bisect_branches gives them for #minted.
-      def bisect_branches: () -> BisectBranches
+      # Returns a connection to the API that sends #minted with each request,
+      # as Installation#connection gives it.
+      def connection: () -> Connection
 
       @app: App
       @installation: Installation

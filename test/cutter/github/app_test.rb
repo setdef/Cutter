@@ -55,5 +55,5 @@ class GitHubAppTest < Minitest::Test
 
   private
 
-  def app(id = "1234", pem = AppKey::PEM) = Cutter::GitHub::App.new(id, pem, @clock)
+  def app(id = "1234", pem = AppKey::PEM) = Cutter::GitHub::App.new(id, pem, @clock, reader: "the build cop")
 end

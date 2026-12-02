@@ -27,7 +27,7 @@ module Cutter
 
       def with(&) = Credentials.new(minted, @server_url).with(&)
 
-      def bisect_branches = @installation.bisect_branches(minted)
+      def connection = @installation.connection(minted)
     end
   end
 end

@@ -38,7 +38,7 @@ module Cutter
 
       def create_branch(branch, commit) = refs.create(branch, commit)
 
-      def create_branch_with_app(branch, commit) = @app.bisect_branches.create(branch, commit)
+      def create_branch_with_app(branch, commit) = refs(@app.connection).create(branch, commit)
 
       def delete_branch(branch) = refs.delete(branch)
 
@@ -46,7 +46,7 @@ module Cutter
 
       def history = HistoryBetween.new(connection, repository)
 
-      def refs = BisectBranches.new(connection, repository)
+      def refs(through = connection) = BisectBranches.new(through, repository)
     end
   end
 end
