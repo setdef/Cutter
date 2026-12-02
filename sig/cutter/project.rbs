@@ -25,7 +25,7 @@ module Cutter
     def name: () -> String?
 
     # Returns the variables the record-command runs with for this project,
-    # besides the versions: none.
+    # besides the versions: `CUTTER_CHANGELOG`, the changelog's path.
     def variables: () -> Hash[String, String]
 
     @changelog: String

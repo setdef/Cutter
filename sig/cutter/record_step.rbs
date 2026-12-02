@@ -498,11 +498,12 @@ module Cutter
     # among them new since the release before it, and `command` run with
     # `CUTTER_VERSION` and `CUTTER_PREVIOUS_VERSION`, the version of the
     # highest of its tags before the tagged commit, or empty when there is
-    # none, and for a package with `CUTTER_TAG_PREFIX` and
-    # `CUTTER_CHANGELOG` too. For
-    # a release branch, the second adds the release's dated section and link
-    # to trunk's changelog, leaves `## [Unreleased]` and its link as they
-    # are, and runs no command. Call it only once #problem is nil.
+    # none, and `CUTTER_CHANGELOG`, the path of that changelog, whether or
+    # not the record step's environment holds it, and for a package
+    # `CUTTER_TAG_PREFIX` too. For a release branch, the second adds the
+    # release's dated section and link to trunk's changelog, leaves
+    # `## [Unreleased]` and its link as they are, and runs no command. Call
+    # it only once #problem is nil.
     def recordings: (_GitHub github, _Checkouts checkouts, _Command command) -> Array[Recording]
 
     @env: _Env

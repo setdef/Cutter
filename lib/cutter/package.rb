@@ -19,6 +19,6 @@ module Cutter
 
     def name = @prefix.sub(/[^[:alnum:]]+\z/, "")
 
-    def variables = { "CUTTER_TAG_PREFIX" => @prefix, "CUTTER_CHANGELOG" => changelog }
+    def variables = super.merge("CUTTER_TAG_PREFIX" => @prefix)
   end
 end

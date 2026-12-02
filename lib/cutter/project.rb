@@ -17,7 +17,7 @@ module Cutter
 
     def name = nil
 
-    def variables = {}
+    def variables = { "CUTTER_CHANGELOG" => changelog }
 
     private
 

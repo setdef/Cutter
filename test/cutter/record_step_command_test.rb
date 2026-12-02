@@ -4,10 +4,11 @@ require "test_helper"
 require "support/record_step_test_case"
 
 class RecordStepCommandTest < RecordStepTestCase
-  def test_runs_the_record_command_with_the_version_and_the_one_before
+  def test_runs_the_record_command_with_the_versions_and_the_changelog
     record
 
-    assert_equal [{ "CUTTER_VERSION" => "0.4.0", "CUTTER_PREVIOUS_VERSION" => "0.3.2" }], command.runs
+    assert_equal [{ "CUTTER_VERSION" => "0.4.0", "CUTTER_PREVIOUS_VERSION" => "0.3.2",
+                    "CUTTER_CHANGELOG" => "CHANGELOG.md" }], command.runs
   end
 
   def test_gives_no_previous_version_for_the_first_release

@@ -67,7 +67,8 @@ class RecordStepBranchTest < PatchRecordTestCase
   def test_runs_the_record_command_on_the_release_branch_alone
     record
 
-    assert_equal [{ "CUTTER_VERSION" => "1.0.1", "CUTTER_PREVIOUS_VERSION" => "1.0.0" }], command.runs
+    assert_equal [{ "CUTTER_VERSION" => "1.0.1", "CUTTER_PREVIOUS_VERSION" => "1.0.0",
+                    "CUTTER_CHANGELOG" => "CHANGELOG.md" }], command.runs
   end
 
   def test_says_which_commit_it_recorded_in_on_each_branch
