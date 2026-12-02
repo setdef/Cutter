@@ -14,26 +14,54 @@ module Cutter
     def report: (Step step) -> void
   end
 
+  # A commit that a tag of a version may be pushed on: the version has no
+  # tag on another commit, and the commit is on a branch Cutter releases
+  # the tag from. A tag run asks the same of its tag with ReleaseBranch, and
+  # GitHub refuses a push of a tag that exists.
+  class TaggableCommit
+    # The commit's full SHA.
+    attr_reader sha: String
+
+    # Asks `github` about the commit whose full SHA is `sha`.
+    def initialize: (_GitHub github, String sha) -> void
+
+    # Returns why a tag of the version of `tag` can't be pushed on the
+    # commit, such as `the tag v1.0.1 exists already` or `it is on no branch
+    # Cutter releases from`, or nil when it can. Asks `news` whether another
+    # commit has a tag of that version, which asks GitHub nothing more than
+    # `news` has asked already, and only when none does, asks GitHub which
+    # branch the commit is on: one request for a tag of trunk, and two for
+    # a patch from 1.0.0 on that trunk lacks.
+    def problem: (Tag tag, NewChanges news) -> String?
+
+    @github: _GitHub
+  end
+
   # What a commit on trunk or a release branch would release as, said in a
   # run's summary and outputs.
   class Preview
-    # Asks `news`, the changelog's new entries at the commit `commit` (a
-    # full SHA), what `project` would release it as. The summary names the
-    # project's changelog by its path, and the release by the project's tag.
-    def initialize: (NewChanges news, String commit, Project project) -> void
+    # Asks `news`, the changelog's new entries at `commit`, what `project`
+    # would release it as, and whether a tag of that version can be pushed on
+    # `commit`. The summary names the project's changelog by its path, and
+    # the release by the project's tag.
+    def initialize: (NewChanges news, Project project, TaggableCommit commit) -> void
 
-    # Writes to `step`, which publishes nothing, one of three things. For a
-    # changelog that lists something new, the version the commit would
-    # release as, such as `4f2a9c1 would release as v0.4.0: CHANGELOG.md
-    # lists 2 new entries under Unreleased, one of them under Added and one
-    # under Changed.`, with the commit, version, and tag as outputs. For one that
-    # lists nothing new, that there is nothing to release, with empty
-    # outputs. For one that can't be read, a warning and that Cutter can't
-    # tell, with empty outputs.
+    # Writes to `step`, which publishes nothing, one of four things. For a
+    # changelog that lists something new, and a version that a tag on the
+    # commit can release, the version the commit would release as, such as
+    # `4f2a9c1 would release as v0.4.0: CHANGELOG.md lists 2 new entries
+    # under Unreleased, one of them under Added and one under Changed.`,
+    # with the commit, version, and tag as outputs. For a version that a tag
+    # on the commit can't release, that it can't, and why, such as
+    # `4f2a9c1 can't release as v1.1.0: it is on no branch Cutter releases
+    # from.`, with empty outputs. For a changelog that lists nothing new,
+    # that there is nothing to release, with empty outputs. For one that
+    # can't be read, a warning and that Cutter can't tell, with empty
+    # outputs.
     def report: (_PreviewStep step) -> void
 
     @news: NewChanges
-    @commit: String
+    @commit: TaggableCommit
     @project: Project
 
     private def release_line: () -> String

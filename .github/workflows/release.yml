@@ -63,21 +63,23 @@ on:
       commit:
         description: >-
           The full SHA of the commit the run released, or, for a branch, would release. Empty when a branch's
-          changelog lists nothing new or can't be read, when a check stopped the run, and for a branch of a
-          repository whose packages input names two or more packages.
+          changelog lists nothing new, can't be read, or calls for a version that a tag on the commit can't
+          release, when a check stopped the run, and for a branch of a repository whose packages input names
+          two or more packages.
         value: ${{ jobs.release.outputs.commit }}
       version:
         description: >-
           The version the run released, such as 0.4.0, or, for a branch, would release. Empty when a branch's
-          changelog lists nothing new or can't be read, when a check stopped the run, and for a branch of a
-          repository whose packages input names two or more packages.
+          changelog lists nothing new, can't be read, or calls for a version that a tag on the commit can't
+          release, when a check stopped the run, and for a branch of a repository whose packages input names
+          two or more packages.
         value: ${{ jobs.release.outputs.version }}
       tag:
         description: >-
           The tag the run released, v plus the version, or a package's tag prefix, v, and the version, or, for a
-          branch, would release. Empty when a branch's changelog lists nothing new or can't be read, when a
-          check stopped the run, and for a branch of a repository whose packages input names two or more
-          packages.
+          branch, would release. Empty when a branch's changelog lists nothing new, can't be read, or calls for a
+          version that a tag on the commit can't release, when a check stopped the run, and for a branch of a
+          repository whose packages input names two or more packages.
         value: ${{ jobs.release.outputs.tag }}
       published:
         description: >-

@@ -5,7 +5,7 @@ require "support/command_test_case"
 
 class ReleaseCommandBranchTest < CommandTestCase
   BRANCH = { "GITHUB_REF_TYPE" => "branch", "GITHUB_REF_NAME" => "trunk" }.freeze
-  READS = %i[tags ancestor? release? file].freeze
+  READS = %i[tags ancestor? release? file on_branch?].freeze
 
   def test_succeeds_for_trunk
     assert_equal 0, run_with(BRANCH)

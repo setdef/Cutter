@@ -4,17 +4,20 @@ require_relative "entry_count"
 
 module Cutter
   class Preview
-    def initialize(news, commit, project)
+    def initialize(news, project, commit)
       @news = news
-      @commit = commit
       @project = project
+      @commit = commit
     end
 
     def report(step)
       problem = @news.problem
-      return step.preview(release_line, commit: @commit, version:, tag:) unless problem
+      return hold(step, problem) if problem
 
-      hold(step, problem)
+      barred = @commit.problem(tag, @news)
+      return step.preview("#{short} can't release as #{tag}: #{barred}.") if barred
+
+      step.preview(release_line, commit: @commit.sha, version:, tag:)
     end
 
     private
@@ -29,7 +32,7 @@ module Cutter
 
     def release_line = "#{short} would release as #{tag}: #{@project.changelog} lists #{EntryCount.new(@news.changes)}."
 
-    def short = @commit[0, 7].to_s
+    def short = @commit.sha[0, 7].to_s
 
     def version = @news.changes.version_after(@news.previous_version)
 

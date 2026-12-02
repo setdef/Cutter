@@ -15,6 +15,8 @@ In this guide, you release the next version of a project whose CI workflow alrea
 
 If the summary says the changelog lists nothing new, there is nothing to release: add the entries your users should read under `## [Unreleased]`, push them, and wait for that commit's run.
 
+If the summary says the commit can't release as a version, as in `4f2a9c1 can't release as v1.0.1: the tag v1.0.1 exists already.`, a tag of that version can't be pushed on it. Its reason is in the summary, and [The summary of a run on a branch](../reference/release.md#the-summary-of-a-run-on-a-branch) lists them. Pick another commit, or change the changelog so that it calls for another version.
+
 Choosing a run that failed doesn't work: CI runs again for the tag, and a failed job there stops the release.
 
 ## Tag it and push the tag

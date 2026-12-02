@@ -25,6 +25,8 @@ module Cutter
 
     def previous_version = @history.latest&.version
 
+    def taken?(tag) = @history.taken?(tag)
+
     def to_s = @changelog.to_s
 
     private

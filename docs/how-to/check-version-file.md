@@ -68,7 +68,7 @@ Set `VERSION_FILE` to your version file, and change the `sed` expression if the 
 | `version` | The version file has to say | Because |
 | - | - | - |
 | A version, such as `0.4.0` | That version | The changelog lists something new, so a release of this commit is `v0.4.0`, and the tag's tree would otherwise say another version. |
-| Empty | The last release's version | The changelog lists nothing new, so this commit releases nothing, and its tree is the last release's. |
+| Empty | The last release's version | The changelog lists nothing new, so this commit releases nothing, and its tree is the last release's. Or the changelog calls for a version whose tag exists already on a `release/X.Y` branch, which no tag on this commit can release ([The summary of a run on a branch](../reference/release.md#the-summary-of-a-run-on-a-branch)), so this commit releases nothing either. |
 
 The job finds the last release's version in trunk's tags, to compare with when `version` is empty. List the version tags that trunk's history holds, newest version first:
 
@@ -92,6 +92,9 @@ v0.3.1
 The job keeps only the tags that are `v` and three numbers, since a tag such as `v1.0.0-rc.1` is never one of Cutter's releases. The first of the rest is the last release, so the job takes `0.4.0`. A tag on a `release/X.Y` branch isn't in trunk's history, and the list leaves it out. A repository with no release and nothing new in its changelog has no tag to compare with, and the job passes.
 
 When the last release is a `0.X.Y` and `version` is a version, a version file that says exactly `1.0.0` passes too, so that the commit you tag as `v1.0.0`, which Cutter accepts whatever the changelog calls for, passes both jobs ([Release 1.0.0](release-1.0.md)).
+
+> [!WARNING]
+> After you release a fix from a `release/X.Y` branch, a trunk commit that holds that fix and no other new entry calls for the version you released there, and `version` is empty. Its version file has to say the last release in trunk's history, which is older than the fix. When it says the fix's version, as it does when the commit that landed the fix raised it, the job fails until an entry that calls for another version lands with its version file.
 
 ## Change the version file with the changelog entry
 

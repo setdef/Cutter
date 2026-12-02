@@ -31,7 +31,7 @@ Pin the full commit SHA of a Cutter release in place of `v0.1.0`. The workflow t
 
 | The run is for | What the job does |
 | - | - |
-| A push to, or `workflow_dispatch` on, `trunk` or a `release/X.Y` branch | It works out the version the commit would release as, and writes it in the run's summary and its outputs, as [The summary of a run on a branch](#the-summary-of-a-run-on-a-branch) shows. With the [`packages`](#packages) input, it does so for each package. It publishes nothing and pushes nothing. It doesn't look at the run's other jobs: your calling job's `needs:` keeps it from running unless they passed. |
+| A push to, or `workflow_dispatch` on, `trunk` or a `release/X.Y` branch | It works out the version the commit would release as, and writes it in the run's summary and its outputs, as [The summary of a run on a branch](#the-summary-of-a-run-on-a-branch) shows. When a tag of that version on the commit couldn't release it, it says so and why, and writes no version. With the [`packages`](#packages) input, it does so for each package. It publishes nothing and pushes nothing. It doesn't look at the run's other jobs: your calling job's `needs:` keeps it from running unless they passed. |
 | A push of a tag | It releases the tagged commit, in the steps below. |
 | Anything else | It stops with an error and changes nothing. |
 
@@ -147,19 +147,27 @@ One job calls the release workflow for every package, so the run has one release
 | `published` | `true` when this run published a release, and `false` otherwise, as for a run that only records a release published before it. |
 | `record` | `true` when the run goes on to record a release, whether this run published it or found it published and not recorded, and `false` otherwise. |
 
-A run on a branch whose changelog lists nothing new, or can't be read, sets `commit`, `version`, and `tag` to empty. So does a run on a branch with two or more packages in the [`packages`](#packages) input, since one output can't hold the release of each; with one package, they hold its release. A project installed from its git tag compares `version` with its version file: [Check the version file of a project installed from its tag](../how-to/check-version-file.md).
+A run on a branch whose changelog lists nothing new, or can't be read, or calls for a version that [a tag on the commit couldn't release](#the-summary-of-a-run-on-a-branch), sets `commit`, `version`, and `tag` to empty. So does a run on a branch with two or more packages in the [`packages`](#packages) input, since one output can't hold the release of each; with one package, they hold its release. A project installed from its git tag compares `version` with its version file: [Check the version file of a project installed from its tag](../how-to/check-version-file.md).
 
 ### The summary of a run on a branch
 
-The run's summary has one line, in one of three forms:
+The run's summary has one line, in one of four forms:
 
 | The changelog | The summary says |
 | - | - |
-| Lists something new | `4f2a9c1 would release as v0.4.0: CHANGELOG.md lists 3 new entries under Unreleased, one of them under Added, one under Changed, and one under Fixed.` With one entry, it says `CHANGELOG.md lists 1 new entry under Unreleased, under Added.` With every entry under one heading, `2 new entries under Unreleased, both under Fixed`, or `3 new entries under Unreleased, all under Fixed`. |
+| Lists something new, for a version a tag on the commit can release | `4f2a9c1 would release as v0.4.0: CHANGELOG.md lists 3 new entries under Unreleased, one of them under Added, one under Changed, and one under Fixed.` With one entry, it says `CHANGELOG.md lists 1 new entry under Unreleased, under Added.` With every entry under one heading, `2 new entries under Unreleased, both under Fixed`, or `3 new entries under Unreleased, all under Fixed`. |
+| Lists something new, for a version a tag on the commit can't release | `4f2a9c1 can't release as v1.1.0: it is on no branch Cutter releases from.` The reason is one of two. `the tag v1.0.1 exists already` says that the repository has a tag of that version on another commit. `it is on no branch Cutter releases from` says that the commit is on no branch that [step 3](#what-a-run-does) lets a tag of that version be released from, and for a package, `it is not on trunk, and Cutter releases a package's tag from trunk alone, not from a release/X.Y branch`. The run doesn't fail and writes no warning, and sets `commit`, `version`, and `tag` to empty. |
 | Lists nothing new | `Nothing to release: CHANGELOG.md at 4f2a9c1 lists nothing new since v0.3.2.` With no release before it, `lists nothing under ## [Unreleased]` ends the line. |
 | Can't be read | `Cutter can't tell what 4f2a9c1 would release as: CHANGELOG.md at 4f2a9c1 does not exist; set the changelog input to your changelog's path`. The run also writes the same problem as a warning, and doesn't fail: a change that no one asked to release shouldn't turn your trunk red. The problem is one of the changelog's, which [Why a run stops](#why-a-run-stops) lists. |
 
 The count is of the entries a release of the commit would list: the ones that the published release before it didn't, as step 5 counts what's new.
+
+A tag on the commit can release a version when the repository has no tag of it on another commit, and the commit is on a branch that step 3 lets a tag of that version be released from. Two cases make a run say otherwise:
+
+- On `release/1.0`, an entry under `### Added` calls for `v1.1.0`. A release branch releases only patches of its own major and minor numbers, so a tag of `v1.1.0` there stops with `on no branch Cutter releases from`. The same holds for a `release/0.Y` branch, which releases no tag.
+- After `v1.0.1` is released from `release/1.0`, a commit on trunk whose only change since `v1.0.0` is that fix calls for `v1.0.1` again. Trunk's history doesn't hold the tag, which is on the release branch, and GitHub refuses a push of a tag that exists.
+
+A tag of the version on the commit itself doesn't count against it: a run for that tag releases the commit.
 
 With the [`packages`](#packages) input, the summary has one such line for each package, in the input's order, and a warning for each changelog that can't be read:
 
@@ -252,7 +260,7 @@ Each message gives what Cutter found and what to do. A run that stops before it 
 
 ## Cost
 
-A run on a branch makes a few GitHub API requests, and a few more for each package of the `packages` input. A release makes a few dozen, one download of the artifact, and one upload of each of its files. GitHub allows a run's token 1,000 API requests per hour in a repository, shared with your other workflows' runs.
+A run on a branch makes a few GitHub API requests, and a few more for each package of the `packages` input. For a version whose tag exists on no other commit, that includes one request to ask whether the commit is on trunk, and one more for a patch release from 1.0.0 on whose commit isn't. A release makes a few dozen, one download of the artifact, and one upload of each of its files. GitHub allows a run's token 1,000 API requests per hour in a repository, shared with your other workflows' runs.
 
 One release runs at a time in each repository: a run for a second tag waits for the first to finish, and neither cancels the other.
 

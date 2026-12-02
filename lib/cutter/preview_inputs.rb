@@ -3,6 +3,7 @@
 require_relative "new_changes"
 require_relative "preview"
 require_relative "previews"
+require_relative "taggable_commit"
 
 module Cutter
   class PreviewInputs
@@ -12,7 +13,7 @@ module Cutter
       @packages = packages
     end
 
-    def preview = Previews.of(@packages.to_a.map { Preview.new(news(it), commit, it) })
+    def preview = Previews.of(@packages.to_a.map { Preview.new(news(it), it, TaggableCommit.new(@github, commit)) })
 
     private
 

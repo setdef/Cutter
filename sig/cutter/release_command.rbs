@@ -104,7 +104,8 @@ module Cutter
 
     # Returns what the commit the run is for would release as: for the
     # repository's one project, or for each package, in the order the
-    # packages input gives them, each with its changelog.
+    # packages input gives them, each with its changelog, and each with
+    # whether a tag of its version can be pushed on the commit.
     def preview: () -> _Report
 
     @env: _Env

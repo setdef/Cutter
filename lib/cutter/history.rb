@@ -18,6 +18,8 @@ module Cutter
       (@latest_released ||= [earlier.find { @github.release?(it.tag.to_s) }]).first
     end
 
+    def taken?(tag) = @tags.elsewhere?(tag, @commit)
+
     private
 
     def earlier
