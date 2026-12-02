@@ -66,7 +66,9 @@ A branch is put right, and the build cop leaves it alone, once a CI run newer th
 
 When the commits a run tested hold a commit and its revert, the two together change nothing, so neither broke the branch. The build cop sets both aside and judges the commits left: when one is left, it reverts that one, and when none is, it reports the run.
 
-A revert is one commit, `revert: SUBJECT`, where SUBJECT is the reverted commit's subject. Its body has the line `This reverts commit SHA.`, the failed jobs, and a link to the failed run. Each job's name is on one line, with each run of whitespace in it as a single space. In a run's summary, every name from your repository shows as the text it is, with any Markdown in it shown literally and each run of whitespace in it as a single space: a job's name, a branch's name, the path of a changed workflow file, a file a revert conflicts in, and the `ci-workflow`, `per-push-workflow`, and `branches` inputs. The build cop pushes it to the branch with no force, and then starts your CI workflow on the branch, and your per-push workflow when you follow one.
+A revert is one commit, `revert: SUBJECT`, where SUBJECT is the reverted commit's subject. Its body has the line `This reverts commit SHA.`, the failed jobs, and a link to the failed run. Each job's name is on one line, with each run of whitespace in it as a single space. The build cop pushes the revert to the branch with no force, and then starts your CI workflow on the branch, and your per-push workflow when you follow one.
+
+In a run's summary, every name from your repository shows as the text it is, with any Markdown in it shown literally and each run of whitespace in it as a single space: a job's name, a branch's name, the path of a changed workflow file, a file a revert conflicts in, the `ci-workflow`, `per-push-workflow`, and `branches` inputs, and the paths and branches in a message about a failed request or a refused push.
 
 ### Bisecting a batch
 
