@@ -135,6 +135,10 @@ module Cutter
       # ran again.
       def again?: () -> bool
 
+      # Returns true when the attempt has a conclusion. One that is queued or
+      # in progress has none.
+      def ended?: () -> bool
+
       @number: Integer
       @conclusion: String?
     end
@@ -163,9 +167,12 @@ module Cutter
       # Returns true when the run's latest attempt passed or failed.
       def counted?: () -> bool
 
-      # Returns true when the run's failed jobs ran again: the run has an
-      # attempt after the first, however that attempt ended.
-      def rerun?: () -> bool
+      # Returns how many attempts the run has: its latest attempt's number.
+      def attempts: () -> Integer
+
+      # Returns true when the run's latest attempt is after the first and
+      # hasn't ended: a rerun that is queued or in progress.
+      def waiting?: () -> bool
 
       # Returns the run as its latest attempt that passed or failed judges it.
       # Asks `github` for each attempt, from the one before the run's latest,
@@ -196,9 +203,16 @@ module Cutter
       # Makes the run `run`, judged by `attempt`.
       def initialize: (CIRun run, Attempt attempt) -> void
 
-      # Returns true when the run's failed jobs ran again, as CIRun#rerun?
-      # says.
+      # Returns true when the attempt that judges the run is after the first:
+      # a rerun of the run's failed jobs ended, and failed or timed out.
       def rerun?: () -> bool
+
+      # Returns how many attempts the run has, as CIRun#attempts says.
+      def attempts: () -> Integer
+
+      # Returns true when the run's latest attempt is a rerun that hasn't
+      # ended, as CIRun#waiting? says.
+      def waiting?: () -> bool
 
       # Returns true when the attempt that judges the run succeeded.
       def passed?: () -> bool
@@ -357,9 +371,9 @@ module Cutter
       # Returns the branch's name.
       def branch: () -> String
 
-      # Returns the next step. Before the run's failed jobs ran again, a
-      # Rerun. After it, a Report when every red job never got a runner, as
-      # Runnerless#decision decides; a Report when no earlier run on the
+      # Returns the next step. Before a rerun of the run's failed jobs has
+      # ended, what Reruns#decision decides. After it, a Report when every
+      # red job never got a runner, as Runnerless#decision decides; a Report when no earlier run on the
       # branch passed; and otherwise what Batch#decision decides, for the
       # commits the run tested since the newest earlier run that passed.
       def decision: () -> _Decision
@@ -387,6 +401,30 @@ module Cutter
       private def judged: () -> _Decision
       private def batch: () -> _Decision
       private def unbased: () -> String
+    end
+
+    # A failed run that no rerun of its failed jobs has judged yet.
+    class Reruns
+      # The attempts a run gets: its first, and two reruns of its failed
+      # jobs.
+      ATTEMPTS: Integer
+
+      # Judges the attempts of the run of `failure`.
+      def initialize: (Failure failure) -> void
+
+      # Returns a Clear that waits, when the run's latest attempt is a rerun
+      # that hasn't ended; nil, when an attempt after the first failed or
+      # timed out, so the run's commits judge it; a Rerun, when the run has
+      # fewer than ATTEMPTS attempts; and otherwise a Report, which reverts
+      # nothing. A rerun that was canceled didn't run the jobs, so it counts
+      # as none.
+      def decision: () -> (Clear | Rerun | Report)?
+
+      @failure: Failure
+      @run: SettledRun
+
+      private def waiting: () -> Clear
+      private def exhausted: () -> String
     end
 
     # A failed run whose red jobs may all have never got a runner.

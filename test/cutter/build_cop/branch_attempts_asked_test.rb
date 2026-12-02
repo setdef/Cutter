@@ -11,8 +11,7 @@ class BuildCopBranchAttemptsAskedTest < BuildCopAttemptTestCase
   end
 
   def test_asks_for_each_attempt_down_to_the_one_that_failed
-    after(attempted(2, BROKE, Cutter::BuildCop::Attempt.new(3, "cancelled")),
-          [2, 2] => CANCELED_SECOND, [2, 1] => FAILED_FIRST)
+    after_two_canceled_reruns
     decision
 
     assert_equal 2, github.requests.count(:attempt)

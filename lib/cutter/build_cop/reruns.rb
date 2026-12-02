@@ -1,0 +1,40 @@
+# frozen_string_literal: true
+
+require_relative "clear"
+require_relative "report"
+require_relative "rerun"
+
+module Cutter
+  module BuildCop
+    class Reruns
+      # The attempts a run gets: its first, and two reruns of its failed jobs.
+      ATTEMPTS = 3
+
+      def initialize(failure)
+        @failure = failure
+        @run = failure.run
+      end
+
+      def decision
+        return waiting if @run.waiting?
+        # Only an attempt after the first that failed judges a run by its
+        # commits: a rerun that was canceled never ran the jobs again.
+        return if @run.rerun?
+
+        @run.attempts < ATTEMPTS ? Rerun.new(@failure) : Report.new(@failure, exhausted)
+      end
+
+      private
+
+      def waiting
+        Clear.new(@failure.branch, "#{@run} failed, and its attempt #{@run.attempts} hasn't ended, so the build " \
+                                   "cop waits for it.")
+      end
+
+      def exhausted
+        "Its #{@run.attempts - 1} reruns ended without passing or failing, and the build cop runs a run's failed " \
+          "jobs again only until the run has #{ATTEMPTS} attempts, so it reverts nothing."
+      end
+    end
+  end
+end

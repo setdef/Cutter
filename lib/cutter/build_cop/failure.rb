@@ -3,7 +3,7 @@
 require_relative "batch"
 require_relative "red_jobs"
 require_relative "report"
-require_relative "rerun"
+require_relative "reruns"
 require_relative "runnerless"
 
 module Cutter
@@ -21,7 +21,7 @@ module Cutter
 
       def branch = @branch.name
 
-      def decision = @run.rerun? ? judged : Rerun.new(self)
+      def decision = Reruns.new(self).decision || judged
 
       def red_jobs = @red_jobs ||= RedJobs.new(@run.red_jobs(@github))
 

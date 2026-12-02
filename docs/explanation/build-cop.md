@@ -10,7 +10,7 @@ A fix in a later commit takes as long as its author takes to find the cause, wri
 
 ## Telling a broken commit from a flaky test
 
-A test that fails now and then, for reasons outside the commit, would otherwise get good commits reverted. So the build cop runs a red run's failed jobs once more before it acts. If they pass, it does nothing. If they fail again, the commit is broken, as far as the build cop can tell.
+A test that fails now and then, for reasons outside the commit, would otherwise get good commits reverted. So the build cop runs a red run's failed jobs once more before it acts. If they pass, it does nothing. If they fail again, the commit is broken, as far as the build cop can tell. It waits for a rerun that is still going, and when a newer push replaced the rerun before it ran, it runs the failed jobs again, up to two times.
 
 A flaky test that fails twice in a row still gets a commit reverted. Fix such a test, or set it aside with the reason written down, as soon as you know about it.
 

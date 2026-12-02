@@ -21,7 +21,9 @@ module Cutter
 
       def counted? = @attempt.counted?
 
-      def rerun? = @attempt.again?
+      def attempts = @attempt.number
+
+      def waiting? = @attempt.again? && !@attempt.ended?
 
       def settled(github)
         # A newer push can cancel a rerun that waits, so a run whose first

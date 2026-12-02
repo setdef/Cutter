@@ -22,7 +22,7 @@ The port is the `BuildCop::_GitHub` interface. It asks what the build cop needs 
 A run decides one next step for each guarded branch, from objects that each decide one part, in the order of the reference's [What a run does](../../reference/build-cop.md#what-a-run-does):
 
 1. `Branch` holds one branch's CI runs, newest first, and finds the newest run that counts, judging each by its latest attempt that ended, as [Which runs count](#which-runs-count) says. A green branch, or one with no counted run, gets a `Clear`.
-2. `Failure` is that run, when it failed. It asks GitHub for the red jobs of the attempt that judged it, once. Before the run's failed jobs ran again, the step is a `Rerun`. After it, `Runnerless` decides first, then the batch.
+2. `Failure` is that run, when it failed. It asks GitHub for the red jobs of the attempt that judged it, once. `Reruns` decides first: while the run's latest attempt is a rerun that hasn't ended, the step is a `Clear` that waits for it; before an attempt after the first has failed, a `Rerun`, or a `Report` once the run has 3 attempts. After an attempt after the first failed, `Runnerless` decides, then the batch.
 3. `Batch` holds the commits the run tested since the newest earlier run that passed. A commit on the branch after the run's that reverts one of them makes the step `Clear`. No commit makes it a `Report`, several a `Bisect`, and one makes it a `Culprit`.
 4. `Culprit` is that one commit. `Commit#refusal` and the check for a changed workflow file give the reasons the build cop never reverts it, each a `Report`. Otherwise it tries the revert in a clone of the branch, and the step is a `Revert` that holds the committed revert, or a `Report` that names the files it conflicts in.
 
@@ -46,7 +46,17 @@ A run's own conclusion is that of its latest attempt alone, and that can hide a 
 
 `CIRun#settled` finds the attempt that judges a run. When the run's latest attempt counted, or is the first, it asks GitHub nothing. Otherwise it asks for the attempt before the latest, and for each earlier one, until one counted. The build cop looks at runs newest first and stops at the first that counts, so it asks only for runs newer than that one, and usually once for each. The `SettledRun` it returns is the run as that attempt judges it. `Failure` reads the red jobs of that attempt, since the latest attempt of run 46805418096 lists no jobs at all: a newer push canceled it before any job started.
 
-`SettledRun#rerun?` stays the run's, not the judging attempt's: a run with an attempt after the first has had its failed jobs run again, however that attempt ended. A run whose first attempt failed and whose second was canceled is judged by the first attempt, and the build cop doesn't run its failed jobs a third time.
+`SettledRun#rerun?` is true only when the attempt that judges the run is after the first, so a rerun counts once it has failed or timed out. A rerun that was canceled, or that ended any way but success, failure, or timed out, never ran the failed jobs to a result, so it isn't one, and no commit is reverted for it. `Reruns` decides what each state of the run's attempts means:
+
+| The run's attempts | The step |
+| - | - |
+| The latest is after the first and hasn't ended | A `Clear` that waits for it. The step reverts nothing and reruns nothing. |
+| The first failed, and no later attempt ended as passed or failed, with fewer than 3 attempts | A `Rerun`. |
+| The same, with 3 attempts | A `Report`: the build cop leaves the run to a person. |
+| An attempt after the first failed or timed out | The run is judged by its commits, as any failed run. |
+| An attempt after the first passed | The branch is green, and the build cop leaves it alone. |
+
+`Reruns::ATTEMPTS` is the 3, the first attempt and two reruns, the bound [setdef/Cutter#30](https://github.com/setdef/Cutter/issues/30) sets. A run waits on the latest attempt whatever its earlier attempts were, so a build cop run that starts while a rerun it made is queued or in progress judges nothing, and a flaky failure never gets a good commit reverted before its rerun ends.
 
 ### The options weighed
 
@@ -55,6 +65,11 @@ A run's own conclusion is that of its latest attempt alone, and that can hide a 
 - **Following `previous_attempt_url`.** It costs the same one request, and it lost because the path is easy to build from the run's ID and the attempt's number, which saves checking where a link GitHub gave leads.
 - **The jobs of every attempt, with `filter=all`.** It lost because a run's attempt conclusion isn't a job's, and a list of jobs is paged by 100 for the whole run, where one attempt's object is one small request.
 - **Asking for the attempt before the latest of every run,** counted or not. It lost because a run whose latest attempt counted needs no request, and the build cop reads every run of the last days twice an hour.
+- **`Reruns`, a decision that `Failure` asks before it judges a run,** chosen for waiting for a rerun and for rerunning a run whose rerun was canceled. It answers with a step, as `Runnerless` does, and it is the one place that knows how many attempts a run gets, so #30's bound reuses it.
+- **The wait and the bound inside `CIRun#settled`.** It lost because `settled` answers which attempt judges a run, and a step is the deciding objects' to answer.
+- **The bound inside `Runnerless#decision`.** It lost because a run whose rerun was canceled isn't runnerless, and `Runnerless` decides only after a rerun has failed.
+- **A `Wait` step with its own `action` output.** It lost because it would add a fifth value to the `action` output that callers read, for a step that does nothing: `Clear` has the action `none` and a summary that says what it waits for.
+- **Waiting only for a rerun the build cop made.** It lost because the build cop keeps no state and can't tell its rerun from a person's.
 
 A job is red when its conclusion is anything but `success`, `skipped`, or `neutral`.
 
@@ -64,11 +79,11 @@ GitHub cancels a job that no hosted runner took in time. Its job object then has
 
 `RunJobs.runner?` judges such a job from the job object alone: canceled, with no steps and no runner's name. It reads no annotation, because a job that ran no step ran none of the commit's code, whatever the reason, and an annotation costs a request for each such job.
 
-`RedJob` keeps that judgment as a separate kind, and `Runnerless` decides for a run whose every red job never got a runner. After the first rerun, which every failed run gets, it reports the run and reverts nothing, since no commit failed. #30's bounded reruns go in `Runnerless#decision`: it would answer a `Rerun` while the run has attempts left. A run with any job that ran and failed is judged by its commits, as any other.
+`RedJob` keeps that judgment as a separate kind, and `Runnerless` decides for a run whose every red job never got a runner. After the first rerun, which every failed run gets, it reports the run and reverts nothing, since no commit failed. #30's bounded reruns go in `Runnerless#decision`: it would answer a `Rerun` while the run has fewer than `Reruns::ATTEMPTS` attempts, and a `Report` after. A run with any job that ran and failed is judged by its commits, as any other.
 
 ## Stateless
 
-Every run decides from GitHub's answers alone. A run's attempt number shows whether its failed jobs ran again. A revert's line `This reverts commit SHA.` on the branch after the failed run's commit says the branch is put right, so the next run, which still sees the failed run as the newest counted one until CI on the revert ends, leaves the branch alone. The build cop writes that line in every revert's message, and git writes it in each revert it makes.
+Every run decides from GitHub's answers alone. A run's attempts show whether its failed jobs ran again, and whether a rerun is still going. A revert's line `This reverts commit SHA.` on the branch after the failed run's commit says the branch is put right, so the next run, which still sees the failed run as the newest counted one until CI on the revert ends, leaves the branch alone. The build cop writes that line in every revert's message, and git writes it in each revert it makes.
 
 ## The revert
 
@@ -90,14 +105,13 @@ These come from other setdef repositories' runs and GitHub's documentation, as [
 
 ## Traps
 
-- **A rerun in progress doesn't hold the build cop back.** The run's latest attempt hasn't ended, so it doesn't count, and the build cop judges the run by its attempt before, which failed. A run of the build cop that starts while a rerun it made is running can judge the run before the rerun ends.
 - **Permissions in `build-cop.yml`.** The workflow asks for none. GitHub lets a called workflow only keep or reduce the permissions its caller grants ([Reusing workflow configurations](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations)), so asking for `contents: write` would cap or refuse a caller that grants `contents: read` for `revert: false`. The job takes the calling job's permissions.
 - **A tag's run.** GitHub lists a run for a tag under the tag's name as its `head_branch`, as Cutter's run 46174551629 for `v0.1.0` shows, so a `branches` pattern that matches a tag's name guards it as a branch.
 - **The newest run is by when GitHub created it.** `WorkflowRuns` sorts by `created_at`. A rerun keeps its run's place.
 - **A run with no earlier passing run among those the build cop read** is reported, since the build cop can't tell which commits it tested. A `days` input shorter than the gaps between green runs makes this common.
 - **A revert that changes nothing,** because the change is already undone by a commit that isn't a revert, makes `git commit` fail, and the run stops with that git failure.
 - **actionlint rejects two lines of `build-cop.yml`,** `queue: max` and the `job.workflow_*` contexts, as it does in `release.yml`, and `.github/actionlint.yaml` ignores exactly those messages there.
-- **What only a real run on GitHub can show.** The stand-in answers what each test tells it to, so these rest on GitHub alone: that the run's token with `actions: write` may rerun failed jobs; that GitHub fetches a commit by its SHA at depth 2; the compare endpoint's list of commits for a branch name with `/` in it; and that a `workflow_run` job can call a reusable workflow ([setdef/Cutter#9](https://github.com/setdef/Cutter/issues/9)), which Cutter's caller, `trunk-build-cop.yml`, settles on its first run.
+- **What only a real run on GitHub can show.** The stand-in answers what each test tells it to, so these rest on GitHub alone: that the run's token with `actions: write` may rerun failed jobs, including those of a run whose latest attempt GitHub canceled before any job ran; that GitHub fetches a commit by its SHA at depth 2; the compare endpoint's list of commits for a branch name with `/` in it; and that a `workflow_run` job can call a reusable workflow ([setdef/Cutter#9](https://github.com/setdef/Cutter/issues/9)), which Cutter's caller, `trunk-build-cop.yml`, settles on its first run.
 
 ## What it doesn't do
 

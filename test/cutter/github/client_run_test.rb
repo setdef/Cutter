@@ -27,10 +27,16 @@ class GitHubClientRunTest < ClientTestCase
     assert_predicate newest, :failed?
   end
 
-  def test_reads_whether_the_failed_jobs_ran_again
+  def test_reads_how_many_attempts_the_run_has
     listed(FAILED_AGAIN)
 
-    assert_predicate newest, :rerun?
+    assert_equal 2, newest.attempts
+  end
+
+  def test_reads_a_rerun_still_in_progress_as_one_to_wait_for
+    listed(FAILED_AGAIN.merge(conclusion: nil))
+
+    assert_predicate newest, :waiting?
   end
 
   def test_reads_a_run_still_in_progress_as_neither_passed_nor_failed

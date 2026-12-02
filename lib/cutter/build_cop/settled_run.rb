@@ -14,7 +14,11 @@ module Cutter
 
       def url = @run.url
 
-      def rerun? = @run.rerun?
+      def rerun? = @attempt.again?
+
+      def attempts = @run.attempts
+
+      def waiting? = @run.waiting?
 
       def passed? = @attempt.passed?
 

@@ -22,6 +22,8 @@ module Cutter
       def counted? = passed? || failed?
 
       def again? = @number > 1
+
+      def ended? = !@conclusion.to_s.empty?
     end
   end
 end
