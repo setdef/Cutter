@@ -3,6 +3,7 @@
 require_relative "red_jobs"
 require_relative "reruns"
 require_relative "report"
+require_relative "rerun"
 
 module Cutter
   module BuildCop
@@ -30,7 +31,13 @@ module Cutter
 
       def stalled(failure)
         # The report of a stranded job says where the trial ran itself.
-        Reruns.new(failure.before(@run.placed(@trial.place))).decision || Report.new(failure.before(@run), unplaced)
+        placed = failure.before(@run.placed(@trial.place))
+        Reruns.new(placed).decision || retried(placed) || Report.new(failure.before(@run), unplaced)
+      end
+
+      def retried(failure)
+        # A job that never got a runner gets the reruns it gets on the branch.
+        Rerun.new(failure) if @run.attempts < Reruns::ATTEMPTS
       end
 
       def judged

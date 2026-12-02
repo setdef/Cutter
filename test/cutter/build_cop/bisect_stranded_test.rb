@@ -7,8 +7,8 @@ class BuildCopBisectStrandedTest < BisectTestCase
   NO_TEST_RUNNER = Cutter::BuildCop::RedJob.new("test", runner: false)
   NO_LINT_RUNNER = Cutter::BuildCop::RedJob.new("lint", runner: false)
 
-  def test_reports_a_trial_whose_job_never_got_a_runner_after_the_rerun
-    tried_with(SECOND, [2, "failure"], [NO_TEST_RUNNER])
+  def test_reports_a_trial_whose_job_never_got_a_runner_in_a_second_rerun_too
+    tried_with(SECOND, [3, "failure"], [NO_TEST_RUNNER])
 
     assert_equal "**trunk**: CI run [10](#{PAGE}/10) failed. Its job test never got a runner on " \
                  "`#{BRANCHES.fetch(SECOND)}`, which tests #{SECOND.short}, so the build cop can't tell whether " \
@@ -16,8 +16,8 @@ class BuildCopBisectStrandedTest < BisectTestCase
                  decision.summary
   end
 
-  def test_stops_for_a_trial_whose_job_never_got_a_runner
-    tried_with(SECOND, [2, "failure"], [NO_TEST_RUNNER])
+  def test_stops_for_a_trial_whose_job_never_got_a_runner_in_a_second_rerun_too
+    tried_with(SECOND, [3, "failure"], [NO_TEST_RUNNER])
 
     assert_equal [%w[report 10], true], [[decision.action, decision.run], decision.stops?]
   end
@@ -26,6 +26,12 @@ class BuildCopBisectStrandedTest < BisectTestCase
     tried_with(SECOND, [1, "failure"], [NO_TEST_RUNNER])
 
     assert_equal "rerun", decision.action
+  end
+
+  def test_runs_a_trial_a_second_time_whose_job_never_got_a_runner_in_the_first_rerun_either
+    tried_with(SECOND, [2, "failure"], [NO_TEST_RUNNER])
+
+    assert_equal %w[rerun 10], [decision.action, decision.run]
   end
 
   def test_counts_a_commit_as_passed_when_a_job_of_another_name_never_got_a_runner

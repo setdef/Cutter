@@ -899,9 +899,10 @@ module Cutter
 
       # Returns the step for a trial whose `failing` is nil: what
       # Reruns#decision decides for the run, or, once an attempt after the
-      # first failed, a Report that a job named among `jobs` never got a
-      # runner. `failure` is the failure of the branch the trial bisects; `suspects`,
-      # the commits it bisects, is no part of that step.
+      # first failed and a job named among `jobs` never got a runner, a Rerun
+      # while the run has fewer attempts than Reruns::ATTEMPTS, and a Report
+      # after. `failure` is the failure of the branch the trial bisects;
+      # `suspects`, the commits it bisects, is no part of that step.
       def pending: (Failure failure, Array[Commit] suspects) -> _Decision
 
       @trial: Trial
@@ -911,6 +912,7 @@ module Cutter
       @red: RedJobs?
 
       private def stalled: (Failure failure) -> _Decision
+      private def retried: (Failure failure) -> Rerun?
       private def judged: () -> bool?
       private def red: () -> RedJobs
       private def stranded: () -> RedJobs
