@@ -41,6 +41,14 @@ class GitHubInstallationIdTest < InstallationTestCase
     assert_equal ["GitHub's answer to #{INSTALLATION} is not JSON", [INSTALLATION]], [message, lines]
   end
 
+  def test_keeps_the_text_of_an_answer_that_is_no_json_out_of_the_errors_cause_too
+    stand_in.raw(INSTALLATION, "<html>ghs_secret</html>")
+
+    error = assert_raises(Cutter::GitHub::Error) { mint }
+
+    assert_nil error.cause
+  end
+
   private
 
   def refuse(answer)

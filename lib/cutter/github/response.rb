@@ -19,8 +19,9 @@ module Cutter
         check
         JSON.parse(@response.body)
       rescue JSON::ParserError
-        # The parser's message quotes the body.
-        raise Error, "GitHub's answer to #{@request_line} is not JSON"
+        # The parser's message quotes the body, and an error shows its cause
+        # when something prints it whole.
+        raise Error, "GitHub's answer to #{@request_line} is not JSON", cause: nil
       end
 
       def check
