@@ -11,6 +11,8 @@ module Cutter
 
       def run = failure.run.id.to_s
 
+      def acts? = true
+
       def stops? = false
 
       def take(_hands) = nil

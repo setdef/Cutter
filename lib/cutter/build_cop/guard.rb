@@ -10,9 +10,9 @@ module Cutter
 
       def decisions(github, clones)
         first = @per_push&.decision(github, clones)
-        # A step for the per-push workflow's red run comes first, and the CI
-        # workflow's red run waits for it: both could revert one commit.
-        return [first] if first && first.action != "none"
+        # A step that acts on GitHub comes first, and the CI workflow's red run
+        # waits for it: both could revert one commit.
+        return [first] if first&.acts?
 
         [first, @batched&.decision(github, clones)].compact
       end

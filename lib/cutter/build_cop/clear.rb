@@ -18,6 +18,8 @@ module Cutter
 
       def summary = "**#{Verbatim.new(@branch)}**: #{@why}"
 
+      def acts? = false
+
       def stops? = false
 
       def take(_hands) = nil

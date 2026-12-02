@@ -17,6 +17,8 @@ module Cutter
 
       def summary = said("#{@why} #{failure.shown_branch} stays red until a person fixes it.")
 
+      def acts? = false
+
       def stops? = true
     end
   end

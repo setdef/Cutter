@@ -98,6 +98,11 @@ module Cutter
       # branch and says what the step is and why.
       def summary: () -> String
 
+      # Returns true when the step changes something on GitHub: it runs failed
+      # jobs again, pushes a commit or a branch, or starts a run. Another
+      # step for the same branch waits for a later run of the build cop.
+      def acts?: () -> bool
+
       # Returns true when the step leaves the branch red for a person to put
       # right, which fails a run with `revert: true`.
       def stops?: () -> bool
@@ -696,6 +701,9 @@ module Cutter
       def summary: () -> String
 
       # Returns false.
+      def acts?: () -> bool
+
+      # Returns false.
       def stops?: () -> bool
 
       # Does nothing, and returns nil, whatever `_hands` is.
@@ -715,6 +723,9 @@ module Cutter
 
       # Returns the failed run's ID.
       def run: () -> String
+
+      # Returns true.
+      def acts?: () -> bool
 
       # Returns false.
       def stops?: () -> bool
@@ -756,6 +767,9 @@ module Cutter
       # Returns the branch's name in bold, the failed run, the reason, and
       # that the branch stays red.
       def summary: () -> String
+
+      # Returns false.
+      def acts?: () -> bool
 
       # Returns true.
       def stops?: () -> bool
@@ -810,6 +824,9 @@ module Cutter
 
       # Returns the summary of the step.
       def summary: () -> String
+
+      # Returns whether the step acts on GitHub.
+      def acts?: () -> bool
 
       # Returns whether the step leaves the branch red.
       def stops?: () -> bool
@@ -1242,8 +1259,8 @@ module Cutter
       # of each workflow, or nil for a workflow with no run on it.
       def initialize: (Branch? per_push, Branch? batched) -> void
 
-      # Returns the step for the per-push workflow's runs alone when it does
-      # something, since both could revert one commit, and otherwise that
+      # Returns the step for the per-push workflow's runs alone when it acts
+      # on GitHub, since both could revert one commit, and otherwise that
       # step and the step for the CI workflow's runs, in that order, asking
       # `github` and making a revert in a clone from `clones`.
       def decisions: (_GitHub github, _Clones clones) -> Array[_Decision]

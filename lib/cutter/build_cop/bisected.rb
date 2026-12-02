@@ -16,6 +16,8 @@ module Cutter
 
       def summary = @decision.summary
 
+      def acts? = @decision.acts?
+
       def stops? = @decision.stops?
 
       def take(hands)
