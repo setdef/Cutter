@@ -16,8 +16,8 @@ module Cutter
       def commit = @blame.commit.sha
 
       def summary
-        said("It failed again, and #{@blame}, so the build cop reverts it, pushes the revert to #{failure.branch}, " \
-             "and starts CI there.")
+        said("It failed again, and #{@blame}, so the build cop reverts it, pushes the revert to " \
+             "#{failure.shown_branch}, and starts CI there.")
       end
 
       def take(hands) = hands.revert(@clone)

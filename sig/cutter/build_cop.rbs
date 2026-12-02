@@ -436,6 +436,7 @@ module Cutter
       @trials: Trials
 
       private def pass_before: (SettledRun run) -> CIRun?
+      private def shown: () -> Verbatim
       private def unbased: () -> String
       private def quiet: (SettledRun? run) -> String
     end
@@ -456,6 +457,10 @@ module Cutter
 
       # Returns the branch's name.
       def branch: () -> String
+
+      # Returns the branch's name as the text it is, for the summary: see
+      # Verbatim.
+      def shown_branch: () -> String
 
       # Returns the next step. Before a rerun of the run's failed jobs has
       # ended, what Reruns#decision decides. After it, a Report when every

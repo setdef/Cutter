@@ -6,6 +6,7 @@ require_relative "clear"
 require_relative "failure"
 require_relative "report"
 require_relative "unbranchable"
+require_relative "verbatim"
 
 module Cutter
   module BuildCop
@@ -44,15 +45,17 @@ module Cutter
 
       def pass_before(run) = @runs.drop_while { it.id != run.id }.find(&:passed?)
 
+      def shown = Verbatim.new(@name)
+
       def unbased
-        "No earlier CI run on #{@name} passed among the runs the build cop read, so it can't tell which commits " \
+        "No earlier CI run on #{shown} passed among the runs the build cop read, so it can't tell which commits " \
           "this run tested."
       end
 
       def quiet(run)
-        return "no CI run on #{@name} passed or failed among the runs the build cop read." unless run
+        return "no CI run on #{shown} passed or failed among the runs the build cop read." unless run
 
-        "#{@name} is green: #{run} passed on #{run.commit[0, 7]}, so there is nothing to do."
+        "#{shown} is green: #{run} passed on #{run.commit[0, 7]}, so there is nothing to do."
       end
     end
   end

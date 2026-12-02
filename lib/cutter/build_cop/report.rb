@@ -15,7 +15,7 @@ module Cutter
 
       def commit = @reported&.sha.to_s
 
-      def summary = said("#{@why} #{failure.branch} stays red until a person fixes it.")
+      def summary = said("#{@why} #{failure.shown_branch} stays red until a person fixes it.")
 
       def stops? = true
     end

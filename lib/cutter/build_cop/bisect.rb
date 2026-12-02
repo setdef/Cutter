@@ -26,7 +26,7 @@ module Cutter
         shorts = @commits.map(&:short)
         tried = @trial.short
         said("It tested #{shorts.size} commits since the last passing run, from #{shorts.first} to #{shorts.last}, " \
-             "and one of them broke #{failure.branch}. To find it, the build cop pushes `#{@trial.branch}` and " \
+             "and one of them broke #{failure.shown_branch}. To find it, the build cop pushes `#{@trial.branch}` and " \
              "starts CI there, to judge #{tried} by the jobs that failed: #{failure.red_jobs}.")
       end
 

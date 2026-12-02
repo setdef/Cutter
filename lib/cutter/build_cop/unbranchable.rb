@@ -21,8 +21,9 @@ module Cutter
 
       def refusal(commit, file)
         "It tested #{@suspects.size} commits since the last passing run, and #{commit.short} changes #{file}, so a " \
-          "`bisect/` branch at a commit before it would hold a workflow file that #{@failure.branch} doesn't, and " \
-          "GitHub refuses to make such a branch with the run's token. The build cop doesn't bisect them."
+          "`bisect/` branch at a commit before it would hold a workflow file that " \
+          "#{@failure.shown_branch} doesn't, and GitHub refuses to make such a branch with the run's token. The " \
+          "build cop doesn't bisect them."
       end
     end
   end

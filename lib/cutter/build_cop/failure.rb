@@ -3,6 +3,7 @@
 require_relative "red_jobs"
 require_relative "reruns"
 require_relative "runnerless"
+require_relative "verbatim"
 
 module Cutter
   module BuildCop
@@ -22,6 +23,8 @@ module Cutter
       end
 
       def branch = @branch.name
+
+      def shown_branch = Verbatim.new(branch).to_s
 
       def decision = Reruns.new(self).decision || judged
 

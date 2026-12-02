@@ -30,8 +30,8 @@ module Cutter
       def held_revert = @failure.later.find { |later| suspects.any? { later.reverts?(it) } }
 
       def held(revert)
-        "#{@failure.run} failed, and #{@failure.branch} holds #{revert.short}, which reverts a commit it tested, " \
-          "so the build cop leaves it alone."
+        "#{@failure.run} failed, and #{@failure.shown_branch} holds #{revert.short}, which reverts a commit it " \
+          "tested, so the build cop leaves it alone."
       end
 
       def by_size

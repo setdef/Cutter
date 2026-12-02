@@ -31,7 +31,7 @@ module Cutter
         conflicts = clone.revert(@commit.sha, RevertMessage.new(@commit, @failure).to_s)
         return Revert.new(@failure, @blame, clone) if conflicts.empty?
 
-        refused("its revert doesn't apply cleanly to #{@failure.branch} as it stands: it conflicts in " \
+        refused("its revert doesn't apply cleanly to #{@failure.shown_branch} as it stands: it conflicts in " \
                 "#{Series.new(conflicts)}")
       end
 

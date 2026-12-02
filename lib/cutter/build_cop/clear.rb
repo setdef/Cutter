@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "verbatim"
+
 module Cutter
   module BuildCop
     class Clear
@@ -14,7 +16,7 @@ module Cutter
 
       def run = ""
 
-      def summary = "**#{@branch}**: #{@why}"
+      def summary = "**#{Verbatim.new(@branch)}**: #{@why}"
 
       def stops? = false
 
