@@ -30,7 +30,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```
 <!-- SPDX-SnippetEnd -->
 
-Write it in the same job that builds and tests the files, so the files your tests checked carry the version. The change stays in the runner's checkout: nothing pushes it to trunk. After the release, Cutter's `record-command` raises the version on trunk: [The release workflow's `record-command`](../reference/release.md#record-command).
+Write it in the same job that builds and tests the files, so the files your tests checked carry the version. The change stays in the runner's checkout: nothing pushes it to a branch. After the release, Cutter's `record-command` raises the version on the branch the tag is on, which is trunk or, for a tag on a `release/X.Y` branch, that branch. Cutter runs no `record-command` on trunk for a tag on a release branch, so trunk's version file stays as it is: [The release workflow's `record-command`](../reference/release.md#record-command).
 
 On a branch run, leave the version as it is. Those builds are tested and never published.
 

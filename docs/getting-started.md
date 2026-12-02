@@ -121,7 +121,7 @@ Three parts of this file matter to Cutter:
 
 - **`tags: ["v*"]`** runs CI for each version tag, and that run is the release.
 - **The `sed` step in `package`** writes the tag's version into the gem before it's built, so the gem your tests ran beside and the gem a release publishes both carry the tag's version.
-- **`record-command`** runs after a release, on trunk, and raises `VERSION` there to the released version, so trunk's version file catches up without a release commit.
+- **`record-command`** runs after a release, on the branch the tag is on, which is trunk for this release, and raises `VERSION` there to the released version, so that branch's version file catches up without a release commit. A tag on a `release/X.Y` branch is recorded on that branch, with the command, and on trunk, without it: [The record commit](reference/release.md#the-record-commit).
 
 Commit both files, and push them to trunk.
 
