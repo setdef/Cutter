@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-02
+
 ### Added
 
 - From 1.0.0 on, the release workflow releases a tag of a patch version, such as `v1.0.1`, from the branch `release/` and its major and minor numbers, such as `release/1.0`, as well as from `trunk`. It dates the release in that branch's changelog and runs the `record-command` there, then adds the dated section to trunk's changelog in a second commit, where the fix's entry stays under `## [Unreleased]`, and starts the CI workflow on each branch.
@@ -32,5 +34,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/setdef/Cutter/releases/tag/v0.1.1
 [0.1.0]: https://github.com/setdef/Cutter/releases/tag/v0.1.0
