@@ -28,6 +28,11 @@ class TagTest < Minitest::Test
     refute_nil Cutter::Tag.new("v0.4.0\nv0.4.0").problem
   end
 
+  def test_stops_a_tag_with_something_before_its_v
+    assert_equal "xv0.4.0 is not v plus a version such as v0.4.0", Cutter::Tag.new("xv0.4.0").problem
+    refute_nil Cutter::Tag.new("a\nv0.4.0").problem
+  end
+
   def test_stops_a_tag_with_a_zero_before_a_number
     # Semantic Versioning forbids it, so v01.2.3 is no version of 1.2.3.
     assert_equal "v01.2.3 is not v plus a version such as v0.4.0", Cutter::Tag.new("v01.2.3").problem

@@ -1,42 +1,26 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require "support/billing_repository"
-require "support/record_step_test_case"
+require "support/package_record_test_case"
 
-class RecordStepPackageTest < RecordStepTestCase
-  VARIABLES = RecordStepTestCase::VARIABLES.merge("GITHUB_REF_NAME" => "invoice/v0.4.0",
-                                                  "CUTTER_PACKAGES" => BillingRepository::PACKAGES).freeze
-  RECEIPT = "## [Unreleased]\n\n### Added\n\n- `receipt print` prints it.\n"
+class RecordStepPackageTest < PackageRecordTestCase
+  def test_names_each_tag_in_its_record_commit
+    record_each
 
-  def initialize(name)
-    super
-    @github = FakeGitHub.new(**BillingRepository::HELD)
-    @checkout = FakeCheckout.new({ BillingRepository::INVOICE => InvoiceChangelog::TAGGED,
-                                   BillingRepository::RECEIPT => RECEIPT })
+    assert_equal(TAGS.map { "chore: record #{it} in the changelog" }, pushed.map(&:message))
   end
 
-  def test_records_the_packages_tag_in_its_changelog_alone
-    record
+  def test_dates_each_release_in_its_changelog
+    record_each
 
-    assert_equal ["chore: record invoice/v0.4.0 in the changelog", RECEIPT],
-                 [pushed.last.message, pushed_file(BillingRepository::RECEIPT)]
-    assert pushed_file(BillingRepository::INVOICE).start_with?("## [Unreleased]\n\n## [0.4.0] - 2026-11-27\n")
+    assert_equal ["## [0.4.0] - 2026-11-27", "## [1.3.0] - 2026-11-27"],
+                 [changelog_after(0, INVOICE).lines.fetch(2).chomp, changelog_after(1, RECEIPT).lines.fetch(2).chomp]
   end
 
-  def test_links_the_packages_release_at_the_foot_of_its_changelog
-    record
+  def test_changes_no_other_packages_changelog
+    record_each
+    first = pushed.first.files
 
-    assert pushed_file(BillingRepository::INVOICE).end_with?(
-      "[Unreleased]: https://github.com/acme/invoice/compare/invoice/v0.4.0...HEAD\n" \
-      "[0.4.0]: https://github.com/acme/invoice/releases/tag/invoice/v0.4.0\n"
-    )
-  end
-
-  def test_runs_the_record_command_with_the_packages_versions_prefix_and_changelog
-    record
-
-    assert_equal [{ "CUTTER_VERSION" => "0.4.0", "CUTTER_PREVIOUS_VERSION" => "0.3.2",
-                    "CUTTER_TAG_PREFIX" => "invoice/", "CUTTER_CHANGELOG" => BillingRepository::INVOICE }], command.runs
+    assert_equal [FILES.fetch(RECEIPT), first.fetch(INVOICE)], [first.fetch(RECEIPT), changelog_after(1, INVOICE)]
   end
 end

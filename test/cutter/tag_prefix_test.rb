@@ -29,6 +29,12 @@ class TagPrefixTest < Minitest::Test
     assert_nil Cutter::Tag.new("a-b/v1.0.0", "a.b/").version
   end
 
+  def test_reads_its_prefix_only_at_the_start_of_the_name
+    ["x/ferro-url/v1.0.0", "ferro-url/v1.0.0/ferro-url/v2.0.0"].each do |name|
+      assert_nil Cutter::Tag.new(name, "ferro-url/").version, name
+    end
+  end
+
   def test_takes_no_project_tag_as_its_own
     assert_nil Cutter::Tag.new("v0.3.0", "ferro-url/").version
   end

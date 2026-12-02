@@ -46,6 +46,12 @@ class PackagesTest < Minitest::Test
                  [tag.version, tag.problem]
   end
 
+  def test_stops_a_tag_that_has_a_prefix_after_its_start
+    tag = package_of("x/ferro-url/v0.3.0", FERRO).tag("x/ferro-url/v0.3.0")
+
+    assert_equal "x/ferro-url/v0.3.0 starts with no package's tag prefix: ferro-url/ or ferro-time/", tag.problem
+  end
+
   private
 
   def changelogs(text) = Cutter::Packages.read(text, @changelog).to_a.map(&:changelog)
