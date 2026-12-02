@@ -51,7 +51,7 @@ A run none of whose attempts ended in one of the three counts as neither, such a
 
 For a branch whose newest finished CI run failed:
 
-1. **A failed job could be flaky.** If the run has no attempt after the first that ended, the build cop runs its failed jobs again, as the paragraph after this list describes.
+1. **A failed job could be flaky.** If no attempt after the first ended `success`, `failure`, or `timed_out`, the build cop runs the failed jobs again, or waits for a rerun that hasn't ended, as the paragraphs after this list describe.
 2. **The run tested one commit.** If an attempt after the first failed or timed out, and the run's commit is the only one since the branch's last passing run, that commit broke the branch, and the build cop reverts it.
 3. **The run tested several commits.** Your CI tested a batch of commits in one run. The build cop finds the first one that fails: for each commit it needs to try, it pushes a branch named `bisect/SHA` at that commit, starts your CI workflow there with `workflow_dispatch`, and judges the commit by the jobs that failed on trunk. Then it reverts that commit, and deletes its `bisect/` branches.
 4. **The commit's parent fails too.** A commit whose parent fails the same jobs didn't break the branch, so the build cop reverts nothing and reports it.
