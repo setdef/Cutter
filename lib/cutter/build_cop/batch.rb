@@ -22,7 +22,13 @@ module Cutter
 
       private
 
-      def held_revert = @failure.later.find { |later| @commits.any? { later.reverts?(it) } }
+      def suspects
+        # A commit the batch also reverts, and its revert, change nothing the
+        # run tested, so neither broke the branch.
+        @suspects ||= @commits.reject { |commit| @commits.any? { commit.paired?(it) } }
+      end
+
+      def held_revert = @failure.later.find { |later| suspects.any? { later.reverts?(it) } }
 
       def held(revert)
         "#{@failure.run} failed, and #{@failure.branch} holds #{revert.short}, which reverts a commit it tested, " \
@@ -30,15 +36,22 @@ module Cutter
       end
 
       def by_size
-        return Report.new(@failure, "It tested no commit since #{@pass}, which passed.") if @commits.empty?
-        return Culprit.new(@failure, alone).decision if @commits.one?
+        culprit, *others = suspects
+        return Report.new(@failure, none) unless culprit
+        return Culprit.new(@failure, alone(culprit)).decision if others.empty?
 
-        Bisect.new(@failure, @commits)
+        Bisect.new(@failure, suspects)
       end
 
-      def alone
-        commit = @commits.first
-        Blame.new(commit, "#{commit.short} is the only commit it tested since the last passing run")
+      def none
+        return "It tested no commit since #{@pass}, which passed." if @commits.empty?
+
+        "Each commit it tested since #{@pass}, which passed, is a revert or reverted."
+      end
+
+      def alone(commit)
+        set_aside = " that isn't a revert or reverted" unless suspects.size == @commits.size
+        Blame.new(commit, "#{commit.short} is the only commit it tested since the last passing run#{set_aside}")
       end
     end
   end

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- When the commits a failed CI run tested hold a commit and its revert, the build cop sets both aside. When one commit is left, it reverts that one, as for a run that tested one commit, instead of reporting a batch, and when none is left, it reports the run.
 - The build cop judges a CI run by its latest attempt that ended `success`, `failure`, or `timed_out`, and reverts a commit only for the failure of an attempt after the first. A rerun of a run's failed jobs that is queued or in progress makes the build cop wait, reverting and rerunning nothing, so a flaky failure no longer gets a good commit reverted before its rerun ends. A rerun that GitHub canceled, such as one a newer push replaced, doesn't count: the build cop runs the failed jobs again, and reports the run to a person when it has 3 attempts. A run whose attempts were all canceled still counts as neither passed nor failed.
 
 ### Fixed

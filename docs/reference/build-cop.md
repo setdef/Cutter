@@ -64,6 +64,8 @@ A job that never got a runner ran none of a commit's code, so its failure is no 
 
 A branch is put right, and the build cop leaves it alone, once a CI run newer than the failed one passes, or once the branch holds a revert of the commit that broke it.
 
+When the commits a run tested hold a commit and its revert, the two together change nothing, so neither broke the branch. The build cop sets both aside and judges the commits left: when one is left, it reverts that one, and when none is, it reports the run.
+
 A revert is one commit, `revert: SUBJECT`, where SUBJECT is the reverted commit's subject. Its body has the line `This reverts commit SHA.`, the failed jobs, and a link to the failed run. Each job's name is on one line, with each run of whitespace in it as a single space, and in a run's summary a job's name shows as the text it is, with any Markdown in it shown literally. The build cop pushes it to the branch with no force, and then starts your CI workflow on the branch.
 
 ## What it never reverts

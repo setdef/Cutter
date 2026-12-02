@@ -321,6 +321,9 @@ module Cutter
       # the line `This reverts commit SHA.` that git writes.
       def reverts?: (Commit other) -> bool
 
+      # Returns true when the commit reverts `other`, or `other` reverts it.
+      def paired?: (Commit other) -> bool
+
       # Returns why the build cop never reverts the commit, or nil: it is a
       # merge commit, a revert, or the commit that records a release in the
       # changelog.
@@ -460,20 +463,24 @@ module Cutter
       # tested since `pass`, the run that passed.
       def initialize: (Failure failure, Array[Commit] commits, CIRun pass) -> void
 
-      # Returns the next step: nothing, when a commit on the branch after the
-      # run's reverts a commit of the batch; a Report when the batch is
-      # empty; what Culprit#decision decides for its one commit; and a
-      # Bisect for several.
+      # Returns the next step for the batch's suspects, which are its commits
+      # less each commit the batch also reverts, and that revert: nothing,
+      # when a commit on the branch after the run's reverts a suspect; a
+      # Report when there is no suspect; what Culprit#decision decides for
+      # one; and a Bisect for several.
       def decision: () -> _Decision
 
       @failure: Failure
       @commits: Array[Commit]
       @pass: CIRun
+      @suspects: Array[Commit]?
 
+      private def suspects: () -> Array[Commit]
       private def held_revert: () -> Commit?
       private def held: (Commit revert) -> String
       private def by_size: () -> _Decision
-      private def alone: () -> Blame
+      private def none: () -> String
+      private def alone: (Commit commit) -> Blame
     end
 
     # The one commit a failed run tested since the last passing run, which
