@@ -27,4 +27,10 @@ class BuildCopCommandShownNamesTest < BuildCopCommandTestCase
     assert_equal "No CI run of \\_x\\_.yml on a branch the build cop guards, \\*a\\* b, began in the last 3 days.\n",
                  summary
   end
+
+  def test_keeps_the_days_input_on_one_line_in_the_sentence_for_a_run_with_nothing_to_read
+    command("CUTTER_BRANCHES" => "none", "CUTTER_DAYS" => "3\n\n\n")
+
+    assert_equal "No CI run of ci.yml on a branch the build cop guards, none, began in the last 3 days.\n", summary
+  end
 end

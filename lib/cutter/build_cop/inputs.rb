@@ -40,12 +40,13 @@ module Cutter
       end
 
       def quiet
-        patterns = Verbatim.new(@env.fetch("CUTTER_BRANCHES"))
-        "No CI run of #{Verbatim.new(workflows.to_s)} on a branch the build cop guards, #{patterns}, began in the " \
-          "last #{@env.fetch('CUTTER_DAYS')} days."
+        "No CI run of #{Verbatim.new(workflows.to_s)} on a branch the build cop guards, #{shown('CUTTER_BRANCHES')}, " \
+          "began in the last #{shown('CUTTER_DAYS')} days."
       end
 
       private
+
+      def shown(input) = Verbatim.new(@env.fetch(input))
 
       def days
         text = @env.fetch("CUTTER_DAYS")
