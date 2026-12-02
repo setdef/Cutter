@@ -90,10 +90,6 @@ module Cutter
     # `v0.4.0`, and captures the version.
     VERSION: Regexp
 
-    # Matches a name that is `v` plus three numbers, such as `v0.4.0`, and
-    # nothing else.
-    NAME: Regexp
-
     # Makes the tag named `name`, whose name starts with `prefix`, such as
     # `ferro-url/` for a tag of one package of several, or with nothing, for
     # a tag of a repository's one project.
