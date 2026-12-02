@@ -2,10 +2,12 @@
 
 require "uri"
 require_relative "../job"
+require_relative "branch_ref"
 require_relative "draft"
 require_relative "drafts"
 require_relative "repository"
 require_relative "run_jobs"
+require_relative "workflow_folder"
 
 module Cutter
   module GitHub
@@ -26,6 +28,10 @@ module Cutter
       end
 
       def release?(tag) = get("releases/tags/#{tag}").found?
+
+      def branch(name) = BranchRef.new(connection, repository, name)
+
+      def workflows_differ?(commit) = WorkflowFolder.new(connection, repository).differs?(commit)
 
       def discard_drafts(tag) = Drafts.new(connection, repository, tag).discard
 

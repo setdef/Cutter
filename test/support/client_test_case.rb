@@ -43,8 +43,8 @@ class ClientTestCase < Minitest::Test
     Cutter::GitHub::BuildCopClient.new(@connection, "acme/invoice", app_token(id, pem))
   end
 
-  def app_token(id, pem)
-    app = Cutter::GitHub::App.new(id, pem, Time, reader: "the build cop")
+  def app_token(id, pem, reader: "the build cop")
+    app = Cutter::GitHub::App.new(id, pem, Time, reader:)
     installation = Cutter::GitHub::Installation.new(app, @stand_in.url, "acme/invoice", @log)
     Cutter::GitHub::AppToken.new(app, installation, "https://github.com", Cutter::Step.new({}, StringIO.new))
   end
