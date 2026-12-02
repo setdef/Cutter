@@ -124,7 +124,7 @@ The same limit applies to bisecting: when a commit in the batch, or one on the b
 | `per-push-workflow` | string | empty | The file name, in `.github/workflows/`, of a workflow that gives each push a run of its own, which the build cop judges first, as [A per-push workflow](#a-per-push-workflow) describes. Empty means none. |
 | `branches` | string | `trunk release/*` | The branches it guards, separated by spaces. `*` matches any characters but `/`. |
 | `revert` | boolean | `false` | Whether it pushes reverts and `bisect/` branches. With `false`, every run reports what it would do and changes nothing. |
-| `days` | number | `3` | How far back it reads CI runs, from above 0 to 400. A value outside that range, or no finite number, stops the run before it reads anything, and its summary says so. |
+| `days` | number | `3` | How far back it reads CI runs: a decimal number above 0 and at most 400, such as `3`, `0.5`, or `1e2`, with at most 20 digits on each side of the point and at most 2 in an exponent. Any other value stops the run before it reads anything, and its summary says so: a number outside that range, no finite number, or a form such as `0x10` or `1_0`. |
 
 Start with `revert: false`, read a few runs' summaries, and then set it to `true`.
 
