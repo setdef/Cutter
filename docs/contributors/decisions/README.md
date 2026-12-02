@@ -9,6 +9,6 @@ The keeper of this log writes and numbers the records. Anyone else who needs a d
 | Number | Decision | Status |
 | - | - | - |
 | [0002](0002-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md) | Cutter's workflows run Cutter's Ruby from a checkout of Cutter at the commit the caller pinned, with only Ruby's standard library. | accepted |
-| [0003](0003-a-release-runs-as-the-last-job-of-the-calling-projects-ci-run-for-a-tag-from-that-existing-tag-with-the-runs-token.md) | A release runs as the last job of the calling project's CI run for a tag, from that existing tag, with the run's token. | accepted |
 | [0004](0004-the-build-cop-keeps-no-state-between-runs-and-decides-each-branchs-next-step-from-githubs-answers-alone.md) | The build cop keeps no state between runs, and decides each branch's next step from GitHub's answers alone. | accepted |
 | [0005](0005-the-build-cop-uses-a-github-apps-token-only-where-github-refuses-the-runs-token.md) | The build cop uses a GitHub App's token only where GitHub refuses the run's token. | accepted |
+| [0006](0006-a-release-runs-as-the-last-job-of-the-calling-projects-ci-run-for-a-tag-from-that-existing-tag-with-the-runs-token.md) | A release runs as the last job of the calling project's CI run for a tag, from that existing tag, with the run's token. | accepted |
