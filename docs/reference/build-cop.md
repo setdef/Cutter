@@ -146,11 +146,13 @@ Without the App, nothing about the build cop is stored: it uses only the token G
 
 ## Outputs
 
+A run takes a step for each branch it guards, and two for a branch whose per-push workflow's step acts on nothing, as [A per-push workflow](#a-per-push-workflow) describes. A step acts on GitHub when it runs failed jobs again, pushes a revert or a `bisect/` branch, or deletes a bisection's `bisect/` branches. With `revert: false`, a step that would act counts as acting. The outputs come from the first step that acts on GitHub, and when no step does, from the first step whose `action` isn't `none`. When every step is `none`, `action` is `none`, and `commit` and `run` are empty. So a per-push report and a revert of the CI workflow's red run in one run give `action` `revert`.
+
 | Output | Holds |
 | - | - |
-| `action` | What the run did for the branch it acted on: `none`, `rerun`, `bisect`, `revert`, or `report`. |
-| `commit` | The commit it reverted or reported, or empty. |
-| `run` | The ID of the failed CI run it acted on, or empty. |
+| `action` | What that step did: `none`, `rerun`, `bisect`, `revert`, or `report`. |
+| `commit` | The commit that step reverted or reported, or empty. |
+| `run` | The ID of the failed run that step acted on, or empty. |
 
 ## Permissions
 

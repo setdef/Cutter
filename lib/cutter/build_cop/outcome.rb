@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "outputs"
 require_relative "verbatim"
 
 module Cutter
@@ -16,14 +17,9 @@ module Cutter
       private
 
       def write(step, problems)
-        step.output(outputs)
+        step.output(Outputs.new(@decisions).to_h)
         step.summarize(summary(problems))
         failures(problems).each { step.error(it) }.empty? ? 0 : 1
-      end
-
-      def outputs
-        acted = @decisions.find { it.action != "none" }
-        { action: acted&.action || "none", commit: acted&.commit.to_s, run: acted&.run.to_s }
       end
 
       def summary(problems)

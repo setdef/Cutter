@@ -1314,15 +1314,31 @@ module Cutter
       @per_push: String?
     end
 
+    # The `action`, `commit`, and `run` outputs of a run that decided several
+    # steps.
+    class Outputs
+      # Holds `decisions`, the steps of one run, in the order the run judged
+      # them.
+      def initialize: (Array[_Decision] decisions) -> void
+
+      # Returns the outputs of the first step that acts on GitHub or, when
+      # none does, of the first whose action isn't `none`, and `none` with
+      # empty strings when every step is `none`.
+      def to_h: () -> { action: String, commit: String, run: String }
+
+      @decisions: Array[_Decision]
+
+      private def acting: () -> _Decision?
+    end
+
     # What one run decided for each branch, and the steps it takes for them.
     class Outcome
       # Holds `decisions`, one for each branch, whose steps `hands` take,
       # for a run whose `revert` input is `revert`.
       def initialize: (Array[_Decision] decisions, _Hands hands, revert: bool) -> void
 
-      # Takes each decision's step, and writes to `step` the outputs of the
-      # first decision whose action isn't `none`, or `none` and empty
-      # strings; a summary that says whether the steps were taken, with each
+      # Takes each decision's step, and writes to `step` the outputs that
+      # Outputs#to_h gives; a summary that says whether the steps were taken, with each
       # decision's summary and each reason a step couldn't be taken as a
       # Markdown list, each reason with its names as the text they are; and
       # each reason the run fails as an error annotation: each such reason,
@@ -1335,7 +1351,6 @@ module Cutter
       @revert: bool
 
       private def write: (Step step, Array[String] problems) -> Integer
-      private def outputs: () -> { action: String, commit: String, run: String }
       private def summary: (Array[String] problems) -> String
       private def shown: (Array[String] problems) -> Array[String]
       private def failures: (Array[String] problems) -> Array[String]
