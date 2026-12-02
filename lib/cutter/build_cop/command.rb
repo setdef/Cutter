@@ -6,6 +6,7 @@ require_relative "outcome"
 require_relative "../git"
 require_relative "../github/error"
 require_relative "../step"
+require_relative "verbatim"
 
 module Cutter
   module BuildCop
@@ -43,7 +44,7 @@ module Cutter
       def stop(message)
         @step.error(message)
         @step.output(NOTHING)
-        @step.summarize(message)
+        @step.summarize(Verbatim.new(message).to_s)
         1
       end
     end

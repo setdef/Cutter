@@ -5,6 +5,7 @@ require_relative "guarded"
 require_relative "idle"
 require_relative "live"
 require_relative "trials"
+require_relative "verbatim"
 
 module Cutter
   module BuildCop
@@ -40,7 +41,8 @@ module Cutter
       end
 
       def quiet
-        "No CI run of #{workflow} on a branch the build cop guards, #{@env.fetch('CUTTER_BRANCHES')}, began in the " \
+        patterns = Verbatim.new(@env.fetch("CUTTER_BRANCHES"))
+        "No CI run of #{Verbatim.new(workflow)} on a branch the build cop guards, #{patterns}, began in the " \
           "last #{@env.fetch('CUTTER_DAYS')} days."
       end
 

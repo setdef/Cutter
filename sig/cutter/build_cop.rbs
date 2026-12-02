@@ -1063,7 +1063,8 @@ module Cutter
       def branches: (_GitHub github) -> Array[Branch]
 
       # Returns the summary's sentence for a run that found no CI run on a
-      # guarded branch.
+      # guarded branch, with the workflow and the branches it guards shown as
+      # the text they are.
       def quiet: () -> String
 
       @env: _Env
@@ -1082,9 +1083,10 @@ module Cutter
       # first decision whose action isn't `none`, or `none` and empty
       # strings; a summary that says whether the steps were taken, with each
       # decision's summary and each reason a step couldn't be taken as a
-      # Markdown list; and each reason the run fails as an error annotation:
-      # each such reason, and, with `revert: true`, each decision that leaves
-      # a branch red. Returns 1 when there is such a reason, and 0 otherwise.
+      # Markdown list, each reason with its names as the text they are; and
+      # each reason the run fails as an error annotation: each such reason,
+      # and, with `revert: true`, each decision that leaves a branch red.
+      # Returns 1 when there is such a reason, and 0 otherwise.
       def take: (Step step) -> Integer
 
       @decisions: Array[_Decision]
@@ -1094,6 +1096,7 @@ module Cutter
       private def write: (Step step, Array[String] problems) -> Integer
       private def outputs: () -> { action: String, commit: String, run: String }
       private def summary: (Array[String] problems) -> String
+      private def shown: (Array[String] problems) -> Array[String]
       private def failures: (Array[String] problems) -> Array[String]
     end
 
@@ -1115,7 +1118,8 @@ module Cutter
       # branch stays red; returns 0 otherwise. Returns 1 without asking
       # anything when `github` has no token or the `days` input is no number
       # above 0, and, after a GitHub::Error or a GitFailure, with its message
-      # and `run the build cop again`.
+      # and `run the build cop again`. The summary shows the names in that
+      # message as the text they are, and the annotation as they are.
       def run: (_GitHub github, _Clones clones) -> Integer
 
       @inputs: Inputs

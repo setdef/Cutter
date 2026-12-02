@@ -36,7 +36,7 @@ class BuildCopCommandBranchesTest < BuildCopCommandTestCase
     runs_on("v0.4.0" => GREEN)
 
     assert_equal [0, "action=none\ncommit=\nrun=\n", "No CI run of ci.yml on a branch the build cop guards, trunk " \
-                                                     "release/*, began in the last 3 days.\n"],
+                                                     "release/\\*, began in the last 3 days.\n"],
                  [command, outputs, summary]
   end
 end

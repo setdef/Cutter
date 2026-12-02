@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "verbatim"
+
 module Cutter
   module BuildCop
     class Outcome
@@ -24,7 +26,12 @@ module Cutter
         { action: acted&.action || "none", commit: acted&.commit.to_s, run: acted&.run.to_s }
       end
 
-      def summary(problems) = [@hands.summary, "", *(@decisions.map(&:summary) + problems).map { "- #{it}" }].join("\n")
+      def summary(problems)
+        lines = @decisions.map(&:summary) + shown(problems)
+        [@hands.summary, "", *lines.map { "- #{it}" }].join("\n")
+      end
+
+      def shown(problems) = problems.map { Verbatim.new(it).to_s }
 
       def failures(problems) = problems + (@revert ? @decisions.select(&:stops?).map(&:summary) : [])
     end
