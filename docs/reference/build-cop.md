@@ -175,12 +175,13 @@ The same limit applies to bisecting: when a commit in the batch, or one on the b
 | `revert` | boolean | `false` | Whether it pushes reverts and `bisect/` branches. With `false`, every run reports what it would do and changes nothing. |
 | `watch` | boolean | `false` | Not in v0.1.3 or earlier: [setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48). With `revert: true`, whether a second job waits for each CI run that the run's token started with `workflow_dispatch` to end, and then starts your build cop workflow again, as [Watching the runs it started](#watching-the-runs-it-started) describes. It needs `workflow_dispatch` in your build cop workflow's `on:`. |
 | `days` | number | `3` | How far back it reads CI runs: a decimal number above 0 and at most 400, such as `3`, `0.5`, or `1e2`, with at most 20 digits on each side of the point and at most 2 in an exponent. Any other value stops the run before it reads anything, and its summary says so: a number outside that range, no finite number, or a form such as `0x10` or `1_0`. |
+| `app-id` | string | empty | Not in v0.1.3 or earlier: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12). The ID, or client ID, of the GitHub App that the `app-private-key` secret belongs to, as [GitHub App](#github-app) describes. Empty means no App. |
 
 Start with `revert: false`, read a few runs' summaries, and then set it to `true`.
 
 ## GitHub App
 
-Not in v0.1.3 or earlier: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12). To revert commits that change workflow files, and to bisect batches that hold them, the build cop needs a token that may change workflow files. Give it a [GitHub App](https://docs.github.com/en/apps/creating-github-apps/about-creating-github-apps/about-creating-github-apps) installed on your repository alone, with the repository permissions Contents and Workflows, both read and write. Cutter mints a token from the App in its job, asks for those two permissions and no more, and uses it only to push.
+Not in v0.1.3 or earlier: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12). To revert commits that change workflow files, and to bisect batches that hold them, the build cop needs a token that may change workflow files. Give it a [GitHub App](https://docs.github.com/en/apps/creating-github-apps/about-creating-github-apps/about-creating-github-apps) installed on your repository alone, with the repository permissions Contents and Workflows, both read and write. Cutter mints a token from the App in its job, asks for those two permissions and no more, and uses it only to push a revert that changes a workflow file and to create `bisect/` branches.
 
 | Name | Kind | What it is |
 | - | - | - |
