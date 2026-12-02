@@ -4,6 +4,7 @@ require_relative "report"
 require_relative "revert"
 require_relative "revert_message"
 require_relative "../series"
+require_relative "verbatim"
 
 module Cutter
   module BuildCop
@@ -23,7 +24,10 @@ module Cutter
 
       def workflow_change
         file = @failure.workflow_file(@commit)
-        "it changes #{file}, and GitHub refuses a push made with the run's token that changes a workflow file" if file
+        return unless file
+
+        "it changes #{Verbatim.new(file)}, and GitHub refuses a push made with the run's token that changes a " \
+          "workflow file"
       end
 
       def revert

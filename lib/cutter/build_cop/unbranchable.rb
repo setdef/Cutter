@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "report"
+require_relative "verbatim"
 
 module Cutter
   module BuildCop
@@ -20,8 +21,8 @@ module Cutter
       def changed(commit) = @failure.workflow_file(commit)&.then { [commit, it] }
 
       def refusal(commit, file)
-        "It tested #{@suspects.size} commits since the last passing run, and #{commit.short} changes #{file}, so a " \
-          "`bisect/` branch at a commit before it would hold a workflow file that " \
+        "It tested #{@suspects.size} commits since the last passing run, and #{commit.short} changes " \
+          "#{Verbatim.new(file)}, so a `bisect/` branch at a commit before it would hold a workflow file that " \
           "#{@failure.shown_branch} doesn't, and GitHub refuses to make such a branch with the run's token. The " \
           "build cop doesn't bisect them."
       end
