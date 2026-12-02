@@ -8,7 +8,7 @@ You need a CI workflow whose last job calls Cutter's release workflow, as [Getti
 
 Some projects are installed from a tag with no build between the tag and the installer: a gem that its users install with `gem "invoice", github: "acme/invoice", tag: "v0.4.0"` in their Gemfile, a Go module, or a Swift package. The installer reads the tagged tree as it is.
 
-By default, Cutter takes the version from the tag: [your CI writes it into what it builds](publish-ci-artifacts.md#write-the-tags-version-into-your-project), and the [`record-command`](../reference/release.md#record-command) raises the version file on trunk after the release. A project installed from its tag has no built copy to carry the version, so with that default the tagged tree says the version before it. Here, the version file changes before the tag, in the commit that changes the version. One job in your CI workflow checks it on every run for trunk, and another checks it on every run for a tag, before anything is published.
+By default, Cutter takes the version from the tag: [your CI writes it into what it builds](publish-ci-artifacts.md#write-the-tags-version-into-your-project), and the [`record-command`](../reference/release.md#record-command) raises the version file on the branch the tag is on after the release. A project installed from its tag has no built copy to carry the version, so with that default the tagged tree says the version before it. Here, the version file changes before the tag, in the commit that changes the version. One job in your CI workflow checks it on every run for trunk, and another checks it on every run for a tag, before anything is published.
 
 ## Check runs for trunk
 
@@ -214,7 +214,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```
 <!-- SPDX-SnippetEnd -->
 
-The record step runs on trunk as it stands after the release, not as it stood at the tagged commit. When commits that call for `0.5.0` have landed since the tag, the version file says `0.5.0` there, and a `record-command` that wrote `0.4.0` into it would turn the check red. The tagged tree has the released version already, so the command has nothing to add.
+The record step runs on the branch the tag is on, as it stands after the release, not as it stood at the tagged commit. When commits that call for `0.5.0` have landed since the tag, the version file says `0.5.0` there, and a `record-command` that wrote `0.4.0` into it would turn the check red. The tagged tree has the released version already, so the command has nothing to add.
 
 ## When trunk goes red
 
