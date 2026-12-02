@@ -39,7 +39,7 @@ GitHub refuses the push, and the last command deletes the tag from your clone. I
 ## Release 1.0.0
 
 1. Make sure the changelog's `## [Unreleased]` section lists what this release brings, including that the public interface is stable from here on. Cutter takes the release notes from it.
-2. Pick a commit on trunk whose CI run passed. Its summary shows the `0.X.Y` version the commit would otherwise release as; for 1.0.0, ignore it.
+2. Pick a commit on trunk whose CI run passed. Its summary shows the `0.X.Y` version the commit would otherwise release as; for 1.0.0, ignore it. If your project checks its version file, raise the file to `1.0.0` in this commit or an earlier one: [Check the version file of a project installed from its tag](check-version-file.md#what-the-job-compares).
 3. As an admin, tag the commit and push the tag:
 
    <!--

@@ -35,15 +35,20 @@ SPDX-SnippetCopyrightText: 2026 setdef
           RELEASE_VERSION: ${{ needs.release.outputs.version }}
           VERSION_FILE: lib/invoice/version.rb
         run: |
+          last_release=$(git tag --list 'v[0-9]*' --merged HEAD --sort=-version:refname | sed -n 's/^v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$/\1/p' | sed -n 1p)
           expected="$RELEASE_VERSION"
           if [ -z "$expected" ]; then
-            expected=$(git tag --list 'v[0-9]*' --merged HEAD --sort=-version:refname | sed -n '1s/^v//p')
+            expected="$last_release"
           fi
           if [ -z "$expected" ]; then
             echo "No release yet, and the changelog lists nothing new: nothing to compare."
             exit 0
           fi
           actual=$(sed -n 's/^ *VERSION = "\([^"]*\)".*/\1/p' "$VERSION_FILE")
+          if [ "$actual" = "1.0.0" ] && [ -n "$RELEASE_VERSION" ] && [[ "$last_release" == 0.* ]]; then
+            echo "$VERSION_FILE says 1.0.0, which Cutter releases after the $last_release release whatever the changelog calls for."
+            exit 0
+          fi
           if [ "$actual" != "$expected" ]; then
             echo "::error file=$VERSION_FILE::$VERSION_FILE says '$actual', and it has to say '$expected'"
             exit 1
@@ -55,7 +60,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 Set `VERSION_FILE` to your version file, and change the `sed` expression if the file words the version another way.
 
 - **`if: github.ref == 'refs/heads/trunk'`** runs the job for pushes to trunk and for `workflow_dispatch` on it. On a run for a tag, the job is skipped, and [the next section's job](#check-runs-for-a-tag) checks the tag.
-- **`fetch-depth: 0`** fetches trunk's whole history. When `version` is empty, the job reads the tags that trunk's history holds, and a checkout of one commit has no history to read them from.
+- **`fetch-depth: 0`** fetches trunk's whole history. The job reads the tags that trunk's history holds, and a checkout of one commit has no history to read them from.
 - **`RELEASE_VERSION` in `env:`** hands the output to the script as a variable, so nothing from the output is pasted into the script's text.
 
 ## What the job compares
@@ -65,7 +70,7 @@ Set `VERSION_FILE` to your version file, and change the `sed` expression if the 
 | A version, such as `0.4.0` | That version | The changelog lists something new, so a release of this commit is `v0.4.0`, and the tag's tree would otherwise say another version. |
 | Empty | The last release's version | The changelog lists nothing new, so this commit releases nothing, and its tree is the last release's. |
 
-When `version` is empty, the job finds the last release's version in trunk's tags. List the version tags that trunk's history holds, newest version first:
+The job finds the last release's version in trunk's tags, to compare with when `version` is empty. List the version tags that trunk's history holds, newest version first:
 
 <!--
 SPDX-SnippetBegin
@@ -78,12 +83,15 @@ git tag --list 'v[0-9]*' --merged HEAD --sort=-version:refname
 <!-- SPDX-SnippetEnd -->
 
 ```text
+v1.0.0-rc.1
 v0.4.0
 v0.3.2
 v0.3.1
 ```
 
-The first line is the last release, so the job takes `0.4.0`. A tag on a `release/X.Y` branch isn't in trunk's history, and the list leaves it out. A repository with no release and nothing new in its changelog has no tag to compare with, and the job passes.
+The job keeps only the tags that are `v` and three numbers, since a tag such as `v1.0.0-rc.1` is never one of Cutter's releases. The first of the rest is the last release, so the job takes `0.4.0`. A tag on a `release/X.Y` branch isn't in trunk's history, and the list leaves it out. A repository with no release and nothing new in its changelog has no tag to compare with, and the job passes.
+
+When the last release is a `0.X.Y` and `version` is a version, a version file that says exactly `1.0.0` passes too, so that the commit you tag as `v1.0.0`, which Cutter accepts whatever the changelog calls for, passes both jobs ([Release 1.0.0](release-1.0.md)).
 
 ## Change the version file with the changelog entry
 
@@ -178,7 +186,7 @@ lib/invoice/version.rb says '0.3.2', and the tag v0.4.0 is for '0.4.0'
 
 `release` doesn't run when a job it needs failed, and Cutter stops a release when any other job of its run did not pass ([step 4](../reference/release.md#what-a-run-does)), so nothing is published. The tag stays, and its version is used up ([How Cutter picks a version](../explanation/versions.md)): put the right version in the version file on trunk, and release the next version from a commit that has it.
 
-Tag a commit whose run on trunk passed, as [Release a version](release.md#pick-the-commit) says. That run passed the job for trunk, so the version file at that commit says the version Cutter accepts for its tag: Cutter releases a tag only when its version is the one the changelog calls for, except `v1.0.0`, which [this guide doesn't cover](#what-this-guide-doesnt-cover). With both jobs, the version file, the changelog, and the tag agree on every release but that one.
+Tag a commit whose run on trunk passed, as [Release a version](release.md#pick-the-commit) says. That run passed the job for trunk, so the version file at that commit says the version Cutter accepts for its tag: the one the changelog calls for, or `1.0.0` after a `0.X.Y` release, [as the job for trunk lets it say](#what-the-job-compares). With both jobs, the version file and the tag agree on every release, and the changelog agrees with them on every release but `v1.0.0`.
 
 The jobs differ in what Cutter's check that every other job passed can see. The job for a tag doesn't need `release`, so it is in the release job's `needs:`, as [Publish what your CI builds](publish-ci-artifacts.md#make-the-release-job-wait-for-every-job) says. The job for trunk needs `release`, and Cutter's check leaves out a job like that, since GitHub creates it only after `release` has finished.
 
@@ -213,7 +221,6 @@ A version file that disagrees with the changelog fails the job, and trunk's run 
 
 - **Uploading the release's files.** The release job still publishes the files that your CI uploads as its artifact, so a run for a tag still needs one. Leave out the step that writes the tag's version into the build: [Publish what your CI builds](publish-ci-artifacts.md).
 - **Release branches.** The job for trunk runs for trunk only, so nothing here checks the version file of a push to a `release/X.Y` branch. A tag on one is checked by the job for tags: [Release a fix for an older version](patch-release.md).
-- **Release 1.0.0.** Cutter releases `v1.0.0` after a `0.X.Y` release whatever version the changelog calls for ([Release 1.0.0](release-1.0.md)). The job for trunk holds the version file to the version the changelog calls for, and the job for a tag holds it to the tag's version, so on the commit you tag as `v1.0.0` no version file passes both.
 - **More than one version file.** The job reads one. When your project states its version in a second file, such as a lockfile, compare that file in the same script, and change both in the same commit.
 
 ## Related
