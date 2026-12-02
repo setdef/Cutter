@@ -45,8 +45,8 @@ module Cutter
       def stranded = red.stranded(@jobs.ran)
 
       def unplaced
-        "Its job #{stranded} never got a runner on `#{@trial.branch}`, which tests #{@trial.short}, so the build " \
-          "cop can't tell whether that commit fails it, and reverts nothing."
+        "Its job #{stranded} never got a runner #{@trial.place}, so the build cop can't tell whether that commit " \
+          "fails it, and reverts nothing."
       end
     end
   end

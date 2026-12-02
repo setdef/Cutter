@@ -11,7 +11,7 @@ module Cutter
         return new(failure, commits, trial) unless run
 
         Clear.new(failure.branch, "#{failure.run} failed, and the build cop bisects the #{commits.size} commits it " \
-                                  "tested: it waits for #{run}, on `#{trial.branch}`, which tests #{trial.short}.")
+                                  "tested: it waits for #{run}, #{trial.place}.")
       end
 
       def initialize(failure, commits, trial)

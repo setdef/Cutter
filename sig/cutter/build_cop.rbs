@@ -918,6 +918,10 @@ module Cutter
       # Returns the first 7 characters of the commit's SHA.
       def short: () -> String
 
+      # Returns where the trial runs, for a sentence: its branch, and the
+      # commit it tests.
+      def place: () -> String
+
       # Returns true when the branch is there.
       def branched?: () -> bool
 

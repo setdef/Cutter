@@ -23,6 +23,8 @@ module Cutter
 
       def short = @commit[0, 7].to_s
 
+      def place = "on `#{branch}`, which tests #{short}"
+
       def branched? = @branched
 
       def running = @runs.find { !it.ended? }
