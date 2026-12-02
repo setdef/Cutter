@@ -48,16 +48,20 @@ on:
     outputs:
       action:
         description: >-
-          What the run did, or with revert false would do, for the first branch it acted on: none, rerun, bisect,
-          revert, or report.
+          What the run's first step that acts on GitHub did, or with revert false would do: none, rerun, bisect,
+          revert, or report. A run takes a step for each branch it guards, and two for a branch whose per-push
+          workflow's step acts on nothing. A step acts on GitHub when it runs failed jobs again, pushes a revert or
+          a bisect/ branch, or deletes a bisection's bisect/ branches. With revert false, a step that would act
+          counts as acting. When no step acts, the first step whose action isn't none gives the outputs. When every
+          step is none, the action is none, and the commit and run are empty.
         value: ${{ jobs.build-cop.outputs.action }}
       commit:
         description: >-
-          The full SHA of the commit the run reverted or reported, or empty.
+          The full SHA of the commit that step reverted or reported, or empty.
         value: ${{ jobs.build-cop.outputs.commit }}
       run:
         description: >-
-          The ID of the failed CI run the run acted on, or empty.
+          The ID of the failed CI run that step acted on, or empty.
         value: ${{ jobs.build-cop.outputs.run }}
 
 # No permissions here: GitHub lets a called workflow only keep or reduce its
