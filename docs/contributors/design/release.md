@@ -259,9 +259,9 @@ So a stop that a rerun can put right ends with `; run the release job again to r
 
 The user pages are written ahead of the code, as its requirements, and a project that pins a release reads that release's pages. So a part that a page describes before a release has it starts with one line: `Not yet in a release: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12).` It links the issue that builds the part, and in a table row it goes in the row's description. Whoever writes a part ahead of its code adds the line with it.
 
-The line comes out in the commit that makes it true, the commit that releases the part. A release is a tag on a commit that already exists, and the record commit comes after the tag, so a line that waited for the record would stay in the pages at the tag. The commit that is tagged therefore removes the line, together with the lines of every other part that the release brings.
+The line stays in the commit that is tagged, and comes out after the tag. A release is a tag on a commit that already exists, and the SHA of that commit depends on its content, so the commit can't contain it, so the examples in the pages at the tag still pin the release before it. An example that uses a part of the release fails on that pin, and the line is what warns the reader. Tagging changes no page.
 
-Examples pin the newest release, as [Pinning Cutter](../../reference/README.md#pinning-cutter) says. An example that uses a part that no release has yet keeps that pin, below the part's line.
+After you tag a release, make one docs commit that raises the pin in every example to the release's commit, as [Pinning Cutter](../../reference/README.md#pinning-cutter) says, and removes the line of every part whose code the tagged commit has. Until that commit lands, an example that uses a part that no release has keeps the pin of the newest release, below the part's line.
 
 ## Traps
 
