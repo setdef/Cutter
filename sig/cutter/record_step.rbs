@@ -547,6 +547,62 @@ module Cutter
     private def news: (_GitHub github) -> NewChanges
   end
 
+  # What the record step asks of GitHub: what a release asks, and the
+  # caller's GitHub App, which moves `stable` where GitHub refuses the run's
+  # token. A Cutter::GitHub::RecordClient answers for a repository on GitHub.
+  interface _RecordGitHub
+    include _GitHub
+
+    # Returns true when the caller named a GitHub App. Asks GitHub nothing.
+    def app?: () -> bool
+
+    # Returns why the App the caller named can't be used, such as an ID
+    # without a key, or nil. Asks GitHub nothing.
+    def app_problem: () -> String?
+
+    # Returns the branch named `name`, which the App's token moves, having
+    # minted the token. Raises Cutter::GitHub::Error when GitHub refuses to
+    # mint it.
+    def branch_with_app: (String name) -> _Branch
+  end
+
+  # The move of `stable` to a released commit, the last thing the record step
+  # does.
+  class StableMove
+    # The advice that ends a stop that a run of the release job again puts
+    # right.
+    ADVICE: String
+
+    # How the summary says that the App's token moved the branch.
+    WITH_APP: String
+
+    # Moves `stable`, through `github`, and writes what it did to `step`.
+    def initialize: (StableBranch stable, _RecordGitHub github, Step step) -> void
+
+    # When StableBranch#due? is false, does nothing, writes nothing, and
+    # returns 0. Otherwise points the branch at the released commit, creating
+    # it when there is none and forcing it when there is, says so in the
+    # summary, and returns 0: with the run's token when the workflow files at
+    # the commit are the same as the default branch's, and otherwise with
+    # the App's. Without an App, when the App's token is needed, moves
+    # nothing, writes why and how to move it as a warning and in the
+    # summary, and returns 0. Moves nothing and says so when the branch
+    # points at the commit already. Returns 1, writing why as an error and in
+    # the summary, when the App's token is needed and the App has a problem,
+    # and when GitHub answers with an error, with ADVICE.
+    def run: () -> Integer
+
+    @stable: StableBranch
+    @github: _RecordGitHub
+    @step: Step
+
+    private def take: (String? from) -> Integer
+    private def move: (_Branch branch, String? from, String how) -> Integer
+    private def stay: (String? from) -> Integer
+    private def done: (String summary) -> Integer
+    private def stop: (String message) -> Integer
+  end
+
   # The release workflow's record step, after a release was published.
   class RecordStep
     # Records what `inputs` describe, and writes to `step`.

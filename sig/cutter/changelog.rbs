@@ -361,6 +361,11 @@ module Cutter
     # first time, and not again.
     def highest_first: () -> Array[Tagged]
 
+    # Returns each tag of the project whose version is higher than
+    # `version`, the highest first. Asks GitHub for the tags the first time
+    # this method or #highest_first is called, and not again.
+    def above: (Version version) -> Array[Tagged]
+
     # Returns true when the project has a tag of the version of `tag` on
     # another commit than `commit`, a full SHA. A tag of that version on
     # `commit` itself doesn't count.
@@ -368,8 +373,9 @@ module Cutter
 
     @github: _GitHub
     @project: Project
-    @highest_first: Array[Tagged]?
+    @sorted: Array[[Version, Tagged]]?
 
+    private def sorted: () -> Array[[Version, Tagged]]
     private def by_version: () -> Array[[Version, Tagged]]
   end
 

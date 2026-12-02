@@ -48,6 +48,16 @@ module Cutter
     # run left unpublished, and returns the IDs of the drafts it deleted.
     def discard_drafts: (String tag) -> Array[Integer]
 
+    # Returns the repository's branch named `name`, which the run's token
+    # moves. Asks GitHub nothing yet.
+    def branch: (String name) -> _Branch
+
+    # Returns true when the workflow files at the commit `commit` differ
+    # from those at the tip of the repository's default branch: a file
+    # changed, added, or removed under `.github/workflows`. GitHub refuses
+    # the run's token a branch at such a commit.
+    def workflows_differ?: (String commit) -> bool
+
     # Starts a run of the repository's workflow whose file is named
     # `workflow`, such as `ci.yml`, on the branch named `branch`, as a
     # `workflow_dispatch` event. Raises Cutter::GitHub::Error when GitHub
@@ -64,6 +74,60 @@ module Cutter
     # content. Raises Cutter::GitHub::Error when a request fails, with the
     # release's fate at the end of its message.
     def publish_release: (tag: String, page: Page, assets: Hash[String, String]) { (Hash[String, String] stored) -> Hash[String, String] } -> void
+  end
+
+  # One branch of the repository, as GitHub has it.
+  interface _Branch
+    # Returns the full SHA of the commit the branch points at, or nil when
+    # the repository has no such branch. Asks GitHub the first time.
+    def commit: () -> String?
+
+    # Points the branch at the commit `target`: creates the branch when
+    # there is none, and otherwise moves it there with force, whether or not
+    # `target` comes after the commit it points at. Raises
+    # Cutter::GitHub::Error when GitHub refuses.
+    def point: (String target) -> void
+  end
+
+  # The branch `stable`, which follows the highest release from 1.0.0 on of
+  # a repository's one project.
+  class StableBranch
+    # The branch's name.
+    NAME: String
+
+    # The branch as it stands for the release of `tagged`, the tag and the
+    # commit, in the repository `github` answers for, whose project's tags
+    # `tags` holds.
+    def initialize: (_GitHub github, Tagged tagged, ProjectTags tags) -> void
+
+    # Returns true when the release moves the branch to its commit: when the
+    # tag is a project's, as Tag#moves_stable? says, of a version from 1.0.0
+    # on, and GitHub has a published release of no tag of a higher version.
+    # A higher tag that GitHub has no release of, as for a tag whose run
+    # stopped, doesn't count. Asks GitHub nothing for a tag that moves no
+    # `stable`, and otherwise for the tags and for a release of each higher
+    # one.
+    def due?: () -> bool
+
+    # Returns true when the release is #due? and the branch doesn't point at
+    # its commit, or doesn't exist. Asks GitHub where it points only when
+    # the release is due.
+    def lags?: () -> bool
+
+    # Returns the branch, through the run's token, the same one each time.
+    def branch: () -> _Branch
+
+    # Returns the full SHA of the released commit.
+    def commit: () -> String
+
+    # Returns the commit's first seven characters and the tag, such as
+    # `4f2a9c1, the commit of v1.1.0`.
+    def to_s: () -> String
+
+    @github: _GitHub
+    @tagged: Tagged
+    @tags: ProjectTags
+    @branch: _Branch?
   end
 
   # What a release's page on GitHub says: its title and its notes.
@@ -111,6 +175,11 @@ module Cutter
     # version, which only trunk releases.
     def release_branch: () -> String?
 
+    # Returns true when a release of the tag moves the branch `stable`: when
+    # its version is 1.0.0 or higher. Returns false for a name that is no
+    # version.
+    def moves_stable?: () -> bool
+
     # Returns what to say of a commit on no branch the tag may be released
     # from, after `which is`: `on no branch Cutter releases from`.
     def off_branch: () -> String
@@ -149,6 +218,9 @@ module Cutter
     # version with no release branch, `not on trunk, and Cutter releases a
     # package's tag from a release branch only for a patch from 1.0.0 on`.
     def off_branch: () -> String
+
+    # Returns false: a package's release moves no `stable` branch.
+    def moves_stable?: () -> bool
   end
 
   # One job of a CI run, on its latest attempt.

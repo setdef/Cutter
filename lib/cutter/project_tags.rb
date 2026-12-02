@@ -9,11 +9,15 @@ module Cutter
       @project = project
     end
 
-    def highest_first = @highest_first ||= by_version.sort_by(&:first).reverse.map(&:last)
+    def highest_first = sorted.map(&:last)
+
+    def above(version) = sorted.take_while { it.first > version }.map(&:last)
 
     def elsewhere?(tag, commit) = highest_first.any? { it.version == tag.version && it.commit != commit }
 
     private
+
+    def sorted = @sorted ||= by_version.sort_by(&:first).reverse
 
     def by_version
       @github.tags.filter_map do |name, commit|
