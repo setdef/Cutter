@@ -9,6 +9,10 @@ class BuildCopWorkflowTest < Minitest::Test
   WATCH = JOBS.fetch("watch")
   WATCHES = "${{ !cancelled() && inputs.revert && inputs.watch }}"
 
+  def test_no_job_asks_for_permissions_because_a_caller_that_grants_less_cannot_start_it
+    assert_empty JOBS.select { |_name, job| job.key?("permissions") }.keys
+  end
+
   def test_the_watch_job_follows_the_build_cop_job_for_a_reverting_watching_caller
     assert_equal ["build-cop", WATCHES], WATCH.values_at("needs", "if")
   end
