@@ -99,6 +99,8 @@ When the per-push workflow has no run before the red run on the branch, or its p
 
 For each branch, the build cop judges the per-push workflow's runs first. When their step acts on GitHub, by running failed jobs again or reverting a commit, that is the branch's step, and the CI workflow's red run waits for a later run of the build cop. When their step acts on nothing, because the per-push workflow is green on the branch, a run waits, the red run is left to the CI workflow, or the build cop only reports the run, the build cop judges the CI workflow's runs as well. After a revert, it starts both workflows on the branch, so that the next push's run has a run of its parent to compare with.
 
+Not yet in a release: [setdef/Cutter#37](https://github.com/setdef/Cutter/issues/37). With `revert: true`, a report fails the run when it leaves its branch red, and a branch is left red only when none of its steps in the run acts on GitHub to put it right. Running failed jobs again, pushing a revert, and pushing a `bisect/` branch act. A report and a wait don't. So a report for the per-push workflow's red run, followed by a revert of the CI workflow's red run on the same branch, doesn't fail the run, and the summary's line for the report keeps its reason without saying that the branch stays red. A report for each workflow's red run fails it, and so does a report followed by a step that waits or does nothing.
+
 List both workflows in your calling workflow's `workflow_run` trigger. GitHub runs the build cop when either of them completes:
 
 <!--
@@ -140,7 +142,7 @@ Your build cop workflow needs `workflow_dispatch:` in its `on:` for the watch. W
 - A commit whose revert doesn't apply cleanly to the branch as it stands.
 - A commit that changes a file in `.github/workflows/`. GitHub refuses a push made with the run's token that creates or changes a workflow file, and reverting such a commit changes that file back. Not yet in a release: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12). With a GitHub App, the build cop reverts such a commit: [GitHub App](#github-app).
 
-For each of these, the run reports the commit and the reason, and fails, so the failed run shows in your Actions tab. The branch stays red until a person fixes or reverts it. With `revert: false`, the run reports the same, and succeeds.
+For each of these, the run reports the commit and the reason, and fails, so the failed run shows in your Actions tab. The branch stays red until a person fixes or reverts it, unless another step of the run puts it right, as [A per-push workflow](#a-per-push-workflow) says. With `revert: false`, the run reports the same, and succeeds.
 
 The same limit applies to bisecting: when a commit in the batch, or one on the branch after it, changes a workflow file, a `bisect/` branch at a commit before it would hold a workflow file that differs from the branch's, and GitHub refuses to make such a branch with the run's token. Without a GitHub App, the build cop reports such a batch instead of bisecting it.
 

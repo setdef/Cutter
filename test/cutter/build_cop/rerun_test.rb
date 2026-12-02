@@ -15,6 +15,10 @@ class BuildCopRerunTest < BuildCopTestCase
     assert_equal ["rerun", "", "2", false], [*outputs, decision.stops?]
   end
 
+  def test_is_no_more_right_beside_another_step
+    assert_same decision, decision.beside(nil)
+  end
+
   def test_names_the_jobs_it_runs_again
     assert_equal "**trunk**: CI run [2](#{PAGE}/2) failed. A failed job could be flaky, so the build cop runs its " \
                  "failed jobs again, once: test and lint.", decision.summary

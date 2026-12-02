@@ -14,7 +14,8 @@ module Cutter
         # waits for it: both could revert one commit.
         return [first] if first&.acts?
 
-        [first, @batched&.decision(github, clones)].compact
+        second = @batched&.decision(github, clones)
+        [first&.beside(second), second].compact
       end
     end
   end

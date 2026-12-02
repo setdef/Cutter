@@ -108,6 +108,11 @@ module Cutter
       # right, which fails a run with `revert: true`.
       def stops?: () -> bool
 
+      # Returns this step for a branch whose other step of the run is `step`,
+      # or nil: a step that leaves the branch red isn't red once `step` acts
+      # on GitHub to put it right.
+      def beside: (_Decision? step) -> _Decision
+
       # Takes the step with `hands`, and returns why it couldn't, or nil.
       def take: (_Hands hands) -> String?
     end
@@ -714,6 +719,9 @@ module Cutter
       # Returns false.
       def stops?: () -> bool
 
+      # Returns the step itself, since it leaves nothing red.
+      def beside: (_Decision? _step) -> self
+
       # Does nothing, and returns nil, whatever `_hands` is.
       def take: (_Hands _hands) -> nil
 
@@ -737,6 +745,9 @@ module Cutter
 
       # Returns false.
       def stops?: () -> bool
+
+      # Returns the step itself, since it leaves nothing red.
+      def beside: (_Decision? _step) -> self
 
       # Does nothing, and returns nil, whatever `_hands` is.
       def take: (_Hands _hands) -> String?
@@ -782,8 +793,23 @@ module Cutter
       # Returns true.
       def stops?: () -> bool
 
+      # Returns the report itself, or, when `step` acts on GitHub without
+      # leaving the branch red, which puts the branch right, a PutRight of it.
+      def beside: (_Decision? step) -> Report
+
       @why: String
       @reported: Commit?
+
+      private attr_reader why: String
+
+      # A report of a branch that another step of the run put right.
+      class PutRight < Report
+        # Returns the branch's name in bold, the failed run, and the reason.
+        def summary: () -> String
+
+        # Returns false.
+        def stops?: () -> bool
+      end
     end
 
     # Tries a commit on a `bisect/` branch, to find the commit that broke a
@@ -839,6 +865,10 @@ module Cutter
 
       # Returns whether the step leaves the branch red.
       def stops?: () -> bool
+
+      # Returns the same step with its own step beside `step`, which deletes
+      # the same branches.
+      def beside: (_Decision? step) -> Bisected
 
       # Takes the step with `hands`, then deletes the branches, whether or
       # not the step could be taken, and returns why it couldn't, or nil.
@@ -1281,7 +1311,10 @@ module Cutter
       # Returns the step for the per-push workflow's runs alone when it acts
       # on GitHub, since both could revert one commit, and otherwise that
       # step and the step for the CI workflow's runs, in that order, asking
-      # `github` and making a revert in a clone from `clones`.
+      # `github` and making a revert in a clone from `clones`. When the CI
+      # workflow's step runs failed jobs again, pushes, or starts a run
+      # without leaving the branch red, the per-push step is put right: it
+      # no longer says that the branch stays red.
       def decisions: (_GitHub github, _Clones clones) -> Array[_Decision]
 
       @per_push: Branch?

@@ -20,6 +20,8 @@ module Cutter
 
       def stops? = @decision.stops?
 
+      def beside(step) = Bisected.new(@decision.beside(step), @branches)
+
       def take(hands)
         problem = @decision.take(hands)
         # The trials' runs outlast their branches, so a run of the build cop
