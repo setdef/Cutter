@@ -148,7 +148,50 @@ module Cutter
       # for that. Raises Error unless GitHub answers 2xx. One request.
       def rerun_failed_jobs: (Integer run) -> void
 
+      # Returns the name of each of the repository's branches whose name
+      # starts with `bisect/`, from GitHub's list of matching references. One
+      # request for each page of 100 branches.
+      def bisect_branches: () -> Array[String]
+
+      # Creates the branch named `branch` at the commit `commit`, by its full
+      # SHA, with GitHub's endpoint for creating a reference. Raises Error
+      # unless GitHub answers 2xx, as it doesn't when the branch exists. One
+      # request.
+      def create_branch: (String branch, String commit) -> void
+
+      # Deletes the branch named `branch`, with GitHub's endpoint for
+      # deleting a reference. Raises Error unless GitHub answers 2xx. One
+      # request.
+      def delete_branch: (String branch) -> void
+
       private def history: () -> HistoryBetween
+      private def refs: () -> BranchRefs
+    end
+
+    # The branches of one repository, as references.
+    class BranchRefs
+      # The prefix of a branch's reference.
+      HEADS: String
+
+      # Asks through `connection` about the branches of the repository whose
+      # API path is `repository`, such as `repos/acme/invoice`.
+      def initialize: (Connection connection, String repository) -> void
+
+      # Returns the name of each branch whose name starts with `prefix`, from
+      # GitHub's list of matching references. One request for each page of
+      # 100 branches.
+      def starting: (String prefix) -> Array[String]
+
+      # Creates the branch named `branch` at the commit `commit`, by its full
+      # SHA. Raises Error unless GitHub answers 2xx. One request.
+      def create: (String branch, String commit) -> void
+
+      # Deletes the branch named `branch`. Raises Error unless GitHub answers
+      # 2xx. One request.
+      def delete: (String branch) -> void
+
+      @connection: Connection
+      @path: String
     end
 
     # The runs of one workflow of a repository.
