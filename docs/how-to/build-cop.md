@@ -28,7 +28,7 @@ permissions: {}
 
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@c96f7a9c54a37ffb1453e60d5b9e73edd5f15ab8 # v0.1.2
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@78ea82c53bd4a467fa8026d4787f3ebdc8beeffe # v0.1.3
     permissions:
       contents: write
       actions: write
@@ -37,7 +37,7 @@ jobs:
 ```
 <!-- SPDX-SnippetEnd -->
 
-Put your CI workflow's `name:` in `workflows: [CI]`. GitHub runs the build cop when a CI run ends. GitHub also runs it on the schedule, but may start a scheduled run late, or drop it when GitHub Actions is busy, so expect fewer runs than the cron asks for. Keep `workflow_dispatch:`: the watch in [Let it revert](#let-it-revert) starts the build cop through it.
+Put your CI workflow's `name:` in `workflows: [CI]`. GitHub runs the build cop when a CI run ends. GitHub also runs it on the schedule, but may start a scheduled run late, or drop it when GitHub Actions is busy, so expect fewer runs than the cron asks for. Not yet in a release: [setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48). Keep `workflow_dispatch:`: the watch in [Let it revert](#let-it-revert) starts the build cop through it.
 
 Push the file to trunk. GitHub runs `workflow_run` and `schedule` workflows only once the file is on your default branch.
 
@@ -49,7 +49,22 @@ Expect a report that leaves a red trunk to you when the commit that broke it cha
 
 ## Let it revert
 
-When its reports match what you would have done, change `revert: false` to `revert: true`, add `watch: true`, and push the change to trunk:
+When its reports match what you would have done, change `revert: false` to `revert: true`, and push the change to trunk:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+    with:
+      revert: true
+```
+<!-- SPDX-SnippetEnd -->
+
+From then on, the build cop pushes reverts, and `bisect/` branches to find the commit that broke a batch. Each revert is a commit whose subject starts with `revert:` and whose body links the failed run.
+
+Not yet in a release: [setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48). To have the build cop take its next step within minutes of a CI run it started, add `watch: true` too:
 
 <!--
 SPDX-SnippetBegin
@@ -62,8 +77,6 @@ SPDX-SnippetCopyrightText: 2026 setdef
       watch: true
 ```
 <!-- SPDX-SnippetEnd -->
-
-From then on, the build cop pushes reverts, and `bisect/` branches to find the commit that broke a batch. Each revert is a commit whose subject starts with `revert:` and whose body links the failed run.
 
 The build cop starts CI itself after a revert and on each `bisect/` branch, and GitHub sends no `workflow_run` event when such a run ends. With `watch: true`, a second job of each build cop run waits for such a run to end, and then starts the build cop again, so a bisection takes its next step within minutes. That job holds a runner while it waits: [Watching the runs it started](../reference/build-cop.md#watching-the-runs-it-started). Without `watch: true`, each step waits for a scheduled run.
 

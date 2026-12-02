@@ -103,7 +103,7 @@ jobs:
 
   release:
     needs: [test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@c96f7a9c54a37ffb1453e60d5b9e73edd5f15ab8 # v0.1.2
+    uses: setdef/Cutter/.github/workflows/release.yml@78ea82c53bd4a467fa8026d4787f3ebdc8beeffe # v0.1.3
     permissions:
       contents: write
       actions: write
@@ -206,7 +206,7 @@ permissions: {}
 
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@c96f7a9c54a37ffb1453e60d5b9e73edd5f15ab8 # v0.1.2
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@78ea82c53bd4a467fa8026d4787f3ebdc8beeffe # v0.1.3
     permissions:
       contents: write
       actions: write
