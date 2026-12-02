@@ -141,7 +141,7 @@ There is nothing to install. Add a job to your CI workflow and a workflow file f
 
 1. **Keep a changelog.** Each change your users would notice gets an entry under `## [Unreleased]`, under `### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed`, or `### Security`. Start an entry with `**Breaking:**` when it breaks what a user relies on. Cutter works out each version from these entries: [How Cutter picks a version](docs/explanation/versions.md).
 2. **Build with the tag's version.** On a tag run, your CI writes the tag's version into your project before it builds, and uploads the files a release publishes as an artifact: [Publish what your CI builds](docs/how-to/publish-ci-artifacts.md).
-3. **Add the release job** to your CI workflow, as in [A first example](#a-first-example). Its inputs, and the permissions each one needs, are in [the release workflow's reference](docs/reference/release.md).
+3. **Add the release job** to your CI workflow, as in [A first example](#a-first-example). Its inputs and permissions are in [the release workflow's reference](docs/reference/release.md).
 4. **Release.** Pick a commit whose CI run passed, read the version its summary shows, and push that tag: [Release a version](docs/how-to/release.md).
 5. **Add the build cop,** which watches your CI on trunk and reverts the commit that turns it red: [Put a red trunk right](docs/how-to/build-cop.md).
 6. **Before 1.0.0, protect the tags from `v1.0.0` on,** so only a person can release 1.0.0 and later: [Release 1.0.0](docs/how-to/release-1.0.md).
@@ -151,7 +151,7 @@ There is nothing to install. Add a job to your CI workflow and a workflow file f
 
 - [The documentation's map](docs/README.md): every page, by what it's for, and where to start.
 - [Getting started](docs/getting-started.md): a project's first release with Cutter, from an empty workflow folder to a published release.
-- How-to guides, each for one task: [release a version](docs/how-to/release.md), [publish what your CI builds](docs/how-to/publish-ci-artifacts.md), [put a red trunk right](docs/how-to/build-cop.md), [release 1.0.0](docs/how-to/release-1.0.md), [release a fix for an older version](docs/how-to/patch-release.md), and [release one package of several](docs/how-to/release-packages.md).
+- How-to guides, each for one task: [release a version](docs/how-to/release.md), [publish what your CI builds](docs/how-to/publish-ci-artifacts.md), [put a red trunk right](docs/how-to/build-cop.md), [release 1.0.0](docs/how-to/release-1.0.md), [release a fix for an older version](docs/how-to/patch-release.md), [check the version file of a project installed from its tag](docs/how-to/check-version-file.md), and [release one package of several](docs/how-to/release-packages.md).
 - [Reference](docs/reference/README.md): every workflow's inputs, outputs, permissions, and the reasons a run stops.
 - Explanations: [how Cutter picks a version](docs/explanation/versions.md), [why a release is a tag on a proven commit](docs/explanation/releases.md), [why the build cop reverts](docs/explanation/build-cop.md), and [tokens and permissions](docs/explanation/security.md).
 - [CHANGELOG.md](CHANGELOG.md): what changed in each of Cutter's releases.
