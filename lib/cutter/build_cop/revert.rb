@@ -5,19 +5,19 @@ require_relative "decision"
 module Cutter
   module BuildCop
     class Revert < Decision
-      def initialize(failure, commit, clone)
+      def initialize(failure, blame, clone)
         super(failure)
-        @commit = commit
+        @blame = blame
         @clone = clone
       end
 
       def action = "revert"
 
-      def commit = @commit.sha
+      def commit = @blame.commit.sha
 
       def summary
-        said("It failed again, and #{@commit.short} is the only commit it tested since the last passing run, so " \
-             "the build cop reverts it, pushes the revert to #{failure.branch}, and starts CI there.")
+        said("It failed again, and #{@blame}, so the build cop reverts it, pushes the revert to #{failure.branch}, " \
+             "and starts CI there.")
       end
 
       def take(hands) = hands.revert(@clone)

@@ -473,6 +473,7 @@ module Cutter
       private def held_revert: () -> Commit?
       private def held: (Commit revert) -> String
       private def by_size: () -> _Decision
+      private def alone: () -> Blame
     end
 
     # The one commit a failed run tested since the last passing run, which
@@ -481,8 +482,9 @@ module Cutter
       # Matches the path of a file in `.github/workflows/`.
       WORKFLOWS: Regexp
 
-      # Makes the culprit `commit` of `failure`.
-      def initialize: (Failure failure, Commit commit) -> void
+      # Makes the culprit of `failure` that `blame` names, with how the build
+      # cop found it.
+      def initialize: (Failure failure, Blame blame) -> void
 
       # Returns a Report when the build cop never reverts the commit: when
       # Commit#refusal gives a reason, when the commit changes a workflow
@@ -492,11 +494,28 @@ module Cutter
       def decision: () -> _Decision
 
       @failure: Failure
+      @blame: Blame
       @commit: Commit
 
       private def workflow_change: () -> String?
       private def revert: () -> _Decision
       private def refused: (String reason) -> Report
+    end
+
+    # A commit the build cop holds to blame for a branch's failure, and why.
+    class Blame
+      # The commit.
+      attr_reader commit: Commit
+
+      # Blames `commit`, for the reason `why`: a clause that names the commit
+      # and says how the build cop found it, such as that it is the only
+      # commit a failed run tested.
+      def initialize: (Commit commit, String why) -> void
+
+      # Returns the reason.
+      def to_s: () -> String
+
+      @why: String
     end
 
     # The message of the build cop's revert of a commit.
@@ -623,9 +642,9 @@ module Cutter
 
     # Reverts the one commit a failed run tested.
     class Revert < Decision
-      # Makes the revert of `commit`, which broke the branch of `failure`, and
-      # which `clone` holds committed.
-      def initialize: (Failure failure, Commit commit, _Clone clone) -> void
+      # Makes the revert of the commit `blame` names, which broke the branch
+      # of `failure`, and which `clone` holds committed.
+      def initialize: (Failure failure, Blame blame, _Clone clone) -> void
 
       # Returns `revert`.
       def action: () -> String
@@ -641,7 +660,7 @@ module Cutter
       # couldn't, or nil.
       def take: (_Hands hands) -> String?
 
-      @commit: Commit
+      @blame: Blame
       @clone: _Clone
     end
 
