@@ -3,6 +3,7 @@
 require "English"
 require_relative "github/error"
 require_relative "packages"
+require_relative "preview_inputs"
 require_relative "release_inputs"
 require_relative "step"
 require_relative "trigger"
@@ -31,19 +32,17 @@ module Cutter
       broken = github.problem
       return stop(broken) if broken
 
-      inputs(github).preview.report(@step)
+      PreviewInputs.new(@env, github, @packages).preview.report(@step)
       0
     end
 
     def release_for(github)
-      candidate = inputs(github).release
+      candidate = ReleaseInputs.new(@env, github, @packages).release
       problem = candidate.problem(github, Integer(@env.fetch("CUTTER_CHECK_RUN_ID")))
       return stop(problem) if problem
 
       candidate.published? ? record(candidate) : publish(candidate, github)
     end
-
-    def inputs(github) = ReleaseInputs.new(@env, github, @packages)
 
     def publish(candidate, github)
       candidate.publish(github, @err)

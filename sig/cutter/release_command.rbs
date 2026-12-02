@@ -83,6 +83,25 @@ module Cutter
     # inputs name.
     def release: () -> Release
 
+    @env: _Env
+    @github: _GitHub
+    @project: Project
+
+    private def commit: () -> String
+    private def news: () -> NewChanges
+    private def publication: (Tag tag) -> Publication
+    private def trunk: () -> ChangelogFile
+    private def title: () -> String
+    private def named: () -> String
+    private def artifact: () -> Artifact
+  end
+
+  # What a run for a branch is for, as the step's inputs describe it.
+  class PreviewInputs
+    # Reads the inputs from `env`, for each project or package of
+    # `packages`, and asks `github` about them.
+    def initialize: (_Env env, _GitHub github, _Packages packages) -> void
+
     # Returns what the commit the run is for would release as: for the
     # repository's one project, or for each package, in the order the
     # packages input gives them, each with its changelog.
@@ -91,14 +110,8 @@ module Cutter
     @env: _Env
     @github: _GitHub
     @packages: _Packages
-    @project: Project
 
     private def commit: () -> String
-    private def publication: (Tag tag) -> Publication
-    private def trunk: () -> ChangelogFile
-    private def title: () -> String
-    private def named: () -> String
-    private def artifact: () -> Artifact
     private def news: (Project project) -> NewChanges
   end
 
@@ -166,7 +179,6 @@ module Cutter
 
     private def preview_for: (_GitHub github) -> Integer
     private def release_for: (_GitHub github) -> Integer
-    private def inputs: (_GitHub github) -> ReleaseInputs
     private def publish: (Release candidate, _GitHub github) -> Integer
     private def record: (Release candidate) -> Integer
     private def stop: (String message) -> Integer
