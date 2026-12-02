@@ -213,7 +213,7 @@ Not in v0.1.3 or earlier: [setdef/Cutter#37](https://github.com/setdef/Cutter/is
 
 The build cop needs git 2.40 or later on its runner. It runs `git merge-tree` with the `--merge-base` option to tell whether a commit undoes another, as [How the build cop tells a revert](#how-the-build-cop-tells-a-revert) describes. The `ubuntu-24.04` runners that `build-cop.yml` runs on have it.
 
-When a run has to judge a commit whose message has the line `This reverts commit SHA.`, and the runner's git is older, git refuses the option and the run stops. It fails, its `action` output is `none`, and its summary and error say that the build cop needs git 2.40 or later. It doesn't guess whether the commit is a revert, and it doesn't say that running it again helps: another run stops the same way until the runner's git is newer. A run that judges no such commit doesn't use the option.
+When a run has to judge whether a commit reverts a commit the run tested, because the commit's message has the line `This reverts commit SHA.` with that commit's SHA, and the runner's git is older, git refuses the option and the run stops. It fails, its `action` output is `none`, and its summary and error say that the build cop needs git 2.40 or later. It doesn't guess whether the commit is a revert, and it doesn't say that running it again helps: another run stops the same way until the runner's git is newer. A run that judges no such pair doesn't use the option.
 
 ## What it needs from your CI
 
