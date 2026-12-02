@@ -72,12 +72,17 @@ The calling run uploads the artifact with [`actions/upload-artifact`](https://gi
 
 The command runs with `bash`, in a checkout of the branch the release is recorded on, with these variables set:
 
-| Variable | Holds |
-| - | - |
-| `CUTTER_VERSION` | The released version, such as `0.4.0`. |
-| `CUTTER_PREVIOUS_VERSION` | The version of the release before it on that branch, or empty for the first release. |
-| `CUTTER_TAG_PREFIX` | For a package's release, its tag prefix, such as `invoice/`. |
-| `CUTTER_CHANGELOG` | For a package's release, the path of its changelog, such as `gems/invoice/CHANGELOG.md`. |
+| Variable | Holds | Set for |
+| - | - | - |
+| `CUTTER_VERSION` | The released version, such as `0.4.0`. | Every release |
+| `CUTTER_PREVIOUS_VERSION` | The version of the release before it on that branch, or empty for the first release. | Every release |
+| `CUTTER_TAG_PREFIX` | The package's tag prefix, such as `invoice/`. | A package's release |
+| `CUTTER_CHANGELOG` | The path of the changelog the record dates. For a project, it is the `changelog` input's path, such as `CHANGELOG.md`. For a package, it is the path its line gives, such as `gems/invoice/CHANGELOG.md`. | Every release |
+| `CUTTER_PACKAGES` | The `packages` input as given, empty for a project. | Every release |
+| `CUTTER_RECORD_COMMAND` | The text of the `record-command` input. | Every release |
+| `CUTTER_WORKFLOW_REF` | The ref of the calling workflow's file, such as `acme/invoice/.github/workflows/ci.yml@refs/tags/v0.4.0`. | Every release |
+
+The command also sees the environment that GitHub gives the record step, such as `GITHUB_REF_NAME` and `GITHUB_SHA`. The run's token isn't among them: Cutter reads it from standard input, and leaves it out of the environment.
 
 Whatever files the command changes go into the record commit with the changelog. A command that exits with a status other than 0 stops the record step, and the release stays published. For a gem whose version lives in `lib/invoice/version.rb` and `Gemfile.lock`:
 
@@ -126,7 +131,8 @@ With the input set, each release is of one package, the one whose tag prefix the
 | The title | The prefix without the characters at its end that aren't letters or digits, and the version: `invoice 0.4.0` | `title`, or the repository's name, and the version |
 | The changelog that the notes come from and the record dates | The one its line gives | `changelog` |
 | The branches it releases from | `trunk` alone | `trunk`, and from 1.0.0 on, `release/X.Y` |
-| The `record-command`'s variables | `CUTTER_VERSION` and `CUTTER_PREVIOUS_VERSION` of the package, `CUTTER_TAG_PREFIX`, and `CUTTER_CHANGELOG` | `CUTTER_VERSION` and `CUTTER_PREVIOUS_VERSION` |
+| The `record-command`'s `CUTTER_VERSION`, `CUTTER_PREVIOUS_VERSION`, and `CUTTER_CHANGELOG` | The package's versions, and the path its line gives | The versions, and the `changelog` input's path |
+| The `record-command`'s `CUTTER_TAG_PREFIX` | The package's tag prefix | Not set |
 
 A tag that starts with no package's prefix, such as `v0.4.0`, stops the run, and so does an input that gives a prefix twice or a line with no changelog, on every run. With the input set, Cutter reads neither `title` nor `changelog`.
 

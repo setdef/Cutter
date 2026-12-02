@@ -35,9 +35,11 @@ on:
           raise the version in your version files. It runs with bash, as a step with shell: bash does, at the root
           of a checkout of that branch's tip, and never on trunk for a tag on a release branch, with
           CUTTER_VERSION set to the released version and CUTTER_PREVIOUS_VERSION to the version of the release
-          before it, or empty for the first. For a package that the packages input names, it runs with
-          CUTTER_TAG_PREFIX set to the package's tag prefix and CUTTER_CHANGELOG to its changelog's path too, and
-          the versions are the package's. Whatever files it changes go into the record commit, except under
+          before it, or empty for the first, and CUTTER_CHANGELOG set to the path of the changelog the record
+          dates. For a package that the packages input names, the versions and the changelog are the package's,
+          and CUTTER_TAG_PREFIX is set to its tag prefix too. The record step's own CUTTER_PACKAGES,
+          CUTTER_RECORD_COMMAND, and CUTTER_WORKFLOW_REF are in its environment as well, and the run's token is
+          not. Whatever files it changes go into the record commit, except under
           .github/workflows/, which stops the record. A command that fails stops the record, and the release
           stays published. Empty, the default, runs no command.
         required: false
