@@ -44,7 +44,13 @@ module Cutter
       summarize(summary)
     end
 
-    def mask(value) = command("add-mask", value)
+    def mask(value)
+      command("add-mask", value)
+      # A pipe buffers standard output, and the runner hides only what it has
+      # read, so the next request or git call that uses the value must not
+      # get ahead of the command.
+      @out.flush
+    end
 
     def error(message) = annotate("error", message)
 

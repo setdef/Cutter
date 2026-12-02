@@ -55,8 +55,9 @@ module Cutter
     def note: (String summary, ?String? problem) -> void
 
     # Writes the workflow command `::add-mask::` and `value`, which has
-    # GitHub's runner hide `value` in the rest of the job's log, to `out`.
-    # Write it before anything else shows `value`.
+    # GitHub's runner hide `value` in the rest of the job's log, to `out`,
+    # and flushes `out`, so that the runner reads the command before anything
+    # that follows it. Write it before anything else shows `value`.
     def mask: (String value) -> void
 
     # Writes `message` as an error annotation, which GitHub shows on the
