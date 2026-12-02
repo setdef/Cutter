@@ -10,6 +10,9 @@ module Cutter
     class Inputs
       DAY = 86_400
       MOST_DAYS = 400
+      # A number short enough that Float reads it as a finite one. Float warns
+      # when a longer one overflows or underflows, as 1e999 does.
+      READABLE = /\A\s*[+-]?(?:\d{1,20}(?:\.\d{0,20})?|\.\d{1,20})(?:e[+-]?\d{1,2})?\s*\z/i
 
       def initialize(env, now)
         @env = env
@@ -41,7 +44,10 @@ module Cutter
 
       private
 
-      def days = Float(@env.fetch("CUTTER_DAYS"), exception: false)
+      def days
+        text = @env.fetch("CUTTER_DAYS")
+        Float(text, exception: false) if READABLE.match?(text)
+      end
     end
   end
 end

@@ -745,6 +745,11 @@ module Cutter
       # cop reads CI runs at most.
       MOST_DAYS: Integer
 
+      # Matches a `days` input that Float reads without overflow or underflow:
+      # up to 20 digits on each side of the point, and an exponent of up to 2
+      # digits. Any other is no number the build cop can use, so it stops.
+      READABLE: Regexp
+
       # Reads the inputs from `env`, and counts days back from `now`.
       def initialize: (_Env env, Time now) -> void
 

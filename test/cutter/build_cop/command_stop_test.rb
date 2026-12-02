@@ -16,7 +16,7 @@ class BuildCopCommandStopTest < BuildCopCommandTestCase
   end
 
   def test_stops_for_a_days_input_that_is_no_finite_number_from_above_zero_to_four_hundred
-    %w[0 -1 three 1e999 -1e999 401 1e8].each do |days|
+    %W[0 -1 three 1e999 -1e999 1e-999 401 1e8 1#{'0' * 400}].each do |days|
       assert_equal 1, command("CUTTER_DAYS" => days)
     end
     assert_equal "action=none\ncommit=\nrun=\n", outputs
@@ -55,17 +55,5 @@ class BuildCopCommandStopTest < BuildCopCommandTestCase
     @github = FakeCI.new(error: Cutter::GitFailure.new("git fetch failed"))
 
     assert_equal [1, "git fetch failed; run the build cop again\n"], [command, summary]
-  end
-
-  private
-
-  def command(...)
-    # `ruby -w` warns that a number such as 1e999 is out of range, and Float
-    # answers infinity all the same.
-    verbose = $VERBOSE
-    $VERBOSE = nil
-    super
-  ensure
-    $VERBOSE = verbose
   end
 end
