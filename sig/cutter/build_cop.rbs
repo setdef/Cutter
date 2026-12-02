@@ -99,8 +99,9 @@ module Cutter
       def summary: () -> String
 
       # Returns true when the step changes something on GitHub: it runs failed
-      # jobs again, pushes a commit or a branch, or starts a run. Another
-      # step for the same branch waits for a later run of the build cop.
+      # jobs again, pushes a commit or a branch, starts a run, or deletes a
+      # branch. Another step for the same branch waits for a later run of the
+      # build cop.
       def acts?: () -> bool
 
       # Returns true when the step leaves the branch red for a person to put
@@ -825,7 +826,8 @@ module Cutter
       # Returns the summary of the step.
       def summary: () -> String
 
-      # Returns whether the step acts on GitHub.
+      # Returns true: the step deletes the bisection's branches, whatever else
+      # it does.
       def acts?: () -> bool
 
       # Returns whether the step leaves the branch red.

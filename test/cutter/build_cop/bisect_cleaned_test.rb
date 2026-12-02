@@ -13,14 +13,6 @@ class BuildCopBisectCleanedTest < BisectTestCase
     assert_equal [FakeCI::Started.new("ci.yml", "trunk"), *deleted], github.changes
   end
 
-  def test_acts_when_its_step_does
-    branched(SECOND, THIRD)
-    passing(SECOND)
-    failing(THIRD)
-
-    assert_predicate decision, :acts?
-  end
-
   def test_says_why_the_revert_didnt_land_and_deletes_the_branches
     deleted = branched(SECOND, THIRD)
     passing(SECOND)

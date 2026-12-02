@@ -16,7 +16,7 @@ module Cutter
 
       def summary = @decision.summary
 
-      def acts? = @decision.acts?
+      def acts? = true
 
       def stops? = @decision.stops?
 
