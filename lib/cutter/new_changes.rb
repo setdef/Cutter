@@ -6,7 +6,9 @@ require_relative "history"
 
 module Cutter
   class NewChanges
-    def self.at(github, path, commit) = new(ChangelogFile.new(github, path, commit), History.new(github, commit))
+    def self.at(github, project, commit)
+      new(ChangelogFile.new(github, project.changelog, commit), History.new(github, commit, project))
+    end
 
     def initialize(changelog, history)
       @changelog = changelog

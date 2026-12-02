@@ -306,13 +306,14 @@ module Cutter
     def version: () -> Version?
   end
 
-  # The releases before a commit: the tags named `v` plus a version whose
+  # The releases before a commit: the tags of one project, `v` plus a
+  # version, or of one package, its tag prefix, `v`, and a version, whose
   # commits come before it in its history. A tag on the commit itself comes
   # before it in no history.
   class History
-    # Looks through `github` for the releases before the commit whose full
-    # SHA is `commit`.
-    def initialize: (_GitHub github, String commit) -> void
+    # Looks through `github` for the releases of `project` before the commit
+    # whose full SHA is `commit`.
+    def initialize: (_GitHub github, String commit, Project project) -> void
 
     # Returns the tag of the highest version before the commit, whether or
     # not GitHub has a release for it, or nil when there is none. Asks
@@ -327,6 +328,7 @@ module Cutter
 
     @github: _GitHub
     @commit: String
+    @project: Project
     @ancestry: Hash[String, bool]
     @tagged: Array[Tagged]?
     @latest_released: Array[Tagged?]?
@@ -397,9 +399,10 @@ module Cutter
   # after taking away, one for one, the entries under `## [Unreleased]` at
   # that release's commit. Every entry is new when there is no such release.
   class NewChanges
-    # Returns the new entries of the changelog at `path` at the commit
-    # `commit`, a full SHA, through `github`.
-    def self.at: (_GitHub github, String path, String commit) -> NewChanges
+    # Returns the new entries of the changelog of `project` at the commit
+    # `commit`, a full SHA, through `github`, since the releases of
+    # `project`.
+    def self.at: (_GitHub github, Project project, String commit) -> NewChanges
 
     # Compares `changelog`, at the tagged commit, with the changelog at the
     # latest release `history` finds.

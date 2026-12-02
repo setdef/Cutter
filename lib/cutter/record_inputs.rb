@@ -4,6 +4,7 @@ require_relative "branch_records"
 require_relative "caller_command"
 require_relative "checkouts"
 require_relative "new_changes"
+require_relative "project"
 require_relative "record_command"
 require_relative "release_branch"
 require_relative "release_record"
@@ -49,6 +50,6 @@ module Cutter
 
     def branch(github) = @branch ||= ReleaseBranch.new(github, tag, commit)
 
-    def news(github) = NewChanges.at(github, path, commit)
+    def news(github) = NewChanges.at(github, Project.new(path), commit)
   end
 end

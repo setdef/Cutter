@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
-require_relative "tag"
 require_relative "tagged"
 
 module Cutter
   class History
-    def initialize(github, commit)
+    def initialize(github, commit, project)
       @github = github
       @commit = commit
+      @project = project
       @ancestry = {}
     end
 
@@ -30,7 +30,7 @@ module Cutter
 
     def by_version
       @github.tags.filter_map do |name, commit|
-        tagged = Tagged.new(Tag.new(name), commit)
+        tagged = Tagged.new(@project.tag(name), commit)
         version = tagged.version
         [version, tagged] if version
       end

@@ -94,36 +94,29 @@ module Cutter
     # nothing else.
     NAME: Regexp
 
-    # Makes the tag named `name`.
-    def initialize: (String name) -> void
+    # Makes the tag named `name`, whose name starts with `prefix`, such as
+    # `ferro-url/` for a tag of one package of several, or with nothing, for
+    # a tag of a repository's one project.
+    def initialize: (String name, ?String prefix) -> void
 
-    # Returns the version the name gives, such as `0.4.0` for `v0.4.0`, or
-    # nil when the name isn't `v` plus a version.
+    # Returns the version the name gives after the prefix and `v`, such as
+    # `0.4.0` for `v0.4.0`, or `0.3.0` for `ferro-url/v0.3.0` with the
+    # prefix `ferro-url/`. Returns nil when the name isn't the prefix, `v`,
+    # and a version.
     def version: () -> Version?
 
-    # Returns why the name isn't `v` plus a version, or nil when it is.
+    # Returns why the name isn't the prefix, `v`, and a version, such as
+    # `v0.4 is not v plus a version such as v0.4.0`, or nil when it is.
     def problem: () -> String?
 
     # Returns the tag's name.
     def to_s: () -> String
 
     @name: String
+    @prefix: String
 
     private def pattern: () -> Regexp
     private def form: () -> String
-  end
-
-  # A tag of one package of several in a repository, whose name is the
-  # package's tag prefix, `v`, and a version, such as `ferro-url/v0.3.0`.
-  # Its #version is the version after the prefix and `v`, such as `0.3.0`,
-  # or nil for a name that isn't the prefix, `v`, and a version, and its
-  # #problem says so with the prefix.
-  class PackageTag < Tag
-    # Makes the tag named `name` of the package whose tags start with
-    # `prefix`, such as `ferro-url/`.
-    def initialize: (String name, String prefix) -> void
-
-    @prefix: String
   end
 
   # One job of a CI run, on its latest attempt.

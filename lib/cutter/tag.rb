@@ -9,8 +9,9 @@ module Cutter
     # \A and \z, not ^ and $, so that no line of a longer name can match.
     NAME = /\A#{VERSION}/
 
-    def initialize(name)
+    def initialize(name, prefix = "")
       @name = name
+      @prefix = prefix
     end
 
     def version = pattern.match(@name)&.[](:version)&.then { Version.parse(it) }
@@ -23,8 +24,8 @@ module Cutter
 
     private
 
-    def pattern = NAME
+    def pattern = /\A#{Regexp.escape(@prefix)}#{VERSION}/
 
-    def form = "v"
+    def form = "#{@prefix}v"
   end
 end

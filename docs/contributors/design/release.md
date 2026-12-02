@@ -105,6 +105,8 @@ The version and the notes each compare the tagged commit with the release before
 
 `History` finds both by sorting the tags by version, highest first, and asking GitHub whether each comes before the commit, one compare request apiece, until one does. It remembers each answer, so the second search repeats no request.
 
+`History` reads each tag's name through the `Project` it is given, so it counts only that project's tags. A repository's one project has tags named `v` plus a version. A `Package`, one of several in a repository, has tags named its tag prefix, `v`, and a version, such as `ferro-url/v0.3.0`, and its history holds no other package's tags and no `v` tag: two packages at one commit can release different versions, or one can release and the other not, so another package's tag says nothing of this one's last release. `Tag` takes the prefix, empty for a project, and reads the version after it.
+
 Cutter never picks 1.0.0, so `CalledVersion` also accepts `1.0.0` after a `0.X.Y` release: that tag is a person's choice, and a tag ruleset, not Cutter, limits who may push it.
 
 ## What a release listed

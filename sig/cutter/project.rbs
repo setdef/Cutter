@@ -1,0 +1,35 @@
+module Cutter
+  # What a repository releases: its one project, whose tags are `v` plus a
+  # version, with one changelog. A Package is one of several in a
+  # repository, each with its own tags and changelog.
+  class Project
+    # Makes the project whose changelog is at `changelog`, from the
+    # repository's root.
+    def initialize: (String changelog) -> void
+
+    # The path of the changelog, from the repository's root, such as
+    # `CHANGELOG.md`.
+    attr_reader changelog: String
+
+    # Returns the tag named `name`, read as a tag of this project.
+    def tag: (String name) -> Tag
+
+    @changelog: String
+
+    private def prefix: () -> String
+  end
+
+  # One package of several in a repository: its tags are its tag prefix,
+  # `v`, and a version, such as `ferro-url/v0.3.0`, and its changelog is its
+  # own. Its releases, and the versions they take, are its own too: another
+  # package's tags say nothing of them.
+  class Package < Project
+    # Makes the package whose tags start with `prefix`, such as `ferro-url/`,
+    # and whose changelog is at `changelog`.
+    def initialize: (String prefix, String changelog) -> void
+
+    @prefix: String
+
+    private attr_reader prefix: String
+  end
+end

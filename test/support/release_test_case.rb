@@ -6,6 +6,7 @@ require "support/invoice_repository"
 require "cutter/changelog_file"
 require "cutter/history"
 require "cutter/new_changes"
+require "cutter/project"
 require "cutter/publication"
 require "cutter/recorded_tag"
 require "cutter/release"
@@ -45,7 +46,7 @@ class ReleaseTestCase < Minitest::Test
 
   def news
     changelog = Cutter::ChangelogFile.new(@github, "CHANGELOG.md", COMMIT)
-    Cutter::NewChanges.new(changelog, Cutter::History.new(@github, COMMIT))
+    Cutter::NewChanges.new(changelog, Cutter::History.new(@github, COMMIT, Cutter::Project.new("CHANGELOG.md")))
   end
 
   def publish(tag) = ArtifactFolder.open(@files) { |folder| release(tag, folder).publish(@github, StringIO.new) }
