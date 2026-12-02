@@ -225,6 +225,7 @@ The build cop's job names the environment in every run, with the option `deploym
 Limits to know before you use it:
 
 - **Protection rules apply to every run.** A wait timer or a required reviewer on the environment still applies to the build cop's job, with `deployment: false` too. Each run, including each run with `revert: false`, would then wait for the timer or an approval, and the build cop's runs queue behind it, so leave both off. A deployment branch or tag rule is matched against the ref of the run that calls the build cop, which is your default branch for a `schedule` or `workflow_run` run.
+- **A custom deployment protection rule fails the job.** GitHub fails a job with `deployment: false` at once when its environment has such a rule, which a GitHub App provides, since the rule works only on a deployment: [Control deployments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/control-deployments). Leave such rules off the environment.
 - **A secret of the environment wins.** When a repository or organization secret has the same name, the build cop's job receives the environment's value.
 - **Your plan limits environments.** On GitHub Free, environment secrets are available only in public repositories, and on Free, Pro, and Team, required reviewers and wait timers are available only for public repositories, as GitHub's [Deployments and environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) says.
 
