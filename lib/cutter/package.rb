@@ -9,9 +9,9 @@ module Cutter
       @prefix = prefix
     end
 
-    private
-
     # @dynamic prefix
     attr_reader :prefix
+
+    def claims?(name) = name.start_with?(@prefix)
   end
 end

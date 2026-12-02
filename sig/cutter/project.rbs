@@ -28,8 +28,104 @@ module Cutter
     # and whose changelog is at `changelog`.
     def initialize: (String prefix, String changelog) -> void
 
-    @prefix: String
+    # The start of the name of each of the package's tags, such as
+    # `ferro-url/`.
+    attr_reader prefix: String
 
-    private attr_reader prefix: String
+    # Returns true when the tag named `name` starts with the prefix.
+    def claims?: (String name) -> bool
+
+    @prefix: String
+  end
+
+  # The tags that start with no package's tag prefix, in a repository of
+  # several packages, as if they were one project's: each tag is a StrayTag,
+  # which is released as no package's.
+  class Strays < Project
+    # Makes the strays of a repository whose packages' tags start with
+    # `prefixes`, with `changelog`, which no release reads.
+    def initialize: (String changelog, Array[String] prefixes) -> void
+
+    # Returns the tag named `name`, which no package releases.
+    def tag: (String name) -> StrayTag
+
+    @prefixes: Array[String]
+  end
+
+  # The tag of a repository of several packages that starts with no
+  # package's tag prefix.
+  class StrayTag < Tag
+    # Makes the tag named `name`, in a repository whose packages' tags start
+    # with `prefixes`.
+    def initialize: (String name, Array[String] prefixes) -> void
+
+    # Returns nil: the tag is no version of any package.
+    def version: () -> nil
+
+    # Returns why the tag isn't released, which lists the prefixes, such as
+    # `v0.4.0 starts with no package's tag prefix: ferro-url/ or
+    # ferro-time/`.
+    def problem: () -> String
+
+    @prefixes: Array[String]
+  end
+
+  # The `packages` input: one line for each package of several in a
+  # repository, each its tag prefix, spaces, and the path of its changelog,
+  # from the repository's root, such as `ferro-url/ gems/url/CHANGELOG.md`.
+  # Blank lines and the spaces around a line don't count. Without a line,
+  # the repository has one project, with the `changelog` input's changelog.
+  class Packages
+    # Reads `text`, the input, for a repository whose one project, with no
+    # package, has its changelog at `changelog`.
+    def initialize: (String text, String changelog) -> void
+
+    # Returns why the input can't be read: a line has no changelog after its
+    # prefix, a prefix is given twice, or a prefix has a character or a part
+    # it may not. Returns nil when it can be read.
+    def problem: () -> String?
+
+    # Returns each package, in the input's order, or the one project when
+    # there is no package.
+    def to_a: () -> Array[Project]
+
+    # Returns the package of the tag named `name`: the one with the longest
+    # prefix that the name starts with, or Strays when it starts with none.
+    # Returns the one project when there is no package.
+    def of_tag: (String name) -> Project
+
+    @lines: Array[PackageLine]
+    @changelog: String
+
+    private def packages: () -> Array[Package]
+    private def stray: () -> Strays
+  end
+
+  # One line of the `packages` input: a package's tag prefix, spaces, and
+  # the path of its changelog.
+  class PackageLine
+    # Matches a tag prefix: letters, digits, and `.`, `_`, `-`, and `@`, in
+    # parts between slashes, none of which starts with a period, with or
+    # without a slash at the end.
+    PREFIX: Regexp
+
+    # Reads `text`, the line without the spaces around it, which holds
+    # something.
+    def initialize: (String text) -> void
+
+    # The package's tag prefix, the line's first word.
+    attr_reader prefix: String
+
+    # Returns why the line can't be read, given `prefixes`, the prefix of
+    # every line of the input: it has no changelog after its prefix, its
+    # prefix is in `prefixes` twice, or its prefix has a character or a part
+    # it may not. Returns nil when it can be read.
+    def problem: (Array[String] prefixes) -> String?
+
+    # Returns the package the line gives.
+    def package: () -> Package
+
+    @prefix: String
+    @changelog: String?
   end
 end

@@ -139,16 +139,17 @@ module Cutter
   end
 
   # Words for a list of items, joined as a sentence joins them: `a`, `a and
-  # b`, or `a, b, and c`.
+  # b`, or `a, b, and c`, or with another conjunction, such as `a, b, or c`.
   class Series
-    # Makes a series of `items`.
-    def initialize: (Array[String] items) -> void
+    # Makes a series of `items`, joined with `conjunction`.
+    def initialize: (Array[String] items, ?String conjunction) -> void
 
-    # Returns the items joined with commas and `and`, or an empty string for
-    # no items.
+    # Returns the items joined with commas and the conjunction, or an empty
+    # string for no items.
     def to_s: () -> String
 
     @items: Array[String]
+    @conjunction: String
   end
 
   # A check of a tag as GitHub has it in the repository.

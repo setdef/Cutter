@@ -2,15 +2,16 @@
 
 module Cutter
   class Series
-    def initialize(items)
+    def initialize(items, conjunction = "and")
       @items = items
+      @conjunction = conjunction
     end
 
     def to_s
-      return @items.join(" and ") if @items.size < 3
+      return @items.join(" #{@conjunction} ") if @items.size < 3
 
       *others, last = @items
-      "#{others.join(', ')}, and #{last}"
+      "#{others.join(', ')}, #{@conjunction} #{last}"
     end
   end
 end
