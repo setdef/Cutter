@@ -119,6 +119,25 @@ module Cutter
     # The repository whose branches the build cop guards, on GitHub: the
     # build cop's _GitHub, over a Connection.
     class BuildCopClient < Repository
+      # The App of a caller that names none.
+      NO_APP: App
+
+      # Why the build cop can't ask GitHub anything without a token.
+      TOKENLESS: String
+
+      # Asks GitHub through `connection` about the repository `repository`,
+      # such as `acme/invoice`, for the caller who named `app`, or none.
+      def initialize: (Connection connection, String repository, ?App app) -> void
+
+      # Returns true when the caller named a GitHub App. Asks GitHub nothing.
+      def app?: () -> bool
+
+      # Returns TOKENLESS when the build cop got no token, and otherwise
+      # App#problem for the App the caller named. Asks GitHub nothing.
+      def problem: () -> String?
+
+      @app: App
+
       # Returns the runs of the workflow whose file is named `workflow` that
       # GitHub created at or after `since`, keyed by the branch each is for,
       # newest first, following GitHub's pages of 100 runs. One request for
@@ -559,6 +578,23 @@ module Cutter
       @api_url: String
       @repository: String
       @log: IO | StringIO
+    end
+
+    # The credentials git pushes a workflow change with: a token of a
+    # GitHub App's installation.
+    class AppCredentials
+      # Gives git a token that `installation` mints, for the server at
+      # `server_url`, such as `https://github.com`. Mints nothing yet.
+      def initialize: (Installation installation, String server_url) -> void
+
+      # Mints the token on the first call, as Installation#mint does, and
+      # then yields what Credentials#with yields for it, and returns what the
+      # block returns.
+      def with: [T] () { (Array[String] config) -> T } -> T
+
+      @installation: Installation
+      @server_url: String
+      @token: String?
     end
 
     # A JSON Web Token that a GitHub App signs with its private key, to ask

@@ -28,7 +28,7 @@ class ClientTestCase < Minitest::Test
 
   private
 
-  attr_reader :stand_in, :canned, :log
+  attr_reader :stand_in, :canned, :log, :connection
 
   def client = Cutter::GitHub::Client.new(@connection, "acme/invoice", "7")
 

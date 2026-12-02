@@ -13,10 +13,12 @@ class CannedBuildCop
       created_at: "2026-11-28T14:0#{id}:00Z", html_url: "#{PAGE}/#{id}", **fields }
   end
 
-  def initialize(stand_in, broke:, passed:)
+  def initialize(stand_in, broke:, passed:, file: "lib/invoice.rb")
     @stand_in = stand_in
     @broke = broke
     @passed = passed
+    # The file GitHub says `broke` changes.
+    @file = file
   end
 
   def answer
@@ -44,6 +46,6 @@ class CannedBuildCop
     @stand_in.on("GET #{REPO}/compare/#{@passed}...#{@broke}?per_page=100",
                  { commits: [{ sha: @broke, commit: { message: "feat: writes CSV" }, parents: [{ sha: @passed }] }] })
     @stand_in.on("GET #{REPO}/compare/#{@broke}...trunk?per_page=100", { commits: [] })
-    @stand_in.on("GET #{REPO}/commits/#{@broke}?per_page=100", { files: [{ filename: "lib/invoice.rb" }] })
+    @stand_in.on("GET #{REPO}/commits/#{@broke}?per_page=100", { files: [{ filename: @file }] })
   end
 end

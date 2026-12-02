@@ -9,6 +9,8 @@ module Cutter
 
       def revert(_clone) = nil
 
+      def revert_with_app(_clone) = nil
+
       def bisect(_trial) = nil
 
       def delete(_branches) = nil

@@ -73,7 +73,7 @@ A branch is put right, and the build cop leaves it alone, once a CI run newer th
 
 When the commits a run tested hold a commit and its revert, the two together change nothing, so neither broke the branch. The build cop sets both aside and judges the commits left: when one is left, it reverts that one, and when none is, it reports the run. A revert of that revert, and a second revert of the commit, aren't set aside: the run tested what they change.
 
-A revert is one commit, `revert: SUBJECT`, where SUBJECT is the reverted commit's subject. Its body has the line `This reverts commit SHA.`, the failed jobs, and a link to the failed run. Each job's name is on one line, with each run of whitespace in it as a single space. The build cop pushes the revert to the branch with no force, and then starts your CI workflow on the branch, and your per-push workflow when you follow one.
+A revert is one commit, `revert: SUBJECT`, where SUBJECT is the reverted commit's subject. Its body has the line `This reverts commit SHA.`, the failed jobs, and a link to the failed run. Each job's name is on one line, with each run of whitespace in it as a single space. The build cop pushes the revert to the branch with no force, and then starts your CI workflow on the branch, and your per-push workflow when you follow one. Not in v0.1.3 or earlier: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12). A revert that changes a workflow file it pushes with a [GitHub App](#github-app)'s token, and it starts no workflow then: GitHub starts the workflows that run on a push, as it does for a person's push, and runs the build cop through `workflow_run` when your CI run ends.
 
 In a run's summary, every name from your repository shows as the text it is, with any Markdown in it shown literally and each run of whitespace in it as a single space: a job's name, a branch's name, the path of a changed workflow file, a file a revert conflicts in, the `ci-workflow`, `per-push-workflow`, and `branches` inputs, and the paths and branches in a message about a failed request or a refused push.
 
@@ -183,8 +183,12 @@ Not in v0.1.3 or earlier: [setdef/Cutter#12](https://github.com/setdef/Cutter/is
 
 | Name | Kind | What it is |
 | - | - | - |
-| `app-id` | input, string | The App's ID. Empty, the default, means no App. |
-| `app-private-key` | secret | The App's private key. |
+| `app-id` | input, string | The App's ID, or its client ID. Empty, the default, means no App. |
+| `app-private-key` | secret | The App's private key: the whole PEM file GitHub gave you for it. |
+
+The build cop takes a step with the App's token only when GitHub refuses that step to the run's token. When it pushes a revert that changes a workflow file, it first mints a token of the App's installation on your repository, for that repository alone, and pushes with it. It mints at most one token in a run, and a run that pushes no such revert mints none, so with `revert: false` it never mints one. The token expires an hour after it is minted. Every other request and push uses the run's token.
+
+A run stops before it reads anything, and its summary says why, when you give `app-id` without `app-private-key`, `app-private-key` without `app-id`, or a key that is no RSA private key in PEM form. When GitHub refuses to mint the token, as it does for an App that isn't installed on your repository, the run stops with GitHub's status and the request it refused, and pushes nothing.
 
 Without the App, nothing about the build cop is stored: it uses only the token GitHub gives each run. With it, anyone who obtains the private key can push to your repository and change its workflows. A job that calls a reusable workflow can't name an environment, so the key has to be a repository or organization secret, and every workflow in your repository can read it. Weigh that before you add one: [Tokens and permissions](../explanation/security.md).
 

@@ -5,7 +5,7 @@ require "support/build_cop_command_test_case"
 
 class BuildCopCommandStopTest < BuildCopCommandTestCase
   class Tokenless < FakeCI
-    def problem = "no token"
+    def problem = "the build cop got no GitHub token on standard input"
   end
 
   def test_stops_without_a_token_and_asks_nothing

@@ -6,8 +6,10 @@ module Cutter
     # its CI runs, and the two changes it makes there through GitHub's API.
     # A Cutter::GitHub::Client answers for a repository on GitHub.
     interface _GitHub
-      # Returns why GitHub can't be asked anything, such as a missing token,
-      # or nil when it can. Asks GitHub nothing.
+      # Returns why the build cop can't ask GitHub anything, as a sentence
+      # for the summary, such as a missing token, or a GitHub App the caller
+      # named without its private key, or nil when it can. Asks GitHub
+      # nothing.
       def problem: () -> String?
 
       # Returns the runs of the workflow whose file is named `workflow`, such
@@ -54,6 +56,10 @@ module Cutter
       # Deletes the branch named `branch`. Raises Cutter::GitHub::Error when
       # GitHub refuses.
       def delete_branch: (String branch) -> void
+
+      # Returns true when the caller named a GitHub App, whose token may push
+      # a change to a workflow file. Asks GitHub nothing.
+      def app?: () -> bool
     end
 
     # A clone of one branch of the caller's repository, in which the build
@@ -75,10 +81,14 @@ module Cutter
       # Cutter::OldGit when the clone's git is older than 2.40.
       def undoes?: (String later, String commit) -> bool
 
-      # Pushes the revert to the branch, never forcing. Returns why it didn't
-      # land, such as that the branch moved since the fetch, or nil when it
-      # landed.
+      # Pushes the revert to the branch, never forcing, with the run's
+      # token. Returns why it didn't land, such as that the branch moved
+      # since the fetch, or nil when it landed.
       def push: () -> String?
+
+      # Pushes the revert as #push does, but with `credentials`, such as a
+      # GitHub App's.
+      def push_with: (_Credentials credentials) -> String?
     end
 
     # Where the build cop gets a clone of a branch.
@@ -136,6 +146,11 @@ module Cutter
       # Pushes the revert that `clone` holds to its branch, and starts CI
       # there. Returns why it couldn't, or nil.
       def revert: (_Clone clone) -> String?
+
+      # Pushes the revert that `clone` holds to its branch with a GitHub
+      # App's token, since the revert changes a workflow file. Returns why it
+      # couldn't, or nil.
+      def revert_with_app: (_Clone clone) -> String?
 
       # Pushes the branch of `trial` unless it is there, and starts CI on
       # it. Returns nil.
@@ -525,10 +540,6 @@ module Cutter
     # The newest counted CI run of a branch, which failed, as the attempt
     # that judges it ended, and what the build cop learns about it.
     class Failure
-      # Matches the path of a file in `.github/workflows/`, which GitHub
-      # refuses a push made with the run's token to change.
-      WORKFLOWS: Regexp
-
       # The failed run.
       attr_reader run: SettledRun
 
@@ -557,9 +568,8 @@ module Cutter
       # first, asking GitHub once.
       def later: () -> Array[Commit]
 
-      # Returns the path of a file in `.github/workflows/` that `commit`
-      # changes, or nil when it changes none.
-      def workflow_file: (Commit commit) -> String?
+      # Returns the caller's workflow files, as GitHub has them.
+      def workflow_files: () -> WorkflowFiles
 
       # Returns what `trial` showed of the commit it tries, as Trial#tried
       # gives it, judged against the red jobs of the run.
@@ -700,18 +710,40 @@ module Cutter
 
       # Returns a Report when the build cop never reverts the commit: when
       # Commit#refusal gives a reason, when the commit changes a workflow
-      # file, or when its revert conflicts in a clone of the branch as it
-      # stands. Returns a Revert, which holds that clone with the revert
-      # committed, otherwise.
+      # file and the build cop has no GitHub App, or when its revert conflicts
+      # in a clone of the branch as it stands. Returns a Revert, which holds
+      # that clone with the revert committed, otherwise: a Revert::WithApp for
+      # a commit that changes a workflow file.
       def decision: () -> _Decision
 
       @failure: Failure
       @blame: Blame
       @commit: Commit
 
-      private def workflow_change: () -> String?
-      private def revert: () -> _Decision
+      private def by_files: () -> _Decision
+      private def revert: (singleton(Revert) kind) -> _Decision
       private def refused: (String reason) -> Report
+    end
+
+    # The caller's workflow files, which GitHub refuses a push made with the
+    # run's token to change, and whether the build cop may change them.
+    class WorkflowFiles
+      # Matches the path of a file in `.github/workflows/`.
+      PATH: Regexp
+
+      # Asks `github` about the files.
+      def initialize: (_GitHub github) -> void
+
+      # Returns the path of a file in `.github/workflows/` that `commit`
+      # changes, or nil when it changes none. Asks GitHub for the commit's
+      # files.
+      def changed: (Commit commit) -> String?
+
+      # Returns true when the build cop has a GitHub App, whose token may
+      # push a change to a workflow file. Asks GitHub nothing.
+      def changeable?: () -> bool
+
+      @github: _GitHub
     end
 
     # A commit the build cop holds to blame for a branch's failure, and why.
@@ -1170,15 +1202,33 @@ module Cutter
       # couldn't, or nil.
       def take: (_Hands hands) -> String?
 
+      # The revert of a commit that changes a workflow file, which the build
+      # cop pushes with a GitHub App's token.
+      class WithApp < Revert
+        # Returns the branch's name in bold, the failed run, and that the
+        # build cop reverts the commit and pushes the revert with the App's
+        # token, and why.
+        def summary: () -> String
+
+        # Pushes the revert with the App's token through `hands`, and returns
+        # why it couldn't, or nil.
+        def take: (_Hands hands) -> String?
+      end
+
       @blame: Blame
       @clone: _Clone
+
+      private attr_reader blame: Blame
+      private attr_reader clone: _Clone
     end
 
     # Hands that take each step, for `revert: true`.
     class Live
       # Takes steps through `github`, and starts `workflows`: each of them
-      # after a revert, and the CI workflow alone to try a commit.
-      def initialize: (_GitHub github, Workflows workflows) -> void
+      # after a revert, and the CI workflow alone to try a commit. Pushes a
+      # revert that changes a workflow file with `app`, a GitHub App's
+      # credentials.
+      def initialize: (_GitHub github, Workflows workflows, _Credentials app) -> void
 
       # Says that the build cop took each step.
       def summary: () -> String
@@ -1192,6 +1242,12 @@ module Cutter
       # workflow, why the push didn't land.
       def revert: (_Clone clone) -> String?
 
+      # Pushes the revert that `clone` holds to its branch with the App's
+      # credentials, never forcing, and starts no workflow: GitHub starts the
+      # workflows that run on a push for a push made with an App's token.
+      # Returns nil, or why the push didn't land.
+      def revert_with_app: (_Clone clone) -> String?
+
       # Creates the branch of `trial` at its commit, unless the branch is
       # there, and starts the CI workflow on it. Returns nil.
       def bisect: (Trial trial) -> nil
@@ -1201,6 +1257,7 @@ module Cutter
 
       @github: _GitHub
       @workflows: Workflows
+      @app: _Credentials
     end
 
     # Hands that take no step, for `revert: false`.
@@ -1214,6 +1271,9 @@ module Cutter
 
       # Does nothing, and returns nil, whatever `_clone` is.
       def revert: (_Clone _clone) -> nil
+
+      # Does nothing, and returns nil, whatever `_clone` is.
+      def revert_with_app: (_Clone _clone) -> nil
 
       # Does nothing, and returns nil, whatever `_trial` is.
       def bisect: (Trial _trial) -> nil
@@ -1263,11 +1323,16 @@ module Cutter
       # failed`.
       def push: () -> String?
 
+      # Pushes the revert as #push does, giving git `credentials` in place of
+      # the clone's own, and returns what #push returns.
+      def push_with: (_Credentials credentials) -> String?
+
       @checkout: Checkout
       @git: Git
 
       private def reverse: (String later, String commit) -> String
       private def conflicts: () -> Array[String]
+      private def landed: (PushAnswer answer) -> String?
     end
 
     # The build cop's inputs, as the workflow's step has them.
@@ -1301,7 +1366,7 @@ module Cutter
 
       # Returns Live hands with `github` when the build cop reverts, and Idle
       # ones otherwise.
-      def hands: (_GitHub github) -> _Hands
+      def hands: (_GitHub github, _Credentials app) -> _Hands
 
       # Returns each guarded branch that has runs of either workflow created
       # in the last `days` days, with those runs, asking `github`, by name.
@@ -1490,23 +1555,23 @@ module Cutter
 
       # Decides each branch's next step from what `github` answers, making a
       # revert in a clone from `clones`, takes the steps when the `revert`
-      # input is `true`, and writes the summary and the `action`, `commit`,
-      # and `run` outputs. Returns 1, with each reason as an error
-      # annotation, when a step couldn't be taken or, with `revert: true`, a
-      # branch stays red; returns 0 otherwise. Returns 1 without asking
-      # anything when `github` has no token or the `days` input is no number
-      # above 0, and, after a GitHub::Error or a GitFailure, with its message
-      # and `run the build cop again`, but for an OldGit, with its message
-      # alone, since another run gives the same answer. The summary shows the
-      # names in that message as the text they are, and the annotation as they
-      # are.
-      def run: (_GitHub github, _Clones clones) -> Integer
+      # input is `true`, pushing a revert that changes a workflow file with
+      # `app`, a GitHub App's credentials, and writes the summary and the
+      # `action`, `commit`, and `run` outputs. Returns 1, with each reason as
+      # an error annotation, when a step couldn't be taken or, with `revert:
+      # true`, a branch stays red; returns 0 otherwise. Returns 1 without
+      # asking anything when `github` gives a problem, or the `days` input is
+      # no number above 0, and, after a GitHub::Error or a GitFailure, with
+      # its message and `run the build cop again`, but for an OldGit, with its
+      # message alone, since another run gives the same answer. The summary
+      # shows the names in that message as the text they are, and the
+      # annotation as they are.
+      def run: (_GitHub github, _Clones clones, _Credentials app) -> Integer
 
       @inputs: Inputs
       @step: Step
 
-      private def problem_of: (_GitHub github) -> String?
-      private def act: (_GitHub github, _Clones clones) -> Integer
+      private def act: (_GitHub github, _Clones clones, _Credentials app) -> Integer
       private def quiet: () -> Integer
       private def stop: (String message) -> Integer
     end

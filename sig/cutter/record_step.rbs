@@ -46,6 +46,13 @@ module Cutter
     private def capture: (Array[String] line, Hash[String, String] variables) -> [String, Process::Status]
   end
 
+  # What gives git a token, as Credentials does.
+  interface _Credentials
+    # Yields the `-c` options that have git read the token, and returns what
+    # the block returns. The options hold no token.
+    def with: [T] () { (Array[String] config) -> T } -> T
+  end
+
   # The run's token, for git to push to GitHub with.
   class Credentials
     # The user name GitHub takes with a run's token.
@@ -125,8 +132,9 @@ module Cutter
     def fetch: (Git git, *String commits, ?depth: Integer) -> void
 
     # Pushes the commit checked out to the branch with `git`, never
-    # forcing, and returns git's answer.
-    def push: (Git git) -> PushAnswer
+    # forcing, giving git `credentials`, the remote's own by default, and
+    # returns git's answer.
+    def push: (Git git, ?_Credentials credentials) -> PushAnswer
 
     @url: String
     @branch: String
@@ -203,6 +211,10 @@ module Cutter
     # Pushes the commit to the branch, never forcing, and returns git's
     # answer.
     def push: () -> PushAnswer
+
+    # Pushes the commit to the branch, as #push does, giving git
+    # `credentials` in place of the remote's own.
+    def push_with: (_Credentials credentials) -> PushAnswer
 
     @git: Git
     @remote: Remote

@@ -18,9 +18,9 @@ module Cutter
         @step = Step.new(env, out)
       end
 
-      def run(github, clones)
-        problem = problem_of(github)
-        problem ? stop(problem) : act(github, clones)
+      def run(github, clones, app)
+        problem = github.problem || @inputs.problem
+        problem ? stop(problem) : act(github, clones, app)
       rescue OldGit
         # Running it again gives the same answer.
         stop($ERROR_INFO.to_s)
@@ -30,14 +30,12 @@ module Cutter
 
       private
 
-      def problem_of(github) = github.problem ? "the build cop got no GitHub token on standard input" : @inputs.problem
-
-      def act(github, clones)
+      def act(github, clones, app)
         branches = @inputs.branches(github)
         return quiet if branches.empty?
 
         decisions = branches.flat_map { it.decisions(github, clones) }
-        Outcome.new(decisions, @inputs.hands(github), revert: @inputs.revert?).take(@step)
+        Outcome.new(decisions, @inputs.hands(github, app), revert: @inputs.revert?).take(@step)
       end
 
       def quiet

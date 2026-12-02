@@ -8,8 +8,9 @@ class FakeClones
 
   class Clone
     # A clone reverts and pushes as its answers say, and records each revert
-    # and push. A commit undoes the commit it names, but for those whose
-    # SHAs the answers list as mentions.
+    # and push, a push with other credentials as `:app_push`. A commit
+    # undoes the commit it names, but for those whose SHAs the answers list
+    # as mentions.
     attr_reader :branch, :events, :asked
 
     def initialize(branch, answers)
@@ -29,8 +30,14 @@ class FakeClones
       !@answers.mentions.include?(later)
     end
 
-    def push
-      @events << :push
+    def push = pushed(:push)
+
+    def push_with(_credentials) = pushed(:app_push)
+
+    private
+
+    def pushed(event)
+      @events << event
       @answers.problem
     end
   end

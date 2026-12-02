@@ -48,6 +48,8 @@ module Cutter
 
     def push = @remote.push(@git)
 
+    def push_with(credentials) = @remote.push(@git, credentials)
+
     private
 
     def place(path) = CheckoutFile.new(@folder, path).place

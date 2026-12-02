@@ -40,7 +40,7 @@ class BisectedBatch
   end
 
   def try(step, world)
-    step.take(Cutter::BuildCop::Live.new(world, Cutter::BuildCop::Workflows.new("ci.yml", nil)))
+    step.take(Cutter::BuildCop::Live.new(world, Cutter::BuildCop::Workflows.new("ci.yml", nil), :app))
     @trials.end_run_of(world.changes.grep(FakeCI::Created).fetch(0).commit)
   end
 end

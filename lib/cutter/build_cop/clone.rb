@@ -36,10 +36,9 @@ module Cutter
         false
       end
 
-      def push
-        moved = "#{branch} moved while the build cop reverted a commit on it; its next run decides again"
-        @checkout.push.unpushed(moved, "git push failed")
-      end
+      def push = landed(@checkout.push)
+
+      def push_with(credentials) = landed(@checkout.push_with(credentials))
 
       private
 
@@ -52,6 +51,11 @@ module Cutter
         raise OldGit, TOO_OLD if status.exitstatus == USAGE
 
         status.success? ? tree.lines.first.to_s.strip : ""
+      end
+
+      def landed(answer)
+        answer.unpushed("#{branch} moved while the build cop reverted a commit on it; its next run decides again",
+                        "git push failed")
       end
 
       def conflicts

@@ -18,7 +18,7 @@ module Cutter
 
       private
 
-      def changed(commit) = @failure.workflow_file(commit)&.then { [commit, it] }
+      def changed(commit) = @failure.workflow_files.changed(commit)&.then { [commit, it] }
 
       def refusal(commit, file)
         "It tested #{@suspects.size} commits since the last passing run, and #{commit.short} changes " \

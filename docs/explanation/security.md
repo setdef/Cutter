@@ -11,7 +11,7 @@ Cutter's release workflow uses this token and nothing else, and so does the buil
 The token has limits that shape what Cutter does:
 
 - **A push made with it starts no workflow,** apart from `workflow_dispatch`. After Cutter pushes a record commit or a revert, it starts your CI workflow by hand, and no `workflow_run` event comes when it ends, so the build cop learns the result from its schedule. Not in v0.1.3 or earlier: [setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48). With `watch: true`, it learns the result from its `watch` job instead.
-- **It can't create or change a workflow file.** GitHub refuses a push made with it that adds or changes a file under `.github/workflows/`. The build cop therefore can't revert a commit that changed one, or bisect past it, and leaves those to you.
+- **It can't create or change a workflow file.** GitHub refuses a push made with it that adds or changes a file under `.github/workflows/`. The build cop therefore can't revert a commit that changed one, or bisect past it, and leaves those to you. Not in v0.1.3 or earlier: [setdef/Cutter#12](https://github.com/setdef/Cutter/issues/12). With a GitHub App, it does both, with the App's token.
 - **It can't create a release whose target commit changes a workflow file** compared with your default branch. Cutter creates each release from the tag you pushed, and passes no target commit, which GitHub allows.
 
 ## The permissions you grant
@@ -30,6 +30,14 @@ Not in v0.1.3 or earlier: [setdef/Cutter#12](https://github.com/setdef/Cutter/is
 The build cop can take a [GitHub App](../reference/build-cop.md#github-app) whose token may change workflow files. With it, the build cop reverts and bisects past workflow changes too.
 
 The App's private key is a stored credential. Anyone who obtains it can push to your repository and change its workflows, for as long as the key works. A job that calls a reusable workflow can't name an environment, so the key has to be a repository or organization secret, which every workflow in the repository can read. Add the App only if reverting workflow changes by hand costs you more than that risk.
+
+Within the build cop's job, Cutter keeps the key and the token it mints from the key out of sight:
+
+- The key reaches Cutter's Ruby on standard input, after the run's token. It is never an argument, which other users of the runner could read in its process list, and never in an environment variable that a process Cutter starts would inherit.
+- Cutter mints a token from the App only when it pushes a change to a workflow file, and asks GitHub for a token of your repository alone, with Contents and Workflows write and nothing else. Every other request and push uses the run's token. The App's token expires an hour after Cutter mints it.
+- To ask for the token, Cutter signs a JSON Web Token with the key, which GitHub takes as the App's for 5 minutes.
+- git gets the App's token as it gets the run's: from a file that only the runner's user can read, which Cutter deletes once the push returns. Neither token is ever on git's command line, in its environment, or in the clone's `.git/config`.
+- Cutter writes neither the key nor a token in the job's log, its summary, or its annotations. When GitHub refuses a request, Cutter writes the request and GitHub's status, and nothing of GitHub's answer.
 
 ## Who may release
 

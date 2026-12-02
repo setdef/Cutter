@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "app"
 require_relative "attempt_jobs"
 require_relative "bisect_branches"
 require_relative "history_between"
@@ -9,6 +10,19 @@ require_relative "workflow_runs"
 module Cutter
   module GitHub
     class BuildCopClient < Repository
+      # The App of a caller that names none.
+      NO_APP = App.new("", "", Time)
+      TOKENLESS = "the build cop got no GitHub token on standard input"
+
+      def initialize(connection, repository, app = NO_APP)
+        super(connection, repository)
+        @app = app
+      end
+
+      def problem = (TOKENLESS if super) || @app.problem
+
+      def app? = @app.given?
+
       def runs(workflow, since) = WorkflowRuns.new(connection, repository, workflow).since(since)
 
       def attempt(run, number)

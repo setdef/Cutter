@@ -45,6 +45,21 @@ on:
         required: false
         type: number
         default: 3
+      app-id:
+        description: >-
+          The ID, or client ID, of a GitHub App installed on the repository with the Contents and Workflows
+          permissions, read and write, whose token the build cop pushes a revert that changes a workflow file with.
+          It needs the app-private-key secret. Empty, the default, means none, and the build cop reports such a
+          commit instead of reverting it.
+        required: false
+        type: string
+        default: ""
+    secrets:
+      app-private-key:
+        description: >-
+          The private key, in PEM form, of the GitHub App that the app-id input names. Anyone who obtains it can
+          push to the repository and change its workflows.
+        required: false
     outputs:
       action:
         description: >-
@@ -105,9 +120,14 @@ jobs:
           CUTTER_BRANCHES: ${{ inputs.branches }}
           CUTTER_REVERT: ${{ inputs.revert }}
           CUTTER_DAYS: ${{ inputs.days }}
-        # The token goes in on standard input, and `env -u` leaves it out of
-        # the environment of the Ruby process, which passes none to git.
-        run: printf '%s' "$CUTTER_GITHUB_TOKEN" | env -u CUTTER_GITHUB_TOKEN ruby cutter/exe/build-cop
+          CUTTER_APP_ID: ${{ inputs.app-id }}
+          CUTTER_APP_PRIVATE_KEY: ${{ secrets.app-private-key }}
+        # The token and the App's key go in on standard input, the key on the
+        # lines after the token, and `env -u` leaves both out of the
+        # environment of the Ruby process, which passes neither to git.
+        run: >-
+          printf '%s\n%s' "$CUTTER_GITHUB_TOKEN" "$CUTTER_APP_PRIVATE_KEY" |
+          env -u CUTTER_GITHUB_TOKEN -u CUTTER_APP_PRIVATE_KEY ruby cutter/exe/build-cop
 
   # GitHub sends no workflow_run event when a run that the run's token started
   # with workflow_dispatch ends, so this job watches such runs and starts the

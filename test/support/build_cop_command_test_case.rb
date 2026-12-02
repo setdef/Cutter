@@ -23,7 +23,8 @@ class BuildCopCommandTestCase < BuildCopTestCase
 
   def command(inputs = {})
     StepEnvironment.open(INPUTS.merge(inputs)) do |env|
-      status = Cutter::BuildCop::Command.new(env, @out, NOW).run(github, clones)
+      # `:app` stands for a GitHub App's credentials, which a fake clone takes.
+      status = Cutter::BuildCop::Command.new(env, @out, NOW).run(github, clones, :app)
       @files = { output: File.read(env["GITHUB_OUTPUT"]), summary: File.read(env["GITHUB_STEP_SUMMARY"]) }
       status
     end

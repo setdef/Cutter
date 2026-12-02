@@ -21,6 +21,21 @@ module Cutter
       end
 
       def take(hands) = hands.revert(@clone)
+
+      class WithApp < Revert
+        def summary
+          said("It failed again, and #{blame}, so the build cop reverts it and pushes the revert to " \
+               "#{failure.shown_branch} with the GitHub App's token, since it changes a workflow file. GitHub " \
+               "starts CI there for the push.")
+        end
+
+        def take(hands) = hands.revert_with_app(clone)
+      end
+
+      private
+
+      # @dynamic blame, clone
+      attr_reader :blame, :clone
     end
   end
 end

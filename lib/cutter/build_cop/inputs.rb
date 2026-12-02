@@ -33,7 +33,7 @@ module Cutter
         Workflows.new(@env.fetch("CUTTER_CI_WORKFLOW"), (per_push unless per_push.empty?))
       end
 
-      def hands(github) = revert? ? Live.new(github, workflows) : Idle.new
+      def hands(github, app) = revert? ? Live.new(github, workflows, app) : Idle.new
 
       def branches(github) = workflows.guards(github, since, guarded)
 

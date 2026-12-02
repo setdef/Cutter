@@ -5,18 +5,26 @@ require "tmpdir"
 require_relative "../lib/cutter/build_cop/clones"
 require_relative "../lib/cutter/build_cop/command"
 require_relative "../lib/cutter/credentials"
+require_relative "../lib/cutter/github/app"
+require_relative "../lib/cutter/github/app_credentials"
 require_relative "../lib/cutter/github/build_cop_client"
+require_relative "../lib/cutter/github/installation"
 
-# The token arrives on standard input, and never in the environment, which
-# every process this one starts would inherit: git among them.
-token = $stdin.read.to_s.strip
+# The token arrives on the first line of standard input, and a GitHub App's
+# private key, when the caller gave one, on the lines after it: never in the
+# environment, which every process this one starts would inherit, git among
+# them.
+first, pem = $stdin.read.to_s.split("\n", 2)
+token = first.to_s.strip
+api = ENV.fetch("GITHUB_API_URL")
 server = ENV.fetch("GITHUB_SERVER_URL")
 repository = ENV.fetch("GITHUB_REPOSITORY")
-connection = Cutter::GitHub::Connection.new(ENV.fetch("GITHUB_API_URL"), token, $stderr)
-github = Cutter::GitHub::BuildCopClient.new(connection, repository)
-credentials = Cutter::Credentials.new(token, server)
+app = Cutter::GitHub::App.new(ENV.fetch("CUTTER_APP_ID"), pem.to_s, Time)
+github = Cutter::GitHub::BuildCopClient.new(Cutter::GitHub::Connection.new(api, token, $stderr), repository, app)
+pushes = Cutter::GitHub::AppCredentials.new(Cutter::GitHub::Installation.new(app, api, repository, $stderr), server)
 command = Cutter::BuildCop::Command.new(ENV, $stdout, Time.now)
 exit(Dir.mktmpdir("cutter-build-cop") do |folder|
-  command.run(github, Cutter::BuildCop::Clones.new(folder, url: "#{server}/#{repository}.git", credentials:,
-                                                           log: $stderr))
+  clones = Cutter::BuildCop::Clones.new(folder, url: "#{server}/#{repository}.git",
+                                                credentials: Cutter::Credentials.new(token, server), log: $stderr)
+  command.run(github, clones, pushes)
 end)

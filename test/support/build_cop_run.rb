@@ -1,30 +1,26 @@
 # frozen_string_literal: true
 
-require "support/bare_trunk"
-require "support/build_cop_child"
-require "support/canned_build_cop"
+require "support/build_cop_kind"
 require "support/github_stand_in"
 
-BuildCopRun = Data.define(:status, :out, :err, :outputs, :requests, :log, :culprit)
+BuildCopRun = Data.define(:status, :out, :err, :outputs, :summary, :trace, :requests, :log, :culprit)
 
 class BuildCopRun
   # A run gives the same result each time, so each kind of run happens once
   # for all the tests that read it.
-  RUNS = Hash.new { |runs, key| runs[key] = GitHubStandIn.open { run(it, key) } }
+  RUNS = Hash.new { |runs, kind| runs[kind] = new(*GitHubStandIn.open { BuildCopKind.run(kind, it) }) }
 
-  def self.with(revert, token = "secret-token") = RUNS[{ revert:, token: }]
+  def self.with(revert, token = BuildCopKind::TOKEN) = RUNS[BuildCopKind.plain(revert, token)]
 
-  def self.run(stand_in, key)
-    # Trunk passed on its first commit, and failed twice on its second.
-    BareTrunk.open("lib/invoice.rb" => "csv = true\n") do |trunk|
-      trunk.push({ "lib/invoice.rb" => "csv = false\n" }, "feat: writes CSV")
-      broke, passed = trunk.shas
-      CannedBuildCop.new(stand_in, broke:, passed:).answer
-      new(*BuildCopChild.run(stand_in.url, trunk.server_url, key), stand_in.requests, trunk.log, broke)
-    end
-  end
+  def self.with_app(revert, file = BuildCopKind::WORKFLOW) = RUNS[BuildCopKind.with_app(revert, file)]
+
+  def self.of_workflow_change(revert) = RUNS[BuildCopKind.of_workflow_change(revert)]
 
   def output = out + err
+
+  def written(secrets) = secrets.select { [output, summary, trace].join.include?(it) }
+
+  def minted = requests.map(&:line).grep(%r{/installation\z|\A[A-Z]+ /app/})
 
   def result
     [status, outputs.sub(culprit, "CULPRIT"), requests.map(&:line).grep_v(/\AGET /), log.first[/\A[^<]*/].strip]

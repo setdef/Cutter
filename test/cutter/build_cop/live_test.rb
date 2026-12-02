@@ -31,5 +31,5 @@ class BuildCopLiveTest < BuildCopTestCase
 
   private
 
-  def live = Cutter::BuildCop::Live.new(github, Cutter::BuildCop::Workflows.new("ci.yml", nil))
+  def live = Cutter::BuildCop::Live.new(github, Cutter::BuildCop::Workflows.new("ci.yml", nil), :app)
 end

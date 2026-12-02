@@ -33,7 +33,7 @@ class BisectTestCase < BuildCopTestCase
 
   def trials = Cutter::BuildCop::Trials.new(@bisects, github)
 
-  def live = Cutter::BuildCop::Live.new(github, Cutter::BuildCop::Workflows.new("ci.yml", nil))
+  def live = Cutter::BuildCop::Live.new(github, Cutter::BuildCop::Workflows.new("ci.yml", nil), :app)
 
   def assert_tries(commit) = assert_match(/judge #{commit.short} by/, decision.summary)
 

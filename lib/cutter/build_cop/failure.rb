@@ -5,14 +5,11 @@ require_relative "reruns"
 require_relative "reverts"
 require_relative "runnerless"
 require_relative "verbatim"
+require_relative "workflow_files"
 
 module Cutter
   module BuildCop
     class Failure
-      # Matches the path of a workflow file, which GitHub refuses a push made
-      # with the run's token to change.
-      WORKFLOWS = %r{\A\.github/workflows/}
-
       # @dynamic run
       attr_reader :run
 
@@ -33,7 +30,7 @@ module Cutter
 
       def later = @later ||= @github.commits(@run.commit, branch)
 
-      def workflow_file(commit) = @github.changed_files(commit.sha).find { WORKFLOWS.match?(it) }
+      def workflow_files = WorkflowFiles.new(@github)
 
       def tried(trial) = trial.tried(@github, red_jobs)
 

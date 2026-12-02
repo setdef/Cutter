@@ -14,10 +14,11 @@ class FakeCI
   # of each branch, newest first, each run's red jobs by its ID, trunk's
   # commits, oldest first, the files each commit changes, by its SHA, an
   # error that the list of runs raises, the names of the branches that
-  # start with `bisect/`, and the runs of each branch of another workflow,
-  # by its file name, such as `per-push.yml`.
-  Held = Data.define(:runs, :jobs, :trunk, :files, :error, :branches, :pushes)
-  NOTHING = { runs: {}, jobs: {}, trunk: [], files: {}, error: nil, branches: [], pushes: {} }.freeze
+  # start with `bisect/`, the runs of each branch of another workflow, by
+  # its file name, such as `per-push.yml`, and whether the build cop has a
+  # GitHub App.
+  Held = Data.define(:runs, :jobs, :trunk, :files, :error, :branches, :pushes, :app)
+  NOTHING = { runs: {}, jobs: {}, trunk: [], files: {}, error: nil, branches: [], pushes: {}, app: false }.freeze
 
   attr_reader :requests
 
@@ -32,6 +33,8 @@ class FakeCI
   end
 
   def problem = nil
+
+  def app? = @held.app
 
   def runs(workflow, since)
     @requests << Listed.new(workflow, since)

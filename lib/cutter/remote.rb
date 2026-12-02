@@ -25,10 +25,10 @@ module Cutter
       @credentials.with { git.run(["fetch", "-q", "--depth=#{depth}", "--no-tags", @url, *refs], config: LIMIT + it) }
     end
 
-    def push(git)
+    def push(git, credentials = @credentials)
       target = "HEAD:#{ref}"
       @log.puts "Cutter: git push #{@url} #{target}"
-      out, pushed = @credentials.with { git.try(["push", "--porcelain", @url, target], config: LIMIT + it) }
+      out, pushed = credentials.with { git.try(["push", "--porcelain", @url, target], config: LIMIT + it) }
       PushAnswer.new(out, pushed, @branch)
     end
 
