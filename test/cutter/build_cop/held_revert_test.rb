@@ -6,6 +6,7 @@ require "support/build_cop_test_case"
 class BuildCopHeldRevertTest < BuildCopTestCase
   FIRST = commit("reads TSV")
   REVERT = commit("revert", "revert: feat: writes CSV\n\nThis reverts commit #{BROKE.sha}.\n")
+  MENTION = commit("mention", "docs: say why it writes CSV\n\nThis reverts commit #{BROKE.sha}.\n")
 
   def test_leaves_alone_a_branch_that_holds_a_revert_of_the_commit
     hold(trunk: [PASSED, BROKE, REVERT])
@@ -26,10 +27,17 @@ class BuildCopHeldRevertTest < BuildCopTestCase
     assert_equal "none", decision.action
   end
 
-  def test_makes_no_clone
+  def test_reverts_nothing
     hold(trunk: [PASSED, BROKE, REVERT])
     decision
 
-    assert_empty clones.made
+    assert_empty clones.events
+  end
+
+  def test_reverts_the_commit_when_a_later_commit_only_names_it
+    @clones = FakeClones.new(mentions: [MENTION.sha])
+    hold(trunk: [PASSED, BROKE, MENTION])
+
+    assert_equal ["revert", BROKE.sha, "2"], outputs
   end
 end

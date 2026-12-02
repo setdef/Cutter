@@ -69,13 +69,31 @@ A rerun that GitHub canceled, as it does a waiting rerun that a newer push repla
 
 A job that never got a runner ran none of a commit's code, so its failure is no commit's. GitHub cancels a job that no runner took in time, and the job has no steps and no runner's name. A job that GitHub skipped because a job it needs never got a runner isn't a failed job, so it counts for nothing against the run. When every failed job of a run is a job that never got a runner, the build cop runs the failed jobs again, as the flaky-job paragraphs say, up to the run's third attempt: its first and two reruns. Then it reverts nothing, bisects nothing, and reports the run, which leaves it to a person. When any failed job ran, the build cop judges the run by its commits, as above.
 
-A branch is put right, and the build cop leaves it alone, once a CI run newer than the failed one passes, or once the branch holds a revert of the commit that broke it.
+A branch is put right, and the build cop leaves it alone, once a CI run newer than the failed one passes, or once the branch holds a revert of the commit that broke it, as [How the build cop tells a revert](#how-the-build-cop-tells-a-revert) describes.
 
 When the commits a run tested hold a commit and its revert, the two together change nothing, so neither broke the branch. The build cop sets both aside and judges the commits left: when one is left, it reverts that one, and when none is, it reports the run. A revert of that revert, and a second revert of the commit, aren't set aside: the run tested what they change.
 
 A revert is one commit, `revert: SUBJECT`, where SUBJECT is the reverted commit's subject. Its body has the line `This reverts commit SHA.`, the failed jobs, and a link to the failed run. Each job's name is on one line, with each run of whitespace in it as a single space. The build cop pushes the revert to the branch with no force, and then starts your CI workflow on the branch, and your per-push workflow when you follow one.
 
 In a run's summary, every name from your repository shows as the text it is, with any Markdown in it shown literally and each run of whitespace in it as a single space: a job's name, a branch's name, the path of a changed workflow file, a file a revert conflicts in, the `ci-workflow`, `per-push-workflow`, and `branches` inputs, and the paths and branches in a message about a failed request or a refused push.
+
+### How the build cop tells a revert
+
+A commit is a revert of another, for the build cop, only when both of these hold:
+
+1. Its message has the line `This reverts commit SHA.`, with the other commit's full SHA, as `git revert` writes it.
+2. Its files are exactly what `git revert` makes of the other commit on the commit's parent, with no conflict.
+
+The build cop checks the second with git, in a clone of the branch. So a revert that `git revert` made counts, whatever a person wrote in its message around the line, and so does a revert of a change to a binary file. These don't count:
+
+- A commit whose line only holds another's SHA, such as a fix whose author wrote the line to say which commit the fix replaces.
+- A revert that undid part of the other commit's change.
+- A revert that `git revert` couldn't make without a conflict, even when a person resolved the conflict to undo the whole change. The build cop can't tell such a revert from one that undid part of the change.
+- A revert made with `git revert --reference`, or with git's `revert.reference` setting, which writes no such line.
+
+The build cop judges a branch with such a commit as if the commit weren't a revert. To have it leave a branch alone while CI runs on your revert, make the revert with `git revert`, and edit its message as you like.
+
+This judgment decides each of these: whether a commit on the branch after a failed run reverts a commit the run tested, so the build cop leaves the branch alone; whether a commit and its revert are set aside within a batch; and whether a commit is itself a revert, which the build cop never reverts.
 
 ### Bisecting a batch
 
@@ -136,7 +154,7 @@ Your build cop workflow needs `workflow_dispatch:` in its `on:` for the watch. W
 
 ## What it never reverts
 
-- A commit that is itself a revert.
+- A commit that is itself a revert: one whose subject starts with `Revert "`, or with `revert:` or `revert(SCOPE):`, with or without a `!` before the colon, or one that reverts the commit whose SHA its line holds, as [How the build cop tells a revert](#how-the-build-cop-tells-a-revert) describes.
 - A record commit from Cutter's release workflow, `chore: record vX.Y.Z in the changelog`, or, for a package of several, with the package's tag prefix before the `v`, as in `chore: record invoice/v0.4.0 in the changelog`.
 - A merge commit.
 - A commit whose revert doesn't apply cleanly to the branch as it stands.
@@ -234,6 +252,8 @@ A rerun has `github.run_attempt` 2 or more, so its group differs from its push's
 ## Cost
 
 Each run makes a few dozen GitHub API requests, and bisecting a batch of N commits starts about log₂ N runs of your CI workflow, one for each commit it tries, and runs the failed jobs of each that fails again. GitHub allows a run's token 1,000 API requests per hour in a repository, shared with your other workflows' runs.
+
+When a commit's line `This reverts commit SHA.` holds another commit's SHA, the build cop fetches both commits and their parents with git, into a clone of the branch, once in a run, to tell whether it is a revert. That fetch makes no API request.
 
 One build cop run happens at a time in each repository; another waits, and neither cancels the other.
 

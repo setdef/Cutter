@@ -28,18 +28,16 @@ module Cutter
 
       def parent = @parents.first.to_s
 
-      def reverts?(other) = reverted.include?(other.sha)
+      def named = @message.scan(REVERTED).flatten
+
+      def names?(other) = named.include?(other.sha)
 
       def refusal
         return "it is a merge commit" if @parents.size > 1
-        return "it is a revert" if REVERT.match?(subject) || reverted.any?
+        return "it is a revert" if REVERT.match?(subject)
 
         "it is the commit that records a release in the changelog" if RECORD.match?(subject)
       end
-
-      private
-
-      def reverted = @message.scan(REVERTED).flatten
     end
   end
 end

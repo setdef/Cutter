@@ -1,38 +1,44 @@
 # frozen_string_literal: true
 
 class FakeClones
+  # What a test sets each clone to answer: the conflicts of a revert, the
+  # problem of a push, or nil, and the SHAs of the commits that only name
+  # the commit their line names, and undo none of it.
+  Answers = Data.define(:conflicts, :problem, :mentions)
+
   class Clone
-    # A clone reverts with the conflicts a test sets, answers a push with the
-    # problem it sets, or nil, and records each revert and push.
+    # A clone reverts and pushes as its answers say, and records each revert
+    # and push. A commit undoes the commit it names, but for those whose
+    # SHAs the answers list as mentions.
     attr_reader :branch, :events
 
-    def initialize(branch, conflicts, problem)
+    def initialize(branch, answers)
       @branch = branch
-      @conflicts = conflicts
-      @problem = problem
+      @answers = answers
       @events = []
     end
 
     def revert(commit, message)
       @events << [commit, message]
-      @conflicts
+      @answers.conflicts
     end
+
+    def undoes?(later, _commit) = !@answers.mentions.include?(later)
 
     def push
       @events << :push
-      @problem
+      @answers.problem
     end
   end
 
   attr_reader :made
 
-  def initialize(conflicts: [], problem: nil)
-    @conflicts = conflicts
-    @problem = problem
+  def initialize(conflicts: [], problem: nil, mentions: [])
+    @answers = Answers.new(conflicts:, problem:, mentions:)
     @made = []
   end
 
-  def of(branch) = Clone.new(branch, @conflicts, @problem).tap { @made << it }
+  def of(branch) = Clone.new(branch, @answers).tap { @made << it }
 
   def events = @made.flat_map(&:events)
 end

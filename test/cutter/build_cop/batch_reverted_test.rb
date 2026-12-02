@@ -33,6 +33,12 @@ class BuildCopBatchRevertedTest < BuildCopTestCase
     assert_equal ["revert", BROKE.sha, "2"], outputs
   end
 
+  def test_keeps_a_commit_and_a_later_one_that_only_names_it_among_the_suspects
+    @clones = FakeClones.new(mentions: [UNDONE.sha])
+
+    assert_equal ["bisect", "", "2"], outputs
+  end
+
   def test_reports_the_files_a_revert_of_the_one_commit_left_conflicts_in
     @clones = FakeClones.new(conflicts: ["lib/csv.rb"])
 

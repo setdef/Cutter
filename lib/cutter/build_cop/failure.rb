@@ -2,6 +2,7 @@
 
 require_relative "red_jobs"
 require_relative "reruns"
+require_relative "reverts"
 require_relative "runnerless"
 require_relative "verbatim"
 
@@ -36,7 +37,9 @@ module Cutter
 
       def tried(trial) = trial.tried(@github, red_jobs)
 
-      def clone = @clones.of(branch)
+      def clone = @clone ||= @clones.of(branch)
+
+      def reverts = @reverts ||= Reverts.new(self)
 
       def since(commit) = @github.commits(commit, @run.commit)
 

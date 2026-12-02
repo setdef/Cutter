@@ -24,6 +24,14 @@ class BuildCopRefusalTest < RefusalTestCase
     assert_reported(commit("revert", "fix: undo CSV\n\nThis reverts commit #{PASSED.sha}.\n"), "it is a revert")
   end
 
+  def test_reverts_a_commit_whose_body_only_names_another_in_the_clone_it_judged_in
+    mention = commit("mention", "fix: undo CSV\n\nThis reverts commit #{PASSED.sha}.\n")
+    @clones = FakeClones.new(mentions: [mention.sha])
+    hold(trunk: [PASSED, mention], runs: [again(2, mention, "failure"), RUNS.last])
+
+    assert_equal ["revert", 1], [decision.action, clones.made.size]
+  end
+
   def test_reports_the_record_of_a_release
     assert_reported(commit("record", "chore: record v0.4.0 in the changelog"),
                     "it is the commit that records a release in the changelog")

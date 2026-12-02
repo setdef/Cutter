@@ -68,6 +68,12 @@ module Cutter
       # empty Array when the revert applied.
       def revert: (String commit, String message) -> Array[String]
 
+      # Returns true when the commit `later`, by its full SHA, undoes the
+      # commit `commit`: its tree is the one `git revert` makes of `commit` on
+      # `later`'s parent. Returns false when it undoes part of the change or
+      # none of it, or when either commit can't be fetched.
+      def undoes?: (String later, String commit) -> bool
+
       # Pushes the revert to the branch, never forcing. Returns why it didn't
       # land, such as that the branch moved since the fetch, or nil when it
       # landed.
@@ -412,18 +418,46 @@ module Cutter
       # for a commit with none.
       def parent: () -> String
 
-      # Returns true when the message says the commit reverts `other`, with
-      # the line `This reverts commit SHA.` that git writes.
-      def reverts?: (Commit other) -> bool
+      # Returns the SHA in each line `This reverts commit SHA.` of the
+      # message, as git writes it in a revert. The line says nothing of
+      # whether the commit undoes that commit: see Reverts.
+      def named: () -> Array[String]
+
+      # Returns true when a line `This reverts commit SHA.` of the message
+      # holds `other`'s SHA.
+      def names?: (Commit other) -> bool
 
       # Returns why the build cop never reverts the commit, or nil: it is a
-      # merge commit, a revert, or the commit that records a release in the
-      # changelog.
+      # merge commit, a revert by its subject, or the commit that records a
+      # release in the changelog. Reverts#revert? tells a revert by its line.
       def refusal: () -> String?
 
       @parents: Array[String]
+    end
 
-      private def reverted: () -> Array[String]
+    # Which commits of a branch revert which. A commit reverts another only
+    # when a line `This reverts commit SHA.` of its message holds the other's
+    # SHA, and it undoes the other's change, as a clone of the branch judges
+    # with git: see _Clone#undoes?. A commit whose line only holds the SHA,
+    # or that undoes part of the change, reverts nothing. Every judgment of the
+    # build cop that reads the line is this object's.
+    class Reverts
+      # Judges the commits of `failure`'s branch, in the clone Failure#clone
+      # gives, which it asks for only when a commit's line holds a SHA.
+      def initialize: (Failure failure) -> void
+
+      # Returns true when `later` reverts `commit`. Judges `later` against
+      # each SHA its lines hold, once in a run, and asks nothing when they
+      # hold none.
+      def of?: (Commit later, Commit commit) -> bool
+
+      # Returns true when `commit` reverts a commit whose SHA its line holds.
+      def revert?: (Commit commit) -> bool
+
+      @failure: Failure
+      @undone: Hash[String, Array[String]]
+
+      private def undone: (Commit later) -> Array[String]
     end
 
     # The branches the build cop guards, as the `branches` input names them.
@@ -531,8 +565,12 @@ module Cutter
       # gives it, judged against the red jobs of the run.
       def tried: (Trial trial) -> (Tried | Untried)
 
-      # Returns a new clone of the branch.
+      # Returns a clone of the branch, the same one each time.
       def clone: () -> _Clone
+
+      # Returns which commits of the branch revert which, judged in the
+      # clone that #clone gives.
+      def reverts: () -> Reverts
 
       # Returns the commits the run tested since `commit`, a full SHA, oldest
       # first, asking GitHub.
@@ -554,6 +592,8 @@ module Cutter
       @clones: _Clones
       @red_jobs: RedJobs?
       @later: Array[Commit]?
+      @clone: _Clone?
+      @reverts: Reverts?
 
       private def judged: () -> _Decision
     end
@@ -598,18 +638,25 @@ module Cutter
     # The commits of a batch whose change is still in place, as far as the
     # commits seen so far go: those that no later commit has reverted.
     class Standing
-      # Makes the commits `commits`, oldest first, whose change is in place.
-      def initialize: (?Array[Commit] commits) -> void
+      # Makes the commits `commits`, oldest first, whose change is in place,
+      # judging which revert which with `reverts`.
+      def initialize: (Reverts reverts, ?Array[Commit] commits) -> void
 
       # Returns the commits in place once `commit`, the next after those seen,
-      # lands: without each one it reverts, and without it too, when it
-      # reverts one, since the two change nothing together; with it,
-      # otherwise.
+      # lands: without each one it reverts, as Reverts#of? judges, and without
+      # it too, when it reverts one, since the two change nothing together;
+      # with it, otherwise.
       def after: (Commit commit) -> Standing
+
+      # Returns the first of `later`, commits after those seen, oldest first,
+      # that reverts one of the commits in place, as Reverts#of? judges, or
+      # nil.
+      def revert_among: (Array[Commit] later) -> Commit?
 
       # Returns the commits, oldest first.
       def to_a: () -> Array[Commit]
 
+      @reverts: Reverts
       @commits: Array[Commit]
     end
 
@@ -622,9 +669,10 @@ module Cutter
 
       # Returns the next step for the batch's suspects. Each commit of the
       # batch is one, except a commit that a later commit of the batch
-      # reverts, and that revert. A revert of such a revert, and a second
-      # revert of a commit, are suspects. The next step is nothing, when a
-      # commit on the branch after the run's reverts a suspect; a Report when
+      # reverts, as Failure#reverts judges, and that revert. A revert of such
+      # a revert, and a second revert of a commit, are suspects. The next
+      # step is nothing, when a commit on the branch after the run's reverts
+      # a suspect, as Failure#reverts judges too; a Report when
       # there is no suspect; what Culprit#decision decides for one; and, for
       # several, what Failure#several decides.
       def decision: () -> _Decision
@@ -632,9 +680,10 @@ module Cutter
       @failure: Failure
       @commits: Array[Commit]
       @pass: CIRun | SettledRun
-      @suspects: Array[Commit]?
+      @standing: Standing?
 
       private def suspects: () -> Array[Commit]
+      private def standing: () -> Standing
       private def held_revert: () -> Commit?
       private def held: (Commit revert) -> String
       private def by_size: () -> _Decision
@@ -650,16 +699,18 @@ module Cutter
       def initialize: (Failure failure, Blame blame) -> void
 
       # Returns a Report when the build cop never reverts the commit: when
-      # Commit#refusal gives a reason, when the commit changes a workflow
-      # file, or when its revert conflicts in a clone of the branch as it
-      # stands. Returns a Revert, which holds that clone with the revert
-      # committed, otherwise.
+      # Commit#refusal gives a reason, when the commit reverts one whose SHA
+      # its line holds, as Reverts#revert? judges, when the commit changes a
+      # workflow file, or when its revert conflicts in a clone of the branch
+      # as it stands. Returns a Revert, which holds that clone with the
+      # revert committed, otherwise.
       def decision: () -> _Decision
 
       @failure: Failure
       @blame: Blame
       @commit: Commit
 
+      private def undoing: () -> String?
       private def workflow_change: () -> String?
       private def revert: () -> _Decision
       private def refused: (String reason) -> Report

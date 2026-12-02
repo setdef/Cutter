@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When the build cop runs the failed jobs of a CI run on a `bisect/` branch again, or reports such a run, the summary names the branch and the commit it tests.
 - For a failed CI run whose every failed job never got a runner, because GitHub's hosted runners ran out, the build cop now runs the failed jobs again up to two times, where it ran them again once, and then reports the run and leaves it to a person. It never reverts a commit, or bisects, for such a run. A run with any failed job that ran is judged as before. A CI run on a `bisect/` branch gets the same reruns when a job that failed on the branch never got a runner in it, where the build cop reported the run after its first rerun.
 
+### Fixed
+
+- The build cop counts a commit as a revert of another only when the commit's message has the line `This reverts commit SHA.` with the other's SHA, and its files are what `git revert` makes of the other on the commit's parent. A commit whose line only holds the SHA of the commit that broke a branch, or a revert that undid part of its change, no longer makes the build cop leave the branch red, no longer sets the broken commit aside within a batch, and no longer keeps the build cop from reverting the commit itself. A revert made with `git revert` still counts when a person edited its message, but not when a person resolved a conflict in it.
+
 ## [0.1.3] - 2026-12-02
 
 ### Added

@@ -18,6 +18,6 @@ class RefusalTestCase < BuildCopTestCase
                                                     "the only commit it tested since the last passing run, and the " \
                                                     "build cop doesn't revert it: #{reason}. trunk stays red until " \
                                                     "a person fixes it."],
-                 [outputs, clones.made, decision.summary]
+                 [outputs, clones.events, decision.summary]
   end
 end

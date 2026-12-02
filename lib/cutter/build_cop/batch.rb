@@ -22,14 +22,16 @@ module Cutter
 
       private
 
-      def suspects
+      def suspects = standing.to_a
+
+      def standing
         # A commit and the revert that follows it change nothing the run
         # tested, so neither broke the branch. A revert of that revert, or a
         # second revert of the commit, changes what the run tested.
-        @suspects ||= @commits.reduce(Standing.new) { |standing, commit| standing.after(commit) }.to_a
+        @standing ||= @commits.reduce(Standing.new(@failure.reverts)) { |standing, commit| standing.after(commit) }
       end
 
-      def held_revert = @failure.later.find { |later| suspects.any? { later.reverts?(it) } }
+      def held_revert = standing.revert_among(@failure.later)
 
       def held(revert)
         "#{@failure.run} failed, and #{@failure.shown_branch} holds #{revert.short}, which reverts a commit it " \
