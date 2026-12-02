@@ -19,6 +19,10 @@ module Cutter
       @patch = patch
     end
 
+    # A branch of fixes to one minor version, such as `release/1.0`, whose
+    # numbers have no leading zero, as a tag's don't.
+    RELEASE_BRANCH = %r{\Arelease/(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\z}
+
     FIRST = new(0, 1, 0).freeze
     STABLE = new(1, 0, 0).freeze
 

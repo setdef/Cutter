@@ -12,6 +12,10 @@ module Cutter
     # 1.0.0 on.
     BEFORE_STABLE: Hash[change, change]
 
+    # Matches the name of a release branch, `release/` and a version's major
+    # and minor numbers, such as `release/1.0`.
+    RELEASE_BRANCH: Regexp
+
     # The version of a project's first release.
     FIRST: Version
 

@@ -128,10 +128,6 @@ module Cutter
     # The events whose runs Cutter looks at: `push` and `workflow_dispatch`.
     EVENTS: Array[String]
 
-    # Matches the name of a release branch, `release/` and a version's major
-    # and minor numbers, such as `release/1.0`.
-    RELEASE_BRANCH: Regexp
-
     # Reads the run's event and ref from `env`.
     def initialize: (_Env env) -> void
 
