@@ -17,7 +17,15 @@ module Cutter
       @facts = facts
     end
 
-    def built = BuiltVersion.new(@path, @facts)
+    def built = BuiltVersion.new(self, @facts)
+
+    def exist? = File.file?(@path)
+
+    def read
+      JSON.parse(File.read(@path))
+    rescue JSON::ParserError
+      nil
+    end
 
     def write(tags)
       FileUtils.mkdir_p(File.dirname(@path))

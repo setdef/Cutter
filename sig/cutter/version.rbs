@@ -92,6 +92,13 @@ module Cutter
     # same run, whose facts this record holds.
     def built: () -> BuiltVersion
 
+    # Returns true when a file is at the record's path.
+    def exist?: () -> bool
+
+    # Returns the JSON the file holds, or nil when it holds no JSON. Raises
+    # SystemCallError when the file can't be read.
+    def read: () -> untyped
+
     @path: String
     @facts: Hash[Symbol, String]
   end
@@ -99,10 +106,13 @@ module Cutter
   # What the version workflow told a run's build, as the release job of the
   # same run reads it from the version workflow's record.
   class BuiltVersion
-    # Reads the record at `path`, for the release job, whose own facts are
-    # `facts`: Cutter's commit, the changelog and packages inputs, and the
-    # commit the run is for.
-    def initialize: (String path, Hash[Symbol, String] facts) -> void
+    # What the warning says when the record is no JSON.
+    UNREADABLE: String
+
+    # Reads `record`, for the release job, whose own facts are `facts`:
+    # Cutter's commit, the changelog and packages inputs, and the commit the
+    # run is for.
+    def initialize: (VersionRecord record, Hash[Symbol, String] facts) -> void
 
     # Returns why the release job can't publish its files as `tag`, a
     # release of the commit: a notice when the run has no record, since its
@@ -112,7 +122,7 @@ module Cutter
     # such tag. Returns nil when the files carry `tag`'s version.
     def problem: (Tag tag) -> Hold?
 
-    @path: String
+    @record: VersionRecord
     @facts: Hash[Symbol, String]
 
     private def short: () -> String

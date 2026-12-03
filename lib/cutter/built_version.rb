@@ -1,22 +1,21 @@
 # frozen_string_literal: true
 
-require "json"
 require_relative "hold"
 
 module Cutter
   class BuiltVersion
-    def initialize(path, facts)
-      @path = path
+    UNREADABLE = "the version workflow's record in this run is no JSON, so Cutter releases nothing"
+
+    def initialize(record, facts)
+      @record = record
       @facts = facts
     end
 
     def problem(tag)
-      return Hold.notice(missing(tag)) unless File.file?(@path)
+      return Hold.notice(missing(tag)) unless @record.exist?
 
-      found = JSON.parse(File.read(@path))
-      pinned(found) || inputs(found) || unnamed(found, tag)
-    rescue JSON::ParserError
-      Hold.warning("the version workflow's record in this run is no JSON, so Cutter releases nothing")
+      found = @record.read
+      found ? pinned(found) || inputs(found) || unnamed(found, tag) : Hold.warning(UNREADABLE)
     end
 
     private
