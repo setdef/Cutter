@@ -437,7 +437,8 @@ module Cutter
       # workflow records a release in the changelog, such as `chore: record
       # v0.4.0 in the changelog`, or, for a package of several, with its tag
       # prefix before the `v`, such as `chore: record ferro-url/v0.3.0 in the
-      # changelog`.
+      # changelog`. Captures the release's version, such as `0.3.0`, as
+      # `version`.
       RECORD: Regexp
 
       # The commit's full SHA.

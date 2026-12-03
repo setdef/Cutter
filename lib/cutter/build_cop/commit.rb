@@ -13,7 +13,7 @@ module Cutter
       # The subject of the commit with which Cutter's release workflow records
       # a release in the changelog: of a project's tag, or of a package's,
       # whose tag prefix comes before the `v`.
-      RECORD = %r{\Achore: record [\w.@/-]*v\d+\.\d+\.\d+ in the changelog\z}
+      RECORD = %r{\Achore: record [\w.@/-]*v(?<version>\d+\.\d+\.\d+) in the changelog\z}
 
       # @dynamic sha, message
       attr_reader :sha, :message

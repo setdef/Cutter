@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
+require_relative "../lib/cutter/build_cop/commit"
+
 class RecordCommit
   AUTHOR = "github-actions[bot]"
-  SUBJECT = %r{\Achore: record [\w.@/-]*v(?<version>\d+\.\d+\.\d+) in the changelog\z}
+  SUBJECT = Cutter::BuildCop::Commit::RECORD
 
   def initialize(author, subject)
     @author = author
