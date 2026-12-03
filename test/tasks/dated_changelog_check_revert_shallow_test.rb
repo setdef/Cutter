@@ -23,6 +23,10 @@ class DatedChangelogCheckRevertShallowTest < Minitest::Test
     assert_match ADVICE, raised_message(2, PLAIN, EDITED, THIRD, REVERT, filter: "blob:none")
   end
 
+  def test_advises_the_whole_history_when_the_clone_lacks_only_one_of_the_commits_a_revert_names
+    assert_match ADVICE, raised_message(3, PLAIN, EDITED, THIRD, StreamCommit.reverting([2, 1], PLAIN))
+  end
+
   def test_finds_nothing_in_a_revert_whose_commit_and_its_parent_the_clone_holds
     assert_equal [], problems(3, PLAIN, EDITED, REVERT)
   end
