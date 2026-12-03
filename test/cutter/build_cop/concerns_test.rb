@@ -21,9 +21,4 @@ class BuildCopConcernsTest < Minitest::Test
     assert_equal ISSUE.call(Concerns.refused("GitHub answered 404 to GET x")),
                  ISSUE.call(Concerns.stopped("the days input is many"))
   end
-
-  def test_gives_a_stop_of_the_watch_the_issue_of_its_refusal
-    assert_equal ISSUE.call(WatchConcerns.refused("GitHub answered 422 to POST x")),
-                 ISSUE.call(WatchConcerns.stopped("the days input is many"))
-  end
 end

@@ -13,6 +13,8 @@ module Cutter
 
       def passed(status) = @desk.settle([], [@key], status)
 
+      def elsewhere(status) = @desk.settle([], [], status)
+
       private
 
       def file(concern, status) = @desk.settle([concern], [], status)

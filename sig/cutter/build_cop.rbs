@@ -1849,6 +1849,10 @@ module Cutter
       # settles on.
       def passed: (Integer status) -> Integer
 
+      # Hands the desk nothing to file or close, and `status`, and returns
+      # what it settles on: a stop whose issue another job files.
+      def elsewhere: (Integer status) -> Integer
+
       # Hands the desk `concern` to file, and `status`, and returns what it
       # settles on.
       private def file: (Issues::Concern concern, Integer status) -> Integer
@@ -2059,25 +2063,27 @@ module Cutter
       # Lists no run that GitHub created more than Watch::AGE ago, nor one
       # older than the `days` input. Starts nothing when no such run is
       # going. Returns 0. Returns 1, with the reason as an error annotation,
-      # without asking anything when `github` has no token or the `days`
-      # input is no number above 0. Returns 1 too after a GitHub::Rejected,
+      # without asking anything when `github` has no token, or has a `days`
+      # input that is no number above 0 and issues are off. Returns 1 too
+      # after a GitHub::Rejected,
       # as when GitHub refuses to start a calling workflow that has no
       # `workflow_dispatch` trigger, with its message and Refused::SAME as the
       # error annotation and the summary. After another GitHub::Error,
       # returns 0, with its message and that the build cop's schedule runs it
       # again as a warning annotation and as the summary. Waits with `timer`,
       # which says when Watch::LIMIT has passed. With issues on, a
-      # GitHub::Rejected files the issue of WatchConcerns.refused, and a `days`
-      # input it can't read the issue of WatchConcerns.stopped, and each returns 0
-      # once the issue is filed, and a watch that started the calling workflow
+      # GitHub::Rejected files the issue of WatchConcerns.refused and returns
+      # 0 once it is filed, and a watch that started the calling workflow
       # closes the issue. A watch with no run to watch changes no issue. A
-      # missing token files nothing and returns 1.
+      # `days` input it can't read, with issues on, files nothing and returns
+      # 0, with the reason as an error annotation, since the build cop job
+      # files the issue for it. A missing token files nothing and returns 1.
       def run: (_Watching github, _Timer timer) -> Integer
 
       @watched: Watched
       @calling: CallingWorkflow
       @step: Step
-      @stops: SetupStops
+      @stops: Stops
 
       private def attempt: (_Watching github, _Timer timer) -> Integer
       private def watch: (_Watching github, Watch watch) -> Integer
@@ -2139,11 +2145,6 @@ module Cutter
       # Returns the concern of a watch that GitHub refuses, with `message` as
       # what happened.
       def self.refused: (String message) -> Issues::Concern
-
-      # Returns the concern of a watch that stops for its `days` input, with
-      # `message` as what happened. It has the key and the title of
-      # .refused's, so that one issue stands for both.
-      def self.stopped: (String message) -> Issues::Concern
     end
 
     # A decision, with the problem its step met, as the run took it.

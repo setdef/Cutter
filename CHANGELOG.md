@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The build cop's `watch` job closes the `build-cop watch` issue only when it starts your build cop workflow, so the issue stays open until a start succeeds. A watch that finds no run to watch closed it, though it started nothing and so learned nothing about the start GitHub refused, and the schedule's run of the build cop has such a watch every half hour.
+- With `revert: true`, the `watch` job files no issue for a `days` input it can't read, where it filed `build-cop watch`. The `build-cop` job reads the input first and files `build-cop setup` for it, which is the one issue for it. The `watch` job still writes the error annotation and the reason in its summary, and now succeeds, as the `build-cop` job does.
 
 ### Fixed
 

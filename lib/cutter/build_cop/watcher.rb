@@ -6,7 +6,7 @@ require_relative "watch_concerns"
 require_relative "../issues"
 require_relative "inputs"
 require_relative "refused"
-require_relative "setup_stops"
+require_relative "stops"
 require_relative "watched"
 require_relative "verbatim"
 require_relative "watch"
@@ -23,7 +23,7 @@ module Cutter
         @calling = CallingWorkflow.new(env)
         @step = Step.new(env, out)
         # The job watches only with `revert: true`.
-        @stops = SetupStops.new(Issues.desk(env, tracker, @step), WatchConcerns, WatchConcerns::KEY)
+        @stops = Stops.new(Issues.desk(env, tracker, @step), WatchConcerns, WatchConcerns::KEY)
       end
 
       def run(github, timer)
@@ -61,7 +61,11 @@ module Cutter
 
       def refused(message) = @stops.refused(message, stop(message))
 
-      def stopped(message) = @stops.stopped(message, stop(message))
+      def stopped(message)
+        # The build cop job reads the same input first, and files the one
+        # issue for it, so a person hears of it there.
+        @stops.elsewhere(stop(message))
+      end
 
       def late
         "No run that the build cop watched ended within #{Watch::LIMIT / 60} minutes, so the build cop started " \

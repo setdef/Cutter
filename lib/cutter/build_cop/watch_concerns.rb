@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require_relative "../issues/concern"
-require_relative "concerns"
 
 module Cutter
   module BuildCop
@@ -19,17 +18,6 @@ module Cutter
           todo: "Put right what the answer names: add `workflow_dispatch:` to the `on:` of the workflow that calls " \
                 "the build cop, grant its job `actions: write`, name a CI workflow that exists, or set `watch: " \
                 "false`. The watch closes this issue once GitHub starts the build cop's workflow for it."
-        )
-      end
-
-      def self.stopped(message)
-        Issues::Concern.new(
-          key: KEY, title: TITLE, happened: [message],
-          tried: "The build cop's watch checked its setup before it asked GitHub for anything, and found the " \
-                 "problem that What happened gives. It stops every watch the same way until the setup changes, as " \
-                 "#{Concerns::LISTED}.",
-          todo: "Set the `days` input of the workflow that calls the build cop to a number above 0 and at most 400. " \
-                "The watch closes this issue once it gets past the stop."
         )
       end
     end
