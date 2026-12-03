@@ -77,7 +77,7 @@ A revert is one commit, `revert: SUBJECT`, where SUBJECT is the reverted commit'
 
 When another push reached the branch first, or git fails to push the revert and GitHub gives no refusal, the build cop pushes nothing, writes a warning, and succeeds. Not in v0.1.6 or earlier: [setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57). Its summary says that its next run decides again on the branch's tip as it stands. When GitHub refuses the push, as a rule of the branch does, the run fails, since its next run would push the same revert and be refused again.
 
-When GitHub refuses to start one of your workflows after a push, the build cop starts the other, writes a warning, and succeeds. Not in v0.1.6 or earlier: [setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57). The revert is on the branch, and the warning says that the next CI run there tests it.
+When GitHub fails to start one of your workflows after a push, because it answers with a status of 5xx or doesn't answer, the build cop starts the other, writes a warning, and succeeds. The revert is on the branch, and the warning says that the next CI run there tests it. When GitHub answers with a status of 4xx, as it does for a workflow with no `workflow_dispatch` trigger, the build cop starts the other too, and the run fails, since every run would get the same answer: [A 4xx answer that every run gets](#a-4xx-answer-that-every-run-gets) says which requests. Not in v0.1.6 or earlier: [setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57).
 
 In a run's summary, every name from your repository shows as the text it is, with any Markdown in it shown literally and each run of whitespace in it as a single space: a job's name, a branch's name, the path of a changed workflow file, a file a revert conflicts in, the `ci-workflow`, `per-push-workflow`, and `branches` inputs, and the paths and branches in a message about a failed request or a refused push.
 
@@ -105,7 +105,7 @@ The build cop finds the first commit of a batch that fails by halving the batch,
 
 Each run of the build cop takes one step of a bisection: it pushes a `bisect/` branch and starts CI there, or runs that run's failed jobs again, or, while that CI run or its rerun is queued or in progress, it waits for it, with the `action` output `none`. A later run learns the result from the CI runs on the `bisect/` branches. With `watch: true`, that run starts within minutes of the trial's run ending; without it, the next scheduled run learns the result. Once one commit is left, it reverts or reports the commit, and deletes the batch's `bisect/` branches. The CI runs on those branches stay, so a later run that judges the same batch finds the same commit without trying any commit again.
 
-When GitHub refuses to start your CI workflow on a `bisect/` branch, the build cop writes a warning and succeeds, and its next run starts CI there again. Not in v0.1.6 or earlier: [setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57).
+When GitHub fails to start your CI workflow on a `bisect/` branch, because it answers with a status of 5xx or doesn't answer, the build cop writes a warning and succeeds, and its next run starts CI there again. When GitHub answers with a status of 4xx, as it does for a workflow with no `workflow_dispatch` trigger, the run fails, as [A 4xx answer that every run gets](#a-4xx-answer-that-every-run-gets) says. Not in v0.1.6 or earlier: [setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57).
 
 With `revert: false`, the build cop pushes no branch and starts no run, and its summary names the branch it would push and the commit it would try.
 
@@ -154,7 +154,7 @@ The run it starts takes the next step, and its own `watch` waits for the run tha
 
 A watch waits 50 minutes at most. When none of its runs has ended by then, it starts your build cop workflow anyway, and that run's watch waits on. No watch waits for a run that GitHub created more than 6 hours ago: a run that never ends, such as one queued for a runner that doesn't exist, would otherwise keep the chain of watches going, with a runner busy each hour, and a run queued that long ends the chain. The build cop learns the end of such a run, even one that ran that long on a self-hosted runner, at the schedule's pace. One watch waits at a time in a repository: a newer run's `watch` job cancels the one waiting, and lists the runs again.
 
-Your build cop workflow needs `workflow_dispatch:` in its `on:` for the watch. Without it, GitHub refuses to start the workflow, and the `watch` job writes GitHub's answer as a warning and succeeds, as [When a run fails](#when-a-run-fails) says, and does so again in each run until you add it. Not in v0.1.6 or earlier: [setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57).
+Your build cop workflow needs `workflow_dispatch:` in its `on:` for the watch. Without it, GitHub refuses to start the workflow with a status of 4xx. The `watch` job then fails with GitHub's answer and says that a later run gets the same answer until you put your setup right, and does so in each run until you add the trigger, as [When a run fails](#when-a-run-fails) says. Not in v0.1.6 or earlier: [setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57).
 
 ## What it never reverts
 
@@ -198,7 +198,7 @@ The build cop takes a step with the App's token only when GitHub refuses that st
 
 GitHub starts the workflows that run on a push for a push made with the App's token, as for a person's push, and that includes a `bisect/` branch the App's token creates. Your CI workflow doesn't run there, since it runs on pushes to `bisect/**` branches only when started with `workflow_dispatch`, as [What it needs from your CI](#what-it-needs-from-your-ci) says, but a workflow of yours that runs on a push to any branch does.
 
-A run stops before it reads anything, and its summary says why, when you give `app-id` without `app-private-key`, `app-private-key` without `app-id`, or a key that is no RSA private key in PEM form. When GitHub refuses to mint the token, as it does for an App that isn't installed on your repository, the run writes GitHub's status and the request it refused as a warning, pushes nothing, and succeeds, as [When a run fails](#when-a-run-fails) says. Not in v0.1.6 or earlier: [setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57). Each run that needs the token warns again until you install the App.
+A run stops before it reads anything, and its summary says why, when you give `app-id` without `app-private-key`, `app-private-key` without `app-id`, or a key that is no RSA private key in PEM form. When GitHub answers a request for the token with a status of 4xx, as it does for an App that isn't installed on your repository, the run fails with GitHub's status and the request it refused, and says that a later run gets the same answer until you put your setup right, as [When a run fails](#when-a-run-fails) says. Each run that needs the token fails again until you install the App. When GitHub answers with a status of 5xx or doesn't answer, the run writes the same as a warning, pushes nothing, and succeeds, and its next run asks again. Not in v0.1.6 or earlier: [setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57).
 
 The release workflow takes the same three, to move `stable` past a workflow change: [A GitHub App for `stable`](release.md#a-github-app-for-stable). One App, installed on your repository, serves both.
 
@@ -254,11 +254,25 @@ A run fails when a person has to put something right, and otherwise succeeds. No
 | A report that leaves a branch red for a person, such as a commit the build cop [never reverts](#what-it-never-reverts), a batch it can't bisect, a run that stays red after its reruns, or a commit whose parent fails too, with `revert: true` | Fails, with an error annotation for each report. With `revert: false`, it succeeds. |
 | GitHub refused a push of a revert | Fails. The next run would push the same revert and be refused again. |
 | Another push reached the branch before a revert, or git failed to push it and GitHub gave no refusal | Warns, and succeeds. The next run decides again on the branch's tip as it stands. |
-| GitHub refused to start CI after a revert, or on a `bisect/` branch | Warns, and succeeds. The revert is on its branch, and the next CI run there tests it. The next run of the build cop starts CI on a `bisect/` branch again. |
-| A request to GitHub failed or GitHub refused it, as when GitHub refuses to make a `bisect/` branch or to mint the App's token, or a git command failed, as `git fetch` does | Warns with GitHub's or git's message, says in its summary that the next run decides again from GitHub's answers, writes `none` as `action`, and succeeds. |
-| The `watch` job's request to GitHub failed or GitHub refused it, a refusal to start your build cop workflow included | Warns with GitHub's message, says in its summary that the build cop's schedule runs it again, and succeeds. A missing token or a bad `days` input still fails it. |
+| GitHub failed to start CI after a revert, or on a `bisect/` branch, with a status of 5xx or no answer | Warns, and succeeds. The revert is on its branch, and the next CI run there tests it. The next run of the build cop starts CI on a `bisect/` branch again. |
+| GitHub answered a request that every run makes with a status of 4xx, as [A 4xx answer that every run gets](#a-4xx-answer-that-every-run-gets) lists, in the `build-cop` job or the `watch` job | Fails, with an error annotation that holds GitHub's status and the request and says that a later run gets the same answer until you put your setup right. The summary says the same. When it is a start of CI after a revert, the revert stays on its branch and the `action` output says `revert`. Otherwise `action` is `none`. |
+| Any other request to GitHub failed or GitHub refused it, as a status of 5xx, no answer, or a 4xx to a request outside that list does, or a git command failed, as `git fetch` does | Warns with GitHub's or git's message, says in its summary that the next run decides again from GitHub's answers, writes `none` as `action`, and succeeds. |
+| The `watch` job's request to GitHub failed, in the same ways | Warns with GitHub's message, says in its summary that the build cop's schedule runs it again, and succeeds. A missing token or a bad `days` input still fails it. |
 | No token, a `days` input that is no number from above 0 to 400, an `app-id` without its key or a key without its ID, or a key that is no RSA private key | Fails before it asks GitHub anything. No later run changes it. |
 | A runner whose git is older than 2.40 | Fails, as [Git on the runner](#git-on-the-runner) says. |
+
+### A 4xx answer that every run gets
+
+Not in v0.1.6 or earlier: [setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57). A run fails when GitHub answers one of these requests with a status of 4xx, other than 408 and 429, which ask for another try. Your next run would make the same request and get the same answer until you change your setup, and a warning that nobody opens would leave the branch red or the feature off:
+
+| Request | Why every run gets the same answer |
+| - | - |
+| Finding the GitHub App's installation on your repository, and asking for its token | The App isn't installed on your repository, or GitHub refuses its key or its permissions. |
+| Listing the runs of your CI workflow or your per-push workflow | An input names a file that is no workflow of your repository, or the run's token may not read runs. |
+| Starting a workflow after a revert, on a `bisect/` branch, or for the watch | The workflow has no `workflow_dispatch` trigger, its file is missing, or the run's token lacks `actions: write`. |
+| Creating a `bisect/` branch | GitHub refuses a branch at a commit whose workflow files differ from the default branch's, or the run's token lacks `contents: write`. |
+
+A 4xx answer to any other request, such as running a run's failed jobs again, reading a run's attempts or jobs, comparing commits, or deleting a `bisect/` branch, only warns. Those answers can come from a run or a branch that changed after the build cop listed it, so a later run decides again from GitHub's answers. A timeout, a network failure, and a status of 5xx warn for every request.
 
 ## Permissions
 

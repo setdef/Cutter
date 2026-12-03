@@ -18,7 +18,10 @@ module Cutter
 
       def start_workflow(workflow, branch)
         path = "#{@repository}/actions/workflows/#{URI.encode_uri_component(workflow)}/dispatches"
-        @connection.request("POST", path, body: { ref: branch }).check
+        # GitHub refuses a workflow with no `workflow_dispatch` trigger, a
+        # file the repository lacks, and a token without `actions: write` the
+        # same way each time.
+        @connection.request("POST", path, body: { ref: branch }).rejecting.check
       end
 
       def annotated_tag?(tag) = @refs.annotated?(tag)

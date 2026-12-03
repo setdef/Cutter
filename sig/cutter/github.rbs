@@ -16,12 +16,34 @@ module Cutter
       # the error isn't about an answer, as for a timeout, a network failure,
       # or a request Cutter refused to make. It is never GitHub's body.
       attr_reader status: Integer?
+
+      # Returns an Error for the answer GitHub gave with `status`, which
+      # isn't 2xx, to the request that `request_line` describes, as its
+      # method and path. Its message says them, and never GitHub's body.
+      def self.answered: (String request_line, Integer status) -> Error
     end
 
     # Raised in place of Error when a request got no answer at all, because
     # it timed out or failed on the network: the request may have taken
     # effect.
     class Unanswered < Error
+    end
+
+    # Raised in place of Error when GitHub answers a request with a status of
+    # 4xx, and the request is one whose refusal comes from the caller's setup
+    # and repeats each time, such as a workflow with no `workflow_dispatch`
+    # trigger, or an App that isn't installed. Response#rejecting asks for
+    # it. A caller who rescues Error rescues it too.
+    class Rejected < Error
+      # The statuses that ask for another try, and so say nothing of the
+      # caller's setup: 408 and 429.
+      TRY_AGAIN: Array[Integer]
+
+      # Returns a Rejected, as Error.answered gives an Error, when `status`
+      # is one of 4xx that GitHub gives for a request that is wrong, which
+      # asking again doesn't change: any but those in TRY_AGAIN. Returns an
+      # Error for any other status.
+      def self.answered: (String request_line, Integer status) -> Error
     end
 
     # A repository on GitHub, and the questions Cutter asks of its tags,
@@ -38,7 +60,8 @@ module Cutter
       # Starts the workflow whose file is named `workflow` on the branch
       # named `branch`, with GitHub's workflow dispatch endpoint, which
       # takes the file's name for the workflow's ID. Raises Error unless
-      # GitHub answers 2xx. One request.
+      # GitHub answers 2xx, and Rejected, a kind of Error, when its status is
+      # 4xx. One request.
       def start_workflow: (String workflow, String branch) -> void
 
       # Returns true when the tag named `tag` points at a tag object. One
@@ -313,8 +336,8 @@ module Cutter
 
       # Creates the branch `branch` at `commit`. Raises Error, before any
       # request, unless `branch` is `bisect/` and `commit`, a full SHA of
-      # lowercase hexadecimal digits, and unless GitHub answers 2xx. One
-      # request.
+      # lowercase hexadecimal digits, and unless GitHub answers 2xx: Rejected
+      # when its status is 4xx, and Error otherwise. One request.
       def create: (String branch, String commit) -> void
 
       # Deletes the branch `branch`. Raises Error, before any request, unless
@@ -337,12 +360,13 @@ module Cutter
       # Returns the workflow's runs that GitHub created at or after `time`, keyed
       # by the name of the branch each is for, as GitHub's `head_branch` gives
       # it, newest first by when GitHub created them. One request for each page
-      # of 100 runs.
+      # of 100 runs. Raises Rejected when GitHub answers with a status of 4xx.
       def since: (Time time) -> Hash[String, Array[BuildCop::CIRun]]
 
       # Returns GitHub's run objects for the workflow's runs that GitHub
       # created at or after `time`, in the order its pages give them. One
-      # request for each page of 100 runs.
+      # request for each page of 100 runs. Raises Rejected when GitHub answers
+      # with a status of 4xx.
       def listed: (Time time) -> Array[Hash[String, untyped]]
 
       # Returns the run that `json`, one of GitHub's workflow run objects,
@@ -675,9 +699,10 @@ module Cutter
       # a token of it, for that repository alone, with PERMISSIONS, each with
       # a JSON Web Token of the App, and returns the token. GitHub's
       # installation tokens expire one hour after they are made. Raises
-      # Error, naming the request but nothing GitHub answered, when GitHub
-      # refuses, as it does for an App that isn't installed on the repository,
-      # and when the installation's ID in GitHub's answer is not a positive
+      # Rejected, naming the request but nothing GitHub answered, when GitHub
+      # answers with a status of 4xx, as it does for an App that isn't
+      # installed on the repository, and Error when it fails another way, and
+      # when the installation's ID in GitHub's answer is not a positive
       # integer, before it asks for a token.
       def mint: () -> String
 
@@ -811,7 +836,15 @@ module Cutter
 
       # Wraps `response`, GitHub's answer to the request `request_line`
       # describes, as its method and path, such as `GET /repos/acme/invoice`.
-      def initialize: (String request_line, Net::HTTPResponse response) -> void
+      # Raises, for a status that isn't 2xx, what `failure.answered` makes:
+      # Error, unless given another.
+      def initialize: (String request_line, Net::HTTPResponse response, ?singleton(Error) failure) -> void
+
+      # Returns this answer, for a request whose refusal comes from the
+      # caller's setup and repeats each time: its #check, and so its #json
+      # and #pages, raise Rejected, in place of Error, for a status of 4xx
+      # that Rejected.answered accepts.
+      def rejecting: () -> Response
 
       # Returns the answer's body, parsed from JSON. Raises Error, with the
       # status and the request but not the body, unless the status is 2xx,
@@ -847,6 +880,7 @@ module Cutter
 
       @request_line: String
       @response: Net::HTTPResponse
+      @failure: singleton(Error)
 
       private def status: () -> Integer
       private def success?: () -> bool

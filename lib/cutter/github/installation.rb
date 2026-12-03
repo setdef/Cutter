@@ -22,14 +22,16 @@ module Cutter
         signed = connection(@app.signed)
         id = installation_id(signed)
         body = { repositories: [@repository.split("/").last], permissions: PERMISSIONS }
-        signed.request("POST", "app/installations/#{id}/access_tokens", body:).json.fetch("token")
+        # GitHub refuses an App that isn't installed on the repository, or a
+        # key it doesn't know, the same way in every run.
+        signed.request("POST", "app/installations/#{id}/access_tokens", body:).rejecting.json.fetch("token")
       end
 
       private
 
       def installation_id(signed)
         path = "repos/#{@repository}/installation"
-        answer = signed.request("GET", path).json
+        answer = signed.request("GET", path).rejecting.json
         id = answer["id"] if answer.is_a?(Hash)
         return id if id.is_a?(Integer) && id.positive?
 

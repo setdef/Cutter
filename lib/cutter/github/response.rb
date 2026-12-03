@@ -10,10 +10,13 @@ module Cutter
       RAW = "application/vnd.github.raw"
       NEXT_PAGE = /<([^>]+)>;\s*rel="next"/
 
-      def initialize(request_line, response)
+      def initialize(request_line, response, failure = Error)
         @request_line = request_line
         @response = response
+        @failure = failure
       end
+
+      def rejecting = Response.new(@request_line, @response, Rejected)
 
       def json
         check
@@ -25,9 +28,7 @@ module Cutter
       end
 
       def check
-        # The body stays out of the message, since a message gets written to
-        # a log that other people read.
-        raise Error.new("GitHub answered #{status} to #{@request_line}", status:) unless success?
+        raise @failure.answered(@request_line, status) unless success?
       end
 
       def found?

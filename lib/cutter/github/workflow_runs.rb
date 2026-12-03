@@ -26,7 +26,10 @@ module Cutter
 
       def listed(time)
         query = URI.encode_www_form(created: ">=#{time.utc.iso8601}", per_page: 100)
-        @connection.request("GET", "#{@path}?#{query}").pages(@connection).flat_map { it.fetch("workflow_runs") }
+        # GitHub refuses a file that is no workflow of the repository, and a
+        # token that may not read its runs, the same way each time.
+        pages = @connection.request("GET", "#{@path}?#{query}").rejecting.pages(@connection)
+        pages.flat_map { it.fetch("workflow_runs") }
       end
 
       private

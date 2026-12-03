@@ -19,7 +19,9 @@ module Cutter
       # Returns the runs of the workflow whose file is named `workflow`, such
       # as `ci.yml`, that GitHub created at or after `since`, each with its
       # latest attempt, keyed by the name of the branch each is for, newest
-      # first. A run for a tag is under the tag's name.
+      # first. A run for a tag is under the tag's name. Raises
+      # Cutter::GitHub::Rejected when GitHub answers with a status of 4xx, as
+      # it does for a file that is no workflow of the repository.
       def runs: (String workflow, Time since) -> Hash[String, Array[CIRun]]
 
       # Returns the attempt numbered `number`, the first being 1, of the CI
@@ -45,16 +47,19 @@ module Cutter
 
       # Starts a run of the workflow whose file is named `workflow` on the
       # branch named `branch`, as a `workflow_dispatch` event. Raises
-      # Cutter::GitHub::Error when GitHub refuses.
+      # Cutter::GitHub::Rejected when GitHub answers with a status of 4xx, as
+      # it does for a workflow with no `workflow_dispatch` trigger, and
+      # Cutter::GitHub::Error when it fails another way.
       def start_workflow: (String workflow, String branch) -> void
 
       # Returns the name of each branch whose name starts with `bisect/`.
       def bisect_branches: () -> Array[String]
 
       # Creates the branch named `branch` at the commit `commit`, by its
-      # full SHA. Raises Cutter::GitHub::Error when GitHub refuses, as it
-      # does when the branch exists, or when the commit's workflow files
-      # differ from the default branch's.
+      # full SHA. Raises Cutter::GitHub::Rejected when GitHub answers with a
+      # status of 4xx, as it does when the branch exists, or when the
+      # commit's workflow files differ from the default branch's, and
+      # Cutter::GitHub::Error when it fails another way.
       def create_branch: (String branch, String commit) -> void
 
       # Deletes the branch named `branch`. Raises Cutter::GitHub::Error when
@@ -1296,9 +1301,10 @@ module Cutter
       # Pushes the revert that `clone` holds to its branch, never forcing,
       # and then starts each workflow there, since GitHub starts none for a
       # push made with the run's token. Returns nil; why the push didn't
-      # land, without starting a workflow; or a Later that says which
-      # workflows GitHub refused to start, and what the next run does, after
-      # starting each of the others.
+      # land, without starting a workflow; or, after starting each of the
+      # others, a Later that says which workflows GitHub refused to start and
+      # what the next run does, or a Refused when GitHub answered one with a
+      # status of 4xx, which every run would get.
       def revert: (_Clone clone) -> problem?
 
       # Pushes the revert that `clone` holds to its branch with the App's
@@ -1308,10 +1314,10 @@ module Cutter
       def revert_with_app: (_Clone clone) -> problem?
 
       # Creates the branch of `trial` at its commit, unless the branch is
-      # there, and starts the CI workflow on it. Returns nil, or a Later when
+      # there, and starts the CI workflow on it. Returns nil, a Later when
       # GitHub refused to start the workflow, which the next run starts
-      # again.
-      def bisect: (Trial trial) -> Later?
+      # again, or a Refused when GitHub answered with a status of 4xx.
+      def bisect: (Trial trial) -> problem?
 
       # Deletes each branch named in `branches`. Returns nil.
       def delete: (Array[String] branches) -> nil
@@ -1320,7 +1326,7 @@ module Cutter
       @workflows: Workflows
       @app: _Credentials
 
-      private def started: (Array[String] workflows, String branch, String later) -> Later?
+      private def started: (Array[String] workflows, String branch, String later) -> problem?
       private def decline: (String workflow, String branch) -> Declined?
     end
 
@@ -1349,9 +1355,20 @@ module Cutter
     # A start of a workflow that GitHub refused, and so what a step says of
     # it.
     class Declined
+      # Returns the problem that `declined`, each a refused start, leave, and
+      # that `later` says the next run does: a Refused when GitHub answered
+      # any with a status of 4xx, which every run gets, and otherwise a Later
+      # with `later`.
+      def self.problem: (Array[Declined] declined, String later) -> problem
+
       # Holds what GitHub answered, as the message of the error it raised,
-      # when the build cop started `workflow` on `branch`.
-      def initialize: (String workflow, String branch, String answer) -> void
+      # when the build cop started `workflow` on `branch`, and whether the
+      # error was a GitHub::Rejected.
+      def initialize: (String workflow, String branch, String answer, rejected: bool) -> void
+
+      # Returns whether GitHub answered with a status of 4xx, which every run
+      # would get.
+      def rejected?: () -> bool
 
       # Returns the answer, and that `workflow` did not start on `branch`.
       def to_s: () -> String
@@ -1359,6 +1376,7 @@ module Cutter
       @workflow: String
       @branch: String
       @answer: String
+      @rejected: bool
     end
 
     # A problem that a later run of the build cop decides again from GitHub's
@@ -1380,6 +1398,10 @@ module Cutter
     # A problem that stays for a person, such as GitHub's refusal of a push:
     # a later run would meet it again.
     class Refused
+      # What a message of a refusal that every run gets says is left for a
+      # person.
+      SAME: String
+
       # Holds `message`, which says what GitHub refused.
       def initialize: (String message) -> void
 
@@ -1680,8 +1702,11 @@ module Cutter
       # true`, a branch stays red; returns 0 otherwise. Returns 1 without
       # asking anything when `github` gives a problem, or the `days` input is
       # no number above 0, and, after an OldGit, with its message alone,
-      # since another run gives the same answer. After a GitHub::Error or a
-      # GitFailure, which a later run decides again from GitHub's answers,
+      # since another run gives the same answer, and after a
+      # GitHub::Rejected, with its message and Refused::SAME, as an error
+      # annotation and as the summary, and `none` as the `action`. After
+      # another GitHub::Error or a GitFailure, which a later run decides
+      # again from GitHub's answers,
       # returns 0 with its message and AGAIN as a warning annotation and as
       # the summary, and `none` as the `action`. The summary shows the names
       # in a message as the text they are, and the annotation as they are.
@@ -1866,10 +1891,12 @@ module Cutter
       # older than the `days` input. Starts nothing when no such run is
       # going. Returns 0. Returns 1, with the reason as an error annotation,
       # without asking anything when `github` has no token or the `days`
-      # input is no number above 0. After a GitHub::Error, as when GitHub
-      # refuses to start the calling workflow, returns 0, with its message and
-      # that the build cop's schedule runs it again as a warning annotation
-      # and as the summary.
+      # input is no number above 0. Returns 1 too after a GitHub::Rejected,
+      # as when GitHub refuses to start a calling workflow that has no
+      # `workflow_dispatch` trigger, with its message and Refused::SAME as the
+      # error annotation and the summary. After another GitHub::Error,
+      # returns 0, with its message and that the build cop's schedule runs it
+      # again as a warning annotation and as the summary.
       def run: (_Watching github) -> Integer
 
       @watched: Watched

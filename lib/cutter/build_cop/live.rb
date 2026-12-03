@@ -53,17 +53,19 @@ module Cutter
       private
 
       def started(workflows, branch, later)
-        # What a refusal leaves for a later run: the branch is there, and a
-        # run of CI on it is all that is missing.
+        # What a refusal leaves: the branch is there, and a run of CI on it is
+        # all that is missing. A later run starts it, unless GitHub refuses
+        # the caller's setup in every run, as it does a workflow with no
+        # `workflow_dispatch` trigger.
         declined = workflows.filter_map { decline(it, branch) }
-        Later.new("#{declined.join('; ')}; #{later}") unless declined.empty?
+        Declined.problem(declined, later) unless declined.empty?
       end
 
       def decline(workflow, branch)
         @github.start_workflow(workflow, branch)
         nil
       rescue GitHub::Error
-        Declined.new(workflow, branch, $ERROR_INFO.to_s)
+        Declined.new(workflow, branch, $ERROR_INFO.to_s, rejected: $ERROR_INFO.is_a?(GitHub::Rejected))
       end
     end
   end

@@ -3,6 +3,7 @@
 require "English"
 require_relative "inputs"
 require_relative "outcome"
+require_relative "refused"
 require_relative "../git"
 require_relative "../github/error"
 require_relative "../step"
@@ -31,6 +32,10 @@ module Cutter
       rescue OldGit
         # Running it again gives the same answer.
         stop($ERROR_INFO.to_s)
+      rescue GitHub::Rejected
+        # GitHub answers the caller's setup the same way in every run, and
+        # only a person changes it.
+        stop("#{$ERROR_INFO}; #{Refused::SAME}")
       rescue GitHub::Error, GitFailure
         # What GitHub or git answered this time, they may answer otherwise
         # in the next run, which decides again.

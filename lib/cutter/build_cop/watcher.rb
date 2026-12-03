@@ -3,6 +3,7 @@
 require "English"
 require_relative "calling_workflow"
 require_relative "inputs"
+require_relative "refused"
 require_relative "watched"
 require_relative "verbatim"
 require_relative "watch"
@@ -23,6 +24,11 @@ module Cutter
 
       def run(github)
         attempt(github)
+      rescue GitHub::Rejected
+        # GitHub answers the caller's setup the same way in every run, and
+        # only a person changes it, as for a workflow with no
+        # `workflow_dispatch` trigger.
+        stop("#{$ERROR_INFO}; #{Refused::SAME}")
       rescue GitHub::Error
         # The build cop's next run, started by `workflow_run` or its schedule,
         # decides again, so a failed run would only hand a person its work.

@@ -23,7 +23,10 @@ module Cutter
         ref = ref(branch)
         raise Error, "#{commit.inspect} isn't the SHA in #{branch}" unless branch.delete_prefix(PREFIX) == commit
 
-        @connection.request("POST", "#{@path}/refs", body: { ref:, sha: commit }).check
+        # GitHub refuses a reference at a commit whose workflow files differ
+        # from the default branch's, and a token that may not write contents,
+        # the same way each time.
+        @connection.request("POST", "#{@path}/refs", body: { ref:, sha: commit }).rejecting.check
       end
 
       def delete(branch) = @connection.request("DELETE", "#{@path}/#{ref(branch)}").check
