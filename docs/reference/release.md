@@ -107,7 +107,7 @@ From 1.0.0 on, each fix that releases from trunk reaches the people who use an o
 
 ### When a line begins and ends
 
-When a run publishes a minor or major version above 1.0.0 from trunk, such as `v1.2.0`, Cutter cuts the branch of the line before it, `release/1.1`, at the newest 1.1 tag, and starts your CI workflow there. A branch of that name that exists already, as one you cut yourself, stays as it is. No other run cuts a branch. When the cut fails, whatever GitHub answers, no later run tries it again, so Cutter files an issue titled `` `release/1.1` was not cut, and fixes for it wait for you ``, which says to cut the branch yourself.
+When a run publishes a minor or major version above 1.0.0 from trunk, such as `v1.2.0`, Cutter cuts the branch of the line before it, `release/1.1`, at the newest 1.1 tag, and starts your CI workflow there. A branch of that name that exists already, as one you cut yourself, stays as it is, and so does one you cut after Cutter looked and before its cut, which GitHub then refuses: Cutter finds the branch and files nothing. No other run cuts a branch. When the cut fails and the branch is still missing, whatever GitHub answers, no later run tries it again, so Cutter files an issue titled `` `release/1.1` was not cut, and fixes for it wait for you ``, which says to cut the branch yourself.
 
 To retire a line, delete its branch. Cutter never cuts it again. Its tags stay, and you can cut the branch again from the newest one yourself.
 

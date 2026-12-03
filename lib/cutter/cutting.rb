@@ -2,10 +2,11 @@
 
 require "English"
 require_relative "app_notice"
-require_relative "failed_cut"
 require_relative "github/error"
+require_relative "line_exists"
 require_relative "line_outcome"
 require_relative "line_start"
+require_relative "refused_cut"
 
 module Cutter
   class Cutting
@@ -15,11 +16,9 @@ module Cutter
     end
 
     def outcome
-      github.branch(@line.branch).commit ? exists : cut
+      github.branch(@line.branch).commit ? LineExists.new(@line) : cut
     rescue GitHub::Error
-      # A line is cut only in the run that publishes the version that begins
-      # it, so no later run tries again.
-      FailedCut.new(@line, $ERROR_INFO.to_s)
+      RefusedCut.new(@line, github, $ERROR_INFO).outcome
     end
 
     private
@@ -33,11 +32,6 @@ module Cutter
     end
 
     def done = "Cut #{@line} from #{@line.short}"
-
-    def exists
-      # A look at a branch that a person cut says nothing of how it stands.
-      LineUnsettled.new(@line, "#{@line} exists already, so Cutter cut no branch.")
-    end
 
     def run_token
       github.branch(@line.branch).create(@line.tip)

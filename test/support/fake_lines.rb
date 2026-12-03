@@ -18,11 +18,13 @@ class FakeLines
   # each request for a line's commits, and each start of a workflow, raises,
   # each tag's commit by its name, the tags GitHub has a published release
   # of, trunk's commits, the run's jobs, and each other branch's tip.
-  # An error that each creation of a branch raises, `refuses`.
+  # An error that each creation of a branch raises, `refuses`, and the commit
+  # of a branch that a person cut just before it, `appears`, which may be the
+  # error that GitHub answers a lookup of the branch with.
   Held = Data.define(:tips, :verdicts, :commits, :lacking, :differing, :apps, :error, :tags, :releases, :trunk,
-                     :jobs, :branches, :refuses)
+                     :jobs, :branches, :refuses, :appears)
   EMPTY = { tips: {}, verdicts: {}, commits: {}, lacking: true, differing: false, apps: [], error: nil, tags: {},
-            releases: [], trunk: [], jobs: [], branches: {}, refuses: nil }.freeze
+            releases: [], trunk: [], jobs: [], branches: {}, refuses: nil, appears: nil }.freeze
 
   attr_reader :requests
 

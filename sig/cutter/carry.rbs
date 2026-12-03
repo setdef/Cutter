@@ -459,6 +459,12 @@ module Cutter
     include Unsettled
   end
 
+  # The outcome of a look at a branch that exists, as when a person cut it.
+  class LineExists < LineUnsettled
+    # Says that `line` exists already, so Cutter cut no branch.
+    def initialize: (ReleaseLine line) -> void
+  end
+
   # An outcome that a person may want to see: a notice and a line of the
   # summary.
   class LineNotice < LineOutcome
@@ -544,6 +550,26 @@ module Cutter
   class FailedCut < LineWarning
     # Holds `problem`, why GitHub refused the cut of the line `line`.
     def initialize: (ReleaseLine line, String problem) -> void
+  end
+
+  # What a cut that GitHub refused leaves of the line: its branch, when GitHub
+  # says the branch exists, and otherwise a failed cut.
+  class RefusedCut
+    # Holds `error`, the refusal, for the cut of `line`, and asks `github`
+    # for the line's branch again.
+    def initialize: (ReleaseLine line, _Lines github, untyped error) -> void
+
+    # Returns a LineExists when GitHub says the branch exists, as when a
+    # person cut it between the check and the cut, which begins the line as
+    # Cutter's cut does. Returns a FailedCut with the refusal's message when
+    # the branch is missing, or when GitHub can't say.
+    def outcome: () -> LineOutcome
+
+    @line: ReleaseLine
+    @github: _Lines
+    @error: untyped
+
+    private def present?: () -> String?
   end
 
   # Carries the fixes of one release from trunk onto release lines.
@@ -824,7 +850,8 @@ module Cutter
     # where they differ, after which GitHub starts the workflows that run on
     # a push. Without an App there, cuts nothing and returns an AppNotice.
     # Cuts nothing either when the branch exists, as when a person cut it,
-    # and never moves it. When GitHub refuses the cut, returns a FailedCut.
+    # and never moves it. When GitHub refuses the cut, returns what a
+    # RefusedCut says.
     def outcome: () -> LineOutcome
 
     @line: ReleaseLine
@@ -833,7 +860,6 @@ module Cutter
     private def github: () -> _Lines
     private def cut: () -> LineOutcome
     private def done: () -> String
-    private def exists: () -> LineOutcome
     private def run_token: () -> LineOutcome
     private def app_token: () -> LineOutcome
     private def without_app: () -> LineOutcome
