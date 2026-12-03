@@ -2,6 +2,7 @@
 
 require "fileutils"
 require "support/fast_import_stream"
+require "support/stray_commit"
 
 class FastImport
   def initialize(folder)
@@ -17,6 +18,15 @@ class FastImport
   end
 
   def shas = IO.popen(["git", "-C", @folder, "rev-list", "--reverse", "--branches"], &:read).split
+
+  def sha(commit)
+    # A test names a commit by its number, by its SHA, or as a Stray.
+    case commit
+    when Integer then shas.fetch(commit)
+    when Stray then StrayCommit.new(@folder, shas).sha(commit)
+    else commit
+    end
+  end
 
   private
 

@@ -48,5 +48,5 @@ class ChangelogRepository
 
   private
 
-  def sha(commit) = commit.is_a?(Integer) ? @import.shas.fetch(commit) : commit
+  def sha(commit) = @import.sha(commit)
 end

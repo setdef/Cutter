@@ -23,9 +23,9 @@ class GitHistory
 
   # Returns the SHA of the tree that reverting the commit `commit` on
   # `onto`, a commit or its SHA, would leave, without making any commit, or
-  # nil when the revert conflicts or either commit is missing from the
-  # repository, as in a shallow clone, or when `commit` has no parent. `commit`
-  # is a full SHA of hexadecimal digits. Needs git 2.40 or later, whose
+  # nil when the revert conflicts, or either commit is missing from the
+  # repository, as in a shallow clone, or `commit` has no parent or isn't in
+  # the history of `onto`. `commit` is a full SHA of hexadecimal digits. Needs git 2.40 or later, whose
   # `merge-tree --merge-base` it runs; an older git answers nil.
   def reverted: (String commit, String onto) -> String?
 
@@ -35,4 +35,6 @@ class GitHistory
 
   @directory: String
   @git: Cutter::Git
+
+  private def ancestor?: (String commit, String onto) -> bool
 end

@@ -27,6 +27,10 @@ class GitHistory
   def shallow? = run("rev-parse", "--is-shallow-repository").strip == "true"
 
   def reverted(commit, onto)
+    # git would also make the merge for a commit made on a side branch, which
+    # `onto` could not revert.
+    return unless ancestor?(commit, onto)
+
     # git reverts a commit by merging its parent into the branch, with the
     # commit as the merge's base. `commit` is a SHA that a commit message
     # names, which Cutter's own pattern for it keeps to hexadecimal digits.
@@ -39,4 +43,8 @@ class GitHistory
 
     run("cat-file", "blob", "#{revision}:#{path}")
   end
+
+  private
+
+  def ancestor?(commit, onto) = @git.attempt(["merge-base", "--is-ancestor", commit, onto]).last.success?
 end

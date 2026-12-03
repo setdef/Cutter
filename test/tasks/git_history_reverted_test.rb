@@ -20,6 +20,10 @@ class GitHistoryRevertedTest < Minitest::Test
     assert_nil ChangelogRepository.reverted_text_of(PLAIN, commit: "0" * 40, onto: 0)
   end
 
+  def test_names_no_tree_for_a_commit_that_the_commit_to_revert_on_lacks
+    assert_nil ChangelogRepository.reverted_text_of(PLAIN, EDITED, commit: Stray.new(1), onto: 1)
+  end
+
   def test_names_no_tree_for_a_commit_with_no_parent
     assert_nil ChangelogRepository.reverted_text_of(PLAIN, EDITED, commit: 0, onto: 1)
   end
