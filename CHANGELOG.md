@@ -11,13 +11,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The release job writes each line it adds to the run's summary to the job's log too, as plain text, in the same order and with the same words, for a run for a branch and for a tag. A script outside the run, which can't read a summary, reads the lines of the log, such as `4f2a9c1 would release as invoice/v0.4.0` for each package of the `packages` input. A line that holds a name from your repository and could read as a workflow command is written between `::stop-commands::` and its resume lines, so GitHub's runner acts on nothing in it. [The log of a run](docs/reference/release.md#the-log-of-a-run) says what the log holds.
 
+### Fixed
+
+- A release line whose tip is a revert of a fix Cutter carried, and whose CI run on that tip failed, gets the issue titled `` `release/1.0` is red, and fixes wait for it `` when no fix Cutter carried is left above the line's last passing run for the build cop to revert, where the carry step wrote a notice and no issue told you, and carried nothing more onto the line.
+
+## [0.4.0] - 2026-12-03
+
 ### Changed
 
 - **Breaking:** A run of the release workflow for a pushed tag that a GitHub error stops, as a 5xx or a timeout does, files an issue in your repository and succeeds, where it filed nothing and failed. No later run finishes the release of a tag, so the issue, titled ``Cutter can't finish the release of `v0.4.0` ``, says that the release waits for the release job to run again, whatever the error was, and Cutter closes it once a run finds the release published and recorded. The run sets `published` and `record` to `false`, and a job that needs `release` now starts after such a run, where GitHub skipped it for a failed `release` job. A job of yours that publishes anywhere else, such as to a package registry, runs for a release that wasn't made unless you give it `if: needs.release.outputs.published == 'true'`. A run for a branch that GitHub stops still fails and files nothing.
 
 ### Fixed
 
-- A release line whose tip is a revert of a fix Cutter carried, and whose CI run on that tip failed, gets the issue titled `` `release/1.0` is red, and fixes wait for it `` when no fix Cutter carried is left above the line's last passing run for the build cop to revert, where the carry step wrote a notice and no issue told you, and carried nothing more onto the line.
 - The release workflow's carry step carries no fix that trunk reverted before the release, when the fix's SHA is in a line `This reverts commit SHA.` in the message of a commit of the release. It carried such a fix, which cost the release line a failed CI run and the build cop's revert.
 
 ## [0.3.3] - 2026-12-03
@@ -191,7 +196,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/setdef/Cutter/releases/tag/v0.4.0
 [0.3.3]: https://github.com/setdef/Cutter/releases/tag/v0.3.3
 [0.3.2]: https://github.com/setdef/Cutter/releases/tag/v0.3.2
 [0.3.1]: https://github.com/setdef/Cutter/releases/tag/v0.3.1
