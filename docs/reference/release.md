@@ -256,7 +256,7 @@ With the App's key, anyone who obtains it can push to your repository and change
 
 A run on a branch whose changelog lists nothing new, or can't be read, or calls for a version that [a tag on the commit couldn't release](#the-summary-of-a-run-on-a-branch), sets `commit`, `version`, and `tag` to empty. So does a run for a branch that [Cutter previews nothing on](#a-run-for-another-branch), which sets no output but `published` and `record`, so a job that reads the other three gets empty strings. So does a run on a branch with two or more packages in the [`packages`](#packages) input, since one output can't hold the release of each; with one package, they hold its release. On a package's release branch, they hold that package's release. A project installed from its git tag compares `version` with its version file: [Check the version file of a project installed from its tag](../how-to/check-version-file.md).
 
- A run for a branch that goes on to finish a release published before its commit still sets `commit`, `version`, and `tag` to what the commit would release as, not to that release. Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54). A run for a branch that releases the commit it is for sets them to that release.
+A run for a branch that goes on to finish a release published before its commit still sets `commit`, `version`, and `tag` to what the commit would release as, not to that release. Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54). A run for a branch that releases the commit it is for sets them to that release.
 
 ### The summary of a run on a branch
 
@@ -482,7 +482,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 
 ### Release a project that people install from its tag
 
-Not in v0.1.7 or earlier: [setdef/Cutter#62](https://github.com/setdef/Cutter/issues/62). The project builds nothing to publish, such as a plugin that people install with `git clone --branch v0.2.1`. The job leaves out `artifact`, so the release has its notes and no files:
+Not in v0.1.7 or earlier: [setdef/Cutter#62](https://github.com/setdef/Cutter/issues/62). The project builds nothing to publish, such as a plugin that people install with `git clone --branch v0.2.1`. The job leaves out `artifact`, so the release has its notes and no files, and needs `version`, the job that calls the [version workflow](version.md), so that a run for trunk releases its commit:
 
 <!--
 SPDX-SnippetBegin
@@ -491,7 +491,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```yaml
   release:
-    needs: [test]
+    needs: [version, test]
     uses: setdef/Cutter/.github/workflows/release.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
     permissions:
       contents: write

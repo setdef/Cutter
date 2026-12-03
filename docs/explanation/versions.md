@@ -91,7 +91,7 @@ Semantic Versioning says that a `0.y.z` version "is for initial development. Any
 
 ### 1.0.0
 
-Cutter never picks 1.0.0. Going from `0.X.Y` to `1.0.0` is a one-time promise to your users that the public interface is stable, and a person settles what goes with it, such as your gem's name on a registry. So only a person makes it. You push the tag `v1.0.0` on a commit whose changelog lists something new since the last release, and Cutter releases it. A run for trunk never makes that tag, since Cutter never picks 1.0.0, and it leaves a commit that the tag is on to the run for the tag. A tag ruleset that targets exactly `v1.0.0` makes sure only a person can push it: [Release 1.0.0](../how-to/release-1.0.md). After 1.0.0, Cutter picks each version by the rules above, and each passing run releases it, as before 1.0.0.
+Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54). Cutter never picks 1.0.0. Going from `0.X.Y` to `1.0.0` is a one-time promise to your users that the public interface is stable, and a person settles what goes with it, such as your gem's name on a registry. So only a person makes it. You push the tag `v1.0.0` on a commit whose changelog lists something new since the last release, and Cutter releases it. A run for trunk never makes that tag, since Cutter never picks 1.0.0, and it leaves a commit that the tag is on to the run for the tag. A tag ruleset that targets exactly `v1.0.0` makes sure only a person can push it: [Release 1.0.0](../how-to/release-1.0.md). After 1.0.0, Cutter picks each version by the rules above, and each passing run releases it, as before 1.0.0.
 
 ### Nothing new to release
 
@@ -99,7 +99,7 @@ When `## [Unreleased]` lists nothing that the last release didn't, there is noth
 
 ## A tag that disagrees with the changelog
 
-Cutter takes the version from the changelog at the commit, and a run for trunk tags the commit with that version. When you push a tag yourself whose version differs from the one the changelog calls for, the run stops before it publishes anything, and its message gives the version the changelog calls for. Push a tag of that version on the same commit, or change the changelog in a new commit and release that one.
+Cutter takes the version from the changelog at the commit, and a run for trunk tags the commit with that version. Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54). When you push a tag yourself whose version differs from the one the changelog calls for, the run stops before it publishes anything, and its message gives the version the changelog calls for. Push a tag of that version on the same commit, or change the changelog in a new commit and release that one.
 
 Cutter checks, and doesn't just follow the tag, because the version is a promise to everyone who installs the release: by hand, you can pick a version that says nothing broke when something did.
 

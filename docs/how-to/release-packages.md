@@ -140,7 +140,7 @@ Cutter releases a tag only when every other job of its run passed. In a run for 
 
 ## Release a package
 
-A run for trunk releases no package of several, since one run's outputs and record step hold one release, and says so in a notice. You release a package from trunk by pushing its tag:
+Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54). A run for trunk releases no package of several, since one run's outputs and record step hold one release, and says so in a notice. You release a package from trunk by pushing its tag:
 
 1. On your repository's **Actions** tab, open the newest run of **CI** on `trunk` that passed. Its `release` job's summary has a line for each package:
 
@@ -186,7 +186,7 @@ git push origin invoice/release/1.0
 ```
 <!-- SPDX-SnippetEnd -->
 
-The branch's CI run for the cherry-picked commit releases `invoice/v1.0.1` once it passes, with no tag pushed, since a run for a package's release branch is of that package alone. The `release` job's summary has the package's line, and the release:
+Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54). The branch's CI run for the cherry-picked commit releases `invoice/v1.0.1` once it passes, with no tag pushed, since a run for a package's release branch is of that package alone. The `release` job's summary has the package's line, and the release:
 
 ```text
 3d9e0f2 would release as invoice/v1.0.1: gems/invoice/CHANGELOG.md lists 1 new entry under Unreleased, under Fixed.

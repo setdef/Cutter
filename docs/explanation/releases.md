@@ -18,7 +18,7 @@ Cutter avoids the chase. The run that passes a commit releases that commit, wher
 
 A version is a promise to everyone who installs it: this is a release of the project, and it works. Cutter gives a version only to a commit whose CI run passed every job. A skipped job counts as not passed, since nothing ran there. When your CI tests several commits in one run, only the newest of them counts as proven, because only its whole tree was tested, so that one is released.
 
-Runs end out of order: a run for an older commit can end after a newer commit's run has released. Cutter then releases nothing from the older commit, since a release after a newer one would carry a version and notes from before it. The newer release holds its changes already.
+Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54). Runs end out of order: a run for an older commit can end after a newer commit's run has released. Cutter then releases nothing from the older commit, since a release after a newer one would carry a version and notes from before it. The newer release holds its changes already.
 
 ## The release is what CI tested
 
@@ -30,7 +30,7 @@ Once a tag exists, someone may have fetched it, built from it, or pinned it. Cut
 
 ## No stored credential
 
-Anyone who obtains a stored token that can push to your repository, or change its workflow files, has the same power over your trunk as you. Cutter's release workflow uses only the token GitHub gives each run, with the permissions your workflow grants it, and that token expires when the run ends. The release workflow can also take a GitHub App, to tag a commit, or move the branch `stable` to a release, whose workflow files differ from your default branch's, which that token can't do: [Tokens and permissions](security.md#a-github-app).
+Anyone who obtains a stored token that can push to your repository, or change its workflow files, has the same power over your trunk as you. Cutter's release workflow uses only the token GitHub gives each run, with the permissions your workflow grants it, and that token expires when the run ends. The release workflow can also take a GitHub App, to move the branch `stable` to a release whose workflow files differ from your default branch's, which that token can't do. Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54). It also takes the App to tag a commit that it releases with no tag pushed, where the commit's workflow files differ from your default branch's: [Tokens and permissions](security.md#a-github-app).
 
 GitHub limits what that token can do. It refuses a release made with it when the release's target commit changes a workflow file compared with your default branch. A release tool that creates the tag together with the release, by naming the commit to target, fails for any commit behind a trunk that has changed its workflows since. Cutter creates the tag first, in a request of its own, and then the release of the tag that exists, with no target commit.
 
@@ -48,7 +48,10 @@ An application you deploy continuously doesn't need release branches: it ships t
 
 ## What this costs
 
+- After 1.0.0, each active release branch runs CI too, so you pay for its runs alongside trunk's.
+
+Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54). Releasing from trunk adds three more costs:
+
 - Each commit that lands with a new entry and passes CI is released. To hold changes back, land them without entries, or behind a flag that is off, until they are ready; or set `release-without-tag` to `false`, and push tags yourself.
 - Each build job reads the version from a job of Cutter's that runs early in each CI run, which costs that job's runner time, and both jobs pin the same commit of Cutter.
 - A run for trunk waits for any release in progress before its `release` job runs, since one release runs at a time.
-- After 1.0.0, each active release branch runs CI too, so you pay for its runs alongside trunk's.
