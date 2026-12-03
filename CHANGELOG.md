@@ -9,8 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The release workflow's carry step files no `` `release/1.1` was not cut, and fixes for it wait for you `` issue for a branch that you cut yourself between the step's check for it and its cut, which GitHub then refuses. It finds the branch, as it does for one that exists at its check. A cut that GitHub refuses while the branch is still missing still files the issue.
 - A run that can't file or list its issues because GitHub failed, as with a status of 5xx, no answer, or a rate limit, no longer says to grant `issues: write` and to turn issues on, which put right nothing. It gives that advice only when GitHub's answer says that the token or the repository refuses issues, with a status of 401, 403, 404, or 410. The run still fails, as before, when it has an issue to file.
+
+## [0.4.5] - 2026-12-03
+
+### Fixed
+
+- The release workflow's carry step files no `` `release/1.1` was not cut, and fixes for it wait for you `` issue for a branch that you cut yourself between the step's check for it and its cut, which GitHub then refuses. It finds the branch, as it does for one that exists at its check. A cut that GitHub refuses while the branch is still missing still files the issue.
 
 ## [0.4.4] - 2026-12-03
 
@@ -221,7 +226,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.4.4...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.4.5...HEAD
+[0.4.5]: https://github.com/setdef/Cutter/releases/tag/v0.4.5
 [0.4.4]: https://github.com/setdef/Cutter/releases/tag/v0.4.4
 [0.4.3]: https://github.com/setdef/Cutter/releases/tag/v0.4.3
 [0.4.2]: https://github.com/setdef/Cutter/releases/tag/v0.4.2
