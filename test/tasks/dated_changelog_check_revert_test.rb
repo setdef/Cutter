@@ -8,7 +8,8 @@ class DatedChangelogCheckRevertTest < Minitest::Test
   PLAIN = ChangelogFixture.new
   EDITED = PLAIN.entry("A beginning.")
   RECORD = StreamCommit.new(changelog: PLAIN.recorded, subject: "chore: record v0.2.0 in the changelog",
-                            author: "github-actions[bot]")
+                            author: "github-actions[bot]",
+                            committer_email: "41898282+github-actions[bot]@users.noreply.github.com")
 
   def test_finds_nothing_in_the_revert_of_a_commit_that_edited_a_dated_section
     assert_empty ChangelogRepository.problems_of(PLAIN, EDITED, StreamCommit.reverting(1, PLAIN), trunk: 1)

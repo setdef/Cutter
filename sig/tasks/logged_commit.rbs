@@ -1,17 +1,17 @@
 # A commit as `git log` tells it: who wrote it, what it says, and where it
 # comes from.
 class LoggedCommit
-  # The format that git writes a commit's SHA, parents, author's name, and
-  # message in, each ended with a NUL.
+  # The format that git writes a commit's SHA, parents, author's name,
+  # committer's email, and message in, each ended with a NUL.
   FORMAT: String
 
   # Reads the commit `revision` through `history`.
   def self.read: (GitHistory history, String revision) -> LoggedCommit
 
   # Makes the commit with the full SHA `sha`, the SHA of its first parent
-  # or nil for a commit with none, the name of its author, and its whole
-  # message.
-  def initialize: (String sha, String? parent, String author, String message) -> void
+  # or nil for a commit with none, the name of its author, its
+  # committer's email, and its whole message.
+  def initialize: (String sha, String? parent, String author, String email, String message) -> void
 
   # The full SHA.
   attr_reader sha: String
@@ -38,6 +38,7 @@ class LoggedCommit
   @sha: String
   @parent: String?
   @author: String
+  @email: String
   @message: String
 
   private def subject: () -> String

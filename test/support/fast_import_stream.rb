@@ -12,14 +12,15 @@ StreamReverts = Data.define(:numbers, :line) do
 end
 
 # One commit: the changelog's text, or nil for no changelog, the subject, the
-# name of the author, and the commits it names in its message, or nil when it
-# names none.
-StreamCommit = Data.define(:changelog, :subject, :author, :reverts) do
+# name of the author, the committer's email, and the commits it names in its
+# message, or nil when it names none.
+StreamCommit = Data.define(:changelog, :subject, :author, :committer_email, :reverts) do
   def self.reverting(numbers, changelog, line: "This reverts commit %s.")
     new(changelog:, subject: "revert: docs: edit the changelog", reverts: StreamReverts.new(Array(numbers), line))
   end
 
-  def initialize(changelog:, subject: "docs: edit the changelog", author: "Kerrick Long", reverts: nil)
+  def initialize(changelog:, subject: "docs: edit the changelog", author: "Kerrick Long",
+                 committer_email: "someone@example.test", reverts: nil)
     super
   end
 
@@ -32,7 +33,7 @@ StreamCommit = Data.define(:changelog, :subject, :author, :reverts) do
       commit refs/heads/main
       mark :#{at + 1}
       author #{author} <someone@example.test> #{time}
-      committer Committer <someone@example.test> #{time}
+      committer Committer <#{committer_email}> #{time}
       #{StreamData.new(message(shas))}
       #{from}#{files}
     STREAM

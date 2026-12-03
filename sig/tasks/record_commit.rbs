@@ -4,18 +4,24 @@ class RecordCommit
   # The name that author of a record commit has.
   AUTHOR: String
 
+  # The email that the committer of a record commit has, which GitHub gives
+  # the account `github-actions[bot]`.
+  EMAIL: String
+
   # Matches the subject of a record commit, of a project's tag or of a
   # package's, and captures the release's version.
   SUBJECT: Regexp
 
-  # Reads a commit by `author`, with the subject line `subject`.
-  def initialize: (String author, String subject) -> void
+  # Reads a commit by `author`, committed by the email `email`, with the
+  # subject line `subject`.
+  def initialize: (String author, String email, String subject) -> void
 
   # Returns the version of the release the commit records, such as `0.4.6`,
-  # when its author is AUTHOR and its subject matches SUBJECT, and nil for
-  # any other commit.
+  # when its author is AUTHOR, its committer's email is EMAIL, and its
+  # subject matches SUBJECT, and nil for any other commit.
   def version: () -> String?
 
   @author: String
+  @email: String
   @subject: String
 end

@@ -14,6 +14,7 @@ class DatedChangelogCheckReleaseLineTest < Minitest::Test
   TAGGED = ReleaseLineChangelog.new([:feature], "0.9.0")
   FIX = StreamCommit.new(changelog: ReleaseLineChangelog.new(%i[feature first], "0.9.0"), subject: "fix: a first fix")
   RECORD = StreamCommit.new(changelog: ReleaseLineChangelog.new([], "1.0.1", "0.9.0"), author: RecordCommit::AUTHOR,
+                            committer_email: RecordCommit::EMAIL,
                             subject: "chore: record v1.0.1 in the changelog")
 
   def test_finds_nothing_in_a_release_branch_cut_from_a_tag
