@@ -475,7 +475,7 @@ Each is judged against the requirement, one issue for each problem a run leaves 
 
 ## Carrying fixes to release lines
 
-From 1.0.0 on, Cutter carries each fix to every release line that lives, with no person involved ([setdef/Cutter#59](https://github.com/setdef/Cutter/issues/59), after [the Tao of Cutter](../../../CONTRIBUTING.md#the-tao-of-cutter)). The terms, which the maintainer and the architect settled in that issue's work:
+From 1.0.0 on, Cutter carries each fix to every release line that lives, with no person involved ([setdef/Cutter#59](https://github.com/setdef/Cutter/issues/59), after [the Tao of Cutter](../../../CONTRIBUTING.md#the-tao-of-cutter)). The terms are these:
 
 - **A fix** is the one commit on trunk that adds an entry under `### Fixed` or `### Security` in `## [Unreleased]`. In trunk-based development a fix is one commit with its test, its patch, and its changelog entry.
 - **A release line** is a minor version X.Y from 1.0.0 on, once a newer minor or major version has released. It begins when that newer version releases, and Cutter cuts `release/X.Y`, or a package's `<prefix>release/X.Y`, from the newest tag of X.Y then. It lives while its branch exists. Only a person or an agent deletes the branch, which retires the line, and a person or an agent who pushes a fix of the line's own, or cuts the branch again, is in control of it.
