@@ -28,7 +28,8 @@ class ReleaseRun
   def self.execute(url, token, variables = {})
     # The token goes in on standard input; the one in the environment is a
     # different one, which the run must not read.
-    environment = { "GITHUB_API_URL" => url, "CUTTER_GITHUB_TOKEN" => "from-environment", **variables }
+    environment = { "GITHUB_API_URL" => url, "GITHUB_SERVER_URL" => "https://github.com",
+                    "CUTTER_GITHUB_TOKEN" => "from-environment", "CUTTER_APP_ID" => "", **variables }
     StepEnvironment.open(environment) { |env| ChildRuby.capture(env, EXE, stdin_data: token) }
   end
 

@@ -74,6 +74,11 @@ class FakeGitHub
 
   def create_tag(tag, commit, message) = @requests << Created.new(tag, commit, message, :run)
 
+  def create_tag_with_app(tag, commit, message)
+    @requests << :minted
+    @requests << Created.new(tag, commit, message, :app)
+  end
+
   def created = @requests.grep(Created)
 
   def start_workflow(workflow, branch)

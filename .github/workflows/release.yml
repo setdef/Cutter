@@ -194,9 +194,14 @@ jobs:
           CUTTER_PACKAGES: ${{ inputs.packages }}
           CUTTER_CHECK_RUN_ID: ${{ job.check_run_id }}
           CUTTER_RELEASE_WITHOUT_TAG: "false"
-        # The token goes in on standard input, and `env -u` leaves it out of
-        # the environment of the Ruby process, which passes none to a child.
-        run: printf '%s' "$CUTTER_GITHUB_TOKEN" | env -u CUTTER_GITHUB_TOKEN ruby cutter/exe/release
+          CUTTER_APP_ID: ${{ inputs.app-id }}
+          CUTTER_APP_PRIVATE_KEY: ${{ secrets.app-private-key }}
+        # The token goes in on standard input, and the App's key on the lines
+        # after it; `env -u` leaves both out of the environment of the Ruby
+        # process, which passes neither to a child.
+        run: >-
+          printf '%s\n%s' "$CUTTER_GITHUB_TOKEN" "$CUTTER_APP_PRIVATE_KEY" |
+          env -u CUTTER_GITHUB_TOKEN -u CUTTER_APP_PRIVATE_KEY ruby cutter/exe/release
       # The record is a step of this job, not a job of its own, so that the
       # release step's check of the run's jobs leaves out only its own job.
       - name: Record the release

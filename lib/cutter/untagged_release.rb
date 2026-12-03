@@ -57,19 +57,28 @@ module Cutter
 
     def tagging
       return if @news.on_commit.any? { it.tag.to_s == @tag.to_s }
-
       # GitHub refuses the run's token a tag at a commit whose workflow files
-      # differ from the default branch's.
-      return Hold.notice(differing) if @github.workflows_differ?(commit)
+      # differ from the default branch's, and only then is the App's token
+      # needed.
+      return tagging_with_app if @github.workflows_differ?(commit)
 
       @github.create_tag(@tag.to_s, commit, @tag.to_s)
+      nil
+    end
+
+    def tagging_with_app
+      problem = @github.app_problem
+      return Hold.warning(problem) if problem
+      return Hold.notice(differing) unless @github.app?
+
+      @github.create_tag_with_app(@tag.to_s, commit, @tag.to_s)
       nil
     end
 
     def differing
       "the workflow files at #{short} differ from those on the default branch, and GitHub refuses the run's " \
         "token a tag at such a commit, so Cutter releases nothing from #{short}: a later commit's run releases " \
-        "its changes"
+        "its changes, or give the release workflow a GitHub App with the app-id input and the app-private-key secret"
     end
 
     def publish(step, release, err)

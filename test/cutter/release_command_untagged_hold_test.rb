@@ -105,7 +105,31 @@ class ReleaseCommandUntaggedHoldTest < UntaggedTestCase
     assert_equal [[], []], [github.created, github.published]
     assert_includes out.string, "::notice::the workflow files at 4f2a9c1 differ from those on the default branch, " \
                                 "and GitHub refuses the run's token a tag at such a commit, so Cutter releases " \
-                                "nothing from 4f2a9c1: a later commit's run releases its changes\n"
+                                "nothing from 4f2a9c1: a later commit's run releases its changes, or give the release workflow a " \
+                                "GitHub App with the app-id input and the app-private-key secret\n"
+  end
+
+  def test_tags_the_commit_with_the_apps_token_where_the_workflow_files_differ
+    held(differing: true, app: true)
+    run_untagged
+
+    assert_equal [[FakeGitHub::Created.new("v0.4.0", SHA, "v0.4.0", :app)], ["v0.4.0"]],
+                 [github.created, github.published.map(&:tag)]
+  end
+
+  def test_mints_nothing_where_the_workflow_files_are_the_default_branchs
+    held(app: true)
+    run_untagged
+
+    assert_equal [:run], github.created.map(&:token)
+    refute_includes github.requests, :minted
+  end
+
+  def test_releases_nothing_and_warns_for_an_app_with_a_problem_where_it_needs_one
+    held(differing: true, app: "the app-id input is set, but the release step got no app-private-key secret")
+    run_untagged
+
+    assert_released_nothing_and_warns("the app-id input is set, but the release step got no app-private-key secret")
   end
 
   def test_goes_on_to_record_a_release_it_published_before

@@ -16,6 +16,10 @@ module Cutter
       def app_problem = @app.problem
 
       def branch_with_app(name) = BranchRef.new(@app.connection, repository, name)
+
+      def create_tag_with_app(name, commit, message)
+        NewTag.new(connection, repository).create(name, commit, message, -> { @app.connection })
+      end
     end
   end
 end

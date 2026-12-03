@@ -14,15 +14,18 @@ module Cutter
         @path = "#{repository}/git"
       end
 
-      def create(name, commit, message)
+      def create(name, commit, message, refs = -> { @connection })
+        # GitHub takes a tag object from the run's token at any commit, and
+        # refuses only the ref where the workflow files differ, so another
+        # connection, asked for only then, makes the ref.
         tagger = { **TAGGER, date: Time.now.utc.iso8601 }
-        object = post("tags", tag: name, message:, object: commit, type: "commit", tagger:).fetch("sha")
-        post("refs", ref: "refs/tags/#{name}", sha: object)
+        object = post(@connection, "tags", tag: name, message:, object: commit, type: "commit", tagger:).fetch("sha")
+        post(refs.call, "refs", ref: "refs/tags/#{name}", sha: object)
       end
 
       private
 
-      def post(path, **body) = @connection.request("POST", "#{@path}/#{path}", body:).json
+      def post(connection, path, **body) = connection.request("POST", "#{@path}/#{path}", body:).json
     end
   end
 end
