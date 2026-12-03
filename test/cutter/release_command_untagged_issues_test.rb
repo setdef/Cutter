@@ -20,4 +20,10 @@ class ReleaseCommandUntaggedIssuesTest < UntaggedTestCase
 
     assert_empty filed_titles
   end
+
+  def test_closes_the_issue_for_want_of_an_app_once_the_run_releases_its_commit
+    @tracker = FakeTracker.new([IssueChanges.open(12, "release app")])
+
+    assert_equal [0, [12]], [run_untagged({ "CUTTER_ISSUES" => "true" }), closed_numbers]
+  end
 end
