@@ -328,6 +328,11 @@ module Cutter
     # GitHub the first time.
     def published?: () -> bool
 
+    # Returns true when trunk's changelog has a `## [X.Y.Z]` heading for the
+    # tag's version, and StableBranch#lags? is false. Asks GitHub nothing of
+    # the release itself.
+    def finished?: () -> bool
+
     # Returns why a run that found the release published goes on to the
     # record step, once #problem has returned nil: `trunk's changelog has no
     # ## [0.4.0] heading yet, so Cutter records the release`, or, when trunk
@@ -356,10 +361,39 @@ module Cutter
     # and why the run goes on to the record step.
     def go_on: (Step step) -> void
 
+    # For a run for a branch: sets the `record-tag` and `record-commit`
+    # outputs, which hand the release to the record step, `published` to
+    # `false`, and `record` to `true`, and no other, and says in the summary
+    # what #go_on says.
+    def report: (Step step) -> void
+
     @tagged: Tagged
     @why: String
 
     private def finish: (Step step, Hash[Symbol, untyped] outputs) -> void
+  end
+
+  # The newest release of a project that GitHub has published before a
+  # commit, which a run for that commit's branch finishes.
+  class LatestRelease
+    # The release before the commit of `news`, of `project`, in the
+    # repository `github` answers for.
+    def initialize: (_GitHub github, Project project, NewChanges news) -> void
+
+    # Returns the release, with why the run goes on to the record step, when
+    # trunk's changelog has no `## [X.Y.Z]` heading for it, or StableBranch
+    # lags? behind it. Returns nil when GitHub has published no release
+    # before the commit, when its work is finished, and when trunk's
+    # changelog can't be read. Asks GitHub for trunk's changelog, and about
+    # `stable` only for a release that moves it.
+    def unfinished: () -> Unfinished?
+
+    @github: _GitHub
+    @project: Project
+    @news: NewChanges
+    @trunk: ChangelogFile?
+
+    private def trunk: () -> ChangelogFile
   end
 
   # The files a CI run uploaded for a release, in the folder they were

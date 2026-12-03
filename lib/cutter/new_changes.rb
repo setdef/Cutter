@@ -29,9 +29,9 @@ module Cutter
 
     def to_s = @changelog.to_s
 
-    private
-
     def released = @history.latest_released
+
+    private
 
     def released_before
       before = released

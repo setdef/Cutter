@@ -41,8 +41,7 @@ module Cutter
       broken = github.problem
       return stop(broken) if broken
 
-      PreviewInputs.new(@env, github, @packages).preview.report(@step)
-      @step.output(published: false, record: false)
+      PreviewInputs.new(@env, github, @packages).report(@step)
       0
     end
 

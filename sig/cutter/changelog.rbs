@@ -477,11 +477,15 @@ module Cutter
     # 4f2a9c1`.
     def to_s: () -> String
 
+    # Returns the highest tag before the commit that GitHub has a published
+    # release of, as History#latest_released does, or nil when there is
+    # none.
+    def released: () -> Tagged?
+
     @changelog: ChangelogFile
     @history: History
     @changes: Changes?
 
-    private def released: () -> Tagged?
     private def released_before: () -> Changes
     private def nothing_new: () -> String?
   end

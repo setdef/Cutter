@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- A run of the release workflow for `trunk`, a `release/X.Y` branch, or a package's release branch finishes the newest release that GitHub published before its commit, where a run for such a branch pushed nothing. When trunk's changelog has no `## [X.Y.Z]` heading for that release, or, from 1.0.0 on, `stable` doesn't point at it while it is the highest release, the run goes on to the record step, which records the release with your `record-command`, starts your CI workflow on each branch it records on, and moves `stable`, as the run for the release's tag does. The run says so in a line of its summary and sets the `record` output to `true`, and its `commit`, `version`, and `tag` outputs still hold what the commit would release as. A run finishes one release at most.
 - When GitHub refuses to start your CI workflow on a record commit, the record step writes a warning and a line of the summary that name the commit and say that the branch's next run of your CI workflow tests it, and succeeds, where it failed.
 
 ## [0.1.6] - 2026-12-03

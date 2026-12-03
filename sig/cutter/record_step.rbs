@@ -495,8 +495,15 @@ module Cutter
   end
 
   # The release that a run's record step records, as the step's variables
-  # name it: the run's own tag, and the commit the run is for.
+  # name it.
   class RecordedRelease
+    # The variables that name the tag and its commit in a run for a tag.
+    TAG_RUN: Array[String]
+
+    # The variables that name them in a run for a branch, which the release
+    # step's `record-tag` and `record-commit` outputs set.
+    BRANCH_RUN: Array[String]
+
     # Reads the release from `env` when asked.
     def initialize: (_Env env) -> void
 
@@ -504,7 +511,8 @@ module Cutter
     # Packages#of_tag says, by the packages input in `env`.
     def project: () -> Project
 
-    # Returns the release's tag.
+    # Returns the release's tag: the run's own in a run for a tag, and the
+    # one its release step found unfinished in a run for a branch.
     def tag: () -> Tag
 
     # Returns the release's tag, and the full SHA of the commit it points
@@ -514,6 +522,7 @@ module Cutter
     @env: _Env
 
     private def name: () -> String
+    private def named: () -> Array[String]
   end
 
   # The record that the step's inputs describe.

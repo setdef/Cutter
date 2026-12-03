@@ -31,6 +31,13 @@ class ReleaseWorkflowTest < Minitest::Test
                  STEPS.fetch("Record the release").fetch("run")
   end
 
+  def test_hands_the_record_step_the_release_that_the_release_step_found_unfinished
+    env = STEPS.fetch("Record the release").fetch("env")
+
+    assert_equal ["${{ steps.release.outputs.record-tag }}", "${{ steps.release.outputs.record-commit }}"],
+                 env.values_at("CUTTER_RECORD_TAG", "CUTTER_RECORD_COMMIT")
+  end
+
   def test_gives_the_release_step_neither_the_app_nor_its_key
     refute_match(/APP/, STEPS.fetch("Release").fetch("env").keys.join(" "))
   end

@@ -116,12 +116,26 @@ module Cutter
     # package alone.
     def preview: () -> _Report
 
+    # Writes #preview's report to `step`, then the release that #unfinished
+    # finds, as Unfinished#report does, or, when there is none, sets the
+    # `published` and `record` outputs to `false`.
+    def report: (Step step) -> void
+
+    # Returns the first release, of the projects #preview shows, in the same
+    # order, whose record or move of `stable` didn't finish, as
+    # LatestRelease#unfinished finds it, or nil when there is none. Reuses
+    # what #preview asked GitHub.
+    def unfinished: () -> Unfinished?
+
     @env: _Env
     @github: _GitHub
     @packages: _Packages
+    @news: Hash[Project, NewChanges]?
 
     private def commit: () -> String
-    private def news: (Project project) -> NewChanges
+    private def taggable: () -> TaggableCommit
+    private def latest: (Project project, NewChanges news) -> LatestRelease
+    private def news: () -> Hash[Project, NewChanges]
     private def projects: () -> Array[Project]
   end
 
@@ -176,7 +190,11 @@ module Cutter
     # `release/1.0`, publishes nothing, only reads from `github`, writes in
     # the summary the version the commit would release as, sets `commit`,
     # `version`, and `tag` to match, and `published` and `record` to `false`,
-    # and returns 0. When the commit's changelog lists nothing new, or can't
+    # and returns 0. When a release published before the commit is
+    # unfinished, as PreviewInputs#unfinished finds, also says so in the
+    # summary, sets `record` to `true`, and sets the outputs that hand the
+    # release to the record step, as Unfinished#report does. When the
+    # commit's changelog lists nothing new, or can't
     # be read, sets all three to empty, and says so in the summary; a
     # changelog that can't be read is also a warning annotation, and not a
     # failure. For any other branch than trunk and a release branch, asks

@@ -125,6 +125,9 @@ on:
           true when the run goes on to the record step: to record a release on its branch and on trunk, whether
           it published the release or found it published and not recorded, or, from 1.0.0 on, to move stable to a
           release that is recorded and the highest so far when stable doesn't point at it; and false otherwise.
+          A run for trunk or a release branch goes on to the record step for the newest release published before
+          its commit, when trunk's changelog has no heading for it or stable lags behind it, and the commit,
+          version, and tag outputs still hold what the commit would release as.
         value: ${{ jobs.release.outputs.record }}
 
 permissions: {}
@@ -202,6 +205,10 @@ jobs:
           CUTTER_PACKAGES: ${{ inputs.packages }}
           CUTTER_RECORD_COMMAND: ${{ inputs.record-command }}
           CUTTER_WORKFLOW_REF: ${{ github.workflow_ref }}
+          # A run for a branch records the release that the release step
+          # found published and unfinished; a run for a tag, its own tag.
+          CUTTER_RECORD_TAG: ${{ steps.release.outputs.record-tag }}
+          CUTTER_RECORD_COMMIT: ${{ steps.release.outputs.record-commit }}
           CUTTER_APP_ID: ${{ inputs.app-id }}
           CUTTER_APP_PRIVATE_KEY: ${{ secrets.app-private-key }}
         # As in the release step, the token goes in on standard input, and the

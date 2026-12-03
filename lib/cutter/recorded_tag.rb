@@ -13,8 +13,10 @@ module Cutter
 
     def problem
       # A rerun goes on past a recorded release only to move stable to it.
-      "GitHub has a release #{tag} already" if published? && recorded? && !@stable.lags?
+      "GitHub has a release #{tag} already" if published? && finished?
     end
+
+    def finished? = recorded? && !@stable.lags?
 
     def published? = @answers.fetch(:published) { @answers[:published] = github.release?(tag.to_s) }
 
