@@ -7,9 +7,11 @@ require "support/build_cop_run"
 class BuildCopAppExecutableTest < Minitest::Test
   REVERTED = "action=revert\ncommit=CULPRIT\nrun=2\n"
   REPORTED = "action=report\ncommit=CULPRIT\nrun=2\n"
-  # What no run may write anywhere: the token on standard input, the one in
-  # the environment, the App's token, and a line of the App's private key.
-  SECRETS = [BuildCopKind::TOKEN, "from-environment", CannedApp::TOKEN, AppKey::PEM.lines.fetch(1).strip].freeze
+  # What no run may write anywhere: the token on standard input, the token
+  # and the key in the environment, the App's token, and a line of the App's
+  # private key.
+  SECRETS = [BuildCopKind::TOKEN, "from-environment", "key-from-environment", CannedApp::TOKEN,
+             AppKey::PEM.lines.fetch(1).strip].freeze
 
   def test_pushes_the_revert_of_a_workflow_change_with_the_apps_token_and_starts_no_ci
     assert_equal [0, REVERTED, [CannedApp::TOKENS], "revert: feat: writes CSV"], BuildCopRun.with_app(true).result
