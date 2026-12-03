@@ -14,9 +14,8 @@ class LoggedCommit
   def initialize(sha, parent, author, email, message)
     @sha = sha
     @parent = parent
-    @author = author
-    @email = email
     @message = message
+    @record = RecordCommit.new(author, email, subject)
   end
 
   # @dynamic sha, parent
@@ -26,7 +25,7 @@ class LoggedCommit
 
   def label = "#{short} (#{subject})"
 
-  def recorded = RecordCommit.new(@author, @email, subject).version
+  def recorded = @record.version
 
   def reverted = @message.scan(Cutter::BuildCop::Commit::REVERTED).flatten
 

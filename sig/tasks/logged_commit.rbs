@@ -37,9 +37,8 @@ class LoggedCommit
 
   @sha: String
   @parent: String?
-  @author: String
-  @email: String
   @message: String
+  @record: RecordCommit
 
   private def subject: () -> String
 end

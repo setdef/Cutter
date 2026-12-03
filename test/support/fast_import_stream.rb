@@ -1,14 +1,10 @@
 # frozen_string_literal: true
 
+require "support/stream_reverts"
+
 # Text as `git fast-import` reads it: its length in bytes, then the text.
 StreamData = Data.define(:text) do
   def to_s = "data #{text.bytesize}\n#{text}"
-end
-
-# The commits that a message names, by their numbers counting from 0, with the
-# line that names each, where `%s` stands for the SHA.
-StreamReverts = Data.define(:numbers, :line) do
-  def to_s(shas) = numbers.map { format(line, shas.fetch(it)) }.join("\n")
 end
 
 # One commit: the changelog's text, or nil for no changelog, the subject, the
