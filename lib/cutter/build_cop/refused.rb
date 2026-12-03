@@ -16,6 +16,8 @@ module Cutter
         step.error(@message)
         1
       end
+
+      def left? = true
     end
   end
 end

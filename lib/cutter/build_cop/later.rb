@@ -13,6 +13,15 @@ module Cutter
         step.warning(@message)
         0
       end
+
+      def left? = false
+
+      class Raced < Later
+        def left?
+          # The step's work didn't happen, though a later run decides again.
+          true
+        end
+      end
     end
   end
 end

@@ -4,11 +4,14 @@
 require_relative "../lib/cutter/build_cop/timer"
 require_relative "../lib/cutter/build_cop/watch"
 require_relative "../lib/cutter/build_cop/watcher"
+require_relative "../lib/cutter/github/issue_tracker"
 require_relative "../lib/cutter/github/watch_client"
 
 # The token arrives on standard input, and never in the environment.
 token = $stdin.read.to_s.strip
 connection = Cutter::GitHub::Connection.new(ENV.fetch("GITHUB_API_URL"), token, $stderr)
-github = Cutter::GitHub::WatchClient.new(connection, ENV.fetch("GITHUB_REPOSITORY"))
+repository = ENV.fetch("GITHUB_REPOSITORY")
+github = Cutter::GitHub::WatchClient.new(connection, repository)
 timer = Cutter::BuildCop::Timer.new(Cutter::BuildCop::Watch::LIMIT)
-exit(Cutter::BuildCop::Watcher.new(ENV, $stdout, Time.now, timer).run(github))
+issues = Cutter::GitHub::IssueTracker.new(connection, repository)
+exit(Cutter::BuildCop::Watcher.new(ENV, $stdout, Time.now, issues).run(github, timer))

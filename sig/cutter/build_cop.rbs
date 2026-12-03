@@ -128,6 +128,9 @@ module Cutter
       # string.
       def run: () -> String
 
+      # Returns the name of the branch the step is for.
+      def branch: () -> String
+
       # Returns a line of Markdown for the run's summary that names the
       # branch and says what the step is and why.
       def summary: () -> String
@@ -814,6 +817,9 @@ module Cutter
       # the reason `why`, a sentence.
       def initialize: (String branch, String why) -> void
 
+      # The name of the branch.
+      attr_reader branch: String
+
       # Returns `none`.
       def action: () -> String
 
@@ -852,6 +858,9 @@ module Cutter
 
       # Returns the failed run's ID.
       def run: () -> String
+
+      # Returns the name of the failed run's branch.
+      def branch: () -> String
 
       # Returns true.
       def acts?: () -> bool
@@ -968,6 +977,9 @@ module Cutter
 
       # Returns the run of the step.
       def run: () -> String
+
+      # Returns the branch of the step.
+      def branch: () -> String
 
       # Returns the summary of the step.
       def summary: () -> String
@@ -1392,7 +1404,18 @@ module Cutter
       # still succeeds.
       def announce: (Step step) -> Integer
 
+      # Returns false: a later run does the work.
+      def left?: () -> bool
+
       @message: String
+
+      # A push that lost a race to another push. A later run decides again,
+      # but the work the push was for didn't happen, so it is left for a
+      # person to hear of.
+      class Raced < Later
+        # Returns true.
+        def left?: () -> bool
+      end
     end
 
     # A problem that stays for a person, such as GitHub's refusal of a push:
@@ -1411,6 +1434,9 @@ module Cutter
       # Writes the message to `step` as an error, and returns 1: the run
       # fails.
       def announce: (Step step) -> Integer
+
+      # Returns true: no later run does the work.
+      def left?: () -> bool
 
       @message: String
     end
@@ -1487,6 +1513,11 @@ module Cutter
 
       # Reads the inputs from `env`, and counts days back from `now`.
       def initialize: (_Env env, Time now) -> void
+
+      # Returns the desk that Issues.desk gives for `tracker` and `step` with
+      # `revert: true`, and Issues::NOBODY otherwise, since a run with
+      # `revert: false` changes nothing.
+      def desk: (Issues::_Tracker tracker, Step step) -> Issues::_Desk
 
       # Returns why the inputs can't be used, which is a `days` input that is
       # no finite number above 0 and at most MOST_DAYS, or nil.
@@ -1667,15 +1698,16 @@ module Cutter
       # warning annotation for each reason that is a Later, which a later run
       # decides again; and each reason the run fails as an error annotation:
       # each other reason, and, with `revert: true`, each decision that leaves
-      # a branch red. Returns 1 when there is such a reason, and 0 otherwise.
-      def take: (Step step) -> Integer
+      # a branch red. Then hands `desk` what Left finds of each branch, and
+      # returns what `desk` settles on: without issues, 1 when there is such
+      # a reason, and 0 otherwise.
+      def take: (Step step, Issues::_Desk desk) -> Integer
 
       @decisions: Array[_Decision]
       @hands: _Hands
       @revert: bool
 
       private def write: (Step step, Array[problem] problems) -> Integer
-      private def summary: (Array[problem] problems) -> String
       private def stopped: (Step step) -> Integer
     end
 
@@ -1689,9 +1721,10 @@ module Cutter
       # that the next run decides again.
       AGAIN: String
 
-      # Reads the step's inputs from `env`, counts days back from `now`, and
-      # writes its annotations to `out`.
-      def initialize: (_Env env, IO | StringIO out, Time now) -> void
+      # Reads the step's inputs from `env`, counts days back from `now`,
+      # writes its annotations to `out`, and, with `revert: true`, tells a
+      # person through the desk that Issues.desk gives for `tracker`.
+      def initialize: (_Env env, IO | StringIO out, Time now, Issues::_Tracker tracker) -> void
 
       # Decides each branch's next step from what `github` answers, making a
       # revert in a clone from `clones`, takes the steps when the `revert`
@@ -1710,14 +1743,21 @@ module Cutter
       # returns 0 with its message and AGAIN as a warning annotation and as
       # the summary, and `none` as the `action`. The summary shows the names
       # in a message as the text they are, and the annotation as they are.
+      # With issues on, a run that read the branches' runs closes the issue
+      # of Concerns::SETUP, and Outcome#take files and closes the branches'
+      # issues; a GitHub::Rejected files the issue of Concerns.setup; and
+      # each returns 0 once an issue tells a person, or 1 when the desk
+      # can't file it.
       def run: (_GitHub github, _Clones clones, _Credentials app) -> Integer
 
       @inputs: Inputs
       @step: Step
+      @desk: Issues::_Desk
 
       private def failing: () { () -> Integer } -> Integer
       private def act: (_GitHub github, _Clones clones, _Credentials app) -> Integer
       private def quiet: () -> Integer
+      private def refused: (String message) -> Integer
       private def stop: (String message) -> Integer
       private def later: (String message) -> Integer
       private def report: (String message, Integer status) -> Integer
@@ -1846,6 +1886,9 @@ module Cutter
       # passed.
       def initialize: (Array[StartedRun] runs, _Timer timer) -> void
 
+      # Returns true when it watches no run.
+      def none?: () -> bool
+
       # Returns the first of the runs that `github` says has ended, looking
       # at each once at the start and again after each INTERVAL, or nil when
       # none has ended once `timer` is over.
@@ -1881,8 +1924,9 @@ module Cutter
       NONE: String
 
       # Reads the step's inputs from `env`, counts days back from `now`,
-      # waits with `timer`, and writes its annotations to `out`.
-      def initialize: (_Env env, IO | StringIO out, Time now, _Timer timer) -> void
+      # writes its annotations to `out`, and tells a person through the desk
+      # that Issues.desk gives for `tracker`.
+      def initialize: (_Env env, IO | StringIO out, Time now, Issues::_Tracker tracker) -> void
 
       # Watches the runs that `github` lists as started and not ended, on a
       # guarded or `bisect/` branch, until one ends or Watch::LIMIT passes,
@@ -1896,20 +1940,130 @@ module Cutter
       # `workflow_dispatch` trigger, with its message and Refused::SAME as the
       # error annotation and the summary. After another GitHub::Error,
       # returns 0, with its message and that the build cop's schedule runs it
-      # again as a warning annotation and as the summary.
-      def run: (_Watching github) -> Integer
+      # again as a warning annotation and as the summary. Waits with `timer`,
+      # which says when Watch::LIMIT has passed. With issues on, a
+      # GitHub::Rejected files the issue of Concerns.watch, and returns 0
+      # once it is filed, and a start of the calling workflow closes it.
+      def run: (_Watching github, _Timer timer) -> Integer
 
       @watched: Watched
       @calling: CallingWorkflow
       @step: Step
-      @timer: _Timer
+      @desk: Issues::_Desk
 
-      private def attempt: (_Watching github) -> Integer
-      private def watch: (_Watching github, Array[StartedRun] runs) -> Integer
+      private def attempt: (_Watching github, _Timer timer) -> Integer
+      private def watch: (_Watching github, Watch watch) -> Integer
+      private def refused: (String message) -> Integer
       private def late: () -> String
       private def note: (String text) -> Integer
       private def stop: (String message) -> Integer
       private def later: (String message) -> Integer
+    end
+
+    # The issues the build cop files: their keys, titles, and what each says
+    # Cutter tried and a person should do.
+    module Concerns
+      # The key of the problem of a request that GitHub refuses every run.
+      SETUP: String
+
+      # The key of the problem of the watch.
+      WATCH: String
+
+      # The address of the build cop's reference, which an issue links.
+      REFERENCE: String
+
+      # Returns the key of the problem of the branch named `branch`.
+      def self.key: (String branch) -> String
+
+      # Returns the concern for the branch named `name` that the run left
+      # red, or whose step's work didn't happen, with `lines`, plain text,
+      # as what happened.
+      def self.branch: (String name, Array[String] lines) -> Issues::Concern
+
+      # Returns the concern of a request that GitHub refuses every run, with
+      # `message` as what happened.
+      def self.setup: (String message) -> Issues::Concern
+
+      # Returns the concern of a watch that GitHub refuses, with `message` as
+      # what happened.
+      def self.watch: (String message) -> Issues::Concern
+    end
+
+    # A decision, with the problem its step met, as the run took it.
+    class Taken
+      # Holds `decision`, and `problem`, why its step couldn't be taken, or
+      # nil.
+      def initialize: (_Decision decision, problem? problem) -> void
+
+      # Returns the name of the decision's branch.
+      def branch: () -> String
+
+      # Returns the problem, or nothing.
+      def problems: () -> Array[problem]
+
+      # Returns what the step left for a person, as plain text: the
+      # decision's summary when it leaves the branch red, and the problem
+      # when its work no later run does by itself.
+      def left: () -> Array[String]
+
+      @decision: _Decision
+      @problem: problem?
+    end
+
+    # What a run left for a person on each branch it decided.
+    class Left
+      # Holds what each of `taken` left, by branch.
+      def initialize: (Array[Taken] taken) -> void
+
+      # Hands `desk` a Concerns.branch for each branch with something left,
+      # the keys of the others and of Concerns::SETUP as found gone, and
+      # `status`, and returns what `desk` settles on.
+      def settle: (Issues::_Desk desk, Integer status) -> Integer
+
+      @lines: Hash[String, Array[String]]
+
+      private def red: () -> Hash[String, Array[String]]
+      private def cleared: () -> Array[String]
+    end
+
+    # The summary of a run that decided its branches' steps.
+    class Summary
+      # Holds `hands`, which took the steps or not, `decisions`, and
+      # `problems`, why steps couldn't be taken.
+      def initialize: (_Hands hands, Array[_Decision] decisions, Array[problem] problems) -> void
+
+      # Returns what the hands say of the steps, and then each decision's
+      # summary and each problem, with its names as the text they are, as a
+      # Markdown list.
+      def to_s: () -> String
+
+      @hands: _Hands
+      @decisions: Array[_Decision]
+      @problems: Array[problem]
+    end
+
+    # A line of the summary as plain text, for an issue's code block.
+    class Plain
+      # Matches each escape, bold, and link in a line of the summary.
+      MARKUP: Regexp
+
+      # Matches an escape, with the escaped character in its group.
+      ESCAPED: Regexp
+
+      # Matches a link, with its text and address in its groups.
+      LINK: Regexp
+
+      # Matches bold's mark.
+      BOLD: Regexp
+
+      # Holds `markdown`, a line of the summary.
+      def initialize: (String markdown) -> void
+
+      # Returns the line with each backslash's escape undone, no bold, and
+      # each link as its text and its address in parentheses.
+      def to_s: () -> String
+
+      @markdown: String
     end
   end
 end

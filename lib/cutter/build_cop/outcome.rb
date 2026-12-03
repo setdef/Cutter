@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
+require_relative "left"
 require_relative "outputs"
-require_relative "verbatim"
+require_relative "summary"
+require_relative "taken"
 
 module Cutter
   module BuildCop
@@ -12,21 +14,19 @@ module Cutter
         @revert = revert
       end
 
-      def take(step) = write(step, @decisions.filter_map { it.take(@hands) })
+      def take(step, desk)
+        taken = @decisions.map { Taken.new(it, it.take(@hands)) }
+        Left.new(taken).settle(desk, write(step, taken.flat_map(&:problems)))
+      end
 
       private
 
       def write(step, problems)
         step.output(Outputs.new(@decisions).to_h)
-        step.summarize(summary(problems))
+        step.summarize(Summary.new(@hands, @decisions, problems).to_s)
         # Each problem says whether it fails the run: one that a later run of
         # the build cop decides again only warns.
         [*problems.map { it.announce(step) }, stopped(step)].max.to_i
-      end
-
-      def summary(problems)
-        lines = @decisions.map(&:summary) + problems.map { Verbatim.new(it.to_s).to_s }
-        [@hands.summary, "", *lines.map { "- #{it}" }].join("\n")
       end
 
       def stopped(step)

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "English"
+require_relative "concerns"
 require_relative "inputs"
 require_relative "outcome"
 require_relative "refused"
@@ -15,9 +16,10 @@ module Cutter
       NOTHING = { action: "none", commit: "", run: "" }.freeze
       AGAIN = "the build cop's next run decides again from GitHub's answers"
 
-      def initialize(env, out, now)
+      def initialize(env, out, now, tracker)
         @inputs = Inputs.new(env, now)
         @step = Step.new(env, out)
+        @desk = @inputs.desk(tracker, @step)
       end
 
       def run(github, clones, app)
@@ -35,7 +37,7 @@ module Cutter
       rescue GitHub::Rejected
         # GitHub answers the caller's setup the same way in every run, and
         # only a person changes it.
-        stop("#{$ERROR_INFO}; #{Refused::SAME}")
+        refused("#{$ERROR_INFO}; #{Refused::SAME}")
       rescue GitHub::Error, GitFailure
         # What GitHub or git answered this time, they may answer otherwise
         # in the next run, which decides again.
@@ -47,14 +49,17 @@ module Cutter
         return quiet if branches.empty?
 
         decisions = branches.flat_map { it.decisions(github, clones) }
-        Outcome.new(decisions, @inputs.hands(github, app), revert: @inputs.revert?).take(@step)
+        Outcome.new(decisions, @inputs.hands(github, app), revert: @inputs.revert?).take(@step, @desk)
       end
 
       def quiet
         @step.output(NOTHING)
         @step.summarize(@inputs.quiet)
-        0
+        # The run got past the requests every run makes.
+        @desk.settle([], [Concerns::SETUP], 0)
       end
+
+      def refused(message) = @desk.settle([Concerns.setup(message)], [], stop(message))
 
       def stop(message)
         @step.error(message)

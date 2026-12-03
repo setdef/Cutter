@@ -14,6 +14,8 @@ module Cutter
 
       def run = @decision.run
 
+      def branch = @decision.branch
+
       def summary = @decision.summary
 
       def acts? = !@branches.empty? || @decision.acts?

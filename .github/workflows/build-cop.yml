@@ -139,6 +139,8 @@ jobs:
           CUTTER_DAYS: ${{ inputs.days }}
           CUTTER_APP_ID: ${{ inputs.app-id }}
           CUTTER_APP_PRIVATE_KEY: ${{ secrets.app-private-key }}
+          # Off until the build cop and the release workflow both file issues.
+          CUTTER_ISSUES: "false"
         # The token and the App's key go in on standard input, the key on the
         # lines after the token, and `env -u` leaves both out of the
         # environment of the Ruby process, which passes neither to git.
@@ -181,4 +183,5 @@ jobs:
           # In a called workflow, github is the caller's context.
           CUTTER_CALLER_WORKFLOW: ${{ github.workflow_ref }}
           CUTTER_CALLER_REF: ${{ github.ref_name }}
+          CUTTER_ISSUES: "false"
         run: printf '%s' "$CUTTER_GITHUB_TOKEN" | env -u CUTTER_GITHUB_TOKEN ruby cutter/exe/build-cop-watch

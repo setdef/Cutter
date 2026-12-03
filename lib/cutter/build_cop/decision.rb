@@ -11,6 +11,8 @@ module Cutter
 
       def run = failure.run.id.to_s
 
+      def branch = failure.branch
+
       def acts? = true
 
       def stops? = false

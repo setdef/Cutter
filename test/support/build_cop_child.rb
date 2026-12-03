@@ -26,7 +26,7 @@ module BuildCopChild
 
   def self.environment(api_url, server_url, key)
     INPUTS.merge("GITHUB_API_URL" => api_url, "GITHUB_SERVER_URL" => server_url,
-                 "CUTTER_REVERT" => key.revert.to_s, "CUTTER_APP_ID" => key.app ? "1234" : "")
+                 "CUTTER_REVERT" => key.revert.to_s, "CUTTER_APP_ID" => key.app ? "1234" : "", **key.more)
   end
 
   def self.traced(env)

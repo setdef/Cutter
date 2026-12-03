@@ -9,7 +9,7 @@ class FakeTracker
   Edited = Data.define(:number, :body)
   Closed = Data.define(:number, :body)
 
-  attr_reader :changes
+  attr_reader :changes, :lists
 
   def initialize(open = [], failing: {})
     # Cutter's open issues, and an error that each request named in
@@ -17,6 +17,7 @@ class FakeTracker
     @open = open
     @failing = failing
     @changes = []
+    @lists = 0
   end
 
   def self.issue(number, body) = Cutter::Issues::OpenIssue.new(number:, url: url(number), body:)
@@ -24,6 +25,7 @@ class FakeTracker
   def self.url(number) = "https://github.com/acme/invoice/issues/#{number}"
 
   def open_issues
+    @lists += 1
     fail_for(:open_issues)
     @open
   end

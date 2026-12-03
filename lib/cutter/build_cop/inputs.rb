@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "guarded"
+require_relative "../issues"
 require_relative "workflows"
 require_relative "idle"
 require_relative "live"
@@ -34,6 +35,11 @@ module Cutter
       end
 
       def hands(github, app) = revert? ? Live.new(github, workflows, app) : Idle.new
+
+      def desk(tracker, step)
+        # With `revert: false`, a run changes nothing, and files no issue.
+        revert? ? Issues.desk(@env, tracker, step) : Issues::NOBODY
+      end
 
       def branches(github) = workflows.guards(github, since, guarded)
 

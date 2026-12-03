@@ -3,6 +3,7 @@
 require "stringio"
 require "cutter/build_cop/command"
 require "support/build_cop_test_case"
+require "support/fake_tracker"
 require "support/step_environment"
 
 class BuildCopCommandTestCase < BuildCopTestCase
@@ -24,11 +25,13 @@ class BuildCopCommandTestCase < BuildCopTestCase
   def command(inputs = {})
     StepEnvironment.open(INPUTS.merge(inputs)) do |env|
       # `:app` stands for a GitHub App's credentials, which a fake clone takes.
-      status = Cutter::BuildCop::Command.new(env, @out, NOW).run(github, clones, :app)
+      status = Cutter::BuildCop::Command.new(env, @out, NOW, tracker).run(github, clones, :app)
       @files = { output: File.read(env["GITHUB_OUTPUT"]), summary: File.read(env["GITHUB_STEP_SUMMARY"]) }
       status
     end
   end
+
+  def tracker = @tracker ||= FakeTracker.new
 
   def outputs = @files.fetch(:output)
 

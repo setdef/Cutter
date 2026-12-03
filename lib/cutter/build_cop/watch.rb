@@ -18,6 +18,8 @@ module Cutter
         @timer = timer
       end
 
+      def none? = @runs.empty?
+
       def ended(github)
         until (run = @runs.find { github.ended?(it.id) }) || @timer.over?
           @timer.pause(INTERVAL)

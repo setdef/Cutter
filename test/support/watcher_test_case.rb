@@ -4,6 +4,7 @@ require "stringio"
 require "cutter/build_cop/watch"
 require "cutter/build_cop/watcher"
 require "support/fake_timer"
+require "support/fake_tracker"
 require "support/fake_watch"
 require "support/step_environment"
 
@@ -24,10 +25,12 @@ class WatcherTestCase < Minitest::Test
 
   attr_reader :out, :summary
 
+  def tracker = @tracker ||= FakeTracker.new
+
   def watch(github, inputs = {})
     StepEnvironment.open(INPUTS.merge(inputs)) do |env|
       timer = FakeTimer.new(Cutter::BuildCop::Watch::LIMIT)
-      status = Cutter::BuildCop::Watcher.new(env, @out, NOW, timer).run(github)
+      status = Cutter::BuildCop::Watcher.new(env, @out, NOW, tracker).run(github, timer)
       @summary = File.read(env["GITHUB_STEP_SUMMARY"])
       status
     end

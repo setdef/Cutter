@@ -5,6 +5,9 @@ require_relative "verbatim"
 module Cutter
   module BuildCop
     class Clear
+      # @dynamic branch
+      attr_reader :branch
+
       def initialize(branch, why)
         @branch = branch
         @why = why
