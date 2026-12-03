@@ -28,8 +28,8 @@ module Cutter
     def push(git, credentials = @credentials)
       target = "HEAD:#{ref}"
       @log.puts "Cutter: git push #{@url} #{target}"
-      out, pushed = credentials.with { git.try(["push", "--porcelain", @url, target], config: LIMIT + it) }
-      PushAnswer.new(out, pushed, @branch)
+      out, pushed, err = credentials.with { git.try(["push", "--porcelain", @url, target], config: LIMIT + it) }
+      PushAnswer.new(out, pushed, @branch, err)
     end
 
     private

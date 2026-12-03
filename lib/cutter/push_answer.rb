@@ -11,10 +11,22 @@ module Cutter
     # fetched.
     LOST = /^!\t[^\t]*\t\[rejected\] \((?:non-fast-forward|fetch first)\)$/
 
-    def initialize(out, pushed, branch)
+    # What git says on standard error when GitHub answers its request with a
+    # status that says the token may not push, or see the repository.
+    DENIED = /The requested URL returned error: (401|403|404)/
+
+    def initialize(out, pushed, branch, err = "")
       @out = out
       @pushed = pushed
       @branch = branch
+      @err = err
+    end
+
+    def unpushed_or_denied(raced, failed) = denied || unpushed(raced, failed)
+
+    def denied
+      code = @err[DENIED, 1]
+      "GitHub answered #{code} to the push to #{@branch}" if code && !@pushed
     end
 
     def problem = unpushed(RACED, RecordAgain.to("git push failed"))

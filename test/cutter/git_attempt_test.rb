@@ -29,4 +29,10 @@ class GitAttemptTest < Minitest::Test
   def test_gives_the_status_git_exits_with_when_it_fails_otherwise
     assert_equal 128, @git.attempt(%w[rev-parse --verify HEAD]).last.exitstatus
   end
+
+  def test_reports_what_git_wrote_on_standard_error_and_whether_it_passed
+    out, passed, err = @git.try(%w[rev-parse --verify HEAD])
+
+    assert_equal ["", false, true], [out, passed, err.start_with?("fatal:")]
+  end
 end

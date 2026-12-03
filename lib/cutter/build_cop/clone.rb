@@ -62,7 +62,8 @@ module Cutter
         # would push the same revert and be refused again.
         moved = "#{branch} moved while the build cop reverted a commit on it; its next run decides again"
         failed = Later.new("git push failed; the build cop's next run decides again")
-        refusal = answer.unpushed(Later.new(moved), failed)
+        # A token that may not push is refused the same way in every run.
+        refusal = answer.unpushed_or_denied(Later.new(moved), failed)
         refusal.is_a?(String) ? Refused.new(refusal) : refusal
       end
 

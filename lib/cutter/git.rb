@@ -23,11 +23,14 @@ module Cutter
     end
 
     def try(arguments, config: [], variables: {})
-      out, status = capture(command(config, arguments), variables)
-      [out, status.success?]
+      out, err, status = capture(command(config, arguments), variables)
+      [out, status.success?, err]
     end
 
-    def attempt(arguments) = capture(command([], arguments), {})
+    def attempt(arguments)
+      out, _err, status = capture(command([], arguments), {})
+      [out, status]
+    end
 
     private
 
@@ -36,7 +39,7 @@ module Cutter
     def capture(line, variables)
       out, err, status = Open3.capture3(VARIABLES.merge(variables), *line)
       @log.write(err)
-      [out, status]
+      [out, err, status]
     end
   end
 end

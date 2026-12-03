@@ -17,7 +17,7 @@ class RemoteTest < Minitest::Test
 
     def try(arguments, config: [])
       run(arguments, config:)
-      ["", true]
+      ["", true, ""]
     end
   end
 

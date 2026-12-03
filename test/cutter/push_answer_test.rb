@@ -44,4 +44,24 @@ class PushAnswerTest < Minitest::Test
   def test_finds_nothing_wrong_with_a_push_that_landed
     assert_nil Cutter::PushAnswer.new("#{TO} \tHEAD:refs/heads/trunk\tdc65091..6f5ef80\nDone\n", true, "trunk").problem
   end
+
+  def test_finds_a_push_denied_by_the_status_githubs_answer_gave
+    err = "fatal: unable to access 'https://github.com/acme/invoice.git/': The requested URL returned error: 403\n"
+
+    assert_equal "GitHub answered 403 to the push to trunk", Cutter::PushAnswer.new("", false, "trunk", err).denied
+  end
+
+  def test_finds_no_denial_in_a_server_error_or_in_a_push_that_landed
+    answers = [Cutter::PushAnswer.new("", false, "trunk", "The requested URL returned error: 502\n"),
+               Cutter::PushAnswer.new("", true, "trunk", "The requested URL returned error: 403\n")]
+
+    assert_equal [nil, nil], answers.map(&:denied)
+  end
+
+  def test_leaves_the_releases_reading_of_a_denied_push_as_a_failure_a_later_run_decides_again
+    err = "The requested URL returned error: 403\n"
+
+    assert_equal "git push failed; a later run of the release job records it",
+                 Cutter::PushAnswer.new("", false, "trunk", err).problem
+  end
 end

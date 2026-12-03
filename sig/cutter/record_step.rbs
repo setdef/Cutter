@@ -29,9 +29,10 @@ module Cutter
     # command, when git fails.
     def run: (Array[String] arguments, ?config: Array[String], ?variables: Hash[String, String]) -> String
 
-    # Runs git as #run does, and returns what it wrote on standard output
-    # and true when it passed, false when it failed.
-    def try: (Array[String] arguments, ?config: Array[String], ?variables: Hash[String, String]) -> [String, bool]
+    # Runs git as #run does, and returns what it wrote on standard output,
+    # true when it passed and false when it failed, and what it wrote on
+    # standard error.
+    def try: (Array[String] arguments, ?config: Array[String], ?variables: Hash[String, String]) -> [String, bool, String]
 
     # Runs git as #run does, with no settings and no added variables, and
     # returns what it wrote on standard output and its Process::Status, whose
@@ -43,7 +44,7 @@ module Cutter
     @log: IO | StringIO
 
     private def command: (Array[String] settings, Array[String] words) -> Array[String]
-    private def capture: (Array[String] line, Hash[String, String] variables) -> [String, Process::Status]
+    private def capture: (Array[String] line, Hash[String, String] variables) -> [String, String, Process::Status]
   end
 
   # What gives git a token, as Credentials does.
@@ -87,9 +88,25 @@ module Cutter
     # Matches git's line for a branch that has commits the push lacks.
     LOST: Regexp
 
-    # Reads `out`, what git wrote on standard output, and `pushed`, true
-    # when git passed, for a push to the branch named `branch`.
-    def initialize: (String out, bool pushed, String branch) -> void
+    # Matches what git says on standard error when GitHub answers its
+    # request with 401, 403, or 404.
+    DENIED: Regexp
+
+    # Reads `out`, what git wrote on standard output, `pushed`, true when
+    # git passed, and `err`, what git wrote on standard error, for a push to
+    # the branch named `branch`.
+    def initialize: (String out, bool pushed, String branch, ?String err) -> void
+
+    # Returns `GitHub answered`, the status, and `to the push to` and the
+    # branch, when git didn't push because GitHub answered its request with
+    # 401, 403, or 404, which says the token may not push to the repository
+    # and which every run gets; otherwise nil. Never holds git's other
+    # words.
+    def denied: () -> String?
+
+    # Returns what #denied returns when it returns a message, and otherwise
+    # what #unpushed returns for `raced` and `failed`.
+    def unpushed_or_denied: [T, F] (T raced, F failed) -> (T | F | String | nil)
 
     # Returns nil when git pushed; RACED when it didn't because the branch
     # has commits the push lacks, so another push came first; when git gave
@@ -109,6 +126,7 @@ module Cutter
     @out: String
     @pushed: bool
     @branch: String
+    @err: String
 
     private def refusal: () -> String?
   end
