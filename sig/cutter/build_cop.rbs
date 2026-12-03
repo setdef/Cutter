@@ -2050,9 +2050,9 @@ module Cutter
       # which says when Watch::LIMIT has passed. With issues on, a
       # GitHub::Rejected files the issue of WatchConcerns.refused, and a `days`
       # input it can't read the issue of WatchConcerns.stopped, and each returns 0
-      # once the issue is filed, and a watch that got past them, whether it
-      # started the calling workflow or had no run to watch, closes the
-      # issue. A missing token files nothing and returns 1.
+      # once the issue is filed, and a watch that started the calling workflow
+      # closes the issue. A watch with no run to watch changes no issue. A
+      # missing token files nothing and returns 1.
       def run: (_Watching github, _Timer timer) -> Integer
 
       @watched: Watched

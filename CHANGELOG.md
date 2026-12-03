@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The build cop's `watch` job closes the `build-cop watch` issue only when it starts your build cop workflow, so the issue stays open until a start succeeds. A watch that finds no run to watch closed it, though it started nothing and so learned nothing about the start GitHub refused, and the schedule's run of the build cop has such a watch every half hour.
+
 ### Fixed
 
 - A run that can't file or list its issues because GitHub failed, as with a status of 5xx, no answer, or a rate limit, no longer says to grant `issues: write` and to turn issues on, which put right nothing. It gives that advice only when GitHub's answer says that the token or the repository refuses issues, with a status of 401, 403, 404, or 410. The run still fails, as before, when it has an issue to file.

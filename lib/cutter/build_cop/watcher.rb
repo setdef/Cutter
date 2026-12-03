@@ -50,9 +50,9 @@ module Cutter
       end
 
       def watch(github, watch)
-        # A watch that got past its inputs and the requests it makes has no
-        # setup left for a person to put right.
-        return @stops.passed(note(NONE)) if watch.none?
+        # With no run to watch, the watch started nothing, so it learned
+        # nothing about the start GitHub refused, which its issue reports.
+        return note(NONE) if watch.none?
 
         ended = watch.ended(github)
         @calling.start(github)
