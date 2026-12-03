@@ -26,7 +26,7 @@ module Cutter
       # doesn't change is the answer a later run gets too, which no run puts
       # right by itself; any other failure a later run may not meet again.
       message = error.to_s
-      RecordAgain.helps?(error) ? stop(RecordAgain.to(message)) : left(message)
+      error.repeats? ? left(message) : stop(RecordAgain.to(message))
     end
 
     def recorded(stable, github)

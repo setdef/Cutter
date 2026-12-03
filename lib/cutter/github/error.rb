@@ -12,6 +12,8 @@ module Cutter
         new("GitHub answered #{status} to #{request_line}", status:)
       end
 
+      def self.refusal(failure) = failure.repeats? ? failure.to_s : raise(failure)
+
       def initialize(message = nil, status: nil)
         super(message)
         @status = status

@@ -18,15 +18,17 @@ module Cutter
     end
 
     def run
-      return 0 unless @stable.due?
-
-      from = @stable.branch.commit
-      from == @stable.commit ? there("#{StableBranch::NAME} points at #{@stable}, already.") : take(from)
+      @stable.due? ? point : 0
     rescue GitHub::Error
       refused($ERROR_INFO)
     end
 
     private
+
+    def point
+      from = @stable.branch.commit
+      from == @stable.commit ? there("#{StableBranch::NAME} points at #{@stable}, already.") : take(from)
+    end
 
     def take(from)
       # GitHub refuses the run's token a branch at a commit whose workflow
@@ -54,7 +56,7 @@ module Cutter
       message = "#{error}; #{ADVICE}"
       # GitHub answers a request it refuses for the setup with a 4xx, which
       # every later run gets too; a 5xx or no answer, a later run may not.
-      error.is_a?(GitHub::Error) && error.repeats? ? left(message) : stop(message)
+      error.repeats? ? left(message) : stop(message)
     end
 
     def left(message)

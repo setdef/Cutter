@@ -5,7 +5,6 @@ require_relative "app_notice"
 require_relative "github/error"
 require_relative "line_outcome"
 require_relative "line_start"
-require_relative "record_again"
 require_relative "unpushed_line"
 
 module Cutter
@@ -59,7 +58,7 @@ module Cutter
       super
     rescue GitHub::Error
       # GitHub refuses a token that can't be minted in every run.
-      RecordAgain.helps?($ERROR_INFO) ? raise : $ERROR_INFO.to_s
+      GitHub::Error.refusal($ERROR_INFO)
     end
 
     def missing

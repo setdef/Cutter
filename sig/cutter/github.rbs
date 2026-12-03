@@ -22,6 +22,11 @@ module Cutter
       # method and path. Its message says them, and never GitHub's body.
       def self.answered: (String request_line, Integer status) -> Error
 
+      # Returns the message of `failure`, an error that GitHub answered a
+      # request with, when `failure` repeats, as #repeats? says. Raises
+      # `failure` otherwise.
+      def self.refusal: (untyped failure) -> String
+
       # Returns true when the status is 4xx, but for 408 and 429, which ask
       # for another try: GitHub refused the request, and a later run gets the
       # same answer. Returns false for any other status, and with none.
