@@ -207,6 +207,7 @@ module Cutter
     @preview: Preview
     @tagging: CommitTag
 
+    private def commit_tag: (Tag tag) -> CommitTag
     private def deliver: (Step step, Release candidate, IO | StringIO err) -> void
     private def tagged: () -> Tagged
     private def published: (Step step) -> void
@@ -267,8 +268,10 @@ module Cutter
   # releases it.
   class CommitTag
     # Makes `tagged`, through `github`, unless `news` shows its tag on the
-    # commit already.
-    def initialize: (_GitHub github, Tagged tagged, NewChanges news) -> void
+    # commit already. `workflows` says whether the commit's workflow
+    # files differ, and what the run says when they do and the caller gave no
+    # App.
+    def initialize: (_GitHub github, Tagged tagged, NewChanges news, DifferingWorkflows workflows) -> void
 
     # The tag and the commit.
     attr_reader tagged: Tagged
@@ -278,8 +281,9 @@ module Cutter
 
     # Returns why the tag can't be made, or nil. Where the commit's workflow
     # files differ from the default branch's, and the tag isn't on the commit
-    # already, returns a warning with the App's problem, or a notice when the
-    # caller gave no App, since GitHub refuses the run's token the tag there.
+    # already, returns a warning with the App's problem, or, when the caller gave
+    # no App, `workflows`' hold, since GitHub refuses the run's token the tag
+    # there.
     # Asks GitHub whether the files differ once, for this method and #make.
     def problem: () -> Hold?
 
@@ -291,13 +295,57 @@ module Cutter
     @github: _GitHub
     @tagged: Tagged
     @news: NewChanges
-    @differs: Array[bool]?
+    @workflows: DifferingWorkflows
 
     private def name: () -> String
     private def commit: () -> String
     private def made?: () -> bool
-    private def differs?: () -> bool
+  end
+
+  # The branch that a run is for, and the repository's default branch.
+  class RunBranch
+    # Reads the names from `env`: `GITHUB_REF_NAME` and `CUTTER_DEFAULT_BRANCH`.
+    def self.from: (_Env env) -> RunBranch
+
+    # The branch's name.
+    attr_reader name: String
+
+    # Makes the branch called `name`, in a repository whose default branch is
+    # called `default_name`.
+    def initialize: (String name, String default_name) -> void
+
+    # Whether the run is for the repository's default branch.
+    def default?: () -> bool
+
+    @default_name: String
+  end
+
+  # Whether the commit that a run for a branch tags has workflow files that
+  # differ from the default branch's, and what the run says when they do and
+  # the caller gave no GitHub App.
+  class DifferingWorkflows
+    # `commit` is the commit the run is for, and `branch` the branch it is
+    # for. Asks `github`.
+    def initialize: (_GitHub github, String commit, RunBranch branch) -> void
+
+    # Whether the workflow files at the commit differ from the default
+    # branch's. Asks GitHub once.
+    def differs?: () -> bool
+
+    # Returns a notice alone when `branch` is the default branch, since the
+    # next commit's run, whose workflow files are the default branch's,
+    # releases the changes. Otherwise returns a notice with the concern that
+    # tells a person to give the release workflow an App.
+    def hold: () -> Hold
+
+    @github: _GitHub
+    @commit: String
+    @branch: RunBranch
+    @differs: Array[bool]?
+
+    private def transient: () -> String
     private def refused: () -> String
+    private def differing: () -> String
   end
 
   # A run for a branch that releases nothing of its own commit, since it

@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 require_relative "commit_tag"
+require_relative "differing_workflows"
 require_relative "release_inputs"
+require_relative "run_branch"
 require_relative "tagged"
 require_relative "unfinished"
 require_relative "untagged_hold"
@@ -12,7 +14,7 @@ module Cutter
       @env = env
       @github = github
       @preview = preview
-      @tagging = CommitTag.new(github, Tagged.new(tag, env.fetch("GITHUB_SHA")), preview.news)
+      @tagging = commit_tag(tag)
     end
 
     def release(step, err)
@@ -25,6 +27,12 @@ module Cutter
     end
 
     private
+
+    def commit_tag(tag)
+      commit = @env.fetch("GITHUB_SHA")
+      workflows = DifferingWorkflows.new(@github, commit, RunBranch.from(@env))
+      CommitTag.new(@github, Tagged.new(tag, commit), @preview.news, workflows)
+    end
 
     def deliver(step, candidate, err)
       publication = candidate.publication

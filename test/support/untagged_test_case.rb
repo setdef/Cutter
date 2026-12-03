@@ -11,7 +11,7 @@ class UntaggedTestCase < CommandTestCase
   PIN = "c0ffee0#{'0' * 33}".freeze
   HELD = InvoiceRepository::HELD.merge(tags: { "v0.3.2" => InvoiceRepository::RELEASED }).freeze
   TRUNK = { "GITHUB_REF_TYPE" => "branch", "GITHUB_REF_NAME" => "trunk", "CUTTER_RELEASE_WITHOUT_TAG" => "true",
-            "CUTTER_WORKFLOW_SHA" => PIN }.freeze
+            "CUTTER_DEFAULT_BRANCH" => "trunk", "CUTTER_WORKFLOW_SHA" => PIN }.freeze
   # What the version workflow records when it ran as the release job does.
   RECORD = { cutter: PIN, changelog: "CHANGELOG.md", packages: "", commit: SHA, tags: ["v0.4.0"] }.freeze
 

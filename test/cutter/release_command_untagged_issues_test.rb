@@ -11,7 +11,13 @@ class ReleaseCommandUntaggedIssuesTest < UntaggedTestCase
     held(differing: true)
 
     assert_equal [0, ["Cutter can't release a commit whose workflow files differ from the default branch's"]],
-                 [run_untagged({ "CUTTER_ISSUES" => "true" }), filed_titles]
+                 [run_untagged({ "CUTTER_ISSUES" => "true", "CUTTER_DEFAULT_BRANCH" => "stable" }), filed_titles]
+  end
+
+  def test_files_nothing_for_a_release_held_on_the_default_branch_since_the_next_commit_releases_it
+    held(differing: true)
+
+    assert_equal [0, []], [run_untagged({ "CUTTER_ISSUES" => "true" }), filed_titles]
   end
 
   def test_files_nothing_for_a_release_held_for_another_reason

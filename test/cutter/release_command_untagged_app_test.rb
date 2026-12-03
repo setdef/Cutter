@@ -6,13 +6,23 @@ require "support/untagged_test_case"
 class ReleaseCommandUntaggedAppTest < UntaggedTestCase
   def test_tags_nothing_where_the_workflow_files_differ_and_there_is_no_app
     held(differing: true)
-    run_untagged
+    run_untagged({ "CUTTER_DEFAULT_BRANCH" => "stable" })
 
     assert_released_nothing_and_notes("the workflow files at 4f2a9c1 differ from those on the default branch, and " \
                                       "GitHub refuses the run's token a tag at such a commit, so Cutter releases " \
                                       "nothing from 4f2a9c1: a later commit's run releases its changes, or give " \
                                       "the release workflow a GitHub App with the app-id input and the " \
                                       "app-private-key secret")
+  end
+
+  def test_tells_a_run_for_the_default_branch_that_the_next_commit_releases_the_changes
+    held(differing: true)
+    run_untagged
+
+    assert_released_nothing_and_notes("the workflow files at 4f2a9c1 differ from those on the default branch, and " \
+                                      "GitHub refuses the run's token a tag at such a commit, so Cutter releases " \
+                                      "nothing from 4f2a9c1: trunk is the default branch, so the next commit's " \
+                                      "run releases its changes")
   end
 
   def test_tags_the_commit_with_the_apps_token_where_the_workflow_files_differ

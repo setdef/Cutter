@@ -234,6 +234,7 @@ jobs:
           CUTTER_PACKAGES: ${{ inputs.packages }}
           CUTTER_CHECK_RUN_ID: ${{ job.check_run_id }}
           CUTTER_RELEASE_WITHOUT_TAG: ${{ inputs.release-without-tag }}
+          CUTTER_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           CUTTER_VERSION_RECORD: ${{ runner.temp }}/cutter-version/version.json
           CUTTER_WORKFLOW_SHA: ${{ job.workflow_sha }}
           CUTTER_APP_ID: ${{ inputs.app-id }}

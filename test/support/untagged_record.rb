@@ -15,7 +15,8 @@ module UntaggedRecord
     # record at `record`, and an App that the caller gave. The token and the
     # key in the environment are ones the run must not read.
     { "GITHUB_API_URL" => url, "GITHUB_SERVER_URL" => "https://github.com", "GITHUB_REF_TYPE" => "branch",
-      "GITHUB_REF_NAME" => "trunk", "CUTTER_RELEASE_WITHOUT_TAG" => "true", "CUTTER_WORKFLOW_SHA" => PIN,
+      "GITHUB_REF_NAME" => "trunk", "CUTTER_RELEASE_WITHOUT_TAG" => "true", "CUTTER_DEFAULT_BRANCH" => "trunk",
+      "CUTTER_WORKFLOW_SHA" => PIN,
       "CUTTER_VERSION_RECORD" => record, "CUTTER_APP_ID" => "1234", "CUTTER_APP_PRIVATE_KEY" => "key-from-environment",
       "CUTTER_GITHUB_TOKEN" => "from-environment" }
   end
