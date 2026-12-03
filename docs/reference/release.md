@@ -120,7 +120,7 @@ Two kinds of run of the `release` job carry fixes, after the record step:
 | One that published a release from trunk, whether for a tag you pushed or with no tag pushed | That release's fixes, onto every line of a minor version below it. |
 | A run for a line's branch whose other jobs all passed, on the line's tip | Every fix the line lacks of trunk's newest release, onto that line. |
 
-A line lacks each fix on trunk since its branch began, up to trunk's newest release, whose SHA is in no line `(cherry picked from commit SHA)` of a commit on the line, as `git cherry-pick -x` writes it. A fix that a person cherry-picked onto the line with `-x` counts as carried, and so does one the build cop reverted there.
+A line lacks each fix on trunk since its branch began, up to trunk's newest release, whose SHA is in no line `(cherry picked from commit SHA)` of a commit on the line, as `git cherry-pick -x` writes it. A fix that a person cherry-picked onto the line with `-x` counts as carried, and so does one the build cop reverted there. A fix that trunk itself reverted before the release isn't carried, since trunk's release no longer has its change. The fix's SHA is in a line `This reverts commit SHA.` in the message of a commit of the release. When trunk applies the fix again, as by reverting the revert, the commit that does so is the fix.
 
 For each line, the run looks at the CI run on the line's tip first:
 

@@ -133,8 +133,9 @@ module Cutter
     # among them, oldest first: each commit, but a merge, whose changelog's
     # `## [Unreleased]` section lists entries its first parent's doesn't,
     # one for one by their text, and whose entries are a fix, as
-    # Changes#fix? says. Raises GitFailure when git fails, as it does when
-    # the line holds every commit of `released`.
+    # Changes#fix? says, and which no commit among them reverts, by a line
+    # `This reverts commit SHA.` Raises GitFailure when git fails, as it does
+    # when the line holds every commit of `released`.
     def fixes: (String released) -> Array[Fix]
 
     # Cherry-picks `fix` onto the commit checked out, as CherryPick#problem
@@ -165,6 +166,7 @@ module Cutter
     @pick: CherryPick
 
     private def start: () -> void
+    private def reverted: () -> Array[String]
     private def listing: () -> Array[String]
     private def check_out: (String released) -> void
   end

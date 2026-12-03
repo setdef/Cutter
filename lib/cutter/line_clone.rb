@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "build_cop/commit"
 require_relative "trunk_fixes"
 
 module Cutter
@@ -16,7 +17,8 @@ module Cutter
       # Only the commits of the release that the line lacks, which are trunk's
       # since the line began.
       @remote.fetch_lacking(@git, released)
-      fixes = TrunkFixes.new(@git, @changelog, @git.run(listing).split)
+      # A fix that a later commit of those reverts is no fix the line lacks.
+      fixes = TrunkFixes.new(@git, @changelog, @git.run(listing).split - reverted)
       check_out(released)
       fixes.to_a
     end
@@ -41,6 +43,8 @@ module Cutter
       # the machine's git converts line endings to.
       @git.run(%w[config core.autocrlf false])
     end
+
+    def reverted = @git.run(%w[log --format=%B FETCH_HEAD]).scan(BuildCop::Commit::REVERTED).flatten
 
     def listing = ["rev-list", "--reverse", "--topo-order", "--no-merges", "FETCH_HEAD", "--", @changelog]
 

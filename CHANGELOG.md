@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The release workflow's carry step carries no fix that trunk reverted before the release, when the fix's SHA is in a line `This reverts commit SHA.` in the message of a commit of the release. It carried such a fix, which cost the release line a failed CI run and the build cop's revert.
 - When GitHub refuses the build cop's git fetch of your repository with a status of 401, 403, or 404, as it does for a token that may not read it, the run files the `build-cop setup` issue and succeeds, or, with `revert: false`, fails, where it warned and succeeded in every run while the branch stayed red. A fetch that fails for another cause, such as a status of 5xx, a timeout, or a network failure, still only warns.
 
 ## [0.3.2] - 2026-12-03
