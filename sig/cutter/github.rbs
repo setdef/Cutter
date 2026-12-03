@@ -155,9 +155,10 @@ module Cutter
 
       # Returns the text of the file at `path`, from the repository's root,
       # at the commit `commit`, decoded as UTF-8 with each invalid byte
-      # replaced, or nil when GitHub has no such file there. Reads a file of
-      # up to 1 MB, as GitHub's contents API gives one. Raises Error for a
-      # path with an empty, `.`, or `..` part. One request.
+      # replaced, or nil when GitHub has no such file there, as for a folder.
+      # Reads a file of up to 100 MB, as GitHub's contents API gives one in
+      # the raw media type. Raises Error for a path with an empty, `.`, or
+      # `..` part. One request.
       def file: (String path, String commit) -> String?
 
       @connection: Connection
