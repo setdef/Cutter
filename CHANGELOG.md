@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A run for your default branch that holds its release, because its commit's workflow files differ from the default branch's and you gave no GitHub App, writes a notice and files no `Cutter can't release a commit whose workflow files differ from the default branch's` issue, since the next commit's run has the default branch's workflow files and releases the held changes by itself. A run for any other branch, such as a release branch, or trunk once `stable` is your default branch, files the issue as before, and an open issue still closes once a run publishes a release.
+
+## [0.4.7] - 2026-12-03
+
 ### Changed
 
 - The build cop's `watch` job closes the `build-cop watch` issue only when it starts your build cop workflow, so the issue stays open until a start succeeds. A watch that finds no run to watch closed it, though it started nothing and so learned nothing about the start GitHub refused, and the schedule's run of the build cop has such a watch every half hour.
@@ -15,7 +21,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- A run for your default branch that holds its release, because its commit's workflow files differ from the default branch's and you gave no GitHub App, writes a notice and files no `Cutter can't release a commit whose workflow files differ from the default branch's` issue, since the next commit's run has the default branch's workflow files and releases the held changes by itself. A run for any other branch, such as a release branch, or trunk once `stable` is your default branch, files the issue as before, and an open issue still closes once a run publishes a release.
 - When GitHub refuses the release workflow's carry step's git fetch of trunk's commits with a status of 401, 403, or 404, as it does for a token that may not read your repository, the step files the issue titled `` `release/1.0` can't be read, and fixes wait for you ``, where it warned in every run. A fetch that fails for another cause, such as a 5xx status or a timeout, still only warns.
 - When GitHub refuses the record step's git fetch with a status of 401, 403, or 404, the step files the release's issue, titled ``Cutter can't finish the release of `v0.4.0` ``, where it warned that a later run would record the release, which a later run can't do. A fetch that fails for another cause still only warns.
 
@@ -240,7 +245,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.4.6...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.4.7...HEAD
+[0.4.7]: https://github.com/setdef/Cutter/releases/tag/v0.4.7
 [0.4.6]: https://github.com/setdef/Cutter/releases/tag/v0.4.6
 [0.4.5]: https://github.com/setdef/Cutter/releases/tag/v0.4.5
 [0.4.4]: https://github.com/setdef/Cutter/releases/tag/v0.4.4
