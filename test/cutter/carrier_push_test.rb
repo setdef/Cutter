@@ -13,6 +13,14 @@ class CarrierPushTest < CarrierTestCase
     assert_equal [[APP], []], [clones.clone.pushes, github.requests]
   end
 
+  def test_pushes_with_the_apps_token_where_a_carried_fix_changes_a_workflow_file
+    hold(differing: false, apps: [APP])
+    clone_with(fixes: [ROUNDS], changing: TIP)
+
+    assert_equal "Carried 1111111 onto release/1.0 in ccccccc.\n", said.last
+    assert_equal [[APP], []], [clones.clone.pushes, github.requests]
+  end
+
   def test_pushes_nothing_without_an_app_where_the_workflow_files_differ
     hold(differing: true)
 
