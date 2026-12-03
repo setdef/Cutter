@@ -60,9 +60,18 @@ module Cutter
     # outputs.
     def report: (_PreviewStep step) -> void
 
+    # Returns the tag that a release of the commit would have, when the
+    # changelog lists something new and a tag of that version can be pushed
+    # on the commit, and nil otherwise. Asks GitHub nothing that #report has
+    # asked already.
+    def releasable: () -> Tag?
+
     @news: NewChanges
     @commit: TaggableCommit
     @project: Project
+    @barred: Array[String?]?
+
+    private def barred: () -> String?
 
     private def release_line: () -> String
     private def short: () -> String

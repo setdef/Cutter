@@ -1,8 +1,9 @@
 # Reference
 
-Cutter has two reusable workflows. A job in your repository calls each one with `uses:`, pinned at a commit of Cutter. Each page gives a workflow's inputs, secrets, outputs, and permissions, what a run does, and every reason a run stops.
+Cutter has three reusable workflows. A job in your repository calls each one with `uses:`, pinned at a commit of Cutter. Each page gives a workflow's inputs, secrets, outputs, and permissions, what a run does, and every reason a run stops.
 
 - [The release workflow](release.md): `release.yml`, the last job of your CI workflow, which releases what a tag's CI run built, and shows on trunk the version each passing commit would release as.
+- [The version workflow](version.md): `version.yml`, a job early in your CI workflow that tells your build which version to build with. Not in v0.1.6 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54).
 - [The build cop](build-cop.md): `build-cop.yml`, which runs failed CI jobs again, finds the commit that turned a branch red, and reverts it.
 
 ## What both need

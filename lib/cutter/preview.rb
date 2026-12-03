@@ -14,13 +14,16 @@ module Cutter
       problem = @news.problem
       return hold(step, problem) if problem
 
-      barred = @commit.problem(tag, @news)
       return step.preview("#{short} can't release as #{tag}: #{barred}.") if barred
 
       step.preview(release_line, commit: @commit.sha, version:, tag:)
     end
 
+    def releasable = (tag unless @news.problem || barred)
+
     private
+
+    def barred = (@barred ||= [@commit.problem(tag, @news)]).first
 
     def hold(step, problem)
       return step.preview("Nothing to release: #{problem}.") unless @news.unreadable

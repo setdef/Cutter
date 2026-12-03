@@ -13,9 +13,12 @@ module Cutter
       @github = github
       @packages = packages
       @news = nil
+      @previews = nil
     end
 
-    def preview = Previews.of(news.map { |project, changes| Preview.new(changes, project, taggable) })
+    def preview = Previews.of(previews)
+
+    def previews = @previews ||= news.map { |project, changes| Preview.new(changes, project, taggable) }
 
     def report(step)
       preview.report(step)

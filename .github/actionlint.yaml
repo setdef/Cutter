@@ -1,4 +1,5 @@
-# actionlint rejects two things in release.yml and build-cop.yml that GitHub
+# actionlint rejects two things in release.yml and build-cop.yml, and one
+# in version.yml, that GitHub
 # supports. Each pattern below matches one message, in its file only, and
 # comes out when actionlint learns the syntax. Every other check runs on
 # every workflow.
@@ -18,4 +19,8 @@ paths:
       # The same two lines as in release.yml: `queue: max`, which lets every
       # build cop run wait, and the contexts of the caller's pin.
       - 'unexpected key "queue" for "concurrency" section'
+      - 'property "workflow_(repository|sha)" is not defined in object type'
+  .github/workflows/version.yml:
+    ignore:
+      # The contexts of the caller's pin, as in release.yml.
       - 'property "workflow_(repository|sha)" is not defined in object type'

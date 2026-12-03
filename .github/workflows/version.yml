@@ -1,0 +1,89 @@
+name: Version
+
+on:
+  workflow_call:
+    inputs:
+      changelog:
+        description: >-
+          The path of your changelog, from the repository's root, as the release workflow's changelog input gives
+          it. Give both workflows the same path: a release job whose input differs publishes nothing. With the
+          packages input set, each package's changelog is the one its line gives, and this input isn't read.
+        required: false
+        type: string
+        default: CHANGELOG.md
+      packages:
+        description: >-
+          The packages of a repository that holds several, one line for each, as the release workflow's packages
+          input gives them. Give both workflows the same lines: a release job whose input differs publishes
+          nothing. Empty, the default, means the repository is one project.
+        required: false
+        type: string
+        default: ""
+    outputs:
+      commit:
+        description: >-
+          The full SHA of the commit the run is for, when the version output names a version, and empty
+          otherwise.
+        value: ${{ jobs.version.outputs.commit }}
+      version:
+        description: >-
+          The version to build the commit with, such as 0.4.0. In a run for a tag, the tag's version. In a run
+          for trunk or a release branch, the version the commit would release as, when its changelog lists
+          something new and a tag of that version can be released from the commit. Empty otherwise: when the
+          changelog lists nothing new or can't be read, for a branch Cutter previews nothing on, when GitHub
+          fails, and for a run of a repository whose packages input names two or more packages, unless it is
+          one package's release branch. Build with the version your project has when it is empty.
+        value: ${{ jobs.version.outputs.version }}
+      tag:
+        description: >-
+          The tag that version is released as, v plus the version, or a package's tag prefix, v, and the version.
+          Empty when the version output is.
+        value: ${{ jobs.version.outputs.tag }}
+
+permissions: {}
+
+jobs:
+  version:
+    name: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      commit: ${{ steps.version.outputs.commit }}
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - name: Check out Cutter at the commit the caller pinned
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: cutter
+          persist-credentials: false
+      # setup-ruby reads the Ruby version from Cutter's mise.toml, so the one
+      # pin serves Cutter's development and its workflows.
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          working-directory: cutter
+          bundler: none
+      - name: Version
+        id: version
+        env:
+          CUTTER_GITHUB_TOKEN: ${{ github.token }}
+          CUTTER_CHANGELOG: ${{ inputs.changelog }}
+          CUTTER_PACKAGES: ${{ inputs.packages }}
+          CUTTER_WORKFLOW_SHA: ${{ job.workflow_sha }}
+          CUTTER_VERSION_RECORD: ${{ runner.temp }}/cutter-version/version.json
+        # The token goes in on standard input, and `env -u` leaves it out of
+        # the environment of the Ruby process, which passes none to a child.
+        run: printf '%s' "$CUTTER_GITHUB_TOKEN" | env -u CUTTER_GITHUB_TOKEN ruby cutter/exe/version
+      # The release job reads the record, so that it publishes only files
+      # that this run built with the version it releases.
+      - name: Keep the version for the release job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cutter-version
+          path: ${{ runner.temp }}/cutter-version/version.json
+          if-no-files-found: error
+          overwrite: true

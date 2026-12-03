@@ -1,0 +1,61 @@
+# The version workflow
+
+Not in v0.1.6 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54).
+
+`setdef/Cutter/.github/workflows/version.yml` is a reusable workflow. A job early in your CI workflow calls it with `uses:`, and the jobs that build your project read its `version` output, so that each run builds with the version it would release as. In a run for a version tag, the version is the tag's. In a run for `trunk` or a `release/X.Y` branch, it is the version the commit would release as, which [the release workflow](release.md) shows in that run's summary.
+
+## Calling it
+
+Call it from a job that your build jobs and your `release` job need, pinned at the same commit of Cutter as the release workflow:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+  version:
+    uses: setdef/Cutter/.github/workflows/version.yml@4ee21ff26310071a228e38c87f423fdcaffb929d # v0.1.6
+    permissions:
+      contents: read
+```
+<!-- SPDX-SnippetEnd -->
+
+The job pins Cutter by commit, as [Pinning Cutter](README.md#pinning-cutter) says.
+
+Give it the same `changelog` and `packages` inputs as the release workflow, or leave both out of both.
+
+## Inputs
+
+| Input | Type | Default | What it is |
+| - | - | - | - |
+| `changelog` | string | `CHANGELOG.md` | The path of your changelog, from the repository's root, as the release workflow's [`changelog`](release.md#inputs) input gives it. |
+| `packages` | string | empty | The packages of a repository that holds several, one line each, as the release workflow's [`packages`](release.md#packages) input gives them. |
+
+## Outputs
+
+| Output | Holds |
+| - | - |
+| `version` | The version to build with, such as `0.4.0`, or empty. |
+| `tag` | The tag of that version, such as `v0.4.0` or `invoice/v0.4.0`, or empty. |
+| `commit` | The full SHA of the commit the run is for, or empty when `version` is. |
+
+| The run is for | `version` |
+| - | - |
+| A push of a tag named `v` plus a version, or a package's tag prefix, `v`, and a version | The tag's version. The run asks GitHub nothing. |
+| A push to, or `workflow_dispatch` on, `trunk` or a `release/X.Y` branch, or a package's release branch | The version the commit would release as, when the changelog lists something new and a tag of that version could be released from the commit. Otherwise empty, as the release workflow's [summary of a run on a branch](release.md#the-summary-of-a-run-on-a-branch) says why. With two or more packages in the `packages` input, empty. |
+| Any other branch, or a tag whose name isn't a version's | Empty. |
+
+When `version` is empty, build with the version your project has. When GitHub answers a request with an error, the run writes a warning, sets every output to empty, and succeeds.
+
+The run writes one line to its summary, such as `Build 4f2a9c1 with the version 0.4.0: it would release as v0.4.0.`
+
+A run for an event other than `push` and `workflow_dispatch`, a tag by any event but `push`, or a `packages` input that Cutter can't read, stops with the error that [the release workflow](release.md#why-a-run-stops) gives for it.
+
+## The `cutter-version` artifact
+
+The job uploads an artifact named `cutter-version` to the run, which holds what the job named, the commit of Cutter it ran, and its inputs. Give none of your artifacts that name. If you merge artifacts into the one your release publishes, with [`actions/upload-artifact/merge`](https://github.com/actions/upload-artifact/tree/main/merge), give the merge a `pattern` that matches only your artifacts, so that `cutter-version` stays out of the release.
+
+## Permissions
+
+Grant the calling job `contents: read`, to read your tags, your changelog, and the history of the commit.
