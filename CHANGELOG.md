@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-03
+
 ### Changed
 
 - When the build cop's push of a revert loses a race to another push, or git fails to push it and GitHub gives no refusal, the run writes a warning and says in its summary that its next run decides again, and succeeds, where it failed. A refusal from GitHub, and a push that GitHub answers with a status of 401, 403, or 404, as it does for a token that may not push, still fail the run.
@@ -121,7 +123,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.1.6...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.1.7...HEAD
+[0.1.7]: https://github.com/setdef/Cutter/releases/tag/v0.1.7
 [0.1.6]: https://github.com/setdef/Cutter/releases/tag/v0.1.6
 [0.1.5]: https://github.com/setdef/Cutter/releases/tag/v0.1.5
 [0.1.4]: https://github.com/setdef/Cutter/releases/tag/v0.1.4
