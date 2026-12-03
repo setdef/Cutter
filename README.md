@@ -127,7 +127,7 @@ GitHub runs CI for the tag. When every other job passes, the `release` job publi
 | Your versions | [Semantic Versioning](https://semver.org/): `0.X.Y` before 1.0.0, then `X.Y.Z`; tags are `v` plus the version, or, in a repository of several packages, a package's tag prefix, `v`, and the version, such as `invoice/v0.4.0` |
 | Your changelog | `CHANGELOG.md`, or one for each package, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form, with an `## [Unreleased]` section |
 | Your CI | A workflow that runs on every push to `trunk`, to `release/**`, and of a `v*` tag or each package's tag, can be started with `workflow_dispatch`, never cancels a run in progress (a newer push may replace a run still waiting), and on a tag builds your project with the tag's version |
-| Your repository | Any branch rule or ruleset on `trunk` and on `release/X.Y` branches lets `github-actions[bot]` push: [Let Cutter push to trunk](docs/reference/README.md#let-cutter-push-to-trunk). From 1.0.0 on, `stable` is the repository's default branch. Before your 1.0.0 release, a tag ruleset that lets only admins create the tag `v1.0.0`. |
+| Your repository | A branch rule or ruleset on `trunk` or a `release/X.Y` branch that stops a direct push lets `github-actions[bot]` push: [Let Cutter push to trunk](docs/reference/README.md#let-cutter-push-to-trunk). From 1.0.0 on, `stable` is the repository's default branch. Before your 1.0.0 release, a tag ruleset that lets only admins create the tag `v1.0.0`. |
 
 Cutter doesn't build your project or run your tests: your CI workflow does both. Cutter reads its results.
 

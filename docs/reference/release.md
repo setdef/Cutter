@@ -27,7 +27,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 
 The job pins Cutter by commit, as [Pinning Cutter](README.md#pinning-cutter) says.
 
-The `release` job is the last of the jobs it checks. With every other job that builds or tests in its `needs:`, it starts once they have ended, and [step 4](#what-a-run-does) checks that each of them passed. A job that needs `release`, such as the version-file job of [Check the version file of a project installed from its tag](../how-to/check-version-file.md), starts after `release` has ended, so it isn't one of the jobs checked.
+With every other job that builds or tests in its `needs:`, the `release` job starts once they have ended, and [step 4](#what-a-run-does) checks that each of them passed. A job that needs `release`, such as the version-file job of [Check the version file of a project installed from its tag](../how-to/check-version-file.md), starts after `release` has ended, so it isn't one of the jobs checked.
 
 The workflow that calls it runs for pushes to `trunk`, to `release/**`, and of `v*` tags, and for `workflow_dispatch`. With the [`packages`](#packages) input, it also runs for pushes to each package's release branches, which `*/release/*` matches for `invoice/`, and `*/*/release/*` for `gems/invoice/`, since `*` matches no slash in GitHub's filter. [Getting started](../getting-started.md) shows such a workflow in full. The calling workflow may run for other branches too, as when it runs on every branch, or on the `bisect/` branches that the [build cop](build-cop.md) makes: the release job then passes with a notice and does nothing, so it turns no such run red.
 
@@ -264,7 +264,7 @@ This is why the release job doesn't turn red for a branch that your CI runs on, 
 
 ## Permissions
 
-Grant the calling job these two, and no others, in a `permissions:` key on that job. When the key lists any permission, GitHub sets every permission it leaves out to `none`, whatever your repository's or organization's default is: [Default workflow permissions](README.md#default-workflow-permissions).
+Grant the calling job these two, and no others, in a `permissions:` key on that job. When the key lists any permission, GitHub sets every permission the key doesn't list to `none`, whatever your repository's or organization's default is: [Default workflow permissions](README.md#default-workflow-permissions).
 
 | Permission | Why |
 | - | - |

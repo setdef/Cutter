@@ -125,7 +125,7 @@ Three parts of this file matter to Cutter:
 
 Commit both files, and push them to trunk.
 
-The release job grants itself `contents: write`, so that it can push the record commit. If trunk has a branch rule or a ruleset that stops a direct push, GitHub refuses that commit until the rule lets `github-actions[bot]` through: [Let Cutter push to trunk](reference/README.md#let-cutter-push-to-trunk). In this file, each job gets exactly the permissions its `permissions:` key lists, whatever default your repository or organization sets for workflows: [Default workflow permissions](reference/README.md#default-workflow-permissions).
+The `release` job's `permissions:` give it `contents: write`, so that it can push the record commit. If trunk has a branch rule or a ruleset that stops a direct push, GitHub refuses that commit until the rule lets `github-actions[bot]` through: [Let Cutter push to trunk](reference/README.md#let-cutter-push-to-trunk). In this file, `test` and `package` get the workflow's `contents: read` and `release` gets the two permissions it lists, whatever default your repository or organization sets for workflows: [Default workflow permissions](reference/README.md#default-workflow-permissions).
 
 > [!NOTE]
 > **A repository of several packages.** When your repository holds several gems, each with its changelog, version file, and tags, such as `gems/invoice/` and `gems/receipt/`, give the release job one line for each, its tag prefix and its changelog, and tag each release with its prefix, such as `invoice/v0.1.0`:

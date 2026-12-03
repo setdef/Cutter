@@ -123,15 +123,14 @@ The `merge` action takes these inputs, as its [`action.yml`](https://github.com/
 Check these when you adapt the example:
 
 - **Name every file apart.** With `separate-directories: false`, a file with the same path in two artifacts is overwritten, and with `true`, Cutter stops the release for two files with one name in different folders: [`artifact`](../reference/release.md#artifact). Put the platform in each file's name.
-- **Keep the pattern off the merged name.** A pattern that matches `release` would have the merge read the artifact it writes.
+- **Keep the pattern to the per-platform artifacts.** The merge matches `pattern` against the names of every artifact the run has, so the default, `*`, takes in any artifact another job uploaded too, and the release would publish its files. `release-*` takes in only the platforms' artifacts.
 - **The per-platform artifacts stay by default.** They remain in the run, and count toward your storage until their retention ends. Cutter downloads only the artifact you give as `artifact`, so leaving them does nothing to the release. Set `delete-merged: true` to delete them once merged.
 - **Put `merge` in the `release` job's `needs:`.** A failed platform job then keeps `merge` from running, and `release` doesn't start.
 - **Where it works.** The merge reads only artifacts that `actions/upload-artifact` v4 or later made in the same run, and it isn't supported on GitHub Enterprise Server: [its README](https://github.com/actions/upload-artifact/blob/cf430e030ddbb5b0abf93d22962f4752f3646cd9/merge/README.md).
 
-
 ## Make the release job wait for every job
 
-Put every job of the workflow in the `release` job's `needs:`. Cutter also checks that every other job of the run passed, so a job you leave out of `needs:` still stops the release when it fails, but `release` may then start before it ends and stop for that reason:
+Put every job that builds or tests in the `release` job's `needs:`. A job that needs `release` can't be one of them: GitHub creates it after `release` has ended. Cutter also checks that every other job of the run passed, so a job you leave out of `needs:` still stops the release when it fails, but `release` may then start before it ends and stop for that reason:
 
 <!--
 SPDX-SnippetBegin
