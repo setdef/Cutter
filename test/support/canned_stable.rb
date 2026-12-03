@@ -2,6 +2,7 @@
 
 require "support/canned_app"
 require "support/canned_release"
+require "support/canned_workflows"
 require "support/invoice_repository"
 
 class CannedStable < CannedRelease
@@ -30,9 +31,6 @@ class CannedStable < CannedRelease
   def move(tree)
     stand_in.on("GET #{REPO}/git/ref/heads/stable", { object: { type: "commit", sha: RELEASED } })
     stand_in.on("PATCH #{REPO}/git/refs/heads/stable", { ref: "refs/heads/stable" })
-    # .github lists a workflow folder of one tree on the default branch, and
-    # of `tree` at the released commit.
-    stand_in.on("GET #{REPO}/contents/.github?ref=#{TAGGED}", [{ name: "workflows", type: "dir", sha: tree * 40 }])
-    stand_in.on("GET #{REPO}/contents/.github", [{ name: "workflows", type: "dir", sha: "a" * 40 }])
+    CannedWorkflows.answer(stand_in, TAGGED, tree)
   end
 end

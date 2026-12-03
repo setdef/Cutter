@@ -34,4 +34,12 @@ class VersionWorkflowTest < Minitest::Test
   def test_gives_the_version_steps_outputs
     assert_equal %w[commit version tag].to_h { [it, "${{ steps.version.outputs.#{it} }}"] }, JOB.fetch("outputs")
   end
+
+  def test_asks_for_the_permission_to_read_contents_and_no_other
+    assert_equal [{}, { "contents" => "read" }], [WORKFLOW.fetch("permissions"), JOB.fetch("permissions")]
+  end
+
+  def test_replaces_the_record_when_the_job_runs_again
+    assert STEPS.fetch("Keep the version for the release job").fetch("with").fetch("overwrite")
+  end
 end
