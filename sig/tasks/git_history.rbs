@@ -1,0 +1,30 @@
+# What a check of a commit's change needs to ask git about the repository in
+# one folder.
+class GitHistory
+  # The reference of origin's trunk, which a clone keeps.
+  TRUNK: String
+
+  # Asks git about the repository whose working copy is in `directory`, a
+  # folder of it or a git worktree.
+  def initialize: (String directory) -> void
+
+  # Runs `git` with `arguments`, each as one argument, never through a shell,
+  # and returns what it wrote on standard output. Raises RuntimeError with
+  # git's words and the folder when git fails.
+  def run: (*String arguments) -> String
+
+  # Returns the commits that HEAD has and origin's trunk lacks, as full SHAs,
+  # the oldest first. Returns none when the repository has no origin/trunk,
+  # since it can't tell which commits are new.
+  def ahead: () -> Array[String]
+
+  # Returns true when the repository is a shallow clone.
+  def shallow?: () -> bool
+
+  # Returns the text of the file at `path` in the commit `revision`, or an
+  # empty String when the commit has no such file.
+  def file_at: (String revision, String path) -> String
+
+  @directory: String
+  @git: Cutter::Git
+end

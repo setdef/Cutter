@@ -4,6 +4,7 @@ require "bundler"
 require "etc"
 require "minitest/test_task"
 require "rubocop/rake_task"
+require_relative "tasks/dated_changelog_check"
 require_relative "tasks/doc_coverage"
 require_relative "tasks/doc_placement"
 require_relative "tasks/lockfile_check"
@@ -18,6 +19,14 @@ namespace :bundle do
     end
     problem = LockfileCheck.new(Dir.pwd).problem
     abort problem if problem
+  end
+end
+
+namespace :changelog do
+  desc "Fail when a commit changes a dated section of CHANGELOG.md"
+  task :dated do
+    problems = DatedChangelogCheck.new(Dir.pwd).problems
+    abort problems.join("\n") unless problems.empty?
   end
 end
 
@@ -66,4 +75,5 @@ task :actionlint do
 end
 
 desc "Run every quality gate"
-task default: %w[bundle:frozen test rubocop steep rubycritic reuse rdoc:coverage docs:placement actionlint]
+task default: %w[bundle:frozen changelog:dated test rubocop steep rubycritic reuse rdoc:coverage docs:placement
+                 actionlint]

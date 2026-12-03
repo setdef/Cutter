@@ -1,0 +1,26 @@
+# One commit, and what it does to the dated sections of CHANGELOG.md.
+class ChangelogCommit
+  # The path of the changelog, from the repository's root.
+  PATH: String
+
+  # Reads the commit `revision` through `history`.
+  def initialize: (GitHistory history, String revision) -> void
+
+  # Returns what is wrong with the commit, as words that start with its
+  # short SHA and subject, or nil when nothing is. A commit is wrong when it
+  # changes a dated section of the changelog, unless it records a release
+  # (see DatedEdit), and when the changelog has no `## [Unreleased]` heading
+  # to tell the dated sections from the rest. Raises RuntimeError for a
+  # commit that has no parent in a shallow clone, whose changelog before the
+  # commit is unknown.
+  def problem: () -> String?
+
+  @history: GitHistory
+  @commit: LoggedCommit
+
+  private def unreadable: (*DatedSections sections) -> String?
+  private def edit: (DatedSections before, DatedSections after) -> String?
+  private def parent_text: () -> String
+  private def root_text: () -> String
+  private def shallow_message: () -> String
+end

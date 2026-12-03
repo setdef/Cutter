@@ -1,0 +1,36 @@
+# A commit as `git log` tells it: who wrote it, what it says, and where it
+# comes from.
+class LoggedCommit
+  # The format that git writes a commit's SHA, parents, author's name, and
+  # subject in, each ended with a NUL.
+  FORMAT: String
+
+  # Reads the commit `revision` through `history`.
+  def self.read: (GitHistory history, String revision) -> LoggedCommit
+
+  # Makes the commit with the full SHA `sha`, the SHA of its first parent
+  # or nil for a commit with none, the name of its author, and its subject.
+  def initialize: (String sha, String? parent, String author, String subject) -> void
+
+  # The full SHA.
+  attr_reader sha: String
+
+  # The full SHA of the first parent, or nil when the commit has no parent.
+  attr_reader parent: String?
+
+  # Returns the first seven characters of the SHA.
+  def short: () -> String
+
+  # Returns the short SHA and the subject in parentheses, such as
+  # `4f2a9c1 (docs: edit the changelog)`.
+  def label: () -> String
+
+  # Returns the version of the release the commit records, or nil when it
+  # records none, as RecordCommit#version does.
+  def recorded: () -> String?
+
+  @sha: String
+  @parent: String?
+  @author: String
+  @subject: String
+end

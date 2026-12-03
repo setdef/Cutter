@@ -1,0 +1,27 @@
+# A commit's change to the dated sections of a changelog. A dated section is
+# never edited, so any change to them is a problem, except the one change the
+# record of a release makes: the release's new section above the older
+# ones.
+class DatedEdit
+  # What a commit that changes a dated section has to do instead.
+  MESSAGE: String
+
+  # Compares `before` and `after`, the lines under the dated headings
+  # before and after the commit. `recorded` is the version the commit
+  # records, such as `0.4.6`, or nil for a commit that records no release.
+  def initialize: (Array[String] before, Array[String] after, String? recorded) -> void
+
+  # Returns MESSAGE when the lines differ, or nil when they match. Returns
+  # nil too when the commit records a release, and its lines are those
+  # before it with one section, headed for that release, added above them.
+  def problem: () -> String?
+
+  @before: Array[String]
+  @after: Array[String]
+  @recorded: String?
+  @added: Array[String]
+
+  private def recording?: () -> bool
+  private def above_older?: (String version) -> bool
+  private def release_section?: (String version) -> bool
+end

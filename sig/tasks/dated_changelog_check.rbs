@@ -1,0 +1,16 @@
+# The check that no commit changes a dated section of CHANGELOG.md, since a
+# dated section is a release's record and never edited. The commit that
+# records a release is the one exception.
+class DatedChangelogCheck
+  # Checks the repository whose working copy is in `directory`.
+  def initialize: (String directory) -> void
+
+  # Returns a problem for each commit that changes a dated section. The
+  # commits are those HEAD has and origin's trunk lacks, or HEAD alone when
+  # there are none, or when the repository has no origin/trunk. Raises
+  # RuntimeError when git fails, or when HEAD is the oldest commit of a
+  # shallow clone, whose parent is missing.
+  def problems: () -> Array[String]
+
+  @history: GitHistory
+end

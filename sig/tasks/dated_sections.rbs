@@ -1,0 +1,20 @@
+# The lines of a changelog that Cutter's release step dates: everything
+# under a `## [X.Y.Z]` heading, up to the links at the end of the file. The
+# `## [Unreleased]` section and those links are not among them.
+class DatedSections
+  # Reads `text`, a changelog's Markdown, or an empty String for a changelog
+  # that doesn't exist.
+  def initialize: (String text) -> void
+
+  # Returns the lines under the dated headings, without their line endings,
+  # in the changelog's order.
+  def lines: () -> Array[String]
+
+  # Returns why the dated sections can't be told from the rest, such as
+  # `has no ## [Unreleased] heading`, or nil when they can. Returns nil for
+  # empty text, which has no section to tell apart.
+  def problem: () -> String?
+
+  @text: String
+  @changelog: Cutter::ChangelogText
+end
