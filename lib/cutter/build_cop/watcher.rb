@@ -25,7 +25,9 @@ module Cutter
         problem = github.problem ? "the build cop's watch got no GitHub token on standard input" : @watched.problem
         problem ? stop(problem) : watch(github, @watched.runs(github))
       rescue GitHub::Error
-        stop("#{$ERROR_INFO}; the build cop's schedule runs it again")
+        # The build cop's next run, started by `workflow_run` or its schedule,
+        # decides again, so a failed run would only hand a person its work.
+        later("#{$ERROR_INFO}; the build cop's schedule runs it again")
       end
 
       private
@@ -52,6 +54,11 @@ module Cutter
         @step.error(message)
         @step.summarize(Verbatim.new(message).to_s)
         1
+      end
+
+      def later(message)
+        @step.warning(message)
+        note(Verbatim.new(message).to_s)
       end
     end
   end

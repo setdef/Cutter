@@ -154,7 +154,7 @@ The run it starts takes the next step, and its own `watch` waits for the run tha
 
 A watch waits 50 minutes at most. When none of its runs has ended by then, it starts your build cop workflow anyway, and that run's watch waits on. No watch waits for a run that GitHub created more than 6 hours ago: a run that never ends, such as one queued for a runner that doesn't exist, would otherwise keep the chain of watches going, with a runner busy each hour, and a run queued that long ends the chain. The build cop learns the end of such a run, even one that ran that long on a self-hosted runner, at the schedule's pace. One watch waits at a time in a repository: a newer run's `watch` job cancels the one waiting, and lists the runs again.
 
-Your build cop workflow needs `workflow_dispatch:` in its `on:` for the watch. Without it, GitHub refuses to start the workflow, and the `watch` job fails with GitHub's answer.
+Your build cop workflow needs `workflow_dispatch:` in its `on:` for the watch. Without it, GitHub refuses to start the workflow, and the `watch` job writes GitHub's answer as a warning and succeeds, as [When a run fails](#when-a-run-fails) says, and does so again in each run until you add it. Not in v0.1.6 or earlier: [setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57).
 
 ## What it never reverts
 
@@ -256,6 +256,7 @@ A run fails when a person has to put something right, and otherwise succeeds. No
 | Another push reached the branch before a revert, or git failed to push it and GitHub gave no refusal | Warns, and succeeds. The next run decides again on the branch's tip as it stands. |
 | GitHub refused to start CI after a revert, or on a `bisect/` branch | Warns, and succeeds. The revert is on its branch, and the next CI run there tests it. The next run of the build cop starts CI on a `bisect/` branch again. |
 | A request to GitHub failed or GitHub refused it, as when GitHub refuses to make a `bisect/` branch or to mint the App's token, or a git command failed, as `git fetch` does | Warns with GitHub's or git's message, says in its summary that the next run decides again from GitHub's answers, writes `none` as `action`, and succeeds. |
+| The `watch` job's request to GitHub failed or GitHub refused it, a refusal to start your build cop workflow included | Warns with GitHub's message, says in its summary that the build cop's schedule runs it again, and succeeds. A missing token or a bad `days` input still fails it. |
 | No token, a `days` input that is no number from above 0 to 400, an `app-id` without its key or a key without its ID, or a key that is no RSA private key | Fails before it asks GitHub anything. No later run changes it. |
 | A runner whose git is older than 2.40 | Fails, as [Git on the runner](#git-on-the-runner) says. |
 

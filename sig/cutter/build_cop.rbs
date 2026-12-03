@@ -1850,7 +1850,10 @@ module Cutter
       # older than the `days` input. Starts nothing when no such run is
       # going. Returns 0. Returns 1, with the reason as an error annotation,
       # without asking anything when `github` has no token or the `days`
-      # input is no number above 0, and after a GitHub::Error.
+      # input is no number above 0. After a GitHub::Error, as when GitHub
+      # refuses to start the calling workflow, returns 0, with its message and
+      # that the build cop's schedule runs it again as a warning annotation
+      # and as the summary.
       def run: (_Watching github) -> Integer
 
       @watched: Watched
@@ -1862,6 +1865,7 @@ module Cutter
       private def late: () -> String
       private def note: (String text) -> Integer
       private def stop: (String message) -> Integer
+      private def later: (String message) -> Integer
     end
   end
 end
