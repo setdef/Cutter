@@ -47,6 +47,10 @@ module Cutter
     # warning annotation. Sets no output.
     def note: (String summary, ?String? problem) -> void
 
+    # Writes `message` as a notice annotation and in the summary. Sets no
+    # output.
+    def notice: (String message) -> void
+
     # Writes the workflow command `::add-mask::` and `value`, which has
     # GitHub's runner hide `value` in the rest of the job's log, to `out`,
     # and flushes `out`, so that the runner reads the command before anything
@@ -120,10 +124,15 @@ module Cutter
     # order.
     def previews: () -> Array[Preview]
 
-    # Writes #preview's report to `step`, then the release that #unfinished
-    # finds, as Unfinished#report does, or, when there is none, sets the
-    # `published` and `record` outputs to `false`.
-    def report: (Step step) -> void
+    # Writes #preview's report to `step`. Then, when the
+    # `CUTTER_RELEASE_WITHOUT_TAG` variable is `true` and the run previews
+    # one project whose commit a tag could release, releases it as
+    # UntaggedRelease#release does, writing what drafts it deletes to `err`.
+    # Otherwise, or when something holds that release, says what, and writes
+    # the release that #unfinished finds, as Unfinished#report does, or,
+    # when there is none, sets the `published` and `record` outputs to
+    # `false`.
+    def report: (Step step, IO | StringIO err) -> void
 
     # Returns the first release, of the projects #preview shows, in the same
     # order, whose record or move of `stable` didn't finish, as
@@ -142,6 +151,80 @@ module Cutter
     private def latest: (Project project, NewChanges news) -> LatestRelease
     private def news: () -> Hash[Project, NewChanges]
     private def projects: () -> Array[Project]
+    private def untagged: () -> UntaggedRelease?
+    private def finish: (Step step) -> void
+  end
+
+  # The release of the commit a run for trunk or a release branch is for,
+  # tagged by that run, from the files the run built with the version the
+  # version workflow named.
+  class UntaggedRelease
+    # Releases `tag`, of `project`, whose changelog's new entries at the
+    # commit the run is for are `news`, with the inputs in `env`, through
+    # `github`.
+    def initialize: (_Env env, _GitHub github, Project project, NewChanges news, Tag tag) -> void
+
+    # Releases the tag, or sends the run on to record its release, and
+    # returns nil; or returns what holds the release back, having written
+    # nothing. In order, the release is held, with a notice or a warning,
+    # when the version workflow's record, as VersionRecord#problem judges
+    # it, says the run's build may carry another version; with a notice,
+    # when a tag of the project is on a later commit, as NewChanges#later
+    # finds, and when another tag of the project is on the commit. When
+    # GitHub has published the tag's release already, the run goes on to
+    # record it, as Release#finish writes to `step`, or, when the release is
+    # finished, the hold says so in the summary alone. The release is held
+    # with a warning for what Release#unproven finds. Then, unless the tag
+    # is on the commit already, the commit is tagged with an annotated tag
+    # of the tag's name, or, when the commit's workflow files differ from
+    # the default branch's, the release is held with a notice. Then the
+    # release is published as Release#publish does, writing to `err`, the
+    # `published` and `record` outputs are set to `true` and the
+    # `record-tag` and `record-commit` outputs to the tag and the commit,
+    # and the summary says so.
+    def release: (Step step, IO | StringIO err) -> Hold?
+
+    @env: _Env
+    @github: _GitHub
+    @project: Project
+    @news: NewChanges
+    @tag: Tag
+
+    private def hold: () -> Hold?
+    private def later: () -> Hold?
+    private def other: () -> Hold?
+    private def carry_on: (Step step, Release release) -> Hold?
+    private def prove: (Step step, Release release, IO | StringIO err) -> Hold?
+    private def tagging: () -> Hold?
+    private def differing: () -> String
+    private def publish: (Step step, Release release, IO | StringIO err) -> nil
+    private def commit: () -> String
+    private def short: () -> String
+  end
+
+  # Why a run for a branch releases nothing that it could release, and how
+  # it says so: a notice, for what is nobody's fault, a warning, for
+  # something to put right, or a line of the summary alone.
+  class Hold
+    # Returns a hold that gives `message` as a notice.
+    def self.notice: (String message) -> Hold
+
+    # Returns a hold that gives `message` as a warning.
+    def self.warning: (String message) -> Hold
+
+    # Returns a hold that gives `message` in the summary alone.
+    def self.summary: (String message) -> Hold
+
+    # Holds `message`, given at `level`: `:notice`, `:warning`, or
+    # `:summary`.
+    def initialize: (String message, Symbol level) -> void
+
+    # Writes the message to `step`'s summary, and, at the notice or warning
+    # level, as such an annotation.
+    def tell: (Step step) -> void
+
+    @message: String
+    @level: Symbol
   end
 
   # What a workflow run is for: its event, and the branch or tag it ran for.

@@ -31,7 +31,17 @@ module Cutter
 
     def published? = @publication.published?
 
-    def go_on(step) = Unfinished.new(@tagged, @publication.unfinished).go_on(step)
+    def finished? = @publication.finished?
+
+    def unproven(github, own_job_id)
+      # A release from a run for a branch makes its tag, so of the checks of
+      # a tag it asks only the run's.
+      [PassedJobs.new(github, own_job_id, @tagged.tag), @publication].lazy.filter_map(&:problem).first
+    end
+
+    def go_on(step) = unfinished.go_on(step)
+
+    def finish(step) = unfinished.report(step)
 
     def publish(github, err)
       tag = @tagged.tag
@@ -43,6 +53,8 @@ module Cutter
     end
 
     private
+
+    def unfinished = Unfinished.new(@tagged, @publication.unfinished)
 
     def discard_drafts(github, err)
       tag = @tagged.tag

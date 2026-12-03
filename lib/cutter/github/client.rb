@@ -5,6 +5,7 @@ require_relative "../job"
 require_relative "branch_ref"
 require_relative "draft"
 require_relative "drafts"
+require_relative "new_tag"
 require_relative "repository"
 require_relative "run_jobs"
 require_relative "workflow_folder"
@@ -30,6 +31,8 @@ module Cutter
       def release?(tag) = get("releases/tags/#{tag}").found?
 
       def branch(name) = BranchRef.new(connection, repository, name)
+
+      def create_tag(name, commit, message) = NewTag.new(connection, repository).create(name, commit, message)
 
       def workflows_differ?(commit) = WorkflowFolder.new(connection, repository).differs?(commit)
 

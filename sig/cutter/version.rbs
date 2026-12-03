@@ -54,7 +54,21 @@ module Cutter
     # Writes the file, with its facts and `tags`, making its folder first.
     def write: (Array[Tag] tags) -> void
 
+    # Reads the file that the version workflow wrote, and returns why the
+    # release job of the same run, whose facts this record holds, can't
+    # publish its files as `tag`, a release of the commit whose short SHA is
+    # `short`: a notice when the run has no such file, since its build took
+    # no version from the version workflow, and a warning when the file is
+    # no JSON, when the version workflow ran another commit of Cutter or had
+    # another changelog or packages input, or when it named no such tag.
+    # Returns nil when the files carry `tag`'s version.
+    def problem: (Tag tag, String short) -> Hold?
+
     @path: String
     @facts: Hash[Symbol, String]
+
+    private def missing: (Tag tag, String short) -> String
+    private def differing: (Hash[String, untyped] found) -> Hold?
+    private def unnamed: (Hash[String, untyped] found, Tag tag, String short) -> Hold?
   end
 end

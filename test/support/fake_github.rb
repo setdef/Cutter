@@ -11,6 +11,8 @@ class FakeGitHub
 
   Published = Data.define(:tag, :title, :notes, :assets)
   Started = Data.define(:workflow, :branch)
+  # An annotated tag the fake was asked to create, and the token asked to.
+  Created = Data.define(:tag, :commit, :message, :token)
   # What GitHub holds, which a test sets and the fake only reads: besides the
   # run's jobs and artifacts, where each tag points, the commits of trunk,
   # oldest first, the commits of each other branch by its name, each tag's
@@ -69,6 +71,10 @@ class FakeGitHub
     @requests << :discard_drafts
     @held.drafts.fetch(tag, [])
   end
+
+  def create_tag(tag, commit, message) = @requests << Created.new(tag, commit, message, :run)
+
+  def created = @requests.grep(Created)
 
   def start_workflow(workflow, branch)
     @requests << Started.new(workflow, branch)

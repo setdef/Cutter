@@ -193,6 +193,7 @@ jobs:
           CUTTER_CHANGELOG: ${{ inputs.changelog }}
           CUTTER_PACKAGES: ${{ inputs.packages }}
           CUTTER_CHECK_RUN_ID: ${{ job.check_run_id }}
+          CUTTER_RELEASE_WITHOUT_TAG: "false"
         # The token goes in on standard input, and `env -u` leaves it out of
         # the environment of the Ruby process, which passes none to a child.
         run: printf '%s' "$CUTTER_GITHUB_TOKEN" | env -u CUTTER_GITHUB_TOKEN ruby cutter/exe/release

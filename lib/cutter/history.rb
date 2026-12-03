@@ -20,6 +20,16 @@ module Cutter
 
     def taken?(tag) = @tags.elsewhere?(tag, @commit)
 
+    def on_commit = @tags.highest_first.select { it.commit == @commit }
+
+    def later
+      # A tag on a later commit has a version above the release before this
+      # one, so only those cost a request.
+      version = latest&.version
+      above = version ? @tags.above(version) : @tags.highest_first
+      above.find { it.commit != @commit && @github.ancestor?(@commit, it.commit) }
+    end
+
     private
 
     def earlier

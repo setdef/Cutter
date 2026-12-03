@@ -5,6 +5,7 @@ require_relative "new_changes"
 require_relative "preview"
 require_relative "previews"
 require_relative "taggable_commit"
+require_relative "untagged_release"
 
 module Cutter
   class PreviewInputs
@@ -20,8 +21,23 @@ module Cutter
 
     def previews = @previews ||= news.map { |project, changes| Preview.new(changes, project, taggable) }
 
-    def report(step)
+    def unfinished = news.lazy.filter_map { |project, changes| latest(project, changes).unfinished }.first
+
+    def report(step, err)
       preview.report(step)
+      candidate = untagged
+      return finish(step) unless candidate
+
+      held = candidate.release(step, err)
+      return unless held
+
+      held.tell(step)
+      finish(step)
+    end
+
+    private
+
+    def finish(step)
       # A release published before this run whose record or move of stable
       # didn't finish is finished in this run's record step, so that no
       # person has to.
@@ -29,9 +45,15 @@ module Cutter
       left ? left.report(step) : step.output(published: false, record: false)
     end
 
-    def unfinished = news.lazy.filter_map { |project, changes| latest(project, changes).unfinished }.first
+    def untagged
+      # One run's outputs and record step hold one release, so a run for a
+      # branch releases its commit for one project alone.
+      return unless @env.fetch("CUTTER_RELEASE_WITHOUT_TAG") == "true" && previews.one?
 
-    private
+      tag = previews.fetch(0).releasable
+      project, changes = news.to_a.fetch(0)
+      UntaggedRelease.new(@env, @github, project, changes, tag) if tag
+    end
 
     def commit = @env.fetch("GITHUB_SHA")
 

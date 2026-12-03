@@ -141,6 +141,10 @@ module Cutter
       # nothing yet.
       def branch: (String name) -> BranchRef
 
+      # Creates the annotated tag named `name` of the commit `commit`, with
+      # the message `message`, as NewTag#create does, with the run's token.
+      def create_tag: (String name, String commit, String message) -> void
+
       # Returns true when the folder `.github/workflows` at the commit
       # `commit` differs from that folder at the tip of the repository's
       # default branch, as WorkflowFolder#differs? finds. Two requests.
@@ -464,6 +468,31 @@ module Cutter
       @attempt: Integer
 
       private def listing: () -> String
+    end
+
+    # A new annotated tag of a commit, made through GitHub's API for Git
+    # objects and references.
+    class NewTag
+      # The name and email address of the account GitHub gives the run's
+      # token, which tags the commit.
+      TAGGER: Hash[Symbol, String]
+
+      # Makes tags in the repository `repository`, as `repos/owner/name`,
+      # through `connection`.
+      def initialize: (Connection connection, String repository) -> void
+
+      # Creates a tag object named `name` of the commit `commit`, with the
+      # message `message`, tagged by TAGGER at the time it is created, in
+      # UTC, and then the reference `refs/tags/` and `name` to it. Two
+      # requests. Raises Error when GitHub refuses either, as it refuses the
+      # run's token the reference at a commit whose workflow files differ
+      # from the default branch's, and as it refuses a reference that exists.
+      def create: (String name, String commit, String message) -> void
+
+      @connection: Connection
+      @path: String
+
+      private def post: (String path, **untyped body) -> untyped
     end
 
     # The history between two commits, and what one commit changed.

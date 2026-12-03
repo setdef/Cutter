@@ -27,6 +27,10 @@ module Cutter
 
     def taken?(tag) = @history.taken?(tag)
 
+    def on_commit = @history.on_commit
+
+    def later = @history.later
+
     def to_s = @changelog.to_s
 
     def released = @history.latest_released

@@ -52,6 +52,12 @@ module Cutter
     # moves. Asks GitHub nothing yet.
     def branch: (String name) -> _Branch
 
+    # Creates the annotated tag named `name` of the commit `commit`, with
+    # the message `message`. Raises Cutter::GitHub::Error when GitHub
+    # refuses, as it does for the run's token at a commit whose workflow
+    # files differ from the default branch's.
+    def create_tag: (String name, String commit, String message) -> void
+
     # Returns true when the workflow files at the commit `commit` differ
     # from those at the tip of the repository's default branch: a file
     # changed, added, or removed under `.github/workflows`. GitHub refuses
@@ -529,6 +535,10 @@ module Cutter
     # time it is called, by this method or #problem.
     def published?: () -> bool
 
+    # Returns true when trunk's changelog records the release, and `stable`
+    # doesn't lag behind it, as RecordedTag#finished? says.
+    def finished?: () -> bool
+
     # Returns why a run goes on to record a published release, as
     # RecordedTag#unfinished says.
     def unfinished: () -> String
@@ -566,10 +576,26 @@ module Cutter
     # returned nil.
     def published?: () -> bool
 
+    # Returns true when GitHub's release of the tag is recorded and `stable`
+    # doesn't lag behind it, as Publication#finished? says.
+    def finished?: () -> bool
+
+    # Checks, in order, that every job of the run but the one whose ID is
+    # `own_job_id` passed, and that the publication has no problem, as
+    # #problem does, and returns the message of the first check that fails,
+    # or nil. A run for a branch that tags its own commit asks these before
+    # it makes the tag, since the tag's own checks need a tag.
+    def unproven: (_GitHub github, Integer own_job_id) -> String?
+
     # Sets the outputs of a release that #published? found published, which
     # send the run on to the record step, and says in `step`'s summary why,
     # as RecordedTag#unfinished says. Call it once #problem has returned nil.
     def go_on: (Step step) -> void
+
+    # Sends a run for a branch on to the record step for the release that
+    # #published? found published, as Unfinished#report does, and says in
+    # `step`'s summary why.
+    def finish: (Step step) -> void
 
     # Deletes each draft that an earlier run left for the tag, and says on
     # `err`, for each, that it did and its ID. Then publishes the release
@@ -585,6 +611,7 @@ module Cutter
     @publication: Publication
 
     private def checks: (_GitHub github, Integer own_job_id) -> Array[_Check]
+    private def unfinished: () -> Unfinished
     private def discard_drafts: (_GitHub github, IO | StringIO err) -> void
   end
 end

@@ -340,6 +340,16 @@ module Cutter
     # the tags the first time this method or #latest is called, and not again.
     def taken?: (Tag tag) -> bool
 
+    # Returns each tag of the project on the commit itself, highest version
+    # first. Asks GitHub for the tags as #taken? does.
+    def on_commit: () -> Array[Tagged]
+
+    # Returns the highest tag of the project on a commit that comes after
+    # this one in its history, or nil when there is none. Asks GitHub only
+    # about the tags of a version above #latest's, all of them when there is
+    # no tag before the commit, one request for each, until one comes after.
+    def later: () -> Tagged?
+
     @github: _GitHub
     @commit: String
     @tags: ProjectTags
@@ -472,6 +482,14 @@ module Cutter
     # Returns true when the repository has a tag of the version of `tag` on
     # another commit than this one, as History#taken? says.
     def taken?: (Tag tag) -> bool
+
+    # Returns each tag of the project on this commit, as History#on_commit
+    # does.
+    def on_commit: () -> Array[Tagged]
+
+    # Returns the highest tag of the project on a later commit, as
+    # History#later does.
+    def later: () -> Tagged?
 
     # Returns the changelog's path and commit, such as `CHANGELOG.md at
     # 4f2a9c1`.
