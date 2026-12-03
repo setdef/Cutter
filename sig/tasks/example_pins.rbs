@@ -1,0 +1,20 @@
+# Raises the examples' pins of Cutter in a working copy: the pages that call
+# Cutter's workflows, README.md and every page under docs/, and the commands in
+# "Pinning Cutter". It reads no other file, and no file outside the working
+# copy, such as the target of a link that points out of it.
+class ExamplePins
+  # The patterns, from the working copy's root, of the pages it reads.
+  PAGES: Array[String]
+
+  # Takes the root of the working copy.
+  def initialize: (String root) -> void
+
+  # Raises every pin to the release of `version` at `commit`, its full SHA, and
+  # returns the path of each page it changed, from the root. Raises
+  # ArgumentError for a version or a commit that doesn't have its form.
+  def raise_to: (String version, String commit) -> Array[String]
+
+  @root: String
+
+  private def pages: () -> Array[ExamplePage]
+end

@@ -1,0 +1,21 @@
+# One page of the examples, README.md or a page under docs/, in a working
+# copy. It writes only to the file it names, and only where that file lies
+# inside the working copy.
+class ExamplePage
+  # Takes the working copy's resolved root and the page's path from it.
+  def initialize: (String root, String name) -> void
+
+  # Whether the page is a file inside the working copy, after its links are
+  # followed. A link to a file outside it, and a folder, are not.
+  def readable?: () -> bool
+
+  # Rewrites the page with the pins `release` raises, and returns the page's
+  # path from the root. Returns nil and writes nothing when no pin changes.
+  def raise_to: (PinnedRelease release) -> String?
+
+  @root: String
+
+  @name: String
+
+  @real: String
+end

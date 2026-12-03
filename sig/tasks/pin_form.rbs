@@ -1,0 +1,21 @@
+# One way the pages write a release, such as a call to Cutter pinned to a
+# commit. It finds each written release in a text and rewrites it to a release
+# that is higher than the one written, never to a lower or the same one.
+class PinForm
+  # Takes the pattern that finds a written release in a text, and the pattern
+  # that finds its tail, which holds the version after the last `v`. The block
+  # gives, for a release, the text that replaces the tail.
+  def initialize: (Regexp found, Regexp tail) { (PinnedRelease release) -> String } -> void
+
+  # Returns `text` with each release it finds rewritten to `release`, where
+  # `release` is higher than the one written.
+  def raise_in: (String text, PinnedRelease release) -> String
+
+  @found: Regexp
+
+  @tail: Regexp
+
+  @replacement: ^(PinnedRelease) -> String
+
+  private def raise_one: (String found, PinnedRelease release) -> String
+end

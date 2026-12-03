@@ -1,0 +1,12 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Cutter's own record-command: ci.yml gives it to the release workflow, which
+# runs it in the record step's checkout with the release's variables. The
+# commit comes from the same class the record step asks, so that the two can't
+# disagree about which release this run records.
+require_relative "../lib/cutter/recorded_release"
+require_relative "../tasks/example_pins"
+
+commit = Cutter::RecordedRelease.new(ENV).tagged.commit
+ExamplePins.new(Dir.pwd).raise_to(ENV.fetch("CUTTER_VERSION"), commit).each { puts "Raised the pins in #{it}." }

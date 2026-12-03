@@ -1,0 +1,34 @@
+# One release of Cutter, as the examples in the pages pin it: a version and the
+# full SHA of the commit its tag is on. It rewrites the pins and the version in
+# the commands that find a release's commit, and never to a version lower than
+# the one already written.
+class PinnedRelease
+  # Matches a commit: 40 lowercase hexadecimal digits.
+  COMMIT: Regexp
+
+  # A call to Cutter pinned to a commit, with its version in a comment, such as
+  # `setdef/Cutter/.github/workflows/release.yml@SHA # v0.2.0`.
+  CALL: PinForm
+
+  # A command that finds a release's commit, which holds its version.
+  COMMAND: PinForm
+
+  # The full SHA of the release's commit.
+  attr_reader commit: String
+
+  # Takes the release's version, such as `0.3.0`, and its commit's full SHA.
+  # Raises ArgumentError for a version or a commit that doesn't have its form.
+  def initialize: (String version, String commit) -> void
+
+  # Returns `text` with each pin and each command raised to this release. A pin
+  # or command of this version or a higher one stays as it is.
+  def raise_in: (String text) -> String
+
+  # Whether this release's version is higher than the version in `version`.
+  def newer_than?: (String version) -> bool
+
+  # The release's version.
+  def version: () -> String
+
+  @number: ReleaseNumber
+end

@@ -1,0 +1,21 @@
+# A release's version: three numbers with dots, such as `0.3.0`, which orders
+# against another version.
+class ReleaseNumber
+  # Matches a version.
+  FORM: Regexp
+
+  # Takes the version's text. Raises ArgumentError for text that is not three
+  # numbers with dots.
+  def initialize: (String text) -> void
+
+  # Whether this version is higher than the version in `other`, which is the
+  # text of a version.
+  def newer_than?: (String other) -> bool
+
+  # The version's text.
+  def to_s: () -> String
+
+  @text: String
+
+  private def numbers: () -> Array[Integer]
+end
