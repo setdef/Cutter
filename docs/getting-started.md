@@ -1,6 +1,6 @@
 # Getting started
 
-In this tutorial, we take a Ruby gem from no release workflow to its first release, `v0.1.0`, which Cutter makes from a passing CI run on trunk with no tag pushed, and then add the build cop. Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54). It takes about half an hour, most of it waiting for CI.
+In this tutorial, we take a Ruby gem from no release workflow to its first release, `v0.1.0`, which Cutter makes from a passing CI run on trunk with no tag pushed, and then add the build cop. It takes about half an hour, most of it waiting for CI.
 
 The gem is `invoice`. Yours will have another name and other files; where a step uses `invoice`, use yours.
 
@@ -75,7 +75,7 @@ concurrency:
 
 jobs:
   version:
-    uses: setdef/Cutter/.github/workflows/version.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
+    uses: setdef/Cutter/.github/workflows/version.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
     permissions:
       contents: read
 
@@ -111,7 +111,7 @@ jobs:
 
   release:
     needs: [version, test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
+    uses: setdef/Cutter/.github/workflows/release.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
     permissions:
       contents: write
       actions: write
@@ -205,7 +205,7 @@ permissions: {}
 
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
     permissions:
       contents: read
       actions: read

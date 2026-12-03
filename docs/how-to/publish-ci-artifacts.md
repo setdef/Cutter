@@ -4,8 +4,6 @@ Cutter publishes the files that your CI run built and uploaded, and nothing else
 
 ## Write the version into your project
 
-Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54).
-
 Add a job that calls [the version workflow](../reference/version.md), pinned at the same commit of Cutter as your `release` job. Its `version` output is the version this run would release as: on a run for trunk, the version its summary shows, and on a run for a tag you push, the tag's version without its `v`:
 
 <!--
@@ -15,7 +13,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```yaml
   version:
-    uses: setdef/Cutter/.github/workflows/version.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
+    uses: setdef/Cutter/.github/workflows/version.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
     permissions:
       contents: read
 ```
@@ -132,7 +130,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 
   release:
     needs: [version, test, package, merge]
-    uses: setdef/Cutter/.github/workflows/release.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
+    uses: setdef/Cutter/.github/workflows/release.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
     permissions:
       contents: write
       actions: write
@@ -172,11 +170,11 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
   release:
     needs: [version, test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
+    uses: setdef/Cutter/.github/workflows/release.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
 ```
 <!-- SPDX-SnippetEnd -->
 
 ## What this guide doesn't cover
 
-- Not in v0.1.7 or earlier: [setdef/Cutter#62](https://github.com/setdef/Cutter/issues/62). A project with no files to publish, such as a plugin that people install from its git tag, leaves the `artifact` input out of the `release` job, and its release has its notes and no files: [`artifact`](../reference/release.md#artifact).
+- A project with no files to publish, such as a plugin that people install from its git tag, leaves the `artifact` input out of the `release` job, and its release has its notes and no files: [`artifact`](../reference/release.md#artifact).
 - Publishing to a package registry, such as RubyGems.org or npm. Cutter publishes GitHub releases only. A job after `release` can publish the same files: read `needs.release.outputs.published` and `needs.release.outputs.tag` ([Outputs](../reference/release.md#outputs)).

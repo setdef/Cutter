@@ -48,8 +48,6 @@ The cherry-pick brings the fix's changelog entry onto the branch, under `## [Unr
 
 ## Release it
 
-Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54).
-
 The branch's CI run for the cherry-picked commit releases it once it passes, with no tag pushed, as a run for trunk does. Its summary shows the version and the release:
 
 ```text

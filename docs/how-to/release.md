@@ -2,8 +2,6 @@
 
 In this guide, you release the next version of a project whose CI workflow calls Cutter's version workflow in a job its build needs, and Cutter's release workflow in its `release` job. To set that up, start with [Getting started](../getting-started.md).
 
-Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54).
-
 ## Land what the release brings
 
 A run of your CI workflow for trunk that passes releases its commit when your changelog lists something new, so releasing is landing the entries your users should read:

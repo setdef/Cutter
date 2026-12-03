@@ -4,8 +4,6 @@ In this guide, you add a job to your CI workflow that turns a run red, and stops
 
 You need a CI workflow with a `release` job that calls Cutter's release workflow, and a `version` job that calls Cutter's version workflow, as [Publish what your CI builds](publish-ci-artifacts.md#write-the-version-into-your-project) shows, and a version file that holds the version on one line. The examples use a gem, `invoice`, whose `lib/invoice/version.rb` has `VERSION = "0.4.0"`.
 
-Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54).
-
 ## Who needs this
 
 Some projects are installed from a tag with no build between the tag and the installer: a gem that its users install with `gem "invoice", github: "acme/invoice", tag: "v0.4.0"` in their Gemfile, a Go module, or a Swift package. The installer reads the tagged tree as it is.
@@ -73,7 +71,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
   release:
     needs: [version, test, package, version-file]
-    uses: setdef/Cutter/.github/workflows/release.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
+    uses: setdef/Cutter/.github/workflows/release.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
     permissions:
       contents: write
       actions: write
@@ -168,7 +166,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
   release:
     needs: [version, test, package, version-file]
-    uses: setdef/Cutter/.github/workflows/release.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
+    uses: setdef/Cutter/.github/workflows/release.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
     permissions:
       contents: write
       actions: write
@@ -186,7 +184,7 @@ A version file that disagrees with the changelog fails the job, and trunk's run 
 
 ## What this guide doesn't cover
 
-- **Uploading the release's files.** Not in v0.1.7 or earlier: [setdef/Cutter#62](https://github.com/setdef/Cutter/issues/62). A project that people install from its tag builds nothing to publish, so it leaves the `artifact` input out of the release job, and the release has its notes and no files: [`artifact`](../reference/release.md#artifact). GitHub attaches the tagged tree to every release as its source code archives. A project that publishes files too uploads them as its artifact, and leaves out the step that writes the version into the build: [Publish what your CI builds](publish-ci-artifacts.md).
+- **Uploading the release's files.** A project that people install from its tag builds nothing to publish, so it leaves the `artifact` input out of the release job, and the release has its notes and no files: [`artifact`](../reference/release.md#artifact). GitHub attaches the tagged tree to every release as its source code archives. A project that publishes files too uploads them as its artifact, and leaves out the step that writes the version into the build: [Publish what your CI builds](publish-ci-artifacts.md).
 - **Release branches.** The job compares only on runs for trunk or a tag, so nothing here checks the version file of a push to a `release/X.Y` branch, which may release its commit: [Release a fix for an older version](patch-release.md).
 - **More than one version file.** The job reads one. When your project states its version in a second file, such as a lockfile, compare that file in the same script, and change both in the same commit.
 

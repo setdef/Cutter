@@ -2,19 +2,19 @@
 
 Cutter has three reusable workflows. A job in your repository calls each one with `uses:`, pinned at a commit of Cutter. Each page gives a workflow's inputs, secrets, outputs, and permissions, what a run does, and every reason a run stops.
 
-- [The release workflow](release.md): `release.yml`, called by the job of your CI workflow that runs after every job that builds or tests, which shows on trunk the version each passing commit would release as, and releases what a tag's CI run built. Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54). On trunk it releases each passing commit whose changelog lists something new, with no tag pushed.
-- [The version workflow](version.md): `version.yml`, a job early in your CI workflow that tells your build which version to build with. Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54).
+- [The release workflow](release.md): `release.yml`, called by the job of your CI workflow that runs after every job that builds or tests, which shows on trunk the version each passing commit would release as, and releases what a tag's CI run built. On trunk it releases each passing commit whose changelog lists something new, with no tag pushed.
+- [The version workflow](version.md): `version.yml`, a job early in your CI workflow that tells your build which version to build with.
 - [The build cop](build-cop.md): `build-cop.yml`, which runs failed CI jobs again, finds the commit that turned a branch red, and reverts it.
 
 ## What they need
 
 - **A branch named `trunk`,** and from 1.0.0 on, a `release/X.Y` branch for each version you still fix.
-- **A CI workflow** that runs on every push to those branches and of a `v*` tag, or of each package's tags in a repository of several packages, can be started with `workflow_dispatch`, and never cancels a run in progress on them. A newer push may replace a run still waiting, so one run can test several commits. The release workflow runs in the `release` job, which needs every other job that builds or tests, and the build cop reads its runs on the branches to find a red one. Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54). Its build jobs need a job that calls the version workflow, and build with its `version` output. [Getting started](../getting-started.md) shows one.
+- **A CI workflow** that runs on every push to those branches and of a `v*` tag, or of each package's tags in a repository of several packages, can be started with `workflow_dispatch`, and never cancels a run in progress on them. A newer push may replace a run still waiting, so one run can test several commits. The release workflow runs in the `release` job, which needs every other job that builds or tests, and the build cop reads its runs on the branches to find a red one. Its build jobs need a job that calls the version workflow, and build with its `version` output. [Getting started](../getting-started.md) shows one.
 - **A changelog** in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form, for the release workflow: [How Cutter picks a version](../explanation/versions.md).
 
 ## Let Cutter push to trunk
 
-Cutter pushes as `github-actions[bot]`, with the token GitHub gives each run. The release workflow pushes the record commit to the branch a tag is on and, for a tag on a `release/X.Y` branch, to trunk too. From 1.0.0 on, it also moves `stable`. Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54). A run for trunk or a release branch that releases its commit creates the commit's tag, such as `v0.4.0`, as `github-actions[bot]`, or with your GitHub App's token where the run's token can't. The build cop pushes each revert to the branch it puts right.
+Cutter pushes as `github-actions[bot]`, with the token GitHub gives each run. The release workflow pushes the record commit to the branch a tag is on and, for a tag on a `release/X.Y` branch, to trunk too. From 1.0.0 on, it also moves `stable`. A run for trunk or a release branch that releases its commit creates the commit's tag, such as `v0.4.0`, as `github-actions[bot]`, or with your GitHub App's token where the run's token can't. The build cop pushes each revert to the branch it puts right.
 
 **A branch rule or ruleset that stops that push stops Cutter.** A rule that requires a pull request, passing status checks, or signed commits on trunk or a `release/X.Y` branch makes GitHub refuse a direct push by an actor that may not bypass it, and the record commit and a revert are new commits with no check and no signature. The release stays published without its record commit, and each later run of the release job warns that GitHub refused the push (`GitHub refused the push to trunk: ...`: [Why a run stops](release.md#why-a-run-stops)). The build cop's run fails: [When a run fails](build-cop.md#when-a-run-fails). To let the push through:
 
@@ -30,9 +30,9 @@ The default bears on a job only until a `permissions:` key changes it. GitHub st
 
 ## Pinning Cutter
 
-Pin each `uses:` line that calls Cutter to the full 40-character SHA of a release's commit, and write the release's tag after it in a comment, as `build-cop.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7` does. Anyone with push access to Cutter can move a tag, and nobody can move a commit. Every example pins Cutter's newest release this way.
+Pin each `uses:` line that calls Cutter to the full 40-character SHA of a release's commit, and write the release's tag after it in a comment, as `build-cop.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0` does. Anyone with push access to Cutter can move a tag, and nobody can move a commit. Every example pins Cutter's newest release this way.
 
-To find the commit of a release, run `git rev-parse 'v0.1.7^{commit}'` in a clone of Cutter, or open the release's page on GitHub, which links the commit its tag is on. Cutter's tags are annotated, so `git rev-parse v0.1.7` prints the SHA of the tag itself, which isn't the commit's.
+To find the commit of a release, run `git rev-parse 'v0.2.0^{commit}'` in a clone of Cutter, or open the release's page on GitHub, which links the commit its tag is on. Cutter's tags are annotated, so `git rev-parse v0.2.0` prints the SHA of the tag itself, which isn't the commit's.
 
 At a release's tag, the examples pin the release before it. A release is a tag on a commit that already exists, and a commit can't hold its SHA, so the pages at the tag can't pin the release they describe; CHANGELOG.md at the tag has no section for it either. The commit that raises the pins comes after the tag. To pin the release whose tag you are reading, find its commit as above, and use that SHA.
 

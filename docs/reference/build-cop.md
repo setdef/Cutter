@@ -28,7 +28,7 @@ permissions: {}
 
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
     permissions:
       contents: write
       actions: write
@@ -250,13 +250,13 @@ A run takes a step for each branch it guards, and two for a branch whose per-pus
 
 A run fails when a person has to put something right, and otherwise succeeds. When a later run decides the same step again from GitHub's answers, the run writes a warning, says in its summary what the next run does, and succeeds. A warning shows on the run's page as an annotation, and nobody has to open the run for the build cop to carry on.
 
-With `revert: true`, a run files an issue in your repository instead of failing, for each row whose cell begins "Files an issue", and succeeds, as [Issues for a person](#issues-for-a-person) describes. It fails when it can't file the issue. Not in v0.1.7 or earlier: [setdef/Cutter#60](https://github.com/setdef/Cutter/issues/60).
+With `revert: true`, a run files an issue in your repository instead of failing, for each row whose cell begins "Files an issue", and succeeds, as [Issues for a person](#issues-for-a-person) describes. It fails when it can't file the issue.
 
 | What stopped the step | What the run does |
 | - | - |
 | A report that leaves a branch red for a person, such as a commit the build cop [never reverts](#what-it-never-reverts), a batch it can't bisect, a run that stays red after its reruns, or a commit whose parent fails too, with `revert: true` | Files an issue, or fails, with an error annotation for each report. With `revert: false`, it succeeds. |
 | GitHub refused a push of a revert, or answered its request with a status of 401, 403, or 404 | Files an issue, or fails. The next run would push the same revert and be refused again. |
-| Another push reached the branch before a revert | Warns, and succeeds. The next run decides again on the branch's tip as it stands. With `revert: true`, it files an issue too, since the revert didn't happen. Not in v0.1.7 or earlier: [setdef/Cutter#60](https://github.com/setdef/Cutter/issues/60). |
+| Another push reached the branch before a revert | Warns, and succeeds. The next run decides again on the branch's tip as it stands. With `revert: true`, it files an issue too, since the revert didn't happen. |
 | git failed to push a revert and GitHub gave no refusal | Warns, and succeeds. The next run decides again on the branch's tip as it stands. |
 | GitHub failed to start CI after a revert, or on a `bisect/` branch, with a status of 5xx or no answer | Warns, and succeeds. The revert is on its branch, and the next CI run there tests it. The next run of the build cop starts CI on a `bisect/` branch again. |
 | GitHub answered a request that every run makes with a status of 4xx, as [A 4xx answer that every run gets](#a-4xx-answer-that-every-run-gets) lists, in the `build-cop` job or the `watch` job | Files an issue, or fails, with an error annotation that holds GitHub's status and the request and says that a later run gets the same answer until you put your setup right. The summary says the same. When it is a start of CI after a revert, the revert stays on its branch and the `action` output says `revert`. Otherwise `action` is `none`. |
@@ -267,7 +267,7 @@ With `revert: true`, a run files an issue in your repository instead of failing,
 
 ### Issues for a person
 
-Not in v0.1.7 or earlier: [setdef/Cutter#60](https://github.com/setdef/Cutter/issues/60). With `revert: true`, a run that leaves work for a person files an issue in your repository, so that you hear of it without opening the run, and succeeds:
+With `revert: true`, a run that leaves work for a person files an issue in your repository, so that you hear of it without opening the run, and succeeds:
 
 | What the run left | The issue | Cutter closes it when |
 | - | - | - |
@@ -301,7 +301,7 @@ A 4xx answer to any other request, such as reading a run's attempts or jobs, com
 | - | - |
 | `contents: write` | To push a revert, and to push and delete `bisect/` branches. With `revert: false`, `contents: read` is enough: the build cop then only reads commits and branches, and clones the repository. |
 | `actions: write` | To run failed jobs again and start your CI workflow. With `watch: true`, it also lets the build cop start your build cop workflow. With `revert: false`, `actions: read` is enough: the build cop then only reads your CI runs and their jobs. |
-| `issues: write` | Not in v0.1.7 or earlier: [setdef/Cutter#60](https://github.com/setdef/Cutter/issues/60). To file, update, and close the issues that tell a person what a run left for them: [Issues for a person](#issues-for-a-person). With `revert: false`, leave it out: the build cop files no issue. |
+| `issues: write` | To file, update, and close the issues that tell a person what a run left for them: [Issues for a person](#issues-for-a-person). With `revert: false`, leave it out: the build cop files no issue. |
 
 With `revert: false`, the build cop pushes nothing, creates nothing, starts nothing, and files nothing, so grant `contents: read` and `actions: read`. When you set `revert: true`, raise both to `write`, and grant `issues: write`, in the same change. With `read`, GitHub refuses the push of a revert, and the run fails: [When a run fails](#when-a-run-fails). A branch rule or ruleset on a branch it guards has to let `github-actions[bot]` push as well: [Let Cutter push to trunk](README.md#let-cutter-push-to-trunk). What your repository's or organization's default workflow permissions mean for these two: [Default workflow permissions](README.md#default-workflow-permissions).
 
@@ -421,7 +421,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
     permissions:
       contents: write
       actions: write
@@ -444,7 +444,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
     permissions:
       contents: write
       actions: write

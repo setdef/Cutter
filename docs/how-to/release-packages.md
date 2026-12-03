@@ -10,7 +10,7 @@ You need a repository that already releases with Cutter, or the steps of [Gettin
 
 ## Write the CI workflow
 
-Each package is a line of the `packages` input of the version and release jobs: its tag prefix, then its changelog's path. CI runs for each package's tags, and on a tag run it builds the gem whose prefix the tag starts with, with the tag's version. Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54). A run for a package's release branch builds that gem with the version the branch would release:
+Each package is a line of the `packages` input of the version and release jobs: its tag prefix, then its changelog's path. CI runs for each package's tags, and on a tag run it builds the gem whose prefix the tag starts with, with the tag's version. A run for a package's release branch builds that gem with the version the branch would release:
 
 <!--
 SPDX-SnippetBegin
@@ -40,7 +40,7 @@ concurrency:
 
 jobs:
   version:
-    uses: setdef/Cutter/.github/workflows/version.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
+    uses: setdef/Cutter/.github/workflows/version.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
     permissions:
       contents: read
     with:
@@ -87,7 +87,7 @@ jobs:
 
   release:
     needs: [version, test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
+    uses: setdef/Cutter/.github/workflows/release.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
     permissions:
       contents: write
       actions: write
@@ -124,13 +124,13 @@ SPDX-SnippetCopyrightText: 2026 setdef
   # Wrong: a run for invoice/v0.4.0 runs release-receipt too.
   release-invoice:
     needs: [version, test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
+    uses: setdef/Cutter/.github/workflows/release.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
     with:
       artifact: release
       packages: invoice/ gems/invoice/CHANGELOG.md
   release-receipt:
     needs: [version, test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
+    uses: setdef/Cutter/.github/workflows/release.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
     with:
       artifact: release
       packages: receipt/ gems/receipt/CHANGELOG.md
@@ -141,7 +141,7 @@ Cutter releases a tag only when every other job of its run passed. In a run for 
 
 ## Release a package
 
-Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54). A run for trunk releases no package of several, since one run's outputs and record step hold one release, and says so in a notice. You release a package from trunk by pushing its tag:
+A run for trunk releases no package of several, since one run's outputs and record step hold one release, and says so in a notice. You release a package from trunk by pushing its tag:
 
 1. On your repository's **Actions** tab, open the newest run of **CI** on `trunk` that passed. Its `release` job's summary has a line for each package:
 
@@ -187,7 +187,7 @@ git push origin invoice/release/1.0
 ```
 <!-- SPDX-SnippetEnd -->
 
-Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54). The branch's CI run for the cherry-picked commit releases `invoice/v1.0.1` once it passes, with no tag pushed, since a run for a package's release branch is of that package alone. The `release` job's summary has the package's line, and the release:
+The branch's CI run for the cherry-picked commit releases `invoice/v1.0.1` once it passes, with no tag pushed, since a run for a package's release branch is of that package alone. The `release` job's summary has the package's line, and the release:
 
 ```text
 3d9e0f2 would release as invoice/v1.0.1: gems/invoice/CHANGELOG.md lists 1 new entry under Unreleased, under Fixed.

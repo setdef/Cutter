@@ -1,7 +1,5 @@
 # The version workflow
 
-Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54).
-
 `setdef/Cutter/.github/workflows/version.yml` is a reusable workflow. A job early in your CI workflow calls it with `uses:`, and the jobs that build your project read its `version` output, so that each run builds with the version it would release as. In a run for a version tag, the version is the tag's. In a run for `trunk` or a `release/X.Y` branch, it is the version the commit would release as, which [the release workflow](release.md) shows in that run's summary, and which that run releases, with no tag pushed, as [Releasing a commit with no tag pushed](release.md#releasing-a-commit-with-no-tag-pushed) describes. A run with no job that calls this workflow releases nothing that way.
 
 ## Calling it
@@ -15,7 +13,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```yaml
   version:
-    uses: setdef/Cutter/.github/workflows/version.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
+    uses: setdef/Cutter/.github/workflows/version.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
     permissions:
       contents: read
 ```

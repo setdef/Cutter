@@ -13,7 +13,7 @@ The token has limits that shape what Cutter does:
 - **A push made with it starts no workflow,** apart from `workflow_dispatch`. After Cutter pushes a record commit or a revert, it starts your CI workflow by hand, and no `workflow_run` event comes when it ends, so the build cop learns the result from its schedule. With `watch: true`, it learns the result from its `watch` job instead.
 - **It can't create or change a workflow file.** GitHub refuses a push made with it that adds or changes a file under `.github/workflows/`. The build cop therefore can't revert a commit that changed one, or bisect past it, and leaves those to you. With a GitHub App, it does both, with the App's token.
 - **It can't create a release whose target commit changes a workflow file** compared with your default branch. Cutter creates each release from a tag that exists already, and passes no target commit, which GitHub allows.
-- **It can't point a branch, or a tag, at a commit whose workflow files differ** from those on your default branch. From 1.0.0 on, the release workflow therefore moves `stable` to such a release only with a GitHub App's token, and without one leaves `stable` where it is and says so. Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54). For the same reason, a run for trunk or a release branch tags such a commit only with the App's token, and without one releases nothing from it and says so; a later commit's run releases its changes.
+- **It can't point a branch, or a tag, at a commit whose workflow files differ** from those on your default branch. From 1.0.0 on, the release workflow therefore moves `stable` to such a release only with a GitHub App's token, and without one leaves `stable` where it is and says so. For the same reason, a run for trunk or a release branch tags such a commit only with the App's token, and without one releases nothing from it and says so; a later commit's run releases its changes.
 - **A tag made with it starts no workflow.** So the run that tags its commit releases it, and no run for the tag follows. A tag made with a GitHub App's token starts the workflows that run on a push of it, and that run of your CI finds the release done.
 
 ## The permissions you grant
@@ -22,7 +22,7 @@ The token has limits that shape what Cutter does:
 | - | - | - |
 | `contents: write` | creates the release, uploads its files, pushes the record commit, and tags a commit it releases with no tag pushed. From 1.0.0 on, it also moves `stable` | pushes reverts and `bisect/` branches |
 | `actions: write` | reads the run's jobs, downloads its artifacts, starts your CI | reads CI runs, runs failed jobs again, starts your CI |
-| `issues: write` | files, updates, and closes the issues that tell a person what a run left for them. Not in v0.1.7 or earlier: [setdef/Cutter#60](https://github.com/setdef/Cutter/issues/60) | the same, with `revert: true` |
+| `issues: write` | files, updates, and closes the issues that tell a person what a run left for them. | the same, with `revert: true` |
 
 The build cop with `revert: false` only reads, so that job needs `contents: read` and `actions: read`; raise both to `write`, and grant `issues: write`, when you set `revert: true`. Grant them on the job that calls Cutter, and keep `permissions:` empty, or read-only, at the top of the workflow, so your other jobs get none of them.
 
@@ -47,7 +47,7 @@ Within the build cop's job, Cutter keeps the key and the token it mints from the
 
 ## Who may release
 
-Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54). Anyone who may push to trunk releases: a commit whose changelog lists something new is released by the run that tests it, once every job of that run passes. The same holds for a `release/X.Y` branch. That includes an automated agent whose account has the write role, before 1.0.0 and after it. Anyone who may push tags can also release every version but 1.0.0 by pushing its tag. With `release-without-tag` set to `false`, only a pushed tag releases.
+Anyone who may push to trunk releases: a commit whose changelog lists something new is released by the run that tests it, once every job of that run passes. The same holds for a `release/X.Y` branch. That includes an automated agent whose account has the write role, before 1.0.0 and after it. Anyone who may push tags can also release every version but 1.0.0 by pushing its tag. With `release-without-tag` set to `false`, only a pushed tag releases.
 
 1.0.0 alone is a person's. Going from `0.X.Y` to `1.0.0` is a one-time promise to your users that the public interface is stable, and a person settles what goes with it, such as your gem's name on a registry. Cutter never picks 1.0.0, so no run releases it without its tag. Every release after it is made as the releases before it are.
 
