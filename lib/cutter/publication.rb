@@ -7,11 +7,13 @@ module Cutter
       @artifact = artifact
     end
 
-    def problem = @recorded.problem || (@artifact.problem unless published?)
+    def problem = (@artifact.problem unless published?)
 
     def published? = @recorded.published?
 
     def finished? = @recorded.finished?
+
+    def done = @recorded.done
 
     def unfinished = @recorded.unfinished
 

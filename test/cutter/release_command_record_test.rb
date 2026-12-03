@@ -39,11 +39,11 @@ class ReleaseCommandRecordTest < CommandTestCase
     assert_equal 0, run_with("CUTTER_ARTIFACT_PATH" => "no-such-folder")
   end
 
-  def test_stops_at_check_nine_when_trunk_records_the_release
+  def test_has_nothing_to_do_when_trunk_records_the_release
     @github = FakeGitHub.new(jobs: PASSED, **InvoiceRepository::RECORDED)
 
-    assert_equal [1, "GitHub has a release v0.4.0 already\n", "published=false\nrecord=false\n"],
-                 [run_with, summary, outputs]
+    assert_equal [0, "GitHub has a release v0.4.0 already, and its record is finished, so this run has nothing " \
+                     "left to do\n", "published=false\nrecord=false\n"], [run_with, summary, outputs]
   end
 
   def test_stops_at_an_earlier_check_when_the_release_is_published

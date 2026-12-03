@@ -11,6 +11,9 @@ class ReleaseCommandStableTest < CommandTestCase
                         ["CHANGELOG.md", SHA] => InvoiceChangelog::TAGGED,
                         ["CHANGELOG.md", "trunk"] => "## [Unreleased]\n\n## [2.0.0] - 2026-11-28\n" } }.freeze
 
+  DONE = "::notice::GitHub has a release v2.0.0 already, and its record is finished, so this run has nothing " \
+         "left to do\n"
+
   def test_goes_on_to_move_stable_when_the_recorded_release_is_the_highest_and_stable_lags
     @github = FakeGitHub.new(jobs: PASSED, **RECORDED, stable: RELEASED)
 
@@ -25,17 +28,17 @@ class ReleaseCommandStableTest < CommandTestCase
                  "point at it, so Cutter moves stable.\n", summary
   end
 
-  def test_stops_at_check_nine_when_stable_points_at_the_recorded_release
+  def test_has_nothing_to_do_when_stable_points_at_the_recorded_release
     @github = FakeGitHub.new(jobs: PASSED, **RECORDED, stable: SHA)
 
-    assert_equal [1, "GitHub has a release v2.0.0 already\n"], [released, summary]
+    assert_equal [0, DONE], [released, out.string]
   end
 
-  def test_stops_at_check_nine_when_a_higher_release_is_published
+  def test_has_nothing_to_do_when_a_higher_release_is_published
     tags = { **RECORDED.fetch(:tags), "v3.0.0" => "c" * 40 }
     @github = FakeGitHub.new(jobs: PASSED, **RECORDED, tags:, releases: %w[v1.0.0 v2.0.0 v3.0.0])
 
-    assert_equal [1, "GitHub has a release v2.0.0 already\n"], [released, summary]
+    assert_equal [0, DONE], [released, out.string]
   end
 
   private

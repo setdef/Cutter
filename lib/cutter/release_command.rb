@@ -60,6 +60,12 @@ module Cutter
     end
 
     def record(candidate)
+      # A run for a tag whose release a run for a branch published, or a
+      # rerun of a run that finished its work, has nothing left to do, which
+      # is no failure.
+      publication = candidate.publication
+      return pass(publication.done) if publication.finished?
+
       candidate.go_on(@step)
       0
     end

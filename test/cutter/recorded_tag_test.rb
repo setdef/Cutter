@@ -16,20 +16,21 @@ class RecordedTagTest < Minitest::Test
     @github = FakeGitHub.new(**InvoiceRepository::HELD)
   end
 
-  def test_has_no_problem_when_github_has_no_release_of_the_tag
-    assert_nil check.problem
-  end
-
-  def test_has_no_problem_when_trunk_has_no_heading_for_the_published_release
+  def test_is_unfinished_when_trunk_has_no_heading_for_the_published_release
     github_with(InvoiceRepository::UNRECORDED)
 
-    assert_nil check.problem
+    refute_predicate check, :finished?
   end
 
-  def test_stops_when_trunk_has_a_heading_for_the_published_release
+  def test_is_finished_when_trunk_has_a_heading_for_the_published_release
     github_with(InvoiceRepository::RECORDED)
 
-    assert_equal "GitHub has a release v0.4.0 already", check.problem
+    assert_predicate check, :finished?
+  end
+
+  def test_says_that_a_run_for_a_finished_release_has_nothing_left_to_do
+    assert_equal "GitHub has a release v0.4.0 already, and its record is finished, so this run has nothing left " \
+                 "to do", check.done
   end
 
   def test_is_published_when_github_has_a_release_of_the_tag

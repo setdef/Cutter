@@ -37,10 +37,10 @@ class ReleaseChecksTest < ReleaseTestCase
     assert_equal "test did not pass in this run, so v0.4.0 is not released", problem
   end
 
-  def test_stops_when_github_has_the_release_and_trunk_records_it
+  def test_passes_when_github_has_the_release_and_trunk_records_it
     github_with(jobs: PASSED, **InvoiceRepository::RECORDED)
 
-    assert_equal "GitHub has a release v0.4.0 already", problem
+    assert_nil problem
   end
 
   def test_stops_when_the_artifact_is_empty
@@ -56,11 +56,11 @@ class ReleaseChecksTest < ReleaseTestCase
     assert_equal "the artifact release could not be downloaded from this run; run the release job again", problem
   end
 
-  def test_checks_that_no_recorded_release_exists_before_it_checks_the_artifact
+  def test_checks_no_artifact_for_a_recorded_release
     github_with(jobs: PASSED, **InvoiceRepository::RECORDED)
     empty_artifact
 
-    assert_equal "GitHub has a release v0.4.0 already", problem
+    assert_nil problem
   end
 
   def test_asks_in_the_order_of_the_steps_and_stops_at_the_first_that_fails

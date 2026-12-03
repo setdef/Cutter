@@ -38,7 +38,8 @@ class ReleaseCommandPackageStopTest < PackageCommandTestCase
     github_with(releases: ["invoice/v0.3.2", "invoice/v0.4.0"], files:)
     run_with
 
-    assert_equal "GitHub has a release invoice/v0.4.0 already\n", summary
+    assert_equal "GitHub has a release invoice/v0.4.0 already, and its record is finished, so this run has " \
+                 "nothing left to do\n", summary
   end
 
   def test_stops_on_a_packages_input_it_cannot_read

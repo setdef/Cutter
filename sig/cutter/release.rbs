@@ -337,25 +337,24 @@ module Cutter
     # move.
     def initialize: (_GitHub github, Tag tag, ChangelogFile trunk, StableBranch stable) -> void
 
-    # Returns why a release published and recorded before isn't released
-    # again, or nil when GitHub has no release of the tag, has one that
-    # trunk's changelog has no `## [X.Y.Z]` heading for, or has one that
-    # trunk records and that StableBranch#lags? behind. Asks GitHub the first
-    # time it is called, for trunk's changelog only when GitHub has a release
-    # of the tag, and about `stable` only when trunk records it.
-    def problem: () -> String?
-
     # Returns true when GitHub has a published release of the tag. Asks
     # GitHub the first time.
     def published?: () -> bool
 
     # Returns true when trunk's changelog has a `## [X.Y.Z]` heading for the
     # tag's version, and StableBranch#lags? is false. Asks GitHub nothing of
-    # the release itself.
+    # the release itself, for trunk's changelog the first time, and about
+    # `stable` only when trunk records the release.
     def finished?: () -> bool
 
+    # Returns what a run for the tag says when it finds the release
+    # published and #finished?, which is no failure: `GitHub has a release
+    # v0.4.0 already, and its record is finished, so this run has nothing
+    # left to do`.
+    def done: () -> String
+
     # Returns why a run that found the release published goes on to the
-    # record step, once #problem has returned nil: `trunk's changelog has no
+    # record step, when it isn't #finished?: `trunk's changelog has no
     # ## [0.4.0] heading yet, so Cutter records the release`, or, when trunk
     # records it, `trunk's changelog records it, but stable doesn't point at
     # it, so Cutter moves stable`.
@@ -538,11 +537,9 @@ module Cutter
     # holds the files of.
     def initialize: (RecordedTag recorded, Artifact artifact) -> void
 
-    # Returns why the tag isn't released: GitHub has a release of it that
-    # trunk's changelog records, or the artifact can't be published. A
-    # release that GitHub published already needs no artifact, so its
-    # artifact isn't checked. Returns nil when the tag can be released or
-    # recorded.
+    # Returns why the artifact can't be published, unless GitHub has
+    # published the release already, which needs no artifact. Returns nil
+    # when the tag can be released or recorded.
     def problem: () -> String?
 
     # Returns true when GitHub has a published release of the tag, which a
@@ -553,6 +550,9 @@ module Cutter
     # Returns true when trunk's changelog records the release, and `stable`
     # doesn't lag behind it, as RecordedTag#finished? says.
     def finished?: () -> bool
+
+    # Returns RecordedTag#done.
+    def done: () -> String
 
     # Returns why a run goes on to record a published release, as
     # RecordedTag#unfinished says.
