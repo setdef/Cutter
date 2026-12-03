@@ -136,13 +136,46 @@ module Cutter
     # #problem is nil.
     def to_s: () -> String
 
+    @changelog: ChangelogText
+    @record: ReleaseRecord
+
+    private def unreleased: () -> Array[String]
+    private def footer: () -> Array[String]
+  end
+
+  # A changelog's text, read as lines, with its `## [Unreleased]` heading
+  # found, for a writer to rewrite the section and the footer of.
+  class ChangelogText
+    # Reads `text`, a changelog's Markdown.
+    def initialize: (String text) -> void
+
+    # Returns the changelog's lines, without their line endings or a
+    # byte-order mark.
+    attr_reader lines: Array[String]
+
+    # Returns `has no ## [Unreleased] heading` when no line is that heading
+    # alone, and nil otherwise.
+    def problem: () -> String?
+
+    # Returns where the parts of the changelog are among its lines, the same
+    # each time. Call it only when #problem is nil.
+    def layout: () -> ChangelogLayout
+
+    # Returns the footer's lines: the blank lines and link definitions at
+    # the end of the file.
+    def footer: () -> Array[String]
+
+    # Returns the changelog's text with the blocks of `unreleased` after the
+    # `## [Unreleased]` heading in place of its section, then the older
+    # sections and other text as they were, then `footer`, with one blank
+    # line between blocks. Keeps the text's line ending, a byte-order mark,
+    # and a line ending at its end, or none.
+    def rewritten: (Array[Array[String]] unreleased, Array[String] footer) -> String
+
     @text: TextLines
     @lines: Array[String]
-    @record: ReleaseRecord
     @start: Integer?
-
-    private def unreleased: (ChangelogLayout layout) -> Array[String]
-    private def footer: (ChangelogLayout layout) -> Array[String]
+    @layout: ChangelogLayout?
   end
 
   # Where the parts of a changelog are among its lines: the lines up to
