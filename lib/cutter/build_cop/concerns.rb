@@ -44,7 +44,7 @@ module Cutter
       def self.stopped(message)
         Issues::Concern.new(
           key: SETUP, title: TITLE, happened: [message],
-          tried: "The build cop checked its setup before it asked GitHub for anything, and found the problem that " \
+          tried: "The build cop checked its setup before it took a step, and found the problem that " \
                  "What happened gives. It stops every run the same way until the setup changes, as #{LISTED}.",
           todo: "Put right what the message names: give the `app-id` input together with the `app-private-key` " \
                 "secret, or neither, with the whole RSA private key in PEM form as the secret; set the `days` input " \

@@ -24,4 +24,11 @@ class BuildCopCommandSetupInputsTest < BuildCopIssuesTestCase
 
     assert_equal [0, [TITLE]], [command(ISSUES), filed.map(&:title)]
   end
+
+  def test_doesnt_say_it_asked_github_nothing_for_a_git_it_met_after_reading_the_runs
+    @github = FakeCI.new(error: Cutter::OldGit.new("the build cop needs git 2.40 or later"))
+    command(ISSUES)
+
+    assert_includes body, "checked its setup before it took a step"
+  end
 end
