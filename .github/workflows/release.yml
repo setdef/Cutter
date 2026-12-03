@@ -232,6 +232,8 @@ jobs:
           CUTTER_WORKFLOW_SHA: ${{ job.workflow_sha }}
           CUTTER_APP_ID: ${{ inputs.app-id }}
           CUTTER_APP_PRIVATE_KEY: ${{ secrets.app-private-key }}
+          # Off until the build cop and the release workflow both file issues.
+          CUTTER_ISSUES: "false"
         # The token goes in on standard input, and the App's key on the lines
         # after it; `env -u` leaves both out of the environment of the Ruby
         # process, which passes neither to a child.
@@ -252,6 +254,7 @@ jobs:
           # found published and unfinished; a run for a tag, its own tag.
           CUTTER_RECORD_TAG: ${{ steps.release.outputs.record-tag }}
           CUTTER_RECORD_COMMIT: ${{ steps.release.outputs.record-commit }}
+          CUTTER_ISSUES: "false"
           CUTTER_APP_ID: ${{ inputs.app-id }}
           CUTTER_APP_PRIVATE_KEY: ${{ secrets.app-private-key }}
         # As in the release step, the token goes in on standard input, and the

@@ -4,6 +4,7 @@
 require_relative "../lib/cutter/github/app"
 require_relative "../lib/cutter/github/app_token"
 require_relative "../lib/cutter/github/installation"
+require_relative "../lib/cutter/github/issue_tracker"
 require_relative "../lib/cutter/github/record_client"
 require_relative "../lib/cutter/release_command"
 require_relative "../lib/cutter/step"
@@ -21,4 +22,5 @@ app_token = Cutter::GitHub::AppToken.new(app, Cutter::GitHub::Installation.new(a
                                          ENV.fetch("GITHUB_SERVER_URL"), Cutter::Step.new(ENV, $stdout))
 connection = Cutter::GitHub::Connection.new(api, token, $stderr)
 github = Cutter::GitHub::RecordClient.new(connection, repository, ENV.fetch("GITHUB_RUN_ID"), app_token)
-exit Cutter::ReleaseCommand.new(ENV, $stdout, $stderr).run(github)
+issues = Cutter::GitHub::IssueTracker.new(connection, repository)
+exit Cutter::ReleaseCommand.new(ENV, $stdout, $stderr, issues).run(github)

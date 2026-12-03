@@ -18,6 +18,13 @@ module Cutter
       end
 
       def settle(concerns, cleared, _status)
+        # A run with nothing to file or close reads no issues.
+        (concerns + cleared).empty? ? 0 : tell(concerns, cleared)
+      end
+
+      private
+
+      def tell(concerns, cleared)
         open = Listing.new(@tracker.open_issues)
         clear(open, cleared)
         # An issue tells a person of each concern, so the run needn't fail.
@@ -25,8 +32,6 @@ module Cutter
       rescue GitHub::Error
         unread(concerns)
       end
-
-      private
 
       def clear(open, cleared) = open.each_about(cleared) { close(it) }
 

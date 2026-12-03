@@ -1,0 +1,52 @@
+# frozen_string_literal: true
+
+require_relative "issues/concern"
+require_relative "issues/literal"
+
+module Cutter
+  module ReleaseConcerns
+    # The keys of the problems of `stable`, and of a run for a branch that
+    # can't tag its commit without a GitHub App.
+    STABLE = "release stable"
+    APP = "release app"
+    REFERENCE = "https://github.com/setdef/Cutter/blob/trunk/docs/reference/release.md"
+
+    def self.key(tag) = "release #{tag}"
+
+    def self.release(tag, message)
+      shown = Issues::Literal.new(tag.to_s).span
+      Issues::Concern.new(
+        key: key(tag), title: "Cutter can't finish the release of #{tag}", happened: [message],
+        tried: "Cutter ran the release workflow for #{shown}: its checks, and, once they passed, the release, the " \
+               "record on each branch, and the move of `stable`, as far as the lines under What happened say.",
+        todo: "Put right what the lines under What happened say, as [Why a run stops](#{REFERENCE}#why-a-run-stops) " \
+              "explains each message, then run the release job again, or push a new tag. Cutter closes this issue " \
+              "once a run finds the release of #{shown} published and recorded."
+      )
+    end
+
+    def self.stable(message)
+      Issues::Concern.new(
+        key: STABLE, title: "Cutter can't move stable to the highest release", happened: [message],
+        tried: "Cutter recorded the release, and then tried to move `stable` to it, as " \
+               "[Moving `stable`](#{REFERENCE}#moving-stable) says.",
+        todo: "Give the release workflow a GitHub App with the `app-id` input and the `app-private-key` secret, " \
+              "put right what GitHub refused, or move `stable` yourself. Cutter closes this issue once a run finds " \
+              "`stable` at the highest release."
+      )
+    end
+
+    def self.app(message)
+      Issues::Concern.new(
+        key: APP, title: "Cutter can't release a commit whose workflow files differ from the default branch's",
+        happened: [message],
+        tried: "A run for a branch tried to tag its commit and release it, and GitHub refuses the run's token a tag " \
+               "at a commit whose workflow files differ from those on the default branch.",
+        todo: "Give the release workflow a GitHub App with the `app-id` input and the `app-private-key` secret, as " \
+              "[A GitHub App](#{REFERENCE}#a-github-app) says. Once `stable` is your default branch, every commit " \
+              "after a change to a workflow file differs from it, so no run releases without one. Cutter closes " \
+              "this issue once a run publishes a release."
+      )
+    end
+  end
+end

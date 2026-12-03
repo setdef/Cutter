@@ -28,6 +28,11 @@ module Cutter
 
     def pushed? = @result == RecordAttempt::PUSHED
 
+    def later?
+      # A push that failed may not fail again, so a later run records it.
+      @result == PushAnswer::FAILED
+    end
+
     def branch = @checkout.branch
 
     def commit = @checkout.tip

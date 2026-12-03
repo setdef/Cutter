@@ -30,10 +30,8 @@ module Cutter
     def report(step, err)
       preview.report(step)
       held = UntaggedReleases.of(@env, @github, previews).release(step, err)
-      return unless held
-
-      held.tell(step)
-      finish(step)
+      held.tell(step) { finish(step) }
+      held
     end
 
     private

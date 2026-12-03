@@ -18,6 +18,13 @@ module Cutter
         super(message)
         @status = status
       end
+
+      def repeats?
+        # A status of 4xx that asks for no other try says the request is
+        # wrong, or refused, which it stays for a later run.
+        code = @status.to_i
+        code.between?(400, 499) && !Rejected::TRY_AGAIN.include?(code)
+      end
     end
 
     class Unanswered < Error; end

@@ -1,11 +1,13 @@
 # frozen_string_literal: true
 
 require "stringio"
+require "cutter/issues"
 require "cutter/record_step"
 require "cutter/step"
 require "support/fake_checkout"
 require "support/fake_command"
 require "support/fake_github"
+require "support/fake_tracker"
 require "support/invoice_repository"
 require "support/step_environment"
 
@@ -31,14 +33,20 @@ class RecordStepTestCase < Minitest::Test
 
   def record
     StepEnvironment.open(variables) do |env|
-      step = Cutter::RecordStep.new(Cutter::RecordInputs.new(env, log, PUBLISHED), Cutter::Step.new(env, out))
-      @written[:status] = step.run(@github, checkouts, @command)
+      @written[:status] = step(env).run(@github, checkouts, @command)
       @written[:summary] = File.read(env.fetch("GITHUB_STEP_SUMMARY"))
       @written.fetch(:status)
     end
   end
 
+  def step(env)
+    out = Cutter::Step.new(env, self.out)
+    Cutter::RecordStep.new(Cutter::RecordInputs.new(env, log, PUBLISHED), out, Cutter::Issues.desk(env, tracker, out))
+  end
+
   def variables = self.class::VARIABLES
+
+  def tracker = @tracker ||= FakeTracker.new
 
   def others = []
 

@@ -151,7 +151,7 @@ module Cutter
     # the release that #unfinished finds, as Unfinished#report does, or,
     # when there is none, sets the `published` and `record` outputs to
     # `false`.
-    def report: (Step step, IO | StringIO err) -> void
+    def report: (Step step, IO | StringIO err) -> Hold
 
     # Returns the first release, of the projects #preview shows, in the same
     # order, whose record or move of `stable` didn't finish, as
@@ -200,7 +200,7 @@ module Cutter
     # CommitTag#make does, published the release as Release#publish does,
     # writing to `err`, set the outputs as Step#publish does, and the
     # `record-tag` and `record-commit` outputs to the tag and the commit.
-    def release: (Step step, IO | StringIO err) -> Hold?
+    def release: (Step step, IO | StringIO err) -> Hold
 
     @env: _Env
     @github: _GitHub
@@ -333,16 +333,60 @@ module Cutter
     # Returns a hold that gives `message` in the summary alone.
     def self.summary: (String message) -> Hold
 
+    # Returns a hold that gives `message` as a notice, and files
+    # ReleaseConcerns.app with it: the run can't tag its commit for want of
+    # a GitHub App.
+    def self.app: (String message) -> Hold
+
     # Holds `message`, given at `level`: `:notice`, `:warning`, `:summary`,
-    # or any other, which says nothing.
-    def initialize: (String message, Symbol level) -> void
+    # `:released`, for a run that released its commit or finished a
+    # release, or any other, which says nothing; and `concerns` to file and
+    # `cleared`, keys found gone, for the run's issues.
+    def initialize: (String message, Symbol level, ?concerns: Array[Issues::Concern], ?cleared: Array[String]) -> void
+
+    # The hold of a run that released its commit, or finished a release,
+    # which finds ReleaseConcerns::APP gone.
+    RELEASED: Hold
 
     # Writes the message to `step`'s summary, and, at the notice or warning
-    # level, as such an annotation.
-    def tell: (Step step) -> void
+    # level, as such an annotation, and then yields, for what a run that
+    # releases nothing does. At the `:released` level, writes nothing and
+    # doesn't yield.
+    def tell: (Step step) { () -> void } -> void
+
+    # Hands `desk` the hold's concerns and keys found gone, with 0, and
+    # returns what it settles on.
+    def settle: (Issues::_Desk desk) -> Integer
 
     @message: String
     @level: Symbol
+    @concerns: Array[Issues::Concern]
+    @cleared: Array[String]
+  end
+
+  # A run for a tag, once the step's inputs are read.
+  class TagRun
+    # Reads the run from `env`, writes to `step` and, what its outputs don't
+    # show, to `err`, and tells a person through `desk`.
+    def initialize: (_Env env, Step step, Issues::_Desk desk, IO | StringIO err) -> void
+
+    # Releases `candidate` through `github`, as ReleaseCommand#run says. A
+    # check that stops it files ReleaseConcerns.release of the tag, and a
+    # release that is finished, or published by this run, closes the
+    # release's issue, or ReleaseConcerns::APP's. Returns what the desk
+    # settles on, or 0 when the run goes on to the record step.
+    def release: (Release candidate, _GitHub github) -> Integer
+
+    @env: _Env
+    @step: Step
+    @desk: Issues::_Desk
+    @err: IO | StringIO
+
+    private def held: (String problem) -> Integer
+    private def publish: (Release candidate, _GitHub github) -> Integer
+    private def record: (Release candidate) -> Integer
+    private def finished: (String done) -> Integer
+    private def tag: () -> String
   end
 
   # What a workflow run is for: its event, and the branch or tag it ran for.
@@ -384,8 +428,9 @@ module Cutter
   # commit would release as.
   class ReleaseCommand
     # Reads the step's inputs from `env`, writes its annotations to `out`,
-    # and says on `err` what it did that its outputs don't show.
-    def initialize: (_Env env, IO | StringIO out, IO | StringIO err) -> void
+    # says on `err` what it did that its outputs don't show, and tells a
+    # person through the desk Issues.desk gives for `tracker`.
+    def initialize: (_Env env, IO | StringIO out, IO | StringIO err, Issues::_Tracker tracker) -> void
 
     # Releases the tag through `github`, sets the step's `commit`, `version`,
     # `tag`, `published`, and `record` outputs, and returns 0. When GitHub has
@@ -414,20 +459,22 @@ module Cutter
     # packages input that Packages can't read, even for a branch it previews
     # nothing on, and a GitHub::Error from
     # `github`, whose message it writes followed by `run the release job
-    # again`; an error of any other kind it raises.
+    # again`; an error of any other kind it raises. With issues on, a check
+    # that stops the release files an issue, and the run returns 0, as
+    # TagRun#release says, and so does a run for a branch whose commit a
+    # Hold.app holds.
     def run: (_GitHub github) -> Integer
 
     @env: _Env
     @err: IO | StringIO
     @step: Step
-    @packages: _Packages
+    @desk: Issues::_Desk
 
     private def settle: (Trigger trigger, _GitHub github) -> Integer
     private def proceed: (_GitHub github) -> Integer
     private def preview_for: (_GitHub github) -> Integer
     private def release_for: (_GitHub github) -> Integer
-    private def publish: (Release candidate, _GitHub github) -> Integer
-    private def record: (Release candidate) -> Integer
+    private def packages: () -> _Packages
     private def pass: (String message) -> Integer
     private def stop: (String message) -> Integer
   end

@@ -83,6 +83,7 @@ module Cutter
       # failed list is a warning, and returns 0.
       def settle: (Array[Concern] concerns, Array[String] cleared, Integer _status) -> Integer
 
+      private def tell: (Array[Concern] concerns, Array[String] cleared) -> Integer
       private def clear: (Listing open, Array[String] cleared) -> void
       private def file: (Concern concern, Listing open) -> Integer
       private def create: (Concern concern) -> Integer
@@ -178,6 +179,26 @@ module Cutter
       def each_about: (Array[String] keys) { (OpenIssue issue) -> void } -> void
 
       @issues: Array[OpenIssue]
+    end
+
+    # What a run hands a desk, kept as it goes.
+    class Tally
+      # Keeps what a run hands `desk`.
+      def initialize: (_Desk desk) -> void
+
+      # Keeps `concern` to file.
+      def left: (Concern concern) -> Array[Concern]
+
+      # Keeps `key` as found gone.
+      def gone: (String key) -> Array[String]
+
+      # Hands the desk what it kept, with `status`, and returns what the desk
+      # settles on.
+      def settle: (Integer status) -> Integer
+
+      @desk: _Desk
+      @concerns: Array[Concern]
+      @cleared: Array[String]
     end
 
     # An issue Cutter filed, open as the tracker listed it.

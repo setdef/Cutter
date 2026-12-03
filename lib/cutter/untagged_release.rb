@@ -18,8 +18,10 @@ module Cutter
     def release(step, err)
       candidate = ReleaseInputs.new(@env, @github, @preview.project, @preview.news).release(@tagging.tagged.tag)
       held = UntaggedHold.new(@env, @github, @tagging).problem(candidate.publication)
-      deliver(step, candidate, err) unless held
-      held
+      return held if held
+
+      deliver(step, candidate, err)
+      Hold::RELEASED
     end
 
     private

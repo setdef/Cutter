@@ -5,6 +5,8 @@ require "open3"
 module Cutter
   class GitFailure < StandardError; end
 
+  class Unfetched < GitFailure; end
+
   class OldGit < StandardError; end
 
   class Git

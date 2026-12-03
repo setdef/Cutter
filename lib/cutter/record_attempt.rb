@@ -31,7 +31,7 @@ module Cutter
     def fetch
       @checkout.fetch
     rescue GitFailure
-      raise GitFailure, RecordAgain.to($ERROR_INFO.to_s)
+      raise Unfetched, RecordAgain.to($ERROR_INFO.to_s)
     end
 
     def commit_and_push

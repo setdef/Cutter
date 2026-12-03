@@ -7,6 +7,11 @@ module Cutter
   class GitFailure < StandardError
   end
 
+  # Raised when git fails to fetch a branch, which a later run fetches
+  # again.
+  class Unfetched < GitFailure
+  end
+
   # Raised when the git on the machine is too old for a command the build cop
   # needs. Running the step again gives the same answer.
   class OldGit < StandardError
@@ -91,6 +96,10 @@ module Cutter
     # Matches what git says on standard error when GitHub answers its
     # request with 401, 403, or 404.
     DENIED: Regexp
+
+    # What #problem returns when git failed to push and GitHub gave no
+    # refusal, with RecordAgain's advice.
+    FAILED: String
 
     # Reads `out`, what git wrote on standard output, `pushed`, true when
     # git passed, and `err`, what git wrote on standard error, for a push to
@@ -369,6 +378,10 @@ module Cutter
     # records the release.
     def pushed?: () -> bool
 
+    # Returns true when #problem found that git failed to push and GitHub
+    # gave no refusal, which a later run tries again.
+    def later?: () -> bool
+
     # Returns the name of the branch the record is made on.
     def branch: () -> String
 
@@ -472,8 +485,22 @@ module Cutter
   # branch it records on.
   class RecordReport
     # Reports on the record of `tag`, and on the start of the caller's
-    # workflow `workflow`, in `step`.
-    def initialize: (tag: Tag, workflow: String, step: Step) -> void
+    # workflow `workflow`, in `step`, and keeps in `tally` what a person
+    # hears of.
+    def initialize: (tag: Tag, workflow: String, step: Step, tally: Issues::Tally) -> void
+
+    # Stops as #stop does, and keeps ReleaseConcerns.release of the tag
+    # with `message` in the tally, for a stop no later run puts right.
+    def left: (String message) -> Integer
+
+    # Keeps the release's key in the tally as found gone, since the release
+    # is recorded on every branch, then moves `stable` through `github`, as
+    # StableMove#run does, and returns its status.
+    def recorded: (StableBranch stable, _RecordGitHub github) -> Integer
+
+    # Stops for `problem`, the problem of `recording`: as #stop does when
+    # Recording#later? is true, and as #left does otherwise.
+    def stopped: (Recording recording, String problem) -> Integer
 
     # Once `recording` has no problem, starts the caller's workflow on its
     # branch through `github` when it pushed a commit, says so in the
@@ -491,6 +518,7 @@ module Cutter
     @tag: Tag
     @workflow: String
     @step: Step
+    @tally: Issues::Tally
 
     private def unchanged: (String branch) -> Integer
     private def start: (_GitHub github, Recording recording) -> Integer
@@ -634,8 +662,9 @@ module Cutter
     # How the summary says that the App's token moved the branch.
     WITH_APP: String
 
-    # Moves `stable`, through `github`, and writes what it did to `step`.
-    def initialize: (StableBranch stable, _RecordGitHub github, Step step) -> void
+    # Moves `stable`, through `github`, writes what it did to `step`, and
+    # keeps in `tally` what a person hears of.
+    def initialize: (StableBranch stable, _RecordGitHub github, Step step, Issues::Tally tally) -> void
 
     # When StableBranch#due? is false, does nothing, writes nothing, and
     # returns 0. Otherwise points the branch at the released commit, creating
@@ -648,15 +677,23 @@ module Cutter
     # points at the commit already. When the App's token is needed and the
     # App has a problem, and when GitHub answers with an error, followed by
     # ADVICE, moves nothing, writes why as a warning and in the summary, and
-    # returns 0, since a later run moves `stable` while it lags.
+    # returns 0, since a later run moves `stable` while it lags. Keeps in
+    # the tally ReleaseConcerns::STABLE as found gone once `stable` points
+    # at the commit, and ReleaseConcerns.stable for a move without an App,
+    # an App with a problem, and an error GitHub::Error#repeats? says a
+    # later run gets too.
     def run: () -> Integer
 
     @stable: StableBranch
     @github: _RecordGitHub
     @step: Step
+    @tally: Issues::Tally
 
     private def take: (String? from) -> Integer
     private def move: (_Branch branch, String? from, String how) -> Integer
+    private def there: (String summary) -> Integer
+    private def refused: (Exception? error) -> Integer
+    private def left: (String message) -> Integer
     private def stay: (String? from) -> Integer
     private def done: (String summary) -> Integer
     private def stop: (String message) -> Integer
@@ -664,8 +701,12 @@ module Cutter
 
   # The release workflow's record step, after a release was published.
   class RecordStep
-    # Records what `inputs` describe, and writes to `step`.
-    def initialize: (RecordInputs inputs, Step step) -> void
+    # What the step says when it got no token.
+    TOKENLESS: String
+
+    # Records what `inputs` describe, writes to `step`, and tells a person
+    # through `desk`.
+    def initialize: (RecordInputs inputs, Step step, Issues::_Desk desk) -> void
 
     # Records the release on the branch the tagged commit is on, in its
     # checkout from `checkouts`, with `command`, and starts the caller's
@@ -685,15 +726,51 @@ module Cutter
     # Once the release is recorded on every branch, whether or not the
     # workflow started there, moves `stable`, as StableMove#run does, and
     # returns the higher of its status and the records'. Moves no `stable`
-    # after a record that stops.
+    # after a record that stops. Then hands the desk an issue for a stop
+    # that no later run puts right, as RecordReport#left keeps it, and for
+    # `stable`, as StableMove#run keeps it, and the keys found gone, and
+    # returns what the desk settles on.
     def run: (_RecordGitHub github, _Checkouts checkouts, _Command command) -> Integer
 
     @inputs: RecordInputs
-    @step: Step
+    @tally: Issues::Tally
     @report: RecordReport
 
+    private def guarded: () { () -> Integer } -> Integer
     private def record: (_RecordGitHub github, _Checkouts checkouts, _Command command) -> Integer
     private def record_each: (Array[Recording] recordings, _RecordGitHub github) -> Integer
+    private def moved: (_RecordGitHub github) -> Integer
+    private def later: (Exception? error) -> Integer
+    private def failed: (Exception? error) -> Integer
     private def stop: (String message) -> Integer
+  end
+
+  # The issues the release workflow files: their keys, titles, and what each
+  # says Cutter tried and a person should do.
+  module ReleaseConcerns
+    # The key of the problem of `stable`.
+    STABLE: String
+
+    # The key of the problem of a run for a branch that can't tag its commit
+    # without a GitHub App.
+    APP: String
+
+    # The address of the release workflow's reference, which an issue links.
+    REFERENCE: String
+
+    # Returns the key of the problem of the release of `tag`.
+    def self.key: (Tag | String tag) -> String
+
+    # Returns the concern of the release of `tag`, which a check, the record,
+    # or a lost race left undone, with `message` as what happened.
+    def self.release: (Tag | String tag, String message) -> Issues::Concern
+
+    # Returns the concern of `stable` left behind the highest release, with
+    # `message` as what happened.
+    def self.stable: (String message) -> Issues::Concern
+
+    # Returns the concern of a run for a branch that can't tag its commit
+    # for want of a GitHub App, with `message` as what happened.
+    def self.app: (String message) -> Issues::Concern
   end
 end

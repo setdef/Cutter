@@ -20,7 +20,7 @@ module Cutter
       app = @github.app_problem
       return Hold.warning(app) if app
 
-      Hold.notice(refused) unless @github.app?
+      Hold.app(refused) unless @github.app?
     end
 
     def make

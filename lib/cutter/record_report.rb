@@ -2,14 +2,30 @@
 
 require "English"
 require_relative "github/error"
+require_relative "release_concerns"
+require_relative "stable_move"
 
 module Cutter
   class RecordReport
-    def initialize(tag:, workflow:, step:)
+    def initialize(tag:, workflow:, step:, tally:)
       @tag = tag
       @workflow = workflow
       @step = step
+      @tally = tally
     end
+
+    def left(message)
+      # No later run does this work by itself, so a person hears of it.
+      @tally.left(ReleaseConcerns.release(@tag, message))
+      stop(message)
+    end
+
+    def recorded(stable, github)
+      @tally.gone(ReleaseConcerns.key(@tag))
+      StableMove.new(stable, github, @step, @tally).run
+    end
+
+    def stopped(recording, problem) = recording.later? ? stop(problem) : left(problem)
 
     def finish(recording, github) = recording.pushed? ? start(github, recording) : unchanged(recording.branch)
 

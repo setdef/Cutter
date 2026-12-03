@@ -452,6 +452,27 @@ GitHub puts a whole job in an environment, so every run of the `release` job is 
 
 A run that finds the release published and recorded ends after check 2, with a notice and no failure, unless `stable` lags, and asks GitHub about `stable` only for a release due to move it. When it lags, the run publishes nothing and goes on to the record step, which writes no commit, since each branch records the release already, and moves `stable`. So a move that stops, as for a request GitHub refused, ends with `; a later run of the release job moves stable`, and the record step writes it as a warning and succeeds, as a record that stops does ([A record that stops](#a-record-that-stops)): a run of the job again moves `stable`, and so does the next run for trunk while `stable` lags ([Finishing a release on a later run](#finishing-a-release-on-a-later-run)). Sending every run for a published release on to the record step lost: a run of the job again for an old release would check out each branch to find its heading.
 
+## Issues for a person
+
+A run that leaves a release's work undone, where no later run does it by itself, files an issue in the calling repository and succeeds, so that a person hears of it without opening the run ([setdef/Cutter#60](https://github.com/setdef/Cutter/issues/60)). How an issue is found, written, and closed with no state is [the design of Cutter's issues](issues.md); this section says which runs of the release workflow file one, and for what. `ReleaseConcerns` holds the issues' keys and words.
+
+- **A release, `release` and the tag's name.** `TagRun` files it when a check stops a run for a tag, and the run succeeds. `RecordReport#left` files it when the record stops for a cause that a later run meets again, which [A record that stops](#a-record-that-stops) lists, and when the record loses every race, since the record didn't happen though a later run tries again. A record that stops because GitHub failed, or git failed to fetch or push and GitHub gave no refusal, files nothing, as `Recording#later?` and `Unfetched` tell. The record step closes the issue once the release is recorded on every branch, and so does a run for the tag that finds the release finished.
+- **`stable`, `release stable`.** `StableMove` files it when `stable` stays behind for want of a GitHub App, when the App has a problem, and when GitHub refuses the move with a status that `GitHub::Error#repeats?` says a later run gets too, and closes it once `stable` points at the release.
+- **A commit with no App, `release app`.** A run for a branch that can't tag its commit because its workflow files differ from the default branch's and the caller gave no App holds the release with `Hold.app`, which files it. Once `stable` is the default branch, every commit after a change to a workflow file differs from it, so such a project releases nothing from a branch without an App ([setdef/Cutter#63](https://github.com/setdef/Cutter/issues/63)). A run that publishes a release, for a tag or for a branch, closes it.
+
+A run for a tag that a GitHub error stops files nothing and fails as before: telling a refusal that repeats from one that doesn't would take the release's requests asking for `GitHub::Rejected`, as the build cop's do, and a person reruns the job. `RecordStep` and `StableMove` keep what they find in an `Issues::Tally`, which hands the desk everything once, so the record step lists the issues once.
+
+### The options weighed
+
+Each is judged against the requirement, one issue for each problem a run leaves for a person, closed once a later run finds it gone, with no state ([setdef/Cutter#60](https://github.com/setdef/Cutter/issues/60)).
+
+- **One issue for each tag's release, whether a check, the record, or a lost race left it,** chosen. Each is the same work, the release of one tag, so a person reads one issue while it lasts, and the record step that finishes it closes it.
+- **An issue for the checks and another for the record.** It lost because a tag whose check stopped a first run and whose record stopped a rerun would hold two issues for one release.
+- **Closing a tag's issue when a later tag is released.** It lost because no run can tell that a person gave up on a tag from the tags alone, so the issue of a tag nobody releases stays for a person to close.
+- **Filing for a GitHub error of a tag run's checks.** It lost for now because the release's requests raise `GitHub::Error` for every status, so a 5xx would file an issue that the next run, a person's rerun, has no reason to need.
+- **`Hold.app` with its concern, and `Hold::RELEASED`, which closes it,** chosen. `PreviewInputs` hands the run's hold back, and the hold settles with the desk, so `UntaggedHold` and `CommitTag` decide what the run holds and hold no desk.
+- **A `Tally` that `RecordStep`, `RecordReport`, and `StableMove` share,** chosen. Each keeps there what it found, and the desk lists the repository's issues once a run.
+
 ## Traps
 
 - **A second job in `release.yml`.** Check 6 leaves out only the job that asks. A second job of the release workflow, running beside it, would be listed under the caller's job name as `in_progress` and stop every release; one that the release job needs would count as one of the caller's jobs. The rule is exact while `release.yml` has one job. A second one means deciding again which jobs count. The same holds from the caller's side: a caller that calls `release.yml` from two jobs, as one for each package would, stops every release, which is why the `packages` input takes every package at once.

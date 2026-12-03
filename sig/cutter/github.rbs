@@ -21,6 +21,11 @@ module Cutter
       # isn't 2xx, to the request that `request_line` describes, as its
       # method and path. Its message says them, and never GitHub's body.
       def self.answered: (String request_line, Integer status) -> Error
+
+      # Returns true when the status is 4xx, but for 408 and 429, which ask
+      # for another try: GitHub refused the request, and a later run gets the
+      # same answer. Returns false for any other status, and with none.
+      def repeats?: () -> bool
     end
 
     # Raised in place of Error when a request got no answer at all, because

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "cutter/issues"
+require "cutter/issues/tally"
 require "stringio"
 require "cutter/github/error"
 require "cutter/stable_move"
@@ -30,7 +32,8 @@ class StableMoveStopTest < Minitest::Test
 
   def run_on(github)
     StepEnvironment.open do |env|
-      [Cutter::StableMove.new(StableRepository.stable(github), github, Cutter::Step.new(env, @out)).run, @out.string]
+      [Cutter::StableMove.new(StableRepository.stable(github), github, Cutter::Step.new(env, @out),
+                              Cutter::Issues::Tally.new(Cutter::Issues::NOBODY)).run, @out.string]
     end
   end
 end

@@ -14,6 +14,9 @@ module Cutter
     # What git says on standard error when GitHub answers its request with a
     # status that says the token may not push, or see the repository.
     DENIED = /The requested URL returned error: (401|403|404)/
+    # What #problem returns when git failed to push, and GitHub gave no
+    # refusal.
+    FAILED = RecordAgain.to("git push failed")
 
     def initialize(out, pushed, branch, err = "")
       @out = out
@@ -29,7 +32,7 @@ module Cutter
       "GitHub answered #{code} to the push to #{@branch}" if code && !@pushed
     end
 
-    def problem = unpushed(RACED, RecordAgain.to("git push failed"))
+    def problem = unpushed(RACED, FAILED)
 
     def unpushed(raced, failed)
       return if @pushed

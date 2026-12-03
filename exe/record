@@ -6,6 +6,8 @@ require_relative "../lib/cutter/credentials"
 require_relative "../lib/cutter/github/app"
 require_relative "../lib/cutter/github/app_token"
 require_relative "../lib/cutter/github/installation"
+require_relative "../lib/cutter/github/issue_tracker"
+require_relative "../lib/cutter/issues"
 require_relative "../lib/cutter/github/record_client"
 require_relative "../lib/cutter/record_step"
 require_relative "../lib/cutter/step"
@@ -28,5 +30,6 @@ connection = Cutter::GitHub::Connection.new(api, token, $stderr)
 github = Cutter::GitHub::RecordClient.new(connection, repository, ENV.fetch("GITHUB_RUN_ID"), app_token)
 credentials = Cutter::Credentials.new(token, server)
 inputs = Cutter::RecordInputs.new(ENV, $stderr, Time.now)
-step = Cutter::RecordStep.new(inputs, step_out)
+desk = Cutter::Issues.desk(ENV, Cutter::GitHub::IssueTracker.new(connection, repository), step_out)
+step = Cutter::RecordStep.new(inputs, step_out, desk)
 exit(Dir.mktmpdir("cutter-record") { |folder| step.run(github, inputs.checkouts(folder, credentials), inputs.command) })

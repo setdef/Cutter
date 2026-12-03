@@ -4,6 +4,7 @@ require "stringio"
 require "support/fake_github"
 require "support/invoice_repository"
 require "cutter/release_command"
+require "support/fake_tracker"
 
 class CommandTestCase < Minitest::Test
   SHA = StepEnvironment::SHA
@@ -23,11 +24,13 @@ class CommandTestCase < Minitest::Test
 
   def run_with(overrides = {})
     StepEnvironment.open(overrides) do |env|
-      status = Cutter::ReleaseCommand.new(env, @out, @err).run(@github)
+      status = Cutter::ReleaseCommand.new(env, @out, @err, tracker).run(@github)
       @files = { output: File.read(env["GITHUB_OUTPUT"]), summary: File.read(env["GITHUB_STEP_SUMMARY"]) }
       status
     end
   end
+
+  def tracker = @tracker ||= FakeTracker.new
 
   def outputs = @files.fetch(:output)
 

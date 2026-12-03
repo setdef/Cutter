@@ -1,0 +1,23 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "support/issue_changes"
+require "support/untagged_test_case"
+
+class ReleaseCommandUntaggedIssuesTest < UntaggedTestCase
+  include IssueChanges
+
+  def test_files_an_issue_saying_to_give_an_app_when_the_workflow_files_differ_and_there_is_none
+    held(differing: true)
+
+    assert_equal [0, ["Cutter can't release a commit whose workflow files differ from the default branch's"]],
+                 [run_untagged({ "CUTTER_ISSUES" => "true" }), filed_titles]
+  end
+
+  def test_files_nothing_for_a_release_held_for_another_reason
+    held(differing: true, app: "the app-id input is set, but the release step got no app-private-key secret")
+    run_untagged({ "CUTTER_ISSUES" => "true" })
+
+    assert_empty filed_titles
+  end
+end
