@@ -25,7 +25,7 @@ class DatedChangelogCheckRevertRefusalTest < Minitest::Test
   end
 
   def test_finds_a_commit_that_only_mentions_the_commit_it_undoes
-    undoing = StreamCommit.reverting(1, PLAIN).with(naming: "Undoes %s.")
+    undoing = StreamCommit.reverting(1, PLAIN, line: "Undoes %s.")
 
     assert_equal 1, ChangelogRepository.problems_of(PLAIN, EDITED, undoing, trunk: 1).size
   end

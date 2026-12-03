@@ -5,15 +5,21 @@ StreamData = Data.define(:text) do
   def to_s = "data #{text.bytesize}\n#{text}"
 end
 
-# One commit: the changelog's text, or nil for no changelog, the subject, the
-# name of the author, and the number of the commit it names in its message,
-# counting from 0, or nil when it names none, with the line that names it,
-# where `%s` stands for the SHA.
-StreamCommit = Data.define(:changelog, :subject, :author, :reverts, :naming) do
-  def self.reverting(number, changelog) = new(changelog:, subject: "revert: docs: edit the changelog", reverts: number)
+# The commits that a message names, by their numbers counting from 0, with the
+# line that names each, where `%s` stands for the SHA.
+StreamReverts = Data.define(:numbers, :line) do
+  def to_s(shas) = numbers.map { format(line, shas.fetch(it)) }.join("\n")
+end
 
-  def initialize(changelog:, subject: "docs: edit the changelog", author: "Kerrick Long", reverts: nil,
-                 naming: "This reverts commit %s.")
+# One commit: the changelog's text, or nil for no changelog, the subject, the
+# name of the author, and the commits it names in its message, or nil when it
+# names none.
+StreamCommit = Data.define(:changelog, :subject, :author, :reverts) do
+  def self.reverting(numbers, changelog, line: "This reverts commit %s.")
+    new(changelog:, subject: "revert: docs: edit the changelog", reverts: StreamReverts.new(Array(numbers), line))
+  end
+
+  def initialize(changelog:, subject: "docs: edit the changelog", author: "Kerrick Long", reverts: nil)
     super
   end
 
@@ -34,7 +40,7 @@ StreamCommit = Data.define(:changelog, :subject, :author, :reverts, :naming) do
 
   private
 
-  def message(shas) = reverts ? "#{subject}\n\n#{format(naming, shas.fetch(reverts))}\n" : subject
+  def message(shas) = reverts ? "#{subject}\n\n#{reverts.to_s(shas)}\n" : subject
 
   def files = changelog ? "M 644 inline CHANGELOG.md\n#{StreamData.new(changelog.to_s)}" : "deleteall"
 end
