@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-03
+
 ### Added
 
 - **Breaking:** From a project's 1.0.0 on, the release workflow carries each fix onto every release line, with no person involved. A run that publishes a minor or major version above 1.0.0 from trunk creates the branch `release/X.Y` of the minor version before it, or a package's `<prefix>release/X.Y`, from that version's newest tag, and starts your CI workflow there. A run that publishes a release from trunk cherry-picks each fix in it with `-x` onto every such branch whose CI run on its tip passed, writes the fix's entries into the branch's changelog, pushes, and starts your CI workflow there, so that the branch's passing run releases the patch; a run for a release branch carries onto it every fix it lacks. A fix is a commit that adds entries under `### Fixed` or `### Security`, and none under another heading or marked breaking. A fix whose cherry-pick conflicts, or that the branch has already, is skipped, and a branch whose CI run on its tip failed, with no fix Cutter carried as its tip, gets no fix and an issue. Where a branch's workflow files differ from your default branch's, it pushes with the GitHub App, and without one carries nothing there. It is breaking because the release job now creates and pushes to your `release/X.Y` branches, which it left to you, and no input turns that off: to keep a fix off a branch, cherry-pick it there with `-x` and revert it, and to retire a branch, delete it.
@@ -149,7 +151,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/setdef/Cutter/releases/tag/v0.3.0
 [0.2.0]: https://github.com/setdef/Cutter/releases/tag/v0.2.0
 [0.1.7]: https://github.com/setdef/Cutter/releases/tag/v0.1.7
 [0.1.6]: https://github.com/setdef/Cutter/releases/tag/v0.1.6
