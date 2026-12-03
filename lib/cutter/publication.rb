@@ -11,7 +11,7 @@ module Cutter
 
     def published? = @recorded.published?
 
-    def finished? = @recorded.finished?
+    def finished? = published? && @recorded.finished?
 
     def done = @recorded.done
 

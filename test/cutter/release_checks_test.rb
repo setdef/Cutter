@@ -32,7 +32,7 @@ class ReleaseChecksTest < ReleaseTestCase
   end
 
   def test_stops_when_a_job_did_not_pass
-    github_with(jobs: [Cutter::Job.new(1, "test", "failure")])
+    github_with(jobs: FAILED)
 
     assert_equal "test did not pass in this run, so v0.4.0 is not released", problem
   end
@@ -64,9 +64,9 @@ class ReleaseChecksTest < ReleaseTestCase
   end
 
   def test_asks_in_the_order_of_the_steps_and_stops_at_the_first_that_fails
-    github_with(jobs: [Cutter::Job.new(1, "test", "failure")])
+    github_with(jobs: FAILED)
     problem
 
-    assert_equal %i[annotated_tag? tag_commit on_branch? jobs], github.requests
+    assert_equal %i[release? annotated_tag? tag_commit on_branch? jobs], github.requests
   end
 end

@@ -344,7 +344,7 @@ module Cutter
     # Returns true when trunk's changelog has a `## [X.Y.Z]` heading for the
     # tag's version, and StableBranch#lags? is false. Asks GitHub nothing of
     # the release itself, for trunk's changelog the first time, and about
-    # `stable` only when trunk records the release.
+    # `stable` only when trunk records the release. Asks each question once.
     def finished?: () -> bool
 
     # Returns what a run for the tag says when it finds the release
@@ -572,8 +572,10 @@ module Cutter
     # time it is called, by this method or #problem.
     def published?: () -> bool
 
-    # Returns true when trunk's changelog records the release, and `stable`
-    # doesn't lag behind it, as RecordedTag#finished? says.
+    # Returns true when GitHub has published the release, trunk's changelog
+    # records it, and `stable` doesn't lag behind it, as RecordedTag#finished?
+    # says. Returns false for a release that isn't published, whatever
+    # trunk's changelog says.
     def finished?: () -> bool
 
     # Returns RecordedTag#done.
@@ -598,21 +600,25 @@ module Cutter
     # that the release before it didn't, and `publication`.
     def initialize: (Tagged tagged, NewChanges news, Publication publication) -> void
 
-    # Checks, in order, that `github` can be asked, that the tag is `v` plus a
-    # version and annotated, that it still points at its commit, that the
-    # commit is on trunk, or, for a patch from 1.0.0 on, on the release branch
-    # of its major and minor numbers, that every job of the run but the one
-    # whose ID is `own_job_id` passed, that the changelog at the commit lists
-    # something new and calls for the tag's version, and that the publication
-    # has no problem. Returns the message of the first check that fails,
-    # having asked GitHub nothing after it, or nil when every check passes.
+    # Checks that `github` can be asked, and that the tag is `v` plus a
+    # version. Then, unless GitHub has published the tag's release and its
+    # record is finished, checks in order that the tag is annotated, that it
+    # still points at its commit, that the commit is on trunk, or, for a patch
+    # from 1.0.0 on, on the release branch of its major and minor numbers,
+    # that every job of the run but the one whose ID is `own_job_id` passed,
+    # that the changelog at the commit lists something new and calls for the
+    # tag's version, and that the publication has no problem. Returns the
+    # message of the first check that fails, having asked GitHub nothing after
+    # it, or nil when every check passes. Returns nil for a finished release
+    # whatever the run's other jobs did, since nothing is left for the run to
+    # do.
     def problem: (_GitHub github, Integer own_job_id) -> String?
 
     @tagged: Tagged
     @news: NewChanges
     @publication: Publication
 
-    private def checks: (_GitHub github, Integer own_job_id) -> Array[_Check]
+    private def unfinished: (_GitHub github, Integer own_job_id) -> String?
   end
 
   # The release of one tag, from the artifact of the CI run for that tag.

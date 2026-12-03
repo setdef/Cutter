@@ -11,7 +11,7 @@ module Cutter
       @answers = {}
     end
 
-    def finished? = recorded? && !@stable.lags?
+    def finished? = @answers.fetch(:finished) { @answers[:finished] = recorded? && !@stable.lags? }
 
     def published? = @answers.fetch(:published) { @answers[:published] = github.release?(tag.to_s) }
 

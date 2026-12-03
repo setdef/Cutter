@@ -2,6 +2,7 @@
 
 require "test_helper"
 require "support/command_test_case"
+require "support/tokenless_github"
 
 class ReleaseCommandStopTest < CommandTestCase
   def test_stops_a_tag_on_a_commit_off_trunk
@@ -13,6 +14,12 @@ class ReleaseCommandStopTest < CommandTestCase
 
   def test_fails_when_a_check_stops_the_release
     assert_equal 1, run_with("GITHUB_REF_NAME" => "v0.4")
+  end
+
+  def test_fails_before_it_asks_anything_when_the_repository_has_no_token
+    @github = TokenlessGitHub.new(jobs: PASSED, **InvoiceRepository::RECORDED)
+
+    assert_equal [1, "GitHub says no\n", []], [run_with, summary, github.requests]
   end
 
   def test_publishes_nothing_when_a_check_stops_the_release

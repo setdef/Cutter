@@ -21,7 +21,7 @@ class ReleaseUnrecordedTest < ReleaseTestCase
   end
 
   def test_stops_at_a_job_that_did_not_pass_though_the_release_is_published
-    github_with(jobs: [Cutter::Job.new(1, "test", "failure")], **InvoiceRepository::UNRECORDED)
+    github_with(jobs: FAILED, **InvoiceRepository::UNRECORDED)
 
     assert_equal "test did not pass in this run, so v0.4.0 is not released", problem
   end
@@ -36,10 +36,10 @@ class ReleaseUnrecordedTest < ReleaseTestCase
     assert_equal "CHANGELOG.md at 4f2a9c1 calls for 0.4.0, not 0.3.3", problem("v0.3.3")
   end
 
-  def test_asks_for_trunks_changelog_only_after_every_earlier_check_passed
-    github_with(jobs: [Cutter::Job.new(1, "test", "failure")], **InvoiceRepository::UNRECORDED)
+  def test_asks_for_trunks_changelog_to_find_the_release_unfinished_before_every_other_check
+    github_with(jobs: FAILED, **InvoiceRepository::UNRECORDED)
     problem
 
-    assert_equal %i[annotated_tag? tag_commit on_branch? jobs], github.requests
+    assert_equal %i[release? file annotated_tag? tag_commit on_branch? jobs], github.requests
   end
 end

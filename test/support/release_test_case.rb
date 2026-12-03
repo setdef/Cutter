@@ -16,6 +16,7 @@ class ReleaseTestCase < Minitest::Test
   OWN_ID = 99
   COMMIT = InvoiceRepository::TAGGED
   PASSED = [Cutter::Job.new(1, "test", "success"), Cutter::Job.new(OWN_ID, "release / release", nil)].freeze
+  FAILED = [Cutter::Job.new(1, "test", "failure")].freeze
 
   def initialize(name)
     super

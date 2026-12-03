@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - With `release-without-tag` set to `true`, the release job of a run for `trunk` or a branch whose name holds `release/` waits for any release in progress in the repository, as a run for a tag does, and downloads the run's artifact and the version workflow's record.
 - The release step reads the GitHub App's key from the `app-private-key` secret too, and mints a token from it only to tag a commit that the run's token can't.
-- A run of the release workflow for a tag whose release GitHub has published, and whose record is finished, succeeds with the notice `GitHub has a release v0.4.0 already, and its record is finished, so this run has nothing left to do`, where it stopped with `GitHub has a release v0.4.0 already` and failed.
+- A run of the release workflow for a tag whose release GitHub has published, and whose record is finished, succeeds with the notice `GitHub has a release v0.4.0 already, and its record is finished, so this run has nothing left to do`, where it stopped with `GitHub has a release v0.4.0 already` and failed. It does so before it checks the run's other jobs, so a job of that run that failed or never passed no longer fails it.
 
 ## [0.1.7] - 2026-12-03
 

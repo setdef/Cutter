@@ -4,6 +4,9 @@ require "test_helper"
 require "support/command_test_case"
 
 class ReleaseCommandRecordTest < CommandTestCase
+  NOTHING_LEFT = [0, "GitHub has a release v0.4.0 already, and its record is finished, so this run has nothing " \
+                     "left to do\n", "published=false\nrecord=false\n"].freeze
+
   def setup = @github = FakeGitHub.new(jobs: PASSED, **InvoiceRepository::UNRECORDED)
 
   def test_succeeds_for_a_published_release_that_trunk_does_not_record
@@ -42,8 +45,13 @@ class ReleaseCommandRecordTest < CommandTestCase
   def test_has_nothing_to_do_when_trunk_records_the_release
     @github = FakeGitHub.new(jobs: PASSED, **InvoiceRepository::RECORDED)
 
-    assert_equal [0, "GitHub has a release v0.4.0 already, and its record is finished, so this run has nothing " \
-                     "left to do\n", "published=false\nrecord=false\n"], [run_with, summary, outputs]
+    assert_equal NOTHING_LEFT, [run_with, summary, outputs]
+  end
+
+  def test_has_nothing_to_do_when_the_release_is_finished_though_a_job_of_the_run_failed
+    @github = FakeGitHub.new(jobs: [Cutter::Job.new(1, "test", "failure")], **InvoiceRepository::RECORDED)
+
+    assert_equal NOTHING_LEFT, [run_with, summary, outputs]
   end
 
   def test_stops_at_an_earlier_check_when_the_release_is_published

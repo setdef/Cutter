@@ -15,19 +15,21 @@ module Cutter
     end
 
     def problem(github, own_job_id)
-      checks(github, own_job_id).lazy.filter_map(&:problem).first
+      # A release that is finished has nothing left to stop, so no check
+      # after these two can fail the run for it.
+      github.problem || @tagged.tag.problem || (unfinished(github, own_job_id) unless @publication.finished?)
     end
 
     private
 
-    def checks(github, own_job_id)
+    def unfinished(github, own_job_id)
       tag = @tagged.tag
       commit = @tagged.commit
       # In the order of the reference's steps: a check asks GitHub only once
       # every check before it has passed.
-      [github, tag, AnnotatedTag.new(github, tag), MovedTag.new(github, tag, commit),
+      [AnnotatedTag.new(github, tag), MovedTag.new(github, tag, commit),
        ReleaseBranch.new(github, tag, commit), PassedJobs.new(github, own_job_id, tag), @news,
-       CalledVersion.new(tag, @news), @publication]
+       CalledVersion.new(tag, @news), @publication].lazy.filter_map(&:problem).first
     end
   end
 end
