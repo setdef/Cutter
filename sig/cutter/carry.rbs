@@ -166,7 +166,7 @@ module Cutter
 
     private def start: () -> void
     private def listing: () -> Array[String]
-    private def check_out: (Array[String] parents) -> void
+    private def check_out: (String released) -> void
   end
 
   # The fixes among commits that a shallow fetch brought.
@@ -178,10 +178,6 @@ module Cutter
     # oldest first, and at each one's first parent.
     def initialize: (Git git, String changelog, Array[String] commits) -> void
 
-    # Returns the first parents of the commits that the fetch left out, so
-    # that a fetch brings them before #to_a reads their changelogs.
-    def unfetched: () -> Array[String]
-
     # Returns the fixes among the commits, in their order.
     def to_a: () -> Array[Fix]
 
@@ -192,7 +188,6 @@ module Cutter
 
     private def parents: () -> Hash[String, Array[String]]
     private def first_parent: (String commit) -> Array[String]
-    private def fetched?: (String commit) -> bool
     private def fix: (String commit) -> Fix?
     private def changes: (Array[String] commits) -> Changes
   end

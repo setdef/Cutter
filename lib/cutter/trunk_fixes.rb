@@ -16,8 +16,6 @@ module Cutter
       @parents = nil
     end
 
-    def unfetched = parents.values.flatten.uniq.reject { fetched?(it) }
-
     def to_a = @commits.filter_map { fix(it) }
 
     private
@@ -25,8 +23,6 @@ module Cutter
     def parents = @parents ||= @commits.to_h { [it, first_parent(it)] }
 
     def first_parent(commit) = @git.run(["cat-file", "commit", commit]).scan(PARENT).flatten.first(1)
-
-    def fetched?(commit) = @git.try(["cat-file", "-e", "#{commit}^{commit}"])[1]
 
     def fix(commit)
       added = changes([commit]).since(changes(parents.fetch(commit)))

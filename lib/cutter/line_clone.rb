@@ -17,7 +17,7 @@ module Cutter
       # since the line began.
       @remote.fetch_lacking(@git, released)
       fixes = TrunkFixes.new(@git, @changelog, @git.run(listing).split)
-      check_out(fixes.unfetched)
+      check_out(released)
       fixes.to_a
     end
 
@@ -44,10 +44,12 @@ module Cutter
 
     def listing = ["rev-list", "--reverse", "--topo-order", "--no-merges", "FETCH_HEAD", "--", @changelog]
 
-    def check_out(parents)
-      # The line's tip, and each parent whose changelog the comparison needs
-      # and the fetch left out, since the line holds it.
-      @remote.fetch(@git, *parents, depth: 1)
+    def check_out(released)
+      # The parents of the oldest commits, which the line holds: their
+      # changelogs are what those commits changed, and a cherry-pick of a
+      # commit with no parent in the history would conflict in every file.
+      @remote.deepen(@git, released)
+      @remote.fetch(@git, depth: 1)
       @git.run(%w[checkout -q --force --detach FETCH_HEAD])
     end
   end

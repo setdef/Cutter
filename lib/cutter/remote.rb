@@ -31,6 +31,11 @@ module Cutter
       @credentials.with { git.run(["fetch", "-q", "--no-tags", exclude, @url, released], config: LIMIT + it) }
     end
 
+    def deepen(git, released)
+      @log.puts "Cutter: git fetch #{@url} #{released}, one commit deeper"
+      @credentials.with { git.run(["fetch", "-q", "--no-tags", "--deepen=1", @url, released], config: LIMIT + it) }
+    end
+
     def push(git, credentials = @credentials)
       target = "HEAD:#{ref}"
       @log.puts "Cutter: git push #{@url} #{target}"
