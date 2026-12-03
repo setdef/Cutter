@@ -43,8 +43,11 @@ class StableMoveIssuesTest < Minitest::Test
     assert_equal [STAYS, []], kept(Answering.new(Cutter::GitHub::Error.new("GitHub answered 403", status: 403)))
   end
 
-  def test_leaves_nothing_for_a_person_when_github_fails_with_a_5xx
-    assert_equal [[], []], kept(Answering.new(Cutter::GitHub::Error.new("GitHub answered 502", status: 502)))
+  def test_leaves_nothing_for_a_person_when_github_fails_with_a_5xx_or_a_rate_limit_refuses_the_move
+    errors = [Cutter::GitHub::Error.new("GitHub answered 502", status: 502),
+              Cutter::GitHub::Limited.new("GitHub answered 403", status: 403)]
+
+    assert_equal([[[], []]] * 2, errors.map { |error| kept(Answering.new(error)) })
   end
 
   def test_says_stable_is_where_it_belongs_once_it_moves_it

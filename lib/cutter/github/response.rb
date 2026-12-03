@@ -3,6 +3,7 @@
 require "json"
 require "net/http"
 require_relative "error"
+require_relative "rate_limit"
 require_relative "raw_text"
 
 module Cutter
@@ -14,10 +15,10 @@ module Cutter
       def initialize(request_line, response, failure = Error)
         @request_line = request_line
         @response = response
-        @failure = failure
+        @failure = RateLimit.new(response).reached? ? Limited : failure
       end
 
-      def rejecting(failure = Rejected) = Response.new(@request_line, @response, failure.unless_limited(@response))
+      def rejecting(failure = Rejected) = Response.new(@request_line, @response, failure)
 
       def json
         check

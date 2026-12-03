@@ -34,6 +34,16 @@ module Cutter
     class Unanswered < Error
     end
 
+    # Raised in place of any other error of a status when GitHub's answer
+    # says that a rate limit refused the request, as RateLimit#reached?
+    # finds, which GitHub does with 403 as well as 429. Response raises it
+    # for every request, whether or not the request asks for Rejected. The
+    # limit clears with time, so a later run isn't refused again.
+    class Limited < Error
+      # Returns false, whatever the status.
+      def repeats?: () -> bool
+    end
+
     # Raised in place of Error when GitHub answers a request with a status of
     # 4xx, and the request is one whose refusal comes from the caller's setup
     # and repeats each time, such as a workflow with no `workflow_dispatch`
@@ -43,11 +53,6 @@ module Cutter
       # The statuses that ask for another try, and so say nothing of the
       # caller's setup: 408 and 429.
       TRY_AGAIN: Array[Integer]
-
-      # Returns Error when `response`, GitHub's answer, is a rate limit, as
-      # RateLimit#reached? finds, which clears with time, and Rejected
-      # otherwise.
-      def self.unless_limited: (Net::HTTPResponse response) -> singleton(Error)
 
       # Returns a Rejected, as Error.answered gives an Error, when `status`
       # is one of 4xx that GitHub gives for a request that is wrong, which
@@ -1065,17 +1070,17 @@ module Cutter
       # Wraps `response`, GitHub's answer to the request `request_line`
       # describes, as its method and path, such as `GET /repos/acme/invoice`.
       # Raises, for a status that isn't 2xx, what `failure.answered` makes:
-      # Error, unless given another.
+      # Error, unless given another. When GitHub marked the answer as a rate
+      # limit, with an `x-ratelimit-remaining` of 0 or a `retry-after`
+      # header, which clears with time, raises Limited in its place.
       def initialize: (String request_line, Net::HTTPResponse response, ?singleton(Error) failure) -> void
 
       # Returns this answer, for a request whose refusal comes from the
       # caller's setup and repeats each time: its #check, and so its #json
       # and #pages, raise Rejected, in place of Error, for a status of 4xx
       # that Rejected.answered accepts, unless GitHub marked the answer as a
-      # rate limit, with an `x-ratelimit-remaining` of 0 or a `retry-after`
-      # header, which clears with time: those raise Error. Asks `failure`,
-      # Rejected unless given, for the error to raise, so that a request can
-      # ask for Denied.
+      # rate limit, which raises Limited. Asks `failure`, Rejected unless
+      # given, for the error to raise, so that a request can ask for Denied.
       def rejecting: (?singleton(Rejected) failure) -> Response
 
       # Returns the answer's body, parsed from JSON. Raises Error, with the

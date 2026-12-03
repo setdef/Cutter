@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "rate_limit"
-
 module Cutter
   module GitHub
     class Error < StandardError
@@ -29,12 +27,14 @@ module Cutter
 
     class Unanswered < Error; end
 
+    class Limited < Error
+      def repeats? = false
+    end
+
     class Rejected < Error
       # GitHub answers these to ask for another try, so they say nothing of
       # the caller's setup.
       TRY_AGAIN = [408, 429].freeze
-
-      def self.unless_limited(response) = RateLimit.new(response).reached? ? Error : self
 
       def self.answered(request_line, status)
         status.between?(400, 499) && !TRY_AGAIN.include?(status) ? super : Error.answered(request_line, status)

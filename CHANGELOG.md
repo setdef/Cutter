@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The release workflow's carry step files an issue for a release branch that needs a GitHub App, because its workflow files differ from your default branch's and you gave none or the one you gave can't be used, and for a branch that GitHub refuses to cut, where it wrote a notice or a warning that no issue told. It names the branch as code in the title of each issue it files, so that a package's tag prefix with an `@` in it mentions nobody. It closes the issue of a branch only when the CI run on the branch's tip passed, where it closed it for a run that hadn't ended, and filed it again when the run failed, and for a branch that you cut yourself before the release that begins it, where it closed the issue and then updated it, which left the problem in a closed issue. It creates a release branch and never moves one, where a branch that you cut between its check and its cut was moved to the tag.
+- When GitHub's rate limit refuses the move of `stable` with a 403, the record step warns and files no issue, as it does for a 429, where it filed one that said GitHub had refused the move for your setup. A later run moves `stable` once the limit clears.
 
 ## [0.3.0] - 2026-12-03
 
