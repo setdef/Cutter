@@ -13,10 +13,24 @@ module Cutter
 
     def self.key(tag) = "release #{tag}"
 
+    def self.title(tag) = "Cutter can't finish the release of #{Issues::Literal.new(tag.to_s).span}"
+
+    def self.waiting(tag, message)
+      shown = Issues::Literal.new(tag.to_s).span
+      Issues::Concern.new(
+        key: key(tag), title: title(tag), happened: [message],
+        tried: "Cutter ran the release workflow for #{shown}, and a request to GitHub failed before it finished " \
+               "the release, as the lines under What happened say.",
+        todo: "The release of #{shown} waits for the release job to run again, so run it again. No later run " \
+              "finishes it by itself, since a run for trunk finishes only a release that GitHub has published. " \
+              "Cutter closes this issue once a run finds the release published and recorded."
+      )
+    end
+
     def self.release(tag, message)
       shown = Issues::Literal.new(tag.to_s).span
       Issues::Concern.new(
-        key: key(tag), title: "Cutter can't finish the release of #{shown}", happened: [message],
+        key: key(tag), title: title(tag), happened: [message],
         tried: "Cutter ran the release workflow for #{shown}: its checks, and, once they passed, the release, the " \
                "record on each branch, and the move of `stable`, as far as the lines under What happened say.",
         todo: "Put right what the lines under What happened say, as [Why a run stops](#{REFERENCE}#why-a-run-stops) " \

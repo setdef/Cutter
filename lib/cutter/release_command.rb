@@ -5,7 +5,6 @@ require_relative "github/error"
 require_relative "issues"
 require_relative "packages"
 require_relative "preview_inputs"
-require_relative "release_inputs"
 require_relative "step"
 require_relative "tag_run"
 require_relative "trigger"
@@ -47,7 +46,7 @@ module Cutter
     end
 
     def release_for(github)
-      TagRun.new(@env, @step, @desk, @err).release(ReleaseInputs.of_tag(@env, github, packages), github)
+      TagRun.new(@env, @step, @desk, @err).release(github, packages)
     end
 
     def packages = Packages.from(@env)

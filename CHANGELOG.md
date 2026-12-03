@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - When GitHub refuses a request that the record step makes before the record commit with a status of 4xx that asking again doesn't change, as it does for a token that may not read your changelog, the step files the release's issue, as it does for any record that stops for a cause a later run meets again, where it only warned. A 5xx, a rate limit, a request to try again, and a failed connection still only warn.
+- A run of the release workflow for a pushed tag that a GitHub error stops, as a 5xx or a timeout does, files an issue in your repository and succeeds, where it filed nothing and failed. No later run finishes the release of a tag, so the issue, titled ``Cutter can't finish the release of `v0.4.0` ``, says that the release waits for the release job to run again, whatever the error was, and Cutter closes it once a run finds the release published and recorded. The run sets `published` and `record` to `false`, so a job that needs `release` starts: give it `if: needs.release.outputs.published == 'true'`. A run for a branch that GitHub stops still fails and files nothing.
 
 ### Fixed
 

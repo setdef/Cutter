@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
+require "English"
+require_relative "github/error"
 require_relative "release_concerns"
+require_relative "release_inputs"
 
 module Cutter
   class TagRun
@@ -11,18 +14,32 @@ module Cutter
       @err = err
     end
 
-    def release(candidate, github)
+    def release(github, packages)
+      settle(ReleaseInputs.of_tag(@env, github, packages), github)
+    rescue GitHub::Error
+      waiting($ERROR_INFO)
+    end
+
+    private
+
+    def settle(candidate, github)
       problem = candidate.problem(github, Integer(@env.fetch("CUTTER_CHECK_RUN_ID")))
       return held(problem) if problem
 
       candidate.published? ? record(candidate) : publish(candidate, github)
     end
 
-    private
-
     def held(problem)
       @step.stop(problem)
       @desk.settle([ReleaseConcerns.release(tag, problem)], [], 1)
+    end
+
+    def waiting(error)
+      # No later run finishes the release of a tag that a run for it left, so
+      # a person hears of it whatever GitHub's error was.
+      message = "#{error}; run the release job again"
+      @step.stop(message)
+      @desk.settle([ReleaseConcerns.waiting(tag, message)], [], 1)
     end
 
     def publish(candidate, github)

@@ -370,19 +370,25 @@ module Cutter
     # show, to `err`, and tells a person through `desk`.
     def initialize: (_Env env, Step step, Issues::_Desk desk, IO | StringIO err) -> void
 
-    # Releases `candidate` through `github`, as ReleaseCommand#run says. A
-    # check that stops it files ReleaseConcerns.release of the tag, and a
-    # release that is finished, or published by this run, closes the
-    # release's issue, or ReleaseConcerns::APP's. Returns what the desk
-    # settles on, or 0 when the run goes on to the record step.
-    def release: (Release candidate, _GitHub github) -> Integer
+    # Releases the tag the run is for, from the release that
+    # ReleaseInputs.of_tag reads for `packages`, through `github`, as
+    # ReleaseCommand#run says. A check that stops it files
+    # ReleaseConcerns.release of the tag, and so does a GitHub::Error from
+    # `github`, with ReleaseConcerns.waiting, since no later run finishes the
+    # release of a tag, whatever the error was. A release that is finished,
+    # or published by this run, closes the release's issue, or
+    # ReleaseConcerns::APP's. Returns what the desk settles on, or 0 when the
+    # run goes on to the record step.
+    def release: (_GitHub github, _Packages packages) -> Integer
 
     @env: _Env
     @step: Step
     @desk: Issues::_Desk
     @err: IO | StringIO
 
+    private def settle: (Release candidate, _GitHub github) -> Integer
     private def held: (String problem) -> Integer
+    private def waiting: (Exception? error) -> Integer
     private def publish: (Release candidate, _GitHub github) -> Integer
     private def record: (Release candidate) -> Integer
     private def finished: (String done) -> Integer
@@ -460,9 +466,10 @@ module Cutter
     # nothing on, and a GitHub::Error from
     # `github`, whose message it writes followed by `run the release job
     # again`; an error of any other kind it raises. With issues on, a check
-    # that stops the release files an issue, and the run returns 0, as
-    # TagRun#release says, and so does a run for a branch whose commit a
-    # Hold.app holds.
+    # that stops the release files an issue, and so does a GitHub::Error in
+    # a run for a tag, and the run returns 0, as TagRun#release says, and so
+    # does a run for a branch whose commit a Hold.app holds. A GitHub::Error
+    # in a run for a branch files nothing and returns 1.
     def run: (_GitHub github) -> Integer
 
     @env: _Env

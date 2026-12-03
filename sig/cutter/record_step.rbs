@@ -788,9 +788,19 @@ module Cutter
     # Returns the key of the problem of the release of `tag`.
     def self.key: (Tag | String tag) -> String
 
+    # Returns the title of the issue of the release of `tag`, which shows
+    # the tag's name as code, so that it mentions nobody and links nothing.
+    def self.title: (Tag | String tag) -> String
+
     # Returns the concern of the release of `tag`, which a check, the record,
     # or a lost race left undone, with `message` as what happened.
     def self.release: (Tag | String tag, String message) -> Issues::Concern
+
+    # Returns the concern of the release of `tag`, which a request to GitHub
+    # that failed left waiting for the release job to run again, with
+    # `message` as what happened. It has the key and the title of #release's,
+    # so that one issue stands for the release whichever left it undone.
+    def self.waiting: (Tag | String tag, String message) -> Issues::Concern
 
     # Returns the concern of `stable` left behind the highest release, with
     # `message` as what happened.
