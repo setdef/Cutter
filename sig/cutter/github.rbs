@@ -27,17 +27,22 @@ module Cutter
       # repository the token can't see, and 410 for one with the feature off.
       ACCESS: Array[Integer]
 
+      # Returns the GitHub::Error, or an error of a class under it, that the
+      # rescue clause being run rescued. Raises TypeError when the clause
+      # rescued no such error, or no clause is being run.
+      def self.caught: () -> Error
+
       # Returns the message of `failure`, an error that GitHub answered a
       # request with, when `failure` repeats, as #repeats? says. Raises
       # `failure` otherwise.
-      def self.refusal: (untyped failure) -> String
+      def self.refusal: (Error failure) -> String
 
       # Returns true when `failure`, an error that GitHub answered a request
-      # with, repeats and has a status in ACCESS: the token or the repository
-      # refuses the request, which only a change of the caller's setup puts
-      # right. Returns false for a rate limit, whose 403 clears with time, for
-      # any other 4xx, for a 5xx, and for an error with no status.
-      def self.access_refused?: (untyped failure) -> bool
+      # with, repeats and has a status in ACCESS: GitHub refuses the token, or
+      # the repository's feature, which only a change of the caller's setup
+      # puts right. Returns false for a rate limit, whose 403 clears with
+      # time, for any other 4xx, for a 5xx, and for an error with no status.
+      def self.access_refused?: (Error failure) -> bool
 
       # Returns true when the status is 4xx, but for 408 and 429, which ask
       # for another try: GitHub refused the request, and a later run gets the

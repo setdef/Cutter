@@ -38,7 +38,7 @@ module Cutter
       problem = @inputs.problem(github)
       problem ? @report.left(problem) : record_each(@inputs.recordings(github, checkouts, command), github)
     rescue GitHub::Error
-      @report.unrecorded($ERROR_INFO)
+      @report.unrecorded(GitHub::Error.caught)
     end
 
     def record_each(recordings, github)

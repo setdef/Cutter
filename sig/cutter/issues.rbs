@@ -59,8 +59,8 @@ module Cutter
 
     # What a run says when GitHub failed or refused a request for its issues.
     class Failure
-      # What a message for a run says to do when GitHub's answer says that the
-      # token, or the repository, refuses issues.
+      # What a message for a run says to do when GitHub answers that the token
+      # may not use the repository's issues, or that they are turned off.
       GRANT: String
 
       # What a message for a run that can't file an issue says happens.
@@ -68,7 +68,7 @@ module Cutter
 
       # Writes to `step` for `error`, the GitHub::Error that a request for the
       # issues raised.
-      def initialize: (Step step, untyped error) -> void
+      def initialize: (Step step, GitHub::Error error) -> void
 
       # Returns what #unread returns when `concerns` is empty, and what
       # #untold returns otherwise.
@@ -76,8 +76,9 @@ module Cutter
 
       # Warns that the run can't read its issues to close any, with `error`'s
       # message, and ends the warning with a semicolon and GRANT only when
-      # GitHub's answer says that the token or the repository refuses, as
-      # GitHub::Error.access_refused? finds, and not for an outage. Returns 0.
+      # GitHub answers that the token may not use the repository's issues, or
+      # that they are turned off, as GitHub::Error.access_refused? finds, and
+      # not for an outage. Returns 0.
       def unread: () -> Integer
 
       # Writes an error for a run that can't file the issue of a concern,
@@ -85,7 +86,7 @@ module Cutter
       def untold: () -> Integer
 
       @step: Step
-      @error: untyped
+      @error: GitHub::Error
 
       private def advice: () -> String
     end
@@ -107,9 +108,9 @@ module Cutter
       # issue that a person can read.
       # A failed list or filing is an error, and returns 1, unless there was
       # nothing to file: then a failed list is a warning, and returns 0. The
-      # message ends with Failure::GRANT only when GitHub's answer says that
-      # the token or the repository refuses issues, as Failure finds, and not
-      # for an outage or a rate limit.
+      # message ends with Failure::GRANT only when GitHub answers that the
+      # token may not use the repository's issues, or that they are turned
+      # off, as Failure finds, and not for an outage or a rate limit.
       def settle: (Array[Concern] concerns, Array[String] cleared, Integer _status) -> Integer
 
       private def tell: (Array[Concern] concerns, Array[String] cleared) -> Integer

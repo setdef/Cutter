@@ -20,7 +20,7 @@ module Cutter
     def run
       @stable.due? ? point : 0
     rescue GitHub::Error
-      refused($ERROR_INFO)
+      refused(GitHub::Error.caught)
     end
 
     private

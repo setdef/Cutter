@@ -58,7 +58,7 @@ module Cutter
       super
     rescue GitHub::Error
       # GitHub refuses a token that can't be minted in every run.
-      GitHub::Error.refusal($ERROR_INFO)
+      GitHub::Error.refusal(GitHub::Error.caught)
     end
 
     def missing

@@ -27,7 +27,7 @@ module Cutter
         # Cutter files an issue for each concern, so a person hears of it and the run needn't fail.
         concerns.map { file(it, open) }.max.to_i
       rescue GitHub::Error
-        Failure.new(@step, $ERROR_INFO).after(concerns)
+        Failure.new(@step, GitHub::Error.caught).after(concerns)
       end
 
       def clear(open, cleared) = open.each_about(cleared) { close(it) }
@@ -41,7 +41,7 @@ module Cutter
         @step.summarize("Cutter filed #{@tracker.file(concern.title, concern.body(@run))} for a person to act on.")
         0
       rescue GitHub::Error
-        Failure.new(@step, $ERROR_INFO).untold
+        Failure.new(@step, GitHub::Error.caught).untold
       end
 
       def update(issue, concern)

@@ -566,7 +566,7 @@ module Cutter
     # when `error` repeats, since a later run gets the same answer, and
     # otherwise stops as #stop does, with the message ending that a later
     # run of the release job records it.
-    def unrecorded: (untyped error) -> Integer
+    def unrecorded: (GitHub::Error error) -> Integer
 
     # Keeps the release's key in the tally as found gone, since the release
     # is recorded on every branch, then moves `stable` through `github`, as
@@ -768,7 +768,7 @@ module Cutter
     private def take: (String? from) -> Integer
     private def move: (_Branch branch, String? from, String how) -> Integer
     private def there: (String summary) -> Integer
-    private def refused: (untyped error) -> Integer
+    private def refused: (GitHub::Error error) -> Integer
     private def left: (String message) -> Integer
     private def stay: (String? from) -> Integer
     private def done: (String summary) -> Integer

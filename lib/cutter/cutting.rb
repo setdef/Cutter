@@ -18,7 +18,7 @@ module Cutter
     def outcome
       github.branch(@line.branch).commit ? LineExists.new(@line) : cut
     rescue GitHub::Error
-      RefusedCut.new(@line, github, $ERROR_INFO).outcome
+      RefusedCut.new(@line, github, GitHub::Error.caught).outcome
     end
 
     private

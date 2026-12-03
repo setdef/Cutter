@@ -570,7 +570,7 @@ module Cutter
   class RefusedCut
     # Holds `error`, the refusal, for the cut of `line`, and asks `github`
     # for the line's branch again.
-    def initialize: (ReleaseLine line, _Lines github, untyped error) -> void
+    def initialize: (ReleaseLine line, _Lines github, GitHub::Error error) -> void
 
     # Returns a LineExists when GitHub says the branch exists, as when a
     # person cut it between the check and the cut, which begins the line as
@@ -580,7 +580,7 @@ module Cutter
 
     @line: ReleaseLine
     @github: _Lines
-    @error: untyped
+    @error: GitHub::Error
 
     private def present?: () -> String?
   end

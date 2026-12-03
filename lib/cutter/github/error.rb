@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "English"
+
 module Cutter
   module GitHub
     class Error < StandardError
@@ -13,6 +15,13 @@ module Cutter
       end
 
       ACCESS = [401, 403, 404, 410].freeze
+
+      def self.caught
+        # Steep types what a rescue clause holds as an Exception?, whichever
+        # class the clause names, and RuboCop and Reek disagree on a name for it.
+        failure = $ERROR_INFO
+        failure.is_a?(Error) ? failure : raise(TypeError, "no #{name} is being rescued")
+      end
 
       def self.refusal(failure) = failure.repeats? ? failure.to_s : raise(failure)
 
