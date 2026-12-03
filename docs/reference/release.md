@@ -1,6 +1,6 @@
 # The release workflow
 
-`setdef/Cutter/.github/workflows/release.yml` is a reusable workflow. The last job of your CI workflow calls it with `uses:`. In a run for a version tag, it releases what that run built. In a run for `trunk` or a `release/X.Y` branch, it publishes nothing and shows the version the commit would release as. A run for any other branch succeeds with a notice that it previews nothing there.
+`setdef/Cutter/.github/workflows/release.yml` is a reusable workflow. The last job of your CI workflow calls it with `uses:`. In a run for a version tag, it releases what that run built. In a run for `trunk` or a `release/X.Y` branch, it publishes nothing and shows the version the commit would release as. Not in v0.1.5 or earlier: [setdef/Cutter#55](https://github.com/setdef/Cutter/issues/55). A run for any other branch succeeds with a notice that it previews nothing there.
 
 The steps to release are in [Release a version](../how-to/release.md), and the reasons behind its rules in [Why a release is a tag on a proven commit](../explanation/releases.md).
 
