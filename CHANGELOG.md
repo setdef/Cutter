@@ -10,11 +10,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Breaking:** A run of the release workflow for a pushed tag that a GitHub error stops, as a 5xx or a timeout does, files an issue in your repository and succeeds, where it filed nothing and failed. No later run finishes the release of a tag, so the issue, titled ``Cutter can't finish the release of `v0.4.0` ``, says that the release waits for the release job to run again, whatever the error was, and Cutter closes it once a run finds the release published and recorded. The run sets `published` and `record` to `false`, and a job that needs `release` now starts after such a run, where GitHub skipped it for a failed `release` job. A job of yours that publishes anywhere else, such as to a package registry, runs for a release that wasn't made unless you give it `if: needs.release.outputs.published == 'true'`. A run for a branch that GitHub stops still fails and files nothing.
-- The issue that a run of the build cop files for a request that GitHub refuses every run is titled `The build cop's setup stops every run`, and the watch's `The build cop's watch stops every run`, where they were titled `GitHub refuses a request that every run of the build cop makes` and `GitHub refuses the build cop's watch`. A later run updates an open issue that has the old title, and leaves its title as it is.
 
 ### Fixed
 
 - The release workflow's carry step carries no fix that trunk reverted before the release, when the fix's SHA is in a line `This reverts commit SHA.` in the message of a commit of the release. It carried such a fix, which cost the release line a failed CI run and the build cop's revert.
+
+## [0.3.3] - 2026-12-03
+
+### Changed
+
+- A run of the release workflow for a pushed tag that a GitHub error stops, as a 5xx or a timeout does, files an issue in your repository and succeeds, where it filed nothing and failed. No later run finishes the release of a tag, so the issue, titled ``Cutter can't finish the release of `v0.4.0` ``, says that the release waits for the release job to run again, whatever the error was, and Cutter closes it once a run finds the release published and recorded. The run sets `published` and `record` to `false`, so a job that needs `release` starts: give it `if: needs.release.outputs.published == 'true'`. A run for a branch that GitHub stops still fails and files nothing.
+- The issue that a run of the build cop files for a request that GitHub refuses every run is titled `The build cop's setup stops every run`, and the watch's `The build cop's watch stops every run`, where they were titled `GitHub refuses a request that every run of the build cop makes` and `GitHub refuses the build cop's watch`. A later run updates an open issue that has the old title, and leaves its title as it is.
+
+### Fixed
+
 - When GitHub refuses the build cop's git fetch of your repository with a status of 401, 403, or 404, as it does for a token that may not read it, the run files the `build-cop setup` issue and succeeds, or, with `revert: false`, fails, where it warned and succeeded in every run while the branch stayed red. A fetch that fails for another cause, such as a status of 5xx, a timeout, or a network failure, still only warns.
 
 ## [0.3.2] - 2026-12-03
@@ -177,7 +186,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/setdef/Cutter/releases/tag/v0.3.3
 [0.3.2]: https://github.com/setdef/Cutter/releases/tag/v0.3.2
 [0.3.1]: https://github.com/setdef/Cutter/releases/tag/v0.3.1
 [0.3.0]: https://github.com/setdef/Cutter/releases/tag/v0.3.0
