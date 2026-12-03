@@ -1,0 +1,68 @@
+# frozen_string_literal: true
+
+require "support/bare_trunk"
+require "support/carry_answers"
+require "support/child_ruby"
+require "support/github_stand_in"
+require "support/line_server"
+require "support/step_environment"
+
+CarryRun = Data.define(:status, :output, :summary, :message)
+
+class CarryRun
+  EXE = File.expand_path("../../exe/carry", __dir__)
+  HEAD = "# Changelog\n\n## [Unreleased]\n\n"
+
+  # A run of trunk that released 1.1.0, with a fix, after release/1.0 began
+  # at 1.0.0. A run gives the same result each time, so it happens once for
+  # all the tests that read it.
+  RESULT = Hash.new { |results, _| results[nil] = GitHubStandIn.open { carried(it) } }
+
+  def self.result = RESULT[nil]
+
+  def self.carried(stand_in) = BareTrunk.open({}) { Repository.new(stand_in, it).run }
+
+  class Repository
+    def initialize(stand_in, trunk)
+      @stand_in = stand_in
+      @trunk = trunk
+      @server = LineServer.new(trunk)
+    end
+
+    def run
+      released = build
+      line = @server.tip("release/1.0")
+      CarryAnswers.new(@stand_in, line, released).give
+      CarryRun.new(*execute(released), @server.message("release/1.0"))
+    end
+
+    private
+
+    def build
+      line = release("v1.0.0", { "CHANGELOG.md" => "#{HEAD}### Added\n\n- Sums.\n", "lib/total.rb" => "round = :up\n" },
+                     "feat: sum")
+      @server.cut("release/1.0", line)
+      release("v1.1.0", { "CHANGELOG.md" => "#{HEAD}### Fixed\n\n- Rounds.\n", "lib/total.rb" => "round = :even\n" },
+              "fix: round half to even")
+    end
+
+    def release(tag, files, message)
+      @trunk.push(files, message)
+      @trunk.shas.first.tap { @server.tag(tag, it) }
+    end
+
+    def execute(released)
+      StepEnvironment.open(variables(released)) do |env|
+        out, err, status = ChildRuby.capture(env, EXE, stdin_data: "secret-token\n")
+        [status.exitstatus, out + err, File.read(env.fetch("GITHUB_STEP_SUMMARY"))]
+      end
+    end
+
+    def variables(released)
+      { "GITHUB_API_URL" => @stand_in.url, "GITHUB_SERVER_URL" => @trunk.server_url, "CUTTER_APP_ID" => "",
+        "CUTTER_PUBLISHED" => "true", "CUTTER_TAG" => "v1.1.0", "CUTTER_COMMIT" => released,
+        "GITHUB_REF_TYPE" => "branch", "GITHUB_REF_NAME" => "trunk",
+        "CUTTER_WORKFLOW_REF" => "acme/invoice/.github/workflows/ci.yml@refs/heads/trunk" }
+    end
+  end
+end

@@ -1,0 +1,40 @@
+# frozen_string_literal: true
+
+require "support/canned_release"
+
+class CarryAnswers
+  REPO = CannedRelease::REPO
+
+  def initialize(stand_in, line, released)
+    # What GitHub answers a run of the carry step that released 1.1.0 from
+    # trunk, onto release/1.0, whose tip passed.
+    @stand_in = stand_in
+    @line = line
+    @released = released
+  end
+
+  def give
+    answer_release
+    answer_line
+  end
+
+  private
+
+  def answer_release
+    answer_tags("v1.0.0" => @line, "v1.1.0" => @released)
+    on("compare/#{@released}...trunk?per_page=1", { status: "identical" })
+    on("compare/#{@released}...release/1.0?per_page=100", { commits: [] })
+    @stand_in.on("POST #{REPO}/actions/workflows/ci.yml/dispatches", {}, 204)
+  end
+
+  def answer_line
+    on("git/matching-refs/heads/release/?per_page=100", [{ ref: "refs/heads/release/1.0", object: { sha: @line } }])
+    on("actions/workflows/ci.yml/runs?", { workflow_runs: [{ status: "completed", conclusion: "success" }] })
+    on("compare/#{@line}...#{@released}?per_page=1", { status: "ahead" })
+    on("git/ref/heads/release/1.0", { object: { sha: @line } })
+  end
+
+  def answer_tags(tags) = on("tags?per_page=100", tags.map { |name, sha| { name:, commit: { sha: } } })
+
+  def on(path, body) = @stand_in.on("GET #{REPO}/#{path}", body)
+end

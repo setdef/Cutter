@@ -1,0 +1,38 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "tmpdir"
+require_relative "../lib/cutter/carry_inputs"
+require_relative "../lib/cutter/carry_step"
+require_relative "../lib/cutter/credentials"
+require_relative "../lib/cutter/github/app"
+require_relative "../lib/cutter/github/app_token"
+require_relative "../lib/cutter/github/carry_client"
+require_relative "../lib/cutter/github/installation"
+require_relative "../lib/cutter/github/issue_tracker"
+require_relative "../lib/cutter/issues"
+require_relative "../lib/cutter/line_clones"
+require_relative "../lib/cutter/step"
+
+# The token arrives on the first line of standard input, and a GitHub App's
+# private key, when the caller gave one, on the lines after it: never in the
+# environment, which every process this one starts would inherit, git among
+# them.
+first, pem = $stdin.read.to_s.split("\n", 2)
+token = first.to_s.strip
+api = ENV.fetch("GITHUB_API_URL")
+server = ENV.fetch("GITHUB_SERVER_URL")
+repository = ENV.fetch("GITHUB_REPOSITORY")
+step_out = Cutter::Step.new(ENV, $stdout)
+app = Cutter::GitHub::App.new(ENV.fetch("CUTTER_APP_ID"), pem.to_s, Time, reader: "the carry step")
+# The App's token is minted only if a push or a cut needs it.
+app_token = Cutter::GitHub::AppToken.new(app, Cutter::GitHub::Installation.new(app, api, repository, $stderr), server,
+                                         step_out)
+connection = Cutter::GitHub::Connection.new(api, token, $stderr)
+github = Cutter::GitHub::CarryClient.new(connection, repository, ENV.fetch("GITHUB_RUN_ID"), app_token)
+desk = Cutter::Issues.desk(ENV, Cutter::GitHub::IssueTracker.new(connection, repository), step_out)
+step = Cutter::CarryStep.new(Cutter::CarryInputs.new(ENV), step_out, desk)
+exit(Dir.mktmpdir("cutter-carry") do |folder|
+  credentials = Cutter::Credentials.new(token, server)
+  step.run(github, Cutter::LineClones.new(folder, url: "#{server}/#{repository}.git", credentials:, log: $stderr))
+end)
