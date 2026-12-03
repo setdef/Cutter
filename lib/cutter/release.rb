@@ -1,15 +1,11 @@
 # frozen_string_literal: true
 
-require_relative "annotated_tag"
 require_relative "artifact"
-require_relative "called_version"
 require_relative "checksums"
-require_relative "moved_tag"
 require_relative "page"
-require_relative "passed_jobs"
 require_relative "publication"
 require_relative "recorded_tag"
-require_relative "release_branch"
+require_relative "release_checks"
 require_relative "tagged"
 require_relative "unfinished"
 
@@ -22,9 +18,7 @@ module Cutter
       @publication = publication
     end
 
-    def problem(github, own_job_id)
-      checks(github, own_job_id).lazy.filter_map(&:problem).first
-    end
+    def problem(github, own_job_id) = ReleaseChecks.new(@tagged, @news, @publication).problem(github, own_job_id)
 
     # @dynamic tagged, publication
     attr_reader :tagged, :publication
@@ -47,16 +41,6 @@ module Cutter
       github.discard_drafts(tag.to_s).each do |id|
         err.puts("Cutter: deleted the draft release #{id} of #{tag}, which an earlier run left")
       end
-    end
-
-    def checks(github, own_job_id)
-      tag = @tagged.tag
-      commit = @tagged.commit
-      # In the order of the reference's steps: a check asks GitHub only once
-      # every check before it has passed.
-      [github, tag, AnnotatedTag.new(github, tag), MovedTag.new(github, tag, commit),
-       ReleaseBranch.new(github, tag, commit), PassedJobs.new(github, own_job_id, tag), @news,
-       CalledVersion.new(tag, @news), @publication]
     end
   end
 end

@@ -590,13 +590,13 @@ module Cutter
     @artifact: _Files
   end
 
-  # The release of one tag, from the artifact of the CI run for that tag.
-  class Release
-    # Makes the release of `tagged`, the tag the run is for and the commit
-    # the run built, titled `title` and the tag's version, with `news`, the
-    # entries its changelog lists that the release before it didn't, and
-    # `publication`, which holds the files to publish.
-    def initialize: (tagged: Tagged, title: String, news: NewChanges, publication: Publication) -> void
+  # The checks that stand between a CI run for a tag and the release of that
+  # tag.
+  class ReleaseChecks
+    # Makes the checks of the release of `tagged`, the tag the run is for and
+    # the commit the run built, with `news`, the entries its changelog lists
+    # that the release before it didn't, and `publication`.
+    def initialize: (Tagged tagged, NewChanges news, Publication publication) -> void
 
     # Checks, in order, that `github` can be asked, that the tag is `v` plus a
     # version and annotated, that it still points at its commit, that the
@@ -606,6 +606,24 @@ module Cutter
     # something new and calls for the tag's version, and that the publication
     # has no problem. Returns the message of the first check that fails,
     # having asked GitHub nothing after it, or nil when every check passes.
+    def problem: (_GitHub github, Integer own_job_id) -> String?
+
+    @tagged: Tagged
+    @news: NewChanges
+    @publication: Publication
+
+    private def checks: (_GitHub github, Integer own_job_id) -> Array[_Check]
+  end
+
+  # The release of one tag, from the artifact of the CI run for that tag.
+  class Release
+    # Makes the release of `tagged`, the tag the run is for and the commit
+    # the run built, titled `title` and the tag's version, with `news`, the
+    # entries its changelog lists that the release before it didn't, and
+    # `publication`, which holds the files to publish.
+    def initialize: (tagged: Tagged, title: String, news: NewChanges, publication: Publication) -> void
+
+    # Checks the release, as ReleaseChecks#problem says.
     def problem: (_GitHub github, Integer own_job_id) -> String?
 
     # The tag the run is for, and the commit the run built.
@@ -638,7 +656,6 @@ module Cutter
     @news: NewChanges
     @publication: Publication
 
-    private def checks: (_GitHub github, Integer own_job_id) -> Array[_Check]
     private def discard_drafts: (_GitHub github, IO | StringIO err) -> void
   end
 end
