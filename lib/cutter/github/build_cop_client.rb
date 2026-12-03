@@ -2,6 +2,7 @@
 
 require_relative "attempt_jobs"
 require_relative "bisect_branches"
+require_relative "failed_jobs_rerun"
 require_relative "history_between"
 require_relative "repository"
 require_relative "workflow_runs"
@@ -30,9 +31,7 @@ module Cutter
 
       def changed_files(commit) = history.changed_files(commit)
 
-      def rerun_failed_jobs(run)
-        connection.request("POST", "#{repository}/actions/runs/#{run}/rerun-failed-jobs").check
-      end
+      def rerun_failed_jobs(run) = FailedJobsRerun.new(connection, repository).request(run)
 
       def bisect_branches = refs.names
 

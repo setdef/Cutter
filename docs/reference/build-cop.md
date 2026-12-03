@@ -270,9 +270,10 @@ Not in v0.1.6 or earlier: [setdef/Cutter#57](https://github.com/setdef/Cutter/is
 | Finding the GitHub App's installation on your repository, and asking for its token | The App isn't installed on your repository, or GitHub refuses its key or its permissions. |
 | Listing the runs of your CI workflow or your per-push workflow | An input names a file that is no workflow of your repository, or the run's token may not read runs. |
 | Starting a workflow after a revert, on a `bisect/` branch, or for the watch | The workflow has no `workflow_dispatch` trigger, its file is missing, or the run's token lacks `actions: write`. |
+| Running a run's failed jobs again, for a status of 401 or 403 | The run's token lacks `actions: write`. |
 | Creating a `bisect/` branch | GitHub refuses a branch at a commit whose workflow files differ from the default branch's, or the run's token lacks `contents: write`. |
 
-A 4xx answer to any other request, such as running a run's failed jobs again, reading a run's attempts or jobs, comparing commits, or deleting a `bisect/` branch, only warns. Those answers can come from a run or a branch that changed after the build cop listed it, so a later run decides again from GitHub's answers. A timeout, a network failure, and a status of 5xx warn for every request.
+A 4xx answer to any other request, such as reading a run's attempts or jobs, comparing commits, or deleting a `bisect/` branch, only warns, and so does a 4xx other than 401 and 403 to running a run's failed jobs again. Those answers can come from a run or a branch that changed after the build cop listed it, so a later run decides again from GitHub's answers. A timeout, a network failure, and a status of 5xx warn for every request.
 
 ## Permissions
 

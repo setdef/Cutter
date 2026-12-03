@@ -25,6 +25,14 @@ class GitHubClientRejectedTest < ClientTestCase
     assert_equal 404, rejected("POST #{REPO}/git/refs", 404) { cop.create_branch("bisect/#{SHA}", SHA) }
   end
 
+  def test_rejects_a_rerun_that_the_token_may_not_make
+    rerun = "POST #{REPO}/actions/runs/2/rerun-failed-jobs"
+
+    statuses = [401, 403].map { |status| rejected(rerun, status) { cop.rerun_failed_jobs(2) } }
+
+    assert_equal [401, 403], statuses
+  end
+
   private
 
   def rejected(line, status, &)

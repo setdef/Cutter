@@ -13,11 +13,14 @@ class GitHubClientUnrejectedTest < ClientTestCase
     assert_equal [Cutter::GitHub::Error, 500], failed(dispatch, 500) { cop.start_workflow("ci.yml", "trunk") }
   end
 
-  def test_leaves_a_refused_rerun_as_the_error
-    # A later run judges a run again that changed since the build cop read it.
+  def test_leaves_a_rerun_of_a_run_that_changed_as_the_error
+    # A later run judges a run again that was deleted or changed since the
+    # build cop read it.
     rerun = "POST #{REPO}/actions/runs/2/rerun-failed-jobs"
 
-    assert_equal [Cutter::GitHub::Error, 403], failed(rerun, 403) { cop.rerun_failed_jobs(2) }
+    errors = [404, 409].map { |status| failed(rerun, status) { cop.rerun_failed_jobs(2) } }
+
+    assert_equal [[Cutter::GitHub::Error, 404], [Cutter::GitHub::Error, 409]], errors
   end
 
   def test_leaves_a_refused_delete_of_a_branch_as_the_error

@@ -33,5 +33,14 @@ module Cutter
         status.between?(400, 499) && !TRY_AGAIN.include?(status) ? super : Error.answered(request_line, status)
       end
     end
+
+    class Denied < Rejected
+      # GitHub answers these to a token that may not make the request.
+      STATUSES = [401, 403].freeze
+
+      def self.answered(request_line, status)
+        STATUSES.include?(status) ? super : Error.answered(request_line, status)
+      end
+    end
   end
 end

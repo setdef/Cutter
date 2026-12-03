@@ -51,6 +51,34 @@ module Cutter
       def self.answered: (String request_line, Integer status) -> Error
     end
 
+    # Raised in place of Rejected for a request that fails in every run only
+    # when GitHub says its token may not make it, with 401 or 403, and not
+    # for another 4xx, which can come from a run or a branch that changed
+    # since Cutter read it. Response#rejecting asks for it.
+    class Denied < Rejected
+      # The statuses that say the token may not make the request.
+      STATUSES: Array[Integer]
+
+      # Returns a Denied when `status` is one of STATUSES, and an Error for
+      # any other status, 4xx included.
+      def self.answered: (String request_line, Integer status) -> Error
+    end
+
+    # A request to run the failed jobs of a CI run again.
+    class FailedJobsRerun
+      # Asks GitHub for the repository `repository`, as `owner/name`, through
+      # `connection`.
+      def initialize: (Connection connection, String repository) -> void
+
+      # Runs the failed jobs of the run `run` again. Raises Error unless
+      # GitHub answers 2xx, and Denied for 401 and 403, which a token that may
+      # not rerun gets in every run. One request.
+      def request: (Integer run) -> void
+
+      @connection: Connection
+      @repository: String
+    end
+
     # A repository on GitHub, and the questions Cutter asks of its tags,
     # commits, and files, over a Connection.
     class Repository
@@ -290,7 +318,9 @@ module Cutter
       def changed_files: (String commit) -> Array[String]
 
       # Runs the failed jobs of the run `run` again, with GitHub's endpoint
-      # for that. Raises Error unless GitHub answers 2xx. One request.
+      # for that. Raises Error unless GitHub answers 2xx, and Denied, a kind
+      # of Rejected, for 401 and 403, which a token that may not rerun gets
+      # in every run. One request.
       def rerun_failed_jobs: (Integer run) -> void
 
       # Returns the name of each of the repository's branches named `bisect/`
@@ -875,8 +905,10 @@ module Cutter
       # and #pages, raise Rejected, in place of Error, for a status of 4xx
       # that Rejected.answered accepts, unless GitHub marked the answer as a
       # rate limit, with an `x-ratelimit-remaining` of 0 or a `retry-after`
-      # header, which clears with time: those raise Error.
-      def rejecting: () -> Response
+      # header, which clears with time: those raise Error. Asks `failure`,
+      # Rejected unless given, for the error to raise, so that a request can
+      # ask for Denied.
+      def rejecting: (?singleton(Rejected) failure) -> Response
 
       # Returns the answer's body, parsed from JSON. Raises Error, with the
       # status and the request but not the body, unless the status is 2xx,
