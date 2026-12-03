@@ -19,6 +19,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The package job and the release job need this one. In a run for a tag, its
+  # version is the tag's. In a run for trunk, it is the version the commit
+  # would release as, when the changelog lists something new, and otherwise
+  # empty.
+  version:
+    name: Version
+    uses: ./.github/workflows/version.yml
+    permissions:
+      contents: read
+
   gate:
     name: Quality gate
     runs-on: ubuntu-24.04
@@ -59,25 +69,23 @@ jobs:
 
   package:
     name: Package
+    needs: version
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # A tag run names the archive for the tag's version. Any other run names
-      # it for the commit, so that nobody takes it for a release.
+      # The archive carries the version that the version job names, which is
+      # the tag's in a run for a tag. With no version, the run releases
+      # nothing, and the archive is named for the commit, so that nobody takes
+      # it for a release.
       - name: Archive the commit
         env:
-          REF_TYPE: ${{ github.ref_type }}
-          REF_NAME: ${{ github.ref_name }}
+          VERSION: ${{ needs.version.outputs.version }}
           ARCHIVE_DIR: ${{ runner.temp }}/release
         run: |
-          if [ "$REF_TYPE" = tag ]; then
-            name="${REF_NAME#v}"
-          else
-            name="$(git rev-parse --short=7 HEAD)"
-          fi
+          name="${VERSION:-$(git rev-parse --short=7 HEAD)}"
           mkdir -p "$ARCHIVE_DIR"
           git archive --format=tar.gz --prefix="cutter-$name/" --output="$ARCHIVE_DIR/cutter-$name.tar.gz" HEAD
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -88,7 +96,7 @@ jobs:
 
   release:
     name: Release
-    needs: [gate, windows-gate, package]
+    needs: [version, gate, windows-gate, package]
     uses: ./.github/workflows/release.yml
     permissions:
       contents: write
