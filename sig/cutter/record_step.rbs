@@ -362,6 +362,11 @@ module Cutter
 
     # Returns `message`, a semicolon, and ADVICE.
     def self.to: (String message) -> String
+
+    # Returns false when `error` is a GitHub::Error that repeats, as
+    # GitHub::Error#repeats? says, since a later run gets the same answer
+    # and puts nothing right by itself, and true for any other error.
+    def self.helps?: (Exception? error) -> bool
   end
 
   # The record commit of one release, made on a branch as it stands, and
@@ -507,6 +512,13 @@ module Cutter
     # Stops as #stop does, and keeps ReleaseConcerns.release of the tag
     # with `message` in the tally, for a stop no later run puts right.
     def left: (String message) -> Integer
+
+    # Stops for `error`, which GitHub failed with before the record commit.
+    # Keeps ReleaseConcerns.release of the tag in the tally, as #left does,
+    # when `error` repeats, since a later run gets the same answer, and
+    # otherwise stops as #stop does, with the message ending that a later
+    # run of the release job records it.
+    def unrecorded: (Exception? error) -> Integer
 
     # Keeps the release's key in the tally as found gone, since the release
     # is recorded on every branch, then moves `stable` through `github`, as

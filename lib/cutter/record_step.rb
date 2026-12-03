@@ -4,7 +4,6 @@ require "English"
 require_relative "git"
 require_relative "github/error"
 require_relative "issues/tally"
-require_relative "record_again"
 require_relative "record_inputs"
 require_relative "record_report"
 require_relative "stable_branch"
@@ -39,8 +38,7 @@ module Cutter
       problem = @inputs.problem(github)
       problem ? @report.left(problem) : record_each(@inputs.recordings(github, checkouts, command), github)
     rescue GitHub::Error
-      # Before the record commit, so running the job again can put it right.
-      stop(RecordAgain.to($ERROR_INFO.to_s))
+      @report.unrecorded($ERROR_INFO)
     end
 
     def record_each(recordings, github)

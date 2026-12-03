@@ -2,6 +2,7 @@
 
 require "English"
 require_relative "github/error"
+require_relative "record_again"
 require_relative "release_concerns"
 require_relative "stable_move"
 
@@ -18,6 +19,14 @@ module Cutter
       # No later run does this work by itself, so a person hears of it.
       @tally.left(ReleaseConcerns.release(@tag, message))
       stop(message)
+    end
+
+    def unrecorded(error)
+      # GitHub failed before the record commit. A 4xx that asking again
+      # doesn't change is the answer a later run gets too, which no run puts
+      # right by itself; any other failure a later run may not meet again.
+      message = error.to_s
+      RecordAgain.helps?(error) ? stop(RecordAgain.to(message)) : left(message)
     end
 
     def recorded(stable, github)

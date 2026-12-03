@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- When GitHub refuses a request that the record step makes before the record commit with a status of 4xx that asking again doesn't change, as it does for a token that may not read your changelog, the step files the release's issue, as it does for any record that stops for a cause a later run meets again, where it only warned. A 5xx, a rate limit, a request to try again, and a failed connection still only warn.
+
 ### Fixed
 
 - The release workflow's carry step files an issue for a release branch that needs a GitHub App, because its workflow files differ from your default branch's and you gave none or the one you gave can't be used, and for a branch that GitHub refuses to cut, where it wrote a notice or a warning that no issue told. It names the branch as code in the title of each issue it files, so that a package's tag prefix with an `@` in it mentions nobody. It closes the issue of a branch only when the CI run on the branch's tip passed, where it closed it for a run that hadn't ended, and filed it again when the run failed, and for a branch that you cut yourself before the release that begins it, where it closed the issue and then updated it, which left the problem in a closed issue. It creates a release branch and never moves one, where a branch that you cut between its check and its cut was moved to the tag.
