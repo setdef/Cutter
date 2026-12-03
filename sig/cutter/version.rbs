@@ -88,7 +88,38 @@ module Cutter
     # Writes the file, with its facts and `tags`, making its folder first.
     def write: (Array[Tag] tags) -> void
 
+    # Returns what the record says of the build, for the release job of the
+    # same run, whose facts this record holds.
+    def built: () -> BuiltVersion
+
     @path: String
     @facts: Hash[Symbol, String]
+  end
+
+  # What the version workflow told a run's build, as the release job of the
+  # same run reads it from the version workflow's record.
+  class BuiltVersion
+    # Reads the record at `path`, for the release job, whose own facts are
+    # `facts`: Cutter's commit, the changelog and packages inputs, and the
+    # commit the run is for.
+    def initialize: (String path, Hash[Symbol, String] facts) -> void
+
+    # Returns why the release job can't publish its files as `tag`, a
+    # release of the commit: a notice when the run has no record, since its
+    # build took no version from the version workflow, and a warning when
+    # the record is no JSON, when the version workflow ran another commit of
+    # Cutter or had another changelog or packages input, or when it named no
+    # such tag. Returns nil when the files carry `tag`'s version.
+    def problem: (Tag tag) -> Hold?
+
+    @path: String
+    @facts: Hash[Symbol, String]
+
+    private def short: () -> String
+    private def pin: () -> String
+    private def missing: (Tag tag) -> String
+    private def pinned: (Hash[String, untyped] found) -> Hold?
+    private def inputs: (Hash[String, untyped] found) -> Hold?
+    private def unnamed: (Hash[String, untyped] found, Tag tag) -> Hold?
   end
 end

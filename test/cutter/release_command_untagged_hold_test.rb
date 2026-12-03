@@ -1,0 +1,52 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "support/billing_repository"
+require "support/later_commit"
+require "support/untagged_test_case"
+
+class ReleaseCommandUntaggedHoldTest < UntaggedTestCase
+  LATER = "5b0c1d2#{'0' * 33}".freeze
+
+  def test_releases_nothing_when_a_tag_is_on_a_later_commit
+    held(trunk: [*HELD.fetch(:trunk), LATER], tags: HELD.fetch(:tags).merge("v0.4.1" => LATER))
+    run_untagged
+
+    assert_released_nothing_and_notes("v0.4.1 is on 5b0c1d2, which comes after 4f2a9c1, so Cutter releases " \
+                                      "nothing from 4f2a9c1: no release comes after a newer one")
+  end
+
+  def test_leaves_the_commit_to_the_run_for_another_tag_on_it
+    held(tags: HELD.fetch(:tags).merge("v1.0.0" => SHA))
+    run_untagged
+
+    assert_released_nothing_and_notes("v1.0.0 points at 4f2a9c1 already, so the run for that tag releases it")
+  end
+
+  def test_tags_nothing_when_another_job_of_the_run_failed
+    held(jobs: [Cutter::Job.new(1, "test", "failure"), PASSED.last])
+    run_untagged
+
+    assert_released_nothing_and_warns("test did not pass in this run, so v0.4.0 is not released")
+  end
+
+  def test_tags_nothing_when_the_run_uploaded_no_artifact
+    run_untagged({ "CUTTER_ARTIFACT" => "dist", "CUTTER_ARTIFACT_PATH" => File::NULL })
+
+    assert_released_nothing_and_warns("this run uploaded no artifact named dist")
+  end
+
+  def test_says_nothing_of_a_release_for_a_commit_that_releases_nothing
+    held(**LaterCommit.invoice(InvoiceChangelog::TAGGED))
+    run_untagged(LaterCommit::TRUNK)
+
+    assert_equal [[], [], ""], [github.created, github.published, out.string]
+  end
+
+  def test_releases_no_package_of_several_from_a_run_for_trunk
+    @github = FakeGitHub.new(**BillingRepository::HELD, jobs: PASSED)
+    run_untagged({ "CUTTER_PACKAGES" => BillingRepository::PACKAGES })
+
+    assert_equal [[], []], [github.created, github.published]
+  end
+end

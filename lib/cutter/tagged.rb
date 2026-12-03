@@ -13,5 +13,7 @@ module Cutter
     def version = @tag.version
 
     def outputs = { commit: @commit, version:, tag: @tag }
+
+    def handed = { "record-tag": @tag, "record-commit": @commit }
   end
 end

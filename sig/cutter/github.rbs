@@ -189,11 +189,13 @@ module Cutter
       @run_id: String
     end
 
-    # The repository a release is recorded in, on GitHub, with the GitHub App
-    # the caller named, if any, for a step GitHub refuses the run's token.
+    # The repository a release is published and recorded in, on GitHub,
+    # with the GitHub App the caller named, if any, for a step GitHub refuses
+    # the run's token.
     class RecordClient < Client
       # Answers as Client does, and takes a step with the token of `app`, the
-      # caller's App, or none, where the record step asks for it.
+      # caller's App, or none, where the release step or the record step asks
+      # for it.
       def initialize: (Connection connection, String repository, String run_id, AppToken app) -> void
 
       # Returns true when the caller named a GitHub App. Asks GitHub nothing.
@@ -206,6 +208,16 @@ module Cutter
       # Returns the branch named `name`, as #branch does, with the App's
       # token, which it mints first through AppToken#connection.
       def branch_with_app: (String name) -> BranchRef
+
+      # Creates the annotated tag named `name` of the commit `commit`, as
+      # NewTag#create does, with the run's token.
+      def create_tag: (String name, String commit) -> void
+
+      # Creates the annotated tag named `name` of the commit `commit`, as
+      # NewTag#create does: its tag object with the run's token, and its
+      # reference with the App's, which it mints first through
+      # AppToken#connection.
+      def create_tag_with_app: (String name, String commit) -> void
 
       @app: AppToken
     end
@@ -499,6 +511,34 @@ module Cutter
       @attempt: Integer
 
       private def listing: () -> String
+    end
+
+    # A new annotated tag of a commit, made through GitHub's API for Git
+    # objects and references.
+    class NewTag
+      # The name and email address of the account GitHub gives the run's
+      # token, which tags the commit.
+      TAGGER: Hash[Symbol, String]
+
+      # Makes tags in the repository `repository`, as `repos/owner/name`,
+      # through `connection`, and each tag's reference through the
+      # connection `refs` returns, `connection` by default. `refs` is called
+      # only once the tag object exists.
+      def initialize: (Connection connection, String repository, ?^() -> Connection refs) -> void
+
+      # Creates a tag object named `name` of the commit `commit`, whose
+      # message is its name, tagged by TAGGER at the time it is created, in
+      # UTC, and then the reference `refs/tags/` and `name` to it. Two
+      # requests. Raises Error when GitHub refuses either, as it refuses the
+      # run's token the reference at a commit whose workflow files differ
+      # from the default branch's, and as it refuses a reference that exists.
+      def create: (String name, String commit) -> void
+
+      @connection: Connection
+      @path: String
+      @refs: ^() -> Connection
+
+      private def post: (Connection connection, String path, **untyped body) -> untyped
     end
 
     # The history between two commits, and what one commit changed.

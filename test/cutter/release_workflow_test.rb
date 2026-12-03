@@ -38,7 +38,16 @@ class ReleaseWorkflowTest < Minitest::Test
                  env.values_at("CUTTER_RECORD_TAG", "CUTTER_RECORD_COMMIT")
   end
 
-  def test_gives_the_release_step_neither_the_app_nor_its_key
-    refute_match(/APP/, STEPS.fetch("Release").fetch("env").keys.join(" "))
+  def test_hands_the_token_and_the_key_to_the_release_step_on_standard_input_and_out_of_its_environment
+    assert_equal "printf '%s\\n%s' \"$CUTTER_GITHUB_TOKEN\" \"$CUTTER_APP_PRIVATE_KEY\" | " \
+                 "env -u CUTTER_GITHUB_TOKEN -u CUTTER_APP_PRIVATE_KEY ruby cutter/exe/release",
+                 STEPS.fetch("Release").fetch("run")
+  end
+
+  def test_gives_both_steps_the_app_and_its_key
+    keys = STEPS.values_at("Release", "Record the release")
+                .map { it.fetch("env").values_at("CUTTER_APP_ID", "CUTTER_APP_PRIVATE_KEY") }
+
+    assert_equal [["${{ inputs.app-id }}", "${{ secrets.app-private-key }}"]] * 2, keys
   end
 end

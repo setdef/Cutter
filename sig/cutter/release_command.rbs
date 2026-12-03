@@ -47,6 +47,10 @@ module Cutter
     # warning annotation. Sets no output.
     def note: (String summary, ?String? problem) -> void
 
+    # Writes `message` as a notice annotation and in the summary. Sets no
+    # output.
+    def notice: (String message) -> void
+
     # Writes the workflow command `::add-mask::` and `value`, which has
     # GitHub's runner hide `value` in the rest of the job's log, to `out`,
     # and flushes `out`, so that the runner reads the command before anything
@@ -125,10 +129,15 @@ module Cutter
     # order.
     def previews: () -> Array[Preview]
 
-    # Writes #preview's report to `step`, then the release that #unfinished
-    # finds, as Unfinished#report does, or, when there is none, sets the
-    # `published` and `record` outputs to `false`.
-    def report: (Step step) -> void
+    # Writes #preview's report to `step`. Then, when the
+    # `CUTTER_RELEASE_WITHOUT_TAG` variable is `true` and the run previews
+    # one project whose commit a tag could release, releases it as
+    # UntaggedRelease#release does, writing what drafts it deletes to `err`.
+    # Otherwise, or when something holds that release, says what, and writes
+    # the release that #unfinished finds, as Unfinished#report does, or,
+    # when there is none, sets the `published` and `record` outputs to
+    # `false`.
+    def report: (Step step, IO | StringIO err) -> void
 
     # Returns the first release, of the projects #preview shows, in the same
     # order, whose record or move of `stable` didn't finish, as
@@ -144,6 +153,158 @@ module Cutter
     private def commit: () -> String
     private def taggable: () -> TaggableCommit
     private def projects: () -> Array[Project]
+    private def finish: (Step step) -> void
+  end
+
+  # The release of the commit a run for trunk or a release branch is for,
+  # tagged by that run, from the files the run built with the version the
+  # version workflow named.
+  class UntaggedRelease
+    # Returns the release of the commit the run is for, as the one preview
+    # of `previews` names its tag, when the `CUTTER_RELEASE_WITHOUT_TAG`
+    # variable of `env` is `true`, and a tag of a version can release the
+    # commit. Otherwise returns a NoUntaggedRelease: for two or more
+    # previews, since one run's outputs and record step hold one release.
+    def self.of: (_Env env, _GitHub github, Array[Preview] previews) -> (UntaggedRelease | NoUntaggedRelease)
+
+    # Releases `tag`, the tag that `preview` says a release of the commit the
+    # run is for would have, with the inputs in `env`, through `github`.
+    def initialize: (_Env env, _GitHub github, Preview preview, Tag tag) -> void
+
+    # Returns what holds the release back, as UntaggedHold#problem finds it,
+    # having written nothing. Otherwise returns nil, having either sent the
+    # run on to record a release that GitHub published already, as
+    # Unfinished#report writes to `step`, or tagged the commit, as
+    # CommitTag#make does, published the release as Release#publish does,
+    # writing to `err`, set the outputs as Step#publish does, and the
+    # `record-tag` and `record-commit` outputs to the tag and the commit.
+    def release: (Step step, IO | StringIO err) -> Hold?
+
+    @env: _Env
+    @github: _GitHub
+    @preview: Preview
+    @tagging: CommitTag
+
+    private def deliver: (Step step, Release candidate, IO | StringIO err) -> void
+    private def tagged: () -> Tagged
+    private def published: (Step step) -> void
+  end
+
+  # What holds back the release of the commit that a run for a branch would
+  # tag.
+  class UntaggedHold
+    # Asks about the release that `tagging` would tag, with the inputs in
+    # `env`, through `github`.
+    def initialize: (_Env env, _GitHub github, CommitTag tagging) -> void
+
+    # Returns, in order: what BuiltVersion#problem finds of the version
+    # workflow's record; what LaterTag#problem finds; when `publication` is
+    # published, a hold that says in the summary that its record is finished,
+    # or nil when it isn't, since the run goes on to record it; a warning for
+    # a job of the run that didn't pass, as PassedJobs says, or for the
+    # publication's problem; and what CommitTag#problem finds. Returns nil
+    # when nothing holds the release.
+    def problem: (Publication publication) -> Hold?
+
+    @env: _Env
+    @github: _GitHub
+    @tagging: CommitTag
+
+    private def waiting: (Publication publication) -> Hold?
+    private def finished: (Publication publication) -> Hold?
+  end
+
+  # A tag on another commit that a run for a branch would release its
+  # commit after.
+  class LaterTag
+    # Asks `news`, the changelog's new entries at the commit of `tagged`,
+    # about the project's tags.
+    def initialize: (NewChanges news, Tagged tagged) -> void
+
+    # Returns a notice when a tag of the project is on a later commit, as
+    # NewChanges#later finds, since no release comes after a newer one, or
+    # when another tag of the project is on the commit, since the run for
+    # that tag releases it. Returns nil otherwise.
+    def problem: () -> Hold?
+
+    @news: NewChanges
+    @tagged: Tagged
+
+    private def later: () -> Hold?
+    private def other: () -> Hold?
+    private def short: () -> String
+  end
+
+  # The annotated tag that a run for a branch makes of its commit, before it
+  # releases it.
+  class CommitTag
+    # Makes `tagged`, through `github`, unless `news` shows its tag on the
+    # commit already.
+    def initialize: (_GitHub github, Tagged tagged, NewChanges news) -> void
+
+    # The tag and the commit.
+    attr_reader tagged: Tagged
+
+    # The changelog's new entries at the commit.
+    attr_reader news: NewChanges
+
+    # Returns why the tag can't be made, or nil. Where the commit's workflow
+    # files differ from the default branch's, and the tag isn't on the commit
+    # already, returns a warning with the App's problem, or a notice when the
+    # caller gave no App, since GitHub refuses the run's token the tag there.
+    # Asks GitHub whether the files differ once, for this method and #make.
+    def problem: () -> Hold?
+
+    # Tags the commit, unless the tag is on it already: with the run's
+    # token, or with the App's where the commit's workflow files differ from
+    # the default branch's. Call it only once #problem has returned nil.
+    def make: () -> void
+
+    @github: _GitHub
+    @tagged: Tagged
+    @news: NewChanges
+    @differs: Array[bool]?
+
+    private def name: () -> String
+    private def commit: () -> String
+    private def made?: () -> bool
+    private def differs?: () -> bool
+    private def refused: () -> String
+  end
+
+  # A run for a branch that releases nothing of its own commit, since it
+  # can't, or releases without a tag are off.
+  class NoUntaggedRelease
+    # A hold that says nothing.
+    QUIET: Hold
+
+    # Returns QUIET, having released nothing.
+    def release: (Step step, IO | StringIO err) -> Hold
+  end
+
+  # Why a run for a branch releases nothing that it could release, and how
+  # it says so: a notice, for what is nobody's fault, a warning, for
+  # something to put right, a line of the summary alone, or nothing.
+  class Hold
+    # Returns a hold that gives `message` as a notice.
+    def self.notice: (String message) -> Hold
+
+    # Returns a hold that gives `message` as a warning.
+    def self.warning: (String message) -> Hold
+
+    # Returns a hold that gives `message` in the summary alone.
+    def self.summary: (String message) -> Hold
+
+    # Holds `message`, given at `level`: `:notice`, `:warning`, `:summary`,
+    # or any other, which says nothing.
+    def initialize: (String message, Symbol level) -> void
+
+    # Writes the message to `step`'s summary, and, at the notice or warning
+    # level, as such an annotation.
+    def tell: (Step step) -> void
+
+    @message: String
+    @level: Symbol
   end
 
   # What a workflow run is for: its event, and the branch or tag it ran for.

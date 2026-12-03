@@ -36,6 +36,11 @@ module Cutter
       summarize(summary)
     end
 
+    def notice(message)
+      command("notice", message)
+      summarize(message)
+    end
+
     def mask(value)
       command("add-mask", value)
       # A pipe buffers standard output, and the runner hides only what it has

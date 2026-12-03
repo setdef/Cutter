@@ -5,6 +5,7 @@ require_relative "new_changes"
 require_relative "preview"
 require_relative "previews"
 require_relative "taggable_commit"
+require_relative "untagged_release"
 
 module Cutter
   class PreviewInputs
@@ -23,18 +24,26 @@ module Cutter
       @previews ||= projects.map { Preview.new(NewChanges.at(@github, it, commit), it, taggable) }
     end
 
-    def report(step)
+    def unfinished = previews.lazy.filter_map { LatestRelease.new(@github, it.project, it.news).unfinished }.first
+
+    def report(step, err)
       preview.report(step)
+      held = UntaggedRelease.of(@env, @github, previews).release(step, err)
+      return unless held
+
+      held.tell(step)
+      finish(step)
+    end
+
+    private
+
+    def finish(step)
       # A release published before this run whose record or move of stable
       # didn't finish is finished in this run's record step, so that no
       # person has to.
       left = unfinished
       left ? left.report(step) : step.output(published: false, record: false)
     end
-
-    def unfinished = previews.lazy.filter_map { LatestRelease.new(@github, it.project, it.news).unfinished }.first
-
-    private
 
     def commit = @env.fetch("GITHUB_SHA")
 

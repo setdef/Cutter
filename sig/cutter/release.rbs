@@ -1,8 +1,11 @@
 # Cutter's release workflow: the checks a tag passes before it is released,
 # and the release of what its CI run built.
 module Cutter
-  # What Cutter asks of GitHub to release a tag from a CI run. A
-  # Cutter::GitHub::Client answers for a repository and a run on GitHub.
+  # What Cutter asks of GitHub to release a tag from a CI run, or a commit
+  # from a CI run for a branch. A Cutter::GitHub::RecordClient answers for a
+  # repository and a run on GitHub, with the caller's GitHub App or none. The
+  # version step asks only what a preview asks, and a Cutter::GitHub::Client
+  # answers that.
   interface _GitHub
     # Returns why GitHub can't be asked anything, such as a missing token, or
     # nil when it can. Asks GitHub nothing.
@@ -51,6 +54,24 @@ module Cutter
     # Returns the repository's branch named `name`, which the run's token
     # moves. Asks GitHub nothing yet.
     def branch: (String name) -> _Branch
+
+    # Creates the annotated tag named `name` of the commit `commit`, with
+    # the run's token. Raises Cutter::GitHub::Error when GitHub refuses, as
+    # it does at a commit whose workflow files differ from the default
+    # branch's.
+    def create_tag: (String name, String commit) -> void
+
+    # Creates the annotated tag named `name` of the commit `commit`, its
+    # reference with the App's token, having minted the token. Raises
+    # Cutter::GitHub::Error when GitHub refuses either, or to mint it.
+    def create_tag_with_app: (String name, String commit) -> void
+
+    # Returns true when the caller named a GitHub App. Asks GitHub nothing.
+    def app?: () -> bool
+
+    # Returns why the App the caller named can't be used, such as an ID
+    # without a key, or nil. Asks GitHub nothing.
+    def app_problem: () -> String?
 
     # Returns true when the workflow files at the commit `commit` differ
     # from those at the tip of the repository's default branch: a file
@@ -529,6 +550,10 @@ module Cutter
     # time it is called, by this method or #problem.
     def published?: () -> bool
 
+    # Returns true when trunk's changelog records the release, and `stable`
+    # doesn't lag behind it, as RecordedTag#finished? says.
+    def finished?: () -> bool
+
     # Returns why a run goes on to record a published release, as
     # RecordedTag#unfinished says.
     def unfinished: () -> String
@@ -560,6 +585,9 @@ module Cutter
 
     # The tag the run is for, and the commit the run built.
     attr_reader tagged: Tagged
+
+    # How the tag's files get to GitHub.
+    attr_reader publication: Publication
 
     # Returns true when GitHub has a published release of the tag, which a
     # run goes on to record, and not to publish again, once #problem has

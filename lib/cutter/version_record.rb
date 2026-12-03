@@ -2,6 +2,7 @@
 
 require "fileutils"
 require "json"
+require_relative "built_version"
 
 module Cutter
   class VersionRecord
@@ -15,6 +16,8 @@ module Cutter
       @path = path
       @facts = facts
     end
+
+    def built = BuiltVersion.new(@path, @facts)
 
     def write(tags)
       FileUtils.mkdir_p(File.dirname(@path))

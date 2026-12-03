@@ -3,14 +3,17 @@
 require "cutter/job"
 require "support/fake_repository"
 require "support/fake_stable"
+require "support/fake_tags"
 require "support/step_environment"
 
 class FakeGitHub
   include FakeRepository
   include FakeStable
+  include FakeTags
 
   Published = Data.define(:tag, :title, :notes, :assets)
   Started = Data.define(:workflow, :branch)
+
   # What GitHub holds, which a test sets and the fake only reads: besides the
   # run's jobs and artifacts, where each tag points, the commits of trunk,
   # oldest first, the commits of each other branch by its name, each tag's

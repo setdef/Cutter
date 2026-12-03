@@ -610,13 +610,6 @@ module Cutter
   interface _RecordGitHub
     include _GitHub
 
-    # Returns true when the caller named a GitHub App. Asks GitHub nothing.
-    def app?: () -> bool
-
-    # Returns why the App the caller named can't be used, such as an ID
-    # without a key, or nil. Asks GitHub nothing.
-    def app_problem: () -> String?
-
     # Returns the branch named `name`, which the App's token moves, having
     # minted the token. Raises Cutter::GitHub::Error when GitHub refuses to
     # mint it.
