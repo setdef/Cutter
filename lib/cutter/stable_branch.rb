@@ -1,13 +1,15 @@
 # frozen_string_literal: true
 
+require_relative "project_tags"
+
 module Cutter
   class StableBranch
     NAME = "stable"
 
-    def initialize(github, tagged, tags)
+    def initialize(github, tagged, project)
       @github = github
       @tagged = tagged
-      @tags = tags
+      @tags = ProjectTags.new(github, project)
       @branch = nil
     end
 

@@ -75,6 +75,7 @@ class RecordStepBranchTest < PatchRecordTestCase
     record
 
     assert_equal "Recorded v1.0.1 on #{BRANCH} in #{checkout.tip}, and started ci.yml there.\n" \
-                 "Recorded v1.0.1 on trunk in #{trunk.tip}, and started ci.yml there.\n", summary
+                 "Recorded v1.0.1 on trunk in #{trunk.tip}, and started ci.yml there.\n" \
+                 "Created stable at 4f2a9c1, the commit of v1.0.1.\n", summary
   end
 end

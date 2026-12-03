@@ -22,7 +22,8 @@ class RecordStepBranchStopTest < PatchRecordTestCase
 
     assert_equal [0, [], 1], [record, pushed, trunk.pushed.size]
     assert_equal "The changelog on #{BRANCH} already records v1.0.1, so Cutter made no commit and started no " \
-                 "workflow there.\nRecorded v1.0.1 on trunk in #{trunk.tip}, and started ci.yml there.\n", summary
+                 "workflow there.\nRecorded v1.0.1 on trunk in #{trunk.tip}, and started ci.yml there.\n" \
+                 "Created stable at 4f2a9c1, the commit of v1.0.1.\n", summary
   end
 
   def test_stops_a_record_of_a_commit_on_no_branch_it_releases_from

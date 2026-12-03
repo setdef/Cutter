@@ -3,16 +3,30 @@
 
 require "tmpdir"
 require_relative "../lib/cutter/credentials"
-require_relative "../lib/cutter/github/client"
+require_relative "../lib/cutter/github/app"
+require_relative "../lib/cutter/github/app_token"
+require_relative "../lib/cutter/github/installation"
+require_relative "../lib/cutter/github/record_client"
 require_relative "../lib/cutter/record_step"
 require_relative "../lib/cutter/step"
 
-# The token arrives on standard input, and never in the environment, which
-# every process this one starts would inherit: git and the record-command.
-token = $stdin.read.to_s.strip
-connection = Cutter::GitHub::Connection.new(ENV.fetch("GITHUB_API_URL"), token, $stderr)
-github = Cutter::GitHub::Client.new(connection, ENV.fetch("GITHUB_REPOSITORY"), ENV.fetch("GITHUB_RUN_ID"))
-credentials = Cutter::Credentials.new(token, ENV.fetch("GITHUB_SERVER_URL"))
+# The token arrives on the first line of standard input, and a GitHub App's
+# private key, when the caller gave one, on the lines after it: never in the
+# environment, which every process this one starts would inherit, git and
+# the record-command among them.
+first, pem = $stdin.read.to_s.split("\n", 2)
+token = first.to_s.strip
+api = ENV.fetch("GITHUB_API_URL")
+server = ENV.fetch("GITHUB_SERVER_URL")
+repository = ENV.fetch("GITHUB_REPOSITORY")
+step_out = Cutter::Step.new(ENV, $stdout)
+app = Cutter::GitHub::App.new(ENV.fetch("CUTTER_APP_ID"), pem.to_s, Time, reader: "the record step")
+# The App's token is minted only if stable's move needs it.
+app_token = Cutter::GitHub::AppToken.new(app, Cutter::GitHub::Installation.new(app, api, repository, $stderr), server,
+                                         step_out)
+connection = Cutter::GitHub::Connection.new(api, token, $stderr)
+github = Cutter::GitHub::RecordClient.new(connection, repository, ENV.fetch("GITHUB_RUN_ID"), app_token)
+credentials = Cutter::Credentials.new(token, server)
 inputs = Cutter::RecordInputs.new(ENV, $stderr, Time.now)
-step = Cutter::RecordStep.new(inputs, Cutter::Step.new(ENV, $stdout))
+step = Cutter::RecordStep.new(inputs, step_out)
 exit(Dir.mktmpdir("cutter-record") { |folder| step.run(github, inputs.checkouts(folder, credentials), inputs.command) })

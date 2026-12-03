@@ -7,6 +7,7 @@ require_relative "new_changes"
 require_relative "packages"
 require_relative "release_branch"
 require_relative "release_record"
+require_relative "tagged"
 
 module Cutter
   class RecordInputs
@@ -36,11 +37,13 @@ module Cutter
       BranchRecords.new(record:, project:, log: @log).on(branch(github).name.to_s, checkouts, command)
     end
 
+    def tagged = Tagged.new(tag, commit)
+
+    def project = Packages.from(@env).of_tag(name)
+
     private
 
     def name = @env.fetch("GITHUB_REF_NAME")
-
-    def project = Packages.from(@env).of_tag(name)
 
     def commit = @env.fetch("GITHUB_SHA")
 

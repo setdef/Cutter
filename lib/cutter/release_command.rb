@@ -51,7 +51,7 @@ module Cutter
     end
 
     def record(candidate)
-      @step.unrecorded(**candidate.tagged.outputs)
+      candidate.go_on(@step)
       0
     end
 

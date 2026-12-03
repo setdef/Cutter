@@ -61,6 +61,36 @@ on:
         required: false
         type: string
         default: ""
+      app-id:
+        description: >-
+          The ID, or client ID, of a GitHub App installed on the repository with the Contents and Workflows
+          permissions, read and write, the one the build cop's app-id input names, whose token the record step
+          moves the stable branch with when GitHub refuses the run's token: when the workflow files at the
+          released commit differ from those on the default branch. It needs the app-private-key secret. Empty, the
+          default, means none, and the record step then leaves stable where it is for such a release, says why in
+          a warning, and succeeds.
+        required: false
+        type: string
+        default: ""
+      app-environment:
+        description: >-
+          The name of the environment of the calling repository that holds the app-private-key secret, so that
+          only the jobs that name it can read the key, as a secret of that environment. The calling workflow still
+          passes the secret by name, as the app-private-key secret, even when the secret exists only in that
+          environment. GitHub creates an environment that doesn't exist yet, with no secrets. The release job
+          names it with no deployment, on every run, so GitHub creates no deployment, and the environment's
+          protection rules, such as required reviewers and wait timers, still apply to that job. Empty, the
+          default, means none.
+        required: false
+        type: string
+        default: ""
+    secrets:
+      app-private-key:
+        description: >-
+          The private key, in PEM form, of the GitHub App that the app-id input names. Only the record step reads
+          it, and mints a token from it only to move stable when the run's token can't. Anyone who obtains it can
+          push to the repository and change its workflows.
+        required: false
     outputs:
       commit:
         description: >-
@@ -90,8 +120,9 @@ on:
         value: ${{ jobs.release.outputs.published }}
       record:
         description: >-
-          true when the run goes on to record a release on trunk, whether it published the release or found it
-          published and not recorded, and false otherwise.
+          true when the run goes on to the record step: to record a release on its branch and on trunk, whether
+          it published the release or found it published and not recorded, or, from 1.0.0 on, to move stable to a
+          release that is recorded and the highest so far when stable doesn't point at it; and false otherwise.
         value: ${{ jobs.release.outputs.record }}
 
 permissions: {}
@@ -104,6 +135,12 @@ jobs:
     permissions:
       contents: write
       actions: write
+    # A key kept in this environment reaches this job, and the record step
+    # alone reads it. With deployment: false, GitHub creates no deployment
+    # object.
+    environment:
+      name: ${{ inputs.app-environment }}
+      deployment: false
     # One release at a time in a repository. A run for a second tag waits for
     # the first, and neither cancels the other. A run for a branch publishes
     # nothing, so it has a group of its own and waits for no one.
@@ -163,6 +200,12 @@ jobs:
           CUTTER_PACKAGES: ${{ inputs.packages }}
           CUTTER_RECORD_COMMAND: ${{ inputs.record-command }}
           CUTTER_WORKFLOW_REF: ${{ github.workflow_ref }}
-        # As in the release step, the token goes in on standard input. git
-        # gets it from a file that is deleted once each fetch or push is done.
-        run: printf '%s' "$CUTTER_GITHUB_TOKEN" | env -u CUTTER_GITHUB_TOKEN ruby cutter/exe/record
+          CUTTER_APP_ID: ${{ inputs.app-id }}
+          CUTTER_APP_PRIVATE_KEY: ${{ secrets.app-private-key }}
+        # As in the release step, the token goes in on standard input, and the
+        # App's key on the lines after it; `env -u` leaves both out of the
+        # environment of the Ruby process. git gets the token from a file
+        # that is deleted once each fetch or push is done.
+        run: >-
+          printf '%s\n%s' "$CUTTER_GITHUB_TOKEN" "$CUTTER_APP_PRIVATE_KEY" |
+          env -u CUTTER_GITHUB_TOKEN -u CUTTER_APP_PRIVATE_KEY ruby cutter/exe/record

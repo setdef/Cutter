@@ -6,6 +6,7 @@ require_relative "new_changes"
 require_relative "publication"
 require_relative "recorded_tag"
 require_relative "release"
+require_relative "stable_branch"
 require_relative "tagged"
 
 module Cutter
@@ -27,7 +28,9 @@ module Cutter
 
     def news = NewChanges.at(@github, @project, commit)
 
-    def publication(tag) = Publication.new(RecordedTag.new(@github, tag, trunk), artifact)
+    def publication(tag) = Publication.new(RecordedTag.new(@github, tag, trunk, stable(tag)), artifact)
+
+    def stable(tag) = StableBranch.new(@github, Tagged.new(tag, commit), @project)
 
     def trunk = ChangelogFile.new(@github, @project.changelog, "trunk")
 

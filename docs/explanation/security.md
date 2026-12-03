@@ -6,13 +6,14 @@ Cutter's workflows push commits, create releases from tags, move branches, and r
 
 Every GitHub Actions job gets a token, `GITHUB_TOKEN`, that GitHub creates for it and that expires when the job finishes. Its rights are the ones your workflow grants it in `permissions:`, limited to your repository. A workflow that calls one of Cutter's can only pass on those rights, or fewer: GitHub doesn't let a called workflow raise them.
 
-Cutter's release workflow uses this token and nothing else, and so does the build cop unless you give it a GitHub App. Nothing about them is stored where someone could steal it later.
+Cutter's release workflow and its build cop use this token and nothing else, unless you give them a GitHub App. Nothing about them is stored where someone could steal it later.
 
 The token has limits that shape what Cutter does:
 
 - **A push made with it starts no workflow,** apart from `workflow_dispatch`. After Cutter pushes a record commit or a revert, it starts your CI workflow by hand, and no `workflow_run` event comes when it ends, so the build cop learns the result from its schedule. With `watch: true`, it learns the result from its `watch` job instead.
 - **It can't create or change a workflow file.** GitHub refuses a push made with it that adds or changes a file under `.github/workflows/`. The build cop therefore can't revert a commit that changed one, or bisect past it, and leaves those to you. With a GitHub App, it does both, with the App's token.
 - **It can't create a release whose target commit changes a workflow file** compared with your default branch. Cutter creates each release from the tag you pushed, and passes no target commit, which GitHub allows.
+- **It can't point a branch at a commit whose workflow files differ** from those on your default branch. Not in v0.1.5 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). From 1.0.0 on, the release workflow therefore moves `stable` to such a release only with a GitHub App's token, and without one leaves `stable` where it is and says so.
 
 ## The permissions you grant
 
@@ -23,23 +24,23 @@ The token has limits that shape what Cutter does:
 
 Grant them on the job that calls Cutter, and keep `permissions:` empty, or read-only, at the top of the workflow, so your other jobs get none of them.
 
-## A GitHub App, for the build cop
+## A GitHub App
 
-The build cop can take a [GitHub App](../reference/build-cop.md#github-app) whose token may change workflow files. With it, the build cop reverts and bisects past workflow changes too.
+The build cop can take a [GitHub App](../reference/build-cop.md#github-app) whose token may change workflow files. With it, the build cop reverts and bisects past workflow changes too. Not in v0.1.5 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). The release workflow can take [the same App](../reference/release.md#a-github-app-for-stable), and with it moves `stable` to a release whose workflow files differ from your default branch's.
 
 The App's private key is a stored credential. Anyone who obtains it can push to your repository and change its workflows, for as long as the key works. Where you keep it decides who can read it:
 
 - **A repository or organization secret** can be read by every workflow in your repository.
-- **A secret of an environment** is available only to the jobs that name that environment. With the `app-environment` input, the build cop's job, and no other job of Cutter's, names the environment, and you pass the key by name. Your other workflows can't read it, unless one of their jobs names the same environment. The environment's rules for who may do that, such as required reviewers, are yours to set, and a required reviewer or a wait timer applies to every run of the build cop's job, so each run would wait for an approval or the timer: [Keep the key in an environment](../reference/build-cop.md#keep-the-key-in-an-environment).
+- **A secret of an environment** is available only to the jobs that name that environment. With the `app-environment` input, the build cop's job names the environment, and you pass the key by name. Not in v0.1.5 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). The release workflow's `release` job takes the same input, and of its steps only the record step reads the key. Your other workflows can't read it, unless one of their jobs names the same environment. The environment's rules for who may do that, such as required reviewers, are yours to set, and a required reviewer or a wait timer applies to every run of the build cop's job, so each run would wait for an approval or the timer: [Keep the key in an environment](../reference/build-cop.md#keep-the-key-in-an-environment).
 
-Add the App only if reverting workflow changes by hand costs you more than the risk that remains.
+Add the App only if reverting workflow changes, or moving `stable` past them, by hand costs you more than the risk that remains.
 
-Within the build cop's job, Cutter keeps the key and the token it mints from the key out of sight:
+Within the build cop's job, and the release job's record step, Cutter keeps the key and the token it mints from the key out of sight:
 
 - The key reaches Cutter's Ruby on standard input, after the run's token. It is never an argument, which other users of the runner could read in its process list, and never in an environment variable that a process Cutter starts would inherit.
-- Cutter mints a token from the App only when it pushes a revert that changes a workflow file, or creates a `bisect/` branch for a batch that holds a workflow change, and asks GitHub for a token of your repository alone, with Contents and Workflows write and nothing else. Every other request and push uses the run's token. The App's token expires an hour after Cutter mints it.
+- The build cop mints a token from the App only when it pushes a revert that changes a workflow file, or creates a `bisect/` branch for a batch that holds a workflow change. Not in v0.1.5 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). The record step mints one only when it moves `stable` to a release whose workflow files differ from your default branch's. Each asks GitHub for a token of your repository alone, with Contents and Workflows write and nothing else. Every other request and push uses the run's token. The App's token expires an hour after Cutter mints it.
 - To ask for the token, Cutter signs a JSON Web Token with the key, which GitHub takes as the App's for 5 minutes.
-- git gets the App's token as it gets the run's: from a file that only the runner's user can read, which Cutter deletes once the push returns. Neither token is ever on git's command line, in its environment, or in the clone's `.git/config`.
+- git gets the App's token as it gets the run's: from a file that only the runner's user can read, which Cutter deletes once the push returns. Neither token is ever on git's command line, in its environment, or in the clone's `.git/config`. The record step moves `stable` through GitHub's API, and git never gets the App's token there.
 - Cutter writes neither the key nor a token in the job's log, its summary, or its annotations. As soon as it mints a token, it writes the workflow command `::add-mask::` and the token to standard output, so that GitHub's runner hides the token in the rest of the job's log. The runner doesn't echo that command into the log: in [`src/Runner.Worker/ActionCommandManager.cs`](https://github.com/actions/runner/blob/main/src/Runner.Worker/ActionCommandManager.cs), `AddMaskCommandExtension` has `public bool OmitEcho => true;`, and the runner echoes a command's line only when `!extension.OmitEcho`. When GitHub refuses a request, Cutter writes the request and GitHub's status, and nothing of GitHub's answer.
 
 ## Who may release

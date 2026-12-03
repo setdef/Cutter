@@ -194,6 +194,8 @@ GitHub starts the workflows that run on a push for a push made with the App's to
 
 A run stops before it reads anything, and its summary says why, when you give `app-id` without `app-private-key`, `app-private-key` without `app-id`, or a key that is no RSA private key in PEM form. When GitHub refuses to mint the token, as it does for an App that isn't installed on your repository, the run stops with GitHub's status and the request it refused, and pushes nothing.
 
+Not in v0.1.5 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). The release workflow takes the same three, to move `stable` past a workflow change: [A GitHub App for `stable`](release.md#a-github-app-for-stable). One App, installed on your repository, serves both.
+
 Without the App, nothing about the build cop is stored: it uses only the token GitHub gives each run. With it, anyone who obtains the private key can push to your repository and change its workflows. Kept as a repository or organization secret, the key can be read by every workflow in your repository. Weigh that before you add one, and consider [keeping it in an environment](#keep-the-key-in-an-environment): [Tokens and permissions](../explanation/security.md).
 
 ### Keep the key in an environment

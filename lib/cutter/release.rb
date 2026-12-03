@@ -30,6 +30,8 @@ module Cutter
 
     def published? = @publication.published?
 
+    def go_on(step) = step.goes_on(@publication.unfinished, **@tagged.outputs)
+
     def publish(github, err)
       tag = @tagged.tag
       discard_drafts(github, err)

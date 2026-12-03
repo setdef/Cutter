@@ -5,6 +5,9 @@ require "support/fake_github"
 require "support/invoice_repository"
 require "cutter/changelog_file"
 require "cutter/recorded_tag"
+require "cutter/stable_branch"
+require "cutter/project"
+require "cutter/tagged"
 require "cutter/tag"
 
 class RecordedTagTest < Minitest::Test
@@ -55,7 +58,9 @@ class RecordedTagTest < Minitest::Test
 
   def check
     trunk = Cutter::ChangelogFile.new(@github, "CHANGELOG.md", "trunk")
-    Cutter::RecordedTag.new(@github, Cutter::Tag.new("v0.4.0"), trunk)
+    tag = Cutter::Tag.new("v0.4.0")
+    stable = Cutter::StableBranch.new(@github, Cutter::Tagged.new(tag, "a" * 40), Cutter::Project.new("CHANGELOG.md"))
+    Cutter::RecordedTag.new(@github, tag, trunk, stable)
   end
 
   def questions

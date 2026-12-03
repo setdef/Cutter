@@ -17,7 +17,7 @@ Cutter is for maintainers who practice [trunk-based development](https://trunkba
 
 Neither workflow needs a stored credential: every job uses the token GitHub gives each run, with only the permissions you grant it.
 
-The build cop can take a GitHub App to also revert changes to your workflow files: [Tokens and permissions](docs/explanation/security.md).
+The build cop can take a GitHub App to also revert changes to your workflow files. Not in v0.1.5 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). The release workflow can take the same App to move `stable` to a release whose workflow files differ from your default branch's: [Tokens and permissions](docs/explanation/security.md).
 
 If you know these tools, here is how Cutter differs:
 

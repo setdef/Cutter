@@ -38,10 +38,12 @@ module Cutter
     # the `published` and `record` outputs to `false`.
     def stop: (String message) -> void
 
-    # Sets the outputs of a release that GitHub published before this run,
-    # with `published` `false` and `record` `true`, and says in the summary
-    # that Cutter records it.
-    def unrecorded: (commit: String, version: Version?, tag: Tag) -> void
+    # Sets `outputs`, the `commit`, `version`, and `tag` of a release that
+    # GitHub published before this run, with `published` `false` and `record`
+    # `true`, and says in the summary that GitHub published it, and `why` the
+    # run goes on to the record step, such as `trunk's changelog has no ##
+    # [0.4.0] heading yet, so Cutter records the release`.
+    def goes_on: (String why, **untyped outputs) -> void
 
     # Sets the `commit`, `version`, and `tag` outputs, which are empty
     # unless given, and `published` and `record` to `false`, and writes
@@ -97,6 +99,7 @@ module Cutter
     private def commit: () -> String
     private def news: () -> NewChanges
     private def publication: (Tag tag) -> Publication
+    private def stable: (Tag tag) -> StableBranch
     private def trunk: () -> ChangelogFile
     private def title: () -> String
     private def named: () -> String

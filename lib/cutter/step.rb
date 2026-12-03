@@ -22,10 +22,9 @@ module Cutter
       summarize("Published the release #{tag} of #{commit}.")
     end
 
-    def unrecorded(commit:, version:, tag:)
-      output(commit:, version:, tag:, published: false, record: true)
-      summarize("GitHub has published #{tag} of #{commit}, and trunk's changelog has no ## [#{version}] heading yet, " \
-                "so Cutter records the release.")
+    def goes_on(why, **outputs)
+      output(**outputs, published: false, record: true)
+      summarize("GitHub has published #{outputs.fetch(:tag)} of #{outputs.fetch(:commit)}, and #{why}.")
     end
 
     def stop(message)

@@ -22,7 +22,7 @@ class RecordRun
     answer(stand_in)
     BareTrunk.open("CHANGELOG.md" => InvoiceChangelog::TAGGED) do |trunk|
       locations = { "GITHUB_API_URL" => stand_in.url, "GITHUB_SERVER_URL" => trunk.server_url }
-      new(*execute(token, locations), stand_in.requests, trunk.log, trunk.file("CHANGELOG.md"))
+      new(*execute(token, locations).first(3), stand_in.requests, trunk.log, trunk.file("CHANGELOG.md"))
     end
   end
 
@@ -38,14 +38,16 @@ class RecordRun
 
   def authorizations = requests.reject { it.verb == "GET" }.map { it.headers["authorization"] }
 
-  def self.execute(token, variables)
-    # The token goes in on standard input; the one in the environment is a
-    # different one, which the run must not read.
-    environment = { "CUTTER_RECORD_COMMAND" => "", "CUTTER_WORKFLOW_REF" => WORKFLOW,
+  def self.execute(input, variables)
+    # The token goes in on standard input, and a GitHub App's key, when the
+    # input has one, after it; the token in the environment is a different
+    # one, which the run must not read. Gives the status, the output, and the
+    # summary.
+    environment = { "CUTTER_RECORD_COMMAND" => "", "CUTTER_WORKFLOW_REF" => WORKFLOW, "CUTTER_APP_ID" => "",
                     "CUTTER_GITHUB_TOKEN" => "from-environment", **variables }
     StepEnvironment.open(environment) do |env|
-      out, err, status = ChildRuby.capture(env, EXE, stdin_data: token)
-      [status.exitstatus, out, err]
+      out, err, status = ChildRuby.capture(env, EXE, stdin_data: input)
+      [status.exitstatus, out, err, File.read(env.fetch("GITHUB_STEP_SUMMARY"))]
     end
   end
 end

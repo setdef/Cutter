@@ -534,13 +534,19 @@ module Cutter
     # it only once #problem is nil.
     def recordings: (_GitHub github, _Checkouts checkouts, _Command command) -> Array[Recording]
 
+    # Returns the tag the run released, on the commit the run built.
+    def tagged: () -> Tagged
+
+    # Returns the package the tag is of, as the packages input names it, or
+    # the repository's one project when the input names none.
+    def project: () -> Project
+
     @env: _Env
     @log: IO | StringIO
     @date: Time
     @branch: ReleaseBranch?
 
     private def name: () -> String
-    private def project: () -> Project
     private def commit: () -> String
     private def repository_url: () -> String
     private def branch: (_GitHub github) -> ReleaseBranch
@@ -622,13 +628,18 @@ module Cutter
     # with the record commit, goes on to the next branch, and returns 1.
     # When a branch's changelog has a heading for the release already, makes
     # no commit there, starts no workflow there, and says so in the summary.
-    def run: (_GitHub github, _Checkouts checkouts, _Command command) -> Integer
+    # Once the release is recorded on every branch, whether or not the
+    # workflow started there, moves `stable`, as StableMove#run does, and
+    # returns the higher of its status and the records'. Moves no `stable`
+    # after a record that stops.
+    def run: (_RecordGitHub github, _Checkouts checkouts, _Command command) -> Integer
 
     @inputs: RecordInputs
+    @step: Step
     @report: RecordReport
 
-    private def record: (_GitHub github, _Checkouts checkouts, _Command command) -> Integer
-    private def record_each: (Array[Recording] recordings, _GitHub github) -> Integer
+    private def record: (_RecordGitHub github, _Checkouts checkouts, _Command command) -> Integer
+    private def record_each: (Array[Recording] recordings, _RecordGitHub github) -> Integer
     private def stop: (String message) -> Integer
   end
 end

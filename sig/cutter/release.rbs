@@ -96,9 +96,9 @@ module Cutter
     NAME: String
 
     # The branch as it stands for the release of `tagged`, the tag and the
-    # commit, in the repository `github` answers for, whose project's tags
-    # `tags` holds.
-    def initialize: (_GitHub github, Tagged tagged, ProjectTags tags) -> void
+    # commit, in the repository `github` answers for, by the tags of
+    # `project`.
+    def initialize: (_GitHub github, Tagged tagged, Project project) -> void
 
     # Returns true when the release moves the branch to its commit: when the
     # tag is a project's, as Tag#moves_stable? says, of a version from 1.0.0
@@ -307,25 +307,36 @@ module Cutter
     private def unpassed: () -> Array[Job]
   end
 
-  # The check that no release of the tag is published and recorded: that
-  # GitHub has none, or that trunk's changelog has no heading for it yet.
+  # The check that no release of the tag is published and recorded with
+  # nothing left to do: that GitHub has none, that trunk's changelog has no
+  # heading for it yet, or that `stable` lags behind it.
   class RecordedTag < TagCheck
     # Checks `tag` in the repository `github` answers for against `trunk`,
-    # the changelog at trunk's tip.
-    def initialize: (_GitHub github, Tag tag, ChangelogFile trunk) -> void
+    # the changelog at trunk's tip, and `stable`, the branch the release may
+    # move.
+    def initialize: (_GitHub github, Tag tag, ChangelogFile trunk, StableBranch stable) -> void
 
     # Returns why a release published and recorded before isn't released
-    # again, or nil when GitHub has no release of the tag, or has one that
-    # trunk's changelog has no `## [X.Y.Z]` heading for. Asks GitHub the
-    # first time it is called, and for trunk's changelog only when GitHub has
-    # a release of the tag.
+    # again, or nil when GitHub has no release of the tag, has one that
+    # trunk's changelog has no `## [X.Y.Z]` heading for, or has one that
+    # trunk records and that StableBranch#lags? behind. Asks GitHub the first
+    # time it is called, for trunk's changelog only when GitHub has a release
+    # of the tag, and about `stable` only when trunk records it.
     def problem: () -> String?
 
     # Returns true when GitHub has a published release of the tag. Asks
     # GitHub the first time.
     def published?: () -> bool
 
+    # Returns why a run that found the release published goes on to the
+    # record step, once #problem has returned nil: `trunk's changelog has no
+    # ## [0.4.0] heading yet, so Cutter records the release`, or, when trunk
+    # records it, `trunk's changelog records it, but stable doesn't point at
+    # it, so Cutter moves stable`.
+    def unfinished: () -> String
+
     @trunk: ChangelogFile
+    @stable: StableBranch
     @answers: Hash[Symbol, bool]
 
     private def recorded?: () -> bool
@@ -464,6 +475,10 @@ module Cutter
     # time it is called, by this method or #problem.
     def published?: () -> bool
 
+    # Returns why a run goes on to record a published release, as
+    # RecordedTag#unfinished says.
+    def unfinished: () -> String
+
     # Returns each file's path, keyed by the name it is published under.
     def assets: () -> Hash[String, String]
 
@@ -496,6 +511,11 @@ module Cutter
     # run goes on to record, and not to publish again, once #problem has
     # returned nil.
     def published?: () -> bool
+
+    # Sets the outputs of a release that #published? found published, which
+    # send the run on to the record step, and says in `step`'s summary why,
+    # as RecordedTag#unfinished says. Call it once #problem has returned nil.
+    def go_on: (Step step) -> void
 
     # Deletes each draft that an earlier run left for the tag, and says on
     # `err`, for each, that it did and its ID. Then publishes the release

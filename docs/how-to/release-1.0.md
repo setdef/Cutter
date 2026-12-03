@@ -60,11 +60,11 @@ GitHub refuses the push, and the last command deletes the tag from your clone. I
    <!-- SPDX-SnippetEnd -->
 
    Your CI runs for the tag, builds your project as 1.0.0, and its `release` job publishes the release.
-4. Not in v0.1.5 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). Once it is published, Cutter creates the branch `stable` at the released commit. Make `stable` your repository's default branch: in **Settings**, under **Default branch**, choose the switch icon to the right of the branch's name, select `stable`, choose **Update**, and confirm.
+4. Not in v0.1.5 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). Once it is published and recorded, Cutter creates the branch `stable` at the released commit, and the run's summary says so. When the released commit's workflow files differ from those on trunk, GitHub refuses the run's token that branch, so Cutter creates it only with a [GitHub App](../reference/release.md#a-github-app-for-stable); without one, the summary and a warning say that it created no `stable`, and you create it yourself: [Moving `stable`](../reference/release.md#moving-stable). Make `stable` your repository's default branch: in **Settings**, under **Default branch**, choose the switch icon to the right of the branch's name, select `stable`, choose **Update**, and confirm.
 
 From then on, Cutter works out each version from the changelog by the rules for 1.0.0 and later, and anyone who may push tags, an automated agent included, can release it as before 1.0.0: [Release a version](release.md).
 
-Not in v0.1.5 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). Cutter moves `stable` with each release that is the highest so far.
+Not in v0.1.5 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). Cutter moves `stable` with each release that is the highest so far, as [Moving `stable`](../reference/release.md#moving-stable) describes.
 
 > [!WARNING]
 > Not in v0.1.5 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). GitHub runs a scheduled or `workflow_run` workflow, such as the [build cop](build-cop.md), from the newest commit on your default branch. Once `stable` is the default, those workflows run as your newest stable release has them, so a change to them on trunk takes effect with the next stable release.

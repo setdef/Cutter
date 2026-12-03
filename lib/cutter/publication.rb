@@ -11,6 +11,8 @@ module Cutter
 
     def published? = @recorded.published?
 
+    def unfinished = @recorded.unfinished
+
     def assets = @artifact.assets
   end
 end

@@ -10,6 +10,7 @@ require "cutter/project"
 require "cutter/publication"
 require "cutter/recorded_tag"
 require "cutter/release"
+require "cutter/stable_branch"
 
 class ReleaseTestCase < Minitest::Test
   OWN_ID = 99
@@ -40,7 +41,9 @@ class ReleaseTestCase < Minitest::Test
 
   def publication(tag, folder)
     trunk = Cutter::ChangelogFile.new(@github, "CHANGELOG.md", "trunk")
-    Cutter::Publication.new(Cutter::RecordedTag.new(@github, Cutter::Tag.new(tag), trunk),
+    named = Cutter::Tag.new(tag)
+    stable = Cutter::StableBranch.new(@github, Cutter::Tagged.new(named, COMMIT), Cutter::Project.new("CHANGELOG.md"))
+    Cutter::Publication.new(Cutter::RecordedTag.new(@github, named, trunk, stable),
                             Cutter::Artifact.new("release", folder, @github))
   end
 
