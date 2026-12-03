@@ -42,6 +42,7 @@ module Cutter
       return stop(broken) if broken
 
       PreviewInputs.new(@env, github, @packages).preview.report(@step)
+      @step.output(published: false, record: false)
       0
     end
 

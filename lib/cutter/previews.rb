@@ -13,7 +13,7 @@ module Cutter
     def report(step)
       lines = PreviewLines.new(step)
       @previews.each { it.report(lines) }
-      step.output(Step::UNRELEASED)
+      step.output(Step::UNNAMED)
     end
   end
 

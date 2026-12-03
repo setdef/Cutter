@@ -13,10 +13,9 @@ module Cutter
     # each one is written there.
     ESCAPES: Hash[String, String]
 
-    # The outputs of a run that releases nothing, and names no release: the
-    # `commit`, `version`, and `tag` outputs empty, and `published` and
-    # `record` `false`.
-    UNRELEASED: Hash[Symbol, String | bool]
+    # The outputs of a run that names no release: the `commit`, `version`,
+    # and `tag` outputs empty.
+    UNNAMED: Hash[Symbol, String]
 
     # Writes to the files at the paths `env` holds in `GITHUB_OUTPUT` and
     # `GITHUB_STEP_SUMMARY`, and its annotations to `out`.
@@ -46,8 +45,7 @@ module Cutter
     def goes_on: (String why, **untyped outputs) -> void
 
     # Sets the `commit`, `version`, and `tag` outputs, which are empty
-    # unless given, and `published` and `record` to `false`, and writes
-    # `summary` in the summary. For a run that published nothing, and shows
+    # unless given, and no other, and writes `summary` in the summary. For a run that published nothing, and shows
     # what it would have. Given a `problem`, also writes it as a warning
     # annotation.
     def preview: (String summary, ?problem: String?, **(String | Version | Tag) found) -> void
