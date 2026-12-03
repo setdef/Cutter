@@ -7,10 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-03
+
 ### Added
 
 - From 1.0.0 on, each release whose version is higher than that of every other release GitHub has published moves the branch `stable` to the released commit, once the release is recorded, and the first such release creates it. A later release of a lower version, such as a patch from a release branch, leaves `stable` where it is, and so does a package's release. Cutter moves `stable` with force, since the highest release needn't descend from the one before it. When the released commit's workflow files differ from those on your default branch, GitHub refuses the run's token that move: Cutter then moves `stable` with the token of a GitHub App, which the release workflow takes with the build cop's `app-id` input, `app-private-key` secret, and `app-environment` input, and without an App it leaves `stable` where it is, says why in a warning and the summary, and the job succeeds. A run of the release job again for a release that is published and recorded, while `stable` doesn't point at it, moves `stable` and publishes nothing.
-
 - From 1.0.0 on, a package of a repository of several releases a patch tag such as `invoice/v1.0.1` from the release branch `invoice/release/1.0`, which is its tag prefix, then `release/` and the tag's major and minor numbers. Cutter records the release in that package's changelog alone, on that branch with the `record-command` and then on trunk without it, as it does for a repository's one project. A package's tag of any other version still releases from trunk alone.
 - With the `packages` input, a run for a branch named a package's tag prefix and then `release/` and two numbers, such as `invoice/release/1.0`, previews that package alone, as a run for a branch previews a repository's one project: the summary has one line, and the `commit`, `version`, and `tag` outputs hold the package's release. A branch of a prefix that the input lacks is one that Cutter previews nothing on, as any other branch is. A run with no `packages` input previews the same branches as before.
 
@@ -109,7 +110,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.1.5...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.1.6...HEAD
+[0.1.6]: https://github.com/setdef/Cutter/releases/tag/v0.1.6
 [0.1.5]: https://github.com/setdef/Cutter/releases/tag/v0.1.5
 [0.1.4]: https://github.com/setdef/Cutter/releases/tag/v0.1.4
 [0.1.3]: https://github.com/setdef/Cutter/releases/tag/v0.1.3
