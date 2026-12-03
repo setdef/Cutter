@@ -35,4 +35,14 @@ class GitAttemptTest < Minitest::Test
 
     assert_equal ["", false, true], [out, passed, err.start_with?("fatal:")]
   end
+
+  def test_keeps_what_git_wrote_on_standard_error_with_a_failure
+    failure = assert_raises(Cutter::GitFailure) { @git.run(%w[rev-parse --verify HEAD]) }
+
+    assert_equal ["git rev-parse failed", true], [failure.message, failure.stderr.start_with?("fatal:")]
+  end
+
+  def test_has_no_standard_error_for_a_failure_that_didnt_come_from_a_command
+    assert_equal "", Cutter::GitFailure.new("git revert failed").stderr
+  end
 end

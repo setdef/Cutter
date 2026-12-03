@@ -3,8 +3,18 @@
 # release branch, and the start of the caller's CI on each.
 module Cutter
   # Raised when git fails, with the command that failed. What git wrote on
-  # standard error is in the step's log.
+  # standard error is in the step's log, and in #stderr for the code that
+  # reads git's answer. It is never in the message, which goes to a log that
+  # other people read.
   class GitFailure < StandardError
+    # Returns what git wrote on standard error, or an empty String for a
+    # failure that came from no command, as a revert that reverts nothing.
+    def stderr: () -> String
+
+    # Holds `message`, and `stderr`, what git wrote on standard error.
+    def initialize: (?String? message, ?stderr: String) -> void
+
+    @stderr: String
   end
 
   # Raised when git fails to fetch a branch, which a later run fetches
@@ -31,7 +41,7 @@ module Cutter
     # `arguments`, a command and what follows it, each as one argument,
     # never through a shell, with `variables` added to VARIABLES. Returns
     # what git wrote on standard output. Raises GitFailure, which names the
-    # command, when git fails.
+    # command and holds what git wrote on standard error, when git fails.
     def run: (Array[String] arguments, ?config: Array[String], ?variables: Hash[String, String]) -> String
 
     # Runs git as #run does, and returns what it wrote on standard output,

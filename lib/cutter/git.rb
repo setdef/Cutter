@@ -3,7 +3,15 @@
 require "open3"
 
 module Cutter
-  class GitFailure < StandardError; end
+  class GitFailure < StandardError
+    # @dynamic stderr
+    attr_reader :stderr
+
+    def initialize(message = nil, stderr: "")
+      super(message)
+      @stderr = stderr
+    end
+  end
 
   class Unfetched < GitFailure; end
 
@@ -20,8 +28,8 @@ module Cutter
     end
 
     def run(arguments, config: [], variables: {})
-      out, ok = try(arguments, config:, variables:)
-      ok ? out : raise(GitFailure, "git #{arguments.first} failed")
+      out, ok, err = try(arguments, config:, variables:)
+      ok ? out : raise(GitFailure.new("git #{arguments.first} failed", stderr: err))
     end
 
     def try(arguments, config: [], variables: {})
