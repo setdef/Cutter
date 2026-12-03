@@ -404,12 +404,17 @@ The user pages are written ahead of the code, as its requirements, and a project
 
 A release is a tag on a commit that already exists, and the SHA of that commit depends on its content, so the commit can't contain it, so the examples in the pages at the tag still pin the release before it. An example that uses a part of the release fails on that pin, and the line is what warns the reader. The line gives the release before the tagged one, so it stays true at the tag: it says that v0.2.0 and earlier lack the part, and says nothing of v0.2.1, so a reader who pins v0.2.1 doesn't skip a part that v0.2.1 has. Tagging changes no page.
 
-After you tag a release, make one docs commit that raises the pin in every example to the release's commit, as [Pinning Cutter](../../reference/README.md#pinning-cutter) says. The same commit does two more things:
+The release of Cutter raises the pins of Cutter's pages. `ci.yml` gives the release workflow `ruby bin/raise-pins` as its `record-command`, so the record commit of each release raises the pin in every example to the release's commit and tag, as [Pinning Cutter](../../reference/README.md#pinning-cutter) says, and the version in that section's commands. The script rewrites a pin of `setdef/Cutter/` in `README.md` and the pages under `docs/`, and never a pin of another project's action. It raises a pin only to a higher version than the one written, so a later run that records an older release, as a rerun does, lowers nothing. It touches no file under `.github/workflows/`, which the record step refuses.
 
-- It removes the line of every part whose code the tagged commit has.
-- It changes the version in every line left to the tagged release's.
+Cutter can't tell which part a release has, so two things stay a person's or an agent's work: after the release, remove the line of every part whose code the tagged commit has, and change the version in every line left to the tagged release's. Until then, an example that uses a part that no release has keeps the pin of the newest release, below the part's line.
 
-Until that commit lands, an example that uses a part that no release has keeps the pin of the newest release, below the part's line.
+The script needs the full SHA of the released commit, which the record-command's four variables don't hold, and the contract doesn't grow for what one project needs. The options weighed:
+
+- **`Cutter::RecordedRelease`, the object the record step asks which release it records,** chosen. The record-command inherits the record step's environment, where a run for a tag has `GITHUB_SHA` and a run for a branch has `CUTTER_RECORD_COMMIT`, and `RecordedRelease` is the one place that says which of the two holds the release's commit. The script and the record step can't disagree about the release, and a change to either variable changes the class and the script together. The script runs from the checkout of the branch's tip, so a commit to trunk that renames those variables before the workflow of the release's commit does would stop the record of that release with a failed record-command; the next run for the branch, which runs the renamed workflow, records it.
+- **A new `CUTTER_` variable in the contract.** It lost because no other caller needs the commit, and each documented variable is a promise to every caller.
+- **`GITHUB_SHA` alone.** It lost because a run for a branch that finishes an older release has the run's commit in it, not the release's.
+- **git in the record step's checkout.** It lost because the checkout holds the branch's tip at depth 1 with no tags, and a fetch of the tag would be a network request from the record-command, outside the announcement and time limit that CONTRIBUTING.md asks of each request.
+- **GitHub's API, with no credential.** It lost for the same reason.
 
 ## Moving `stable`
 

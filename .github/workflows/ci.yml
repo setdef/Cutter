@@ -104,3 +104,6 @@ jobs:
       issues: write
     with:
       artifact: release
+      # The record commit raises the pins that the pages' examples give to the
+      # release's commit, so that nobody raises them by hand.
+      record-command: ruby bin/raise-pins
