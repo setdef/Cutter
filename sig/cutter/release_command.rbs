@@ -38,9 +38,9 @@ module Cutter
     def stop: (String message) -> void
 
     # Sets the `commit`, `version`, and `tag` outputs, which are empty
-    # unless given, and no other, and writes `summary` in the summary. For a run that published nothing, and shows
-    # what it would have. Given a `problem`, also writes it as a warning
-    # annotation.
+    # unless given, and no other, and writes `summary` in the summary. For a
+    # run that published nothing, and shows what it would have. Given a
+    # `problem`, also writes it as a warning annotation.
     def preview: (String summary, ?problem: String?, **(String | Version | Tag) found) -> void
 
     # Writes `summary` in the summary, and, given a `problem`, writes it as a
