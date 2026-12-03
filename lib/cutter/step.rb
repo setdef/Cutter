@@ -22,11 +22,6 @@ module Cutter
       summarize("Published the release #{tag} of #{commit}.")
     end
 
-    def goes_on(why, **outputs)
-      output(**outputs, published: false, record: true)
-      summarize("GitHub has published #{outputs.fetch(:tag)} of #{outputs.fetch(:commit)}, and #{why}.")
-    end
-
     def stop(message) = conclude("error", message)
 
     def pass(message) = conclude("notice", message)

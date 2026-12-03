@@ -11,6 +11,7 @@ require_relative "publication"
 require_relative "recorded_tag"
 require_relative "release_branch"
 require_relative "tagged"
+require_relative "unfinished"
 
 module Cutter
   class Release
@@ -30,7 +31,7 @@ module Cutter
 
     def published? = @publication.published?
 
-    def go_on(step) = step.goes_on(@publication.unfinished, **@tagged.outputs)
+    def go_on(step) = Unfinished.new(@tagged, @publication.unfinished).go_on(step)
 
     def publish(github, err)
       tag = @tagged.tag

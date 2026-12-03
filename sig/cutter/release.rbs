@@ -342,6 +342,26 @@ module Cutter
     private def recorded?: () -> bool
   end
 
+  # A release published before this run, whose routine work the run's
+  # record step finishes: its record, or the move of `stable`.
+  class Unfinished
+    # The release of `tagged`, and `why` the run goes on to the record
+    # step, as RecordedTag#unfinished says it, such as `trunk's changelog
+    # has no ## [0.4.0] heading yet, so Cutter records the release`.
+    def initialize: (Tagged tagged, String why) -> void
+
+    # For a run for the release's tag: sets the `commit`, `version`, and
+    # `tag` outputs to the release's, `published` to `false`, and `record`
+    # to `true`, and says in the summary that the release is published,
+    # and why the run goes on to the record step.
+    def go_on: (Step step) -> void
+
+    @tagged: Tagged
+    @why: String
+
+    private def finish: (Step step, Hash[Symbol, untyped] outputs) -> void
+  end
+
   # The files a CI run uploaded for a release, in the folder they were
   # downloaded to. Every file in the folder, at any depth and dotfiles
   # included, is published under its file name.
