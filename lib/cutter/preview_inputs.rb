@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "branch_projects"
 require_relative "latest_release"
 require_relative "new_changes"
 require_relative "preview"
@@ -49,6 +50,6 @@ module Cutter
 
     def taggable = TaggableCommit.new(@github, commit)
 
-    def projects = @packages.of_branch(@env.fetch("GITHUB_REF_NAME")).then { it.empty? ? @packages.to_a : it }
+    def projects = BranchProjects.new(@packages, @env.fetch("GITHUB_REF_NAME")).to_a
   end
 end

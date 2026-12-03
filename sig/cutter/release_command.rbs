@@ -112,6 +112,19 @@ module Cutter
     private def artifact: () -> _Files
   end
 
+  # The projects a run for a branch previews.
+  class BranchProjects
+    # Reads `packages` for the branch named `branch`.
+    def initialize: (_Packages packages, String branch) -> void
+
+    # Returns the package whose release branch the branch is, or, when it
+    # is no package's, each package, or the one project.
+    def to_a: () -> Array[Project]
+
+    @packages: _Packages
+    @branch: String
+  end
+
   # What a run for a branch is for, as the step's inputs describe it.
   class PreviewInputs
     # Reads the inputs from `env`, for each project or package of
