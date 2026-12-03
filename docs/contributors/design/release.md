@@ -550,10 +550,17 @@ Cutter carries onto a line only when the CI run on its tip passed. In a run of t
 | Hasn't ended | Nothing. That run's release job carries once it passes. |
 | None, or one that ended neither way, as GitHub ends a canceled run | Starts the CI workflow on the line, so that a run's verdict comes, and its release job carries. |
 | Failed, with a fix Cutter carried as the tip | Nothing, and a concern that the line waits for a revert. |
-| Failed, with a revert of a fix Cutter carried as the tip | Nothing. The revert puts the line back as it was, and its run tells. |
-| Failed for any other cause | Nothing, and a concern that the line is broken. |
+| Failed, with a revert of a fix Cutter carried as the tip, and another fix Cutter carried left above the line's last passing run | Nothing. The build cop has a fix left to revert, and the run on the tip after it tells. |
+| Failed for any other cause, or with a revert of a fix Cutter carried as the tip and no other left above the line's last passing run | Nothing, and a concern that the line is broken. |
 
 A fix Cutter carried is a commit whose message has the line `(cherry picked from commit SHA)`. A person's cherry-pick with `-x` counts as one too, and the build cop treats it the same way.
+
+A revert of a fix that failed puts the line back as it was, so a failed run on the revert says something only while the build cop has another carried fix to revert: a batch of fixes is reverted one at a time, and the run on each revert fails until the last bad fix is gone. When none is left, the revert has restored a line that passed, and it fails now for a cause of its own. Cutter finds what is left above the line's last passing run by asking for the verdict of each commit from the tip down, until a commit passed, or the line's own commits end, since the line began at a release, which a passing run made. A fix counts as left when no commit above that run reverts it. The options weighed:
+
+- **The verdict of each commit from the tip, until one passed,** chosen. A batch pushes one run, on its tip, so the commits below it have no run, and the walk goes on past them to the last passing one. It costs one request for each commit scanned, only for a line whose tip is such a revert, and its run failed.
+- **Any fix Cutter carried on the line's commits since trunk's release.** It lost because a fix that passed and released earlier counts, and the line would then wait on a revert that no build cop makes, for good.
+- **The line's newest release tag as the last passing run.** It lost because a passing run releases only when its changelog lists something new, so a passing run that released nothing would be missed, and the walk would take in a fix that passed.
+- **Leave the line with a notice for the revert's own run.** It lost because that is what leaves a line whose revert failed with nobody told: the build cop has nothing left to revert, and Cutter carries nothing more until a person looks.
 
 ### Cutting a line
 

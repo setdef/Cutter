@@ -11,7 +11,8 @@ class FakeLines
   Started = Data.define(:workflow, :branch)
 
   # What GitHub holds for the release lines, which a test sets: each line's
-  # tip by its branch, each tip's verdict by its branch, the line's own
+  # tip by its branch, each verdict by its branch, or by its commit, which
+  # comes first, the line's own
   # commits by its branch, oldest first, whether a line lacks the release's
   # commits, whether the workflow files differ, the App if any, an error that
   # each request for a line's commits, and each start of a workflow, raises,
@@ -39,7 +40,7 @@ class FakeLines
     @held.tips.select { |branch, _| branch.start_with?("#{prefix}release/") }
   end
 
-  def tested(_workflow, branch, _commit) = @held.verdicts.fetch(branch, :passed)
+  def tested(_workflow, branch, commit) = @held.verdicts.values_at(commit, branch).compact.first || :passed
 
   def lacks?(_tip, _commit) = @held.lacking
 

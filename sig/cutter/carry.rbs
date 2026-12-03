@@ -619,6 +619,28 @@ module Cutter
     @carrier: Carrier
   end
 
+  # The fixes that Cutter carried onto a line that the build cop can still
+  # revert.
+  class RevertableFixes
+    # Asks `carrier` for the verdict of each of `commits`, the line `line`'s
+    # own commits since trunk's release, oldest first.
+    def initialize: (ReleaseLine line, Array[BuildCop::Commit] commits, Carrier carrier) -> void
+
+    # Returns true when a commit whose message matches `carried`, the line
+    # that `git cherry-pick -x` adds, is left above the line's last passing
+    # run and no commit above that run reverts it. The commits above that
+    # run are those from the tip down to the first whose CI run on it
+    # passed, or all of them when none did, since the line began at a
+    # release.
+    def left?: (Regexp carried) -> bool
+
+    @line: ReleaseLine
+    @commits: Array[BuildCop::Commit]
+    @carrier: Carrier
+
+    private def tested: (BuildCop::Commit commit) -> GitHub::verdict
+  end
+
   # A line whose tip's CI run failed.
   class RedLine
     # Matches the line that `git cherry-pick -x` adds to a message, with
@@ -632,19 +654,24 @@ module Cutter
     # Returns a warning, with a concern titled `release/1.0 waits for a
     # revert of a fix`, when the line's tip is a fix that names a commit in
     # a line `(cherry picked from commit SHA)`; a notice with no concern
-    # when the tip reverts such a commit of the line; and otherwise a
-    # warning with a concern titled `release/1.0 is red, and fixes wait for
-    # it`. Carries nothing, and starts nothing.
+    # when the tip reverts such a commit of the line, and a commit that the
+    # build cop can still revert is left above the line's last passing run,
+    # which it asks `carrier` for, commit by commit from the tip, until one
+    # passed, or the line's own commits end; and otherwise a warning with a
+    # concern titled `release/1.0 is red, and fixes wait for it`. Carries
+    # nothing, and starts nothing.
     def outcome: () -> LineOutcome
 
     @line: ReleaseLine
     @commits: Array[BuildCop::Commit]
+    @revertable: RevertableFixes
 
     private def reverts_carried?: (BuildCop::Commit tip) -> bool
     private def failed: () -> String
     private def reverted: () -> LineOutcome
     private def waiting: (BuildCop::Commit tip) -> LineOutcome
-    private def broken: () -> LineOutcome
+    private def exhausted: () -> LineOutcome
+    private def broken: (?String? why) -> LineOutcome
   end
 
   # The fixes tried on a line, each with why it wasn't carried, or nil.

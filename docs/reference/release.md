@@ -130,8 +130,8 @@ For each line, the run looks at the CI run on the line's tip first:
 | Hasn't ended | Nothing. That run carries once it passes. |
 | None | Starts your CI workflow on the line, whose run carries once it passes. |
 | Failed, and the tip is a fix Cutter carried | Nothing more. It waits for the build cop to revert that fix, as the next section describes. |
-| Failed, and the tip reverts a fix Cutter carried | Nothing. The next CI run on the tip tells. |
-| Failed for any other cause | Nothing, and starts no CI run there: the line is broken. |
+| Failed, and the tip reverts a fix Cutter carried, with another fix Cutter carried left above the line's last passing run | Nothing. The build cop reverts the fix that is left, and the next CI run on the tip tells. |
+| Failed for any other cause, or the tip reverts a fix Cutter carried and no other is left above the line's last passing run | Nothing, and starts no CI run there: the line is broken. |
 
 ### What a carried fix looks like
 
@@ -147,7 +147,7 @@ That needs the build cop to guard the line with `revert: true`. Its `branches` i
 
 ### A broken line
 
-A line whose tip's CI run failed for a cause of its own, such as a tool its build downloads that is gone, gets no fix, and Cutter spends no CI run on it. An issue titled `` `release/1.0` is red, and fixes wait for it `` says so. Put the line right with a commit of your own: its passing run carries every fix the line lacks, in order, and closes the issue. Or delete the branch, which retires the line.
+A line whose tip's CI run failed for a cause of its own, such as a tool its build downloads that is gone, gets no fix, and Cutter spends no CI run on it. So does a line whose tip reverts a fix Cutter carried and whose CI run on that tip failed, when no fix Cutter carried is left above the line's last passing run for the build cop to revert: the revert put the line back as it was, and it still fails. An issue titled `` `release/1.0` is red, and fixes wait for it `` says so. Put the line right with a commit of your own: its passing run carries every fix the line lacks, in order, and closes the issue. Or delete the branch, which retires the line.
 
 ### Workflow files that differ
 

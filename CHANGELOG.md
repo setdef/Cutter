@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A release line whose tip is a revert of a fix Cutter carried, and whose CI run on that tip failed, gets the issue titled `` `release/1.0` is red, and fixes wait for it `` when no fix Cutter carried is left above the line's last passing run for the build cop to revert, where the carry step wrote a notice and no issue told you, and carried nothing more onto the line.
 - The release workflow's carry step carries no fix that trunk reverted before the release, when the fix's SHA is in a line `This reverts commit SHA.` in the message of a commit of the release. It carried such a fix, which cost the release line a failed CI run and the build cop's revert.
 
 ## [0.3.3] - 2026-12-03

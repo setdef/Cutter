@@ -2,6 +2,7 @@
 
 require_relative "line_concerns"
 require_relative "line_outcome"
+require_relative "revertable_fixes"
 
 module Cutter
   class RedLine
@@ -11,6 +12,7 @@ module Cutter
     def initialize(line, released, carrier)
       @line = line
       @commits = carrier.github.commits(released.commit, line.branch)
+      @revertable = RevertableFixes.new(line, @commits, carrier)
     end
 
     def outcome
@@ -29,6 +31,8 @@ module Cutter
     def failed = "The CI run on #{@line.short}, the tip of #{@line}, failed."
 
     def reverted
+      return exhausted unless @revertable.left?(PICKED)
+
       # The build cop's revert of a fix that failed there puts the line back
       # as it was, and its CI run tells whether it passes.
       UnsettledNotice.new(@line, "#{failed} Its tip reverts a fix Cutter carried, so Cutter carries no fix " \
@@ -41,8 +45,13 @@ module Cutter
       LineWarning.new(@line, summary, LineConcerns.waiting(@line, summary))
     end
 
-    def broken
-      summary = "#{failed} Cutter carries no fix onto #{@line} until a run on its tip passes."
+    def exhausted
+      broken("Its tip reverts a fix Cutter carried, and no other fix Cutter carried is left above the last run that " \
+             "passed, so the build cop has nothing more to revert there.")
+    end
+
+    def broken(why = nil)
+      summary = [failed, why, "Cutter carries no fix onto #{@line} until a run on its tip passes."].compact.join(" ")
       LineWarning.new(@line, summary, LineConcerns.red(@line, summary))
     end
   end
