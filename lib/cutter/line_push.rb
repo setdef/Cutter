@@ -8,11 +8,7 @@ require_relative "unpushed_line"
 module Cutter
   class LinePush
     def self.for(line, clone, carrier)
-      tip = line.tip
-      # GitHub refuses the run's token a ref at a commit whose workflow files
-      # differ from the default branch's.
-      differ = carrier.github.workflows_differ?(tip) || clone.workflows_changed?(tip)
-      (differ ? AppPush : LinePush).new(line, clone, carrier)
+      (carrier.refuses_run_token?(line.tip, clone) ? AppPush : LinePush).new(line, clone, carrier)
     end
 
     def initialize(line, clone, carrier)

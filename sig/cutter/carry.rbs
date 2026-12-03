@@ -560,6 +560,11 @@ module Cutter
     # Returns a clone of `line`'s branch.
     def clone_of: (ReleaseLine line) -> _LineClone
 
+    # Returns true when GitHub refuses the run's token a push to `clone`'s
+    # branch, whose tip is `tip`: when the workflow files at `tip` differ
+    # from the default branch's, or the fixes `clone` carried changed one.
+    def refuses_run_token?: (String tip, _LineClone clone) -> bool
+
     # Returns what came of `line`, whose tip's CI run says `state`, for the
     # fixes of `released`, a release from trunk: what LineFixes,
     # LineWait, UntestedLine, or RedLine gives. A failure of GitHub's or
