@@ -206,13 +206,19 @@ module Cutter
     # `env`, through `github`.
     def initialize: (_Env env, _GitHub github, CommitTag tagging) -> void
 
-    # Returns, in order: what BuiltVersion#problem finds of the version
-    # workflow's record; what LaterTag#problem finds; when `publication` is
-    # published, a hold that says in the summary that its record is finished,
-    # or nil when it isn't, since the run goes on to record it; a warning for
-    # a job of the run that didn't pass, as PassedJobs says, or for the
-    # publication's problem; and what CommitTag#problem finds. Returns nil
-    # when nothing holds the release.
+    # Returns what keeps a run for a branch from releasing its commit, as a
+    # Hold, or nil when nothing does. Nothing does when the commit can be
+    # tagged and its release published, and also when GitHub has published
+    # the release but its record isn't finished, which the run goes on to
+    # record. The Hold is a notice when the run releases nothing by design,
+    # as when the version workflow left no record, another tag has the commit
+    # or comes after it, or the caller gave no GitHub App to make the tag
+    # where GitHub refuses the run's token. It is a warning when the run
+    # could have released and can't, as when a job of the run didn't pass,
+    # the artifact is missing, the version workflow's record doesn't fit the
+    # run, or the App has a problem. It is a line of the summary, with no
+    # annotation, when GitHub has published the release and its record is
+    # finished.
     def problem: (Publication publication) -> Hold?
 
     @env: _Env

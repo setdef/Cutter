@@ -10,18 +10,19 @@ module Cutter
     # `out`.
     def initialize: (_Env env, IO | StringIO out) -> void
 
-    # Tells the build which version to build with, as BuildVersion does,
-    # records the tags it names as VersionRecord#write does, and returns 0.
-    # In a run for a tag, names the tag when its name is a version's, and
-    # asks `github` nothing. In a run for trunk or a release branch, names
-    # the tag that a release of the commit would have, as
-    # Preview#releasable finds it, for each project the run previews,
-    # through BuildVersion#name for one project and BuildVersion#name_each
-    # for several. A run for a branch Cutter previews nothing on names
-    # nothing, and says why in the summary. A failure of GitHub's, or a
-    # missing token, names nothing, as BuildVersion#lost says. An event or a
-    # `packages` input that Trigger#refusal refuses is an error annotation
-    # and a line of the summary, records nothing, and returns 1.
+    # Tells the caller's build which version to build with, and returns 0.
+    # Sets the step's `commit`, `version`, and `tag` outputs to the commit
+    # and the one release it would have, or leaves them empty when it would
+    # have none, or several, or Cutter can't tell, and says which in the
+    # summary. A run for a tag names that tag when its name is a version's,
+    # and asks `github` nothing. A run for trunk or a release branch names
+    # what a release of its commit would be called, and asks `github` for
+    # it. A run for a branch Cutter previews nothing on names nothing. A
+    # failure of GitHub's, or a missing token, names nothing and writes a
+    # warning. Records what it named in the version workflow's record, for
+    # the release job of the same run. An event or a `packages` input that
+    # the workflow doesn't run for is an error annotation and a line of the
+    # summary, records nothing, and returns 1.
     def run: (_GitHub github) -> Integer
 
     @env: _Env
