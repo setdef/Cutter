@@ -918,9 +918,11 @@ module Cutter
       def initialize: (Net::HTTPResponse response) -> void
 
       # Returns true when the answer has an `x-ratelimit-remaining` header of
-      # 0 or a `retry-after` header, which GitHub gives a request that a
-      # primary or secondary rate limit refused, with 403 or 429. Reads no
-      # body.
+      # 0, which GitHub gives every request that a primary rate limit
+      # refused, or a `retry-after` header, which it gives some that a
+      # secondary one refused, with 403 or 429. Reads no body, so it returns
+      # false for a secondary rate limit that GitHub answered with neither
+      # header, and says so only in the body.
       def reached?: () -> bool
 
       @response: Net::HTTPResponse

@@ -263,7 +263,7 @@ A run fails when a person has to put something right, and otherwise succeeds. Wh
 
 ### A 4xx answer that every run gets
 
-A run fails when GitHub answers one of these requests with a status of 4xx, other than 408 and 429, which ask for another try, and a 403 that is a rate limit, which GitHub marks with an `x-ratelimit-remaining` of 0 or a `retry-after` header and which clears within the hour. Your next run would make the same request and get the same answer until you change your setup, and a warning that nobody opens would leave the branch red or the feature off:
+A run fails when GitHub answers one of these requests with a status of 4xx, other than 408 and 429, which ask for another try, and a 403 that GitHub marks as a rate limit with an `x-ratelimit-remaining` of 0 or a `retry-after` header, which clears with time. GitHub can also answer a secondary rate limit with a 403 that has neither header, which the build cop can't tell from a refusal, so the run fails for it, and its next run asks again. Your next run would make the same request and get the same answer until you change your setup, and a warning that nobody opens would leave the branch red or the feature off:
 
 | Request | Why every run gets the same answer |
 | - | - |
