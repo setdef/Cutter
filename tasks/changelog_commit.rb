@@ -7,6 +7,7 @@ require_relative "logged_commit"
 
 class ChangelogCommit
   PATH = "CHANGELOG.md"
+  FETCH_ADVICE = "Check out with `fetch-depth: 0` in actions/checkout, or run `git fetch --unshallow`."
 
   def initialize(history, revision)
     @history = history
@@ -31,7 +32,14 @@ class ChangelogCommit
     "#{@commit.label} #{problem}" if problem && !reverts?(after)
   end
 
-  def reverts?(after) = CommitReversal.new(@history, @commit, PATH).dated_lines.include?(after.lines)
+  def reverts?(after)
+    reversal = CommitReversal.new(@history, @commit, PATH)
+    return true if reversal.dated_lines.include?(after.lines)
+
+    raise unjudgeable_message if reversal.unjudgeable?
+
+    false
+  end
 
   def parent_text = @commit.parent&.then { |sha| @history.file_at(sha, PATH) } || root_text
 
@@ -45,7 +53,11 @@ class ChangelogCommit
 
   def shallow_message
     "Can't compare #{@commit.short} with its parent: this repository is shallow and lacks it. " \
-      "A revert needs the commit it reverts and that commit's parent, which can lie anywhere behind it. " \
-      "Check out with `fetch-depth: 0` in actions/checkout, or run `git fetch --unshallow`."
+      "A revert needs the commit it reverts and that commit's parent, which can lie anywhere behind it. #{FETCH_ADVICE}"
+  end
+
+  def unjudgeable_message
+    "Can't check #{@commit.short}, a revert: this repository is shallow and lacks the commit it reverts " \
+      "or that commit's parent. #{FETCH_ADVICE}"
   end
 end

@@ -11,6 +11,11 @@ class CommitReversal
   # conflict. Returns none for a commit that names none, or has no parent.
   def dated_lines: () -> Array[Array[String]]
 
+  # Returns true when the repository is a shallow clone that lacks a commit
+  # the message names, or that commit's parent, so that `dated_lines` can't
+  # tell a revert git could make from one it couldn't.
+  def unjudgeable?: () -> bool
+
   @history: GitHistory
   @commit: LoggedCommit
   @path: String

@@ -26,6 +26,8 @@ class GitHistory
 
   def shallow? = run("rev-parse", "--is-shallow-repository").strip == "true"
 
+  def holds?(revision) = @git.try(["rev-parse", "--verify", "--quiet", "#{revision}^{commit}"])[1]
+
   def reverted(commit, onto)
     # git would also make the merge for a commit made on a side branch, which
     # `onto` could not revert.

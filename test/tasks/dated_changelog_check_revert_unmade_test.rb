@@ -20,10 +20,4 @@ class DatedChangelogCheckRevertUnmadeTest < Minitest::Test
 
     assert_equal 1, ChangelogRepository.problems_of(PLAIN, EDITED, third, revert, trunk: 2).size
   end
-
-  def test_finds_a_revert_in_a_shallow_clone_that_lacks_the_parent_of_the_commit_it_reverts
-    ChangelogRepository.of(PLAIN, EDITED, StreamCommit.reverting(1, PLAIN)) do |repository|
-      assert_equal 1, repository.copy.shallow(2).problems.size
-    end
-  end
 end

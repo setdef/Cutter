@@ -21,6 +21,10 @@ class GitHistory
   # Returns true when the repository is a shallow clone.
   def shallow?: () -> bool
 
+  # Returns true when the repository holds the commit that `revision` names,
+  # as a SHA or an expression such as `SHA^`.
+  def holds?: (String revision) -> bool
+
   # Returns the SHA of the tree that reverting the commit `commit` on
   # `onto`, a commit or its SHA, would leave, without making any commit, or
   # nil when the revert conflicts, or either commit is missing from the

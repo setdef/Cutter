@@ -11,6 +11,8 @@ class CommitReversal
 
   def dated_lines = @commit.reverted.filter_map { reverted_text(it) }.map { DatedSections.new(it).lines }
 
+  def unjudgeable? = @history.shallow? && @commit.reverted.any? { !(@history.holds?(it) && @history.holds?("#{it}^")) }
+
   private
 
   def reverted_text(sha)

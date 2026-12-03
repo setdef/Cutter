@@ -3,6 +3,9 @@ class ChangelogCommit
   # The path of the changelog, from the repository's root.
   PATH: String
 
+  # What to do in a shallow clone that lacks a commit the check needs.
+  FETCH_ADVICE: String
+
   # Reads the commit `revision` through `history`.
   def initialize: (GitHistory history, String revision) -> void
 
@@ -12,8 +15,11 @@ class ChangelogCommit
   # (see DatedEdit) or is exactly the revert of a commit that its message
   # names (see CommitReversal), and when the changelog has no
   # `## [Unreleased]` heading to tell the dated sections from the rest.
-  # Raises RuntimeError for a commit that has no parent in a shallow clone,
-  # whose changelog before the commit is unknown.
+  # Raises RuntimeError, with the advice to fetch the whole history, for a
+  # commit that has no parent in a shallow clone, whose changelog before the
+  # commit is unknown, and for a revert that would be a problem but that the
+  # check can't judge, because a shallow clone lacks a commit the revert
+  # names or that commit's parent.
   def problem: () -> String?
 
   @history: GitHistory
@@ -25,4 +31,5 @@ class ChangelogCommit
   private def parent_text: () -> String
   private def root_text: () -> String
   private def shallow_message: () -> String
+  private def unjudgeable_message: () -> String
 end
