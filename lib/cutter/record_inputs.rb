@@ -4,10 +4,9 @@ require_relative "branch_records"
 require_relative "caller_command"
 require_relative "checkouts"
 require_relative "new_changes"
-require_relative "packages"
+require_relative "recorded_release"
 require_relative "release_branch"
 require_relative "release_record"
-require_relative "tagged"
 
 module Cutter
   class RecordInputs
@@ -18,7 +17,7 @@ module Cutter
       @branch = nil
     end
 
-    def tag = project.tag(name)
+    def tag = released.tag
 
     def workflow
       # A workflow's ref is its repository, its path, and the run's ref, such
@@ -37,15 +36,15 @@ module Cutter
       BranchRecords.new(record:, project:, log: @log).on(branch(github).name.to_s, checkouts, command)
     end
 
-    def tagged = Tagged.new(tag, commit)
+    def tagged = released.tagged
 
-    def project = Packages.from(@env).of_tag(name)
+    def project = released.project
 
     private
 
-    def name = @env.fetch("GITHUB_REF_NAME")
+    def released = RecordedRelease.new(@env)
 
-    def commit = @env.fetch("GITHUB_SHA")
+    def commit = tagged.commit
 
     def repository_url = "#{@env.fetch('GITHUB_SERVER_URL')}/#{@env.fetch('GITHUB_REPOSITORY')}"
 
