@@ -5,6 +5,8 @@ require "support/build_cop_command_test_case"
 require "cutter/build_cop/refused"
 
 class BuildCopCommandShownNamesTest < BuildCopCommandTestCase
+  AGAIN = "the build cop's next run decides again from GitHub's answers"
+
   def test_shows_the_names_in_a_problem_as_the_text_they_are_and_leaves_the_annotation_as_it_is
     refusal = Cutter::BuildCop::Refused.new("GitHub refused the push to release/_x_<b>: declined")
     @clones = FakeClones.new(problem: refusal)
@@ -18,9 +20,9 @@ class BuildCopCommandShownNamesTest < BuildCopCommandTestCase
     path = "/repos/acme/invoice/actions/workflows/_x_.yml/runs"
     @github = FakeCI.new(error: Cutter::GitHub::Error.new("GitHub answered 404 to GET #{path}"))
 
-    assert_equal [1, "::error::GitHub answered 404 to GET #{path}; run the build cop again\n",
-                  "GitHub answered 404 to GET /repos/acme/invoice/actions/workflows/\\_x\\_.yml/runs; run the " \
-                  "build cop again\n"], [command, out.string, summary]
+    assert_equal [0, "::warning::GitHub answered 404 to GET #{path}; #{AGAIN}\n",
+                  "GitHub answered 404 to GET /repos/acme/invoice/actions/workflows/\\_x\\_.yml/runs; " \
+                  "#{AGAIN}\n"], [command, out.string, summary]
   end
 
   def test_shows_the_workflow_and_the_branches_it_guards_as_the_text_they_are

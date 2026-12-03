@@ -43,17 +43,4 @@ class BuildCopCommandStopTest < BuildCopCommandTestCase
   def test_takes_a_days_input_of_four_hundred
     assert_equal 0, command("CUTTER_DAYS" => "400")
   end
-
-  def test_stops_after_a_github_error_and_says_a_rerun_helps
-    @github = FakeCI.new(error: Cutter::GitHub::Error.new("GitHub answered 502 to GET /repos/acme/invoice/runs"))
-
-    assert_equal [1, "::error::GitHub answered 502 to GET /repos/acme/invoice/runs; run the build cop again\n"],
-                 [command, out.string]
-  end
-
-  def test_stops_after_a_git_failure_and_says_a_rerun_helps
-    @github = FakeCI.new(error: Cutter::GitFailure.new("git fetch failed"))
-
-    assert_equal [1, "git fetch failed; run the build cop again\n"], [command, summary]
-  end
 end

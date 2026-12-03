@@ -198,7 +198,7 @@ The build cop takes a step with the App's token only when GitHub refuses that st
 
 GitHub starts the workflows that run on a push for a push made with the App's token, as for a person's push, and that includes a `bisect/` branch the App's token creates. Your CI workflow doesn't run there, since it runs on pushes to `bisect/**` branches only when started with `workflow_dispatch`, as [What it needs from your CI](#what-it-needs-from-your-ci) says, but a workflow of yours that runs on a push to any branch does.
 
-A run stops before it reads anything, and its summary says why, when you give `app-id` without `app-private-key`, `app-private-key` without `app-id`, or a key that is no RSA private key in PEM form. When GitHub refuses to mint the token, as it does for an App that isn't installed on your repository, the run stops with GitHub's status and the request it refused, and pushes nothing.
+A run stops before it reads anything, and its summary says why, when you give `app-id` without `app-private-key`, `app-private-key` without `app-id`, or a key that is no RSA private key in PEM form. When GitHub refuses to mint the token, as it does for an App that isn't installed on your repository, the run writes GitHub's status and the request it refused as a warning, pushes nothing, and succeeds, as [When a run fails](#when-a-run-fails) says. Not in v0.1.6 or earlier: [setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57). Each run that needs the token warns again until you install the App.
 
 The release workflow takes the same three, to move `stable` past a workflow change: [A GitHub App for `stable`](release.md#a-github-app-for-stable). One App, installed on your repository, serves both.
 
@@ -255,6 +255,7 @@ A run fails when a person has to put something right, and otherwise succeeds. No
 | GitHub refused a push of a revert | Fails. The next run would push the same revert and be refused again. |
 | Another push reached the branch before a revert, or git failed to push it and GitHub gave no refusal | Warns, and succeeds. The next run decides again on the branch's tip as it stands. |
 | GitHub refused to start CI after a revert, or on a `bisect/` branch | Warns, and succeeds. The revert is on its branch, and the next CI run there tests it. The next run of the build cop starts CI on a `bisect/` branch again. |
+| A request to GitHub failed or GitHub refused it, as when GitHub refuses to make a `bisect/` branch or to mint the App's token, or a git command failed, as `git fetch` does | Warns with GitHub's or git's message, says in its summary that the next run decides again from GitHub's answers, writes `none` as `action`, and succeeds. |
 | No token, a `days` input that is no number from above 0 to 400, an `app-id` without its key or a key without its ID, or a key that is no RSA private key | Fails before it asks GitHub anything. No later run changes it. |
 | A runner whose git is older than 2.40 | Fails, as [Git on the runner](#git-on-the-runner) says. |
 

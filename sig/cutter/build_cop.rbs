@@ -1648,6 +1648,10 @@ module Cutter
       # The outputs of a run that acted on no branch.
       NOTHING: Hash[Symbol, String]
 
+      # What the summary says after an error of GitHub or a failure of git:
+      # that the next run decides again.
+      AGAIN: String
+
       # Reads the step's inputs from `env`, counts days back from `now`, and
       # writes its annotations to `out`.
       def initialize: (_Env env, IO | StringIO out, Time now) -> void
@@ -1657,14 +1661,15 @@ module Cutter
       # input is `true`, pushing a revert that changes a workflow file with
       # `app`, a GitHub App's credentials, and writes the summary and the
       # `action`, `commit`, and `run` outputs. Returns 1, with each reason as
-      # an error annotation, when a step couldn't be taken or, with `revert:
+      # an error annotation, when a step stays for a person or, with `revert:
       # true`, a branch stays red; returns 0 otherwise. Returns 1 without
       # asking anything when `github` gives a problem, or the `days` input is
-      # no number above 0, and, after a GitHub::Error or a GitFailure, with
-      # its message and `run the build cop again`, but for an OldGit, with its
-      # message alone, since another run gives the same answer. The summary
-      # shows the names in that message as the text they are, and the
-      # annotation as they are.
+      # no number above 0, and, after an OldGit, with its message alone,
+      # since another run gives the same answer. After a GitHub::Error or a
+      # GitFailure, which a later run decides again from GitHub's answers,
+      # returns 0 with its message and AGAIN as a warning annotation and as
+      # the summary, and `none` as the `action`. The summary shows the names
+      # in a message as the text they are, and the annotation as they are.
       def run: (_GitHub github, _Clones clones, _Credentials app) -> Integer
 
       @inputs: Inputs
@@ -1673,6 +1678,8 @@ module Cutter
       private def act: (_GitHub github, _Clones clones, _Credentials app) -> Integer
       private def quiet: () -> Integer
       private def stop: (String message) -> Integer
+      private def later: (String message) -> Integer
+      private def report: (String message, Integer status) -> Integer
     end
 
     # Clones of the branches of one repository, each in a new folder.

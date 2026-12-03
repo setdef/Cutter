@@ -12,6 +12,7 @@ module Cutter
   module BuildCop
     class Command
       NOTHING = { action: "none", commit: "", run: "" }.freeze
+      AGAIN = "the build cop's next run decides again from GitHub's answers"
 
       def initialize(env, out, now)
         @inputs = Inputs.new(env, now)
@@ -25,7 +26,9 @@ module Cutter
         # Running it again gives the same answer.
         stop($ERROR_INFO.to_s)
       rescue GitHub::Error, GitFailure
-        stop("#{$ERROR_INFO}; run the build cop again")
+        # What GitHub or git answered this time, they may answer otherwise
+        # in the next run, which decides again.
+        later("#{$ERROR_INFO}; #{AGAIN}")
       end
 
       private
@@ -46,9 +49,18 @@ module Cutter
 
       def stop(message)
         @step.error(message)
+        report(message, 1)
+      end
+
+      def later(message)
+        @step.warning(message)
+        report(message, 0)
+      end
+
+      def report(message, status)
         @step.output(NOTHING)
         @step.summarize(Verbatim.new(message).to_s)
-        1
+        status
       end
     end
   end
