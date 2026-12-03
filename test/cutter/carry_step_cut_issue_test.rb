@@ -21,6 +21,14 @@ class CarryStepCutIssueTest < CarryStepTestCase
     assert_equal [["`release/1.1` was not cut, and fixes for it wait for you"], []], desk.settled
   end
 
+  def test_files_an_issue_for_a_cut_that_a_rate_limit_stopped_since_no_later_run_cuts
+    hold_cut(refuses: Cutter::GitHub::Limited.answered("POST /git/refs", 403))
+
+    published("v1.2.0")
+
+    assert_equal [["`release/1.1` was not cut, and fixes for it wait for you"], []], desk.settled
+  end
+
   private
 
   def hold_cut(**state)

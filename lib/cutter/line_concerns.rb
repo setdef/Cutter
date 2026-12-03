@@ -24,6 +24,12 @@ module Cutter
                 "Cutter carried no other fix onto %<shown>s.",
                 "Have the build cop guard %<shown>s with `revert: true`, which reverts the fix there, or revert " \
                 "it with `git revert`. #{REVERT}"],
+      refused: ["can't take carried fixes, and they wait for you",
+                "Cutter carried fixes onto %<shown>s, and GitHub refused them.",
+                "Look at what GitHub answered above. Every run's push is refused when a rule on the branch stops " \
+                "`github-actions[bot]`, when the token may not push, and when the GitHub App isn't installed on " \
+                "the repository. Put that right, or cherry-pick each fix onto %<shown>s yourself with " \
+                "`git cherry-pick -x`. #{PUT_RIGHT}"],
       carry_app: ["needs a GitHub App, and fixes wait for it", "Cutter carried no fix onto %<shown>s.", APP],
       cut_app: ["needs a GitHub App, and fixes wait for it", "Cutter cut no %<shown>s.", APP],
       uncut: ["was not cut, and fixes for it wait for you",
@@ -37,6 +43,8 @@ module Cutter
     def self.red(line, summary) = build(:red, line, summary)
 
     def self.waiting(line, summary) = build(:waiting, line, summary)
+
+    def self.refused(line, summary) = build(:refused, line, summary)
 
     def self.app(line, summary, did) = build(:"#{did}_app", line, summary)
 

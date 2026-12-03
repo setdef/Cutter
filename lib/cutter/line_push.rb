@@ -1,8 +1,11 @@
 # frozen_string_literal: true
 
+require "English"
 require_relative "app_notice"
+require_relative "github/error"
 require_relative "line_outcome"
 require_relative "line_start"
+require_relative "record_again"
 require_relative "unpushed_line"
 
 module Cutter
@@ -34,10 +37,7 @@ module Cutter
 
     def answer = @clone.push
 
-    def unpushed
-      answer.unpushed("#{@line} moved while Cutter carried fixes onto it; a later run carries them",
-                      "git push failed; a later run carries the fixes onto #{@line}")
-    end
+    def unpushed = answer.unpushed_or_denied(:raced, :failed)
 
     def landed(done)
       # GitHub starts no workflow for a push made with the run's token.
@@ -54,6 +54,13 @@ module Cutter
     private
 
     def answer = clone.push_with(github.app_credentials)
+
+    def unpushed
+      super
+    rescue GitHub::Error
+      # GitHub refuses a token that can't be minted in every run.
+      RecordAgain.helps?($ERROR_INFO) ? raise : $ERROR_INFO.to_s
+    end
 
     def missing
       return github.app_problem if github.app?

@@ -519,6 +519,10 @@ module Cutter
     # failed, which `summary` tells.
     def self.waiting: (ReleaseLine line, String summary) -> Issues::Concern
 
+    # Returns the issue for a line that GitHub refused a push of carried
+    # fixes to, which `summary` tells.
+    def self.refused: (ReleaseLine line, String summary) -> Issues::Concern
+
     # Returns the issue for a line that needs a GitHub App, which `summary`
     # tells, where Cutter did not `did`, `:carry` or `:cut`.
     def self.app: (ReleaseLine line, String summary, Symbol did) -> Issues::Concern
@@ -717,10 +721,12 @@ module Cutter
     # Pushes `clone`, a clone of `line`, for `carrier`.
     def initialize: (ReleaseLine line, _LineClone clone, Carrier carrier) -> void
 
-    # Pushes the fixes of `tried`, never forcing. Returns a warning when
-    # another push came first or the push failed, both of which a later run
-    # puts right, or a refusal of GitHub's, with what it said. Otherwise
-    # starts the workflow on the line, as LineStart does.
+    # Pushes the fixes of `tried`, never forcing. Returns what UnpushedLine
+    # says when the push didn't land: a warning when another push came
+    # first or the push failed, both of which a later run puts right, and a
+    # warning with the line's issue when GitHub refused it, which it does in
+    # every run. Otherwise starts the workflow on the line, as LineStart
+    # does.
     def outcome: (TriedFixes tried) -> LineOutcome
 
     @line: ReleaseLine
@@ -731,7 +737,7 @@ module Cutter
     private attr_reader clone: _LineClone
     private def github: () -> _Lines
     private def answer: () -> PushAnswer
-    private def unpushed: () -> String?
+    private def unpushed: () -> (Symbol | String | nil)
     private def landed: (String done) -> LineOutcome
   end
 
@@ -740,24 +746,38 @@ module Cutter
   class AppPush < LinePush
     # Returns an AppNotice, and pushes nothing, when the caller gave no App
     # or the App can't be used; and otherwise what LinePush#outcome returns,
-    # with no workflow started.
+    # with no workflow started, where a refusal of GitHub's to make the
+    # App's token that a GitHub::Error#repeats? says every run gets counts
+    # as a refusal of the push.
     def outcome: (TriedFixes tried) -> LineOutcome
 
+    private def unpushed: () -> (Symbol | String | nil)
     private def missing: () -> String?
   end
 
   # What a push that didn't land says of the line.
   class UnpushedLine
-    # Holds `said`, what Cutter said of the fixes it skipped, and `problem`,
-    # why the push of `line` didn't land.
-    def initialize: (ReleaseLine line, String said, String problem) -> void
+    # What each of two causes of a push that didn't land says, with the line
+    # at `%<line>s`: another push came first (`:raced`), and the push failed
+    # with no refusal (`:failed`). A later run may not meet either again.
+    LATER: Hash[Symbol, String]
 
-    # Returns a warning that says `said` and then `problem`.
+    # Holds `said`, what Cutter said of the fixes it skipped, and `problem`,
+    # why the push of `line` didn't land: `:raced` or `:failed`, or a
+    # refusal of GitHub's as a sentence.
+    def initialize: (ReleaseLine line, String said, Symbol | String problem) -> void
+
+    # Returns a warning that says `said` and then what LATER says, for a
+    # symbol; for a refusal, a warning with the line's issue, as
+    # LineConcerns.refused gives it, since a later run is refused the same.
     def outcome: () -> LineOutcome
 
     @line: ReleaseLine
     @said: String
-    @problem: String
+    @problem: Symbol | String
+
+    private def later: () -> LineOutcome
+    private def refused: () -> LineOutcome
   end
 
   # The start of CI on a line, after a push with the run's token, which

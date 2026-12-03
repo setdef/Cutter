@@ -4,10 +4,21 @@ require "cutter/push_answer"
 
 class FakeLineClones
   # What a test sets each clone to do: the fixes it lists, each with the
-  # problem that carrying it gives, nil for none; how it pushes, `:pushed`
-  # or `:raced`; and the one commit since which a carried fix changes a
-  # workflow file, which the push rule asks about.
+  # problem that carrying it gives, nil for none; how it pushes, `:pushed`,
+  # `:raced`, `:refused`, `:denied`, or `:failed`; and the one commit since
+  # which a carried fix changes a workflow file, which the push rule asks
+  # about.
   Settings = Data.define(:fixes, :push, :changing)
+
+  # What each push that didn't land writes, on standard output and standard
+  # error: another push came first, a rule of GitHub's refused it, GitHub
+  # refused the token, and it failed with no refusal at all.
+  WRITTEN = {
+    raced: ["!\tHEAD:refs/heads/release/1.0\t[rejected] (fetch first)\n", ""],
+    refused: ["!\tHEAD:refs/heads/release/1.0\t[remote rejected] (protected branch hook declined)\n", ""],
+    denied: ["", "fatal: unable to access 'https://github.com/acme/invoice/': The requested URL returned error: 403\n"],
+    failed: ["", "fatal: unable to access 'https://github.com/acme/invoice/': Could not resolve host\n"]
+  }.freeze
 
   class Clone
     def initialize(settings)
@@ -39,8 +50,8 @@ class FakeLineClones
     def answer(token)
       @log << token
       push = @settings.push
-      out = push == :raced ? "!\tHEAD:refs/heads/release/1.0\t[rejected] (fetch first)\n" : ""
-      Cutter::PushAnswer.new(out, push == :pushed, "release/1.0")
+      out, err = WRITTEN.fetch(push, ["", ""])
+      Cutter::PushAnswer.new(out, push == :pushed, "release/1.0", err)
     end
   end
 
