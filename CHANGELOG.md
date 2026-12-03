@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-03
+
 ### Added
 
 - The version workflow, `version.yml`, which a job early in a project's CI workflow calls with `uses:`, so that its build jobs build with the version the run would release as. Its `version`, `tag`, and `commit` outputs name a tag's version in a run for the tag, without asking GitHub anything, and the version the commit would release as in a run for `trunk` or a release branch, as the release workflow previews it. They are empty when there is no such version, for any other branch, when GitHub fails, which is a warning, and on a branch run with two or more packages. It takes the release workflow's `changelog` and `packages` inputs, and uploads an artifact named `cutter-version` to the run.
@@ -138,7 +140,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.1.7...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/setdef/Cutter/releases/tag/v0.2.0
 [0.1.7]: https://github.com/setdef/Cutter/releases/tag/v0.1.7
 [0.1.6]: https://github.com/setdef/Cutter/releases/tag/v0.1.6
 [0.1.5]: https://github.com/setdef/Cutter/releases/tag/v0.1.5
