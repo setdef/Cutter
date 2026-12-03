@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - With `revert: true`, a run of the build cop that stops before it asks GitHub anything files the `build-cop setup` issue, which says what to change, and succeeds, where it failed with nothing to tell a person who doesn't open the run. That is a `days` input that is no number from above 0 to 400, an `app-id` without its `app-private-key` secret or a key without its ID, a key that is no RSA private key, and a runner whose git is older than 2.40. A later run that gets past the stop closes the issue. The `watch` job files `build-cop watch` for a `days` input it can't read, and a watch that finds no run to watch closes that issue too. A missing token still fails the run, since it has none to file with, and with `revert: false` every stop fails the run as before.
+
+## [0.4.2] - 2026-12-03
+
+### Fixed
+
 - A push of carried fixes onto a release line that GitHub refuses in every run, as for a rule on `release/*` that blocks `github-actions[bot]`, a token that may not push, or a GitHub App that isn't installed, files the issue titled `` `release/1.0` can't take carried fixes, and they wait for you ``, where the carry step only warned in every run. A push that fails for a cause a later run may not meet, as another push that came first, a failed connection, or a 5xx status, still only warns, and so does a rate limit on making the App's token.
 
 ## [0.4.1] - 2026-12-03
@@ -203,7 +208,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/setdef/Cutter/releases/tag/v0.4.2
 [0.4.1]: https://github.com/setdef/Cutter/releases/tag/v0.4.1
 [0.4.0]: https://github.com/setdef/Cutter/releases/tag/v0.4.0
 [0.3.3]: https://github.com/setdef/Cutter/releases/tag/v0.3.3
