@@ -45,6 +45,7 @@ class ChangelogCommit
 
   def shallow_message
     "Can't compare #{@commit.short} with its parent: this repository is shallow and lacks it. " \
-      "Check out with `fetch-depth: 2` in actions/checkout, or run `git fetch --deepen=1`."
+      "A revert needs the commit it reverts and that commit's parent, which can lie anywhere behind it. " \
+      "Check out with `fetch-depth: 0` in actions/checkout, or run `git fetch --unshallow`."
   end
 end
