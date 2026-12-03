@@ -87,4 +87,181 @@ module Cutter
 
     @lines: Array[String]
   end
+
+  # A fix: the commit on trunk that adds entries under `### Fixed` or
+  # `### Security`, and nothing that raises a version by more than a patch.
+  class Fix
+    # Holds the commit `sha`, by its full SHA, and `changes`, the entries
+    # it adds under `## [Unreleased]`.
+    def initialize: (String sha, Changes changes) -> void
+
+    # The commit's full SHA.
+    attr_reader sha: String
+
+    # The entries the commit adds under `## [Unreleased]`.
+    attr_reader changes: Changes
+  end
+
+  # Makes a LineClone of a release line, each in a new folder.
+  class LineClones
+    # Makes each clone in a new folder inside `folder`, of the repository at
+    # `url`, reached with `credentials`, and says on `log` before each fetch
+    # and push what git is about to do, with what git writes on standard
+    # error.
+    def initialize: (String folder, url: String, credentials: Credentials, log: IO | StringIO) -> void
+
+    # Returns a clone of the branch named `branch`, such as `release/1.0`,
+    # whose changelog is at `changelog`. Makes its folder, and runs no git.
+    def of: (String branch, String changelog) -> LineClone
+
+    @folder: String
+    @url: String
+    @credentials: Credentials
+    @log: IO | StringIO
+  end
+
+  # A clone of a release line's branch, in a folder of its own, for
+  # carrying fixes from trunk onto it.
+  class LineClone
+    # Works with `git`, in the clone's folder, on the branch of `remote`,
+    # whose changelog is at `changelog`, and cherry-picks with `pick`.
+    def initialize: (Git git, Remote remote, String changelog, CherryPick pick) -> void
+
+    # Fetches the commits of `released`, a ref of trunk's newest release
+    # such as `refs/tags/v1.1.0`, that the line lacks, which are trunk's
+    # since the line began, and checks out the line's tip. Returns the fixes
+    # among them, oldest first: each commit, but a merge, whose changelog's
+    # `## [Unreleased]` section lists entries its first parent's doesn't,
+    # one for one by their text, and whose entries are a fix, as
+    # Changes#fix? says. Raises GitFailure when git fails, as it does when
+    # the line holds every commit of `released`.
+    def fixes: (String released) -> Array[Fix]
+
+    # Cherry-picks `fix` onto the commit checked out, as CherryPick#problem
+    # does, and returns why it wasn't carried, or nil when it was.
+    def carry: (Fix fix) -> String?
+
+    # Pushes the commit checked out to the line, never forcing, with the
+    # remote's credentials, and returns git's answer.
+    def push: () -> PushAnswer
+
+    # Pushes as #push does, with `credentials`, such as a GitHub App's.
+    def push_with: (_Credentials credentials) -> PushAnswer
+
+    # Returns the full SHA of the commit checked out.
+    def tip: () -> String
+
+    # Returns the line's branch, such as `release/1.0`.
+    def branch: () -> String
+
+    @git: Git
+    @remote: Remote
+    @changelog: String
+    @pick: CherryPick
+
+    private def start: () -> void
+    private def listing: () -> Array[String]
+    private def check_out: (Array[String] parents) -> void
+  end
+
+  # The fixes among commits that a shallow fetch brought.
+  class TrunkFixes
+    # Matches a line of a commit object that names a parent, with its SHA.
+    PARENT: Regexp
+
+    # Reads, with `git`, the changelog at `changelog` at each of `commits`,
+    # oldest first, and at each one's first parent.
+    def initialize: (Git git, String changelog, Array[String] commits) -> void
+
+    # Returns the first parents of the commits that the fetch left out, so
+    # that a fetch brings them before #to_a reads their changelogs.
+    def unfetched: () -> Array[String]
+
+    # Returns the fixes among the commits, in their order.
+    def to_a: () -> Array[Fix]
+
+    @git: Git
+    @changelog: String
+    @commits: Array[String]
+    @parents: Hash[String, Array[String]]?
+
+    private def parents: () -> Hash[String, Array[String]]
+    private def first_parent: (String commit) -> Array[String]
+    private def fetched?: (String commit) -> bool
+    private def fix: (String commit) -> Fix?
+    private def changes: (Array[String] commits) -> Changes
+  end
+
+  # One fix, cherry-picked onto a release line's checked-out tip.
+  class CherryPick
+    # Works with `git` in a checkout of the line, whose changelog is at
+    # `changelog`, and commits with `commit`.
+    def initialize: (Git git, CarriedCommit commit, String changelog) -> void
+
+    # Cherry-picks `fix` with `git cherry-pick -x`, and commits it as
+    # CarriedCommit#problem does. Returns nil when it committed. Otherwise
+    # leaves the checkout at the commit it was at, and returns why: `its
+    # cherry-pick conflicts in lib/total.rb` when the cherry-pick conflicts
+    # in any file but the changelog, or what CarriedCommit#problem returns.
+    # Raises GitFailure when the cherry-pick fails with no conflict.
+    def problem: (Fix fix) -> String?
+
+    @git: Git
+    @commit: CarriedCommit
+    @changelog: String
+
+    private def judged: (Fix fix) -> String?
+    private def conflicts: (Fix fix) -> Array[String]
+  end
+
+  # The commit of a fix cherry-picked onto a release line, once git has
+  # applied its change.
+  class CarriedCommit
+    # Works with `git` in `checkout`, a checkout of the line, whose
+    # changelog is at `changelog`.
+    def initialize: (Git git, Checkout checkout, String changelog) -> void
+
+    # Gives the changelog the line's text, with the fix's entries written in
+    # as CarriedChangelog writes them, in place of trunk's, which the line
+    # doesn't share, and commits as PickMessage does. Returns nil when it
+    # committed. Returns why it didn't: `release/1.0 has its change already`
+    # when the fix changes no file but the changelog there, and when the
+    # line's changelog isn't a file, isn't UTF-8, or has no
+    # `## [Unreleased]` heading, a sentence that says so.
+    def problem: (Fix fix) -> String?
+
+    @git: Git
+    @checkout: Checkout
+    @changelog: String
+
+    private def branch: () -> String
+    private def carry_into: (String text, Fix fix) -> String?
+    private def commit: (Fix fix, CarriedChangelog carried) -> nil
+  end
+
+  # The commit of a cherry-pick: the fix's message and author.
+  class PickMessage
+    # Matches the comment git adds at the end of the message of a
+    # cherry-pick that conflicts.
+    CONFLICTS: Regexp
+
+    # The variables that make github-actions[bot] the committer.
+    COMMITTER: Hash[String, String]
+
+    # Works with `git` in the checkout at `folder`.
+    def initialize: (Git git, String folder) -> void
+
+    # Commits what is staged, with the message git wrote for the
+    # cherry-pick, which ends with a line `(cherry picked from commit SHA)`,
+    # less the comment git adds for a conflict. Keeps the author, and the
+    # date it wrote, of `fix`, as `git cherry-pick` does, and commits as
+    # github-actions[bot]. Returns nil.
+    def commit: (Fix fix) -> nil
+
+    @git: Git
+    @folder: String
+
+    private def message: () -> String
+    private def author: (Fix fix) -> Hash[String, String]
+  end
 end

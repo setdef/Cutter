@@ -151,6 +151,14 @@ module Cutter
     # when git fails.
     def fetch: (Git git, *String commits, ?depth: Integer) -> void
 
+    # Fetches `released`, a ref of the remote such as `refs/tags/v1.1.0`,
+    # with `git`, and of its history only the commits the branch lacks: for
+    # a release line, trunk's commits since the line began. Each commit
+    # whose parent the branch holds has no parent in the fetched history.
+    # Raises GitFailure, with `git fetch failed`, when git fails, as it does
+    # when the branch holds every commit of `released`.
+    def fetch_lacking: (Git git, String released) -> void
+
     # Pushes the commit checked out to the branch with `git`, never
     # forcing, giving git `credentials`, the remote's own by default, and
     # returns git's answer.

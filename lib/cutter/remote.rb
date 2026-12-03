@@ -25,6 +25,12 @@ module Cutter
       @credentials.with { git.run(["fetch", "-q", "--depth=#{depth}", "--no-tags", @url, *refs], config: LIMIT + it) }
     end
 
+    def fetch_lacking(git, released)
+      @log.puts "Cutter: git fetch #{@url} #{released}, leaving out what #{@branch} holds"
+      exclude = "--shallow-exclude=#{ref}"
+      @credentials.with { git.run(["fetch", "-q", "--no-tags", exclude, @url, released], config: LIMIT + it) }
+    end
+
     def push(git, credentials = @credentials)
       target = "HEAD:#{ref}"
       @log.puts "Cutter: git push #{@url} #{target}"
