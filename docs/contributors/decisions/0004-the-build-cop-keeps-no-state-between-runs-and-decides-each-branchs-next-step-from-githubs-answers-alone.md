@@ -47,7 +47,7 @@ Each of these tests builds a branch's decision anew from a fake of GitHub's answ
 * `test_waits_for_the_run_on_the_branch`, in [`test/cutter/build_cop/bisect_test.rb`](../../../test/cutter/build_cop/bisect_test.rb), and `test_reverts_the_first_commit_that_fails`, in [`test/cutter/build_cop/bisect_found_test.rb`](../../../test/cutter/build_cop/bisect_found_test.rb), when a bisection's next step doesn't follow from the CI runs on `bisect/` branches. In the second, the fake holds no `bisect/` branch, only their runs.
 * `test_waits_for_the_run_of_the_parent_that_hasnt_ended`, in [`test/cutter/build_cop/per_push_waits_test.rb`](../../../test/cutter/build_cop/per_push_waits_test.rb), when a per-push run's step doesn't follow from its parent's run.
 
-Nothing automated checks that the build cop writes nothing to a store between runs.
+Cutter's issues, which carry the label `cutter`, are no store the build cop decides from. A run reads them back only to update or close the issues of the same problem, as [the design of Cutter's issues](../design/issues.md#finding-an-issue-with-no-state) says, never to decide a branch's step: the build cop hands the desk its concerns only once every step is decided and taken, in `Outcome#take`, and the desk's interface, `Issues::_Desk` in [`sig/cutter/issues.rbs`](../../../sig/cutter/issues.rbs), has one method, `settle`, which returns the run's exit status and nothing else. Steep checks each call against it. Nothing automated checks that the build cop writes nothing to a store between runs.
 
 ## More Information
 
