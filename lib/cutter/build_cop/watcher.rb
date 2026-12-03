@@ -6,7 +6,7 @@ require_relative "watch_concerns"
 require_relative "../issues"
 require_relative "inputs"
 require_relative "refused"
-require_relative "stops"
+require_relative "setup_stops"
 require_relative "watched"
 require_relative "verbatim"
 require_relative "watch"
@@ -23,7 +23,7 @@ module Cutter
         @calling = CallingWorkflow.new(env)
         @step = Step.new(env, out)
         # The job watches only with `revert: true`.
-        @stops = Stops.new(Issues.desk(env, tracker, @step), WatchConcerns, WatchConcerns::KEY)
+        @stops = SetupStops.new(Issues.desk(env, tracker, @step), WatchConcerns, WatchConcerns::KEY)
       end
 
       def run(github, timer)

@@ -9,11 +9,13 @@ module Cutter
         @key = key
       end
 
-      def refused(message, status) = @desk.settle([@concerns.refused(message)], [], status)
-
-      def stopped(message, status) = @desk.settle([@concerns.stopped(message)], [], status)
+      def refused(message, status) = file(@concerns.refused(message), status)
 
       def passed(status) = @desk.settle([], [@key], status)
+
+      private
+
+      def file(concern, status) = @desk.settle([concern], [], status)
     end
   end
 end

@@ -6,7 +6,7 @@ require_relative "halt"
 require_relative "inputs"
 require_relative "outcome"
 require_relative "refused"
-require_relative "stops"
+require_relative "setup_stops"
 require_relative "../git"
 require_relative "../github/error"
 require_relative "../step"
@@ -20,7 +20,7 @@ module Cutter
         @inputs = Inputs.new(env, now)
         @step = Step.new(env, out)
         @desk = @inputs.desk(tracker, @step)
-        @halt = Halt.new(@step, Stops.new(@desk, Concerns, Concerns::SETUP))
+        @halt = Halt.new(@step, SetupStops.new(@desk, Concerns, Concerns::SETUP))
       end
 
       def run(github, clones, app)

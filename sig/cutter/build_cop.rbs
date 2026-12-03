@@ -1796,7 +1796,7 @@ module Cutter
       NOTHING: Hash[Symbol, String]
 
       # Writes through `step`, and files and closes issues through `stops`.
-      def initialize: (Step step, Stops stops) -> void
+      def initialize: (Step step, SetupStops stops) -> void
 
       # Returns the run's status. Stops the run with `token`, a problem with
       # the token, as #stop does, when there is one, with no issue, since
@@ -1814,7 +1814,7 @@ module Cutter
       # desk settles on.
       def refused: (String message) -> Integer
 
-      # Stops the run as #stop does, and files the issue of Stops#stopped,
+      # Stops the run as #stop does, and files the issue of SetupStops#stopped,
       # since the caller's setup stops every run. Returns what the desk
       # settles on.
       def stopped: (String message) -> Integer
@@ -1828,41 +1828,60 @@ module Cutter
       def later: (String message) -> Integer
 
       @step: Step
-      @stops: Stops
+      @stops: SetupStops
 
       private def report: (String message, Integer status) -> Integer
     end
 
     # The issue of one problem that stops every run of the build cop, or every
-    # watch, until the caller's setup changes: what a stop files, and what a
+    # watch, until the caller's setup changes: what a refusal files, and what a
     # run that gets past it closes.
     class Stops
       # Files and closes through `desk`, the concerns that `concerns` gives,
       # under `key`, which names the problem the concerns are about.
-      def initialize: (Issues::_Desk desk, _Concerns concerns, String key) -> void
+      def initialize: (Issues::_Desk desk, _Refusals concerns, String key) -> void
 
       # Hands the desk the concern of a refusal of `message`, and `status`,
       # the run's status, and returns what it settles on.
       def refused: (String message, Integer status) -> Integer
 
-      # Hands the desk the concern of a stop in the setup that `message` says,
-      # and `status`, and returns what it settles on.
-      def stopped: (String message, Integer status) -> Integer
-
       # Hands the desk `key` as found gone, and `status`, and returns what it
       # settles on.
       def passed: (Integer status) -> Integer
 
+      # Hands the desk `concern` to file, and `status`, and returns what it
+      # settles on.
+      private def file: (Issues::Concern concern, Integer status) -> Integer
+
       @desk: Issues::_Desk
-      @concerns: _Concerns
+      @concerns: _Refusals
       @key: String
     end
 
-    # What Stops needs of the concerns of a problem: one for a refusal, and
-    # one for a stop in the setup.
-    interface _Concerns
+    # The issue of a problem that a stop in the caller's setup adds to
+    # Stops': what a stop files.
+    class SetupStops < Stops
+      # Files and closes through `desk`, the concerns that `concerns` gives,
+      # under `key`.
+      def initialize: (Issues::_Desk desk, _Concerns concerns, String key) -> void
+
+      # Hands the desk the concern of a stop in the setup that `message` says,
+      # and `status`, and returns what it settles on.
+      def stopped: (String message, Integer status) -> Integer
+
+      @setup: _Concerns
+    end
+
+    # What Stops needs of the concerns of a problem: one for a refusal.
+    interface _Refusals
       # Returns the concern of a refusal, with `message` as what happened.
       def refused: (String message) -> Issues::Concern
+    end
+
+    # What SetupStops needs of the concerns of a problem: one for a refusal,
+    # and one for a stop in the setup.
+    interface _Concerns
+      include _Refusals
 
       # Returns the concern of a stop in the setup, with `message` as what
       # happened.
@@ -2058,7 +2077,7 @@ module Cutter
       @watched: Watched
       @calling: CallingWorkflow
       @step: Step
-      @stops: Stops
+      @stops: SetupStops
 
       private def attempt: (_Watching github, _Timer timer) -> Integer
       private def watch: (_Watching github, Watch watch) -> Integer

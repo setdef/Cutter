@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "setup_stops"
 require_relative "verbatim"
 
 module Cutter
