@@ -22,7 +22,7 @@ The token has limits that shape what Cutter does:
 | - | - | - |
 | `contents: write` | creates the release, uploads its files, pushes the record commit, and tags a commit it releases with no tag pushed. From 1.0.0 on, it also moves `stable` | pushes reverts and `bisect/` branches |
 | `actions: write` | reads the run's jobs, downloads its artifacts, starts your CI | reads CI runs, runs failed jobs again, starts your CI |
-| `issues: write` | files, updates, and closes the issues that tell a person what a run left for them. | the same, with `revert: true` |
+| `issues: write` | lets the job file, update, and close the issues that say what a run left for a person. | the same, with `revert: true` |
 
 The build cop with `revert: false` only reads, so that job needs `contents: read` and `actions: read`; raise both to `write`, and grant `issues: write`, when you set `revert: true`. Grant them on the job that calls Cutter, and keep `permissions:` empty, or read-only, at the top of the workflow, so your other jobs get none of them.
 

@@ -157,8 +157,8 @@ jobs:
     name: release
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # issues: write files, updates, and closes the issues that tell a person
-    # what a run left for them.
+    # issues: write lets the job file, update, and close the issues that say
+    # what a run left for a person.
     permissions:
       contents: write
       actions: write
