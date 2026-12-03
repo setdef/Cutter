@@ -24,7 +24,7 @@ module Cutter
       def tell(concerns, cleared)
         open = Listing.new(@tracker.open_issues)
         clear(open, cleared)
-        # An issue tells a person of each concern, so the run needn't fail.
+        # Cutter files an issue for each concern, so a person hears of it and the run needn't fail.
         concerns.map { file(it, open) }.max.to_i
       rescue GitHub::Error
         Failure.new(@step, $ERROR_INFO).after(concerns)
@@ -49,7 +49,7 @@ module Cutter
         @step.summarize("Cutter updated #{issue} for a person to act on.")
         0
       rescue GitHub::Error
-        # The issue is open, so it tells a person still.
+        # The issue is open, so a person can read it still.
         @step.warning("#{$ERROR_INFO}; Cutter can't update #{issue}, which stays open")
         0
       end

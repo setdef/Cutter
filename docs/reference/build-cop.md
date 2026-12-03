@@ -285,7 +285,7 @@ When GitHub refuses to list or file the issues, as it does without `issues: writ
 
 ### A 4xx answer that every run gets
 
-A run fails when GitHub answers one of these requests with a status of 4xx, other than 408 and 429, which ask for another try, and a 403 that GitHub marks as a rate limit with an `x-ratelimit-remaining` of 0 or a `retry-after` header, which clears with time. GitHub can also answer a secondary rate limit with a 403 that has neither header, which the build cop can't tell from a refusal, so the run fails for it, and its next run asks again. Your next run would make the same request and get the same answer until you change your setup, and a warning that nobody opens would leave the branch red or the feature off:
+A run fails when GitHub answers one of these requests with a status of 4xx, other than 408 and 429, which ask for another try, and a 403 that GitHub marks as a rate limit with an `x-ratelimit-remaining` of 0 or a `retry-after` header, which clears with time. GitHub can also answer a secondary rate limit with a 403 that has neither header, which the build cop can't tell from a refusal, so the run fails for it, or files the `build-cop setup` issue and succeeds, and its next run asks again, which closes the issue once the request passes. Your next run would make the same request and get the same answer until you change your setup, and a warning that nobody opens would leave the branch red or the feature off:
 
 | Request | Why every run gets the same answer |
 | - | - |
@@ -306,7 +306,7 @@ A 4xx answer to any other request, such as reading a run's attempts or jobs, com
 | - | - |
 | `contents: write` | To push a revert, and to push and delete `bisect/` branches. With `revert: false`, `contents: read` is enough: the build cop then only reads commits and branches, and clones the repository. |
 | `actions: write` | To run failed jobs again and start your CI workflow. With `watch: true`, it also lets the build cop start your build cop workflow. With `revert: false`, `actions: read` is enough: the build cop then only reads your CI runs and their jobs. |
-| `issues: write` | To file, update, and close the issues that tell a person what a run left for them: [Issues for a person](#issues-for-a-person). With `revert: false`, leave it out: the build cop files no issue. |
+| `issues: write` | To file, update, and close the issues in which Cutter says what a run left for you: [Issues for a person](#issues-for-a-person). With `revert: false`, leave it out: the build cop files no issue. |
 
 With `revert: false`, the build cop pushes nothing, creates nothing, starts nothing, and files nothing, so grant `contents: read` and `actions: read`. When you set `revert: true`, raise both to `write`, and grant `issues: write`, in the same change. With `read`, GitHub refuses the push of a revert, and the run fails: [When a run fails](#when-a-run-fails). A branch rule or ruleset on a branch it guards has to let `github-actions[bot]` push as well: [Let Cutter push to trunk](README.md#let-cutter-push-to-trunk). What your repository's or organization's default workflow permissions mean for these two: [Default workflow permissions](README.md#default-workflow-permissions).
 

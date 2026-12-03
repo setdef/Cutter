@@ -34,8 +34,8 @@ module Cutter
       # closes the open issue for each problem in `cleared`, by its key, as
       # Marker takes it, which the run found gone. Returns the run's exit
       # status: `status`, the one it would have without issues, when no
-      # issue tells a person of the concerns, and otherwise 0, so that the
-      # run need not fail for them.
+      # issue was filed or kept open for each concern, and otherwise 0, so
+      # that the run need not fail for them.
       def settle: (Array[Concern] concerns, Array[String] cleared, Integer status) -> Integer
     end
 
@@ -102,8 +102,9 @@ module Cutter
       # Then, for each of `concerns`, edits the body of the open issue whose
       # marker is the concern's, or else files one. Writes a line of the
       # summary for each change. A failed edit or close is a warning, since
-      # the issue tells a person still, or a later run closes it. Returns 0,
-      # whatever `_status` is, when an issue tells a person of each concern.
+      # the open issue is still there for a person to read, or a later run
+      # closes it. Returns 0, whatever `_status` is, when each concern has an
+      # issue that a person can read.
       # A failed list or filing is an error, and returns 1, unless there was
       # nothing to file: then a failed list is a warning, and returns 0. The
       # message ends with Failure::GRANT only when GitHub's answer says that
