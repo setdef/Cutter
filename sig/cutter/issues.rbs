@@ -1,0 +1,231 @@
+module Cutter
+  # The issues Cutter files in the calling repository when a run of its
+  # workflows leaves work undone that no later run does by itself, so that a
+  # person hears of it without opening the run. Cutter keeps no state between
+  # runs: a later run finds each issue by the problem its body names, updates
+  # it while the problem lasts, and closes it once the problem is gone.
+  module Issues
+    # What a desk tells a person with: the issues of one repository, as
+    # Cutter asks them. A Cutter::GitHub::IssueTracker answers for a
+    # repository on GitHub.
+    interface _Tracker
+      # Returns the open issues that Cutter filed. Raises
+      # Cutter::GitHub::Error when GitHub refuses or fails.
+      def open_issues: () -> Array[OpenIssue]
+
+      # Files an issue titled `title`, with `body`, and returns the address
+      # of its page. Raises Cutter::GitHub::Error when GitHub refuses or
+      # fails.
+      def file: (String title, String body) -> String
+
+      # Gives the issue numbered `number` the body `body`. Raises
+      # Cutter::GitHub::Error when GitHub refuses or fails.
+      def edit: (Integer number, String body) -> void
+
+      # Closes the issue numbered `number` as completed, with the body
+      # `body`. Raises Cutter::GitHub::Error when GitHub refuses or fails.
+      def close: (Integer number, String body) -> void
+    end
+
+    # What a run tells a person with: a Desk, or NOBODY.
+    interface _Desk
+      # Files an issue for each of `concerns`, the problems that the run
+      # left for a person, or updates the open one for its problem, and
+      # closes the open issue for each problem in `cleared`, by its key, as
+      # Marker takes it, which the run found gone. Returns the run's exit
+      # status: `status`, the one it would have without issues, when no
+      # issue tells a person of the concerns, and otherwise 0, so that the
+      # run need not fail for them.
+      def settle: (Array[Concern] concerns, Array[String] cleared, Integer status) -> Integer
+    end
+
+    # The desk of a run that files no issue.
+    NOBODY: Unfiled
+
+    # Returns a Desk that tells a person through `tracker`, and writes what
+    # it did to `step`, when `env`, the step's environment, holds
+    # `CUTTER_ISSUES` of `true`, and NOBODY otherwise.
+    def self.desk: (_Env env, _Tracker tracker, Step step) -> _Desk
+
+    # Returns a Markdown link to the run that `env` names in
+    # `GITHUB_SERVER_URL`, `GITHUB_REPOSITORY`, and `GITHUB_RUN_ID`.
+    def self.run: (_Env env) -> String
+
+    # The desk of a run that files no issue, while Cutter's issues are off.
+    class Unfiled
+      # Files nothing, closes nothing, asks nothing, and returns `status`.
+      def settle: (Array[Concern] _concerns, Array[String] _cleared, Integer status) -> Integer
+    end
+
+    # Files, updates, and closes Cutter's issues in one repository, for one
+    # run.
+    class Desk
+      # What a message for a run that can't use its repository's issues says
+      # to do.
+      GRANT: String
+
+      # What a message for a run that can't file an issue says happens.
+      UNTOLD: String
+
+      # Tells a person through `tracker`, with `run`, a Markdown link to the
+      # run, in each body it writes, and writes to `step` what it did.
+      def initialize: (_Tracker tracker, String run, Step step) -> void
+
+      # Lists the open issues once. Closes the open issue of each key in
+      # `cleared`, with a line that says this run found the problem gone.
+      # Then, for each of `concerns`, edits the body of the open issue whose
+      # marker is the concern's, or else files one. Writes a line of the
+      # summary for each change. A failed edit or close is a warning, since
+      # the issue tells a person still, or a later run closes it. Returns 0,
+      # whatever `_status` is, when an issue tells a person of each concern.
+      # A failed list or filing is an error that says to grant `issues:
+      # write`, and returns 1, unless there was nothing to file: then a
+      # failed list is a warning, and returns 0.
+      def settle: (Array[Concern] concerns, Array[String] cleared, Integer _status) -> Integer
+
+      private def clear: (Listing open, Array[String] cleared) -> void
+      private def file: (Concern concern, Listing open) -> Integer
+      private def create: (Concern concern) -> Integer
+      private def update: (OpenIssue issue, Concern concern) -> Integer
+      private def close: (OpenIssue issue) -> void
+      private def unread: (Array[Concern] concerns) -> Integer
+      private def untold: () -> Integer
+
+      @tracker: _Tracker
+      @run: String
+      @step: Step
+    end
+
+    # One problem that a run left for a person: the work it couldn't do, and
+    # what a person does about it.
+    class Concern
+      # The sentence at the end of each body, which says what Cutter does
+      # with the issue.
+      LASTS: String
+
+      # The marker of the problem, which a later run finds the issue by.
+      attr_reader marker: Marker
+
+      # The issue's title, as plain text.
+      attr_reader title: String
+
+      # Makes the concern of the problem named `key`, which stays the same
+      # while the problem lasts, such as `build-cop trunk`. `title` names the
+      # problem. `happened` holds the lines of the run's messages, as plain
+      # text, which the body shows as code, so that no name in them mentions
+      # or links anything. `tried` and `todo` are Markdown: what Cutter tried,
+      # and what a person should do.
+      def initialize: (key: String, title: String, happened: Array[String], tried: String, todo: String) -> void
+
+      # Returns the issue's body: the marker's line, the account of what
+      # happened, and `run`, a Markdown link to the run, with what Cutter
+      # does with the issue.
+      def body: (String run) -> String
+
+      @marker: Marker
+      @title: String
+      @account: Account
+    end
+
+    # What happened, what Cutter tried, and what a person should do.
+    class Account
+      # Holds `happened`, the plain lines of what happened, and `tried` and
+      # `todo`, Markdown.
+      def initialize: (Array[String] happened, String tried, String todo) -> void
+
+      # Returns the three parts in Markdown, each under its bold heading,
+      # with the lines of what happened in a code block.
+      def to_s: () -> String
+
+      @happened: Array[String]
+      @tried: String
+      @todo: String
+    end
+
+    # The name of a problem, in the first line of the body of each issue
+    # Cutter files for it.
+    class Marker
+      # Matches the first line of a body, with the key in its first group.
+      FORM: Regexp
+
+      # Returns the key that `body` names on its first line, or nil.
+      def self.read: (String? body) -> String?
+
+      # Makes the marker of `key`, percent-encoded, so that no character of a
+      # name from the calling repository ends the comment.
+      def initialize: (String key) -> void
+
+      # Returns the key, encoded.
+      def to_s: () -> String
+
+      # Returns the line that starts a body: an HTML comment, which GitHub
+      # shows on no page.
+      def line: () -> String
+
+      @key: String
+    end
+
+    # The open issues Cutter filed, as the tracker listed them.
+    class Listing
+      # Holds `issues`.
+      def initialize: (Array[OpenIssue] issues) -> void
+
+      # Returns the issue for the problem `marker` names, or nil.
+      def about: (Marker marker) -> OpenIssue?
+
+      # Yields the issue for each problem whose key is in `keys`, leaving out
+      # each key no issue is for.
+      def each_about: (Array[String] keys) { (OpenIssue issue) -> void } -> void
+
+      @issues: Array[OpenIssue]
+    end
+
+    # An issue Cutter filed, open as the tracker listed it.
+    class OpenIssue
+      # Its body.
+      attr_reader body: String
+
+      # Makes the issue numbered `number` of its repository, whose page is at
+      # `url`.
+      def initialize: (number: Integer, url: String, body: String) -> void
+
+      # Returns the address of its page.
+      def to_s: () -> String
+
+      # Returns true when the body's first line is `marker`'s.
+      def for?: (Marker marker) -> bool
+
+      # Gives the issue the body `body` through `tracker`.
+      def edit: (_Tracker tracker, String body) -> void
+
+      # Closes the issue through `tracker`, with a line after its body that
+      # says that `run`, a Markdown link to a run, found the work done or the
+      # cause gone.
+      def close: (_Tracker tracker, String run) -> void
+
+      @number: Integer
+      @url: String
+      @body: String
+    end
+
+    # Text in Markdown code, where GitHub links no mention, issue, or
+    # address, and which nothing in the text can end.
+    class Literal
+      # Matches each run of backticks.
+      TICKS: Regexp
+
+      # Holds `text`.
+      def initialize: (String text) -> void
+
+      # Returns the text as a code span.
+      def span: () -> String
+
+      # Returns the text as a fenced code block of `text`.
+      def block: () -> String
+
+      private def fence: (Integer least) -> String
+
+      @text: String
+    end
+  end
+end

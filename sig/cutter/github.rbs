@@ -359,6 +359,67 @@ module Cutter
       private def refs: (?Connection through) -> BisectBranches
     end
 
+    # The issues of a repository that Cutter files, as Cutter::Issues::_Tracker
+    # asks them, through GitHub's API for issues, with the run's token.
+    class IssueTracker
+      # The label on each issue Cutter files.
+      LABEL: String
+
+      # Asks through `connection` about the issues of the repository named
+      # `repository`, such as `acme/invoice`.
+      def initialize: (Connection connection, String repository) -> void
+
+      # Returns each open issue with LABEL that ListedIssue#ours? keeps. One
+      # request for each page of 100 issues with LABEL. Raises Error when an
+      # issue's number isn't a positive integer, and when GitHub answers with
+      # a status that isn't 2xx.
+      def open_issues: () -> Array[Issues::OpenIssue]
+
+      # Files an issue titled `title`, with `body` and LABEL, and returns the
+      # address of its page. One request. Raises Error unless GitHub answers
+      # 2xx with an issue whose number is a positive integer.
+      def file: (String title, String body) -> String
+
+      # Gives the issue numbered `number` the body `body`. One request.
+      # Raises Error unless GitHub answers 2xx.
+      def edit: (Integer number, String body) -> void
+
+      # Closes the issue numbered `number`, with the reason `completed` and
+      # the body `body`. One request. Raises Error unless GitHub answers 2xx.
+      def close: (Integer number, String body) -> void
+
+      private def patch: (Integer number, **untyped body) -> void
+
+      @connection: Connection
+      @path: String
+    end
+
+    # One issue as GitHub's API for issues gives it.
+    class ListedIssue
+      # The login GitHub gives the author of what the run's token creates.
+      AUTHOR: String
+
+      # The message of the error for an issue whose number is no positive
+      # integer.
+      NUMBERLESS: String
+
+      # Reads `json`, GitHub's object for the issue.
+      def initialize: (Hash[String, untyped] json) -> void
+
+      # Returns true when the issue is no pull request, its author is AUTHOR,
+      # and its body starts with a Cutter::Issues::Marker's line.
+      def ours?: () -> bool
+
+      # Returns the issue. Raises Error when its number isn't a positive
+      # integer, since the number goes into the path of a later request.
+      def open: () -> Issues::OpenIssue
+
+      private def body: () -> String
+      private def number: () -> Integer
+
+      @json: Hash[String, untyped]
+    end
+
     # The branches of one repository that the build cop makes to try one
     # commit, each named `bisect/` and the commit's full SHA. A request never
     # names any other branch.
