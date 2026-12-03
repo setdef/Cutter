@@ -28,7 +28,7 @@ permissions: {}
 
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@080889f2894edff8cb447ff50a65ad3419490824 # v0.1.5
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@4ee21ff26310071a228e38c87f423fdcaffb929d # v0.1.6
     permissions:
       contents: write
       actions: write
@@ -46,7 +46,7 @@ With `watch: true`, the build cop watches such a run and starts its calling work
 
 GitHub runs a `schedule` or `workflow_run` workflow from the newest commit on your default branch.
 
-Not in v0.1.5 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). From 1.0.0 on, when `stable` is your default branch, the build cop runs as your newest stable release has it, and a change to the calling workflow on trunk takes effect with the next stable release.
+From 1.0.0 on, when `stable` is your default branch, the build cop runs as your newest stable release has it, and a change to the calling workflow on trunk takes effect with the next stable release.
 
 ## What a run does
 
@@ -194,7 +194,7 @@ GitHub starts the workflows that run on a push for a push made with the App's to
 
 A run stops before it reads anything, and its summary says why, when you give `app-id` without `app-private-key`, `app-private-key` without `app-id`, or a key that is no RSA private key in PEM form. When GitHub refuses to mint the token, as it does for an App that isn't installed on your repository, the run stops with GitHub's status and the request it refused, and pushes nothing.
 
-Not in v0.1.5 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). The release workflow takes the same three, to move `stable` past a workflow change: [A GitHub App for `stable`](release.md#a-github-app-for-stable). One App, installed on your repository, serves both.
+The release workflow takes the same three, to move `stable` past a workflow change: [A GitHub App for `stable`](release.md#a-github-app-for-stable). One App, installed on your repository, serves both.
 
 Without the App, nothing about the build cop is stored: it uses only the token GitHub gives each run. With it, anyone who obtains the private key can push to your repository and change its workflows. Kept as a repository or organization secret, the key can be read by every workflow in your repository. Weigh that before you add one, and consider [keeping it in an environment](#keep-the-key-in-an-environment): [Tokens and permissions](../explanation/security.md).
 
@@ -359,7 +359,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@080889f2894edff8cb447ff50a65ad3419490824 # v0.1.5
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@4ee21ff26310071a228e38c87f423fdcaffb929d # v0.1.6
     permissions:
       contents: write
       actions: write
@@ -381,7 +381,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@080889f2894edff8cb447ff50a65ad3419490824 # v0.1.5
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@4ee21ff26310071a228e38c87f423fdcaffb929d # v0.1.6
     permissions:
       contents: write
       actions: write

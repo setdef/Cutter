@@ -13,11 +13,11 @@ Cutter is for maintainers who practice [trunk-based development](https://trunkba
 - **Only a person releases 1.0.0.** With a tag ruleset on your repository, GitHub lets only its admins push the tag `v1.0.0`, so the step to a stable version is a person's. Every release before it and after it can be made by anyone who may push tags, an automated agent included.
 - **A red trunk gets put right.** When a CI run on trunk fails, Cutter runs the failed jobs once more. If they fail again, it finds the commit that broke trunk, reverts it, and starts CI on the revert.
 - **Libraries get patch releases after 1.0.** From 1.0.0 on, you can cut a `release/1.0` branch from a release's tag, cherry-pick fixes from trunk onto it, and release `v1.0.1` from that branch the same way.
-- **`stable` is your newest stable release.** Not in v0.1.5 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). From 1.0.0 on, Cutter moves a `stable` branch to each newest stable release, and you make it your repository's default branch.
+- **`stable` is your newest stable release.** From 1.0.0 on, Cutter moves a `stable` branch to each newest stable release, and you make it your repository's default branch.
 
 Neither workflow needs a stored credential: every job uses the token GitHub gives each run, with only the permissions you grant it.
 
-The build cop can take a GitHub App to also revert changes to your workflow files. Not in v0.1.5 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). The release workflow can take the same App to move `stable` to a release whose workflow files differ from your default branch's: [Tokens and permissions](docs/explanation/security.md).
+The build cop can take a GitHub App to also revert changes to your workflow files. The release workflow can take the same App to move `stable` to a release whose workflow files differ from your default branch's: [Tokens and permissions](docs/explanation/security.md).
 
 If you know these tools, here is how Cutter differs:
 
@@ -86,7 +86,7 @@ jobs:
 
   release:
     needs: [test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@080889f2894edff8cb447ff50a65ad3419490824 # v0.1.5
+    uses: setdef/Cutter/.github/workflows/release.yml@4ee21ff26310071a228e38c87f423fdcaffb929d # v0.1.6
     permissions:
       contents: write
       actions: write
@@ -127,7 +127,7 @@ GitHub runs CI for the tag. When every other job passes, the `release` job publi
 | Your versions | [Semantic Versioning](https://semver.org/): `0.X.Y` before 1.0.0, then `X.Y.Z`; tags are `v` plus the version, or, in a repository of several packages, a package's tag prefix, `v`, and the version, such as `invoice/v0.4.0` |
 | Your changelog | `CHANGELOG.md`, or one for each package, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form, with an `## [Unreleased]` section |
 | Your CI | A workflow that runs on every push to `trunk`, to `release/**`, and of a `v*` tag or each package's tag, can be started with `workflow_dispatch`, never cancels a run in progress (a newer push may replace a run still waiting), and on a tag builds your project with the tag's version |
-| Your repository | Not in v0.1.5 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). From 1.0.0 on, `stable` is the repository's default branch. Before your 1.0.0 release, a tag ruleset that lets only admins create the tag `v1.0.0`. |
+| Your repository | From 1.0.0 on, `stable` is the repository's default branch. Before your 1.0.0 release, a tag ruleset that lets only admins create the tag `v1.0.0`. |
 
 Cutter doesn't build your project or run your tests: your CI workflow does both. Cutter reads its results.
 

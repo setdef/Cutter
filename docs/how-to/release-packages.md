@@ -78,7 +78,7 @@ jobs:
 
   release:
     needs: [test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@080889f2894edff8cb447ff50a65ad3419490824 # v0.1.5
+    uses: setdef/Cutter/.github/workflows/release.yml@4ee21ff26310071a228e38c87f423fdcaffb929d # v0.1.6
     permissions:
       contents: write
       actions: write
@@ -96,7 +96,7 @@ jobs:
 The `release` job pins Cutter by commit, as [Pinning Cutter](../reference/README.md#pinning-cutter) says. Five parts of this file differ from a repository of one project:
 
 - **`tags: ["*/v*"]`** runs CI for a tag whose prefix is one name and a slash, such as `invoice/v0.4.0`. In GitHub's filter, `*` matches no slash, so a prefix of another form needs another pattern, such as `invoice-v*` for `invoice-`, or `*/*/v*` for `gems/invoice/`. CI doesn't run for a tag that no pattern matches, so no release job starts for it, and nothing is released.
-- **`"*/release/*"` in `branches`:** Not in v0.1.5 or earlier: [setdef/Cutter#45](https://github.com/setdef/Cutter/issues/45). It runs CI for a push to a package's release branch, such as `invoice/release/1.0`. In GitHub's filter, `*` matches no slash, so a prefix of another form needs another pattern, such as `"*/*/release/*"` for `gems/invoice/`. Cutter's release job runs for such a branch for that package alone: [`packages`](../reference/release.md#packages).
+- **`"*/release/*"` in `branches`:** It runs CI for a push to a package's release branch, such as `invoice/release/1.0`. In GitHub's filter, `*` matches no slash, so a prefix of another form needs another pattern, such as `"*/*/release/*"` for `gems/invoice/`. Cutter's release job runs for such a branch for that package alone: [`packages`](../reference/release.md#packages).
 - **The build step** reads the gem from the tag: `${REF_NAME%%/*}` is `invoice` for `invoice/v0.4.0`, and `${REF_NAME#*/v}` is `0.4.0`. On a run for trunk it builds every gem, so each one is tested as it would be released.
 - **`packages`** gives Cutter each package. A tag that starts with no package's prefix, such as `v0.4.0`, stops the run.
 - **`record-command`** runs after each release with `CUTTER_TAG_PREFIX` set to the released package's prefix, so one command raises the version file of whichever gem was released. `CUTTER_CHANGELOG` holds that package's changelog path too, if your packages' folders don't follow from their prefixes.
@@ -114,13 +114,13 @@ SPDX-SnippetCopyrightText: 2026 setdef
   # Wrong: a run for invoice/v0.4.0 runs release-receipt too.
   release-invoice:
     needs: [test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@080889f2894edff8cb447ff50a65ad3419490824 # v0.1.5
+    uses: setdef/Cutter/.github/workflows/release.yml@4ee21ff26310071a228e38c87f423fdcaffb929d # v0.1.6
     with:
       artifact: release
       packages: invoice/ gems/invoice/CHANGELOG.md
   release-receipt:
     needs: [test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@080889f2894edff8cb447ff50a65ad3419490824 # v0.1.5
+    uses: setdef/Cutter/.github/workflows/release.yml@4ee21ff26310071a228e38c87f423fdcaffb929d # v0.1.6
     with:
       artifact: release
       packages: receipt/ gems/receipt/CHANGELOG.md
@@ -158,7 +158,7 @@ Cutter releases a tag only when every other job of its run passed. In a run for 
 
 ## Release a fix for an older version of a package
 
-Not in v0.1.5 or earlier: [setdef/Cutter#45](https://github.com/setdef/Cutter/issues/45). From 1.0.0 on, a package releases a fix for an older version from a release branch named for the package, as a repository of one project does: [Release a fix for an older version](patch-release.md) gives the reasons for each step. The branch's name is the package's tag prefix and then `release/X.Y`, such as `invoice/release/1.0` for `invoice/` and `gems/invoice/release/1.0` for `gems/invoice/`. A tag of `invoice` on another package's branch, or on `release/1.0` with no prefix, stops the run.
+From 1.0.0 on, a package releases a fix for an older version from a release branch named for the package, as a repository of one project does: [Release a fix for an older version](patch-release.md) gives the reasons for each step. The branch's name is the package's tag prefix and then `release/X.Y`, such as `invoice/release/1.0` for `invoice/` and `gems/invoice/release/1.0` for `gems/invoice/`. A tag of `invoice` on another package's branch, or on `release/1.0` with no prefix, stops the run.
 
 In this example, `invoice` is at 1.0.0 and trunk is working toward 1.2. You fix the bug on trunk first, with a test and an entry under `### Fixed` in `gems/invoice/CHANGELOG.md`, and wait for trunk's CI run for that commit to pass. Then, when 1.0 first needs a fix, cut the branch at the 1.0 release's tag and cherry-pick the fix:
 
@@ -204,7 +204,7 @@ The tag ruleset of [Release 1.0.0](release-1.0.md) targets exactly `v1.0.0`, whi
 
 ## What this guide doesn't cover
 
-- **`stable`.** From 1.0.0 on, Cutter moves `stable` for no package. Not in v0.1.5 or earlier: [setdef/Cutter#14](https://github.com/setdef/Cutter/issues/14). A package's tag on a commit that is on neither trunk nor, for a patch from 1.0.0 on, the package's release branch stops the run.
+- **`stable`.** From 1.0.0 on, Cutter moves `stable` for no package. A package's tag on a commit that is on neither trunk nor, for a patch from 1.0.0 on, the package's release branch stops the run.
 - **The outputs of a run for trunk.** With two or more packages, the release job's `commit`, `version`, and `tag` outputs are empty on a run for trunk, since one output can't hold each package's release. On a tag run they hold the released package's: [Outputs](../reference/release.md#outputs).
 - **The `title` and `changelog` inputs.** With `packages` set, Cutter reads neither: each release is titled with its prefix without the slash, such as `invoice 0.4.0`, and each package's changelog is the one its line gives.
 
