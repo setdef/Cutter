@@ -174,7 +174,8 @@ module Cutter
       # Returns the issue for the problem `marker` names, or nil.
       def about: (Marker marker) -> OpenIssue?
 
-      # Yields the issue for each problem whose key is in `keys`, leaving out
+      # Yields each issue for a problem whose key is in `keys`, which is more
+      # than one issue for a problem that two runs at once filed, leaving out
       # each key no issue is for.
       def each_about: (Array[String] keys) { (OpenIssue issue) -> void } -> void
 

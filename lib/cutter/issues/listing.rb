@@ -11,7 +11,10 @@ module Cutter
 
       def about(marker) = @issues.find { it.for?(marker) }
 
-      def each_about(keys, &) = keys.filter_map { about(Marker.new(it)) }.each(&)
+      def each_about(keys, &)
+        markers = keys.map { Marker.new(it) }
+        @issues.select { |issue| markers.any? { issue.for?(it) } }.each(&)
+      end
     end
   end
 end

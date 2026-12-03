@@ -20,6 +20,13 @@ class IssuesDeskCloseTest < DeskTestCase
                  summary
   end
 
+  def test_closes_each_open_issue_of_a_problem_that_two_runs_at_once_filed_for
+    tracker = FakeTracker.new([open_for(13, TRUNK), open_for(12, TRUNK)])
+    settle(tracker, [], ["build-cop trunk"])
+
+    assert_equal [12, 13], tracker.changes.map(&:number).sort
+  end
+
   def test_closes_nothing_for_a_problem_no_open_issue_is_for
     tracker = FakeTracker.new([open_for(12, TRUNK)])
 
