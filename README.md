@@ -12,7 +12,8 @@ Cutter is for maintainers who practice [trunk-based development](https://trunkba
 - **Only a person releases 1.0.0.** Cutter never picks 1.0.0. You push the tag `v1.0.0`, and with a tag ruleset on your repository, GitHub lets only its admins push it, so the step to a stable version is a person's. Every release before it and after it comes from a passing run. Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54).
 - **A red trunk gets put right.** When a CI run on trunk fails, Cutter runs the failed jobs once more. If they fail again, it finds the commit that broke trunk, reverts it, and starts CI on the revert.
 - **Libraries get patch releases after 1.0.** From 1.0.0 on, you can cut a `release/1.0` branch from a release's tag, cherry-pick fixes from trunk onto it, and the branch's passing run releases `v1.0.1` the same way. Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54).
-- **`stable` is your newest stable release.** From 1.0.0 on, Cutter moves a `stable` branch to each newest stable release, and you make it your repository's default branch.
+- **`stable` is your newest stable release.** From 1.0.0 on, Cutter moves a `stable` branch to each newest stable release, and you make it your repository's default branch. Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54). Once it is, a run on trunk releases its commit only with a GitHub App, as [Release 1.0.0](docs/how-to/release-1.0.md) says.
+- **Work Cutter can't finish reaches a person.** Not in v0.1.7 or earlier: [setdef/Cutter#60](https://github.com/setdef/Cutter/issues/60). When a run leaves work that no later run does by itself, such as a red trunk Cutter can't revert or a release it can't record, Cutter files an issue in your repository that says what happened and what to do, updates it while the problem lasts, and closes it once a later run finds the problem gone. A red run reaches nobody who doesn't open it.
 
 Neither workflow needs a stored credential: every job uses the token GitHub gives each run, with only the permissions you grant it.
 
@@ -97,6 +98,7 @@ jobs:
     permissions:
       contents: write
       actions: write
+      issues: write
     with:
       artifact: release
 ```
@@ -122,7 +124,7 @@ A tag you push, such as `v1.0.0`, starts a CI run for the tag, which releases it
 | Your versions | [Semantic Versioning](https://semver.org/): `0.X.Y` before 1.0.0, then `X.Y.Z`; tags are `v` plus the version, or, in a repository of several packages, a package's tag prefix, `v`, and the version, such as `invoice/v0.4.0` |
 | Your changelog | `CHANGELOG.md`, or one for each package, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form, with an `## [Unreleased]` section |
 | Your CI | A workflow that runs on every push to `trunk`, to `release/**`, and of a `v*` tag or each package's tag, can be started with `workflow_dispatch`, never cancels a run in progress (a newer push may replace a run still waiting), and builds your project with the version its version job names. Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54) |
-| Your repository | A branch rule or ruleset on `trunk` or a `release/X.Y` branch that stops a direct push lets `github-actions[bot]` push, and a tag ruleset that restricts the tags of your releases lets it create them: [Let Cutter push to trunk](docs/reference/README.md#let-cutter-push-to-trunk). From 1.0.0 on, `stable` is the repository's default branch. Before your 1.0.0 release, a tag ruleset that lets only admins create the tag `v1.0.0`. |
+| Your repository | A branch rule or ruleset on `trunk` or a `release/X.Y` branch that stops a direct push lets `github-actions[bot]` push, and a tag ruleset that restricts the tags of your releases lets it create them: [Let Cutter push to trunk](docs/reference/README.md#let-cutter-push-to-trunk). From 1.0.0 on, `stable` is the repository's default branch, and the release workflow has a GitHub App. Issues are turned on. Not in v0.1.7 or earlier: [setdef/Cutter#60](https://github.com/setdef/Cutter/issues/60). Before your 1.0.0 release, a tag ruleset that lets only admins create the tag `v1.0.0`. |
 
 Cutter doesn't build your project or run your tests: your CI workflow does both. Cutter reads its results.
 

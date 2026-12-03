@@ -77,6 +77,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
     permissions:
       contents: write
       actions: write
+      issues: write
     with:
       artifact: release
 ```
@@ -171,6 +172,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
     permissions:
       contents: write
       actions: write
+      issues: write
     with:
       artifact: release
 ```

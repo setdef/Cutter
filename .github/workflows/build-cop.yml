@@ -26,7 +26,10 @@ on:
       revert:
         description: >-
           Whether the build cop runs failed jobs again, pushes reverts and bisect/ branches, and starts CI. With
-          false, every run writes in its summary what it would do, and changes nothing.
+          true, a run that leaves a branch red for a person, or that GitHub refuses a request every run makes,
+          files an issue in the repository, labeled cutter, updates it while the problem lasts, closes it once a
+          later run finds the problem gone, and succeeds; this needs issues: write, and a run that can't file the
+          issue fails. With false, every run writes in its summary what it would do, and changes and files nothing.
         required: false
         type: boolean
         default: false
@@ -139,8 +142,7 @@ jobs:
           CUTTER_DAYS: ${{ inputs.days }}
           CUTTER_APP_ID: ${{ inputs.app-id }}
           CUTTER_APP_PRIVATE_KEY: ${{ secrets.app-private-key }}
-          # Off until the build cop and the release workflow both file issues.
-          CUTTER_ISSUES: "false"
+          CUTTER_ISSUES: "true"
         # The token and the App's key go in on standard input, the key on the
         # lines after the token, and `env -u` leaves both out of the
         # environment of the Ruby process, which passes neither to git.
@@ -183,5 +185,5 @@ jobs:
           # In a called workflow, github is the caller's context.
           CUTTER_CALLER_WORKFLOW: ${{ github.workflow_ref }}
           CUTTER_CALLER_REF: ${{ github.ref_name }}
-          CUTTER_ISSUES: "false"
+          CUTTER_ISSUES: "true"
         run: printf '%s' "$CUTTER_GITHUB_TOKEN" | env -u CUTTER_GITHUB_TOKEN ruby cutter/exe/build-cop-watch

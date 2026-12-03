@@ -32,6 +32,7 @@ jobs:
     permissions:
       contents: write
       actions: write
+      issues: write
     with:
       revert: true
       watch: true
@@ -165,7 +166,7 @@ Your build cop workflow needs `workflow_dispatch:` in its `on:` for the watch. W
 - A commit whose revert doesn't apply cleanly to the branch as it stands.
 - A commit that changes a file in `.github/workflows/`. GitHub refuses a push made with the run's token that creates or changes a workflow file, and reverting such a commit changes that file back. With a GitHub App, the build cop reverts such a commit: [GitHub App](#github-app).
 
-For each of these, the run reports the commit and the reason, and fails, so the failed run shows in your Actions tab. The branch stays red until a person fixes or reverts it, unless another step of the run puts it right, as [A per-push workflow](#a-per-push-workflow) says. With `revert: false`, the run reports the same, and succeeds.
+For each of these, the run reports the commit and the reason, and fails, so the failed run shows in your Actions tab, or, with issues, files an issue and succeeds, as [Issues for a person](#issues-for-a-person) says. The branch stays red until a person fixes or reverts it, unless another step of the run puts it right, as [A per-push workflow](#a-per-push-workflow) says. With `revert: false`, the run reports the same, and succeeds.
 
 The same limit applies to bisecting: when a commit in the batch, or one on the branch after it, changes a workflow file, a `bisect/` branch at a commit before it would hold a workflow file that differs from the branch's, and GitHub refuses to make such a branch with the run's token, so the build cop reports such a batch instead of bisecting it. With a [GitHub App](#github-app), it bisects the batch, and creates each of its `bisect/` branches with the App's token.
 
@@ -249,17 +250,36 @@ A run takes a step for each branch it guards, and two for a branch whose per-pus
 
 A run fails when a person has to put something right, and otherwise succeeds. When a later run decides the same step again from GitHub's answers, the run writes a warning, says in its summary what the next run does, and succeeds. A warning shows on the run's page as an annotation, and nobody has to open the run for the build cop to carry on.
 
+With `revert: true`, a run files an issue in your repository instead of failing, for each row whose cell begins "Files an issue", and succeeds, as [Issues for a person](#issues-for-a-person) describes. It fails when it can't file the issue. Not in v0.1.7 or earlier: [setdef/Cutter#60](https://github.com/setdef/Cutter/issues/60).
+
 | What stopped the step | What the run does |
 | - | - |
-| A report that leaves a branch red for a person, such as a commit the build cop [never reverts](#what-it-never-reverts), a batch it can't bisect, a run that stays red after its reruns, or a commit whose parent fails too, with `revert: true` | Fails, with an error annotation for each report. With `revert: false`, it succeeds. |
-| GitHub refused a push of a revert, or answered its request with a status of 401, 403, or 404 | Fails. The next run would push the same revert and be refused again. |
-| Another push reached the branch before a revert, or git failed to push it and GitHub gave no refusal | Warns, and succeeds. The next run decides again on the branch's tip as it stands. |
+| A report that leaves a branch red for a person, such as a commit the build cop [never reverts](#what-it-never-reverts), a batch it can't bisect, a run that stays red after its reruns, or a commit whose parent fails too, with `revert: true` | Files an issue, or fails, with an error annotation for each report. With `revert: false`, it succeeds. |
+| GitHub refused a push of a revert, or answered its request with a status of 401, 403, or 404 | Files an issue, or fails. The next run would push the same revert and be refused again. |
+| Another push reached the branch before a revert | Warns, and succeeds. The next run decides again on the branch's tip as it stands. With `revert: true`, it files an issue too, since the revert didn't happen. Not in v0.1.7 or earlier: [setdef/Cutter#60](https://github.com/setdef/Cutter/issues/60). |
+| git failed to push a revert and GitHub gave no refusal | Warns, and succeeds. The next run decides again on the branch's tip as it stands. |
 | GitHub failed to start CI after a revert, or on a `bisect/` branch, with a status of 5xx or no answer | Warns, and succeeds. The revert is on its branch, and the next CI run there tests it. The next run of the build cop starts CI on a `bisect/` branch again. |
-| GitHub answered a request that every run makes with a status of 4xx, as [A 4xx answer that every run gets](#a-4xx-answer-that-every-run-gets) lists, in the `build-cop` job or the `watch` job | Fails, with an error annotation that holds GitHub's status and the request and says that a later run gets the same answer until you put your setup right. The summary says the same. When it is a start of CI after a revert, the revert stays on its branch and the `action` output says `revert`. Otherwise `action` is `none`. |
+| GitHub answered a request that every run makes with a status of 4xx, as [A 4xx answer that every run gets](#a-4xx-answer-that-every-run-gets) lists, in the `build-cop` job or the `watch` job | Files an issue, or fails, with an error annotation that holds GitHub's status and the request and says that a later run gets the same answer until you put your setup right. The summary says the same. When it is a start of CI after a revert, the revert stays on its branch and the `action` output says `revert`. Otherwise `action` is `none`. |
 | Any other request to GitHub failed or GitHub refused it, as a status of 5xx, no answer, or a 4xx to a request outside that list does, or a git command failed, as `git fetch` does | Warns with GitHub's or git's message, says in its summary that the next run decides again from GitHub's answers, writes `none` as `action`, and succeeds. |
 | The `watch` job's request to GitHub failed, in the same ways | Warns with GitHub's message, says in its summary that the build cop's schedule runs it again, and succeeds. A missing token or a bad `days` input still fails it. |
 | No token, a `days` input that is no number from above 0 to 400, an `app-id` without its key or a key without its ID, or a key that is no RSA private key | Fails before it asks GitHub anything. No later run changes it. |
 | A runner whose git is older than 2.40 | Fails, as [Git on the runner](#git-on-the-runner) says. |
+
+### Issues for a person
+
+Not in v0.1.7 or earlier: [setdef/Cutter#60](https://github.com/setdef/Cutter/issues/60). With `revert: true`, a run that leaves work for a person files an issue in your repository, so that you hear of it without opening the run, and succeeds:
+
+| What the run left | The issue | Cutter closes it when |
+| - | - | - |
+| A branch it leaves red for a person, as a report in [When a run fails](#when-a-run-fails) does, a revert GitHub refused, or a revert another push beat | One for each branch, titled `The build cop can't put trunk right` for `trunk`. | A run's steps leave nothing on the branch for a person: the branch is green, a revert is on it, or the build cop is running failed jobs again or bisecting there. |
+| A refusal of a request that every run makes, as [A 4xx answer that every run gets](#a-4xx-answer-that-every-run-gets) lists, in the `build-cop` job | One, titled `GitHub refuses a request that every run of the build cop makes`. | A run gets past those requests. |
+| A refusal in the `watch` job | One, titled `GitHub refuses the build cop's watch`. | A watch starts your build cop workflow. |
+
+Each issue says what happened, as the run's messages say it, what the build cop tried, and what to do, and links the run that last updated it. A later run updates the open issue for the same problem rather than filing another. Each has the label `cutter`, which GitHub creates with the first issue, and its body starts with a hidden line that holds its problem's key: a later run finds the issue by both, and by its author, `github-actions[bot]`, so keep the label and that line. A closed issue stays closed, and the same problem later gets a new issue.
+
+The run's messages hold no token and no key, and the issue shows them as code, so a name in them, such as a file's path with an `@` in it, mentions nobody.
+
+When GitHub refuses to list or file the issues, as it does without `issues: write` or with issues turned off in your repository's settings, a run with something to file fails with an error that says so, and one with nothing to file warns. With `revert: false`, the build cop files and closes nothing.
 
 ### A 4xx answer that every run gets
 
@@ -281,8 +301,9 @@ A 4xx answer to any other request, such as reading a run's attempts or jobs, com
 | - | - |
 | `contents: write` | To push a revert, and to push and delete `bisect/` branches. With `revert: false`, `contents: read` is enough: the build cop then only reads commits and branches, and clones the repository. |
 | `actions: write` | To run failed jobs again and start your CI workflow. With `watch: true`, it also lets the build cop start your build cop workflow. With `revert: false`, `actions: read` is enough: the build cop then only reads your CI runs and their jobs. |
+| `issues: write` | Not in v0.1.7 or earlier: [setdef/Cutter#60](https://github.com/setdef/Cutter/issues/60). To file, update, and close the issues that tell a person what a run left for them: [Issues for a person](#issues-for-a-person). With `revert: false`, leave it out: the build cop files no issue. |
 
-With `revert: false`, the build cop pushes nothing, creates nothing, and starts nothing, so grant `contents: read` and `actions: read`. When you set `revert: true`, raise both to `write` in the same change. With `read`, GitHub refuses the push of a revert, and the run fails: [When a run fails](#when-a-run-fails). A branch rule or ruleset on a branch it guards has to let `github-actions[bot]` push as well: [Let Cutter push to trunk](README.md#let-cutter-push-to-trunk). What your repository's or organization's default workflow permissions mean for these two: [Default workflow permissions](README.md#default-workflow-permissions).
+With `revert: false`, the build cop pushes nothing, creates nothing, starts nothing, and files nothing, so grant `contents: read` and `actions: read`. When you set `revert: true`, raise both to `write`, and grant `issues: write`, in the same change. With `read`, GitHub refuses the push of a revert, and the run fails: [When a run fails](#when-a-run-fails). A branch rule or ruleset on a branch it guards has to let `github-actions[bot]` push as well: [Let Cutter push to trunk](README.md#let-cutter-push-to-trunk). What your repository's or organization's default workflow permissions mean for these two: [Default workflow permissions](README.md#default-workflow-permissions).
 
 ## Git on the runner
 
@@ -404,6 +425,7 @@ jobs:
     permissions:
       contents: write
       actions: write
+      issues: write
     with:
       revert: true
       app-id: ${{ vars.BUILD_COP_APP_ID }}
@@ -426,6 +448,7 @@ jobs:
     permissions:
       contents: write
       actions: write
+      issues: write
     with:
       revert: true
       app-id: ${{ vars.BUILD_COP_APP_ID }}

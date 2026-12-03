@@ -49,7 +49,7 @@ Expect a report that leaves a red trunk to you when the commit that broke it cha
 
 ## Let it revert
 
-When its reports match what you would have done, change `revert: false` to `revert: true`, raise both permissions to `write`, and push the change to trunk. The build cop then pushes reverts and `bisect/` branches, which needs `contents: write`, and runs failed jobs again and starts your CI workflow, which needs `actions: write`. With `read`, GitHub refuses those requests and the run fails. The change to the calling job:
+When its reports match what you would have done, change `revert: false` to `revert: true`, raise both permissions to `write`, grant `issues: write`, and push the change to trunk. The build cop then pushes reverts and `bisect/` branches, which needs `contents: write`, and runs failed jobs again and starts your CI workflow, which needs `actions: write`. With `read`, GitHub refuses those requests and the run fails. Not in v0.1.7 or earlier: [setdef/Cutter#60](https://github.com/setdef/Cutter/issues/60). When a run leaves a branch red for a person, it files an issue in your repository, which needs `issues: write`, and succeeds: [Issues for a person](../reference/build-cop.md#issues-for-a-person). The change to the calling job:
 
 <!--
 SPDX-SnippetBegin
@@ -60,6 +60,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
     permissions:
       contents: write
       actions: write
+      issues: write
     with:
       revert: true
 ```

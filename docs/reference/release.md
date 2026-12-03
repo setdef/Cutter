@@ -21,6 +21,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
     permissions:
       contents: write
       actions: write
+      issues: write
     with:
       artifact: release
 ```
@@ -327,12 +328,13 @@ This is why the release job doesn't turn red for a branch that your CI runs on, 
 
 ## Permissions
 
-Grant the calling job these two, and no others, in a `permissions:` key on that job. When the key lists any permission, GitHub sets every permission the key doesn't list to `none`, whatever your repository's or organization's default is: [Default workflow permissions](README.md#default-workflow-permissions).
+Grant the calling job these three, and no others, in a `permissions:` key on that job. When the key lists any permission, GitHub sets every permission the key doesn't list to `none`, whatever your repository's or organization's default is: [Default workflow permissions](README.md#default-workflow-permissions).
 
 | Permission | Why |
 | - | - |
 | `contents: write` | To create the release, upload its files, and push the record commit, and to tag a commit it releases with no tag pushed. From 1.0.0 on, it also lets the release workflow move `stable`. A branch rule or ruleset on the branch has to let `github-actions[bot]` push: [Let Cutter push to trunk](README.md#let-cutter-push-to-trunk). |
 | `actions: write` | To read this run's jobs, download its artifacts, and start your CI workflow on the record commit. |
+| `issues: write` | Not in v0.1.7 or earlier: [setdef/Cutter#60](https://github.com/setdef/Cutter/issues/60). To file, update, and close the issues that tell a person what a run left for them: [Issues for a person](#issues-for-a-person). The release job asks for it, so a calling job that doesn't grant it can't start the job. |
 
 Cutter's jobs ask for no more than each needs: a run on a branch only reads, unless it releases the commit it is for or [finishes a release published before its commit](#finishing-a-release-on-a-later-run). A called workflow can't get more permissions than its caller grants, so a calling job that grants less stops at the first step that needs more.
 
@@ -357,7 +359,7 @@ A package's tag on the package's release branch, such as `invoice/v1.0.1` on `in
 
 ## Moving `stable`
 
-From 1.0.0 on, Cutter keeps the branch `stable` at the commit of your highest release, so that you can make it your repository's default branch: [Release 1.0.0](../how-to/release-1.0.md). Once the record step has recorded a release on every branch, it moves `stable` to the tagged commit when each of these holds:
+From 1.0.0 on, Cutter keeps the branch `stable` at the commit of your highest release, so that you can make it your repository's default branch: [Release 1.0.0](../how-to/release-1.0.md). Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54). A project whose default branch is `stable` needs a [GitHub App](#a-github-app) for a run for a branch to release its commit, since after a change to a workflow file every commit on trunk differs from `stable`. Once the record step has recorded a release on every branch, it moves `stable` to the tagged commit when each of these holds:
 
 - The tag is `v` plus a version from 1.0.0 on. A package's release moves no `stable`.
 - GitHub has no published release of a higher version. A higher tag whose run stopped, and that GitHub has no release of, doesn't count.
@@ -389,9 +391,23 @@ The summary says what Cutter did, as `Moved stable from 1a0b0c0 to 4f2a9c1, the 
 
 When the move stops, as when GitHub refuses it, its message ends with `; a later run of the release job moves stable`. The record step writes the message as a warning and in the summary, and succeeds. Running the job again passes steps 1 to 5, finds at step 6 the release published and recorded with `stable` behind it, and goes on to move `stable`, and so does the next run for trunk, as [Finishing a release on a later run](#finishing-a-release-on-a-later-run) describes.
 
+## Issues for a person
+
+Not in v0.1.7 or earlier: [setdef/Cutter#60](https://github.com/setdef/Cutter/issues/60). A run that leaves work for a person files an issue in your repository, so that you hear of it without opening the run, and succeeds:
+
+| What the run left | The issue | Cutter closes it when |
+| - | - | - |
+| A run for a tag that a step before step 8 stops, other than with a failed request to GitHub; a record that stops with a message that doesn't end with `; a later run of the release job records it`; and a record that loses every race to another push | One for each tag's release, titled `Cutter can't finish the release of v0.4.0`. | A run records the release on every branch, or a run for the tag finds it finished. |
+| `stable` behind the highest release: without a [GitHub App](#a-github-app) where the workflow files differ, with an App that has a problem, or with a move that GitHub refuses with a status of 4xx | One, titled `Cutter can't move stable to the highest release`. | A run finds `stable` at the release. |
+| A run for a branch that can't tag its commit, because the commit's workflow files differ from your default branch's and you gave no App | One, titled `Cutter can't release a commit whose workflow files differ from the default branch's`, which says to give it an App. Once `stable` is your default branch, every commit after a change to a workflow file differs from it, so no run for a branch releases without one. | A run publishes a release. |
+
+Each issue says what happened, as the run's messages say it, what Cutter tried, and what to do, and links the run that last updated it. A later run updates the open issue for the same problem rather than filing another. Each has the label `cutter`, and its body starts with a hidden line that holds its problem's key; keep both, since a later run finds the issue by them and by its author, `github-actions[bot]`. The run's messages hold no token and no key, and the issue shows them as code, so a name in them mentions nobody. A failed request to GitHub, and a record that a later run makes by itself, file nothing.
+
+When GitHub refuses to list or file the issues, as it does with issues turned off in your repository's settings, a run with something to file fails with an error that says so, and one with nothing to file warns.
+
 ## Why a run stops
 
-Each message gives what Cutter found and what to do. A run that stops before it publishes changes nothing: fix the cause, and push a new tag or run the workflow again. A record step that stops leaves the release published. It writes its message as a warning and in the summary, and succeeds: a later run records the release, whether a run of the job again or the next run for the branch the tag is on, as [Finishing a release on a later run](#finishing-a-release-on-a-later-run) describes. When a later run can put the cause right, the message ends with `; a later run of the release job records it`. Every other record message is for a cause that a later run finds again, and each such run warns again until you put the cause right.
+Each message gives what Cutter found and what to do. With issues, a message for a cause you put right is also in an issue, and the run succeeds: [Issues for a person](#issues-for-a-person). A run that stops before it publishes changes nothing: fix the cause, and push a new tag or run the workflow again. A record step that stops leaves the release published. It writes its message as a warning and in the summary, and succeeds: a later run records the release, whether a run of the job again or the next run for the branch the tag is on, as [Finishing a release on a later run](#finishing-a-release-on-a-later-run) describes. When a later run can put the cause right, the message ends with `; a later run of the release job records it`. Every other record message is for a cause that a later run finds again, and each such run warns again until you put the cause right.
 
 | Message | Cause |
 | - | - |
@@ -471,6 +487,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
     permissions:
       contents: write
       actions: write
+      issues: write
     with:
       artifact: release
       title: Invoice
@@ -496,6 +513,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
     permissions:
       contents: write
       actions: write
+      issues: write
 ```
 <!-- SPDX-SnippetEnd -->
 
@@ -515,6 +533,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
     permissions:
       contents: write
       actions: write
+      issues: write
     with:
       artifact: release
       packages: |
@@ -558,6 +577,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
     permissions:
       contents: write
       actions: write
+      issues: write
     with:
       artifact: release
       app-id: ${{ vars.RELEASE_APP_ID }}

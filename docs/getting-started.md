@@ -115,6 +115,7 @@ jobs:
     permissions:
       contents: write
       actions: write
+      issues: write
     with:
       artifact: release
       title: Invoice
