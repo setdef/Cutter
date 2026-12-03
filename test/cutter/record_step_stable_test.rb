@@ -22,7 +22,7 @@ class RecordStepStableTest < PatchRecordTestCase
   def test_moves_no_stable_when_a_record_stops
     @command = FakeCommand.new { "the record-command exited with 3" }
 
-    assert_equal [1, []], [record, github.moved]
+    assert_equal [0, []], [record, github.moved]
   end
 
   def test_moves_stable_when_every_branch_records_the_release_already

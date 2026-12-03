@@ -36,8 +36,8 @@ class PushAnswerTest < Minitest::Test
     assert_equal "GitHub refused the push to release/1.0: [remote rejected] (declined)", refused.problem
   end
 
-  def test_says_a_rerun_helps_when_git_failed_without_a_refusal
-    assert_equal "git push failed; run the release job again to record it",
+  def test_says_a_later_run_helps_when_git_failed_without_a_refusal
+    assert_equal "git push failed; a later run of the release job records it",
                  Cutter::PushAnswer.new("", false, "trunk").problem
   end
 

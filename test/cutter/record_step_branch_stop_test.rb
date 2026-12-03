@@ -7,14 +7,15 @@ class RecordStepBranchStopTest < PatchRecordTestCase
   def test_touches_no_trunk_when_the_release_branch_has_no_changelog
     on_branch({ "README.md" => "# Invoice\n" })
 
-    assert_equal [1, "CHANGELOG.md at c0ffee0 on #{BRANCH} is not a file\n", 0], [record, summary, trunk.fetches]
+    assert_equal [0, "CHANGELOG.md at c0ffee0 on #{BRANCH} is not a file\n", 0], [record, summary, trunk.fetches]
   end
 
   def test_names_the_release_branch_that_moved_under_every_try
     on_branch({ "CHANGELOG.md" => PatchChangelog::TAGGED }, answers: [FakeCheckout::LOST] * 3)
     record
 
-    assert_equal "#{BRANCH} moved under every try to record v1.0.1; run the release job again to record it\n", summary
+    assert_equal "#{BRANCH} moved under every try to record v1.0.1; a later run of the release job records " \
+                 "it\n", summary
   end
 
   def test_records_on_trunk_what_the_release_branch_records_already
@@ -29,7 +30,7 @@ class RecordStepBranchStopTest < PatchRecordTestCase
   def test_stops_a_record_of_a_commit_on_no_branch_it_releases_from
     @github = FakeGitHub.new(**PatchRepository::HELD, branches: {})
 
-    assert_equal [1, "v1.0.1 points at 4f2a9c1, which is on no branch Cutter releases from\n", 0],
+    assert_equal [0, "v1.0.1 points at 4f2a9c1, which is on no branch Cutter releases from\n", 0],
                  [record, summary, checkout.fetches]
   end
 end

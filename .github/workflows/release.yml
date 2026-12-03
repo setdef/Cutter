@@ -40,7 +40,7 @@ on:
           package, the versions and the changelog are the package's. Any other variable whose name starts with
           CUTTER_ is Cutter's own, and may change in any release. The run's token isn't in the command's environment.
           Whatever files it changes go into the record commit, except under .github/workflows/, which stops the
-          record. A command that fails stops the record, and the release stays published. Empty, the default,
+          record. A command that fails stops the record, and the release stays published: the record step warns and succeeds, and a later run of the release job tries the record again. Empty, the default,
           runs no command.
         required: false
         type: string

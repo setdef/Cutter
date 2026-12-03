@@ -24,8 +24,12 @@ class RecordExeTest < Minitest::Test
     refute_includes RecordRun.with("secret-token").output, "from-environment"
   end
 
-  def test_fails_when_no_token_arrives
-    assert_equal 1, RecordRun.with("").status
+  def test_succeeds_when_no_token_arrives
+    assert_equal 0, RecordRun.with("").status
+  end
+
+  def test_warns_when_no_token_arrives
+    assert_equal "::warning::the record step got no GitHub token on standard input\n", RecordRun.with("").out
   end
 
   def test_pushes_nothing_when_no_token_arrives

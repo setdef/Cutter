@@ -306,7 +306,8 @@ module Cutter
   # What the record step says when a run of the release job again would
   # record the release, as a stopped record that a rerun puts right.
   module RecordAgain
-    # The advice to run the release job again.
+    # What a stop that a later run puts right ends with: that a later run
+    # of the release job records the release.
     ADVICE: String
 
     # Returns `message`, a semicolon, and ADVICE.
@@ -457,8 +458,8 @@ module Cutter
     # commit and started no workflow there, and returns 0.
     def finish: (Recording recording, _GitHub github) -> Integer
 
-    # Writes `message` as an error annotation and in the summary, and
-    # returns 1.
+    # Writes `message` as a warning annotation and in the summary, and
+    # returns 0.
     def stop: (String message) -> Integer
 
     @tag: Tag
@@ -468,7 +469,6 @@ module Cutter
     private def unchanged: (String branch) -> Integer
     private def start: (_GitHub github, Recording recording) -> Integer
     private def untested: (Recording recording) -> String
-    private def unstarted: (String message) -> Integer
     private def done: (String summary) -> Integer
   end
 
@@ -654,8 +654,9 @@ module Cutter
     # summary what it did on each branch, and returns 0. When a record
     # stops, when `github` has no token, when the tagged commit is on no
     # branch Cutter releases from, or when git fails or GitHub answers with
-    # an error, writes why as an annotation and in the summary, records on
-    # no branch after it, and returns 1; a failed fetch or push, and an
+    # an error, writes why as a warning annotation and in the summary,
+    # records on no branch after it, and returns 0, since the release is
+    # published and a later run records it; a failed fetch or push, and an
     # error GitHub answers before a record is made, end with RecordAgain's
     # advice. When the workflow doesn't start on a branch, warns that it
     # didn't, with the record commit, and goes on to the next branch.

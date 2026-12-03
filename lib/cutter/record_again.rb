@@ -2,7 +2,7 @@
 
 module Cutter
   module RecordAgain
-    ADVICE = "run the release job again to record it"
+    ADVICE = "a later run of the release job records it"
 
     def self.to(message) = "#{message}; #{ADVICE}"
   end

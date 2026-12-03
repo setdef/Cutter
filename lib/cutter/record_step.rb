@@ -40,7 +40,7 @@ module Cutter
       return StableMove.new(StableBranch.new(github, @inputs.tagged, @inputs.project), github, @step).run unless first
 
       # A record that stops stops the rest, since trunk's heading is what
-      # tells a rerun the release is recorded. A workflow that doesn't start
+      # tells a later run the release is recorded. A workflow that doesn't start
       # stops nothing: the record commit is on its branch already.
       problem = first.problem
       problem ? stop(problem) : [@report.finish(first, github), record_each(rest, github)].max.to_i

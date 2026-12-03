@@ -14,6 +14,6 @@ class RecordStepFetchTest < RecordStepTestCase
   end
 
   def test_stops_when_trunk_cannot_be_fetched_and_says_a_rerun_helps
-    assert_equal [1, "git fetch failed; run the release job again to record it\n"], [record, summary]
+    assert_equal [0, "git fetch failed; a later run of the release job records it\n"], [record, summary]
   end
 end
