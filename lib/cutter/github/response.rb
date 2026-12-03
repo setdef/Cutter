@@ -3,6 +3,7 @@
 require "json"
 require "net/http"
 require_relative "error"
+require_relative "raw_text"
 
 module Cutter
   module GitHub
@@ -46,7 +47,7 @@ module Cutter
         # GitHub answers a request for a file's raw content with the file's
         # bytes, and a folder, a symbolic link to no file, or a submodule with
         # JSON.
-        @response.body.dup.force_encoding(Encoding::UTF_8).scrub if raw?
+        RawText.new(@response.body).to_s if raw?
       end
 
       def pages(connection)

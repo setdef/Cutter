@@ -826,6 +826,17 @@ module Cutter
       private def secure?: () -> bool
     end
 
+    # The bytes of a file's raw content, read as text.
+    class RawText
+      # Holds `bytes`, a file's content as GitHub sent it.
+      def initialize: (String bytes) -> void
+
+      # Returns the bytes as UTF-8 text, with each invalid byte replaced.
+      def to_s: () -> String
+
+      @bytes: String
+    end
+
     # GitHub's answer to one request.
     class Response
       # The media type GitHub gives a file's raw content in.
