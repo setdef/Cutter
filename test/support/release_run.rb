@@ -3,6 +3,7 @@
 require "support/canned_release"
 require "support/child_ruby"
 require "support/github_stand_in"
+require "support/log_lines"
 require "support/step_environment"
 
 ReleaseRun = Data.define(:status, :out, :err, :requests)

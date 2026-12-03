@@ -27,6 +27,6 @@ class ReleaseCommandPackageBranchTest < PackageCommandTestCase
     run_with(BRANCH.merge("CUTTER_PACKAGES" => "#{BillingRepository::PACKAGES}ledger/ gems/ledger/CHANGELOG.md\n"))
 
     assert_equal "::warning::gems/ledger/CHANGELOG.md at 4f2a9c1 does not exist; set the changelog input to your " \
-                 "changelog's path\n", out.string
+                 "changelog's path\n", annotations
   end
 end

@@ -14,7 +14,7 @@ class ReleaseCommandBranchUnreleasableTest < CommandTestCase
     status = run_with(BRANCH.merge("GITHUB_REF_NAME" => "release/1.0"))
 
     assert_equal [0, "4f2a9c1 can't release as v1.1.0: it is on no branch Cutter releases from.\n", NOTHING, ""],
-                 [status, summary, outputs, out.string]
+                 [status, summary, outputs, annotations]
   end
 
   def test_says_a_tag_that_exists_already_can_not_be_pushed_again
@@ -22,7 +22,7 @@ class ReleaseCommandBranchUnreleasableTest < CommandTestCase
     status = run_with(BRANCH)
 
     assert_equal [0, "4f2a9c1 can't release as v1.0.1: the tag v1.0.1 exists already.\n", NOTHING, ""],
-                 [status, summary, outputs, out.string]
+                 [status, summary, outputs, annotations]
   end
 
   def test_only_reads

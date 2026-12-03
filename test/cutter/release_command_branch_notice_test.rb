@@ -15,7 +15,7 @@ class ReleaseCommandBranchNoticeTest < CommandTestCase
   def test_says_in_a_notice_and_the_summary_that_it_previews_nothing_on_the_branch_and_why
     run_with(OTHER_BRANCH)
 
-    assert_equal ["::notice::#{MESSAGE}\n", "#{MESSAGE}\n"], [out.string, summary]
+    assert_equal ["::notice::#{MESSAGE}\n", "#{MESSAGE}\n"], [annotations, summary]
   end
 
   def test_sets_no_commit_version_or_tag_for_a_branch_it_previews_nothing_on

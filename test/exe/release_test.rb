@@ -43,7 +43,7 @@ class ReleaseExecutableTest < Minitest::Test
 
   def test_says_why_it_stopped_as_an_error_annotation
     assert_equal "::error::v0.4.0 is a lightweight tag; push an annotated tag (git tag -a)\n",
-                 ReleaseRun.of("commit").out
+                 LogLines.annotations(ReleaseRun.of("commit").out)
   end
 
   def test_publishes_nothing_once_it_stopped

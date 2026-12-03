@@ -31,14 +31,14 @@ class ReleaseCommandStableTest < CommandTestCase
   def test_has_nothing_to_do_when_stable_points_at_the_recorded_release
     @github = FakeGitHub.new(jobs: PASSED, **RECORDED, stable: SHA)
 
-    assert_equal [0, DONE], [released, out.string]
+    assert_equal [0, DONE], [released, annotations]
   end
 
   def test_has_nothing_to_do_when_a_higher_release_is_published
     tags = { **RECORDED.fetch(:tags), "v3.0.0" => "c" * 40 }
     @github = FakeGitHub.new(jobs: PASSED, **RECORDED, tags:, releases: %w[v1.0.0 v2.0.0 v3.0.0])
 
-    assert_equal [0, DONE], [released, out.string]
+    assert_equal [0, DONE], [released, annotations]
   end
 
   private

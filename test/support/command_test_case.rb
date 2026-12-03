@@ -2,6 +2,7 @@
 
 require "stringio"
 require "support/fake_github"
+require "support/log_lines"
 require "support/invoice_repository"
 require "cutter/release_command"
 require "support/fake_tracker"
@@ -31,6 +32,8 @@ class CommandTestCase < Minitest::Test
   end
 
   def tracker = @tracker ||= FakeTracker.new
+
+  def annotations = LogLines.annotations(out.string)
 
   def outputs = @files.fetch(:output)
 

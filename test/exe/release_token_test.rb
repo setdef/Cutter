@@ -19,7 +19,7 @@ class ReleaseTokenTest < Minitest::Test
   end
 
   def test_says_that_the_token_is_missing
-    assert_equal "::error::#{MISSING}\n", ReleaseRun.of("tag", "").out
+    assert_equal "::error::#{MISSING}\n", LogLines.annotations(ReleaseRun.of("tag", "").out)
   end
 
   def test_asks_github_nothing

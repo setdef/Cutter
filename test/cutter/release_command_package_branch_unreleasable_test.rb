@@ -23,7 +23,7 @@ class ReleaseCommandPackageBranchUnreleasableTest < PackageCommandTestCase
     github_with(trunk: BillingRepository::HELD.fetch(:trunk).first(2), branches: { "release/0.3" => ON_BRANCH })
     status = run_with(BRANCH.merge("GITHUB_REF_NAME" => "release/0.3", "CUTTER_PACKAGES" => "receipt/ #{receipt}\n"))
 
-    assert_equal [0, NOTHING, ""], [status, outputs, out.string]
+    assert_equal [0, NOTHING, ""], [status, outputs, annotations]
   end
 
   def test_says_a_packages_tag_that_exists_already_can_not_be_pushed_again
@@ -39,7 +39,7 @@ class ReleaseCommandPackageBranchUnreleasableTest < PackageCommandTestCase
     github_with(tags: BillingRepository::HELD.fetch(:tags).merge("invoice/v0.4.0" => ELSEWHERE))
     status = run_with(BRANCH.merge("CUTTER_PACKAGES" => "invoice/ #{BillingRepository::INVOICE}\n"))
 
-    assert_equal [0, NOTHING, ""], [status, outputs, out.string]
+    assert_equal [0, NOTHING, ""], [status, outputs, annotations]
   end
 
   private

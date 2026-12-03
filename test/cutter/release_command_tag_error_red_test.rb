@@ -29,7 +29,7 @@ class ReleaseCommandTagErrorRedTest < CommandTestCase
     fail_with(Cutter::GitHub::Error.new(FAILED, status: 500))
     @tracker = FakeTracker.new(failing: { file: Cutter::GitHub::Error.new("GitHub answered 403", status: 403) })
 
-    assert_equal [1, true], [run_with(ISSUES), out.string.include?("grant issues: write")]
+    assert_equal [1, true], [run_with(ISSUES), annotations.include?("grant issues: write")]
   end
 
   def test_leaves_a_run_for_a_branch_that_a_github_error_stops_red_with_no_issue

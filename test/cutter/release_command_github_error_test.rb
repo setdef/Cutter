@@ -16,7 +16,7 @@ class ReleaseCommandGitHubErrorTest < CommandTestCase
   def test_says_what_failed_and_what_to_do_in_an_error_annotation
     run_with
 
-    assert_equal "::error::#{FAILED}; run the release job again\n", out.string
+    assert_equal "::error::#{FAILED}; run the release job again\n", annotations
   end
 
   def test_says_it_published_nothing

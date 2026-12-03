@@ -29,6 +29,8 @@ class ReleaseNoArtifactExecutableTest < Minitest::Test
   end
 
   def test_says_that_the_run_uploaded_no_artifact_of_that_name
-    assert_equal "::error::this run uploaded no artifact named release\n", NoArtifactRun.named_but_empty.out
+    written = LogLines.annotations(NoArtifactRun.named_but_empty.out)
+
+    assert_equal "::error::this run uploaded no artifact named release\n", written
   end
 end

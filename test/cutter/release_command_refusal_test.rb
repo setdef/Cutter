@@ -17,7 +17,7 @@ class ReleaseCommandRefusalTest < CommandTestCase
 
     message = "this workflow runs for a branch or a tag, not for pull_request\n"
 
-    assert_equal ["::error::#{message}", message, "published=false\nrecord=false\n"], [out.string, summary, outputs]
+    assert_equal ["::error::#{message}", message, "published=false\nrecord=false\n"], [annotations, summary, outputs]
   end
 
   def test_stops_a_dispatch_on_a_tag_and_asks_github_nothing

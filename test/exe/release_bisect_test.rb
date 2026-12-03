@@ -15,7 +15,7 @@ class ReleaseBisectExecutableTest < Minitest::Test
   def test_says_in_a_notice_that_it_previews_nothing_on_the_branch
     assert_equal "::notice::Cutter previews nothing for the branch bisect/4f2a9c1, since it previews only trunk " \
                  "or a release/X.Y branch.\n",
-                 BranchRun.of(BISECT).out
+                 LogLines.annotations(BranchRun.of(BISECT).out)
   end
 
   def test_asks_github_nothing_for_a_bisect_branch

@@ -40,7 +40,7 @@ class ReleaseCommandUntaggedHoldTest < UntaggedTestCase
     held(**LaterCommit.invoice(InvoiceChangelog::TAGGED))
     run_untagged(LaterCommit::TRUNK)
 
-    assert_equal [[], [], ""], [github.created, github.published, out.string]
+    assert_equal [[], [], ""], [github.created, github.published, annotations]
   end
 
   def test_says_nothing_of_packages_that_release_nothing
@@ -49,7 +49,7 @@ class ReleaseCommandUntaggedHoldTest < UntaggedTestCase
     @github = FakeGitHub.new(**BillingRepository::HELD, files:, jobs: PASSED)
     run_untagged({ "CUTTER_PACKAGES" => BillingRepository::PACKAGES })
 
-    assert_equal "", out.string
+    assert_equal "", annotations
   end
 
   def test_releases_no_package_of_several_from_a_run_for_trunk_and_says_how_to

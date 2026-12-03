@@ -31,7 +31,7 @@ class ReleaseCommandStopTest < CommandTestCase
   def test_says_why_it_stopped_in_an_error_annotation_that_github_reads_whole
     run_with("GITHUB_REF_NAME" => "v0.4%\n")
 
-    assert_equal "::error::v0.4%25%0A is not v plus a version such as v0.4.0\n", out.string
+    assert_equal "::error::v0.4%25%0A is not v plus a version such as v0.4.0\n", annotations
   end
 
   def test_says_why_it_stopped_in_the_summary

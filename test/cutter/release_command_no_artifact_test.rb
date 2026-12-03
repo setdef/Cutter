@@ -44,7 +44,7 @@ class ReleaseCommandNoArtifactTest < CommandTestCase
   def test_stops_for_a_named_artifact_that_holds_no_file
     status = run_with("CUTTER_ARTIFACT_PATH" => "/no/such/folder")
 
-    assert_equal [1, "::error::this run uploaded no artifact named release\n"], [status, out.string]
+    assert_equal [1, "::error::this run uploaded no artifact named release\n"], [status, annotations]
   end
 
   def test_publishes_nothing_for_a_named_artifact_that_holds_no_file

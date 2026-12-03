@@ -38,7 +38,7 @@ class ReleaseCommandBranchTest < CommandTestCase
   def test_writes_no_annotation
     run_with(BRANCH)
 
-    assert_empty out.string
+    assert_empty annotations
   end
 
   def test_publishes_nothing_and_only_reads

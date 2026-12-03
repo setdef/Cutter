@@ -35,12 +35,12 @@ class UntaggedTestCase < CommandTestCase
   end
 
   def assert_released_nothing_and_warns(message)
-    assert_equal [[], [], "::warning::#{message}\n"], [github.created, github.published, out.string]
+    assert_equal [[], [], "::warning::#{message}\n"], [github.created, github.published, annotations]
     assert_includes summary, "#{message}\n"
   end
 
   def assert_released_nothing_and_notes(message)
     assert_equal [[], []], [github.created, github.published]
-    assert_includes out.string, "::notice::#{message}\n"
+    assert_includes annotations, "::notice::#{message}\n"
   end
 end

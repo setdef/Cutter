@@ -26,6 +26,6 @@ class ReleaseCommandTagErrorTextTest < CommandTestCase
 
   def test_still_says_what_failed_in_an_error_annotation_and_sets_no_release_output
     assert_equal ["::error::#{FAILED}; run the release job again\n", "published=false\nrecord=false\n"],
-                 [out.string, outputs]
+                 [annotations, outputs]
   end
 end

@@ -24,7 +24,7 @@ class ReleaseCommandBranchChangelogTest < CommandTestCase
     @github = FakeGitHub.new(**WITHOUT_CHANGELOG, jobs: PASSED)
     status = run_with(BRANCH)
 
-    assert_equal [0, "::warning::#{UNREAD}\n", NOTHING], [status, out.string, outputs]
+    assert_equal [0, "::warning::#{UNREAD}\n", NOTHING], [status, annotations, outputs]
   end
 
   def test_escapes_the_warning_so_that_it_stays_on_one_line
@@ -32,7 +32,7 @@ class ReleaseCommandBranchChangelogTest < CommandTestCase
     run_with(BRANCH.merge("CUTTER_CHANGELOG" => "100%\nlog.md"))
 
     assert_equal "::warning::100%25%0Alog.md at 4f2a9c1 does not exist; " \
-                 "set the changelog input to your changelog's path\n", out.string
+                 "set the changelog input to your changelog's path\n", annotations
   end
 
   def test_says_in_the_summary_that_it_cannot_tell_what_the_commit_would_release_as

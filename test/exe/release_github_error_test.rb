@@ -11,7 +11,7 @@ class ReleaseGitHubErrorTest < Minitest::Test
 
   def test_says_the_request_and_the_status_as_one_error_annotation
     assert_equal "::error::GitHub answered 500 to #{CannedRelease::JOBS}; " \
-                 "run the release job again\n", FailedReleaseRun.answered.out
+                 "run the release job again\n", LogLines.annotations(FailedReleaseRun.answered.out)
   end
 
   def test_writes_no_stack_trace_and_never_the_token_or_the_body
@@ -26,6 +26,6 @@ class ReleaseGitHubErrorTest < Minitest::Test
 
   def test_says_the_request_and_the_errors_class_when_nothing_listens
     assert_equal "::error::GET #{CannedRelease::REPO}/releases/tags/v0.4.0 failed with Errno::ECONNREFUSED; " \
-                 "run the release job again\n", FailedReleaseRun.unreachable.out
+                 "run the release job again\n", LogLines.annotations(FailedReleaseRun.unreachable.out)
   end
 end
