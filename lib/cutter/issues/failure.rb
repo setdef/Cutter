@@ -32,8 +32,9 @@ module Cutter
 
       def advice
         # Granting the permission or turning issues on puts right only an
-        # answer that says the token or the repository refuses; any other
-        # failure, such as an outage, is no cause for a change of setup.
+        # answer that says the token may not use the repository's issues, or
+        # that they are turned off; any other failure, such as an outage, is
+        # no cause for a change of setup.
         GitHub::Error.access_refused?(@error) ? "; #{GRANT}" : ""
       end
     end

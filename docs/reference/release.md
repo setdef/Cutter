@@ -152,15 +152,15 @@ A line whose tip's CI run failed for a cause of its own, such as a tool its buil
 
 ### When GitHub refuses the push
 
-Not in v0.4.1 or earlier: [setdef/Cutter#73](https://github.com/setdef/Cutter/issues/73).
-
 A rule on `release/*` that blocks `github-actions[bot]`, a token that may not push, and a GitHub App that isn't installed on your repository make GitHub refuse the push of carried fixes in every run. When GitHub refuses the push in one of these ways, or refuses to make the App's token, Cutter carries nothing more onto the line, and files an issue titled `` `release/1.0` can't take carried fixes, and they wait for you ``, which gives GitHub's answer. Put what GitHub refused right: the line's next passing run carries every fix it lacks, in order, and closes the issue. A push that fails for a cause a later run may not meet, as another push that came first, a failed connection, or a 5xx status, only warns, as does a rate limit on making the App's token, and a later run carries the fixes.
 
 ### When GitHub refuses the fetch
 
-Not in v0.4.5 or earlier: [setdef/Cutter#75](https://github.com/setdef/Cutter/issues/75).
+Not in v0.4.6 or earlier: [setdef/Cutter#75](https://github.com/setdef/Cutter/issues/75).
 
 Cutter fetches trunk's commits that a line lacks with git. When GitHub refuses that fetch with a status of 401, 403, or 404, as it does for a token that may not read your repository, as when the job that calls the release workflow grants no `contents` permission, every run is refused the same way. Cutter carries nothing onto the line, and files an issue titled `` `release/1.0` can't be read, and fixes wait for you ``, which gives GitHub's answer. Put what GitHub refused right: the line's next passing run carries every fix it lacks, in order, and closes the issue. A fetch that fails for another cause, such as a 5xx status, a timeout, or a failed connection, only warns, and a later run carries the fixes.
+
+Git tells Cutter the status of a fetch and nothing else of GitHub's answer, so Cutter can't tell a 403 that is a rate limit from a refusal of your setup. A fetch that GitHub answers with such a 403 files the issue too, and the line's next passing run, once its fetch gets past, closes it. The record step's fetch is read the same way, and files the release's issue.
 
 ### Workflow files that differ
 
@@ -500,7 +500,7 @@ Each issue says what happened, as the run's messages say it, what Cutter tried, 
 
 A run for a tag that stops files its issue and succeeds, with `published` and `record` set to `false`, so a job that needs `release` starts. Give such a job `if: needs.release.outputs.published == 'true'`, as [the example](#use-the-releases-outputs-in-a-later-job) does, so that it doesn't run for a release that is still waiting. A message that ends with `run the release job again` says that the release waits for the job to run again: no later run finishes it, since a run for `trunk` finishes only a release that GitHub has published.
 
-When GitHub refuses to list or file the issues, as it does with issues turned off in your repository's settings, a run with something to file fails, and one with nothing to file warns. When GitHub's answer says that the token or the repository refuses, as a 401, 403, 404, or 410 does, the message says to grant `issues: write` and to turn issues on. For any other failure, such as a 5xx or no answer, the message holds GitHub's alone.
+When GitHub refuses to list or file the issues, as it does with issues turned off in your repository's settings, a run with something to file fails, and one with nothing to file warns. When GitHub answers that the token may not use the repository's issues, or that they are turned off, as a 401, 403, 404, or 410 does, the message says to grant `issues: write` and to turn issues on. For any other failure, such as a 5xx or no answer, the message holds GitHub's alone.
 
 ## Why a run stops
 
@@ -552,7 +552,7 @@ Each message gives what Cutter found and what to do. With issues, a message for 
 | `CHANGELOG.md at 9c8b7a6 on trunk has no ## [Unreleased] heading` | The changelog on the branch the message names lost its `## [Unreleased]` heading after the tagged commit. The release is published, and nothing is pushed to that branch, or to trunk after it. |
 | `GitHub refused the push to trunk: [remote rejected] (protected branch hook declined)` | GitHub refused the record commit for a reason other than another push, such as a rule of the branch's. The message names the branch and gives git's reason. The release is published. |
 | `git fetch failed; a later run of the release job records it` | git failed to fetch trunk; what it wrote is in the step's log. The release is published, and a later run records it. |
-| `GitHub answered 403 to the fetch of trunk` | Not in v0.4.5 or earlier: [setdef/Cutter#75](https://github.com/setdef/Cutter/issues/75). GitHub refused git's fetch of the branch with a status of 401, 403, or 404, as it does for a token that may not read your repository. A later run is refused the same way until you put the cause right, so the step files the issue. The release is published, and nothing is pushed. |
+| `GitHub answered 403 to the fetch of trunk` | Not in v0.4.6 or earlier: [setdef/Cutter#75](https://github.com/setdef/Cutter/issues/75). GitHub refused git's fetch of the branch with a status of 401, 403, or 404, as it does for a token that may not read your repository. A later run is refused the same way until you put the cause right, so the step files the issue. The release is published, and nothing is pushed. |
 | `git push failed; a later run of the release job records it` | git failed to push the record commit, and GitHub gave no refusal, as when the connection failed or stalled. The release is published, and a later run records it. |
 | `git commit failed` | A git command other than the fetch and the push failed while it made the record commit, such as `git commit`; what it wrote is in the step's log. The release is published, and nothing more is pushed. |
 | `GitHub answered 500 to GET /repos/acme/invoice/contents/CHANGELOG.md; a later run of the release job records it` | GitHub answered a request that the record step made before the record commit with a status of 5xx, 408, or 429, or with a 403 that it gives for a rate limit, or the request failed on the network. The message gives the request's method and path, and never GitHub's answer. The release is published, and a later run records it. |
