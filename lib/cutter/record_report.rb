@@ -31,11 +31,22 @@ module Cutter
       github.start_workflow(@workflow, branch)
       done("Recorded #{@tag} on #{branch} in #{recording.commit}, and started #{@workflow} there.")
     rescue GitHub::Error
-      stop("#{$ERROR_INFO}; #{unstarted(recording)}")
+      # The record commit is on its branch, and the branch's next run of the
+      # workflow tests it with the commits after it, so nothing is left for
+      # a person.
+      unstarted("#{$ERROR_INFO}; #{untested(recording)}")
     end
 
-    def unstarted(recording)
-      "#{@tag} is recorded on #{recording.branch} in #{recording.commit[0, 7]}, and #{@workflow} did not start there"
+    def untested(recording)
+      branch = recording.branch
+      commit = recording.commit[0, 7]
+      "#{@tag} is recorded on #{branch} in #{commit}, and #{@workflow} did not start there; the next run of " \
+        "#{@workflow} on #{branch} tests #{commit}"
+    end
+
+    def unstarted(message)
+      @step.warning(message)
+      done(message)
     end
 
     def done(summary)

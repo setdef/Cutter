@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- When GitHub refuses to start your CI workflow on a record commit, the record step writes a warning and a line of the summary that name the commit and say that the branch's next run of your CI workflow tests it, and succeeds, where it failed.
+
 ## [0.1.6] - 2026-12-03
 
 ### Added

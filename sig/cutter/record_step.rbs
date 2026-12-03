@@ -450,8 +450,9 @@ module Cutter
 
     # Once `recording` has no problem, starts the caller's workflow on its
     # branch through `github` when it pushed a commit, says so in the
-    # summary, and returns 0. When the workflow doesn't start, says so as an
-    # annotation and in the summary, with the record commit, and returns 1.
+    # summary, and returns 0. When the workflow doesn't start, says so as a
+    # warning and in the summary, with the record commit and that the
+    # branch's next run of the workflow tests it, and returns 0.
     # When the branch records the release already, says that Cutter made no
     # commit and started no workflow there, and returns 0.
     def finish: (Recording recording, _GitHub github) -> Integer
@@ -466,7 +467,8 @@ module Cutter
 
     private def unchanged: (String branch) -> Integer
     private def start: (_GitHub github, Recording recording) -> Integer
-    private def unstarted: (Recording recording) -> String
+    private def untested: (Recording recording) -> String
+    private def unstarted: (String message) -> Integer
     private def done: (String summary) -> Integer
   end
 
@@ -624,8 +626,8 @@ module Cutter
     # an error, writes why as an annotation and in the summary, records on
     # no branch after it, and returns 1; a failed fetch or push, and an
     # error GitHub answers before a record is made, end with RecordAgain's
-    # advice. When the workflow doesn't start on a branch, says that too,
-    # with the record commit, goes on to the next branch, and returns 1.
+    # advice. When the workflow doesn't start on a branch, warns that it
+    # didn't, with the record commit, and goes on to the next branch.
     # When a branch's changelog has a heading for the release already, makes
     # no commit there, starts no workflow there, and says so in the summary.
     # Once the release is recorded on every branch, whether or not the

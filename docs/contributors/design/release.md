@@ -253,7 +253,7 @@ A tag on `release/X.Y` is recorded twice, each in a commit of its own with the s
 
 A package's tag on its release branch, such as `invoice/v1.0.1` on `invoice/release/1.0`, is recorded the same way, in that package's changelog alone: the branch name is the only difference, and `ReleaseBranch` gives it.
 
-The release branch goes first because trunk's heading is the sign that check 9 reads. When the release branch's record stops, trunk gets nothing, and a rerun records both. When trunk's record stops after the release branch's landed, a rerun finds the release branch's heading, writes nothing there, and records trunk. A workflow that doesn't start on the release branch stops nothing: its record commit has landed, so trunk is recorded next, and the step fails at the end with the message.
+The release branch goes first because trunk's heading is the sign that check 9 reads. When the release branch's record stops, trunk gets nothing, and a rerun records both. When trunk's record stops after the release branch's landed, a rerun finds the release branch's heading, writes nothing there, and records trunk. A workflow that doesn't start on the release branch stops nothing: its record commit has landed, so trunk is recorded next, and the step warns and succeeds, as [A record commit with no CI run](#a-record-commit-with-no-ci-run) says.
 
 The record step finds the branch again, with the same check object as the release step, `ReleaseBranch`, at the cost of one or two compare requests. Passing it from the release step in an output lost: it adds a step output and a variable to the workflow that only Cutter reads, and the record step would have to trust its value, where asking GitHub again can't disagree with the commit's history. A tagged commit that is on no such branch by the time the record step asks, as when someone deleted the branch in the meantime, stops the record with the check's message.
 
@@ -284,7 +284,17 @@ The facts the record rests on come from probe run [46113789001](https://github.c
 
 The release stays published whatever the record does. A record that stops writes its message as an annotation and in the step's summary, and the step fails. Running the job again records the release, since a rerun passes checks 1 to 8, finds the release published with no heading on trunk, and goes on to the record step.
 
-So a stop that a rerun can put right ends with `; run the release job again to record it`, which `RecordAgain` adds: a record that lost every race, a git fetch or push that failed, and a GitHub error before the record commit. A stop that a rerun repeats keeps its message alone: a `record-command` that failed or changed a workflow file, a changelog on trunk that isn't a file, isn't UTF-8, or has no `## [Unreleased]` heading, a push that GitHub refused, and a git command other than the fetch and the push that failed. So does a caller's workflow that didn't start, since the record commit is on trunk by then and a rerun stops at check 9, or goes on only to move `stable`.
+So a stop that a rerun can put right ends with `; run the release job again to record it`, which `RecordAgain` adds: a record that lost every race, a git fetch or push that failed, and a GitHub error before the record commit. A stop that a rerun repeats keeps its message alone: a `record-command` that failed or changed a workflow file, a changelog on trunk that isn't a file, isn't UTF-8, or has no `## [Unreleased]` heading, a push that GitHub refused, and a git command other than the fetch and the push that failed.
+
+### A record commit with no CI run
+
+When GitHub doesn't start the caller's workflow on a record commit, the record step doesn't stop. The record commit is on its branch, so a rerun would stop at check 9, or go on only to move `stable`, and the commit would still have no run. `RecordReport` writes GitHub's answer as a warning and a line of the summary, with the record commit and that the branch's next run of the workflow tests it, and the step succeeds.
+
+The record commit changes the changelog and what the `record-command` changes. The caller's CI runs for every push to the branch, so its next run there tests the record commit with the commits after it, as a batch, and the build cop judges that run as it judges any other ([Bisecting](build-cop.md#bisecting)). The options weighed, against [the Tao of Cutter](../../../CONTRIBUTING.md#the-tao-of-cutter), that routine work Cutter can finish later never falls to a person:
+
+- **Warn, succeed, and leave the commit to the branch's next run,** chosen. It needs no state and no request, and a person who reads the run sees which commit no run has tested yet.
+- **Fail the step,** as before. It lost because a failed run leaves to a person work that the branch's next run does anyway, and a person who has GitHub's notifications off never sees the failure.
+- **Start the workflow on the record commit from a later run of Cutter.** It lost because a later run would have to find a record commit with no run, by listing the branch's runs, for a commit the next run of the branch tests anyway. A run started on a branch tests its tip, not the record commit, once anyone has pushed after it.
 
 ### Pages that run ahead of the releases
 
