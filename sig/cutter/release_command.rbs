@@ -76,24 +76,24 @@ module Cutter
 
   # The release that the step's inputs describe.
   class ReleaseInputs
-    # Reads the inputs from `env`, for the project or package of `packages`
-    # that the run's tag is of, and asks `github` about them.
-    def initialize: (_Env env, _GitHub github, _Packages packages) -> void
+    # Reads the inputs from `env`, for `project`, at the commit the run is
+    # for, and asks `github` about them. Takes `news`, the changelog's new
+    # entries at that commit, or reads them.
+    def initialize: (_Env env, _GitHub github, Project project, ?NewChanges news) -> void
 
-    # Returns the release of the tag the run is for, read as the project's
-    # tag, on the commit it built. Titles it with the project's name, or,
-    # for a project that has none, with the title input or the repository's
-    # name. Takes the project's changelog, at the commit and at trunk's tip,
-    # which says whether GitHub's release is recorded, and the artifact the
-    # inputs name.
-    def release: () -> Release
+    # Returns the release of `tag`, one of the project's tags, on the commit
+    # the run is for. Titles it with the project's name, or, for a project
+    # that has none, with the title input or the repository's name. Takes
+    # the project's changelog, at the commit and at trunk's tip, which says
+    # whether GitHub's release is recorded, and the artifact the inputs name.
+    def release: (Tag tag) -> Release
 
     @env: _Env
     @github: _GitHub
     @project: Project
+    @news: NewChanges
 
     private def commit: () -> String
-    private def news: () -> NewChanges
     private def publication: (Tag tag) -> Publication
     private def stable: (Tag tag) -> StableBranch
     private def trunk: () -> ChangelogFile

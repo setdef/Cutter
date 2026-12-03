@@ -46,7 +46,9 @@ module Cutter
     end
 
     def release_for(github)
-      candidate = ReleaseInputs.new(@env, github, @packages).release
+      name = @env.fetch("GITHUB_REF_NAME")
+      project = @packages.of_tag(name)
+      candidate = ReleaseInputs.new(@env, github, project).release(project.tag(name))
       problem = candidate.problem(github, Integer(@env.fetch("CUTTER_CHECK_RUN_ID")))
       return stop(problem) if problem
 
