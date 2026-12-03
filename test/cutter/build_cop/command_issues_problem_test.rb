@@ -18,7 +18,7 @@ class BuildCopCommandIssuesProblemTest < BuildCopIssuesTestCase
   def test_files_an_issue_for_a_lost_race_and_still_warns
     @clones = FakeClones.new(problem: Cutter::BuildCop::Later::Raced.new(MOVED))
 
-    assert_equal [0, ["The build cop can't put trunk right"], "::warning::#{MOVED}\n"],
+    assert_equal [0, ["The build cop can't put `trunk` right"], "::warning::#{MOVED}\n"],
                  [command(ISSUES), filed.map(&:title), out.string]
   end
 end

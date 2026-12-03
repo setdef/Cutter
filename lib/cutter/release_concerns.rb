@@ -16,7 +16,7 @@ module Cutter
     def self.release(tag, message)
       shown = Issues::Literal.new(tag.to_s).span
       Issues::Concern.new(
-        key: key(tag), title: "Cutter can't finish the release of #{tag}", happened: [message],
+        key: key(tag), title: "Cutter can't finish the release of #{shown}", happened: [message],
         tried: "Cutter ran the release workflow for #{shown}: its checks, and, once they passed, the release, the " \
                "record on each branch, and the move of `stable`, as far as the lines under What happened say.",
         todo: "Put right what the lines under What happened say, as [Why a run stops](#{REFERENCE}#why-a-run-stops) " \

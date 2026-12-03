@@ -11,7 +11,7 @@ class BuildCopCommandIssuesTest < BuildCopIssuesTestCase
   end
 
   def test_files_an_issue_for_a_report_that_leaves_the_branch_red_and_succeeds
-    assert_equal [0, ["The build cop can't put trunk right"]], [command(ISSUES), filed.map(&:title)]
+    assert_equal [0, ["The build cop can't put `trunk` right"]], [command(ISSUES), filed.map(&:title)]
   end
 
   def test_writes_the_report_in_the_issue_as_plain_text

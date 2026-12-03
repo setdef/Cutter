@@ -11,7 +11,7 @@ class ReleaseIssuesTest < Minitest::Test
                            &:answer)
 
   def test_files_an_issue_for_the_check_that_stopped_the_release_and_succeeds
-    assert_equal [0, ["Cutter can't finish the release of v0.4"]], [RUN.status, filings.map { it.fetch("title") }]
+    assert_equal [0, ["Cutter can't finish the release of `v0.4`"]], [RUN.status, filings.map { it.fetch("title") }]
   end
 
   def test_never_writes_the_token_in_the_issue

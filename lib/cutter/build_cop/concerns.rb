@@ -17,7 +17,7 @@ module Cutter
       def self.branch(name, lines)
         shown = Issues::Literal.new(name).span
         Issues::Concern.new(
-          key: key(name), title: "The build cop can't put #{name} right", happened: lines,
+          key: key(name), title: "The build cop can't put #{shown} right", happened: lines,
           tried: "The build cop judged the CI runs of #{shown}: it ran their failed jobs again where they could " \
                  "be flaky, and looked for the commit that broke #{shown} to revert it. What happened says where " \
                  "it stopped.",

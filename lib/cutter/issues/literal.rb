@@ -13,7 +13,8 @@ module Cutter
         fence = fence(1)
         # A space inside each end, which Markdown takes off, keeps a backtick
         # at either end of the text from joining the fence.
-        "#{fence} #{@text} #{fence}"
+        edge = @text.start_with?("`") || @text.end_with?("`") ? " " : ""
+        "#{fence}#{edge}#{@text}#{edge}#{fence}"
       end
 
       def block

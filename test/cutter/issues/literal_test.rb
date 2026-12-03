@@ -5,7 +5,7 @@ require "cutter/issues/literal"
 
 class IssuesLiteralTest < Minitest::Test
   def test_puts_a_name_in_code
-    assert_equal "` @acme/invoice#12 `", Cutter::Issues::Literal.new("@acme/invoice#12").span
+    assert_equal "`@acme/invoice#12`", Cutter::Issues::Literal.new("@acme/invoice#12").span
   end
 
   def test_fences_a_name_with_backticks_in_more_backticks_than_it_holds_in_a_row

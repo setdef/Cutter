@@ -10,7 +10,7 @@ class ReleaseCommandIssuesTest < CommandTestCase
   ISSUES = { "CUTTER_ISSUES" => "true" }.freeze
 
   def test_files_an_issue_for_a_tag_a_check_stops_and_succeeds
-    assert_equal [0, ["Cutter can't finish the release of v0.4"]],
+    assert_equal [0, ["Cutter can't finish the release of `v0.4`"]],
                  [run_with(ISSUES.merge("GITHUB_REF_NAME" => "v0.4")), filed_titles]
   end
 

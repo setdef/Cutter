@@ -271,7 +271,7 @@ With `revert: true`, a run that leaves work for a person files an issue in your 
 
 | What the run left | The issue | Cutter closes it when |
 | - | - | - |
-| A branch it leaves red for a person, as a report in [When a run fails](#when-a-run-fails) does, a revert GitHub refused, or a revert another push beat | One for each branch, titled `The build cop can't put trunk right` for `trunk`. | A run's steps leave nothing on the branch for a person: the branch is green, a revert is on it, or the build cop is running failed jobs again or bisecting there. |
+| A branch it leaves red for a person, as a report in [When a run fails](#when-a-run-fails) does, a revert GitHub refused, or a revert another push beat | One for each branch, titled ``The build cop can't put `trunk` right`` for `trunk`, with the branch's name as code so that it mentions nobody and links nothing. | A run's steps leave nothing on the branch for a person: the branch is green, a revert is on it, or the build cop is running failed jobs again or bisecting there. |
 | A refusal of a request that every run makes, as [A 4xx answer that every run gets](#a-4xx-answer-that-every-run-gets) lists, in the `build-cop` job | One, titled `GitHub refuses a request that every run of the build cop makes`. | A run gets past those requests. |
 | A refusal in the `watch` job | One, titled `GitHub refuses the build cop's watch`. | A watch starts your build cop workflow. |
 
