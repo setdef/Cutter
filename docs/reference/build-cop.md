@@ -28,7 +28,7 @@ permissions: {}
 
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@17b17c36abff1ec2774ae41a1fc7321fbbe57ad8 # v0.4.0
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@70a03a5830c63b365abf3861d6828983e30f2edb # v0.4.1
     permissions:
       contents: write
       actions: write
@@ -424,7 +424,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@17b17c36abff1ec2774ae41a1fc7321fbbe57ad8 # v0.4.0
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@70a03a5830c63b365abf3861d6828983e30f2edb # v0.4.1
     permissions:
       contents: write
       actions: write
@@ -447,7 +447,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@17b17c36abff1ec2774ae41a1fc7321fbbe57ad8 # v0.4.0
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@70a03a5830c63b365abf3861d6828983e30f2edb # v0.4.1
     permissions:
       contents: write
       actions: write

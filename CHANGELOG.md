@@ -7,13 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A push of carried fixes onto a release line that GitHub refuses in every run, as for a rule on `release/*` that blocks `github-actions[bot]`, a token that may not push, or a GitHub App that isn't installed, files the issue titled `` `release/1.0` can't take carried fixes, and they wait for you ``, where the carry step only warned in every run. A push that fails for a cause a later run may not meet, as another push that came first, a failed connection, or a 5xx status, still only warns, and so does a rate limit on making the App's token.
+
+## [0.4.1] - 2026-12-03
+
 ### Added
 
 - The release job writes each line it adds to the run's summary to the job's log too, as plain text, in the same order and with the same words, for a run for a branch and for a tag. A script outside the run, which can't read a summary, reads the lines of the log, such as `4f2a9c1 would release as invoice/v0.4.0` for each package of the `packages` input. A line that holds a name from your repository and could read as a workflow command is written between `::stop-commands::` and its resume lines, so GitHub's runner acts on nothing in it. [The log of a run](docs/reference/release.md#the-log-of-a-run) says what the log holds.
 
 ### Fixed
 
-- A push of carried fixes onto a release line that GitHub refuses in every run, as for a rule on `release/*` that blocks `github-actions[bot]`, a token that may not push, or a GitHub App that isn't installed, files the issue titled `` `release/1.0` can't take carried fixes, and they wait for you ``, where the carry step only warned in every run. A push that fails for a cause a later run may not meet, as another push that came first, a failed connection, or a 5xx status, still only warns, and so does a rate limit on making the App's token.
 - A release line whose tip is a revert of a fix Cutter carried, and whose CI run on that tip failed, gets the issue titled `` `release/1.0` is red, and fixes wait for it `` when no fix Cutter carried is left above the line's last passing run for the build cop to revert, where the carry step wrote a notice and no issue told you, and carried nothing more onto the line.
 
 ## [0.4.0] - 2026-12-03
@@ -197,7 +202,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/setdef/Cutter/releases/tag/v0.4.1
 [0.4.0]: https://github.com/setdef/Cutter/releases/tag/v0.4.0
 [0.3.3]: https://github.com/setdef/Cutter/releases/tag/v0.3.3
 [0.3.2]: https://github.com/setdef/Cutter/releases/tag/v0.3.2
