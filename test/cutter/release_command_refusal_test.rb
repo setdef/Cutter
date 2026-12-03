@@ -7,7 +7,6 @@ class ReleaseCommandRefusalTest < CommandTestCase
   OTHER_EVENT = { "GITHUB_EVENT_NAME" => "pull_request", "GITHUB_REF_TYPE" => "branch",
                   "GITHUB_REF_NAME" => "7/merge" }.freeze
   DISPATCH_ON_TAG = { "GITHUB_EVENT_NAME" => "workflow_dispatch" }.freeze
-  OTHER_BRANCH = { "GITHUB_REF_TYPE" => "branch", "GITHUB_REF_NAME" => "release/next" }.freeze
 
   def test_stops_a_run_for_another_event_and_asks_github_nothing
     assert_equal [1, []], [run_with(OTHER_EVENT), github.requests]
@@ -38,16 +37,5 @@ class ReleaseCommandRefusalTest < CommandTestCase
     status = run_with("GITHUB_EVENT_NAME" => "push")
 
     assert_equal [0, "published=true\nrecord=true\n"], [status, outputs.lines.last(2).join]
-  end
-
-  def test_stops_a_run_for_a_branch_it_does_not_release_from_and_asks_github_nothing
-    assert_equal [1, []], [run_with(OTHER_BRANCH), github.requests]
-  end
-
-  def test_says_which_branch_it_does_not_run_for
-    run_with(OTHER_BRANCH)
-
-    assert_equal "this workflow runs for trunk, a release/X.Y branch, or a tag, not for the branch release/next\n",
-                 summary
   end
 end

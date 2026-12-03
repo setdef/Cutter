@@ -46,9 +46,17 @@ class ReleaseCommandPackageReleaseBranchTest < PackageCommandTestCase
     assert_equal "4f2a9c1 can't release as invoice/v1.0.1: the tag invoice/v1.0.1 exists already.\n", summary
   end
 
-  def test_stops_a_branch_of_a_prefix_the_input_lacks_and_asks_github_nothing
+  def test_previews_nothing_on_a_branch_of_a_prefix_the_input_lacks_and_asks_github_nothing
     status = run_with(BRANCH.merge("GITHUB_REF_NAME" => "ledger/release/1.0"))
 
-    assert_equal [1, []], [status, github.requests]
+    assert_equal [0, []], [status, github.requests]
+  end
+
+  def test_says_the_package_release_branches_it_previews_on_a_branch_of_a_prefix_the_input_lacks
+    run_with(BRANCH.merge("GITHUB_REF_NAME" => "ledger/release/1.0"))
+
+    assert_equal "Cutter previews nothing for the branch ledger/release/1.0, since it previews only trunk, " \
+                 "a release/X.Y branch, invoice/release/X.Y, or receipt/release/X.Y.\n",
+                 summary
   end
 end

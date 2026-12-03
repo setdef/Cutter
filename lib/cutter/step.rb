@@ -27,11 +27,9 @@ module Cutter
       summarize("GitHub has published #{outputs.fetch(:tag)} of #{outputs.fetch(:commit)}, and #{why}.")
     end
 
-    def stop(message)
-      error(message)
-      output(published: false, record: false)
-      summarize(message)
-    end
+    def stop(message) = conclude("error", message)
+
+    def pass(message) = conclude("notice", message)
 
     def preview(summary, problem: nil, **found)
       output({ **UNRELEASED, **found })
@@ -51,13 +49,17 @@ module Cutter
       @out.flush
     end
 
-    def error(message) = annotate("error", message)
+    def error(message) = command("error", message)
 
-    def warning(message) = annotate("warning", message)
+    def warning(message) = command("warning", message)
 
     private
 
-    def annotate(level, message) = command(level, message)
+    def conclude(level, message)
+      command(level, message)
+      output(published: false, record: false)
+      summarize(message)
+    end
 
     def command(name, message) = @out.puts("::#{name}::#{message.gsub(/[%\r\n]/, ESCAPES)}")
 

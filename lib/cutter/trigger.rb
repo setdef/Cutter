@@ -16,7 +16,13 @@ module Cutter
     def refusal
       return "this workflow runs for a branch or a tag, not for #{event}" unless EVENTS.include?(event)
 
-      tag? ? tag_refusal : branch_refusal
+      (tag_refusal if tag?) || @packages.problem
+    end
+
+    def notice
+      return if tag? || accepted?(name)
+
+      "Cutter previews nothing for the branch #{name}, since it previews only #{previews}."
     end
 
     private
@@ -33,14 +39,10 @@ module Cutter
       "#{name} is released by a push of its tag, not by #{event}; push the tag, or rerun the run its push started"
     end
 
-    def branch_refusal
-      "this workflow runs for #{runs_for}, not for the branch #{name}" unless accepted?(name)
-    end
-
     def accepted?(branch)
       branch == "trunk" || Version::RELEASE_BRANCH.match?(branch) || @packages.of_branch(branch).any?
     end
 
-    def runs_for = Series.new(["trunk", "a release/X.Y branch", *@packages.release_branches, "a tag"], "or")
+    def previews = Series.new(["trunk", "a release/X.Y branch", *@packages.release_branches], "or")
   end
 end

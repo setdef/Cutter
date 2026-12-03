@@ -62,6 +62,11 @@ module Cutter
     # that follows it. Write it before anything else shows `value`.
     def mask: (String value) -> void
 
+    # Sets the `published` and `record` outputs to `false`, sets no other,
+    # writes `message` as a notice annotation and in the summary, for a run
+    # that releases nothing and previews nothing, and isn't a failure.
+    def pass: (String message) -> void
+
     # Writes `message` as an error annotation, which GitHub shows on the
     # run's page.
     def error: (String message) -> void
@@ -74,7 +79,7 @@ module Cutter
     @out: IO | StringIO
 
     private def append: (String variable, String text) -> void
-    private def annotate: (String level, String message) -> void
+    private def conclude: (String level, String message) -> void
     private def command: (String name, String message) -> void
   end
 
@@ -138,12 +143,19 @@ module Cutter
     # `packages`.
     def initialize: (_Env env, _Packages packages) -> void
 
-    # Returns why Cutter doesn't act on the run, or nil when it does. A run
-    # for any other event than `push` and `workflow_dispatch`, for a tag by
-    # any other event than `push`, or for any other branch than trunk and a
-    # release branch, is one Cutter doesn't act on. With packages, a package's
-    # release branch, such as `ferro-url/release/1.0`, is one it acts on.
+    # Returns why Cutter stops the run, or nil when it doesn't. A run for any
+    # other event than `push` and `workflow_dispatch`, for a tag by any other
+    # event than `push`, or with a packages input that Packages can't read,
+    # is one it stops, whatever branch it is for.
     def refusal: () -> String?
+
+    # Returns what Cutter tells of a run for a branch that it previews
+    # nothing on, which it doesn't stop, or nil for any other run. Trunk, a
+    # release branch such as `release/1.0`, and, with packages, a package's
+    # release branch, such as `ferro-url/release/1.0`, are the branches it
+    # previews. The notice says which branch, and lists the branches it
+    # previews.
+    def notice: () -> String?
 
     @env: _Env
     @packages: _Packages
@@ -152,9 +164,8 @@ module Cutter
     private def name: () -> String
     private def tag?: () -> bool
     private def tag_refusal: () -> String?
-    private def branch_refusal: () -> String?
     private def accepted?: (String branch) -> bool
-    private def runs_for: () -> Series
+    private def previews: () -> Series
   end
 
   # The release workflow's step: it releases the tag a run is for, or, for
@@ -177,12 +188,16 @@ module Cutter
     # and returns 0. When the commit's changelog lists nothing new, or can't
     # be read, sets all three to empty, and says so in the summary; a
     # changelog that can't be read is also a warning annotation, and not a
-    # failure. When a check stops the release, writes its message as an
+    # failure. For any other branch than trunk and a release branch, asks
+    # `github` nothing, writes in a notice annotation and in the summary that
+    # it previews nothing there and which branches it previews, sets
+    # `published` and `record` to `false` and no other output, and returns 0.
+    # When a check stops the release, writes its message as an
     # annotation and in the summary, sets `published` and `record` to `false`,
     # and returns 1. So does a run for any other event than `push` and
-    # `workflow_dispatch`, for a tag by any other event than `push`, for any
-    # other branch than trunk and a release branch, with a packages input
-    # that Packages can't read, and a GitHub::Error from
+    # `workflow_dispatch`, for a tag by any other event than `push`, with a
+    # packages input that Packages can't read, even for a branch it previews
+    # nothing on, and a GitHub::Error from
     # `github`, whose message it writes followed by `run the release job
     # again`; an error of any other kind it raises.
     def run: (_GitHub github) -> Integer
@@ -192,10 +207,13 @@ module Cutter
     @step: Step
     @packages: _Packages
 
+    private def settle: (Trigger trigger, _GitHub github) -> Integer
+    private def proceed: (_GitHub github) -> Integer
     private def preview_for: (_GitHub github) -> Integer
     private def release_for: (_GitHub github) -> Integer
     private def publish: (Release candidate, _GitHub github) -> Integer
     private def record: (Release candidate) -> Integer
+    private def pass: (String message) -> Integer
     private def stop: (String message) -> Integer
   end
 end

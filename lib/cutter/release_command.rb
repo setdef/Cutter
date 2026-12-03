@@ -18,15 +18,24 @@ module Cutter
     end
 
     def run(github)
-      reason = Trigger.new(@env, @packages).refusal || @packages.problem
-      return stop(reason) if reason
-
-      @env.fetch("GITHUB_REF_TYPE") == "tag" ? release_for(github) : preview_for(github)
+      settle(Trigger.new(@env, @packages), github)
     rescue GitHub::Error
       stop("#{$ERROR_INFO}; run the release job again")
     end
 
     private
+
+    def settle(trigger, github)
+      reason = trigger.refusal
+      return stop(reason) if reason
+
+      notice = trigger.notice
+      notice ? pass(notice) : proceed(github)
+    end
+
+    def proceed(github)
+      @env.fetch("GITHUB_REF_TYPE") == "tag" ? release_for(github) : preview_for(github)
+    end
 
     def preview_for(github)
       broken = github.problem
@@ -52,6 +61,11 @@ module Cutter
 
     def record(candidate)
       candidate.go_on(@step)
+      0
+    end
+
+    def pass(message)
+      @step.pass(message)
       0
     end
 

@@ -96,27 +96,29 @@ on:
         description: >-
           The full SHA of the commit the run released, or, for a branch, would release. Empty when a branch's
           changelog lists nothing new, can't be read, or calls for a version that a tag on the commit can't
-          release, when a check stopped the run, and for a branch of a repository whose packages input names
-          two or more packages, unless it is one package's release branch.
+          release, when a check stopped the run, for a branch Cutter previews nothing on, and for a branch of a
+          repository whose packages input names two or more packages, unless it is one package's release branch.
         value: ${{ jobs.release.outputs.commit }}
       version:
         description: >-
           The version the run released, such as 0.4.0, or, for a branch, would release. Empty when a branch's
           changelog lists nothing new, can't be read, or calls for a version that a tag on the commit can't
-          release, when a check stopped the run, and for a branch of a repository whose packages input names
-          two or more packages, unless it is one package's release branch.
+          release, when a check stopped the run, for a branch Cutter previews nothing on, and for a branch of a
+          repository whose packages input names two or more packages, unless it is one package's release branch.
         value: ${{ jobs.release.outputs.version }}
       tag:
         description: >-
           The tag the run released, v plus the version, or a package's tag prefix, v, and the version, or, for a
           branch, would release. Empty when a branch's changelog lists nothing new, can't be read, or calls for a
-          version that a tag on the commit can't release, when a check stopped the run, and for a branch of a
-          repository whose packages input names two or more packages, unless it is one package's release branch.
+          version that a tag on the commit can't release, when a check stopped the run, for a branch Cutter
+          previews nothing on, and for a branch of a repository whose packages input names two or more packages,
+          unless it is one package's release branch.
         value: ${{ jobs.release.outputs.tag }}
       published:
         description: >-
           true when this run published a release, and false otherwise: for a branch, when a check stopped the
-          release, and for a run that only records a release published before it.
+          release or Cutter previews nothing on the branch, and for a run that only records a release published
+          before it.
         value: ${{ jobs.release.outputs.published }}
       record:
         description: >-
