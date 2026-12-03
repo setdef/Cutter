@@ -28,6 +28,17 @@ module Cutter
     # besides the versions: `CUTTER_CHANGELOG`, the changelog's path.
     def variables: () -> Hash[String, String]
 
+    # Returns what the name of each release line's branch starts with
+    # before `release/`: nothing for a project, and its tag prefix for a
+    # package.
+    def line_prefix: () -> String
+
+    # Returns the first version of the minor version whose release line the
+    # branch named `branch` is, such as 1.0.0 for `release/1.0`, or for a
+    # package of the prefix `invoice/`, `invoice/release/1.0`. Returns nil
+    # for any other branch.
+    def line_version: (String branch) -> Version?
+
     @changelog: String
 
     private def prefix: () -> String

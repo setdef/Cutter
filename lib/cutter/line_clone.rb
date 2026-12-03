@@ -31,6 +31,8 @@ module Cutter
 
     def branch = @remote.branch
 
+    def workflows_changed?(since) = !@git.try(["diff", "--quiet", since, "HEAD", "--", ".github/workflows"])[1]
+
     private
 
     def start

@@ -19,6 +19,15 @@ module Cutter
 
     def variables = { "CUTTER_CHANGELOG" => changelog }
 
+    def line_prefix = prefix
+
+    def line_version(branch)
+      line = branch.delete_prefix(prefix)
+      return unless branch.start_with?(prefix) && Version::RELEASE_BRANCH.match?(line)
+
+      Version.parse("#{line.delete_prefix('release/')}.0")
+    end
+
     private
 
     def prefix = ""

@@ -1,0 +1,36 @@
+# frozen_string_literal: true
+
+require "English"
+require_relative "git"
+require_relative "github/error"
+require_relative "line_fixes"
+require_relative "line_outcome"
+require_relative "line_wait"
+require_relative "red_line"
+
+module Cutter
+  class Carrier
+    # What Cutter does with a line, by what the CI run on its tip says.
+    CASES = { passed: LineFixes, running: LineWait, untested: UntestedLine, failed: RedLine }.freeze
+
+    def initialize(github, clones, workflow, changelog)
+      @github = github
+      @clones = clones
+      @workflow = workflow
+      @changelog = changelog
+    end
+
+    # @dynamic github, workflow
+    attr_reader :github, :workflow
+
+    def clone_of(line) = @clones.of(line.branch, @changelog)
+
+    def onto(line, released, state)
+      CASES.fetch(state).new(line, released, self).outcome
+    rescue GitHub::Error, GitFailure
+      # Each run decides again from the line as it stands, so a later one
+      # carries what this one couldn't.
+      LineWarning.new(line, "#{$ERROR_INFO}; a later run carries fixes onto #{line}.")
+    end
+  end
+end

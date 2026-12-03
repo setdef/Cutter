@@ -37,6 +37,20 @@ module Cutter
     # 1.0.1. Returns nil for any other version, which only trunk releases.
     def release_branch: () -> String?
 
+    # Returns the first version of this version's minor version, such as
+    # 1.2.0 for 1.2.3.
+    def line: () -> Version
+
+    # Returns the name of the release line's branch of this version's minor
+    # version: `release/` and the major and minor numbers, such as
+    # `release/1.2` for 1.2.3.
+    def line_name: () -> String
+
+    # Returns true when a release of this version begins the release line
+    # of the minor version before it: when it is a minor or major version
+    # above 1.0.0, such as 1.1.0 or 2.0.0.
+    def starts_line?: () -> bool
+
     # Returns the version after this one for a release that makes `change`.
     # From 1.0.0 on, `:major` raises the first number, `:minor` the second,
     # and `:patch` the third, and each sets the numbers after it to 0. Before
@@ -372,11 +386,18 @@ module Cutter
     private def ancestor?: (String commit) -> bool
   end
 
+  # What ProjectTags reads a repository's tags through.
+  interface _Tags
+    # Returns the full SHA of the commit each tag of the repository points
+    # at, keyed by the tag's name.
+    def tags: () -> Hash[String, String]
+  end
+
   # The tags of one project, `v` plus a version, or of one package, its tag
   # prefix, `v`, and a version, which a repository holds.
   class ProjectTags
     # Looks through `github` for the tags of `project`.
-    def initialize: (_GitHub github, Project project) -> void
+    def initialize: (_Tags github, Project project) -> void
 
     # Returns each tag of the project that names a version, with the commit
     # it points at, the highest version first. Asks GitHub for the tags the
@@ -388,12 +409,16 @@ module Cutter
     # this method or #highest_first is called, and not again.
     def above: (Version version) -> Array[Tagged]
 
+    # Returns each tag of the project whose version is lower than
+    # `version`, the highest first, asking GitHub as #above does.
+    def below: (Version version) -> Array[Tagged]
+
     # Returns true when the project has a tag of the version of `tag` on
     # another commit than `commit`, a full SHA. A tag of that version on
     # `commit` itself doesn't count.
     def elsewhere?: (Tag tag, String commit) -> bool
 
-    @github: _GitHub
+    @github: _Tags
     @project: Project
     @sorted: Array[[Version, Tagged]]?
 

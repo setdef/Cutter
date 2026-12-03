@@ -210,6 +210,10 @@ module Cutter
       # or nil. Asks GitHub nothing.
       def app_problem: () -> String?
 
+      # Returns the App's token, as credentials for git, which mints it the
+      # first time git needs it.
+      def app_credentials: () -> AppToken
+
       # Returns the branch named `name`, as #branch does, with the App's
       # token, which it mints first through AppToken#connection.
       def branch_with_app: (String name) -> BranchRef
@@ -225,6 +229,56 @@ module Cutter
       def create_tag_with_app: (String name, String commit) -> void
 
       @app: AppToken
+    end
+
+    # What the release step's release lines need of GitHub, besides what a
+    # RecordClient answers: a repository's release lines, the verdict of a
+    # CI run on a commit, and the commits between two commits.
+    class CarryClient < RecordClient
+      # What a branch's full reference starts with.
+      HEADS: String
+
+      # Returns the tip of each branch whose name starts with `prefix` and
+      # then `release`, such as `invoice/release/1.0` for the prefix
+      # `invoice/`, by its name. One request for each 100 branches.
+      def line_tips: (String prefix) -> Hash[String, String]
+
+      # Returns what the newest run of the workflow whose file is named
+      # `workflow`, on the branch named `branch`, for the commit `commit`,
+      # says of the commit, as TipRun#verdict reads it. One request.
+      def tested: (String workflow, String branch, String commit) -> verdict
+
+      # Returns true when the commit `commit` has commits in its history that
+      # the commit `tip` lacks. One request.
+      def lacks?: (String tip, String commit) -> bool
+
+      # Returns the commits that `head`, a commit or a branch, has and
+      # `base`, a commit, lacks, oldest first, with their messages.
+      def commits: (String base, String head) -> Array[BuildCop::Commit]
+    end
+
+    # What the CI run on a commit says of it: `:passed`, `:failed`,
+    # `:running` while it hasn't ended, and `:untested` when no run tests it,
+    # or the newest ended neither way, as a run GitHub canceled.
+    type verdict = Symbol
+
+    # The newest CI run on a commit, as GitHub's list of a workflow's runs
+    # gives it.
+    class TipRun
+      # The verdict each conclusion of a run that ended gives.
+      VERDICTS: Hash[String, verdict]
+
+      # Reads `run`, the run's object in GitHub's answer, or an empty Hash
+      # when there is no run.
+      def initialize: (Hash[String, untyped] run) -> void
+
+      # Returns `:untested` for no run, `:running` for a run that hasn't
+      # ended, and for one that ended, `:passed` for `success`, `:failed`
+      # for `failure` and `timed_out`, and `:untested` for any other
+      # conclusion.
+      def verdict: () -> verdict
+
+      @run: Hash[String, untyped]
     end
 
     # One branch of a repository, through GitHub's API for references.

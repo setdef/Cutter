@@ -13,6 +13,8 @@ module Cutter
 
     def above(version) = sorted.take_while { it.first > version }.map(&:last)
 
+    def below(version) = sorted.drop_while { it.first >= version }.map(&:last)
+
     def elsewhere?(tag, commit) = highest_first.any? { it.version == tag.version && it.commit != commit }
 
     private

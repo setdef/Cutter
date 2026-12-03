@@ -21,6 +21,8 @@ class LineServer
 
   def remove_from(branch, path) = change(branch, "docs: drop #{path}") { BareTrunk.git("-C", it, "rm", "-q", path) }
 
+  def tip(branch) = git("rev-parse", branch).strip
+
   def message(branch) = git("log", "-1", "--format=%B", branch)
 
   def people(branch) = git("log", "-1", "--format=%an <%ae> | %cn <%ce>", branch).strip

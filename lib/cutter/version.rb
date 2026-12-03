@@ -28,7 +28,13 @@ module Cutter
 
     def stable? = @major.positive?
 
-    def release_branch = ("release/#{@major}.#{@minor}" if stable? && @patch.positive?)
+    def release_branch = (line_name if stable? && @patch.positive?)
+
+    def line = Version.new(@major, @minor, 0)
+
+    def line_name = "release/#{@major}.#{@minor}"
+
+    def starts_line? = stable? && @patch.zero? && self > STABLE
 
     def after(change)
       case stable? ? change : BEFORE_STABLE.fetch(change)

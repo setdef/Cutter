@@ -154,6 +154,11 @@ module Cutter
     # Returns the line's branch, such as `release/1.0`.
     def branch: () -> String
 
+    # Returns true when a file under `.github/workflows` differs between
+    # the commit `since` and the commit checked out, as when a fix carried
+    # changes one.
+    def workflows_changed?: (String since) -> bool
+
     @git: Git
     @remote: Remote
     @changelog: String
@@ -263,5 +268,552 @@ module Cutter
 
     private def message: () -> String
     private def author: (Fix fix) -> Hash[String, String]
+  end
+
+  # What carrying fixes asks of GitHub. A Cutter::GitHub::CarryClient
+  # answers for a repository and a run on GitHub, with the caller's GitHub
+  # App or none.
+  interface _Lines
+    # Returns why GitHub can't be asked anything, such as a missing token,
+    # or nil. Asks GitHub nothing.
+    def problem: () -> String?
+
+    # Returns the full SHA of the commit each tag of the repository points
+    # at, keyed by the tag's name.
+    def tags: () -> Hash[String, String]
+
+    # Returns true when the repository has a published release for the tag
+    # named `tag`.
+    def release?: (String tag) -> bool
+
+    # Returns true when the commit `commit` is on the branch named `branch`.
+    def on_branch?: (String commit, String branch) -> bool
+
+    # Returns every job of the run, on its latest attempt.
+    def jobs: () -> Array[Job]
+
+    # Returns the branch named `name`, through the run's token.
+    def branch: (String name) -> _Branch
+
+    # Returns the branch named `name`, through the App's token.
+    def branch_with_app: (String name) -> _Branch
+
+    # Returns the tip of each branch whose name starts with `prefix` and
+    # then `release`, by its name.
+    def line_tips: (String prefix) -> Hash[String, String]
+
+    # Returns what the newest run of the workflow whose file is named
+    # `workflow`, on the branch `branch`, for the commit `commit`, says of
+    # it.
+    def tested: (String workflow, String branch, String commit) -> GitHub::verdict
+
+    # Returns true when the commit `commit` has commits in its history that
+    # the commit `tip` lacks.
+    def lacks?: (String tip, String commit) -> bool
+
+    # Returns the commits that `head`, a commit or a branch, has and
+    # `base`, a commit, lacks, oldest first, with their messages.
+    def commits: (String base, String head) -> Array[BuildCop::Commit]
+
+    # Returns true when the workflow files at the commit `commit` differ
+    # from those at the tip of the repository's default branch.
+    def workflows_differ?: (String commit) -> bool
+
+    # Returns true when the caller named a GitHub App. Asks GitHub nothing.
+    def app?: () -> bool
+
+    # Returns why the App the caller named can't be used, or nil. Asks
+    # GitHub nothing.
+    def app_problem: () -> String?
+
+    # Returns the App's token, as credentials for git.
+    def app_credentials: () -> _Credentials
+
+    # Starts a run of the workflow whose file is named `workflow` on the
+    # branch named `branch`. Raises Cutter::GitHub::Error when GitHub
+    # refuses.
+    def start_workflow: (String workflow, String branch) -> void
+  end
+
+  # What a carrier makes a clone of a line with: LineClones.
+  interface _LineClones
+    # Returns a clone of the branch named `branch`, whose changelog is at
+    # `changelog`.
+    def of: (String branch, String changelog) -> _LineClone
+  end
+
+  # A clone of a release line's branch: LineClone.
+  interface _LineClone
+    # Returns the fixes that `released`, a ref of trunk's release, holds
+    # and the line lacks by its history, oldest first.
+    def fixes: (String released) -> Array[Fix]
+
+    # Cherry-picks `fix` onto the commit checked out, and returns why it
+    # wasn't carried, or nil when it was.
+    def carry: (Fix fix) -> String?
+
+    # Pushes the commit checked out to the line with the run's token.
+    def push: () -> PushAnswer
+
+    # Pushes the commit checked out to the line with `credentials`.
+    def push_with: (_Credentials credentials) -> PushAnswer
+
+    # Returns the full SHA of the commit checked out.
+    def tip: () -> String
+
+    # Returns true when a file under `.github/workflows` differs between
+    # the commit `since` and the commit checked out.
+    def workflows_changed?: (String since) -> bool
+  end
+
+  # A release line: a minor version from 1.0.0 on, which lives while its
+  # branch, such as `release/1.0`, exists.
+  class ReleaseLine
+    # Returns the line of the minor version of `tagged`, a release, at the
+    # release's commit, for the project whose lines' branches start with
+    # `prefix`. Returns nil for a release before 1.0.0, or a tag with no
+    # version.
+    def self.of: (Tagged tagged, String prefix) -> ReleaseLine?
+
+    # Makes the line of the branch named `branch`, whose tip is the commit
+    # `tip`, of the minor version whose first version is `version`, such as
+    # 1.0.0.
+    def initialize: (String branch, String tip, Version version) -> void
+
+    # The branch's name.
+    attr_reader branch: String
+
+    # The full SHA of the branch's tip.
+    attr_reader tip: String
+
+    # Returns the first seven characters of the tip's SHA.
+    def short: () -> String
+
+    # Returns true when the line is of a version from 1.0.0 on, and of a
+    # minor version below that of `released`, a version released from
+    # trunk.
+    def below?: (Version released) -> bool
+
+    # Returns the branch's name.
+    def to_s: () -> String
+
+    @branch: String
+    @tip: String
+    @version: Version
+  end
+
+  # The release lines of a project, which are its branches.
+  class ReleaseLines
+    # Lists the lines of `project` from what `github` answers.
+    def initialize: (_Lines github, Project project) -> void
+
+    # Returns each line of the project below `released`, a version released
+    # from trunk, as ReleaseLine#below? says. Asks GitHub for the branches
+    # once.
+    def below: (Version released) -> Array[ReleaseLine]
+
+    # Returns the line of the branch named `branch`, whose tip is the commit
+    # `tip`, or nil when the branch is no release line of the project.
+    def line: (String branch, String tip) -> ReleaseLine?
+
+    @github: _Lines
+    @project: Project
+  end
+
+  # What carrying fixes onto a line came to, which the step writes: a line
+  # of the summary.
+  class LineOutcome
+    # Holds `summary`, what came of the line `line`.
+    def initialize: (ReleaseLine line, String summary) -> void
+
+    # Returns the problem of the line that a person has to put right, or nil.
+    def concern: () -> Issues::Concern?
+
+    # Returns the key of the line's problem, such as `carry release/1.0`,
+    # whether or not there is one now.
+    def key: () -> String
+
+    # Writes the summary as a line of `step`'s summary.
+    def write: (Step step) -> void
+
+    @line: ReleaseLine
+    @summary: String
+
+    private attr_reader summary: String
+  end
+
+  # An outcome that a person may want to see: a notice and a line of the
+  # summary.
+  class LineNotice < LineOutcome
+    # Writes the summary as a notice and a line of `step`'s summary.
+    def write: (Step step) -> void
+  end
+
+  # An outcome that a person should see: a warning and a line of the
+  # summary, with a problem for a person to put right, or none.
+  class LineWarning < LineOutcome
+    # Holds `summary`, what came of the line `line`, and `concern`, the
+    # problem a person has to put right, or nil.
+    def initialize: (ReleaseLine line, String summary, ?Issues::Concern? concern) -> void
+
+    # The problem a person has to put right, or nil.
+    attr_reader concern: Issues::Concern?
+
+    # Writes the summary as a warning and a line of `step`'s summary.
+    def write: (Step step) -> void
+
+    @concern: Issues::Concern?
+  end
+
+  # Carries the fixes of one release from trunk onto release lines.
+  class Carrier
+    # The kind of line for each verdict on its tip.
+    CASES: Hash[GitHub::verdict, singleton(LineFixes) | singleton(LineWait) | singleton(UntestedLine) | singleton(RedLine)]
+
+    # Asks `github`, makes clones with `clones`, starts the workflow whose
+    # file is named `workflow`, and reads the changelog at `changelog`.
+    def initialize: (_Lines github, _LineClones clones, String workflow, String changelog) -> void
+
+    # What it asks GitHub.
+    attr_reader github: _Lines
+
+    # The file name of the workflow it starts on a line.
+    attr_reader workflow: String
+
+    # Returns a clone of `line`'s branch.
+    def clone_of: (ReleaseLine line) -> _LineClone
+
+    # Returns what came of `line`, whose tip's CI run says `state`, for the
+    # fixes of `released`, a release from trunk: what LineFixes,
+    # LineWait, UntestedLine, or RedLine gives. A failure of GitHub's or
+    # git's is a warning that a later run carries the fixes.
+    def onto: (ReleaseLine line, Tagged released, GitHub::verdict state) -> LineOutcome
+
+    @github: _Lines
+    @clones: _LineClones
+    @workflow: String
+    @changelog: String
+  end
+
+  # A line whose tip's CI run passed, which gets the fixes it lacks.
+  class LineFixes
+    # The line `line`, and the fixes of `released`, carried by `carrier`.
+    def initialize: (ReleaseLine line, Tagged released, Carrier carrier) -> void
+
+    # Returns, when the line lacks commits of the release, the outcome of
+    # carrying each fix among them that no commit of the line names in a
+    # line `(cherry picked from commit SHA)`, oldest first, and pushing
+    # those carried, as LinePush does. Returns a line of the summary that
+    # says it lacks no fix otherwise, and a notice when every fix was
+    # skipped. Clones the line only when it lacks commits.
+    def outcome: () -> LineOutcome
+
+    @line: ReleaseLine
+    @released: Tagged
+    @carrier: Carrier
+    @clone: _LineClone?
+
+    private def attempts: () -> TriedFixes
+    private def clone: () -> _LineClone
+    private def lacking: () -> Array[Fix]
+    private def held: () -> LineOutcome
+  end
+
+  # A line whose tip's CI run hasn't ended.
+  class LineWait
+    # The line `line`.
+    def initialize: (ReleaseLine line, Tagged _released, Carrier _carrier) -> void
+
+    # Returns a line of the summary that says the line waits for the run.
+    def outcome: () -> LineOutcome
+
+    @line: ReleaseLine
+  end
+
+  # A line whose tip no CI run tests.
+  class UntestedLine
+    # The line `line`, whose CI `carrier` starts.
+    def initialize: (ReleaseLine line, Tagged _released, Carrier carrier) -> void
+
+    # Starts CI on the line, as LineStart does.
+    def outcome: () -> LineOutcome
+
+    @line: ReleaseLine
+    @carrier: Carrier
+  end
+
+  # A line whose tip's CI run failed.
+  class RedLine
+    # Matches the line that `git cherry-pick -x` adds to a message, with
+    # the SHA it names.
+    PICKED: Regexp
+
+    # The line `line`, whose own commits since `released` it asks `carrier`
+    # for.
+    def initialize: (ReleaseLine line, Tagged released, Carrier carrier) -> void
+
+    # Returns a warning, with a concern titled `release/1.0 waits for a
+    # revert of a fix`, when the line's tip is a fix that names a commit in
+    # a line `(cherry picked from commit SHA)`; a notice with no concern
+    # when the tip reverts such a commit of the line; and otherwise a
+    # warning with a concern titled `release/1.0 is red, and fixes wait for
+    # it`. Carries nothing, and starts nothing.
+    def outcome: () -> LineOutcome
+
+    @line: ReleaseLine
+    @commits: Array[BuildCop::Commit]
+
+    private def reverts_carried?: (BuildCop::Commit tip) -> bool
+    private def key: () -> String
+    private def failed: () -> String
+    private def reverted: () -> LineOutcome
+    private def waiting: (BuildCop::Commit tip) -> LineOutcome
+    private def broken: () -> LineOutcome
+  end
+
+  # The fixes tried on a line, each with why it wasn't carried, or nil.
+  class TriedFixes
+    # Holds `problems`: for each fix, why it wasn't carried onto `line`, or
+    # nil when it was.
+    def initialize: (ReleaseLine line, Hash[Fix, String?] problems) -> void
+
+    # Returns true when no fix was tried.
+    def empty?: () -> bool
+
+    # Returns the fixes carried.
+    def carried: () -> Array[Fix]
+
+    # Returns a notice that lists the fixes skipped when none was carried,
+    # and otherwise what the block returns.
+    def pushed: () { () -> LineOutcome } -> LineOutcome
+
+    # Returns a sentence that lists each fix skipped and why, with a space
+    # after it, or an empty string when none was skipped.
+    def said: () -> String
+
+    # Returns the first seven characters of the SHA of each fix carried, in
+    # a series, such as `1111111 and 2222222`.
+    def to_s: () -> String
+
+    @line: ReleaseLine
+    @problems: Hash[Fix, String?]
+  end
+
+  # The push of the fixes carried onto a line, with the run's token.
+  class LinePush
+    # Returns an AppPush when GitHub would refuse the run's token the push:
+    # when the workflow files at the line's tip differ from the default
+    # branch's, or the fixes change one. Returns a LinePush otherwise.
+    def self.for: (ReleaseLine line, _LineClone clone, Carrier carrier) -> LinePush
+
+    # Pushes `clone`, a clone of `line`, for `carrier`.
+    def initialize: (ReleaseLine line, _LineClone clone, Carrier carrier) -> void
+
+    # Pushes the fixes of `tried`, never forcing. Returns a warning when
+    # another push came first or the push failed, both of which a later run
+    # puts right, or a refusal of GitHub's, with what it said. Otherwise
+    # starts the workflow on the line, as LineStart does.
+    def outcome: (TriedFixes tried) -> LineOutcome
+
+    @line: ReleaseLine
+    @clone: _LineClone
+    @carrier: Carrier
+
+    private attr_reader line: ReleaseLine
+    private attr_reader clone: _LineClone
+    private def github: () -> _Lines
+    private def answer: () -> PushAnswer
+    private def unpushed: () -> String?
+    private def landed: (String done) -> LineOutcome
+  end
+
+  # The push of the fixes carried onto a line with the GitHub App's token,
+  # after which GitHub starts the workflows that run on a push.
+  class AppPush < LinePush
+    # Returns a notice that says to give the release workflow an App, and
+    # pushes nothing, when the caller gave none; a warning when the App
+    # can't be used; and otherwise what LinePush#outcome returns, with no
+    # workflow started.
+    def outcome: (TriedFixes tried) -> LineOutcome
+  end
+
+  # The start of CI on a line, after a push with the run's token, which
+  # starts no workflow.
+  class LineStart
+    # Starts the carrier's workflow on `line`.
+    def initialize: (ReleaseLine line, Carrier carrier) -> void
+
+    # Starts the workflow and returns a line of the summary that says `done`
+    # and that it started it, or, when GitHub refuses, a warning that says
+    # the line's next run tests it.
+    def outcome: (String done) -> LineOutcome
+
+    @line: ReleaseLine
+    @carrier: Carrier
+  end
+
+  # The cut of a release line's branch, when a newer minor version releases.
+  class LineCut
+    # Cuts with `carrier`'s GitHub, for `project`.
+    def initialize: (Carrier carrier, Project project) -> void
+
+    # Returns, when `released` begins a line, as Version#starts_line? says,
+    # what Cutting#outcome gives for the line of the highest version below
+    # its minor version, from 1.0.0 on, at that version's tag. Returns
+    # nothing otherwise, and for no such version.
+    def outcome: (Tagged released) -> Array[LineOutcome]
+
+    @carrier: Carrier
+    @project: Project
+
+    private def line_before: (Version version) -> ReleaseLine?
+  end
+
+  # The cut of one release line's branch.
+  class Cutting
+    # Cuts `line`, the branch at its tip, with `carrier`'s GitHub.
+    def initialize: (ReleaseLine line, Carrier carrier) -> void
+
+    # Creates the branch at the line's tip, with the run's token where the
+    # workflow files there are the default branch's, and then starts the
+    # carrier's workflow there, as LineStart does; and with the App's token
+    # where they differ, after which GitHub starts the workflows that run on
+    # a push. Without an App there, cuts nothing and returns a notice. Cuts
+    # nothing either when the branch exists, as when a person cut it.
+    def outcome: () -> LineOutcome
+
+    @line: ReleaseLine
+    @carrier: Carrier
+
+    private def github: () -> _Lines
+    private def done: () -> String
+    private def exists: () -> LineOutcome
+    private def run_token: () -> LineOutcome
+    private def app_token: () -> LineOutcome
+    private def without_app: () -> LineOutcome
+  end
+
+  # The newest release from trunk of a project.
+  class TrunkRelease
+    # Asks `github` about the tags of `project`.
+    def initialize: (_Lines github, Project project) -> void
+
+    # Returns the tag of the highest version of the project that GitHub has
+    # a published release of, on trunk, or nil.
+    def newest: () -> Tagged?
+
+    @github: _Lines
+    @project: Project
+  end
+
+  # What a run's carry step carries: the lines a run looks at, each with
+  # its outcome.
+  interface _CarryScope
+    # Returns what came of each line the run looked at.
+    def outcomes: () -> Array[LineOutcome]
+  end
+
+  # The carry step's inputs, from the step's environment.
+  class CarryInputs
+    # Reads `env`, the step's environment.
+    def initialize: (_Env env) -> void
+
+    # Returns a PublishedRelease when the release step published a release
+    # in this run, as `CUTTER_PUBLISHED` says, and an OwnLine otherwise,
+    # each asking `github` and cloning with `clones`.
+    def scope: (_Lines github, _LineClones clones) -> _CarryScope
+
+    @env: _Env
+
+    private def packages: () -> _Packages
+    private def carriers: (_Lines github, _LineClones clones) -> ^(Project project) -> Carrier
+  end
+
+  # A release that this run published, which it carries onto every line
+  # below it, from trunk alone.
+  class PublishedRelease
+    # Reads the release's tag, `CUTTER_TAG`, and commit, `CUTTER_COMMIT`,
+    # from `env`, finds its project in `packages`, and makes its carrier
+    # with `carriers`.
+    def initialize: (_Env env, _Packages packages, ^(Project project) -> Carrier carriers) -> void
+
+    # Returns, for a release whose commit is on trunk, what Carrier#onto
+    # gives for each line of the project below it, by its tip's verdict,
+    # then what LineCut#outcome gives. Returns nothing for a release from a
+    # line.
+    def outcomes: () -> Array[LineOutcome]
+
+    @project: Project
+    @released: Tagged
+    @carrier: Carrier
+
+    private def github: () -> _Lines
+    private def onto: (ReleaseLine line) -> LineOutcome
+  end
+
+  # A run of a line's own CI, which carries onto that line what it lacks of
+  # trunk's newest release.
+  class OwnLine
+    # Reads the run's branch and commit from `env`, finds the project whose
+    # line the branch is in `packages`, and makes its carrier with
+    # `carriers`.
+    def initialize: (_Env env, _Packages packages, ^(Project project) -> Carrier carriers) -> void
+
+    # Returns, for a run for a line below trunk's newest release, what
+    # Carrier#onto gives for the line when the run's commit is its tip:
+    # passed once every other job of the run passed, and running otherwise.
+    # When the line moved past the run's commit, returns a line of the
+    # summary that leaves it to the run on its tip. Returns nothing for any
+    # other run.
+    def outcomes: () -> Array[LineOutcome]
+
+    @env: _Env
+    @packages: _Packages
+    @carriers: ^(Project project) -> Carrier
+
+    private def branch: () -> String
+    private def commit: () -> String
+    private def line_of: (Project project) -> ReleaseLine?
+    private def onto: (Project project, ReleaseLine line) -> Array[LineOutcome]
+  end
+
+  # The run of a line's own CI that carries onto the line.
+  class LineRun
+    # The run whose release job's check run has the ID `own`, carrying with
+    # `carrier`.
+    def initialize: (Carrier carrier, Integer own) -> void
+
+    # Returns what Carrier#onto gives for `line`, whose tip is this run's
+    # commit, and the fixes of `released`: passed once every other job of
+    # the run passed, and running otherwise. When the line's branch moved
+    # past the run's commit, returns a line of the summary that leaves it to
+    # the run on its tip.
+    def outcome: (ReleaseLine line, Tagged released) -> LineOutcome
+
+    @carrier: Carrier
+    @own: Integer
+
+    private def verdict: () -> GitHub::verdict
+  end
+
+  # The carry step of the release workflow.
+  class CarryStep
+    # Reads `inputs`, writes to `step`, and tells a person through `desk`.
+    def initialize: (CarryInputs inputs, Step step, Issues::_Desk desk) -> void
+
+    # Writes what came of each line the scope of `inputs` looks at, asking
+    # `github` and cloning with `clones`, and hands the desk each line's
+    # concern, and the key of each line with none, to close its issue.
+    # Returns the exit status the desk gives. A missing token, and a
+    # failure of GitHub's before any line, are a warning, and return 0: the
+    # next run looks again.
+    def run: (_Lines github, _LineClones clones) -> Integer
+
+    @inputs: CarryInputs
+    @step: Step
+    @desk: Issues::_Desk
+
+    private def quiet: (String message) -> Integer
+    private def settle: (Array[LineOutcome] outcomes) -> Integer
   end
 end

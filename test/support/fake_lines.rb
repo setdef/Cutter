@@ -1,0 +1,62 @@
+# frozen_string_literal: true
+
+require "cutter/build_cop/commit"
+require "support/fake_line_repository"
+
+class FakeLines
+  # What a run's carry step asks of GitHub besides the lines: the tags and
+  # their releases, trunk's commits, the run's jobs, and each branch.
+  include FakeLineRepository
+
+  Started = Data.define(:workflow, :branch)
+
+  # What GitHub holds for the release lines, which a test sets: each line's
+  # tip by its branch, each tip's verdict by its branch, the line's own
+  # commits by its branch, oldest first, whether a line lacks the release's
+  # commits, whether the workflow files differ, the App if any, an error that
+  # each request for a line's commits, and each start of a workflow, raises,
+  # each tag's commit by its name, the tags GitHub has a published release
+  # of, trunk's commits, the run's jobs, and each other branch's tip.
+  Held = Data.define(:tips, :verdicts, :commits, :lacking, :differing, :apps, :error, :tags, :releases, :trunk,
+                     :jobs, :branches)
+  EMPTY = { tips: {}, verdicts: {}, commits: {}, lacking: true, differing: false, apps: [], error: nil, tags: {},
+            releases: [], trunk: [], jobs: [], branches: {} }.freeze
+
+  attr_reader :requests
+
+  def self.commit(sha, message) = Cutter::BuildCop::Commit.new(sha:, message:, parents: [])
+
+  def initialize(**state)
+    @held = Held.new(**EMPTY, **state)
+    @requests = []
+  end
+
+  def problem = nil
+
+  def line_tips(prefix)
+    @held.error&.then { raise it }
+    @held.tips.select { |branch, _| branch.start_with?("#{prefix}release/") }
+  end
+
+  def tested(_workflow, branch, _commit) = @held.verdicts.fetch(branch, :passed)
+
+  def lacks?(_tip, _commit) = @held.lacking
+
+  def commits(_base, head)
+    @held.error&.then { raise it }
+    @held.commits.fetch(head, [])
+  end
+
+  def workflows_differ?(_commit) = @held.differing
+
+  def app? = @held.apps.any?
+
+  def app_problem = nil
+
+  def app_credentials = @held.apps.first
+
+  def start_workflow(workflow, branch)
+    @held.error&.then { raise it }
+    @requests << Started.new(workflow, branch)
+  end
+end
