@@ -1045,18 +1045,25 @@ module Cutter
 
     # Whether GitHub's answer says that a rate limit refused the request.
     class RateLimit
+      # The statuses GitHub answers a rate limit with: 403 and 429.
+      STATUSES: Array[Integer]
+
       # Reads `response`, GitHub's answer to a request.
       def initialize: (Net::HTTPResponse response) -> void
 
-      # Returns true when the answer has an `x-ratelimit-remaining` header of
-      # 0, which GitHub gives every request that a primary rate limit
-      # refused, or a `retry-after` header, which it gives some that a
-      # secondary one refused, with 403 or 429. Reads no body, so it returns
-      # false for a secondary rate limit that GitHub answered with neither
-      # header, and says so only in the body.
+      # Returns true when the answer's status is one of STATUSES and it has an
+      # `x-ratelimit-remaining` header of 0, which GitHub gives every request
+      # that a primary rate limit refused, or a `retry-after` header, which it
+      # gives some that a secondary one refused. Returns false for any other
+      # status, since an answer that is no rate limit can have the same
+      # headers, as the request that took the last of the quota can. Reads no
+      # body, so it returns false for a secondary rate limit that GitHub
+      # answered with neither header, and says so only in the body.
       def reached?: () -> bool
 
       @response: Net::HTTPResponse
+
+      private def marked?: () -> bool
     end
 
     # GitHub's answer to one request.
