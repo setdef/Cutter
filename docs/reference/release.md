@@ -151,6 +151,8 @@ A line whose tip's CI run failed for a cause of its own, such as a tool its buil
 
 ### When GitHub refuses the push
 
+Not in v0.4.1 or earlier: [setdef/Cutter#73](https://github.com/setdef/Cutter/issues/73).
+
 A rule on `release/*` that blocks `github-actions[bot]`, a token that may not push, and a GitHub App that isn't installed on your repository make GitHub refuse the push of carried fixes in every run. When GitHub refuses the push in one of these ways, or refuses to make the App's token, Cutter carries nothing more onto the line, and files an issue titled `` `release/1.0` can't take carried fixes, and they wait for you ``, which gives GitHub's answer. Put what GitHub refused right: the line's next passing run carries every fix it lacks, in order, and closes the issue. A push that fails for a cause a later run may not meet, as another push that came first, a failed connection, or a 5xx status, only warns, as does a rate limit on making the App's token, and a later run carries the fixes.
 
 ### Workflow files that differ
@@ -359,8 +361,6 @@ With the [`packages`](#packages) input, the summary has one such line for each p
 A run for a package's release branch, such as `invoice/release/1.0`, has the line of that package alone, and the outputs hold its release, as for a one-package input.
 
 ### The log of a run
-
-Not in v0.3.3 or earlier: [setdef/Cutter#74](https://github.com/setdef/Cutter/issues/74).
 
 GitHub shows a run's summary only on the run's page: `gh run view --log` and the REST API don't give it. So the release step writes each line it adds to the summary to the job's log too, on standard output, as plain text, in the same order and with the same words. A script outside the run reads the log of the `release` job and finds the lines there. With the [`packages`](#packages) input, there is one for each package:
 
