@@ -40,11 +40,12 @@ class RecordRun
 
   def self.execute(input, variables)
     # The token goes in on standard input, and a GitHub App's key, when the
-    # input has one, after it; the token in the environment is a different
-    # one, which the run must not read. Gives the status, the output, and the
-    # summary.
+    # input has one, after it; the token and the key in the environment are
+    # different ones, which the run must not read. Gives the status, the
+    # output, and the summary.
     environment = { "CUTTER_RECORD_COMMAND" => "", "CUTTER_WORKFLOW_REF" => WORKFLOW, "CUTTER_APP_ID" => "",
-                    "CUTTER_GITHUB_TOKEN" => "from-environment", **variables }
+                    "CUTTER_GITHUB_TOKEN" => "from-environment", "CUTTER_APP_PRIVATE_KEY" => "key-from-environment",
+                    **variables }
     StepEnvironment.open(environment) do |env|
       out, err, status = ChildRuby.capture(env, EXE, stdin_data: input)
       [status.exitstatus, out, err, File.read(env.fetch("GITHUB_STEP_SUMMARY"))]

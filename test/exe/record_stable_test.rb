@@ -4,9 +4,11 @@ require "test_helper"
 require "support/stable_record_run"
 
 class RecordStableExeTest < Minitest::Test
-  # What no run may write anywhere: the token on standard input, the one in
-  # the environment, the App's token, and a line of the App's private key.
-  SECRETS = [StableRecordKind::TOKEN, "from-environment", CannedApp::TOKEN, AppKey::PEM.lines.fetch(1).strip].freeze
+  # What no run may write anywhere: the token on standard input, the token
+  # and the key in the environment, the App's token, and a line of the App's
+  # private key.
+  SECRETS = [StableRecordKind::TOKEN, "from-environment", "key-from-environment", CannedApp::TOKEN,
+             AppKey::PEM.lines.fetch(1).strip].freeze
 
   def test_moves_stable_with_the_runs_token_when_the_workflow_files_are_the_same
     assert_equal [0, ["Bearer #{StableRecordKind::TOKEN}"]], StableRecordRun.of(app: true, differing: false).moved
