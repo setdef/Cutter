@@ -515,6 +515,8 @@ From 1.0.0 on, Cutter carries each fix to every release line that lives, with no
 - **What a line lacks** is every fix on trunk since the line began, up to trunk's newest release, whose SHA is in no line `(cherry picked from commit SHA)` of a commit on the line. The branch's history is the record, so nothing is stored between runs ([ADR 0004](../decisions/0004-the-build-cop-keeps-no-state-between-runs-and-decides-each-branchs-next-step-from-githubs-answers-alone.md)'s rule, which the release workflow keeps too).
 - **A broken line** is one whose tip's CI run failed for a cause of its own: neither a fix Cutter carried nor a revert of one is its tip. Cutter carries nothing there, starts no CI there, and holds a concern for a person.
 
+Carrying departs from common trunk-based practice, as [trunkbaseddevelopment.com](https://trunkbaseddevelopment.com/) describes it. There, a team cuts a release branch only when a release needs a fix, and one owner cherry-picks onto it after a recorded request is approved. Cutter cuts a line once a newer minor version releases, and carries every fix that applies cleanly, with no request and no person. The line's CI and the build cop's revert stand in for the approval. The reason is [the Tao of Cutter](../../../CONTRIBUTING.md#the-tao-of-cutter): Cutter does routine work without a person. Whether a caller may turn off the early cut is an open question in [setdef/Cutter#72](https://github.com/setdef/Cutter/issues/72).
+
 Before 1.0.0 none of this happens: no line has a version below 1.0.0, and no release below 1.1.0 begins one.
 
 ### Where it runs
