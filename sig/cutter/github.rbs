@@ -931,7 +931,8 @@ module Cutter
       # answers with a status of 4xx, as it does for an App that isn't
       # installed on the repository, and Error when it fails another way, and
       # when the installation's ID in GitHub's answer is not a positive
-      # integer, before it asks for a token.
+      # integer, before it asks for a token, with a message that names the
+      # first request and holds nothing of GitHub's answer.
       def mint: () -> String
 
       # Returns a connection to the API that sends `token`, a token of the
