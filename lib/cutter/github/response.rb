@@ -49,7 +49,7 @@ module Cutter
       end
 
       def pages(connection)
-        following = NEXT_PAGE.match(@response["link"].to_s)&.[](1)
+        following = @response["link"].to_s[NEXT_PAGE, 1]
         [json, *(following ? connection.follow(following).pages(connection) : [])]
       end
 
