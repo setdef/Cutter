@@ -2,15 +2,16 @@
 # comes from.
 class LoggedCommit
   # The format that git writes a commit's SHA, parents, author's name, and
-  # subject in, each ended with a NUL.
+  # message in, each ended with a NUL.
   FORMAT: String
 
   # Reads the commit `revision` through `history`.
   def self.read: (GitHistory history, String revision) -> LoggedCommit
 
   # Makes the commit with the full SHA `sha`, the SHA of its first parent
-  # or nil for a commit with none, the name of its author, and its subject.
-  def initialize: (String sha, String? parent, String author, String subject) -> void
+  # or nil for a commit with none, the name of its author, and its whole
+  # message.
+  def initialize: (String sha, String? parent, String author, String message) -> void
 
   # The full SHA.
   attr_reader sha: String
@@ -29,8 +30,15 @@ class LoggedCommit
   # records none, as RecordCommit#version does.
   def recorded: () -> String?
 
+  # Returns the full SHAs of the commits that the message says it reverts,
+  # each on a line `This reverts commit SHA.`, as Cutter::BuildCop::Commit
+  # reads them. Returns none for a message with no such line.
+  def reverted: () -> Array[String]
+
   @sha: String
   @parent: String?
   @author: String
-  @subject: String
+  @message: String
+
+  private def subject: () -> String
 end

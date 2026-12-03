@@ -1,0 +1,19 @@
+# What the dated sections of CHANGELOG.md would hold if a commit were exactly
+# the revert of a commit its message names.
+class CommitReversal
+  # Reads `commit`, whose message may name the commits it reverts, through
+  # `history`. `path` is the changelog's path from the repository's root.
+  def initialize: (GitHistory history, LoggedCommit commit, String path) -> void
+
+  # Returns the lines under the dated headings that git leaves when it
+  # reverts each commit that the message names, on the commit's parent: one
+  # list of lines for each such commit that git can revert without a
+  # conflict. Returns none for a commit that names none, or has no parent.
+  def dated_lines: () -> Array[Array[String]]
+
+  @history: GitHistory
+  @commit: LoggedCommit
+  @path: String
+
+  private def reverted_text: (String sha) -> String?
+end

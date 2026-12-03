@@ -1,6 +1,7 @@
 # The check that no commit changes a dated section of CHANGELOG.md, since a
 # dated section is a release's record and never edited. The commit that
-# records a release is the one exception.
+# records a release is one exception, and a revert of a commit is the other:
+# it undoes exactly what that commit did to the dated sections.
 class DatedChangelogCheck
   # Checks the repository whose working copy is in `directory`.
   def initialize: (String directory) -> void

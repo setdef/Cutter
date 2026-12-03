@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "commit_reversal"
 require_relative "dated_edit"
 require_relative "dated_sections"
 require_relative "logged_commit"
@@ -26,8 +27,11 @@ class ChangelogCommit
   end
 
   def edit(before, after)
-    DatedEdit.new(before.lines, after.lines, @commit.recorded).problem&.then { |message| "#{@commit.label} #{message}" }
+    problem = DatedEdit.new(before.lines, after.lines, @commit.recorded).problem
+    "#{@commit.label} #{problem}" if problem && !reverts?(after)
   end
+
+  def reverts?(after) = CommitReversal.new(@history, @commit, PATH).dated_lines.include?(after.lines)
 
   def parent_text = @commit.parent&.then { |sha| @history.file_at(sha, PATH) } || root_text
 

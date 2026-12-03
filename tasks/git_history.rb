@@ -26,6 +26,14 @@ class GitHistory
 
   def shallow? = run("rev-parse", "--is-shallow-repository").strip == "true"
 
+  def reverted(commit, onto)
+    # git reverts a commit by merging its parent into the branch, with the
+    # commit as the merge's base. `commit` is a SHA that a commit message
+    # names, which Cutter's own pattern for it keeps to hexadecimal digits.
+    tree, status = @git.attempt(["merge-tree", "--write-tree", "--merge-base=#{commit}", onto, "#{commit}^"])
+    tree.lines.first.to_s.strip if status.success?
+  end
+
   def file_at(revision, path)
     return "" if run("ls-tree", "--name-only", revision, "--", path).empty?
 

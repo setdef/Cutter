@@ -21,8 +21,16 @@ class GitHistory
   # Returns true when the repository is a shallow clone.
   def shallow?: () -> bool
 
-  # Returns the text of the file at `path` in the commit `revision`, or an
-  # empty String when the commit has no such file.
+  # Returns the SHA of the tree that reverting the commit `commit` on
+  # `onto`, a commit or its SHA, would leave, without making any commit, or
+  # nil when the revert conflicts or either commit is missing from the
+  # repository, as in a shallow clone, or when `commit` has no parent. `commit`
+  # is a full SHA of hexadecimal digits. Needs git 2.40 or later, whose
+  # `merge-tree --merge-base` it runs; an older git answers nil.
+  def reverted: (String commit, String onto) -> String?
+
+  # Returns the text of the file at `path` in the commit `revision`, or in
+  # the tree with that SHA, or an empty String when it has no such file.
   def file_at: (String revision, String path) -> String
 
   @directory: String
