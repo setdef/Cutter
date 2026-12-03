@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "cutter/git"
 require "cutter/push_answer"
 
 class FakeLineClones
@@ -7,8 +8,9 @@ class FakeLineClones
   # problem that carrying it gives, nil for none; how it pushes, `:pushed`,
   # `:raced`, `:refused`, `:denied`, or `:failed`; and the one commit since
   # which a carried fix changes a workflow file, which the push rule asks
-  # about.
-  Settings = Data.define(:fixes, :push, :changing)
+  # about, and the message of the FetchDenied that listing the fixes raises,
+  # or nil.
+  Settings = Data.define(:fixes, :push, :changing, :denied)
 
   # What each push that didn't land writes, on standard output and standard
   # error: another push came first, a rule of GitHub's refused it, GitHub
@@ -35,7 +37,10 @@ class FakeLineClones
 
     def pushes = @log.grep(Symbol)
 
-    def fixes(_released) = @settings.fixes.keys
+    def fixes(_released)
+      @settings.denied&.then { raise Cutter::FetchDenied, it }
+      @settings.fixes.keys
+    end
 
     def carry(fix) = @settings.fixes.fetch(fix).tap { @log << fix.sha unless it }
 
@@ -55,8 +60,8 @@ class FakeLineClones
     end
   end
 
-  def initialize(fixes: [], problems: {}, push: :pushed, changing: nil)
-    @clone = Clone.new(Settings.new(fixes.to_h { [it, problems[it.sha]] }, push, changing))
+  def initialize(fixes: [], problems: {}, push: :pushed, changing: nil, denied: nil)
+    @clone = Clone.new(Settings.new(fixes.to_h { [it, problems[it.sha]] }, push, changing, denied))
   end
 
   attr_reader :clone

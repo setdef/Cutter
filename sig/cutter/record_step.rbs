@@ -484,7 +484,9 @@ module Cutter
     # has a heading for the release already, PushAnswer::RACED when another
     # push came first, and otherwise why the record stops, as
     # Recording#problem gives it. Raises GitFailure when git fails, and when
-    # the fetch fails, with RecordAgain's advice.
+    # the fetch fails, with RecordAgain's advice, and FetchDenied when GitHub
+    # refused the fetch for want of access, as FetchAnswer#denied says, which
+    # no later run records.
     def result: () -> (String | Symbol)
 
     @checkout: _Checkout

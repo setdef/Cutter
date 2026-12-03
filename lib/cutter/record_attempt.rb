@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "English"
+require_relative "fetch_answer"
 require_relative "git"
 require_relative "push_answer"
 require_relative "record_again"
@@ -29,7 +30,10 @@ module Cutter
     private
 
     def fetch
-      @checkout.fetch
+      FetchAnswer.guarding(@checkout.branch) { @checkout.fetch }
+    rescue FetchDenied
+      # GitHub refuses the fetch in every run, so no later run records it.
+      raise
     rescue GitFailure
       raise Unfetched, RecordAgain.to($ERROR_INFO.to_s)
     end

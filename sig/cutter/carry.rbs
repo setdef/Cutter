@@ -135,7 +135,8 @@ module Cutter
     # one for one by their text, and whose entries are a fix, as
     # Changes#fix? says, and which no commit among them reverts, by a line
     # `This reverts commit SHA.` Raises GitFailure when git fails, as it does
-    # when the line holds every commit of `released`.
+    # when the line holds every commit of `released`, and FetchDenied when
+    # GitHub refused a fetch for want of access, as FetchAnswer#denied says.
     def fixes: (String released) -> Array[Fix]
 
     # Cherry-picks `fix` onto the commit checked out, as CherryPick#problem
@@ -165,6 +166,7 @@ module Cutter
     @changelog: String
     @pick: CherryPick
 
+    private def lacking: (String released) -> Array[Fix]
     private def start: () -> void
     private def reverted: () -> Array[String]
     private def listing: () -> Array[String]
@@ -529,6 +531,10 @@ module Cutter
     # fixes to, which `summary` tells.
     def self.refused: (ReleaseLine line, String summary) -> Issues::Concern
 
+    # Returns the issue for a line that GitHub refused the fetch of trunk's
+    # commits for, which `summary` tells.
+    def self.unread: (ReleaseLine line, String summary) -> Issues::Concern
+
     # Returns the issue for a line that needs a GitHub App, which `summary`
     # tells, where Cutter did not `did`, `:carry` or `:cut`.
     def self.app: (ReleaseLine line, String summary, Symbol did) -> Issues::Concern
@@ -545,9 +551,16 @@ module Cutter
     def self.build: (Symbol kind, ReleaseLine line, String summary) -> Issues::Concern
   end
 
+  # A warning about a line that also leaves an issue for a person.
+  class LineProblem < LineWarning
+    # Holds `summary`, and the issue that LineConcerns gives for `kind`, one
+    # of its methods that takes a line and a summary: `:uncut` or `:unread`.
+    def initialize: (ReleaseLine line, String summary, Symbol kind) -> void
+  end
+
   # A line that Cutter failed to cut. A line is cut only in the run that
   # publishes the version that begins it, so a person has to cut it.
-  class FailedCut < LineWarning
+  class FailedCut < LineProblem
     # Holds `problem`, why GitHub refused the cut of the line `line`.
     def initialize: (ReleaseLine line, String problem) -> void
   end
@@ -597,7 +610,8 @@ module Cutter
 
     # Returns what came of `line`, whose tip's CI run says `state`, for the
     # fixes of `released`, a release from trunk: what LineFixes,
-    # LineWait, UntestedLine, or RedLine gives. A failure of GitHub's or
+    # LineWait, UntestedLine, or RedLine gives. A fetch that GitHub refused
+    # for want of access is an UnreadLine. Any other failure of GitHub's or
     # git's is a warning that a later run carries the fixes.
     def onto: (ReleaseLine line, Tagged released, GitHub::verdict state) -> LineOutcome
 
@@ -779,6 +793,13 @@ module Cutter
 
     private def unpushed: () -> (Symbol | String | nil)
     private def missing: () -> String?
+  end
+
+  # A line whose fixes Cutter couldn't fetch, since GitHub refused the fetch
+  # for want of access, which it does in every run until the setup changes.
+  class UnreadLine < LineProblem
+    # Holds `problem`, the fetch GitHub refused, for `line`.
+    def initialize: (ReleaseLine line, String problem) -> void
   end
 
   # What a push that didn't land says of the line.

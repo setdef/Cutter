@@ -7,6 +7,7 @@ require_relative "line_fixes"
 require_relative "line_outcome"
 require_relative "line_wait"
 require_relative "red_line"
+require_relative "unread_line"
 
 module Cutter
   class Carrier
@@ -33,6 +34,8 @@ module Cutter
 
     def onto(line, released, state)
       CASES.fetch(state).new(line, released, self).outcome
+    rescue FetchDenied
+      UnreadLine.new(line, $ERROR_INFO.to_s)
     rescue GitHub::Error, GitFailure
       # Each run decides again from the line as it stands, so a later one
       # carries what this one couldn't.

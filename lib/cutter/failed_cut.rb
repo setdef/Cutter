@@ -1,13 +1,9 @@
 # frozen_string_literal: true
 
-require_relative "line_concerns"
-require_relative "line_outcome"
+require_relative "line_problem"
 
 module Cutter
-  class FailedCut < LineWarning
-    def initialize(line, problem)
-      summary = "#{problem}; Cutter cut no #{line}."
-      super(line, summary, LineConcerns.uncut(line, summary))
-    end
+  class FailedCut < LineProblem
+    def initialize(line, problem) = super(line, "#{problem}; Cutter cut no #{line}.", :uncut)
   end
 end

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "build_cop/commit"
+require_relative "fetch_answer"
 require_relative "trunk_fixes"
 
 module Cutter
@@ -12,16 +13,7 @@ module Cutter
       @pick = pick
     end
 
-    def fixes(released)
-      start
-      # Only the commits of the release that the line lacks, which are trunk's
-      # since the line began.
-      @remote.fetch_lacking(@git, released)
-      # A fix that a later commit of those reverts is no fix the line lacks.
-      fixes = TrunkFixes.new(@git, @changelog, @git.run(listing).split - reverted)
-      check_out(released)
-      fixes.to_a
-    end
+    def fixes(released) = FetchAnswer.guarding(branch) { lacking(released) }
 
     def carry(fix) = @pick.problem(fix)
 
@@ -36,6 +28,17 @@ module Cutter
     def workflows_changed?(since) = !@git.try(["diff", "--quiet", since, "HEAD", "--", ".github/workflows"])[1]
 
     private
+
+    def lacking(released)
+      start
+      # Only the commits of the release that the line lacks, which are trunk's
+      # since the line began.
+      @remote.fetch_lacking(@git, released)
+      # A fix that a later commit of those reverts is no fix the line lacks.
+      fixes = TrunkFixes.new(@git, @changelog, @git.run(listing).split - reverted)
+      check_out(released)
+      fixes.to_a
+    end
 
     def start
       @git.run(%w[init -q])

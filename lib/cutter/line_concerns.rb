@@ -30,6 +30,12 @@ module Cutter
                 "`github-actions[bot]`, when the token may not push, and when the GitHub App isn't installed on " \
                 "the repository. Put that right, or cherry-pick each fix onto %<shown>s yourself with " \
                 "`git cherry-pick -x`. #{PUT_RIGHT}"],
+      unread: ["can't be read, and fixes wait for you",
+               "Cutter carried no fix onto %<shown>s, since GitHub refused its fetch of trunk's commits.",
+               "Look at what GitHub answered above. GitHub refuses the fetch every run when the token may not " \
+               "read the repository, as when the job that calls the release workflow grants no `contents` " \
+               "permission. Put that right, or cherry-pick each fix onto %<shown>s yourself with " \
+               "`git cherry-pick -x`. #{PUT_RIGHT}"],
       carry_app: ["needs a GitHub App, and fixes wait for it", "Cutter carried no fix onto %<shown>s.", APP],
       cut_app: ["needs a GitHub App, and fixes wait for it", "Cutter cut no %<shown>s.", APP],
       uncut: ["was not cut, and fixes for it wait for you",
@@ -45,6 +51,8 @@ module Cutter
     def self.waiting(line, summary) = build(:waiting, line, summary)
 
     def self.refused(line, summary) = build(:refused, line, summary)
+
+    def self.unread(line, summary) = build(:unread, line, summary)
 
     def self.app(line, summary, did) = build(:"#{did}_app", line, summary)
 
