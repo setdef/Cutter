@@ -1441,6 +1441,20 @@ module Cutter
       @message: String
     end
 
+    # The fetch of a branch's tip and the commits a revert, or the check for
+    # one, needs, each with its parent, as a Clone makes it.
+    class Fetch
+      # Fetches through `checkout`.
+      def initialize: (Checkout checkout) -> void
+
+      # Fetches the branch's tip and each of `commits` at depth 2. Raises
+      # FetchDenied when GitHub refused the fetch for want of access, as
+      # FetchAnswer#denied says, and GitFailure when git fails otherwise.
+      def call: (*String commits) -> void
+
+      @checkout: Checkout
+    end
+
     # A clone of a branch, made with git in a folder of its own.
     class Clone
       # The status git exits with for a command line it can't read, such as
@@ -1461,9 +1475,10 @@ module Cutter
       # their full SHAs, reverts the commit on the tip, and commits the revert
       # with `message`, as Checkout::IDENTITY. Returns the path of each file
       # the revert conflicts in, and commits nothing then, or an empty Array
-      # when the revert applied. Raises GitFailure when git fails otherwise,
-      # with `git revert failed` when it reverts nothing and names no
-      # conflict, as for a merge commit.
+      # when the revert applied. Raises FetchDenied when GitHub refused the
+      # fetch for want of access, as FetchAnswer#denied says. Raises
+      # GitFailure when git fails otherwise, with `git revert failed` when it
+      # reverts nothing and names no conflict, as for a merge commit.
       def revert: (String commit, String message) -> Array[String]
 
       # Fetches the branch's tip, and the commits `later` and `commit` with
@@ -1473,7 +1488,9 @@ module Cutter
       # false for a commit that undoes part of `commit`'s change, or none of
       # it. Returns false, too, when the remote lacks either commit, or
       # `commit` has no parent. Needs git 2.40 or later: raises OldGit when
-      # git doesn't know the option of `git merge-tree` that it needs. It
+      # git doesn't know the option of `git merge-tree` that it needs.
+      # Raises FetchDenied when GitHub refused the fetch for want of access,
+      # as every run does until the setup changes. It
       # checks out the branch's tip, so it discards a revert not yet pushed:
       # ask a clone that makes no revert.
       def undoes?: (String later, String commit) -> bool
@@ -1490,6 +1507,7 @@ module Cutter
       def push_with: (_Credentials credentials) -> problem?
 
       @checkout: Checkout
+      @fetch: Fetch
       @git: Git
 
       private def reverse: (String later, String commit) -> String
@@ -1737,15 +1755,18 @@ module Cutter
       # no number above 0, and, after an OldGit, with its message alone,
       # since another run gives the same answer, and after a
       # GitHub::Rejected, with its message and Refused::SAME, as an error
-      # annotation and as the summary, and `none` as the `action`. After
-      # another GitHub::Error or a GitFailure, which a later run decides
-      # again from GitHub's answers,
+      # annotation and as the summary, and `none` as the `action`, and after a
+      # FetchDenied the same way, since GitHub refuses the fetch of the
+      # repository for want of access in every run. After another
+      # GitHub::Error or a GitFailure, which a later run decides again from
+      # GitHub's answers,
       # returns 0 with its message and AGAIN as a warning annotation and as
       # the summary, and `none` as the `action`. The summary shows the names
       # in a message as the text they are, and the annotation as they are.
       # With issues on, a run that read the branches' runs closes the issue
       # of Concerns::SETUP, and Outcome#take files and closes the branches'
-      # issues; a GitHub::Rejected files the issue of Concerns.setup; and
+      # issues; a GitHub::Rejected or a FetchDenied files the issue of
+      # Concerns.setup; and
       # each returns 0 once an issue tells a person, or 1 when the desk
       # can't file it.
       def run: (_GitHub github, _Clones clones, _Credentials app) -> Integer
@@ -1963,11 +1984,18 @@ module Cutter
     # The issues the build cop files: their keys, titles, and what each says
     # Cutter tried and a person should do.
     module Concerns
-      # The key of the problem of a request that GitHub refuses every run.
+      # The key of the problem of a request that GitHub refuses every run,
+      # or of a stop in the caller's setup.
       SETUP: String
 
       # The key of the problem of the watch.
       WATCH: String
+
+      # The title of the issue of SETUP, whatever stops every run.
+      TITLE: String
+
+      # The title of the issue of WATCH, whatever stops every watch.
+      WATCH_TITLE: String
 
       # The address of the build cop's reference, which an issue links.
       REFERENCE: String
@@ -1980,8 +2008,8 @@ module Cutter
       # as what happened.
       def self.branch: (String name, Array[String] lines) -> Issues::Concern
 
-      # Returns the concern of a request that GitHub refuses every run, with
-      # `message` as what happened.
+      # Returns the concern of a request that GitHub refuses every run,
+      # through its API or through git, with `message` as what happened.
       def self.setup: (String message) -> Issues::Concern
 
       # Returns the concern of a watch that GitHub refuses, with `message` as

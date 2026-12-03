@@ -15,6 +15,8 @@ module Cutter
 
   class Unfetched < GitFailure; end
 
+  class FetchDenied < GitFailure; end
+
   class OldGit < StandardError; end
 
   class Git

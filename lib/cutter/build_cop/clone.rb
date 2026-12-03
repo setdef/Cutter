@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "fetch"
 require_relative "../git"
 require_relative "later"
 require_relative "refused"
@@ -14,15 +15,14 @@ module Cutter
 
       def initialize(checkout, git)
         @checkout = checkout
+        @fetch = Fetch.new(checkout)
         @git = git
       end
 
       def branch = @checkout.branch
 
       def revert(commit, message)
-        # A revert needs the commit and its parent, which the branch's tip may
-        # be far ahead of.
-        @checkout.fetch(commit, depth: 2)
+        @fetch.call(commit)
         _, applied = @git.try(["revert", "--no-commit", commit])
         return conflicts unless applied
 
@@ -31,8 +31,12 @@ module Cutter
       end
 
       def undoes?(later, commit)
-        @checkout.fetch(later, commit, depth: 2)
+        @fetch.call(later, commit)
         reverse(later, commit) == @git.run(["rev-parse", "#{later}^{tree}"]).strip
+      rescue FetchDenied
+        # Every run gets the same answer, which a commit the remote lacks
+        # doesn't give.
+        raise
       rescue GitFailure
         # A commit the remote lacks undoes nothing on the branch.
         false

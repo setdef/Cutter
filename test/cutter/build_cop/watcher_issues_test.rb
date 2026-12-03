@@ -14,7 +14,7 @@ class BuildCopWatcherIssuesTest < WatcherTestCase
     github = ENDED.dup
     github.define_singleton_method(:start_workflow) { |*| raise Cutter::GitHub::Rejected.new("GitHub answered 422", status: 422) }
 
-    assert_equal [0, ["GitHub refuses the build cop's watch"]],
+    assert_equal [0, ["The build cop's watch stops every run"]],
                  [watch(github, ISSUES), tracker.changes.grep(FakeTracker::Filed).map(&:title)]
   end
 

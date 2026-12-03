@@ -34,9 +34,10 @@ module Cutter
       rescue OldGit
         # Running it again gives the same answer.
         stop($ERROR_INFO.to_s)
-      rescue GitHub::Rejected
+      rescue GitHub::Rejected, FetchDenied
         # GitHub answers the caller's setup the same way in every run, and
-        # only a person changes it.
+        # only a person changes it, whether it refuses an API request or the
+        # token's fetch of the repository.
         refused("#{$ERROR_INFO}; #{Refused::SAME}")
       rescue GitHub::Error, GitFailure
         # What GitHub or git answered this time, they may answer otherwise

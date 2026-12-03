@@ -22,6 +22,12 @@ module Cutter
   class Unfetched < GitFailure
   end
 
+  # Raised when GitHub refused a fetch for want of access: it answered 401,
+  # 403, or 404, which every run gets until the caller's setup changes. The
+  # message says which status, and never holds git's other words.
+  class FetchDenied < GitFailure
+  end
+
   # Raised when the git on the machine is too old for a command the build cop
   # needs. Running the step again gives the same answer.
   class OldGit < StandardError
@@ -148,6 +154,45 @@ module Cutter
     @err: String
 
     private def refusal: () -> String?
+  end
+
+  # git's answer to a fetch, as it wrote it on standard error.
+  class FetchAnswer
+    # Matches what git says when GitHub answers a request that sent a token
+    # with 401.
+    UNAUTHORIZED: Regexp
+
+    # Matches what git says when GitHub answers its first request with 404.
+    MISSING: Regexp
+
+    # What curl says of a status, which git adds to its own words.
+    CURL: String
+
+    # Matches what git says when a request fails with 401, 403, or 404 and
+    # no other line says which status.
+    FAILED: Regexp
+
+    # Reads what `failure`, an error raised for a fetch of the branch named
+    # `branch`, kept of git's standard error, as #new does. Reads none from
+    # an error that didn't come from git.
+    def self.after: (Exception? failure, String branch) -> FetchAnswer
+
+    # Reads `err`, what git wrote on standard error for a fetch of the
+    # branch named `branch`.
+    def initialize: (String err, String branch) -> void
+
+    # Returns `GitHub answered`, the status, and `to the fetch of` and the
+    # branch, when git failed because GitHub answered its request with 401,
+    # 403, or 404, which says the token may not read the repository and
+    # which every run gets; otherwise nil: a 5xx, a 408, a 429, a timeout,
+    # a network failure, or a fetch git failed without saying why. Never
+    # holds git's other words, and reads no line a remote wrote.
+    def denied: () -> String?
+
+    @err: String
+    @branch: String
+
+    private def status: () -> Integer?
   end
 
   # A branch of the caller's repository on GitHub, which a checkout fetches

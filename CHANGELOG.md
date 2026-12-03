@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - A run of the release workflow for a pushed tag that a GitHub error stops, as a 5xx or a timeout does, files an issue in your repository and succeeds, where it filed nothing and failed. No later run finishes the release of a tag, so the issue, titled ``Cutter can't finish the release of `v0.4.0` ``, says that the release waits for the release job to run again, whatever the error was, and Cutter closes it once a run finds the release published and recorded. The run sets `published` and `record` to `false`, so a job that needs `release` starts: give it `if: needs.release.outputs.published == 'true'`. A run for a branch that GitHub stops still fails and files nothing.
+- The issue that a run of the build cop files for a request that GitHub refuses every run is titled `The build cop's setup stops every run`, and the watch's `The build cop's watch stops every run`, where they were titled `GitHub refuses a request that every run of the build cop makes` and `GitHub refuses the build cop's watch`. A later run updates an open issue that has the old title, and leaves its title as it is.
+
+### Fixed
+
+- When GitHub refuses the build cop's git fetch of your repository with a status of 401, 403, or 404, as it does for a token that may not read it, the run files the `build-cop setup` issue and succeeds, or, with `revert: false`, fails, where it warned and succeeded in every run while the branch stayed red. A fetch that fails for another cause, such as a status of 5xx, a timeout, or a network failure, still only warns.
 
 ## [0.3.2] - 2026-12-03
 
