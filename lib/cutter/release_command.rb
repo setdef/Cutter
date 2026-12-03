@@ -3,9 +3,9 @@
 require "English"
 require_relative "github/error"
 require_relative "issues"
+require_relative "logged_step"
 require_relative "packages"
 require_relative "preview_inputs"
-require_relative "step"
 require_relative "tag_run"
 require_relative "trigger"
 
@@ -14,7 +14,7 @@ module Cutter
     def initialize(env, out, err, tracker)
       @env = env
       @err = err
-      @step = Step.new(env, out)
+      @step = LoggedStep.new(env, out)
       @desk = Issues.desk(env, tracker, @step)
     end
 

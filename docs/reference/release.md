@@ -354,6 +354,23 @@ With the [`packages`](#packages) input, the summary has one such line for each p
 
 A run for a package's release branch, such as `invoice/release/1.0`, has the line of that package alone, and the outputs hold its release, as for a one-package input.
 
+### The log of a run
+
+Not in v0.3.3 or earlier: [setdef/Cutter#74](https://github.com/setdef/Cutter/issues/74).
+
+GitHub shows a run's summary only on the run's page: `gh run view --log` and the REST API don't give it. So the release step writes each line it adds to the summary to the job's log too, on standard output, as plain text, in the same order and with the same words. A script outside the run reads the log of the `release` job and finds the lines there. With the [`packages`](#packages) input, there is one for each package:
+
+```text
+4f2a9c1 would release as invoice/v0.4.0: gems/invoice/CHANGELOG.md lists 2 new entries under Unreleased, one of them under Added and one under Changed.
+4f2a9c1 would release as receipt/v1.3.0: gems/receipt/CHANGELOG.md lists 1 new entry under Unreleased, under Added.
+```
+
+A run for a tag writes its lines to the log too, such as `Published the release v0.4.0 of 4f2a9c1e0b7d3a5c8f6e2d1b9a0c7e5f3d2b1a09.`, so a script reads the same text the summary shows, whichever ref the run is for. The log has no more of the summary than the release step writes: the record step and the carry step, which are steps of the same job, write their summary lines to the summary alone.
+
+The log shows a line as written, where the summary shows it as Markdown. A notice's text is in the log twice: once as GitHub shows the annotation, and once as the line of the summary. Match a line by its words, such as `would release as`, and not by its place in the log.
+
+A line that holds a name from your repository could start a workflow command, which GitHub's runner reads from any line of the log that starts with `::` after any whitespace, or holds `##[`. Cutter writes such a line between `::stop-commands::` and the line that resumes commands, with a token that it makes for that line alone, so the runner reads nothing in the line as a command. Those two lines are in the log, and the token is a random 32-character string. Every other line has no such lines around it.
+
 ### Finishing a release on a later run
 
 A release that GitHub has published stays published whatever its record step does, and the record step can stop, as [Why a run stops](#why-a-run-stops) lists. A run for `trunk` or a `release/X.Y` branch then finishes the work, so that nobody has to run the release job again. After it writes its summary line, it looks at the newest release that GitHub has published of a tag before its commit, and goes on to the record step for it when either of these holds:

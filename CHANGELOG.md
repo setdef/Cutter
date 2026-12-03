@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The release job writes each line it adds to the run's summary to the job's log too, as plain text, in the same order and with the same words, for a run for a branch and for a tag. A script outside the run, which can't read a summary, reads the lines of the log, such as `4f2a9c1 would release as invoice/v0.4.0` for each package of the `packages` input. A line that holds a name from your repository and could read as a workflow command is written between `::stop-commands::` and its resume lines, so GitHub's runner acts on nothing in it. [The log of a run](docs/reference/release.md#the-log-of-a-run) says what the log holds.
+
 ### Changed
 
 - **Breaking:** A run of the release workflow for a pushed tag that a GitHub error stops, as a 5xx or a timeout does, files an issue in your repository and succeeds, where it filed nothing and failed. No later run finishes the release of a tag, so the issue, titled ``Cutter can't finish the release of `v0.4.0` ``, says that the release waits for the release job to run again, whatever the error was, and Cutter closes it once a run finds the release published and recorded. The run sets `published` and `record` to `false`, and a job that needs `release` now starts after such a run, where GitHub skipped it for a failed `release` job. A job of yours that publishes anywhere else, such as to a package registry, runs for a release that wasn't made unless you give it `if: needs.release.outputs.published == 'true'`. A run for a branch that GitHub stops still fails and files nothing.
