@@ -11,13 +11,13 @@ Cutter is for maintainers who practice [trunk-based development](https://trunkba
 - **Every passing CI run on trunk releases its commit.** When your changelog lists something new, an early job asks Cutter for the version, your build writes it into your project, and your tests run. The `release` job, which needs every other job, calls Cutter, which tags the commit, publishes the files that run built, writes the release notes from your changelog, and then dates your changelog on trunk. Nobody pushes a tag, nobody makes a release commit, and nobody waits for a quiet trunk.
 - **Only a person releases 1.0.0.** Cutter never picks 1.0.0. You push the tag `v1.0.0`, and with a tag ruleset on your repository, GitHub lets only its admins push it, so the step to a stable version is a person's. Every release before it and after it comes from a passing run.
 - **A red trunk gets put right.** When a CI run on trunk fails, Cutter runs the failed jobs once more. If they fail again, it finds the commit that broke trunk, reverts it, and starts CI on the revert.
-- **Libraries get patch releases after 1.0.** From 1.0.0 on, you can cut a `release/1.0` branch from a release's tag, cherry-pick fixes from trunk onto it, and the branch's passing run releases `v1.0.1` the same way.
+- **Libraries get patch releases after 1.0.** From 1.0.0 on, each fix that releases from trunk reaches the older minor versions too. When 1.1.0 releases, Cutter cuts a `release/1.0` branch from the newest 1.0 tag; it cherry-picks each fix trunk releases onto that branch, and the branch's passing run releases `v1.0.1` the same way. Not in v0.2.0 or earlier: [setdef/Cutter#59](https://github.com/setdef/Cutter/issues/59). The build cop reverts a fix whose CI fails there, so a fix that doesn't work on 1.0 stays off it.
 - **`stable` is your newest stable release.** From 1.0.0 on, Cutter moves a `stable` branch to each newest stable release, and you make it your repository's default branch. Once it is, a run on trunk releases its commit only with a GitHub App, as [Release 1.0.0](docs/how-to/release-1.0.md) says.
 - **Work Cutter can't finish reaches a person.** When a run leaves work that no later run does by itself, such as a red trunk Cutter can't revert or a release it can't record, Cutter files an issue in your repository that says what happened and what to do, updates it while the problem lasts, and closes it once a later run finds the problem gone. A red run reaches nobody who doesn't open it.
 
 Neither workflow needs a stored credential: every job uses the token GitHub gives each run, with only the permissions you grant it.
 
-The build cop can take a GitHub App to also revert changes to your workflow files. The release workflow can take the same App to tag, and move `stable` to, a commit whose workflow files differ from your default branch's: [Tokens and permissions](docs/explanation/security.md).
+The build cop can take a GitHub App to also revert changes to your workflow files. The release workflow can take the same App to tag, and move `stable` to, a commit whose workflow files differ from your default branch's, and to carry fixes onto a release branch whose workflow files differ from it: [Tokens and permissions](docs/explanation/security.md).
 
 If you know these tools, here is how Cutter differs:
 
@@ -142,7 +142,7 @@ There is nothing to install. Add two jobs to your CI workflow and a workflow fil
 4. **Release.** Land your changes with their entries on trunk. Each run that passes releases what its changelog lists as new: [Release a version](docs/how-to/release.md).
 5. **Add the build cop,** which watches your CI on trunk and reverts the commit that turns it red: [Put a red trunk right](docs/how-to/build-cop.md).
 6. **Before 1.0.0, protect the tag `v1.0.0`,** so only a person can release 1.0.0: [Release 1.0.0](docs/how-to/release-1.0.md).
-7. **From 1.0.0 on, patch older versions** from `release/X.Y` branches: [Release a fix for an older version](docs/how-to/patch-release.md).
+7. **From 1.0.0 on, older versions get your fixes** on `release/X.Y` branches, which Cutter cuts and carries each fix onto: [Release a fix for an older version](docs/how-to/patch-release.md).
 
 ## Documentation
 

@@ -7,10 +7,10 @@ class ReleaseWorkflowIssuesTest < Minitest::Test
   JOB = YAML.safe_load_file(File.expand_path("../../.github/workflows/release.yml", __dir__))
             .dig("jobs", "release").freeze
 
-  def test_files_issues_from_the_release_and_the_record_step
+  def test_files_issues_from_the_release_the_record_and_the_carry_step
     flags = JOB.fetch("steps").filter_map { it.dig("env", "CUTTER_ISSUES") }
 
-    assert_equal %w[true true], flags
+    assert_equal %w[true true true], flags
   end
 
   def test_asks_for_issues_write_to_file_them

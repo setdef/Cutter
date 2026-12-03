@@ -70,5 +70,5 @@ Cutter moves `stable` with each release that is the highest so far, as [Moving `
 
 ## What this guide doesn't cover
 
-- Cutting a `release/X.Y` branch and releasing a fix for 1.0: [Release a fix for an older version](patch-release.md).
+- Releasing a fix for 1.0 from its `release/1.0` branch: [Release a fix for an older version](patch-release.md).
 - How Cutter picks each version after 1.0.0: [How Cutter picks a version](../explanation/versions.md).

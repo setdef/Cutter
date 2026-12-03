@@ -473,6 +473,95 @@ Each is judged against the requirement, one issue for each problem a run leaves 
 - **`Hold.app` with its concern, and `Hold::RELEASED`, which closes it,** chosen. `PreviewInputs` hands the run's hold back, and the hold settles with the desk, so `UntaggedHold` and `CommitTag` decide what the run holds and hold no desk.
 - **A `Tally` that `RecordStep`, `RecordReport`, and `StableMove` share,** chosen. Each keeps there what it found, and the desk lists the repository's issues once a run.
 
+## Carrying fixes to release lines
+
+From 1.0.0 on, Cutter carries each fix to every release line that lives, with no person involved ([setdef/Cutter#59](https://github.com/setdef/Cutter/issues/59), after [the Tao of Cutter](../../../CONTRIBUTING.md#the-tao-of-cutter)). The terms, which the maintainer and the architect settled in that issue's work:
+
+- **A fix** is the one commit on trunk that adds an entry under `### Fixed` or `### Security` in `## [Unreleased]`. In trunk-based development a fix is one commit with its test, its patch, and its changelog entry.
+- **A release line** is a minor version X.Y from 1.0.0 on, once a newer minor or major version has released. It begins when that newer version releases, and Cutter cuts `release/X.Y`, or a package's `<prefix>release/X.Y`, from the newest tag of X.Y then. It lives while its branch exists. Only a person or an agent deletes the branch, which retires the line, and a person or an agent who pushes a fix of the line's own, or cuts the branch again, is in control of it.
+- **Carrying a fix** is cherry-picking it with `-x` onto each living line, once it has released from trunk. The line's CI tests it, and the line's passing run releases the patch, as [Releasing a commit with no tag pushed](#releasing-a-commit-with-no-tag-pushed) says of any run for a release branch.
+- **What a line lacks** is every fix on trunk since the line began, up to trunk's newest release, whose SHA is in no line `(cherry picked from commit SHA)` of a commit on the line. The branch's history is the record, so nothing is stored between runs ([ADR 0004](../decisions/0004-the-build-cop-keeps-no-state-between-runs-and-decides-each-branchs-next-step-from-githubs-answers-alone.md)'s rule, which the release workflow keeps too).
+- **A broken line** is one whose tip's CI run failed for a cause of its own: neither a fix Cutter carried nor a revert of one is its tip. Cutter carries nothing there, starts no CI there, and holds a concern for a person.
+
+Before 1.0.0 nothing of this happens: no line has a version below 1.0.0, and no release below 1.1.0 begins one.
+
+### Where it runs
+
+The release job has a third step, after the record step, which runs in two kinds of run. A run that published a release from trunk carries that release's fixes onto every line below its minor version, and cuts the line that the release begins. A passing run of a line carries onto that line every fix it lacks of trunk's newest release. The options weighed, against the requirement, against [ADR 0008](../decisions/0008-a-release-runs-in-the-ci-run-that-tested-its-commit-with-an-apps-token-only-where-github-refuses-the-runs-token.md), a release in the caller's CI run with the run's token and an App's token only where GitHub refuses the run's, and against the rule that `release.yml` has one job ([Traps](#traps)):
+
+- **A step of the release job, in those two kinds of run,** chosen. It has the `changelog` and `packages` inputs, which say what a fix is, the App, and the release that the run published. What a line lacks changes only when trunk releases or the line moves, and those are the runs that carry, so a run for trunk that publishes nothing pays nothing, and a line put right gets what it lacks from its passing run, without waiting for trunk's next release.
+- **Every run for trunk.** It lost on cost: between two releases, nothing changes what a line lacks, and each run would fetch the history of every line again.
+- **The record step.** It lost because it runs only when a release is recorded, and a line's run that a person's fix turned green records nothing.
+- **The build cop.** It lost as it did for [Finishing a release on a later run](#finishing-a-release-on-a-later-run): it takes none of the `changelog` and `packages` inputs, so a caller would give them twice, in two workflows that can drift. A caller may also run it with `revert: false`, or not at all.
+- **A job or a workflow of its own.** A second job of `release.yml` would break the rule that check 6 rests on, and a workflow of its own would be a change to every caller's workflows.
+
+### How a carried fix is tested
+
+Cutter pushes the cherry-picks onto the line itself, and the line's CI tests them. When that run fails with a fix, the build cop reverts it as it reverts any commit that turns a branch red, since `release/*` is among the branches it guards by default ([The build cop's inputs](../../reference/build-cop.md#inputs)). The reverted cherry-pick keeps its `(cherry picked from commit SHA)` line on the branch, so the line no longer lacks that fix, and Cutter skips it there for good. A caller who follows [Put a red trunk right](../../how-to/build-cop.md#let-it-revert) has the build cop guard `release/*` with `revert: true`, and changes nothing. The options weighed:
+
+- **A push to the line, and the build cop's revert on red,** chosen. It adds no revert code to the release workflow, the build cop runs a flaky job again before it reverts anything, its watch starts the next run within minutes, and the skip lives in the line's history, with no state and nothing that expires. A fix costs the line one CI run, the run that releases it.
+- **The release workflow reverts its own cherry-pick on red.** It lost because the release job of a red run never runs, so the revert would wait for trunk's next release; it can't run a flaky job again first, so a flake would skip a good fix; and on a line the build cop guards too, the two would race, one rerunning and the other reverting.
+- **A trial branch for each fix, as the build cop's `bisect/` branches are, and the line moved to it once it passes.** It lost because every fix would cost two CI runs, the trial's and then the line's own, which is the run that releases; a skip would be recorded only in a trial's run, which GitHub deletes after the repository's retention period, after which Cutter tries the fix again; and GitHub refuses the run's token a branch at such a commit as it refuses the line's.
+
+On a line that no build cop guards with `revert: true`, a fix whose CI fails stays on the tip. Cutter carries nothing more there, says so in a warning, and holds a concern titled `release/1.0 waits for a revert of a fix`, which says how to revert it.
+
+### What a line lacks
+
+Cutter finds trunk's commits since the line began with git, in a clone for each line: it fetches trunk's release, leaving out every commit the line holds, with `--shallow-exclude`. That brings exactly the commits of the release that the line lacks, merges and their branches included, at the cost of those commits and one snapshot of the files. It then lists them oldest first, and reads the changelog at each commit that changed it, and at its first parent. A commit is a fix when the entries it adds, one for one by their text, as [What a release listed](#what-a-release-listed) compares them, are all under `### Fixed` or `### Security`, and none is marked breaking. A fix whose SHA is in a line `(cherry picked from commit SHA)` of a commit on the line, as `git cherry-pick -x` writes it, is on the line, carried or reverted. GitHub's compare endpoint gives the commits on the line and their messages, in one request for each hundred.
+
+The options weighed for finding the fixes:
+
+- **git, with the line left out of the fetch,** chosen. One fetch gives the exact set, whatever merges trunk holds.
+- **GitHub's API for each commit since the line began.** It lost because telling a fix needs the changelog at each commit and its parent, two requests apiece, and a line a year old would cost hundreds of requests a run, of the 1,000 an hour GitHub allows.
+- **The release's changelog sections, matched against the line's changelog by text.** It lost because two fixes can have one text, and the decision defines a fix as a commit, not an entry.
+- **A fetch as deep as the compare endpoint's count of commits since the line began.** It lost because with merges, a commit the line holds can lie deeper than that count along one path and shallower along another, so git would list it as lacking.
+
+A commit that adds a feature with its fix, or marks its fix breaking, isn't carried. It would call for a minor or major version on a line that releases patches alone, and every later fix there would wait behind it.
+
+### A batch, in trunk's order
+
+A run carries every fix the line lacks, oldest first, in one push. The line's CI tests them together, and a red batch is bisected by the build cop as any batch is ([Bisecting](build-cop.md#bisecting)), so one CI run serves the common case of one new fix, and a line put right gets its backlog in one run. Carrying one fix in each run lost because a backlog of five fixes would wait for five runs of the line, each started by the one before.
+
+Cutter gives the cherry-pick the line's changelog, with the fix's entries written under their headings in its `## [Unreleased]`, in place of trunk's. Trunk's `## [Unreleased]` holds entries the line never had, so git's merge of the changelog conflicts, or puts the entry under a heading of trunk's, and the guide told a person to keep the line's sections and add only the fix's entry. Cutter does that for every fix. A cherry-pick that conflicts in any other file, or changes nothing on the line, as when a person applied the fix there already, is skipped, and the next fix goes on from the line's tip. A skip is a line of the summary: the line's next carrying run tries the fix again, and finds the same answer for a fetch and no push.
+
+The fix keeps its author, as `git cherry-pick` keeps it, and is committed by `github-actions[bot]`, as the record commit is.
+
+### What a line's tip says
+
+Cutter carries onto a line only when the CI run on its tip passed. In a run of the line itself, that is this run, once every other job of it passed. Otherwise it is the newest run of the caller's CI workflow, the one that calls `release.yml`, for the tip:
+
+| The run on the tip | What Cutter does |
+| - | - |
+| Passed | Carries what the line lacks. |
+| Hasn't ended | Nothing. That run's release job carries once it passes. |
+| None, or one that ended neither way, as GitHub ends a canceled run | Starts the CI workflow on the line, so that a run's verdict comes, and its release job carries. |
+| Failed, with a fix Cutter carried as the tip | Nothing, and a concern that the line waits for a revert. |
+| Failed, with a revert of a fix Cutter carried as the tip | Nothing. The revert puts the line back as it was, and its run tells. |
+| Failed for any other cause | Nothing, and a concern that the line is broken. |
+
+A fix Cutter carried is a commit whose message has the line `(cherry picked from commit SHA)`. A person's cherry-pick with `-x` counts as one too, and the build cop treats it the same way.
+
+### Cutting a line
+
+The run that publishes a minor or major version above 1.0.0 from trunk cuts the line of the highest version below it, from that version's tag. No other run cuts one, so a line that a person deleted stays retired, and the cut asks nothing when the release begins no line. A branch that exists already, as one a person cut, is left as it is. With the run's token, the cut starts the CI workflow on the line, whose passing run carries the fixes trunk released since the line's tag.
+
+The options weighed for when to cut:
+
+- **In the run that publishes the newer version,** chosen. It is the moment the requirement gives, and it needs no state.
+- **In any run, whenever the line of the minor before the newest is missing.** It lost because it would cut again a line that a person deleted, which retires it.
+
+A cut that fails, as when GitHub refuses it, is a warning, and the line doesn't begin until a person cuts it.
+
+### Which token pushes
+
+GitHub refuses the run's token a ref at a commit whose workflow files differ from the default branch's ([setdef/Cutter#15](https://github.com/setdef/Cutter/issues/15)), which a line's tip often is once trunk has changed a workflow. So a push of carried fixes, and a cut, use the run's token where the line's tip has the default branch's `.github/workflows` and no carried fix changes a file there, and the App's token otherwise, as the tag and `stable` do ([Which token moves it](#which-token-moves-it)). After a push with the run's token, Cutter starts the CI workflow on the line, since GitHub starts none; after one with the App's token, GitHub starts the workflows that run on a push. Without an App there, Cutter carries nothing onto the line and says so in a notice: the line's runs could release nothing either, as [Making the tag](#making-the-tag) says.
+
+### A concern for a person
+
+Each line that a person has to put right, broken or waiting for a revert, is an issue ([setdef/Cutter#60](https://github.com/setdef/Cutter/issues/60), [The design of Cutter's issues](issues.md)), keyed `carry release/1.0`, so one issue stands for the line while it needs a person, whichever of the two it is. Each line the step looked at with nothing for a person closes its issue, so a line whose tip's run hasn't ended closes it too, and the next run that carries files it again if the run failed. A line no carrying run looks at keeps its issue.
+
+The step never fails the run for a problem a later run decides again, as the record step doesn't ([A record that stops](#a-record-that-stops)): the release is published by then, and every carrying run looks at the lines again.
+
 ## Traps
 
 - **A second job in `release.yml`.** Check 6 leaves out only the job that asks. A second job of the release workflow, running beside it, would be listed under the caller's job name as `in_progress` and stop every release; one that the release job needs would count as one of the caller's jobs. The rule is exact while `release.yml` has one job. A second one means deciding again which jobs count. The same holds from the caller's side: a caller that calls `release.yml` from two jobs, as one for each package would, stops every release, which is why the `packages` input takes every package at once.
@@ -504,6 +593,12 @@ Each is judged against the requirement, one issue for each problem a run leaves 
 - **`stable` is forced.** A commit a person pushes to `stable` is gone at the next release that moves it. A release that moves no `stable`, such as a patch below the highest release, leaves it.
 - **The comparison of workflow files is with the default branch.** Once `stable` is the default branch, a release's workflow files are compared with the highest release's before it, not with trunk's.
 
+- **A fix right after the commit a line began at.** The fetch that leaves out what the line holds makes the oldest fetched commits shallow, and git takes a shallow commit for one with no parent: its cherry-pick would add every file, and conflict in each. The fetch is deepened by one commit after the fix list is read, so each oldest commit has its parent.
+- **A skipped fix is tried again by each carrying run.** A conflict or a change the line has already costs a fetch and a cherry-pick in every run that carries onto the line, and never a push. To keep a fix off a line for good, a person cherry-picks it there with `-x` and reverts it, which leaves its SHA in a line `(cherry picked from commit SHA)`.
+- **A line waits on a carried fix's red run while nothing reverts it.** Without the build cop guarding the line with `revert: true`, the line carries nothing more until a person reverts the fix, and its issue says so.
+- **A carried fix shares the line's run with a record commit.** A line's passing run that published a patch pushed its record commit first, so the line's tip has moved past the run's commit and it carries nothing; the record commit's run, which the record step starts, carries next.
+- **What only a real run on GitHub can show, for carrying fixes.** That GitHub's git server takes `--shallow-exclude` with a branch's full ref, and `--deepen=1` after it, and answers a fetch whose every commit the line holds with `no commits selected for shallow requests`, as git 2.54's server does; that the list of a workflow's runs filters by `branch` and `head_sha` together; that the run's token may push a cherry-pick to a release branch whose `.github/workflows` tree is the default branch's, and create such a branch at a tag's commit, and that GitHub refuses either where the trees differ, which only the App's token may then do; that a branch created through the API with the App's token, and a push with it, start the workflows that run on a push; that `job.check_run_id` gives the carry step its job's ID as it gives the release step; that the expression in the step's `if:` reads `published` before the record step's outputs exist; and that the build cop, guarding `release/*`, reverts a carried fix whose batch's run failed, and its watch sees the runs that the carry step started.
+
 ## What it doesn't do
 
 - It moves no `stable` branch for a package, and releases a package's tag from no release branch but the package's.
@@ -521,3 +616,8 @@ Each is judged against the requirement, one issue for each problem a run leaves 
 - It waits for no job. A job still running when the release job asks has not passed.
 - It never forces a push, and runs nothing from the caller's checkout but the `record-command`. Moving `stable` is the one forced update of a ref, through GitHub's API.
 - It moves `stable` only to the highest release, and never before the release is recorded.
+- It carries no fix onto a line before 1.0.0, or onto a line of the minor version of trunk's newest release or above it, and none from a release off trunk.
+- It never cuts a line but in the run that publishes the version that begins it, so it never cuts again a line that a person deleted.
+- It never carries a commit that adds a feature with its fix, or a fix marked breaking, and never carries a merge.
+- It never reverts a carried fix. The build cop does, as it reverts any commit that turns a branch red.
+- It keeps no record of what it carried but the lines `(cherry picked from commit SHA)` on each line.

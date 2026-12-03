@@ -92,6 +92,8 @@ When the build cop reverts your commit, fix it on your clone and push it again. 
 
 From 1.0.0 on, the build cop guards `release/X.Y` branches as well as trunk, with the default `branches` input. Your CI workflow has to run on pushes to them too, with `release/**` in its `branches:`.
 
+On a release branch, a fix that the release workflow carried there from trunk is a commit like any other: when CI fails with it, the build cop reverts it, and the release workflow doesn't carry that fix there again. Not in v0.2.0 or earlier: [setdef/Cutter#59](https://github.com/setdef/Cutter/issues/59). A package's release branches, such as `invoice/release/1.0`, need a pattern in `branches` too, such as `invoice/release/*`, since `*` matches no slash: [Release a fix for an older version](patch-release.md).
+
 ## Follow a per-push workflow
 
 Your CI workflow tests, in one run, every commit pushed while its last run went on, so the build cop has to bisect a red run to find the commit that broke trunk. A second workflow that gives each push a run of its own shows that commit at once. Give it the checks that finish in minutes, and leave the slow ones to your CI workflow, since GitHub ends a run only when its slowest job ends.

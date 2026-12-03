@@ -82,9 +82,11 @@ on:
           The ID, or client ID, of a GitHub App installed on the repository with the Contents and Workflows
           permissions, read and write, the one the build cop's app-id input names, whose token Cutter uses where
           GitHub refuses the run's token: when the workflow files at a commit differ from those on the default
-          branch, the release step tags a commit that a run for a branch releases, and the record step moves the
-          stable branch. It needs the app-private-key secret. Empty, the default, means none: such a commit is left
-          to a later commit's run, and stable stays where it is, each with a notice or warning that says why.
+          branch, the release step tags a commit that a run for a branch releases, the record step moves the
+          stable branch, and the carry step pushes fixes onto a release branch, or creates one. It needs the
+          app-private-key secret. Empty, the default, means none: such a commit is left to a later commit's run,
+          stable stays where it is, and no fix is carried onto such a release branch, each with a notice or warning
+          that says why.
         required: false
         type: string
         default: ""
@@ -104,8 +106,9 @@ on:
       app-private-key:
         description: >-
           The private key, in PEM form, of the GitHub App that the app-id input names. The release step reads it,
-          and mints a token from it only to tag a commit when the run's token can't, and the record step mints one
-          only to move stable when the run's token can't. Anyone who obtains it can push to the repository and
+          and mints a token from it only to tag a commit when the run's token can't, the record step mints one
+          only to move stable when the run's token can't, and the carry step mints one only to push fixes onto a
+          release branch, or create one, when the run's token can't. Anyone who obtains it can push to the repository and
           change its workflows.
         required: false
     outputs:
@@ -266,3 +269,29 @@ jobs:
         run: >-
           printf '%s\n%s' "$CUTTER_GITHUB_TOKEN" "$CUTTER_APP_PRIVATE_KEY" |
           env -u CUTTER_GITHUB_TOKEN -u CUTTER_APP_PRIVATE_KEY ruby cutter/exe/record
+      # From 1.0.0 on, a run that published a release from trunk carries each
+      # fix in it onto every release line, and cuts the line of the minor
+      # before a newer minor; a passing run of a line carries onto that line
+      # every fix it lacks. Any other run has nothing to carry.
+      - name: Carry fixes to the release lines
+        if: >-
+          steps.release.outputs.published == 'true' || github.ref_type == 'branch' &&
+          contains(github.ref_name, 'release/')
+        env:
+          CUTTER_GITHUB_TOKEN: ${{ github.token }}
+          CUTTER_CHANGELOG: ${{ inputs.changelog }}
+          CUTTER_PACKAGES: ${{ inputs.packages }}
+          CUTTER_WORKFLOW_REF: ${{ github.workflow_ref }}
+          CUTTER_CHECK_RUN_ID: ${{ job.check_run_id }}
+          CUTTER_PUBLISHED: ${{ steps.release.outputs.published }}
+          CUTTER_TAG: ${{ steps.release.outputs.tag }}
+          CUTTER_COMMIT: ${{ steps.release.outputs.commit }}
+          CUTTER_APP_ID: ${{ inputs.app-id }}
+          CUTTER_APP_PRIVATE_KEY: ${{ secrets.app-private-key }}
+          CUTTER_ISSUES: "true"
+        # As in the release step, the token goes in on standard input, and the
+        # App's key on the lines after it; `env -u` leaves both out of the
+        # environment of the Ruby process and of git.
+        run: >-
+          printf '%s\n%s' "$CUTTER_GITHUB_TOKEN" "$CUTTER_APP_PRIVATE_KEY" |
+          env -u CUTTER_GITHUB_TOKEN -u CUTTER_APP_PRIVATE_KEY ruby cutter/exe/carry
