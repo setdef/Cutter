@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The release workflow's carry step files no `` `release/1.1` was not cut, and fixes for it wait for you `` issue for a branch that you cut yourself between the step's check for it and its cut, which GitHub then refuses. It finds the branch, as it does for one that exists at its check. A cut that GitHub refuses while the branch is still missing still files the issue.
+- A run that can't file or list its issues because GitHub failed, as with a status of 5xx, no answer, or a rate limit, no longer says to grant `issues: write` and to turn issues on, which put right nothing. It gives that advice only when GitHub's answer says that the token or the repository refuses issues, with a status of 401, 403, 404, or 410. The run still fails, as before, when it has an issue to file.
 
 ## [0.4.4] - 2026-12-03
 

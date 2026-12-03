@@ -22,10 +22,22 @@ module Cutter
       # method and path. Its message says them, and never GitHub's body.
       def self.answered: (String request_line, Integer status) -> Error
 
+      # The statuses of an answer that says the token, or the repository,
+      # may not make the request: 401 and 403 for a token, 404 for a
+      # repository the token can't see, and 410 for one with the feature off.
+      ACCESS: Array[Integer]
+
       # Returns the message of `failure`, an error that GitHub answered a
       # request with, when `failure` repeats, as #repeats? says. Raises
       # `failure` otherwise.
       def self.refusal: (untyped failure) -> String
+
+      # Returns true when `failure`, an error that GitHub answered a request
+      # with, repeats and has a status in ACCESS: the token or the repository
+      # refuses the request, which only a change of the caller's setup puts
+      # right. Returns false for a rate limit, whose 403 clears with time, for
+      # any other 4xx, for a 5xx, and for an error with no status.
+      def self.access_refused?: (untyped failure) -> bool
 
       # Returns true when the status is 4xx, but for 408 and 429, which ask
       # for another try: GitHub refused the request, and a later run gets the

@@ -493,7 +493,7 @@ Each issue says what happened, as the run's messages say it, what Cutter tried, 
 
 A run for a tag that stops files its issue and succeeds, with `published` and `record` set to `false`, so a job that needs `release` starts. Give such a job `if: needs.release.outputs.published == 'true'`, as [the example](#use-the-releases-outputs-in-a-later-job) does, so that it doesn't run for a release that is still waiting. A message that ends with `run the release job again` says that the release waits for the job to run again: no later run finishes it, since a run for `trunk` finishes only a release that GitHub has published.
 
-When GitHub refuses to list or file the issues, as it does with issues turned off in your repository's settings, a run with something to file fails with an error that says so, and one with nothing to file warns.
+When GitHub refuses to list or file the issues, as it does with issues turned off in your repository's settings, a run with something to file fails, and one with nothing to file warns. When GitHub's answer says that the token or the repository refuses, as a 401, 403, 404, or 410 does, the message says to grant `issues: write` and to turn issues on. For any other failure, such as a 5xx or no answer, the message holds GitHub's alone.
 
 ## Why a run stops
 

@@ -57,16 +57,42 @@ module Cutter
       def settle: (Array[Concern] _concerns, Array[String] _cleared, Integer status) -> Integer
     end
 
-    # Files, updates, and closes Cutter's issues in one repository, for one
-    # run.
-    class Desk
-      # What a message for a run that can't use its repository's issues says
-      # to do.
+    # What a run says when GitHub failed or refused a request for its issues.
+    class Failure
+      # What a message for a run says to do when GitHub's answer says that the
+      # token, or the repository, refuses issues.
       GRANT: String
 
       # What a message for a run that can't file an issue says happens.
       UNTOLD: String
 
+      # Writes to `step` for `error`, the GitHub::Error that a request for the
+      # issues raised.
+      def initialize: (Step step, untyped error) -> void
+
+      # Returns what #unread returns when `concerns` is empty, and what
+      # #untold returns otherwise.
+      def after: (Array[Concern] concerns) -> Integer
+
+      # Warns that the run can't read its issues to close any, with `error`'s
+      # message, and ends the warning with a semicolon and GRANT only when
+      # GitHub's answer says that the token or the repository refuses, as
+      # GitHub::Error.access_refused? finds, and not for an outage. Returns 0.
+      def unread: () -> Integer
+
+      # Writes an error for a run that can't file the issue of a concern,
+      # which says UNTOLD, and ends as #unread does. Returns 1.
+      def untold: () -> Integer
+
+      @step: Step
+      @error: untyped
+
+      private def advice: () -> String
+    end
+
+    # Files, updates, and closes Cutter's issues in one repository, for one
+    # run.
+    class Desk
       # Tells a person through `tracker`, with `run`, a Markdown link to the
       # run, in each body it writes, and writes to `step` what it did.
       def initialize: (_Tracker tracker, String run, Step step) -> void
@@ -78,9 +104,11 @@ module Cutter
       # summary for each change. A failed edit or close is a warning, since
       # the issue tells a person still, or a later run closes it. Returns 0,
       # whatever `_status` is, when an issue tells a person of each concern.
-      # A failed list or filing is an error that says to grant `issues:
-      # write`, and returns 1, unless there was nothing to file: then a
-      # failed list is a warning, and returns 0.
+      # A failed list or filing is an error, and returns 1, unless there was
+      # nothing to file: then a failed list is a warning, and returns 0. The
+      # message ends with Failure::GRANT only when GitHub's answer says that
+      # the token or the repository refuses issues, as Failure finds, and not
+      # for an outage or a rate limit.
       def settle: (Array[Concern] concerns, Array[String] cleared, Integer _status) -> Integer
 
       private def tell: (Array[Concern] concerns, Array[String] cleared) -> Integer
@@ -89,8 +117,6 @@ module Cutter
       private def create: (Concern concern) -> Integer
       private def update: (OpenIssue issue, Concern concern) -> Integer
       private def close: (OpenIssue issue) -> void
-      private def unread: (Array[Concern] concerns) -> Integer
-      private def untold: () -> Integer
 
       @tracker: _Tracker
       @run: String

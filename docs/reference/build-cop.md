@@ -279,7 +279,7 @@ Each issue says what happened, as the run's messages say it, what the build cop 
 
 The run's messages hold no token and no key, and the issue shows them as code, so a name in them, such as a file's path with an `@` in it, mentions nobody.
 
-When GitHub refuses to list or file the issues, as it does without `issues: write` or with issues turned off in your repository's settings, a run with something to file fails with an error that says so, and one with nothing to file warns. With `revert: false`, the build cop files and closes nothing.
+When GitHub refuses to list or file the issues, as it does without `issues: write` or with issues turned off in your repository's settings, a run with something to file fails, and one with nothing to file warns. When GitHub's answer says that the token or the repository refuses, as a 401, 403, 404, or 410 does, the message says to grant `issues: write` and to turn issues on. For any other failure, such as a 5xx or no answer, the message holds GitHub's alone. With `revert: false`, the build cop files and closes nothing.
 
 ### A 4xx answer that every run gets
 
