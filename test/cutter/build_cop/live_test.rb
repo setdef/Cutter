@@ -20,9 +20,9 @@ class BuildCopLiveTest < BuildCopTestCase
   end
 
   def test_starts_no_ci_when_the_push_didnt_land
-    @clones = FakeClones.new(problem: "trunk moved")
+    @clones = FakeClones.new(problem: Cutter::BuildCop::Later.new("trunk moved"))
 
-    assert_equal ["trunk moved", []], [decision.take(live), github.changes]
+    assert_equal ["trunk moved", []], [decision.take(live).to_s, github.changes]
   end
 
   def test_says_it_took_each_step

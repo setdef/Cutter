@@ -17,9 +17,9 @@ class BuildCopAppRevertTakeTest < BuildCopTestCase
   end
 
   def test_says_why_the_push_with_the_apps_token_didnt_land
-    @clones = FakeClones.new(problem: "trunk moved")
+    @clones = FakeClones.new(problem: Cutter::BuildCop::Later.new("trunk moved"))
 
-    assert_equal ["trunk moved", [:app_push]], [decision.take(live), pushes]
+    assert_equal ["trunk moved", [:app_push]], [decision.take(live).to_s, pushes]
   end
 
   def test_pushes_with_the_runs_token_a_commit_that_changes_no_workflow_file

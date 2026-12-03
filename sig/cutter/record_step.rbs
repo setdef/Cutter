@@ -104,7 +104,7 @@ module Cutter
     # refused the push to`, the branch, and git's reason, when git gave one;
     # and otherwise `failed`. #problem is this with RACED and RecordAgain's
     # advice.
-    def unpushed: [T] (T raced, String failed) -> (T | String | nil)
+    def unpushed: [T, F] (T raced, F failed) -> (T | F | String | nil)
 
     @out: String
     @pushed: bool

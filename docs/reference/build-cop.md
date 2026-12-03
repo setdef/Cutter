@@ -75,6 +75,10 @@ When the commits a run tested hold a commit and its revert, the two together cha
 
 A revert is one commit, `revert: SUBJECT`, where SUBJECT is the reverted commit's subject. Its body has the line `This reverts commit SHA.`, the failed jobs, and a link to the failed run. Each job's name is on one line, with each run of whitespace in it as a single space. The build cop pushes the revert to the branch with no force, and then starts your CI workflow on the branch, and your per-push workflow when you follow one. A revert that changes a workflow file it pushes with a [GitHub App](#github-app)'s token, and it starts no workflow then: GitHub starts the workflows that run on a push, as it does for a person's push, and runs the build cop through `workflow_run` when your CI run ends.
 
+When another push reached the branch first, or git fails to push the revert and GitHub gives no refusal, the build cop pushes nothing, writes a warning, and succeeds. Not in v0.1.6 or earlier: [setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57). Its summary says that its next run decides again on the branch's tip as it stands. When GitHub refuses the push, as a rule of the branch does, the run fails, since its next run would push the same revert and be refused again.
+
+When GitHub refuses to start one of your workflows after a push, the build cop starts the other, writes a warning, and succeeds. Not in v0.1.6 or earlier: [setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57). The revert is on the branch, and the warning says that the next CI run there tests it.
+
 In a run's summary, every name from your repository shows as the text it is, with any Markdown in it shown literally and each run of whitespace in it as a single space: a job's name, a branch's name, the path of a changed workflow file, a file a revert conflicts in, the `ci-workflow`, `per-push-workflow`, and `branches` inputs, and the paths and branches in a message about a failed request or a refused push.
 
 ### How the build cop tells a revert
@@ -100,6 +104,8 @@ This judgment decides each of these: whether a commit on the branch after a fail
 The build cop finds the first commit of a batch that fails by halving the batch, one CI run at a time. To try a commit, it pushes a branch named `bisect/` and the commit's full SHA, at that commit, and starts your CI workflow there with `workflow_dispatch`. A run on a `bisect/` branch is judged as a red run on the branch is. When a job fails in it, the build cop runs its failed jobs again, or waits for a rerun that hasn't ended, and a run has at most 3 attempts. The commit fails when a job that failed on the branch it bisects, and that got a runner, fails in an attempt after the first too. A commit whose run failed only other jobs, or whose failed jobs passed on the rerun, passes. When a job that failed on the branch never got a runner in the run, even after its reruns, the build cop can't tell whether the commit fails it, so it reverts nothing and reports the run. Then the build cop tries a commit in the half that holds the first failure, and so on, until one commit is left. When that commit is the first of the batch, the build cop tries its parent as well, since the parent last passed on the branch, perhaps long ago, and when the parent fails the same jobs, it reports the commit instead of reverting it.
 
 Each run of the build cop takes one step of a bisection: it pushes a `bisect/` branch and starts CI there, or runs that run's failed jobs again, or, while that CI run or its rerun is queued or in progress, it waits for it, with the `action` output `none`. A later run learns the result from the CI runs on the `bisect/` branches. With `watch: true`, that run starts within minutes of the trial's run ending; without it, the next scheduled run learns the result. Once one commit is left, it reverts or reports the commit, and deletes the batch's `bisect/` branches. The CI runs on those branches stay, so a later run that judges the same batch finds the same commit without trying any commit again.
+
+When GitHub refuses to start your CI workflow on a `bisect/` branch, the build cop writes a warning and succeeds, and its next run starts CI there again. Not in v0.1.6 or earlier: [setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57).
 
 With `revert: false`, the build cop pushes no branch and starts no run, and its summary names the branch it would push and the commit it would try.
 
@@ -238,6 +244,19 @@ A run takes a step for each branch it guards, and two for a branch whose per-pus
 | `action` | What that step did: `none`, `rerun`, `bisect`, `revert`, or `report`. |
 | `commit` | The commit that step reverted or reported, or empty. |
 | `run` | The ID of the failed run that step acted on, or empty. |
+
+## When a run fails
+
+A run fails when a person has to put something right, and otherwise succeeds. Not in v0.1.6 or earlier: [setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57). When a later run decides the same step again from GitHub's answers, the run writes a warning, says in its summary what the next run does, and succeeds. A warning shows on the run's page as an annotation, and nobody has to open the run for the build cop to carry on.
+
+| What stopped the step | What the run does |
+| - | - |
+| A report that leaves a branch red for a person, such as a commit the build cop [never reverts](#what-it-never-reverts), a batch it can't bisect, a run that stays red after its reruns, or a commit whose parent fails too, with `revert: true` | Fails, with an error annotation for each report. With `revert: false`, it succeeds. |
+| GitHub refused a push of a revert | Fails. The next run would push the same revert and be refused again. |
+| Another push reached the branch before a revert, or git failed to push it and GitHub gave no refusal | Warns, and succeeds. The next run decides again on the branch's tip as it stands. |
+| GitHub refused to start CI after a revert, or on a `bisect/` branch | Warns, and succeeds. The revert is on its branch, and the next CI run there tests it. The next run of the build cop starts CI on a `bisect/` branch again. |
+| No token, a `days` input that is no number from above 0 to 400, an `app-id` without its key or a key without its ID, or a key that is no RSA private key | Fails before it asks GitHub anything. No later run changes it. |
+| A runner whose git is older than 2.40 | Fails, as [Git on the runner](#git-on-the-runner) says. |
 
 ## Permissions
 

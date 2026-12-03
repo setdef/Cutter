@@ -8,14 +8,14 @@ class BuildCopClonePushTest < CloneTestCase
     clone.revert(tip, MESSAGE)
     trunk.push({ "README.md" => "# Invoice, in CSV\n" }, "docs: say it reads CSV")
 
-    assert_equal "trunk moved while the build cop reverted a commit on it; its next run decides again", clone.push
+    assert_equal "trunk moved while the build cop reverted a commit on it; its next run decides again", clone.push.to_s
   end
 
   def test_says_git_failed_when_the_branch_is_gone
     clone.revert(tip, MESSAGE)
     FileUtils.rm_rf(trunk.url)
 
-    assert_equal "git push failed", clone.push
+    assert_equal "git push failed; the build cop's next run decides again", clone.push.to_s
   end
 
   def test_fails_when_git_cant_revert_the_commit

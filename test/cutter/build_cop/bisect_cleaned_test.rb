@@ -17,9 +17,9 @@ class BuildCopBisectCleanedTest < BisectTestCase
     deleted = branched(SECOND, THIRD)
     passing(SECOND)
     failing(THIRD)
-    @clones = FakeClones.new(problem: "trunk moved")
+    @clones = FakeClones.new(problem: Cutter::BuildCop::Later.new("trunk moved"))
 
-    assert_equal ["trunk moved", deleted], [decision.take(live), github.changes]
+    assert_equal ["trunk moved", deleted], [decision.take(live).to_s, github.changes]
   end
 
   def test_deletes_the_branches_after_a_report

@@ -2,10 +2,12 @@
 
 require "test_helper"
 require "support/build_cop_command_test_case"
+require "cutter/build_cop/refused"
 
 class BuildCopCommandShownNamesTest < BuildCopCommandTestCase
   def test_shows_the_names_in_a_problem_as_the_text_they_are_and_leaves_the_annotation_as_it_is
-    @clones = FakeClones.new(problem: "GitHub refused the push to release/_x_<b>: declined")
+    refusal = Cutter::BuildCop::Refused.new("GitHub refused the push to release/_x_<b>: declined")
+    @clones = FakeClones.new(problem: refusal)
 
     assert_equal [1, "::error::GitHub refused the push to release/_x_<b>: declined\n",
                   "- GitHub refused the push to release/\\_x\\_\\<b\\>\\: declined"],

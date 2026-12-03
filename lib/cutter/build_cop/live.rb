@@ -1,5 +1,9 @@
 # frozen_string_literal: true
 
+require "English"
+require_relative "later"
+require_relative "../github/error"
+
 module Cutter
   module BuildCop
     class Live
@@ -21,8 +25,7 @@ module Cutter
         trial.create(@github) unless trial.branched?
         # A trial is of the CI workflow, the first, whose failed jobs it
         # judges the commit by.
-        @github.start_workflow(@workflows.batched, branch)
-        nil
+        started([@workflows.batched], branch, "the build cop's next run starts it there again")
       end
 
       def delete(branches)
@@ -36,14 +39,30 @@ module Cutter
 
         # GitHub starts no workflow for a push made with the run's token, and
         # the next push's run of the per-push workflow needs its parent's.
-        @workflows.all.each { @github.start_workflow(it, clone.branch) }
-        nil
+        branch = clone.branch
+        started(@workflows.all, branch, "the revert is on #{branch}, and the next CI run there tests it")
       end
 
       def revert_with_app(clone)
         # GitHub starts the workflows that run on a push for a push made with
         # an App's token, and sends `workflow_run` when they end.
         clone.push_with(@app)
+      end
+
+      private
+
+      def started(workflows, branch, later)
+        # What a refusal leaves for a later run: the branch is there, and a
+        # run of CI on it is all that is missing.
+        refusals = workflows.filter_map { refusal(it, branch) }
+        Later.new("#{refusals.join('; ')}; #{later}") unless refusals.empty?
+      end
+
+      def refusal(workflow, branch)
+        @github.start_workflow(workflow, branch)
+        nil
+      rescue GitHub::Error
+        "#{$ERROR_INFO}; #{workflow} did not start on #{branch}"
       end
     end
   end

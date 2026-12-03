@@ -39,8 +39,10 @@ class BuildCopCloneAppPushTest < CloneTestCase
     clone.revert(tip, MESSAGE)
     trunk.push({ "README.md" => "# Invoice, in CSV\n" }, "docs: say it reads CSV")
 
-    assert_equal "trunk moved while the build cop reverted a commit on it; its next run decides again",
-                 clone.push_with(@app)
+    pushed = clone.push_with(@app)
+
+    assert_equal [Cutter::BuildCop::Later, "trunk moved while the build cop reverted a commit on it; its next run " \
+                                           "decides again"], [pushed.class, pushed.to_s]
   end
 
   private

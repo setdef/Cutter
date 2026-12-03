@@ -19,17 +19,20 @@ module Cutter
       def write(step, problems)
         step.output(Outputs.new(@decisions).to_h)
         step.summarize(summary(problems))
-        failures(problems).each { step.error(it) }.empty? ? 0 : 1
+        # Each problem says whether it fails the run: one that a later run of
+        # the build cop decides again only warns.
+        [*problems.map { it.announce(step) }, stopped(step)].max.to_i
       end
 
       def summary(problems)
-        lines = @decisions.map(&:summary) + shown(problems)
+        lines = @decisions.map(&:summary) + problems.map { Verbatim.new(it.to_s).to_s }
         [@hands.summary, "", *lines.map { "- #{it}" }].join("\n")
       end
 
-      def shown(problems) = problems.map { Verbatim.new(it).to_s }
-
-      def failures(problems) = problems + (@revert ? @decisions.select(&:stops?).map(&:summary) : [])
+      def stopped(step)
+        stops = @decisions.select { @revert && it.stops? }
+        stops.each { step.error(it.summary) }.empty? ? 0 : 1
+      end
     end
   end
 end

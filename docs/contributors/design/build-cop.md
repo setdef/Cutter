@@ -30,6 +30,8 @@ Each decision is a value with the step's `action`, `commit`, and `run` outputs, 
 
 Deciding is apart from acting. `Live` hands rerun the jobs, push the revert, with the App's credentials for a `Revert::WithApp`, push and delete `bisect/` branches, and start CI; `Idle` hands, for `revert: false`, do nothing. Both modes decide by the same code, so a report-only run says exactly what a reverting one would do. The one difference outside the hands is the run's status: with `revert: true` a step that leaves a branch red, which is a `Report` that no other step of the branch's puts right ([A per-push workflow](#a-per-push-workflow)), fails the run, and with `revert: false` it doesn't, since the run only reports.
 
+A hand that can't take a step returns why, and `Outcome` fails the run for it unless it is a `Later`, as opposed to a `Refused`: a `Later` is a problem that a later run of the build cop decides again from GitHub's answers, such as a push that lost a race. A `Later` announces itself as a warning, and a `Refused` as an error, so `Outcome` asks each problem and never tests its class. A `Later` is also a line of the summary, and the run succeeds ([A problem a later run decides again](#a-problem-a-later-run-decides-again)).
+
 ### The options weighed
 
 - **The decisions as a chain of objects, each deciding one part,** chosen. Each part's tests set up only what the part reads, and the parts are where later work fits: bisecting is `Bisection`, after `Batch`, and #12's GitHub App lifts the workflow checks in `Culprit` and `Unbranchable`.
@@ -178,9 +180,27 @@ Every run decides from GitHub's answers alone ([ADR 0004](../decisions/0004-the-
 
 `Clone` makes the revert with `git` in a new folder, through the same `Checkout`, `Remote`, and `Credentials` as [the record commit](release.md#making-and-pushing-the-commit-with-git), so the token reaches git the same way and never its command line. A fetch takes the branch's tip and the culprit at depth 2, since a revert needs the commit and its parent. `git revert --no-commit` applies it, and a failure that leaves unmerged paths is a revert that doesn't apply cleanly; any other failure stops the run. The commit's author and committer are `github-actions[bot]`.
 
-The push never forces. A push that lost a race stops the run with the message that the branch moved, and the next run decides again on the new tip. It doesn't try again, unlike the record, since the commit that came first may be the fix.
+The push never forces. A push that lost a race is a `Later` with the message that the branch moved, and the next run decides again on the branch's tip as it stands. It doesn't try again, unlike the record, since the commit that came first may be the fix.
 
 After a push, `Live` starts the caller's CI workflow on the branch, since GitHub starts none for a push made with the run's token. After a push of a `Revert::WithApp`, made with the App's token, it starts none, since GitHub starts the workflows that run on a push.
+
+## A problem a later run decides again
+
+A run exists to carry on without a person, so it fails only where a person has to act ([setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57), after [the Tao](../../../CONTRIBUTING.md#the-tao-of-cutter)): a red run reaches nobody who doesn't open it. Every step the build cop takes rests on [ADR 0004](../decisions/0004-the-build-cop-keeps-no-state-between-runs-and-decides-each-branchs-next-step-from-githubs-answers-alone.md), so a step that stops for a cause that is gone by the next run is decided again then, from GitHub's answers, and nothing is left to a person.
+
+`Later` is such a problem. It holds one message, which says what happened and what the next run does, and writes it as a warning. A push that lost a race, a push that failed with no refusal from GitHub, and a start of CI that GitHub refused are `Later`s: `Clone` makes the first two from `PushAnswer#unpushed`, and `Live` the third, after the push has landed or the branch exists, so the outputs still say what the run did.
+
+### The options weighed
+
+Each is judged against the requirement, that a run fail only when it leaves a branch red for a person.
+
+- **A `Later` and a `Refused`, each of which announces itself,** chosen. A refusal from GitHub is a `Refused`, and fails the run, since every run would push the same revert and GitHub would refuse it every time, which only a person can put right. `Clone` makes the `Refused` from the text that `PushAnswer#unpushed` gives.
+- **Every problem a warning.** It lost because a refusal repeats in every run, so the branch would stay red under green runs, with the warning easy to miss.
+- **`Outcome` telling a `Later` from a `String` by class.** It lost because it is a type test where each problem can say what it does, and it left `Outcome#write` with a partition and two loops.
+- **`Later` as a subclass of `String`.** It lost because a string that means something by its class behaves unlike every other string.
+- **A flag on the problem, or a pair, returned by each hand.** It lost because a hand that has no problem would then return a pair too, and a flag passes a mode to `Outcome` from outside, which [A per-push workflow](#a-per-push-workflow) gives as the reason for `Report::PutRight` over a boolean.
+- **`Outcome` rescuing the `GitHub::Error` of a start.** It lost because the push has landed by then, and `Live` knows which workflow GitHub refused: it starts each workflow, so a refusal of the first leaves the second started, and the outputs still say that the run reverted.
+- **A start of CI that GitHub refused stopping the run, as before.** It lost because the revert is on its branch and the branch's next push has a run that tests it, and for a trial, `Live` starts CI again on a branch with no run that ended, which the next run does.
 
 ## The GitHub App
 

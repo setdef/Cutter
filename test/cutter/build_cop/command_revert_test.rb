@@ -2,6 +2,7 @@
 
 require "test_helper"
 require "support/build_cop_command_test_case"
+require "cutter/build_cop/refused"
 
 class BuildCopCommandRevertTest < BuildCopCommandTestCase
   REVERT = { "CUTTER_REVERT" => "true" }.freeze
@@ -23,7 +24,7 @@ class BuildCopCommandRevertTest < BuildCopCommandTestCase
   end
 
   def test_fails_when_a_step_couldnt_be_taken_and_says_why
-    @clones = FakeClones.new(problem: "trunk moved")
+    @clones = FakeClones.new(problem: Cutter::BuildCop::Refused.new("trunk moved"))
 
     assert_equal [1, "::error::trunk moved\n", "- trunk moved"], [command(REVERT), out.string, summary.lines.last.chomp]
   end

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require_relative "../git"
+require_relative "later"
+require_relative "refused"
 
 module Cutter
   module BuildCop
@@ -54,8 +56,14 @@ module Cutter
       end
 
       def landed(answer)
-        answer.unpushed("#{branch} moved while the build cop reverted a commit on it; its next run decides again",
-                        "git push failed")
+        # A person's push that came first may be the fix, and a push that
+        # failed may not fail again, so a later run of the build cop decides
+        # again. GitHub's refusal stays a text for a person: the next run
+        # would push the same revert and be refused again.
+        moved = "#{branch} moved while the build cop reverted a commit on it; its next run decides again"
+        failed = Later.new("git push failed; the build cop's next run decides again")
+        refusal = answer.unpushed(Later.new(moved), failed)
+        refusal.is_a?(String) ? Refused.new(refusal) : refusal
       end
 
       def conflicts

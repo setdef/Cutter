@@ -2,6 +2,10 @@ module Cutter
   # Cutter's build cop: for each branch it guards, the next step that puts a
   # red CI run right, decided from the branch's CI runs and commits alone.
   module BuildCop
+    # Why a step couldn't be taken: a Later, which a later run of the build
+    # cop decides again, or a Refused, which stays for a person.
+    type problem = Later | Refused
+
     # What the build cop asks of GitHub about the caller's repository and
     # its CI runs, and the two changes it makes there through GitHub's API.
     # A Cutter::GitHub::Client answers for a repository on GitHub.
@@ -90,12 +94,13 @@ module Cutter
 
       # Pushes the revert to the branch, never forcing, with the run's
       # token. Returns why it didn't land, such as that the branch moved
-      # since the fetch, or nil when it landed.
-      def push: () -> String?
+      # since the fetch, or nil when it landed. A push that lost a race, or
+      # that failed, is a Later; GitHub's refusal is a Refused.
+      def push: () -> problem?
 
       # Pushes the revert as #push does, but with `credentials`, such as a
       # GitHub App's.
-      def push_with: (_Credentials credentials) -> String?
+      def push_with: (_Credentials credentials) -> problem?
     end
 
     # Where the build cop gets a clone of a branch.
@@ -137,8 +142,10 @@ module Cutter
       # on GitHub to put it right.
       def beside: (_Decision? step) -> _Decision
 
-      # Takes the step with `hands`, and returns why it couldn't, or nil.
-      def take: (_Hands hands) -> String?
+      # Takes the step with `hands`, and returns why it couldn't, or nil: a
+      # Later when a later run of the build cop decides again, and otherwise
+      # a Refused.
+      def take: (_Hands hands) -> problem?
     end
 
     # What carries out the build cop's steps.
@@ -148,23 +155,24 @@ module Cutter
       def summary: () -> String
 
       # Runs the failed jobs of `run` again, and returns nil.
-      def rerun: (SettledRun run) -> String?
+      def rerun: (SettledRun run) -> problem?
 
       # Pushes the revert that `clone` holds to its branch, and starts CI
-      # there. Returns why it couldn't, or nil.
-      def revert: (_Clone clone) -> String?
+      # there. Returns why it couldn't, or nil: the push's problem, or a Later
+      # when GitHub refused to start CI.
+      def revert: (_Clone clone) -> problem?
 
       # Pushes the revert that `clone` holds to its branch with a GitHub
       # App's token, since the revert changes a workflow file. Returns why it
       # couldn't, or nil.
-      def revert_with_app: (_Clone clone) -> String?
+      def revert_with_app: (_Clone clone) -> problem?
 
       # Pushes the branch of `trial` unless it is there, and starts CI on
-      # it. Returns nil.
-      def bisect: (Trial trial) -> String?
+      # it. Returns nil, or a Later when GitHub refused to start CI.
+      def bisect: (Trial trial) -> problem?
 
       # Deletes the branches named `branches`. Returns nil.
-      def delete: (Array[String] branches) -> String?
+      def delete: (Array[String] branches) -> problem?
     end
 
     # One attempt of a CI run: its number, and how it ended.
@@ -850,7 +858,7 @@ module Cutter
       def beside: (_Decision? _step) -> self
 
       # Does nothing, and returns nil, whatever `_hands` is.
-      def take: (_Hands _hands) -> String?
+      def take: (_Hands _hands) -> problem?
 
       @failure: Failure
 
@@ -868,7 +876,7 @@ module Cutter
       def summary: () -> String
 
       # Runs the failed jobs again with `hands`.
-      def take: (_Hands hands) -> String?
+      def take: (_Hands hands) -> problem?
     end
 
     # Leaves a red branch to a person, and says why.
@@ -934,7 +942,7 @@ module Cutter
 
       # Pushes the trial's branch and starts CI there with `hands`, and
       # returns nil.
-      def take: (_Hands hands) -> String?
+      def take: (_Hands hands) -> problem?
 
       @commits: Array[Commit]
       @trial: Trial
@@ -972,7 +980,7 @@ module Cutter
 
       # Takes the step with `hands`, then deletes the branches, whether or
       # not the step could be taken, and returns why it couldn't, or nil.
-      def take: (_Hands hands) -> String?
+      def take: (_Hands hands) -> problem?
 
       @decision: _Decision
       @branches: Array[String]
@@ -1249,7 +1257,7 @@ module Cutter
 
       # Pushes the revert and starts CI with `hands`, and returns why it
       # couldn't, or nil.
-      def take: (_Hands hands) -> String?
+      def take: (_Hands hands) -> problem?
 
       # The revert of a commit that changes a workflow file, which the build
       # cop pushes with a GitHub App's token.
@@ -1261,7 +1269,7 @@ module Cutter
 
         # Pushes the revert with the App's token through `hands`, and returns
         # why it couldn't, or nil.
-        def take: (_Hands hands) -> String?
+        def take: (_Hands hands) -> problem?
       end
 
       @blame: Blame
@@ -1287,19 +1295,23 @@ module Cutter
 
       # Pushes the revert that `clone` holds to its branch, never forcing,
       # and then starts each workflow there, since GitHub starts none for a
-      # push made with the run's token. Returns nil, or, without starting a
-      # workflow, why the push didn't land.
-      def revert: (_Clone clone) -> String?
+      # push made with the run's token. Returns nil; why the push didn't
+      # land, without starting a workflow; or a Later that says which
+      # workflows GitHub refused to start, and what the next run does, after
+      # starting each of the others.
+      def revert: (_Clone clone) -> problem?
 
       # Pushes the revert that `clone` holds to its branch with the App's
       # credentials, never forcing, and starts no workflow: GitHub starts the
       # workflows that run on a push for a push made with an App's token.
       # Returns nil, or why the push didn't land.
-      def revert_with_app: (_Clone clone) -> String?
+      def revert_with_app: (_Clone clone) -> problem?
 
       # Creates the branch of `trial` at its commit, unless the branch is
-      # there, and starts the CI workflow on it. Returns nil.
-      def bisect: (Trial trial) -> nil
+      # there, and starts the CI workflow on it. Returns nil, or a Later when
+      # GitHub refused to start the workflow, which the next run starts
+      # again.
+      def bisect: (Trial trial) -> Later?
 
       # Deletes each branch named in `branches`. Returns nil.
       def delete: (Array[String] branches) -> nil
@@ -1307,6 +1319,9 @@ module Cutter
       @github: _GitHub
       @workflows: Workflows
       @app: _Credentials
+
+      private def started: (Array[String] workflows, String branch, String later) -> Later?
+      private def refusal: (String workflow, String branch) -> String?
     end
 
     # Hands that take no step, for `revert: false`.
@@ -1329,6 +1344,38 @@ module Cutter
 
       # Does nothing, and returns nil, whatever `_branches` are.
       def delete: (Array[String] _branches) -> nil
+    end
+
+    # A problem that a later run of the build cop decides again from GitHub's
+    # answers, so that the run that met it succeeds with a warning.
+    class Later
+      # Holds `message`, which says what happened and what the next run does.
+      def initialize: (String message) -> void
+
+      # Returns the message.
+      def to_s: () -> String
+
+      # Writes the message to `step` as a warning, and returns 0: the run
+      # still succeeds.
+      def announce: (Step step) -> Integer
+
+      @message: String
+    end
+
+    # A problem that stays for a person, such as GitHub's refusal of a push:
+    # a later run would meet it again.
+    class Refused
+      # Holds `message`, which says what GitHub refused.
+      def initialize: (String message) -> void
+
+      # Returns the message.
+      def to_s: () -> String
+
+      # Writes the message to `step` as an error, and returns 1: the run
+      # fails.
+      def announce: (Step step) -> Integer
+
+      @message: String
     end
 
     # A clone of a branch, made with git in a folder of its own.
@@ -1369,21 +1416,22 @@ module Cutter
       def undoes?: (String later, String commit) -> bool
 
       # Pushes the revert to the branch, never forcing. Returns nil when it
-      # landed; that the branch moved since the fetch, when another push came
-      # first; GitHub's refusal, as PushAnswer#unpushed gives it; or `git push
-      # failed`.
-      def push: () -> String?
+      # landed; a Later that says the branch moved since the fetch, when
+      # another push came first, or `git push failed`, with that its next run
+      # decides again; or GitHub's refusal as a Refused, with the text that
+      # PushAnswer#unpushed gives it.
+      def push: () -> problem?
 
       # Pushes the revert as #push does, giving git `credentials` in place of
       # the clone's own, and returns what #push returns.
-      def push_with: (_Credentials credentials) -> String?
+      def push_with: (_Credentials credentials) -> problem?
 
       @checkout: Checkout
       @git: Git
 
       private def reverse: (String later, String commit) -> String
       private def conflicts: () -> Array[String]
-      private def landed: (PushAnswer answer) -> String?
+      private def landed: (PushAnswer answer) -> problem?
     end
 
     # The build cop's inputs, as the workflow's step has them.
@@ -1578,20 +1626,20 @@ module Cutter
       # Takes each decision's step, and writes to `step` the outputs that
       # Outputs#to_h gives; a summary that says whether the steps were taken, with each
       # decision's summary and each reason a step couldn't be taken as a
-      # Markdown list, each reason with its names as the text they are; and
-      # each reason the run fails as an error annotation: each such reason,
-      # and, with `revert: true`, each decision that leaves a branch red.
-      # Returns 1 when there is such a reason, and 0 otherwise.
+      # Markdown list, each reason with its names as the text they are; a
+      # warning annotation for each reason that is a Later, which a later run
+      # decides again; and each reason the run fails as an error annotation:
+      # each other reason, and, with `revert: true`, each decision that leaves
+      # a branch red. Returns 1 when there is such a reason, and 0 otherwise.
       def take: (Step step) -> Integer
 
       @decisions: Array[_Decision]
       @hands: _Hands
       @revert: bool
 
-      private def write: (Step step, Array[String] problems) -> Integer
-      private def summary: (Array[String] problems) -> String
-      private def shown: (Array[String] problems) -> Array[String]
-      private def failures: (Array[String] problems) -> Array[String]
+      private def write: (Step step, Array[problem] problems) -> Integer
+      private def summary: (Array[problem] problems) -> String
+      private def stopped: (Step step) -> Integer
     end
 
     # The build cop's step: it decides each guarded branch's next step, takes
