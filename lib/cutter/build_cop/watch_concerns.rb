@@ -16,8 +16,8 @@ module Cutter
           tried: "The build cop's watch listed the CI runs that the build cop started, to start the build cop " \
                  "again when one ended, and GitHub refused, as it does every watch until the setup changes.",
           todo: "Put right what the answer names: add `workflow_dispatch:` to the `on:` of the workflow that calls " \
-                "the build cop, grant its job `actions: write`, name a CI workflow that exists, or set `watch: " \
-                "false`. The watch closes this issue once GitHub starts the build cop's workflow for it."
+                "the build cop, grant its job `actions: write`, or name a CI workflow that exists. The watch " \
+                "closes this issue once GitHub starts the build cop's workflow for it."
         )
       end
     end

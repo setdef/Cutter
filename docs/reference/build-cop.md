@@ -277,6 +277,8 @@ With `revert: true`, a run that leaves work for a person files an issue in your 
 
 Each issue says what happened, as the run's messages say it, what the build cop tried, and what to do, and links the run that last updated it. A later run updates the open issue for the same problem rather than filing another. Each has the label `cutter`, which GitHub creates with the first issue, and its body starts with a hidden line that holds its problem's key: a later run finds the issue by both, and by its author, `github-actions[bot]`, so keep the label and that line. A closed issue stays closed, and the same problem later gets a new issue.
 
+Cutter closes an issue only when a later run finds its problem gone. With `revert: false` the build cop files and closes nothing, and with `watch: false` the `watch` job doesn't run, so after you turn either off, an issue of Cutter's that is open stays open until you close it.
+
 The run's messages hold no token and no key, and the issue shows them as code, so a name in them, such as a file's path with an `@` in it, mentions nobody.
 
 When GitHub refuses to list or file the issues, as it does without `issues: write` or with issues turned off in your repository's settings, a run with something to file fails, and one with nothing to file warns. When GitHub's answer says that the token or the repository refuses, as a 401, 403, 404, or 410 does, the message says to grant `issues: write` and to turn issues on. For any other failure, such as a 5xx or no answer, the message holds GitHub's alone. With `revert: false`, the build cop files and closes nothing.
