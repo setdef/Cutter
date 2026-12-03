@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A run for your default branch that holds its release, because its commit's workflow files differ from the default branch's and you gave no GitHub App, writes a notice and files no `Cutter can't release a commit whose workflow files differ from the default branch's` issue, since the next commit's run has the default branch's workflow files and releases the held changes by itself. A run for any other branch, such as a release branch, or trunk once `stable` is your default branch, files the issue as before, and an open issue still closes once a run publishes a release.
 - When GitHub refuses the release workflow's carry step's git fetch of trunk's commits with a status of 401, 403, or 404, as it does for a token that may not read your repository, the step files the issue titled `` `release/1.0` can't be read, and fixes wait for you ``, where it warned in every run. A fetch that fails for another cause, such as a 5xx status or a timeout, still only warns.
 - When GitHub refuses the record step's git fetch with a status of 401, 403, or 404, the step files the release's issue, titled ``Cutter can't finish the release of `v0.4.0` ``, where it warned that a later run would record the release, which a later run can't do. A fetch that fails for another cause still only warns.
 
@@ -34,7 +35,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- A run for your default branch that holds its release, because its commit's workflow files differ from the default branch's and you gave no GitHub App, writes a notice and files no `Cutter can't release a commit whose workflow files differ from the default branch's` issue, since the next commit's run has the default branch's workflow files and releases the held changes by itself. A run for another branch, as once `stable` is your default branch or on a release branch, files it as before, and an open issue still closes once a run publishes a release.
 - With `revert: true`, a run of the build cop that stops for a problem in your setup files the `build-cop setup` issue, which says what to change, and succeeds, where it failed with nothing to tell a person who doesn't open the run. That is a `days` input that is no number from above 0 to 400, an `app-id` without its `app-private-key` secret or a key without its ID, a key that is no RSA private key, and a runner whose git is older than 2.40. A later run that gets past the stop closes the issue. The `watch` job files `build-cop watch` for a `days` input it can't read, and a watch that finds no run to watch closes that issue too. A missing token still fails the run, since it has none to file with, and with `revert: false` every stop fails the run as before.
 
 ## [0.4.3] - 2026-12-03

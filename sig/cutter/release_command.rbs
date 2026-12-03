@@ -305,6 +305,8 @@ module Cutter
   # The branch that a run is for, and the repository's default branch.
   class RunBranch
     # Reads the names from `env`: `GITHUB_REF_NAME` and `CUTTER_DEFAULT_BRANCH`.
+    # Raises KeyError when `env` lacks either. An empty `CUTTER_DEFAULT_BRANCH`
+    # names no branch, so no run is for the default branch.
     def self.from: (_Env env) -> RunBranch
 
     # The branch's name.

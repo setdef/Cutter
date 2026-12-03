@@ -7,11 +7,14 @@ require "support/untagged_test_case"
 class ReleaseCommandUntaggedIssuesTest < UntaggedTestCase
   include IssueChanges
 
-  def test_files_an_issue_saying_to_give_an_app_when_the_workflow_files_differ_and_there_is_none
-    held(differing: true)
+  APP_ISSUE = "Cutter can't release a commit whose workflow files differ from the default branch's"
 
-    assert_equal [0, ["Cutter can't release a commit whose workflow files differ from the default branch's"]],
-                 [run_untagged({ "CUTTER_ISSUES" => "true", "CUTTER_DEFAULT_BRANCH" => "stable" }), filed_titles]
+  def test_files_an_issue_saying_to_give_an_app_when_the_workflow_files_differ_and_there_is_none
+    assert_equal [0, [APP_ISSUE]], files_for_default_branch("stable")
+  end
+
+  def test_files_the_issue_when_the_event_gave_no_default_branch_since_no_run_is_then_for_it
+    assert_equal [0, [APP_ISSUE]], files_for_default_branch("")
   end
 
   def test_files_nothing_for_a_release_held_on_the_default_branch_since_the_next_commit_releases_it
@@ -31,5 +34,12 @@ class ReleaseCommandUntaggedIssuesTest < UntaggedTestCase
     @tracker = FakeTracker.new([IssueChanges.open(12, "release app")])
 
     assert_equal [0, [12]], [run_untagged({ "CUTTER_ISSUES" => "true" }), closed_numbers]
+  end
+
+  private
+
+  def files_for_default_branch(name)
+    held(differing: true)
+    [run_untagged({ "CUTTER_ISSUES" => "true", "CUTTER_DEFAULT_BRANCH" => name }), filed_titles]
   end
 end
