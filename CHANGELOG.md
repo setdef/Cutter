@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.8] - 2026-12-03
+
 ### Fixed
 
 - A run for your default branch that holds its release, because its commit's workflow files differ from the default branch's and you gave no GitHub App, writes a notice and files no `Cutter can't release a commit whose workflow files differ from the default branch's` issue, since the next commit's run has the default branch's workflow files and releases the held changes by itself. A run for any other branch, such as a release branch, or trunk once `stable` is your default branch, files the issue as before, and an open issue still closes once a run publishes a release.
@@ -245,7 +247,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.4.7...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.4.8...HEAD
+[0.4.8]: https://github.com/setdef/Cutter/releases/tag/v0.4.8
 [0.4.7]: https://github.com/setdef/Cutter/releases/tag/v0.4.7
 [0.4.6]: https://github.com/setdef/Cutter/releases/tag/v0.4.6
 [0.4.5]: https://github.com/setdef/Cutter/releases/tag/v0.4.5

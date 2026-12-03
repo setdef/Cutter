@@ -40,7 +40,7 @@ concurrency:
 
 jobs:
   version:
-    uses: setdef/Cutter/.github/workflows/version.yml@6871c4ccea85749a0cce51f44d93ae3c8b99b1ab # v0.4.7
+    uses: setdef/Cutter/.github/workflows/version.yml@6905641092ca3250a8869f21e5fbdef6894a94e7 # v0.4.8
     permissions:
       contents: read
     with:
@@ -87,7 +87,7 @@ jobs:
 
   release:
     needs: [version, test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@6871c4ccea85749a0cce51f44d93ae3c8b99b1ab # v0.4.7
+    uses: setdef/Cutter/.github/workflows/release.yml@6905641092ca3250a8869f21e5fbdef6894a94e7 # v0.4.8
     permissions:
       contents: write
       actions: write
@@ -124,13 +124,13 @@ SPDX-SnippetCopyrightText: 2026 setdef
   # Wrong: a run for invoice/v0.4.0 runs release-receipt too.
   release-invoice:
     needs: [version, test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@6871c4ccea85749a0cce51f44d93ae3c8b99b1ab # v0.4.7
+    uses: setdef/Cutter/.github/workflows/release.yml@6905641092ca3250a8869f21e5fbdef6894a94e7 # v0.4.8
     with:
       artifact: release
       packages: invoice/ gems/invoice/CHANGELOG.md
   release-receipt:
     needs: [version, test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@6871c4ccea85749a0cce51f44d93ae3c8b99b1ab # v0.4.7
+    uses: setdef/Cutter/.github/workflows/release.yml@6905641092ca3250a8869f21e5fbdef6894a94e7 # v0.4.8
     with:
       artifact: release
       packages: receipt/ gems/receipt/CHANGELOG.md
