@@ -12,9 +12,10 @@ class RepositoryCopy
     @folder = folder
   end
 
-  def shallow(depth)
+  def shallow(depth, filter: nil)
     clone = File.join(File.dirname(@folder), "shallow")
-    system("git", "-C", @folder, "clone", "--quiet", "--depth", depth.to_s, "file://#{@folder}", clone, exception: true)
+    options = ["--quiet", "--depth", depth.to_s, *filtering(filter)]
+    system("git", "-C", @folder, "clone", *options, "file://#{@folder}", clone, exception: true)
     CheckedFolder.new(clone)
   end
 
@@ -22,5 +23,17 @@ class RepositoryCopy
     tree = File.join(File.dirname(@folder), "tree")
     system("git", "-C", @folder, "worktree", "add", "--quiet", "--detach", tree, exception: true)
     CheckedFolder.new(tree)
+  end
+
+  private
+
+  def filtering(filter)
+    return [] unless filter
+
+    # A clone with a filter is a partial clone, which asks its origin for any
+    # object it lacks. The origin has to allow that for the clone to be made.
+    system("git", "-C", @folder, "config", "uploadpack.allowFilter", "true", exception: true)
+    system("git", "-C", @folder, "config", "uploadpack.allowAnySHA1InWant", "true", exception: true)
+    ["--filter=#{filter}"]
   end
 end

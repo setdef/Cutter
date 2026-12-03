@@ -19,6 +19,10 @@ class DatedChangelogCheckRevertShallowTest < Minitest::Test
     assert_match ADVICE, raised_message(2, PLAIN, EDITED, THIRD, REVERT)
   end
 
+  def test_asks_no_remote_for_the_commit_a_revert_names_in_a_partial_clone
+    assert_match ADVICE, raised_message(2, PLAIN, EDITED, THIRD, REVERT, filter: "blob:none")
+  end
+
   def test_finds_nothing_in_a_revert_whose_commit_and_its_parent_the_clone_holds
     assert_equal [], problems(3, PLAIN, EDITED, REVERT)
   end
@@ -33,7 +37,9 @@ class DatedChangelogCheckRevertShallowTest < Minitest::Test
 
   private
 
-  def problems(depth, *commits) = ChangelogRepository.of(*commits) { it.copy.shallow(depth).problems }
+  def problems(depth, *commits, filter: nil)
+    ChangelogRepository.of(*commits) { it.copy.shallow(depth, filter:).problems }
+  end
 
-  def raised_message(depth, *commits) = assert_raises(RuntimeError) { problems(depth, *commits) }.message
+  def raised_message(depth, *commits, **) = assert_raises(RuntimeError) { problems(depth, *commits, **) }.message
 end

@@ -26,7 +26,11 @@ class GitHistory
 
   def shallow? = run("rev-parse", "--is-shallow-repository").strip == "true"
 
-  def holds?(revision) = @git.try(["rev-parse", "--verify", "--quiet", "#{revision}^{commit}"])[1]
+  def holds?(revision)
+    # A partial clone fetches an object it lacks from its remote, in silence
+    # and with no time limit, which asking whether it has the object must not do.
+    @git.try(["rev-parse", "--verify", "--quiet", "#{revision}^{commit}"], variables: { "GIT_NO_LAZY_FETCH" => "1" })[1]
+  end
 
   def reverted(commit, onto)
     # git would also make the merge for a commit made on a side branch, which

@@ -34,9 +34,12 @@ class ChangelogCommit
 
   def reverts?(after)
     reversal = CommitReversal.new(@history, @commit, PATH)
+    # Asked first, because a partial clone fetches the commits that
+    # `dated_lines` reads, which would hide that the clone lacked them.
+    unjudgeable = reversal.unjudgeable?
     return true if reversal.dated_lines.include?(after.lines)
 
-    raise unjudgeable_message if reversal.unjudgeable?
+    raise unjudgeable_message if unjudgeable
 
     false
   end
