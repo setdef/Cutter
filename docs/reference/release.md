@@ -86,7 +86,7 @@ What a run writes when it holds the release:
 | `the version workflow ran Cutter at c0ffee0, and the release workflow at 1a2b3c4, so Cutter releases nothing: pin both at one commit` | warning | The two `uses:` lines pin different commits of Cutter. |
 | `the version workflow's changelog input differs from the release workflow's, so Cutter releases nothing: give both the same changelog input` | warning | The two workflows read different changelogs. The same holds for the `packages` input. |
 | `the version workflow named no v0.4.0 for this run's build, so its files may carry another version, and Cutter releases nothing: a later commit's run releases 4f2a9c1's changes` | warning | The version workflow named another version, or none, as when a tag was pushed between the two jobs, or GitHub failed it. |
-| `the version workflow's record in this run is no JSON, so Cutter releases nothing` | warning | The artifact `cutter-version` holds something other than the version workflow's record. |
+| `the version workflow's record in this run is no JSON object, so Cutter releases nothing` | warning | The artifact `cutter-version` holds something other than the version workflow's record: text that is no JSON, or JSON that is no object, such as an array. |
 | `v0.4.1 is on 5b0c1d2, which comes after 4f2a9c1, so Cutter releases nothing from 4f2a9c1: no release comes after a newer one` | notice | A newer commit's run released, or a tag is on a newer commit. |
 | `v1.0.0 points at 4f2a9c1 already, so the run for that tag releases it` | notice | You pushed another tag on the commit. |
 | `test did not pass in this run, so v0.4.0 is not released` | warning | A job of the run failed or was skipped, or is still running. |

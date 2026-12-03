@@ -4,7 +4,7 @@ require_relative "hold"
 
 module Cutter
   class BuiltVersion
-    UNREADABLE = "the version workflow's record in this run is no JSON, so Cutter releases nothing"
+    UNREADABLE = "the version workflow's record in this run is no JSON object, so Cutter releases nothing"
 
     def initialize(record, facts)
       @record = record
