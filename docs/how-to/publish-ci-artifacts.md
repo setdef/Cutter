@@ -52,7 +52,82 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```
 <!-- SPDX-SnippetEnd -->
 
-Cutter publishes each file under its file name and writes a `SHA256SUMS` file for them, so leave that file out of the artifact. Files from several jobs, such as one gem for each platform, go in one artifact: upload each job's files under a separate artifact name, and merge them in a job before `release` with [`actions/upload-artifact/merge`](https://github.com/actions/upload-artifact/tree/main/merge).
+Cutter publishes each file under its file name and writes a `SHA256SUMS` file for them, so leave that file out of the artifact. Files from several jobs, such as one gem for each platform, go in one artifact: [Build for several platforms](#build-for-several-platforms) shows how.
+
+## Build for several platforms
+
+A project that releases one file for each platform, such as a native gem, builds on a runner of each platform. Each build job uploads its files under an artifact name of its own, since `actions/upload-artifact` fails when an artifact of that name exists already. A `merge` job then combines them into the one artifact that the `release` job takes as its `artifact` input. This example builds a native gem on Linux, macOS, and Windows runners:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+  package:
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          bundler-cache: true
+      # On a tag run, build the gem with the tag's version. Bash runs the
+      # step on every runner, and `-i.bak` works with GNU and macOS sed.
+      - if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: sed -i.bak "s/VERSION = \".*\"/VERSION = \"${REF_NAME#v}\"/" lib/invoice/version.rb
+      - run: bundle exec rake native gem
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ matrix.os }}
+          path: pkg/*.gem
+          if-no-files-found: error
+
+  merge:
+    needs: package
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/upload-artifact/merge@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          pattern: release-*
+
+  release:
+    needs: [test, package, merge]
+    uses: setdef/Cutter/.github/workflows/release.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
+    permissions:
+      contents: write
+      actions: write
+    with:
+      artifact: release
+```
+<!-- SPDX-SnippetEnd -->
+
+The `merge` action takes these inputs, as its [`action.yml`](https://github.com/actions/upload-artifact/blob/cf430e030ddbb5b0abf93d22962f4752f3646cd9/merge/action.yml) lists them:
+
+| Input | What it does | In this example |
+| - | - | - |
+| `name` | The name of the merged artifact. The default is `merged-artifacts`. | `release`, the name the `release` job's `artifact` input gives. |
+| `pattern` | A glob that selects the artifacts to merge. The default, `*`, selects every artifact of the run. | `release-*`, which selects each platform's artifact and not the merged `release`. |
+| `separate-directories` | With `true`, each artifact goes in a folder named for it. With `false`, the default, all go in one folder. | Left at `false`: each native gem's file name holds its platform, so no two files share a name. |
+| `delete-merged` | With `true`, the artifacts that were merged are deleted. The default is `false`. | Left at `false`. |
+| `retention-days`, `compression-level`, `include-hidden-files` | Retention, Zlib level, and whether hidden files are included, as for `actions/upload-artifact`. | Left at their defaults. |
+
+Check these when you adapt the example:
+
+- **Name every file apart.** With `separate-directories: false`, a file with the same path in two artifacts is overwritten, and with `true`, Cutter stops the release for two files with one name in different folders: [`artifact`](../reference/release.md#artifact). Put the platform in each file's name.
+- **Keep the pattern off the merged name.** A pattern that matches `release` would have the merge read the artifact it writes.
+- **The per-platform artifacts stay by default.** They remain in the run, and count toward your storage until their retention ends. Cutter downloads only the artifact you give as `artifact`, so leaving them does nothing to the release. Set `delete-merged: true` to delete them once merged.
+- **Put `merge` in the `release` job's `needs:`.** A failed platform job then keeps `merge` from running, and `release` doesn't start.
+- **Where it works.** The merge reads only artifacts that `actions/upload-artifact` v4 or later made in the same run, and it isn't supported on GitHub Enterprise Server: [its README](https://github.com/actions/upload-artifact/blob/cf430e030ddbb5b0abf93d22962f4752f3646cd9/merge/README.md).
+
 
 ## Make the release job wait for every job
 

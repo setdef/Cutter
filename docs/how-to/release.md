@@ -1,6 +1,6 @@
 # Release a version
 
-In this guide, you release the next version of a project whose CI workflow already calls Cutter's release workflow as its last job. To set that up, start with [Getting started](../getting-started.md).
+In this guide, you release the next version of a project whose CI workflow already has a `release` job that calls Cutter's release workflow. To set that up, start with [Getting started](../getting-started.md).
 
 ## Pick the commit
 
@@ -57,6 +57,8 @@ The tag push starts a CI run for the tag. When every other job passes, the `rele
 1. checks the tag, the commit, and the version;
 2. publishes the GitHub release `v0.4.0`, with the files that run built and a `SHA256SUMS` file;
 3. pushes a commit to trunk, `chore: record v0.4.0 in the changelog`, that dates the release in your changelog.
+
+That last push is a direct push by `github-actions[bot]`. If trunk has a branch rule or a ruleset that stops direct pushes, GitHub refuses it, and the release is published without its record commit, until you let `github-actions[bot]` through: [Let Cutter push to trunk](../reference/README.md#let-cutter-push-to-trunk).
 
 The release's page lists the files and the notes from your changelog. If the run stops instead, its `release` job gives the reason: [Why a run stops](../reference/release.md#why-a-run-stops).
 

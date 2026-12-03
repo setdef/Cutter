@@ -45,7 +45,7 @@ Cutter reads the entries under `## [Unreleased]` to work out each version and to
 
 ## 2. Add the CI workflow
 
-Create `.github/workflows/ci.yml`. It tests the gem, builds it, and, as its last job, calls Cutter's release workflow:
+Create `.github/workflows/ci.yml`. It tests the gem, builds it, and, in a `release` job that needs both, calls Cutter's release workflow:
 
 <!--
 SPDX-SnippetBegin
@@ -124,6 +124,8 @@ Three parts of this file matter to Cutter:
 - **`record-command`** runs after a release, on the branch the tag is on, which is trunk for this release, and raises `VERSION` there to the released version, so that branch's version file catches up without a release commit. A tag on a `release/X.Y` branch is recorded on that branch, with the command, and on trunk, without it: [The record commit](reference/release.md#the-record-commit).
 
 Commit both files, and push them to trunk.
+
+The release job grants itself `contents: write`, so that it can push the record commit. If trunk has a branch rule or a ruleset that stops a direct push, GitHub refuses that commit until the rule lets `github-actions[bot]` through: [Let Cutter push to trunk](reference/README.md#let-cutter-push-to-trunk). In this file, each job gets exactly the permissions its `permissions:` key lists, whatever default your repository or organization sets for workflows: [Default workflow permissions](reference/README.md#default-workflow-permissions).
 
 > [!NOTE]
 > **A repository of several packages.** When your repository holds several gems, each with its changelog, version file, and tags, such as `gems/invoice/` and `gems/receipt/`, give the release job one line for each, its tag prefix and its changelog, and tag each release with its prefix, such as `invoice/v0.1.0`:
@@ -208,14 +210,14 @@ jobs:
   build-cop:
     uses: setdef/Cutter/.github/workflows/build-cop.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
     permissions:
-      contents: write
-      actions: write
+      contents: read
+      actions: read
     with:
       revert: false
 ```
 <!-- SPDX-SnippetEnd -->
 
-Push it to trunk. After the next CI run on trunk ends, a run of **Build cop** follows. Its summary says trunk is green and there is nothing to do. When trunk next goes red, the summary says what the build cop would do; once its reports match what you would have done, set `revert: true`: [Put a red trunk right](how-to/build-cop.md).
+With `revert: false`, the build cop only reads your CI runs and your commits, so the job needs only `read`. Push the file to trunk. After the next CI run on trunk ends, a run of **Build cop** follows. Its summary says trunk is green and there is nothing to do. When trunk next goes red, the summary says what the build cop would do; once its reports match what you would have done, set `revert: true` and raise both permissions to `write`, since the build cop then pushes reverts and runs your jobs again: [Put a red trunk right](how-to/build-cop.md#let-it-revert).
 
 ## What's next
 

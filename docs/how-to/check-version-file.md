@@ -2,7 +2,7 @@
 
 In this guide, you add two jobs to your CI workflow. One turns trunk red when your version file says another version than your changelog calls for. The other stops the release of a tag whose version is not the one your version file says. You need them when people install your project straight from its git tag, so that the tagged tree says the version it is tagged as.
 
-You need a CI workflow whose last job calls Cutter's release workflow, as [Getting started](../getting-started.md) shows, and a version file that holds the version on one line. The examples use a gem, `invoice`, whose `lib/invoice/version.rb` has `VERSION = "0.4.0"`.
+You need a CI workflow with a `release` job that calls Cutter's release workflow, as [Getting started](../getting-started.md) shows, and a version file that holds the version on one line. The examples use a gem, `invoice`, whose `lib/invoice/version.rb` has `VERSION = "0.4.0"`.
 
 ## Who needs this
 
@@ -120,6 +120,8 @@ git commit -m "chore: raise the version to 0.4.0"
 <!-- SPDX-SnippetEnd -->
 
 Entries after the first one that fixes the version, such as a second `### Added` entry before the release, leave it alone.
+
+Cutter has no way to tell your contributors this rule, so write it in your project's contributing guide, such as `CONTRIBUTING.md`, where each contributor, person or agent, reads how to land a change: a commit that adds the entry that changes the version also changes the version file. The job's error tells a contributor only after the commit is on trunk and its run is red.
 
 ## Check runs for a tag
 

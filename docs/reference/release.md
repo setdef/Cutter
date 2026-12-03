@@ -1,12 +1,12 @@
 # The release workflow
 
-`setdef/Cutter/.github/workflows/release.yml` is a reusable workflow. The last job of your CI workflow calls it with `uses:`. In a run for a version tag, it releases what that run built. In a run for `trunk` or a `release/X.Y` branch, it publishes nothing and shows the version the commit would release as. Such a run also records a release that GitHub published before its commit and that your changelog has no record of yet, and from 1.0.0 on moves `stable` to it. A run for any other branch succeeds with a notice that it previews nothing there.
+`setdef/Cutter/.github/workflows/release.yml` is a reusable workflow. The `release` job of your CI workflow calls it with `uses:`. In a run for a version tag, it releases what that run built. In a run for `trunk` or a `release/X.Y` branch, it publishes nothing and shows the version the commit would release as. Such a run also records a release that GitHub published before its commit and that your changelog has no record of yet, and from 1.0.0 on moves `stable` to it. A run for any other branch succeeds with a notice that it previews nothing there.
 
 The steps to release are in [Release a version](../how-to/release.md), and the reasons behind its rules in [Why a release is a tag on a proven commit](../explanation/releases.md).
 
 ## Calling it
 
-Call it from the last job of the workflow that tests and builds your project, with every other job of that workflow in its `needs:`:
+Call it from a job of the workflow that tests and builds your project, with every other job that builds or tests in its `needs:`:
 
 <!--
 SPDX-SnippetBegin
@@ -25,7 +25,11 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```
 <!-- SPDX-SnippetEnd -->
 
-The job pins Cutter by commit, as [Pinning Cutter](README.md#pinning-cutter) says. The workflow that calls it runs for pushes to `trunk`, to `release/**`, and of `v*` tags, and for `workflow_dispatch`. With the [`packages`](#packages) input, it also runs for pushes to each package's release branches, which `*/release/*` matches for `invoice/`, and `*/*/release/*` for `gems/invoice/`, since `*` matches no slash in GitHub's filter. [Getting started](../getting-started.md) shows such a workflow in full. The calling workflow may run for other branches too, as when it runs on every branch, or on the `bisect/` branches that the [build cop](build-cop.md) makes: the release job then passes with a notice and does nothing, so it turns no such run red.
+The job pins Cutter by commit, as [Pinning Cutter](README.md#pinning-cutter) says.
+
+The `release` job is the last of the jobs it checks. With every other job that builds or tests in its `needs:`, it starts once they have ended, and [step 4](#what-a-run-does) checks that each of them passed. A job that needs `release`, such as the version-file job of [Check the version file of a project installed from its tag](../how-to/check-version-file.md), starts after `release` has ended, so it isn't one of the jobs checked.
+
+The workflow that calls it runs for pushes to `trunk`, to `release/**`, and of `v*` tags, and for `workflow_dispatch`. With the [`packages`](#packages) input, it also runs for pushes to each package's release branches, which `*/release/*` matches for `invoice/`, and `*/*/release/*` for `gems/invoice/`, since `*` matches no slash in GitHub's filter. [Getting started](../getting-started.md) shows such a workflow in full. The calling workflow may run for other branches too, as when it runs on every branch, or on the `bisect/` branches that the [build cop](build-cop.md) makes: the release job then passes with a notice and does nothing, so it turns no such run red.
 
 ## What a run does
 
@@ -260,11 +264,11 @@ This is why the release job doesn't turn red for a branch that your CI runs on, 
 
 ## Permissions
 
-Grant the calling job these two, and no others:
+Grant the calling job these two, and no others, in a `permissions:` key on that job. When the key lists any permission, GitHub sets every permission it leaves out to `none`, whatever your repository's or organization's default is: [Default workflow permissions](README.md#default-workflow-permissions).
 
 | Permission | Why |
 | - | - |
-| `contents: write` | To create the release, upload its files, and push the record commit. From 1.0.0 on, it also lets the release workflow move `stable`. |
+| `contents: write` | To create the release, upload its files, and push the record commit. From 1.0.0 on, it also lets the release workflow move `stable`. A branch rule or ruleset on the branch has to let `github-actions[bot]` push: [Let Cutter push to trunk](README.md#let-cutter-push-to-trunk). |
 | `actions: write` | To read this run's jobs, download its artifact, and start your CI workflow on the record commit. |
 
 Cutter's jobs ask for no more than each needs: a run on a branch only reads, unless it [finishes a release published before its commit](#finishing-a-release-on-a-later-run). A called workflow can't get more permissions than its caller grants, so a calling job that grants less stops at the first step that needs more.

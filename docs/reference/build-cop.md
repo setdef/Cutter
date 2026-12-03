@@ -279,8 +279,10 @@ A 4xx answer to any other request, such as reading a run's attempts or jobs, com
 
 | Permission | Why |
 | - | - |
-| `contents: write` | To push a revert, and to push and delete `bisect/` branches. With `revert: false`, `contents: read` is enough. |
-| `actions: write` | To read your CI runs and their jobs, run failed jobs again, and start your CI workflow. With `watch: true`, it also lets the build cop start your build cop workflow. |
+| `contents: write` | To push a revert, and to push and delete `bisect/` branches. With `revert: false`, `contents: read` is enough: the build cop then only reads commits and branches, and clones the repository. |
+| `actions: write` | To run failed jobs again and start your CI workflow. With `watch: true`, it also lets the build cop start your build cop workflow. With `revert: false`, `actions: read` is enough: the build cop then only reads your CI runs and their jobs. |
+
+With `revert: false`, the build cop pushes nothing, creates nothing, and starts nothing, so grant `contents: read` and `actions: read`. When you set `revert: true`, raise both to `write` in the same change. With `read`, GitHub refuses the push of a revert, and the run fails: [When a run fails](#when-a-run-fails). A branch rule or ruleset on a branch it guards has to let `github-actions[bot]` push as well: [Let Cutter push to trunk](README.md#let-cutter-push-to-trunk). What your repository's or organization's default workflow permissions mean for these two: [Default workflow permissions](README.md#default-workflow-permissions).
 
 ## Git on the runner
 
@@ -352,6 +354,9 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```yaml
+    permissions:
+      contents: read
+      actions: read
     with:
       revert: false
 ```

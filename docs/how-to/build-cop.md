@@ -30,14 +30,14 @@ jobs:
   build-cop:
     uses: setdef/Cutter/.github/workflows/build-cop.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
     permissions:
-      contents: write
-      actions: write
+      contents: read
+      actions: read
     with:
       revert: false
 ```
 <!-- SPDX-SnippetEnd -->
 
-Put your CI workflow's `name:` in `workflows: [CI]`. GitHub runs the build cop when a CI run ends. GitHub also runs it on the schedule, but may start a scheduled run late, or drop it when GitHub Actions is busy, so expect fewer runs than the cron asks for. Keep `workflow_dispatch:`: the watch in [Let it revert](#let-it-revert) starts the build cop through it.
+With `revert: false`, the build cop only reads your CI runs, your jobs, and your commits, so `read` is enough for both permissions: [Permissions](../reference/build-cop.md#permissions). Put your CI workflow's `name:` in `workflows: [CI]`. GitHub runs the build cop when a CI run ends. GitHub also runs it on the schedule, but may start a scheduled run late, or drop it when GitHub Actions is busy, so expect fewer runs than the cron asks for. Keep `workflow_dispatch:`: the watch in [Let it revert](#let-it-revert) starts the build cop through it.
 
 Push the file to trunk. GitHub runs `workflow_run` and `schedule` workflows only once the file is on your default branch.
 
@@ -49,7 +49,7 @@ Expect a report that leaves a red trunk to you when the commit that broke it cha
 
 ## Let it revert
 
-When its reports match what you would have done, change `revert: false` to `revert: true`, and push the change to trunk:
+When its reports match what you would have done, change `revert: false` to `revert: true`, raise both permissions to `write`, and push the change to trunk. The build cop then pushes reverts and `bisect/` branches, which needs `contents: write`, and runs failed jobs again and starts your CI workflow, which needs `actions: write`. With `read`, GitHub refuses those requests and the run fails:
 
 <!--
 SPDX-SnippetBegin
@@ -57,10 +57,15 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```yaml
+    permissions:
+      contents: write
+      actions: write
     with:
       revert: true
 ```
 <!-- SPDX-SnippetEnd -->
+
+If your repository's trunk has a branch rule or a ruleset, it has to let `github-actions[bot]` push, or GitHub refuses each revert: [Let Cutter push to trunk](../reference/README.md#let-cutter-push-to-trunk).
 
 From then on, the build cop pushes reverts, and `bisect/` branches to find the commit that broke a batch. Each revert is a commit whose subject starts with `revert:` and whose body links the failed run.
 

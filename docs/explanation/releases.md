@@ -20,7 +20,7 @@ A version is a promise to everyone who installs it: this is a release of the pro
 
 ## The release is what CI tested
 
-A release job that builds your project apart from the tests, on another runner, publishes something nobody tested: a dependency may have moved, or a tool on the runner may differ. Cutter runs as the last job of your CI run for the tag, once every other job in that run has passed, and publishes the files that run uploaded, and no others, with a `SHA256SUMS` file for them. The files carry the tag's version, because your CI wrote it into them before it built and tested them.
+A release job that builds your project apart from the tests, on another runner, publishes something nobody tested: a dependency may have moved, or a tool on the runner may differ. Cutter runs in the `release` job of your CI run for the tag, once every job that job needs has passed, and publishes the files that run uploaded, and no others, with a `SHA256SUMS` file for them. The files carry the tag's version, because your CI wrote it into them before it built and tested them.
 
 ## A tag never moves
 

@@ -8,8 +8,8 @@ Reusable GitHub Actions workflows that release what a project's CI built and tes
 
 Cutter is for maintainers who practice [trunk-based development](https://trunkbaseddevelopment.com/) on GitHub: everyone commits straight to one branch, `trunk`, and any commit CI has passed can become a release. You add a job to your CI workflow and one short workflow file to your repository, each calling a workflow in Cutter, pinned at a commit you choose. With them:
 
-- **A release is a tag.** You push a tag such as `v0.4.0` on a commit on trunk. Your CI runs for the tag, builds your project with that version, and runs your tests. Its last job calls Cutter, which checks the commit and the version, publishes the files that run built, writes the release notes from your changelog, and then dates your changelog on trunk. Nobody makes a release commit, and nobody waits for a quiet trunk.
-- **Every passing CI run on trunk shows its release.** On trunk, the same last job publishes nothing: it writes in the run's summary the version the commit would release as.
+- **A release is a tag.** You push a tag such as `v0.4.0` on a commit on trunk. Your CI runs for the tag, builds your project with that version, and runs your tests. Its `release` job, which needs every other job that builds or tests, calls Cutter, which checks the commit and the version, publishes the files that run built, writes the release notes from your changelog, and then dates your changelog on trunk. Nobody makes a release commit, and nobody waits for a quiet trunk.
+- **Every passing CI run on trunk shows its release.** On trunk, the same `release` job publishes nothing: it writes in the run's summary the version the commit would release as.
 - **Only a person releases 1.0.0.** With a tag ruleset on your repository, GitHub lets only its admins push the tag `v1.0.0`, so the step to a stable version is a person's. Every release before it and after it can be made by anyone who may push tags, an automated agent included.
 - **A red trunk gets put right.** When a CI run on trunk fails, Cutter runs the failed jobs once more. If they fail again, it finds the commit that broke trunk, reverts it, and starts CI on the revert.
 - **Libraries get patch releases after 1.0.** From 1.0.0 on, you can cut a `release/1.0` branch from a release's tag, cherry-pick fixes from trunk onto it, and release `v1.0.1` from that branch the same way.
@@ -28,7 +28,7 @@ If you know these tools, here is how Cutter differs:
 
 ## A first example
 
-In a project's `.github/workflows/ci.yml`, CI runs for pushes to trunk and for version tags, and its last job calls Cutter's release workflow once every other job has passed:
+In a project's `.github/workflows/ci.yml`, CI runs for pushes to trunk and for version tags, and its `release` job calls Cutter's release workflow once every job it needs has passed:
 
 <!--
 SPDX-SnippetBegin
@@ -122,12 +122,12 @@ GitHub runs CI for the tag. When every other job passes, the `release` job publi
 
 | What | Needs |
 | - | - |
-| Where it runs | GitHub Actions on github.com, on GitHub-hosted Linux runners. The build cop needs git 2.40 or later on the runner, as the `ubuntu-24.04` runners have: [Git on the runner](docs/reference/build-cop.md#git-on-the-runner) |
+| Where it runs | GitHub Actions on github.com. The jobs in Cutter's workflows run on GitHub-hosted Linux runners (`ubuntu-24.04`). The jobs of your CI workflow that build your release files may run on any runner, GitHub-hosted or self-hosted, on any operating system, since Cutter reads only the artifact they upload and whether each job passed. The build cop needs git 2.40 or later on the runner, as the `ubuntu-24.04` runners have: [Git on the runner](docs/reference/build-cop.md#git-on-the-runner) |
 | Your branches | `trunk`, and from 1.0.0 on, `release/X.Y` branches |
 | Your versions | [Semantic Versioning](https://semver.org/): `0.X.Y` before 1.0.0, then `X.Y.Z`; tags are `v` plus the version, or, in a repository of several packages, a package's tag prefix, `v`, and the version, such as `invoice/v0.4.0` |
 | Your changelog | `CHANGELOG.md`, or one for each package, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form, with an `## [Unreleased]` section |
 | Your CI | A workflow that runs on every push to `trunk`, to `release/**`, and of a `v*` tag or each package's tag, can be started with `workflow_dispatch`, never cancels a run in progress (a newer push may replace a run still waiting), and on a tag builds your project with the tag's version |
-| Your repository | From 1.0.0 on, `stable` is the repository's default branch. Before your 1.0.0 release, a tag ruleset that lets only admins create the tag `v1.0.0`. |
+| Your repository | Any branch rule or ruleset on `trunk` and on `release/X.Y` branches lets `github-actions[bot]` push: [Let Cutter push to trunk](docs/reference/README.md#let-cutter-push-to-trunk). From 1.0.0 on, `stable` is the repository's default branch. Before your 1.0.0 release, a tag ruleset that lets only admins create the tag `v1.0.0`. |
 
 Cutter doesn't build your project or run your tests: your CI workflow does both. Cutter reads its results.
 
