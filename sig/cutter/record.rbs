@@ -165,6 +165,12 @@ module Cutter
     # the end of the file.
     def footer: () -> Array[String]
 
+    # Returns the lines of the `## [Unreleased]` section after its heading,
+    # in groups: those before its first `###` heading, if any, and each
+    # such heading with the lines under it. A heading in a comment or a
+    # fenced code block starts no group.
+    def groups: () -> Array[Array[String]]
+
     # Returns the changelog's text with the blocks of `unreleased` after the
     # `## [Unreleased]` heading in place of its section, then the older
     # sections and other text as they were, then `footer`, with one blank

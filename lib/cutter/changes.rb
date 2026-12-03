@@ -24,6 +24,8 @@ module Cutter
 
     def empty? = @entries.empty?
 
+    def fix? = !empty? && @entries.all? { it.change == :patch }
+
     def version_after(previous) = previous ? previous.after(change) : Version::FIRST
 
     def notes

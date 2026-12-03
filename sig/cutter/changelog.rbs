@@ -112,6 +112,12 @@ module Cutter
     # Returns true when there are no entries.
     def empty?: () -> bool
 
+    # Returns true when there are entries, and each raises a version by a
+    # patch alone: each is under `### Fixed` or `### Security`, and none is
+    # marked breaking. Entries that a commit adds are then the entries of a
+    # fix, which Cutter carries to release lines.
+    def fix?: () -> bool
+
     # Returns the version of a release of these entries after the release
     # `previous`, by the largest change among them, or Version::FIRST when
     # there was no release before it.

@@ -1,0 +1,90 @@
+# Carrying fixes: each fix that releases from trunk, cherry-picked onto
+# every living release line, so that each line's CI tests it and its passing
+# run releases a patch.
+module Cutter
+  # A changelog with a fix's entries written into its `## [Unreleased]`
+  # section, as a release line's changelog gets them when Cutter carries the
+  # fix there.
+  class CarriedChangelog
+    # Reads `text`, a changelog, to write `changes`, the entries a fix
+    # added on trunk, into it.
+    def initialize: (String text, Changes changes) -> void
+
+    # Returns `has no ## [Unreleased] heading` when the changelog has none,
+    # and nil otherwise.
+    def problem: () -> String?
+
+    # Returns the changelog with each entry under its `###` heading in
+    # `## [Unreleased]`, after the entries already there. A heading the
+    # section lacks is added in Keep a Changelog's order of headings. A
+    # heading inside a comment or a fenced code block counts for nothing.
+    # Every other line stays as it was, and so do the text's line ending, a
+    # byte-order mark, and a line ending at its end, or none.
+    def to_s: () -> String
+
+    @changelog: ChangelogText
+    @changes: Changes
+  end
+
+  # The lines of a changelog's `## [Unreleased]` section, in groups: the
+  # lines before its first `###` heading, and each heading with the lines
+  # under it.
+  class UnreleasedGroups
+    # Returns the groups of the section of `changelog`.
+    def self.of: (ChangelogText changelog) -> UnreleasedGroups
+
+    # Holds `parts`, in order.
+    def initialize: (Array[UnreleasedPart] parts) -> void
+
+    # Returns the groups with each of `changes` added under its heading, as
+    # #add adds it.
+    def with: (Changes changes) -> UnreleasedGroups
+
+    # Returns the groups with `entries` at the end of the list under the
+    # first group whose heading is `heading`, or, when no group has it,
+    # with a new group of that heading and the entries, before the first
+    # group whose heading Keep a Changelog lists after it.
+    def add: (String heading, Array[Entry] entries) -> UnreleasedGroups
+
+    # Returns the lines of each group, in order.
+    def to_a: () -> Array[Array[String]]
+
+    @parts: Array[UnreleasedPart]
+
+    private def extended: (Integer at, Array[Entry] entries) -> Array[UnreleasedPart]
+    private def inserted: (String heading, Array[Entry] entries) -> Array[UnreleasedPart]
+  end
+
+  # One group of a changelog's `## [Unreleased]` section: a `###` heading
+  # and the lines under it, or the lines before the first heading.
+  class UnreleasedPart
+    # Keep a Changelog's headings, in the order it lists them.
+    ORDER: Array[String]
+
+    # Returns a group of the heading `heading` alone, such as `### Fixed`.
+    def self.titled: (String heading) -> UnreleasedPart
+
+    # Holds `lines`, the group's lines without their line endings.
+    def initialize: (Array[String] lines) -> void
+
+    # Returns the name of the group's heading, such as `Fixed`, or nil for
+    # the lines before the first heading.
+    def heading: () -> String?
+
+    # Returns true when the group's heading is `name`.
+    def under?: (String name) -> bool
+
+    # Returns true when Keep a Changelog lists the group's heading after the
+    # heading `name`. Returns false for the lines before the first heading.
+    def after?: (String name) -> bool
+
+    # Returns the group with each of `entries` as a list item after the
+    # group's last line that isn't blank, one blank line after the heading.
+    def with: (Array[Entry] entries) -> UnreleasedPart
+
+    # Returns the group's lines.
+    def to_a: () -> Array[String]
+
+    @lines: Array[String]
+  end
+end
