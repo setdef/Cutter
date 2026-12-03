@@ -4,14 +4,14 @@ require "test_helper"
 require "support/carrier_test_case"
 
 class CarrierRedTest < CarrierTestCase
-  BROKEN = "release/1.0 is red, and fixes wait for it"
+  BROKEN = "`release/1.0` is red, and fixes wait for it"
 
   def test_files_a_concern_for_a_line_red_for_its_own_cause
     assert_equal BROKEN, title(PICK, PERSON)
   end
 
   def test_files_a_concern_for_a_line_red_with_a_fix_cutter_carried_on_its_tip
-    assert_equal "release/1.0 waits for a revert of a fix", title(PERSON, PICK)
+    assert_equal "`release/1.0` waits for a revert of a fix", title(PERSON, PICK)
   end
 
   def test_waits_with_no_concern_on_a_line_whose_tip_reverts_a_fix_cutter_carried

@@ -12,7 +12,15 @@ class CarryStepTest < CarryStepTestCase
   def test_closes_the_issue_of_each_line_with_nothing_for_a_person
     published
 
-    assert_equal [[], ["carry release/1.0", "carry release/1.0"]], desk.settled
+    assert_equal [[], ["carry release/1.0"]], desk.settled
+  end
+
+  def test_closes_no_issue_of_a_line_whose_ci_run_hasnt_ended
+    hold(verdicts: { "release/1.0" => :running })
+
+    published
+
+    assert_equal [[], []], desk.settled
   end
 
   def test_hands_the_desk_a_line_that_a_person_has_to_put_right
@@ -20,7 +28,7 @@ class CarryStepTest < CarryStepTestCase
 
     published
 
-    assert_equal [["release/1.0 is red, and fixes wait for it"], ["carry release/1.0"]], desk.settled
+    assert_equal [["`release/1.0` is red, and fixes wait for it"], []], desk.settled
   end
 
   def test_warns_and_succeeds_when_github_fails

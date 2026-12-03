@@ -295,6 +295,12 @@ module Cutter
       # any other failure. Asks GitHub the first time, one request.
       def commit: () -> String?
 
+      # Creates the branch at `target`, with one request, and never moves a
+      # branch that exists. Raises Error when GitHub refuses, as it does
+      # when the branch exists, or at a commit whose workflow files differ
+      # from the default branch's, for the run's token.
+      def create: (String target) -> void
+
       # Points the branch at `target`: creates it when #commit is nil, and
       # otherwise updates it with force, whether or not `target` comes after
       # the commit it points at. Raises Error when GitHub refuses, as it

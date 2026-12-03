@@ -11,11 +11,11 @@ module Cutter
       @carrier = carrier
     end
 
-    def outcome(done)
+    def outcome(done, kind = LineOutcome)
       workflow = @carrier.workflow
       # GitHub starts no workflow for a push made with the run's token.
       @carrier.github.start_workflow(workflow, @line.branch)
-      LineOutcome.new(@line, "#{done}, and started #{workflow} there.")
+      kind.new(@line, "#{done}, and started #{workflow} there.")
     rescue GitHub::Error
       LineWarning.new(@line, "#{done}. #{$ERROR_INFO}; the next run of #{workflow} on #{@line} tests it.")
     end

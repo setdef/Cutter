@@ -18,10 +18,12 @@ module Cutter
           .first
       end
 
+      def create(target) = change("POST", "refs", ref: "#{HEADS}#{@branch}", sha: target)
+
       def point(target)
         # The branch follows the highest release, which needn't come after
         # the commit it points at, so an update is forced.
-        return change("POST", "refs", ref: "#{HEADS}#{@branch}", sha: target) unless commit
+        return create(target) unless commit
 
         change("PATCH", "refs/heads/#{@branch}", sha: target, force: true)
       end

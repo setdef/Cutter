@@ -108,6 +108,11 @@ module Cutter
     # `target` comes after the commit it points at. Raises
     # Cutter::GitHub::Error when GitHub refuses.
     def point: (String target) -> void
+
+    # Creates the branch at the commit `target`, and never moves a branch
+    # that exists. Raises Cutter::GitHub::Error when GitHub refuses, as it
+    # does when the branch exists.
+    def create: (String target) -> void
   end
 
   # The branch `stable`, which follows the highest release from 1.0.0 on of

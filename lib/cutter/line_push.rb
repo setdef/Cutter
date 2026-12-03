@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "app_notice"
 require_relative "line_outcome"
 require_relative "line_start"
 
@@ -49,18 +50,20 @@ module Cutter
 
   class AppPush < LinePush
     def outcome(tried)
-      return super if github.app?
-
-      LineNotice.new(line, "#{tried.said}The workflow files of #{line} differ from the default branch's, and " \
-                           "GitHub refuses the run's token a push there, so Cutter carried nothing: give the " \
-                           "release workflow a GitHub App.")
+      problem = missing
+      problem ? AppNotice.new(line, "#{tried.said}#{problem}", :carry) : super
     end
 
     private
 
     def answer = clone.push_with(github.app_credentials)
 
-    def unpushed = github.app_problem || super
+    def missing
+      return github.app_problem if github.app?
+
+      "The workflow files of #{line} differ from the default branch's, and GitHub refuses the run's token a " \
+        "push there, so Cutter carried nothing: give the release workflow a GitHub App."
+    end
 
     def landed(done)
       # GitHub starts the workflows that run on a push for a push made with

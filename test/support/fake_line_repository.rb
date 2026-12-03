@@ -3,18 +3,12 @@
 module FakeLineRepository
   Pointed = Data.define(:branch, :commit, :token)
 
-  class Branch
-    def initialize(name, commit, token, requests)
-      # One branch, which records each time a test's code points it.
-      @name = name
-      @commit = commit
-      @token = token
-      @requests = requests
+  # One branch, which records each time a test's code creates it.
+  Branch = Data.define(:name, :commit, :token, :requests, :refuses) do
+    def create(target)
+      refuses&.then { raise it }
+      requests << Pointed.new(name, target, token)
     end
-
-    attr_reader :commit
-
-    def point(target) = @requests << Pointed.new(@name, target, @token)
   end
 
   def tags = @held.tags
@@ -25,7 +19,7 @@ module FakeLineRepository
 
   def jobs = @held.jobs
 
-  def branch(name) = Branch.new(name, @held.branches[name], :run, @requests)
+  def branch(name) = Branch.new(name, @held.branches[name], :run, @requests, @held.refuses)
 
-  def branch_with_app(name) = Branch.new(name, @held.branches[name], :app, @requests)
+  def branch_with_app(name) = Branch.new(name, @held.branches[name], :app, @requests, @held.refuses)
 end

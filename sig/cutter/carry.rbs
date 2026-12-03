@@ -416,25 +416,45 @@ module Cutter
   end
 
   # What carrying fixes onto a line came to, which the step writes: a line
-  # of the summary.
+  # of the summary. It tells of a look that found the line well, so the
+  # line's issue closes.
   class LineOutcome
-    # Holds `summary`, what came of the line `line`.
-    def initialize: (ReleaseLine line, String summary) -> void
+    # Holds `summary`, what came of the line `line`, and `concern`, the
+    # problem a person has to put right, or nil.
+    def initialize: (ReleaseLine line, String summary, ?Issues::Concern? concern) -> void
 
-    # Returns the problem of the line that a person has to put right, or nil.
-    def concern: () -> Issues::Concern?
+    # The problem a person has to put right, or nil.
+    attr_reader concern: Issues::Concern?
 
     # Returns the key of the line's problem, such as `carry release/1.0`,
     # whether or not there is one now.
     def key: () -> String
+
+    # Returns the key of the line's issue, which closes, since the look that
+    # this outcome tells of found the line well.
+    def cleared: () -> String?
 
     # Writes the summary as a line of `step`'s summary.
     def write: (Step step) -> void
 
     @line: ReleaseLine
     @summary: String
+    @concern: Issues::Concern?
 
     private attr_reader summary: String
+  end
+
+  # What an outcome that says nothing of how its line stands has: a CI run
+  # that hasn't ended, a request that failed, or a problem for a person.
+  module Unsettled
+    # Returns nil: the line's issue stays as it is.
+    def cleared: () -> nil
+  end
+
+  # An outcome of a look that found nothing of how the line stands, a line
+  # of the summary.
+  class LineUnsettled < LineOutcome
+    include Unsettled
   end
 
   # An outcome that a person may want to see: a notice and a line of the
@@ -444,20 +464,80 @@ module Cutter
     def write: (Step step) -> void
   end
 
+  # A notice of a look that found nothing of how the line stands.
+  class UnsettledNotice < LineNotice
+    include Unsettled
+  end
+
   # An outcome that a person should see: a warning and a line of the
   # summary, with a problem for a person to put right, or none.
   class LineWarning < LineOutcome
-    # Holds `summary`, what came of the line `line`, and `concern`, the
-    # problem a person has to put right, or nil.
-    def initialize: (ReleaseLine line, String summary, ?Issues::Concern? concern) -> void
-
-    # The problem a person has to put right, or nil.
-    attr_reader concern: Issues::Concern?
+    include Unsettled
 
     # Writes the summary as a warning and a line of `step`'s summary.
     def write: (Step step) -> void
+  end
 
-    @concern: Issues::Concern?
+  # A line that Cutter carried nothing onto, or didn't cut, because the
+  # workflow files there differ from the default branch's and the caller
+  # gave no GitHub App, or one that can't be used. A person has to give
+  # one, or put the line right.
+  class AppNotice < UnsettledNotice
+    # Holds `summary`, what came of the line `line`, and `did`, `:carry` or
+    # `:cut`, what Cutter didn't do for it, for the issue that says what to
+    # do.
+    def initialize: (ReleaseLine line, String summary, Symbol did) -> void
+  end
+
+  # The issues Cutter files for a release line that a person has to put
+  # right, which each name the line as code, where GitHub links no mention
+  # or reference.
+  module LineConcerns
+    # What the issue of a red line says to wait for.
+    PUT_RIGHT: String
+
+    # What the issue of a fix that waits for a revert says of the revert.
+    REVERT: String
+
+    # What the issue of a line that needs a GitHub App says to do.
+    APP: String
+
+    # The words of each kind of issue: what follows the line's name in its
+    # title, what Cutter tried, and what to do.
+    TEXTS: Hash[Symbol, Array[String]]
+
+    # Returns the key of the issue for `line`, such as `carry release/1.0`.
+    def self.key: (ReleaseLine line) -> String
+
+    # Returns the issue for a line whose tip's CI run failed for a cause of
+    # its own, which `summary` tells.
+    def self.red: (ReleaseLine line, String summary) -> Issues::Concern
+
+    # Returns the issue for a line whose tip is a fix Cutter carried that
+    # failed, which `summary` tells.
+    def self.waiting: (ReleaseLine line, String summary) -> Issues::Concern
+
+    # Returns the issue for a line that needs a GitHub App, which `summary`
+    # tells, where Cutter did not `did`, `:carry` or `:cut`.
+    def self.app: (ReleaseLine line, String summary, Symbol did) -> Issues::Concern
+
+    # Returns the issue for a line that GitHub refused to cut, which
+    # `summary` tells.
+    def self.uncut: (ReleaseLine line, String summary) -> Issues::Concern
+
+    # Returns the name of `line` as Markdown code.
+    def self.shown: (ReleaseLine line) -> String
+
+    # Returns the issue of the kind `kind`, a key of TEXTS, for `line`, with
+    # `summary`.
+    def self.build: (Symbol kind, ReleaseLine line, String summary) -> Issues::Concern
+  end
+
+  # A line that Cutter failed to cut. A line is cut only in the run that
+  # publishes the version that begins it, so a person has to cut it.
+  class FailedCut < LineWarning
+    # Holds `problem`, why GitHub refused the cut of the line `line`.
+    def initialize: (ReleaseLine line, String problem) -> void
   end
 
   # Carries the fixes of one release from trunk onto release lines.
@@ -559,7 +639,6 @@ module Cutter
     @commits: Array[BuildCop::Commit]
 
     private def reverts_carried?: (BuildCop::Commit tip) -> bool
-    private def key: () -> String
     private def failed: () -> String
     private def reverted: () -> LineOutcome
     private def waiting: (BuildCop::Commit tip) -> LineOutcome
@@ -625,11 +704,12 @@ module Cutter
   # The push of the fixes carried onto a line with the GitHub App's token,
   # after which GitHub starts the workflows that run on a push.
   class AppPush < LinePush
-    # Returns a notice that says to give the release workflow an App, and
-    # pushes nothing, when the caller gave none; a warning when the App
-    # can't be used; and otherwise what LinePush#outcome returns, with no
-    # workflow started.
+    # Returns an AppNotice, and pushes nothing, when the caller gave no App
+    # or the App can't be used; and otherwise what LinePush#outcome returns,
+    # with no workflow started.
     def outcome: (TriedFixes tried) -> LineOutcome
+
+    private def missing: () -> String?
   end
 
   # The start of CI on a line, after a push with the run's token, which
@@ -640,8 +720,9 @@ module Cutter
 
     # Starts the workflow and returns a line of the summary that says `done`
     # and that it started it, or, when GitHub refuses, a warning that says
-    # the line's next run tests it.
-    def outcome: (String done) -> LineOutcome
+    # the line's next run tests it. Makes the outcome of the class `kind`,
+    # LineOutcome unless the start follows no passing run.
+    def outcome: (String done, ?singleton(LineOutcome) kind) -> LineOutcome
 
     @line: ReleaseLine
     @carrier: Carrier
@@ -673,14 +754,16 @@ module Cutter
     # workflow files there are the default branch's, and then starts the
     # carrier's workflow there, as LineStart does; and with the App's token
     # where they differ, after which GitHub starts the workflows that run on
-    # a push. Without an App there, cuts nothing and returns a notice. Cuts
-    # nothing either when the branch exists, as when a person cut it.
+    # a push. Without an App there, cuts nothing and returns an AppNotice.
+    # Cuts nothing either when the branch exists, as when a person cut it,
+    # and never moves it. When GitHub refuses the cut, returns a FailedCut.
     def outcome: () -> LineOutcome
 
     @line: ReleaseLine
     @carrier: Carrier
 
     private def github: () -> _Lines
+    private def cut: () -> LineOutcome
     private def done: () -> String
     private def exists: () -> LineOutcome
     private def run_token: () -> LineOutcome

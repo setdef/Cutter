@@ -30,9 +30,8 @@ module Cutter
 
     def settle(outcomes)
       outcomes.each { it.write(@step) }
-      concerns = outcomes.filter_map(&:concern)
-      # A line looked at with nothing for a person has no open issue.
-      @desk.settle(concerns, outcomes.reject(&:concern).map(&:key), 0)
+      # A line looked at and found well has no open issue.
+      @desk.settle(outcomes.filter_map(&:concern), outcomes.filter_map(&:cleared), 0)
     end
   end
 end

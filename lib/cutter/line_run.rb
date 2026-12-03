@@ -12,7 +12,7 @@ module Cutter
     def outcome(line, released)
       return @carrier.onto(line, released, verdict) if @carrier.github.branch(line.branch).commit == line.tip
 
-      LineOutcome.new(line, "#{line} moved past #{line.short}, so the run on its tip carries fixes.")
+      LineUnsettled.new(line, "#{line} moved past #{line.short}, so the run on its tip carries fixes.")
     end
 
     private

@@ -11,7 +11,7 @@ module Cutter
 
     def outcome
       # The run's own release job carries fixes onto the line once it passes.
-      LineOutcome.new(@line, "#{@line} waits for its CI run on #{@line.short} to end.")
+      LineUnsettled.new(@line, "#{@line} waits for its CI run on #{@line.short} to end.")
     end
   end
 
@@ -23,7 +23,7 @@ module Cutter
 
     def outcome
       # A line whose tip no run tests would wait forever, so Cutter starts one.
-      LineStart.new(@line, @carrier).outcome("#{@line} has no CI run on its tip, #{@line.short}")
+      LineStart.new(@line, @carrier).outcome("#{@line} has no CI run on its tip, #{@line.short}", LineUnsettled)
     end
   end
 end

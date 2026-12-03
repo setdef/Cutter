@@ -2,14 +2,18 @@
 
 module Cutter
   class LineOutcome
-    def initialize(line, summary)
+    def initialize(line, summary, concern = nil)
       @line = line
       @summary = summary
+      @concern = concern
     end
 
-    def concern = nil
+    # @dynamic concern
+    attr_reader :concern
 
     def key = "carry #{@line}"
+
+    def cleared = key
 
     def write(step) = step.summarize(summary)
 
@@ -19,18 +23,24 @@ module Cutter
     attr_reader :summary
   end
 
+  module Unsettled
+    def cleared = nil
+  end
+
+  class LineUnsettled < LineOutcome
+    include Unsettled
+  end
+
   class LineNotice < LineOutcome
     def write(step) = step.notice(summary)
   end
 
-  class LineWarning < LineOutcome
-    def initialize(line, summary, concern = nil)
-      super(line, summary)
-      @concern = concern
-    end
+  class UnsettledNotice < LineNotice
+    include Unsettled
+  end
 
-    # @dynamic concern
-    attr_reader :concern
+  class LineWarning < LineOutcome
+    include Unsettled
 
     def write(step) = step.note(summary, summary)
   end

@@ -10,7 +10,7 @@ This applies from 1.0.0 on. Before 1.0.0, release the fix from trunk as the next
 
 - Your CI workflow runs on pushes to `release/**`, as [Getting started](../getting-started.md) shows.
 - The [build cop](build-cop.md) runs with `revert: true`, and its `branches` input holds `release/*`, as it does by default. It reverts a fix whose CI run fails on a release branch, which is how Cutter skips a fix that doesn't work there.
-- Where your release branches' workflow files differ from trunk's, as they do once trunk changes a workflow file, the release workflow has a [GitHub App](../reference/release.md#a-github-app). Without one, Cutter pushes nothing to such a branch, and the branch's runs release nothing.
+- Where your release branches' workflow files differ from trunk's, as they do once trunk changes a workflow file, the release workflow has a [GitHub App](../reference/release.md#a-github-app). Without one, Cutter pushes nothing to such a branch, files an issue titled `` `release/1.0` needs a GitHub App, and fixes wait for it ``, and the branch's runs release nothing.
 
 ## Fix the bug on trunk first
 
@@ -43,7 +43,7 @@ Cutter moves `stable` only when the patch is the highest version released so far
 
 You don't cut them. When trunk releases a newer minor version, such as `v1.1.0`, Cutter cuts `release/1.0` from the newest 1.0 tag and starts your CI workflow there. That run carries every fix trunk released since that tag, and releases them as a patch of 1.0.
 
-A branch you cut yourself, from a tag, is a release branch the same way, and Cutter never cuts over one that exists.
+A branch you cut yourself, from a tag, is a release branch the same way, and Cutter never cuts over one that exists. When GitHub refuses the cut, Cutter doesn't try again, and an issue titled `` `release/1.1` was not cut, and fixes for it wait for you `` says to cut the branch yourself.
 
 ## When Cutter skips a fix
 
@@ -82,9 +82,9 @@ For a bug that trunk doesn't have, commit the fix on the release branch, with it
 
 ## When a release branch is red
 
-When a CI run on a branch's tip fails for a cause of the branch's own, Cutter carries nothing there and files an issue titled `release/1.0 is red, and fixes wait for it`. Put the branch right with a commit of your own. Its passing run carries every fix the branch lacks, in order, and closes the issue.
+When a CI run on a branch's tip fails for a cause of the branch's own, Cutter carries nothing there and files an issue titled `` `release/1.0` is red, and fixes wait for it ``. Put the branch right with a commit of your own. Its passing run carries every fix the branch lacks, in order, and closes the issue.
 
-When the tip is a fix Cutter carried that failed, and no build cop reverts it, the issue is titled `release/1.0 waits for a revert of a fix`. Revert that commit with `git revert`, and push.
+When the tip is a fix Cutter carried that failed, and no build cop reverts it, the issue is titled `` `release/1.0` waits for a revert of a fix ``. Revert that commit with `git revert`, and push.
 
 ## When the branch is done
 
