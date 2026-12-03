@@ -23,7 +23,7 @@ module Cutter
       end
 
       def run(github, clones, app)
-        problem = github.problem || @inputs.problem
+        problem = github.problem || app.problem || @inputs.problem
         problem ? stop(problem) : failing { act(github, clones, app) }
       end
 

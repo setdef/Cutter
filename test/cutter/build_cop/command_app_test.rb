@@ -6,10 +6,6 @@ require "support/build_cop_command_test_case"
 class BuildCopCommandAppTest < BuildCopCommandTestCase
   REVERT = { "CUTTER_REVERT" => "true" }.freeze
 
-  class Misnamed < FakeCI
-    def problem = "the app-id input is set, but the build cop got no app-private-key secret"
-  end
-
   def initialize(name)
     super
     hold(files: { BROKE.sha => [".github/workflows/ci.yml"] })
@@ -36,7 +32,7 @@ class BuildCopCommandAppTest < BuildCopCommandTestCase
   end
 
   def test_stops_for_an_app_it_cant_use_and_asks_nothing
-    @github = Misnamed.new
+    @app = FakeApp.new("the app-id input is set, but the build cop got no app-private-key secret")
 
     assert_equal [1, "::error::the app-id input is set, but the build cop got no app-private-key secret\n", []],
                  [command(REVERT), out.string, github.requests]

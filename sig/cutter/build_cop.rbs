@@ -10,9 +10,8 @@ module Cutter
     # its CI runs, and the two changes it makes there through GitHub's API.
     # A Cutter::GitHub::Client answers for a repository on GitHub.
     interface _GitHub
-      # Returns why the build cop can't ask GitHub anything, as a sentence
-      # for the summary, such as a missing token, or a GitHub App the caller
-      # named without its private key, or nil when it can. Asks GitHub
+      # Returns why the build cop can't ask GitHub anything without a token,
+      # as a sentence for the summary, or nil when it can. Asks GitHub
       # nothing.
       def problem: () -> String?
 
@@ -1729,6 +1728,16 @@ module Cutter
       private def stopped: (Step step) -> Integer
     end
 
+    # The GitHub App the caller named, or none, as the build cop uses it.
+    interface _App
+      include _Credentials
+
+      # Returns why the build cop can't use the App, as a sentence for the
+      # summary, such as an App named without its private key, or nil when
+      # there is none or it can. Asks GitHub nothing.
+      def problem: () -> String?
+    end
+
     # The build cop's step: it decides each guarded branch's next step, takes
     # them when it reverts, and says what it decided.
     class Command
@@ -1751,9 +1760,9 @@ module Cutter
       # `action`, `commit`, and `run` outputs. Returns 1, with each reason as
       # an error annotation, when a step stays for a person or, with `revert:
       # true`, a branch stays red; returns 0 otherwise. Returns 1 without
-      # asking anything when `github` gives a problem, or the `days` input is
-      # no number above 0, and, after an OldGit, with its message alone,
-      # since another run gives the same answer, and after a
+      # asking anything when `github` gives a problem, or `app` does, or the
+      # `days` input is no number above 0, and, after an OldGit, with its
+      # message alone, since another run gives the same answer, and after a
       # GitHub::Rejected, with its message and Refused::SAME, as an error
       # annotation and as the summary, and `none` as the `action`, and after a
       # FetchDenied the same way, since GitHub refuses the fetch of the
@@ -1769,7 +1778,7 @@ module Cutter
       # Concerns.setup; and
       # each returns 0 once an issue tells a person, or 1 when the desk
       # can't file it.
-      def run: (_GitHub github, _Clones clones, _Credentials app) -> Integer
+      def run: (_GitHub github, _Clones clones, _App app) -> Integer
 
       @inputs: Inputs
       @step: Step

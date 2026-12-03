@@ -364,8 +364,8 @@ module Cutter
       # Returns true when the caller named a GitHub App. Asks GitHub nothing.
       def app?: () -> bool
 
-      # Returns TOKENLESS when the build cop got no token, and otherwise
-      # AppToken#problem for the App the caller named. Asks GitHub nothing.
+      # Returns TOKENLESS when the build cop got no token, and otherwise nil.
+      # Asks GitHub nothing.
       def problem: () -> String?
 
       # Creates the branch named `branch` at `commit`, as #create_branch

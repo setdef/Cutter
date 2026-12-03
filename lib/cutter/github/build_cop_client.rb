@@ -17,7 +17,7 @@ module Cutter
         @app = app
       end
 
-      def problem = (TOKENLESS if super) || @app.problem
+      def problem = (TOKENLESS if super)
 
       def app? = @app.given?
 
