@@ -2,7 +2,7 @@
 
 Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54).
 
-`setdef/Cutter/.github/workflows/version.yml` is a reusable workflow. A job early in your CI workflow calls it with `uses:`, and the jobs that build your project read its `version` output, so that each run builds with the version it would release as. In a run for a version tag, the version is the tag's. In a run for `trunk` or a `release/X.Y` branch, it is the version the commit would release as, which [the release workflow](release.md) shows in that run's summary.
+`setdef/Cutter/.github/workflows/version.yml` is a reusable workflow. A job early in your CI workflow calls it with `uses:`, and the jobs that build your project read its `version` output, so that each run builds with the version it would release as. In a run for a version tag, the version is the tag's. In a run for `trunk` or a `release/X.Y` branch, it is the version the commit would release as, which [the release workflow](release.md) shows in that run's summary, and which that run releases, with no tag pushed, as [Releasing a commit with no tag pushed](release.md#releasing-a-commit-with-no-tag-pushed) describes. A run with no job that calls this workflow releases nothing that way.
 
 ## Calling it
 
@@ -54,7 +54,7 @@ A run for an event other than `push` and `workflow_dispatch`, a tag by any event
 
 ## The `cutter-version` artifact
 
-The job uploads an artifact named `cutter-version` to the run, which holds what the job named, the commit of Cutter it ran, and its inputs. Give none of your artifacts that name. If you merge artifacts into the one your release publishes, with [`actions/upload-artifact/merge`](https://github.com/actions/upload-artifact/tree/main/merge), give the merge a `pattern` that matches only your artifacts, so that `cutter-version` stays out of the release.
+The job uploads an artifact named `cutter-version` to the run, which holds what the job named, the commit of Cutter it ran, and its inputs. The release job of the same run reads it, and releases its commit only when the artifact holds the version that job would release, the same commit of Cutter, and the same inputs, since only then do your files carry that version. Give none of your artifacts that name. If you merge artifacts into the one your release publishes, with [`actions/upload-artifact/merge`](https://github.com/actions/upload-artifact/tree/main/merge), give the merge a `pattern` that matches only your artifacts, so that `cutter-version` stays out of the release.
 
 ## Permissions
 

@@ -1,6 +1,6 @@
 # Tokens and permissions
 
-Cutter's workflows push commits, create releases from tags, move branches, and revert commits in your repository. This page explains which credentials they use to do it, what each one can reach, and what you give up when you add one. Each workflow's [reference](../reference/README.md) lists the exact permissions it needs.
+Cutter's workflows push commits, create tags and releases, move branches, and revert commits in your repository. This page explains which credentials they use to do it, what each one can reach, and what you give up when you add one. Each workflow's [reference](../reference/README.md) lists the exact permissions it needs.
 
 ## The run's token
 
@@ -12,48 +12,49 @@ The token has limits that shape what Cutter does:
 
 - **A push made with it starts no workflow,** apart from `workflow_dispatch`. After Cutter pushes a record commit or a revert, it starts your CI workflow by hand, and no `workflow_run` event comes when it ends, so the build cop learns the result from its schedule. With `watch: true`, it learns the result from its `watch` job instead.
 - **It can't create or change a workflow file.** GitHub refuses a push made with it that adds or changes a file under `.github/workflows/`. The build cop therefore can't revert a commit that changed one, or bisect past it, and leaves those to you. With a GitHub App, it does both, with the App's token.
-- **It can't create a release whose target commit changes a workflow file** compared with your default branch. Cutter creates each release from the tag you pushed, and passes no target commit, which GitHub allows.
-- **It can't point a branch at a commit whose workflow files differ** from those on your default branch. From 1.0.0 on, the release workflow therefore moves `stable` to such a release only with a GitHub App's token, and without one leaves `stable` where it is and says so.
+- **It can't create a release whose target commit changes a workflow file** compared with your default branch. Cutter creates each release from a tag that exists already, and passes no target commit, which GitHub allows.
+- **It can't point a branch, or a tag, at a commit whose workflow files differ** from those on your default branch. From 1.0.0 on, the release workflow therefore moves `stable` to such a release only with a GitHub App's token, and without one leaves `stable` where it is and says so. Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54). For the same reason, a run for trunk or a release branch tags such a commit only with the App's token, and without one releases nothing from it and says so; a later commit's run releases its changes.
+- **A tag made with it starts no workflow.** So the run that tags its commit releases it, and no run for the tag follows. A tag made with a GitHub App's token starts the workflows that run on a push of it, and that run of your CI finds the release done.
 
 ## The permissions you grant
 
 | Permission | Release workflow | Build cop |
 | - | - | - |
-| `contents: write` | creates the release, uploads its files, pushes the record commit. From 1.0.0 on, it also moves `stable` | pushes reverts and `bisect/` branches |
-| `actions: write` | reads the run's jobs, downloads its artifact, starts your CI | reads CI runs, runs failed jobs again, starts your CI |
+| `contents: write` | creates the release, uploads its files, pushes the record commit, and tags a commit it releases with no tag pushed. From 1.0.0 on, it also moves `stable` | pushes reverts and `bisect/` branches |
+| `actions: write` | reads the run's jobs, downloads its artifacts, starts your CI | reads CI runs, runs failed jobs again, starts your CI |
 
 The build cop with `revert: false` only reads, so that job needs `contents: read` and `actions: read`; raise both to `write` when you set `revert: true`. Grant them on the job that calls Cutter, and keep `permissions:` empty, or read-only, at the top of the workflow, so your other jobs get none of them.
 
 ## A GitHub App
 
-The build cop can take a [GitHub App](../reference/build-cop.md#github-app) whose token may change workflow files. With it, the build cop reverts and bisects past workflow changes too. The release workflow can take [the same App](../reference/release.md#a-github-app-for-stable), and with it moves `stable` to a release whose workflow files differ from your default branch's.
+The build cop can take a [GitHub App](../reference/build-cop.md#github-app) whose token may change workflow files. With it, the build cop reverts and bisects past workflow changes too. The release workflow can take [the same App](../reference/release.md#a-github-app), and with it moves `stable` to a release whose workflow files differ from your default branch's, and tags such a commit to release it.
 
 The App's private key is a stored credential. Anyone who obtains it can push to your repository and change its workflows, for as long as the key works. Where you keep it decides who can read it:
 
 - **A repository or organization secret** can be read by every workflow in your repository.
-- **A secret of an environment** is available only to the jobs that name that environment. With the `app-environment` input, the build cop's job names the environment, and you pass the key by name. The release workflow's `release` job takes the same input, and of its steps only the record step reads the key. Your other workflows can't read it, unless one of their jobs names the same environment. The environment's rules for who may do that, such as required reviewers, are yours to set, and a required reviewer or a wait timer applies to every run of the build cop's job, so each run would wait for an approval or the timer: [Keep the key in an environment](../reference/build-cop.md#keep-the-key-in-an-environment).
+- **A secret of an environment** is available only to the jobs that name that environment. With the `app-environment` input, the build cop's job names the environment, and you pass the key by name. The release workflow's `release` job takes the same input, and of its steps the release step and the record step read the key. Your other workflows can't read it, unless one of their jobs names the same environment. The environment's rules for who may do that, such as required reviewers, are yours to set, and a required reviewer or a wait timer applies to every run of the build cop's job, so each run would wait for an approval or the timer: [Keep the key in an environment](../reference/build-cop.md#keep-the-key-in-an-environment).
 
-Add the App only if reverting workflow changes by hand costs you more than the risk that remains. The same holds for moving `stable` past a workflow change by hand.
+Add the App only if reverting workflow changes by hand costs you more than the risk that remains. The same holds for moving `stable` past a workflow change by hand, and for releasing from a release branch whose workflow files have fallen behind trunk's.
 
-Within the build cop's job, Cutter keeps the key and the token it mints from the key out of sight. It does the same in the release job's record step. These hold in both:
+Within the build cop's job, Cutter keeps the key and the token it mints from the key out of sight. It does the same in the release job's release step and record step. These hold in each:
 
 - The key reaches Cutter's Ruby on standard input, after the run's token. It is never an argument, which other users of the runner could read in its process list, and never in an environment variable that a process Cutter starts would inherit.
-- The build cop mints a token from the App only when it pushes a revert that changes a workflow file, or creates a `bisect/` branch for a batch that holds a workflow change. The record step mints one only when it moves `stable` to a release whose workflow files differ from your default branch's. Each asks GitHub for a token of your repository alone, with Contents and Workflows write and nothing else. Every other request and push uses the run's token. The App's token expires an hour after Cutter mints it.
+- The build cop mints a token from the App only when it pushes a revert that changes a workflow file, or creates a `bisect/` branch for a batch that holds a workflow change. The record step mints one only when it moves `stable` to a release whose workflow files differ from your default branch's, and the release step only when it tags such a commit to release it. Each asks GitHub for a token of your repository alone, with Contents and Workflows write and nothing else. Every other request and push uses the run's token. The App's token expires an hour after Cutter mints it.
 - To ask for the token, Cutter signs a JSON Web Token with the key, which GitHub takes as the App's for 5 minutes.
-- git gets the App's token as it gets the run's: from a file that only the runner's user can read, which Cutter deletes once the push returns. Neither token is ever on git's command line, in its environment, or in the clone's `.git/config`. The record step moves `stable` through GitHub's API, and git never gets the App's token there.
+- git gets the App's token as it gets the run's: from a file that only the runner's user can read, which Cutter deletes once the push returns. Neither token is ever on git's command line, in its environment, or in the clone's `.git/config`. The record step moves `stable`, and the release step makes a tag's reference, through GitHub's API, and git never gets the App's token there.
 - Cutter writes neither the key nor a token in the job's log, its summary, or its annotations. As soon as it mints a token, it writes the workflow command `::add-mask::` and the token to standard output, so that GitHub's runner hides the token in the rest of the job's log. The runner doesn't echo that command into the log: in [`src/Runner.Worker/ActionCommandManager.cs`](https://github.com/actions/runner/blob/main/src/Runner.Worker/ActionCommandManager.cs), `AddMaskCommandExtension` has `public bool OmitEcho => true;`, and the runner echoes a command's line only when `!extension.OmitEcho`. When GitHub refuses a request, Cutter writes the request and GitHub's status, and nothing of GitHub's answer.
 
 ## Who may release
 
-Anyone who may push tags can release every version but 1.0.0. That includes an automated agent whose account has the write role, before 1.0.0 and after it.
+Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54). Anyone who may push to trunk releases: a commit whose changelog lists something new is released by the run that tests it, once every job of that run passes. The same holds for a `release/X.Y` branch. That includes an automated agent whose account has the write role, before 1.0.0 and after it. Anyone who may push tags can also release every version but 1.0.0 by pushing its tag. With `release-without-tag` set to `false`, only a pushed tag releases.
 
-1.0.0 alone is a person's. Going from `0.X.Y` to `1.0.0` is a one-time promise to your users that the public interface is stable, and a person settles what goes with it, such as your gem's name on a registry. Every release after it is made as the releases before it are, by anyone who may push tags.
+1.0.0 alone is a person's. Going from `0.X.Y` to `1.0.0` is a one-time promise to your users that the public interface is stable, and a person settles what goes with it, such as your gem's name on a registry. Cutter never picks 1.0.0, so no run releases it without its tag. Every release after it is made as the releases before it are.
 
 A [tag ruleset](../how-to/release-1.0.md) that targets exactly `v1.0.0` lists the accounts that may push that tag, and GitHub refuses the push from anyone else. GitHub matches that list by role, so an account with the admin role passes it, whether a person or an agent uses it.
 
 That ruleset's target matches no package's tag. In a repository of several packages, each package's 1.0.0 tag, such as `invoice/v1.0.0`, needs a target of its own in the ruleset, or anyone who may push tags can release that package's 1.0.0: [Keep each package's 1.0.0 a person's](../how-to/release-packages.md#keep-each-packages-100-a-persons).
 
-A package's patch tag after its 1.0.0, such as `invoice/v1.0.1`, is released from the package's release branch, `invoice/release/1.0`, and is open to anyone who may push tags, as every release after 1.0.0 is. Anyone who may push branches can push a branch with that name, as anyone can push `release/1.0`. Cutter releases the tag only when its commit is on `trunk` or on that branch and its CI run passed.
+A package's patch after its 1.0.0, such as `invoice/v1.0.1`, is released from the package's release branch, `invoice/release/1.0`, by the branch's passing run or by a pushed tag, as every release after 1.0.0 is. Anyone who may push branches can push a branch with that name, as anyone can push `release/1.0`. Cutter releases the version only when its commit is on `trunk` or on that branch and its CI run passed.
 
 Cutter doesn't check who pushed a tag. GitHub enforces the ruleset at the push, before any workflow runs.
 

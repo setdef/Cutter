@@ -156,17 +156,25 @@ module Cutter
     private def finish: (Step step) -> void
   end
 
+  # Which release of its own commit a run for a branch makes.
+  module UntaggedReleases
+    # Returns the release of the commit the run is for, as the one preview
+    # of `previews` names its tag, when the `CUTTER_RELEASE_WITHOUT_TAG`
+    # variable of `env` is `true`, and a tag of a version can release the
+    # commit. Otherwise returns a NoUntaggedRelease, and for two or more
+    # previews, since one run's outputs and record step hold one release,
+    # the one NoUntaggedRelease.several returns.
+    def self.of: (_Env env, _GitHub github, Array[Preview] previews) -> (UntaggedRelease | NoUntaggedRelease)
+
+    # Returns the release of `preview`'s commit, when it names a tag, and
+    # otherwise a NoUntaggedRelease that holds nothing.
+    def self.of_one: (_Env env, _GitHub github, Preview preview) -> (UntaggedRelease | NoUntaggedRelease)
+  end
+
   # The release of the commit a run for trunk or a release branch is for,
   # tagged by that run, from the files the run built with the version the
   # version workflow named.
   class UntaggedRelease
-    # Returns the release of the commit the run is for, as the one preview
-    # of `previews` names its tag, when the `CUTTER_RELEASE_WITHOUT_TAG`
-    # variable of `env` is `true`, and a tag of a version can release the
-    # commit. Otherwise returns a NoUntaggedRelease: for two or more
-    # previews, since one run's outputs and record step hold one release.
-    def self.of: (_Env env, _GitHub github, Array[Preview] previews) -> (UntaggedRelease | NoUntaggedRelease)
-
     # Releases `tag`, the tag that `preview` says a release of the commit the
     # run is for would have, with the inputs in `env`, through `github`.
     def initialize: (_Env env, _GitHub github, Preview preview, Tag tag) -> void
@@ -278,8 +286,18 @@ module Cutter
     # A hold that says nothing.
     QUIET: Hold
 
-    # Returns QUIET, having released nothing.
+    # Returns a NoUntaggedRelease for a run that previews several packages,
+    # whose hold, when any of `previews` names a tag, is a notice that says
+    # to push the first such tag, and otherwise QUIET.
+    def self.several: (Array[Preview] previews) -> NoUntaggedRelease
+
+    # Holds `hold`, QUIET by default.
+    def initialize: (?Hold hold) -> void
+
+    # Returns the hold, having released nothing.
     def release: (Step step, IO | StringIO err) -> Hold
+
+    @hold: Hold
   end
 
   # Why a run for a branch releases nothing that it could release, and how

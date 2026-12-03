@@ -62,14 +62,26 @@ on:
         required: false
         type: string
         default: ""
+      release-without-tag:
+        description: >-
+          true, the default, has a run for trunk or a release branch release its own commit once every other job
+          of the run passed, when its changelog lists something new for a version that a tag on the commit could
+          release: the run tags the commit, publishes the files it built, and records the release, as a run for a
+          pushed tag does. The run needs a job that calls the version workflow, version.yml, at the same commit of
+          Cutter and with the same changelog and packages inputs, and builds with its version output; without
+          one, the run releases nothing and says so in a notice. false keeps releases to the runs for tags you
+          push. A tag you push, v1.0.0 above all, releases through its run either way.
+        required: false
+        type: boolean
+        default: true
       app-id:
         description: >-
           The ID, or client ID, of a GitHub App installed on the repository with the Contents and Workflows
-          permissions, read and write, the one the build cop's app-id input names, whose token the record step
-          moves the stable branch with when GitHub refuses the run's token: when the workflow files at the
-          released commit differ from those on the default branch. It needs the app-private-key secret. Empty, the
-          default, means none, and the record step then leaves stable where it is for such a release, says why in
-          a warning, and succeeds.
+          permissions, read and write, the one the build cop's app-id input names, whose token Cutter uses where
+          GitHub refuses the run's token: when the workflow files at a commit differ from those on the default
+          branch, the release step tags a commit that a run for a branch releases, and the record step moves the
+          stable branch. It needs the app-private-key secret. Empty, the default, means none: such a commit is left
+          to a later commit's run, and stable stays where it is, each with a notice or warning that says why.
         required: false
         type: string
         default: ""
@@ -88,9 +100,10 @@ on:
     secrets:
       app-private-key:
         description: >-
-          The private key, in PEM form, of the GitHub App that the app-id input names. Only the record step reads
-          it, and mints a token from it only to move stable when the run's token can't. Anyone who obtains it can
-          push to the repository and change its workflows.
+          The private key, in PEM form, of the GitHub App that the app-id input names. The release step reads it,
+          and mints a token from it only to tag a commit when the run's token can't, and the record step mints one
+          only to move stable when the run's token can't. Anyone who obtains it can push to the repository and
+          change its workflows.
         required: false
     outputs:
       commit:
@@ -141,17 +154,22 @@ jobs:
     permissions:
       contents: write
       actions: write
-    # A key kept in this environment reaches this job, and the record step
-    # alone reads it. With deployment: false, GitHub creates no deployment
-    # object.
+    # A key kept in this environment reaches this job, and its two steps
+    # that run Cutter read it. With deployment: false, GitHub creates no
+    # deployment object.
     environment:
       name: ${{ inputs.app-environment }}
       deployment: false
     # One release at a time in a repository. A run for a second tag waits for
-    # the first, and neither cancels the other. A run for a branch publishes
-    # nothing, so it has a group of its own and waits for no one.
+    # the first, and neither cancels the other, and so does a run for a
+    # branch that may release its commit. A run for any other branch
+    # publishes nothing, so it has a group of its own and waits for no one.
+    # The names here only approximate those Cutter releases from, which
+    # costs at most a wait.
     concurrency:
-      group: ${{ github.ref_type == 'tag' && 'cutter-release' || format('cutter-branch-{0}', github.run_id) }}
+      group: >-
+        ${{ (github.ref_type == 'tag' || inputs.release-without-tag && (github.ref_name == 'trunk' ||
+        contains(github.ref_name, 'release/'))) && 'cutter-release' || format('cutter-branch-{0}', github.run_id) }}
       cancel-in-progress: false
       queue: max
     outputs:
@@ -177,12 +195,25 @@ jobs:
       # A missing artifact fails this step; the release step then stops the
       # run with Cutter's message, in the order of its checks.
       - name: Download the artifact
-        if: github.ref_type == 'tag'
+        if: >-
+          github.ref_type == 'tag' || inputs.release-without-tag && (github.ref_name == 'trunk' ||
+          contains(github.ref_name, 'release/'))
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ inputs.artifact }}
           path: ${{ runner.temp }}/cutter-artifact
+      # The version workflow's record of what the run's build was told; a run
+      # without one releases nothing of its branch.
+      - name: Download the version workflow's record
+        if: >-
+          github.ref_type == 'branch' && inputs.release-without-tag && (github.ref_name == 'trunk' ||
+          contains(github.ref_name, 'release/'))
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cutter-version
+          path: ${{ runner.temp }}/cutter-version
       - name: Release
         id: release
         env:
@@ -193,7 +224,9 @@ jobs:
           CUTTER_CHANGELOG: ${{ inputs.changelog }}
           CUTTER_PACKAGES: ${{ inputs.packages }}
           CUTTER_CHECK_RUN_ID: ${{ job.check_run_id }}
-          CUTTER_RELEASE_WITHOUT_TAG: "false"
+          CUTTER_RELEASE_WITHOUT_TAG: ${{ inputs.release-without-tag }}
+          CUTTER_VERSION_RECORD: ${{ runner.temp }}/cutter-version/version.json
+          CUTTER_WORKFLOW_SHA: ${{ job.workflow_sha }}
           CUTTER_APP_ID: ${{ inputs.app-id }}
           CUTTER_APP_PRIVATE_KEY: ${{ secrets.app-private-key }}
         # The token goes in on standard input, and the App's key on the lines

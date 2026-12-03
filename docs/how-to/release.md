@@ -1,8 +1,50 @@
 # Release a version
 
-In this guide, you release the next version of a project whose CI workflow already has a `release` job that calls Cutter's release workflow. To set that up, start with [Getting started](../getting-started.md).
+In this guide, you release the next version of a project whose CI workflow calls Cutter's version workflow in a job its build needs, and Cutter's release workflow in its `release` job. To set that up, start with [Getting started](../getting-started.md).
 
-## Pick the commit
+Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54).
+
+## Land what the release brings
+
+A run of your CI workflow for trunk that passes releases its commit when your changelog lists something new, so releasing is landing the entries your users should read:
+
+1. In the commit that makes a change your users would notice, add an entry under `## [Unreleased]` in your changelog, under `### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed`, or `### Security`. Start it with `**Breaking:**` when it breaks what a user relies on: [How Cutter picks a version](../explanation/versions.md).
+2. Push the commit to trunk.
+
+Nobody pushes a tag. The run for that push tests and builds the commit, and when every other job passes, its `release` job:
+
+1. tags the commit `v0.4.0`, the version the changelog calls for;
+2. publishes the GitHub release `v0.4.0`, with the files that run built and a `SHA256SUMS` file;
+3. pushes a commit to trunk, `chore: record v0.4.0 in the changelog`, that dates the release in your changelog.
+
+The run's summary says so:
+
+```text
+4f2a9c1 would release as v0.4.0: CHANGELOG.md lists 3 new entries under Unreleased, one of them under Added, one under Changed, and one under Fixed.
+Published the release v0.4.0 of 4f2a9c1e0b7d3a5c8f6e2d1b9a0c7e5f3d2b1a09.
+```
+
+The release's page lists the files and the notes from your changelog. Several commits pushed together are tested in one run, and released as one version, from the newest of them.
+
+The record commit's own run releases nothing, since its changelog lists nothing new.
+
+## When a run releases nothing
+
+A run for trunk that passes releases nothing in these cases, and says why in its summary, and the job still succeeds:
+
+- **The changelog lists nothing new.** The summary says `Nothing to release: CHANGELOG.md at 4f2a9c1 lists nothing new since v0.3.2.` Land an entry with your next change.
+- **No tag of the version could be released from the commit.** The summary says why, as in `4f2a9c1 can't release as v1.0.1: the tag v1.0.1 exists already.`: [The summary of a run on a branch](../reference/release.md#the-summary-of-a-run-on-a-branch).
+- **Something holds the release back,** such as a missing version job, a release of a newer commit that a run ending first made, or workflow files that differ from your default branch's with no GitHub App to tag past them. The run writes a notice or a warning that says what: [Releasing a commit with no tag pushed](../reference/release.md#releasing-a-commit-with-no-tag-pushed) lists each.
+
+A run that holds its release back leaves the entries under `## [Unreleased]`, so the next run that passes releases them with whatever lands meanwhile.
+
+When the release is published and Cutter can't push the record commit, as when another push wins the race three times, the `release` job succeeds and writes a warning that says why. You don't have to run it again: the next run of your CI workflow on trunk pushes the record commit, as [Finishing a release on a later run](../reference/release.md#finishing-a-release-on-a-later-run) describes. A warning that repeats on each run for trunk, such as for a `record-command` that fails, has a cause that only you can put right.
+
+## Release by pushing a tag
+
+You push a tag yourself for 1.0.0, which Cutter never picks ([Release 1.0.0](release-1.0.md)), and for every release when your `release` job sets [`release-without-tag`](../reference/release.md#release-without-tag) to `false`. The run for the tag releases its commit as described here.
+
+### Pick the commit
 
 1. Open your repository's **Actions** tab, and choose your CI workflow.
 2. Find the newest run on `trunk` that passed. Its summary shows the version its commit would release as:
@@ -17,9 +59,9 @@ If the summary says the changelog lists nothing new, there is nothing to release
 
 If the summary says the commit can't release as a version, as in `4f2a9c1 can't release as v1.0.1: the tag v1.0.1 exists already.`, a tag of that version can't be pushed on it. Its reason is in the summary, and [The summary of a run on a branch](../reference/release.md#the-summary-of-a-run-on-a-branch) lists them. Pick another commit, or change the changelog so that it calls for another version.
 
-Choosing a run that failed doesn't work: CI runs again for the tag, and a failed job there stops the release.
+Choosing a run that failed doesn't work: CI runs again for the tag, and a failed job there stops the release. With releases from trunk on, a run that passed has most likely released its commit already; tag a commit that has a new entry its run hasn't released, or push the commit and its tag together, as [Release 1.0.0](release-1.0.md#release-100) does.
 
-## Tag it and push the tag
+### Tag it and push the tag
 
 From your clone, with the commit and version the summary shows:
 
@@ -50,9 +92,9 @@ git tag v0.4.0 4f2a9c1
 ```
 <!-- SPDX-SnippetEnd -->
 
-## Watch it release
+### Watch it release
 
-The tag push starts a CI run for the tag. When every other job passes, the `release` job:
+The tag push starts a CI run for the tag, whose version job names the tag's version, so the build carries it. When every other job passes, the `release` job:
 
 1. checks the tag, the commit, and the version;
 2. publishes the GitHub release `v0.4.0`, with the files that run built and a `SHA256SUMS` file;
@@ -64,7 +106,7 @@ The release's page lists the files and the notes from your changelog. If the run
 
 When the release is published and Cutter can't push the record commit, as when another push wins the race three times, the `release` job succeeds and writes a warning that says why. You don't have to run it again: the next run of your CI workflow on trunk pushes the record commit, as [Finishing a release on a later run](../reference/release.md#finishing-a-release-on-a-later-run) describes. A warning that repeats on each run for trunk, such as for a `record-command` that fails, has a cause that only you can put right.
 
-## When the version is wrong
+### When the version is wrong
 
 When the tag's version isn't the one your changelog calls for, the run stops before it publishes anything and gives the version the changelog calls for. The tag stays: Cutter never moves or deletes one. Push a tag of the right version on the same commit:
 

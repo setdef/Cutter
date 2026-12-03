@@ -5,7 +5,7 @@ require_relative "new_changes"
 require_relative "preview"
 require_relative "previews"
 require_relative "taggable_commit"
-require_relative "untagged_release"
+require_relative "untagged_releases"
 
 module Cutter
   class PreviewInputs
@@ -28,7 +28,7 @@ module Cutter
 
     def report(step, err)
       preview.report(step)
-      held = UntaggedRelease.of(@env, @github, previews).release(step, err)
+      held = UntaggedReleases.of(@env, @github, previews).release(step, err)
       return unless held
 
       held.tell(step)

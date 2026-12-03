@@ -1,6 +1,6 @@
 # Getting started
 
-In this tutorial, we take a Ruby gem from no release workflow to its first release, `v0.1.0`, made by Cutter from a tag, and then add the build cop. It takes about half an hour, most of it waiting for CI.
+In this tutorial, we take a Ruby gem from no release workflow to its first release, `v0.1.0`, which Cutter makes from a passing CI run on trunk with no tag pushed, and then add the build cop. Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54). It takes about half an hour, most of it waiting for CI.
 
 The gem is `invoice`. Yours will have another name and other files; where a step uses `invoice`, use yours.
 
@@ -11,10 +11,10 @@ If you get stuck, ask on the [Cutter forum](https://forum.setdef.com/c/cutter), 
 You need:
 
 - A Ruby gem in a GitHub repository whose default branch is `trunk`, with a `Rakefile` whose `test` task runs its tests, and its version in `lib/invoice/version.rb` as `VERSION = "0.0.0"`.
-- Permission to push to `trunk` and to push tags.
+- Permission to push to `trunk`.
 - GitHub Actions turned on for the repository.
 
-Three steps wait for a CI run, which takes a few minutes. Nothing on the repository's front page changes meanwhile; the **Actions** tab shows the run going.
+Two steps wait for a CI run, which takes a few minutes. Nothing on the repository's front page changes meanwhile; the **Actions** tab shows the run going.
 
 ## 1. Keep a changelog
 
@@ -45,7 +45,7 @@ Cutter reads the entries under `## [Unreleased]` to work out each version and to
 
 ## 2. Add the CI workflow
 
-Create `.github/workflows/ci.yml`. It tests the gem, builds it, and, in a `release` job that needs both, calls Cutter's release workflow:
+Create `.github/workflows/ci.yml`. It asks Cutter which version this run would release, tests the gem, builds it with that version, and, in a `release` job that needs the rest, calls Cutter's release workflow:
 
 <!--
 SPDX-SnippetBegin
@@ -74,6 +74,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  version:
+    uses: setdef/Cutter/.github/workflows/version.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
+    permissions:
+      contents: read
+
   test:
     runs-on: ubuntu-24.04
     steps:
@@ -86,15 +91,18 @@ jobs:
       - run: bundle exec rake test
 
   package:
+    needs: version
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
-      # On a tag run, build the gem with the tag's version.
-      - if: github.ref_type == 'tag'
-        run: sed -i "s/VERSION = \".*\"/VERSION = \"${GITHUB_REF_NAME#v}\"/" lib/invoice/version.rb
+      # Build the gem with the version this run would release, if any.
+      - if: needs.version.outputs.version != ''
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: sed -i "s/VERSION = \".*\"/VERSION = \"$VERSION\"/" lib/invoice/version.rb
       - run: gem build invoice.gemspec
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -102,7 +110,7 @@ jobs:
           path: "*.gem"
 
   release:
-    needs: [test, package]
+    needs: [version, test, package]
     uses: setdef/Cutter/.github/workflows/release.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
     permissions:
       contents: write
@@ -115,20 +123,21 @@ jobs:
 ```
 <!-- SPDX-SnippetEnd -->
 
-The `release` job pins Cutter by the full commit SHA of its newest release's tag, with the tag in a comment: [Pinning Cutter](reference/README.md#pinning-cutter).
+The `version` and `release` jobs pin Cutter by the full commit SHA of its newest release's tag, with the tag in a comment, both at the same commit: [Pinning Cutter](reference/README.md#pinning-cutter).
 
-Three parts of this file matter to Cutter:
+Four parts of this file matter to Cutter:
 
-- **`tags: ["v*"]`** runs CI for each version tag, and that run is the release.
-- **The `sed` step in `package`** writes the tag's version into the gem before it's built, so the gem your tests ran beside and the gem a release publishes both carry the tag's version.
-- **`record-command`** runs after a release, on the branch the tag is on, which is trunk for this release, and raises `VERSION` there to the released version, so that branch's version file catches up without a release commit. A tag on a `release/X.Y` branch is recorded on that branch, with the command, and on trunk, without it: [The record commit](reference/release.md#the-record-commit).
+- **The `version` job** asks Cutter which version this run would release, from your changelog and your tags, and keeps its answer for the `release` job.
+- **The `sed` step in `package`** writes that version into the gem before it's built, so the gem your tests ran beside and the gem a release publishes both carry it. When the run releases nothing, the step is skipped, and the gem keeps the version it has.
+- **`tags: ["v*"]`** runs CI for each version tag you push, such as `v1.0.0`, which you push yourself, and that run releases the tag.
+- **`record-command`** runs after a release, on the branch the released commit is on, which is trunk for this release, and raises `VERSION` there to the released version, so that branch's version file catches up without a release commit. A release from a `release/X.Y` branch is recorded on that branch, with the command, and on trunk, without it: [The record commit](reference/release.md#the-record-commit).
 
 Commit both files, and push them to trunk.
 
-The `release` job's `permissions:` give it `contents: write`, so that it can push the record commit. If trunk has a branch rule or a ruleset that stops a direct push, GitHub refuses that commit until the rule lets `github-actions[bot]` through: [Let Cutter push to trunk](reference/README.md#let-cutter-push-to-trunk). In this file, `test` and `package` get the workflow's `contents: read` and `release` gets the two permissions it lists, whatever default your repository or organization sets for workflows: [Default workflow permissions](reference/README.md#default-workflow-permissions).
+The `release` job's `permissions:` give it `contents: write`, so that it can tag the commit and push the record commit. If trunk has a branch rule or a ruleset that stops a direct push, GitHub refuses that commit until the rule lets `github-actions[bot]` through: [Let Cutter push to trunk](reference/README.md#let-cutter-push-to-trunk). In this file, `test` and `package` get the workflow's `contents: read`, `version` gets the `contents: read` it lists, and `release` gets the two permissions it lists, whatever default your repository or organization sets for workflows: [Default workflow permissions](reference/README.md#default-workflow-permissions).
 
 > [!NOTE]
-> **A repository of several packages.** When your repository holds several gems, each with its changelog, version file, and tags, such as `gems/invoice/` and `gems/receipt/`, give the release job one line for each, its tag prefix and its changelog, and tag each release with its prefix, such as `invoice/v0.1.0`:
+> **A repository of several packages.** When your repository holds several gems, each with its changelog, version file, and tags, such as `gems/invoice/` and `gems/receipt/`, give the release job one line for each, its tag prefix and its changelog, and push each release's tag with its prefix, such as `invoice/v0.1.0`, since a run for trunk releases no package of several:
 >
 > <!--
 > SPDX-SnippetBegin
@@ -146,43 +155,30 @@ The `release` job's `permissions:` give it `contents: write`, so that it can pus
 >
 > Each gem then releases apart from the others. [Release one package of several](how-to/release-packages.md) shows the whole workflow, with the trigger and the build that such a repository needs.
 
-## 3. Read what the release would be
+## 3. Watch the run release v0.1.0
 
-Open the **Actions** tab and wait for the run of **CI** for your commit to pass. Before you open it: what version do you expect its summary to show, for a gem with no release yet and one entry under `### Added`?
+Open the **Actions** tab and wait for the run of **CI** for your commit. Before you open it: what version do you expect it to release, for a gem with no release yet and one entry under `### Added`?
 
-Open the run, and choose the `release` job's summary:
+When its `version`, `test`, and `package` jobs pass, its `release` job releases the commit. Open the run, and choose the `release` job's summary:
 
 ```text
 5be1d07 would release as v0.1.0: CHANGELOG.md lists 1 new entry under Unreleased, under Added.
+Published the release v0.1.0 of 5be1d07c3a8e9f1d2b4a6c8e0f2d4b6a8c0e2f4d.
 ```
 
-A project's first release is `0.1.0`, whatever its entries. Check that your commit's short SHA is the one shown, and that the run published nothing: the repository's **Releases** page is still empty.
-
-If the run failed instead, its failed job's log gives the reason. A failed `test` job is your tests; a failed `release` job gives what Cutter found, as [Why a run stops](reference/release.md#why-a-run-stops) lists. If the reason doesn't help, ask on the [forum](https://forum.setdef.com/c/cutter) with the run's log.
-
-## 4. Release v0.1.0
-
-Tag the commit the summary shows, with an annotated tag, and push the tag:
-
-<!--
-SPDX-SnippetBegin
-SPDX-License-Identifier: MIT-0
-SPDX-SnippetCopyrightText: 2026 setdef
--->
-```zsh
-git fetch origin
-git tag -a v0.1.0 -m "v0.1.0" 5be1d07
-git push origin v0.1.0
-```
-<!-- SPDX-SnippetEnd -->
-
-A second run of **CI** starts, for the tag. When its `test` and `package` jobs pass, its `release` job publishes the release. Check three things:
+A project's first release is `0.1.0`, whatever its entries. Nobody pushed a tag: the run tagged the commit it tested `v0.1.0`, then published the release from the gem it built and tested. Check three things:
 
 1. The **Releases** page has `Invoice 0.1.0`, with `invoice-0.1.0.gem` and `SHA256SUMS`, and the notes read `` `Invoice.total` adds up an invoice's lines. ``
 2. Trunk has a new commit from `github-actions[bot]`, `chore: record v0.1.0 in the changelog`. Pull it: `CHANGELOG.md` now has a `## [0.1.0]` section with today's date, an empty `## [Unreleased]` above it, and `lib/invoice/version.rb` says `VERSION = "0.1.0"`.
-3. A third run of **CI** started on trunk for that commit. Cutter starts it, since a commit pushed with the run's token starts no workflow by itself.
+3. A second run of **CI** started on trunk for that commit. Cutter starts it, since a commit pushed with the run's token starts no workflow by itself. Its changelog lists nothing new, so it releases nothing.
 
 Download `invoice-0.1.0.gem` from the release, and check its version: `gem spec invoice-0.1.0.gem version` prints a line `version: 0.1.0`.
+
+If the run failed instead, its failed job's log gives the reason. A failed `test` job is your tests; a failed `release` job gives what Cutter found, as [Why a run stops](reference/release.md#why-a-run-stops) lists. If the run passed and released nothing, the `release` job's summary and a notice or a warning say why: [Releasing a commit with no tag pushed](reference/release.md#releasing-a-commit-with-no-tag-pushed). If the reason doesn't help, ask on the [forum](https://forum.setdef.com/c/cutter) with the run's log.
+
+## 4. Release the next version
+
+From now on, each change your users would notice lands with its entry under `## [Unreleased]`, and the next run for trunk that passes releases it: [Release a version](how-to/release.md). 1.0.0 is the one release you tag yourself: [Release 1.0.0](how-to/release-1.0.md).
 
 ## 5. Add the build cop
 
@@ -221,4 +217,4 @@ With `revert: false`, the build cop only reads your CI runs and your commits, so
 
 ## What's next
 
-You now release by tagging a commit whose CI run passed. Next, [Release a version](how-to/release.md) covers each later release, and [How Cutter picks a version](explanation/versions.md) explains how your changelog entries become a version.
+You now release by landing changelog entries on trunk, and each passing run releases them. Next, [Release a version](how-to/release.md) covers each later release, and [How Cutter picks a version](explanation/versions.md) explains how your changelog entries become a version.

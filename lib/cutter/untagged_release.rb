@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require_relative "commit_tag"
-require_relative "no_untagged_release"
 require_relative "release_inputs"
 require_relative "tagged"
 require_relative "unfinished"
@@ -9,14 +8,6 @@ require_relative "untagged_hold"
 
 module Cutter
   class UntaggedRelease
-    def self.of(env, github, previews)
-      # One run's outputs and record step hold one release, so a run for a
-      # branch releases its commit for one project alone.
-      preview = previews.fetch(0)
-      tag = preview.releasable if env.fetch("CUTTER_RELEASE_WITHOUT_TAG") == "true" && previews.one?
-      tag ? new(env, github, preview, tag) : NoUntaggedRelease.new
-    end
-
     def initialize(env, github, preview, tag)
       @env = env
       @github = github

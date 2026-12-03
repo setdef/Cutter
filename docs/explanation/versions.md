@@ -91,23 +91,23 @@ Semantic Versioning says that a `0.y.z` version "is for initial development. Any
 
 ### 1.0.0
 
-Cutter never picks 1.0.0. Going from `0.X.Y` to `1.0.0` is a one-time promise to your users that the public interface is stable, and a person settles what goes with it, such as your gem's name on a registry. So only a person makes it. You push the tag `v1.0.0` on a commit whose changelog lists something new since the last release, and Cutter releases it. A tag ruleset that targets exactly `v1.0.0` makes sure only a person can: [Release 1.0.0](../how-to/release-1.0.md). After 1.0.0, Cutter picks each version by the rules above, and anyone who may push tags can release it, as before 1.0.0.
+Cutter never picks 1.0.0. Going from `0.X.Y` to `1.0.0` is a one-time promise to your users that the public interface is stable, and a person settles what goes with it, such as your gem's name on a registry. So only a person makes it. You push the tag `v1.0.0` on a commit whose changelog lists something new since the last release, and Cutter releases it. A run for trunk never makes that tag, since Cutter never picks 1.0.0, and it leaves a commit that the tag is on to the run for the tag. A tag ruleset that targets exactly `v1.0.0` makes sure only a person can push it: [Release 1.0.0](../how-to/release-1.0.md). After 1.0.0, Cutter picks each version by the rules above, and each passing run releases it, as before 1.0.0.
 
 ### Nothing new to release
 
-When `## [Unreleased]` lists nothing that the last release didn't, there is nothing to release. A passing CI run on trunk says so in its summary, and a run for a tag stops without publishing.
+When `## [Unreleased]` lists nothing that the last release didn't, there is nothing to release. A passing CI run on trunk says so in its summary and releases nothing, and a run for a tag stops without publishing. A record commit lists nothing new, so its run releases nothing.
 
 ## A tag that disagrees with the changelog
 
-You choose the commit, and Cutter takes the version from the changelog at that commit. When you push a tag whose version differs from the one the changelog calls for, the run stops before it publishes anything, and its message gives the version the changelog calls for. Push a tag of that version on the same commit, or change the changelog in a new commit and release that one.
+Cutter takes the version from the changelog at the commit, and a run for trunk tags the commit with that version. When you push a tag yourself whose version differs from the one the changelog calls for, the run stops before it publishes anything, and its message gives the version the changelog calls for. Push a tag of that version on the same commit, or change the changelog in a new commit and release that one.
 
 Cutter checks, and doesn't just follow the tag, because the version is a promise to everyone who installs the release: by hand, you can pick a version that says nothing broke when something did.
 
 ## The release notes
 
-A release's notes are the entries under `## [Unreleased]` at the tagged commit that are new since the published release before it, as [The release before it](#the-release-before-it) counts them, each under its `###` heading in the order the changelog has them. Entries written after the commit you tag stay under `## [Unreleased]` for the next release.
+A release's notes are the entries under `## [Unreleased]` at the released commit that are new since the published release before it, as [The release before it](#the-release-before-it) counts them, each under its `###` heading in the order the changelog has them. Entries written after the released commit stay under `## [Unreleased]` for the next release.
 
-After it publishes, Cutter dates the release in the changelog on the branch the tag is on: it adds a `## [X.Y.Z] - YYYY-MM-DD` heading, moves the released entries under it, and leaves the newer entries under `## [Unreleased]`. For a tag on a `release/X.Y` branch, Cutter also adds the dated section to trunk's changelog, so that trunk records every release, and leaves trunk's `## [Unreleased]` as it is: the next release from trunk lists the fix for people on other versions. [The record commit](../reference/release.md#the-record-commit) has the details. You don't make a release commit before tagging, and you don't edit a dated section afterward.
+After it publishes, Cutter dates the release in the changelog on the branch the released commit is on: it adds a `## [X.Y.Z] - YYYY-MM-DD` heading, moves the released entries under it, and leaves the newer entries under `## [Unreleased]`. For a release from a `release/X.Y` branch, Cutter also adds the dated section to trunk's changelog, so that trunk records every release, and leaves trunk's `## [Unreleased]` as it is: the next release from trunk lists the fix for people on other versions. [The record commit](../reference/release.md#the-record-commit) has the details. You don't make a release commit before a release, and you don't edit a dated section afterward.
 
 ## What Cutter doesn't do
 

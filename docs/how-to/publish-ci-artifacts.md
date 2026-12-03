@@ -1,10 +1,12 @@
 # Publish what your CI builds
 
-Cutter publishes the files that your CI run for a tag built and uploaded, and nothing else. In this guide, you set up your CI workflow to build your project with the tag's version on a tag run, and to upload the files a release publishes.
+Cutter publishes the files that your CI run built and uploaded, and nothing else. In this guide, you set up your CI workflow to build your project with the version the run would release as, and to upload the files a release publishes.
 
-## Write the tag's version into your project
+## Write the version into your project
 
-On a tag run, `github.ref_type` is `tag`, and `GITHUB_REF_NAME` holds the tag's name, such as `v0.4.0`. Before the step that builds, write the version, the tag's name without its `v`, into the file your build reads it from. For a gem whose version lives in `lib/invoice/version.rb`:
+Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54).
+
+Add a job that calls [the version workflow](../reference/version.md), pinned at the same commit of Cutter as your `release` job. Its `version` output is the version this run would release as: on a run for trunk, the version its summary shows, and on a run for a tag you push, the tag's version without its `v`:
 
 <!--
 SPDX-SnippetBegin
@@ -12,8 +14,30 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```yaml
-      - if: github.ref_type == 'tag'
-        run: sed -i "s/VERSION = \".*\"/VERSION = \"${GITHUB_REF_NAME#v}\"/" lib/invoice/version.rb
+  version:
+    uses: setdef/Cutter/.github/workflows/version.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
+    permissions:
+      contents: read
+```
+<!-- SPDX-SnippetEnd -->
+
+The job that builds needs `version`, and, before the step that builds, writes the version into the file your build reads it from. For a gem whose version lives in `lib/invoice/version.rb`:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+  package:
+    needs: version
+    runs-on: ubuntu-24.04
+    steps:
+      # ...check out your project and install its tools here...
+      - if: needs.version.outputs.version != ''
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: sed -i "s/VERSION = \".*\"/VERSION = \"$VERSION\"/" lib/invoice/version.rb
 ```
 <!-- SPDX-SnippetEnd -->
 
@@ -25,14 +49,19 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```yaml
-      - if: github.ref_type == 'tag'
-        run: npm version --no-git-tag-version "${GITHUB_REF_NAME#v}"
+      - if: needs.version.outputs.version != ''
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: npm version --no-git-tag-version "$VERSION"
 ```
 <!-- SPDX-SnippetEnd -->
 
-Write it in the same job that builds and tests the files, so the files your tests checked carry the version. The change stays in the runner's checkout: nothing pushes it to a branch. After the release, Cutter's `record-command` raises the version on the branch the tag is on, which is trunk or, for a tag on a `release/X.Y` branch, that branch. Cutter runs no `record-command` on trunk for a tag on a release branch, so trunk's version file stays as it is: [The release workflow's `record-command`](../reference/release.md#record-command).
+The version goes in `env:`, so that nothing from the output is pasted into the script's text. Write it in the same job that builds and tests the files, so the files your tests checked carry the version. The change stays in the runner's checkout: nothing pushes it to a branch. After the release, Cutter's `record-command` raises the version on the branch the commit is on, which is trunk or, for a commit on a `release/X.Y` branch, that branch. Cutter runs no `record-command` on trunk for a release from a release branch, so trunk's version file stays as it is: [The release workflow's `record-command`](../reference/release.md#record-command).
 
-On a branch run, leave the version as it is. Those builds are tested and never published.
+When `version` is empty, the run releases nothing, so leave the version as it is: those builds are tested and never published.
+
+> [!WARNING]
+> The release job releases a run's commit only when the version workflow named that release's version, and it can't look inside your files. A build job that ignores `version`, or a second build job that lacks the step, publishes files that carry another version under the release's name. Give every job that builds release files the step.
 
 ## Upload the files
 
@@ -65,6 +94,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```yaml
   package:
+    needs: version
     strategy:
       matrix:
         os: [ubuntu-24.04, macos-15, windows-2025]
@@ -76,13 +106,14 @@ SPDX-SnippetCopyrightText: 2026 setdef
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
           bundler-cache: true
-      # On a tag run, build the gem with the tag's version. Bash runs the
-      # step on every runner, and `-i.bak` works with GNU and macOS sed.
-      - if: github.ref_type == 'tag'
+      # Build the gem with the version this run would release, if any.
+      # Bash runs the step on every runner, and `-i.bak` works with GNU and
+      # macOS sed.
+      - if: needs.version.outputs.version != ''
         shell: bash
         env:
-          REF_NAME: ${{ github.ref_name }}
-        run: sed -i.bak "s/VERSION = \".*\"/VERSION = \"${REF_NAME#v}\"/" lib/invoice/version.rb
+          VERSION: ${{ needs.version.outputs.version }}
+        run: sed -i.bak "s/VERSION = \".*\"/VERSION = \"$VERSION\"/" lib/invoice/version.rb
       - run: bundle exec rake native gem
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -100,7 +131,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
           pattern: release-*
 
   release:
-    needs: [test, package, merge]
+    needs: [version, test, package, merge]
     uses: setdef/Cutter/.github/workflows/release.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
     permissions:
       contents: write
@@ -123,14 +154,14 @@ The `merge` action takes these inputs, as its [`action.yml`](https://github.com/
 Check these when you adapt the example:
 
 - **Name every file apart.** With `separate-directories: false`, a file with the same path in two artifacts is overwritten, and with `true`, Cutter stops the release for two files with one name in different folders: [`artifact`](../reference/release.md#artifact). Put the platform in each file's name.
-- **Keep the pattern to the per-platform artifacts.** The merge matches `pattern` against the names of every artifact the run has, so the default, `*`, takes in any artifact another job uploaded too, and the release would publish its files. `release-*` takes in only the platforms' artifacts.
+- **Keep the pattern to the per-platform artifacts.** The merge matches `pattern` against the names of every artifact the run has, so the default, `*`, takes in any artifact another job uploaded too, the version workflow's `cutter-version` among them, and the release would publish its files. `release-*` takes in only the platforms' artifacts.
 - **The per-platform artifacts stay by default.** They remain in the run, and count toward your storage until their retention ends. Cutter downloads only the artifact you give as `artifact`, so leaving them does nothing to the release. Set `delete-merged: true` to delete them once merged.
 - **Put `merge` in the `release` job's `needs:`.** A failed platform job then keeps `merge` from running, and `release` doesn't start.
 - **Where it works.** The merge reads only artifacts that `actions/upload-artifact` v4 or later made in the same run, and it isn't supported on GitHub Enterprise Server: [its README](https://github.com/actions/upload-artifact/blob/cf430e030ddbb5b0abf93d22962f4752f3646cd9/merge/README.md).
 
 ## Make the release job wait for every job
 
-Put every job that builds or tests in the `release` job's `needs:`. A job that needs `release` can't be one of them: GitHub creates it after `release` has ended. Cutter also checks that every other job of the run passed, so a job you leave out of `needs:` still stops the release when it fails, but `release` may then start before it ends and stop for that reason:
+Put every job that builds or tests in the `release` job's `needs:`, `version` included. A job that needs `release` can't be one of them: GitHub creates it after `release` has ended. Cutter also checks that every other job of the run passed, so a job you leave out of `needs:` still stops the release when it fails, but `release` may then start before it ends and stop for that reason:
 
 <!--
 SPDX-SnippetBegin
@@ -139,7 +170,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```yaml
   release:
-    needs: [test, package]
+    needs: [version, test, package]
     uses: setdef/Cutter/.github/workflows/release.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
 ```
 <!-- SPDX-SnippetEnd -->
