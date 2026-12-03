@@ -608,8 +608,8 @@ module Cutter
   # The move of `stable` to a released commit, the last thing the record step
   # does.
   class StableMove
-    # The advice that ends a stop that a run of the release job again puts
-    # right.
+    # The advice that ends a stop that a later run of the release job puts
+    # right: that the later run moves `stable`.
     ADVICE: String
 
     # How the summary says that the App's token moved the branch.
@@ -626,9 +626,10 @@ module Cutter
     # the App's. Without an App, when the App's token is needed, moves
     # nothing, writes why and how to move it as a warning and in the
     # summary, and returns 0. Moves nothing and says so when the branch
-    # points at the commit already. Returns 1, writing why as an error and in
-    # the summary, when the App's token is needed and the App has a problem,
-    # and when GitHub answers with an error, with ADVICE.
+    # points at the commit already. When the App's token is needed and the
+    # App has a problem, and when GitHub answers with an error, followed by
+    # ADVICE, moves nothing, writes why as a warning and in the summary, and
+    # returns 0, since a later run moves `stable` while it lags.
     def run: () -> Integer
 
     @stable: StableBranch

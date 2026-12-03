@@ -39,10 +39,10 @@ class RecordStepStableTest < PatchRecordTestCase
     assert_equal [0, []], [record, github.moved]
   end
 
-  def test_fails_when_the_move_needs_an_app_that_has_a_problem
+  def test_succeeds_when_the_move_needs_an_app_that_has_a_problem
     @github = FakeGitHub.new(**PatchRepository::HELD, differing: true, app: "the app-id input is set, but the record " \
                                                                             "step got no app-private-key secret")
 
-    assert_equal 1, record
+    assert_equal 0, record
   end
 end

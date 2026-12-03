@@ -6,7 +6,7 @@ require_relative "stable_branch"
 
 module Cutter
   class StableMove
-    ADVICE = "run the release job again to move stable"
+    ADVICE = "a later run of the release job moves stable"
     WITH_APP = ", with the GitHub App's token, since the workflow files there differ from those on the default branch"
 
     def initialize(stable, github, step)
@@ -58,9 +58,10 @@ module Cutter
     end
 
     def stop(message)
-      @step.error(message)
-      @step.summarize(message)
-      1
+      # The release is published and recorded, and a later run moves stable
+      # while it lags, so the warning says what is left, and no run fails.
+      @step.warning(message)
+      done(message)
     end
   end
 end

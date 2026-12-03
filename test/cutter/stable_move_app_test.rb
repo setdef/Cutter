@@ -38,10 +38,10 @@ class StableMoveAppTest < StableMoveTestCase
     assert_match(/\ACutter created no stable: the workflow files at 4f2a9c1,/, summary)
   end
 
-  def test_stops_with_the_apps_problem_when_the_move_needs_the_app
+  def test_warns_with_the_apps_problem_and_succeeds_when_the_move_needs_the_app
     problem = "the app-id input is set, but the record step got no app-private-key secret"
 
-    assert_equal [1, [], "#{problem}\n", "::error::#{problem}\n"],
+    assert_equal [0, [], "#{problem}\n", "::warning::#{problem}\n"],
                  [move(stable: RELEASED, differing: true, app: problem), moved, summary, annotations]
   end
 

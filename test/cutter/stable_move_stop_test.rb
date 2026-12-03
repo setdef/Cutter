@@ -20,10 +20,10 @@ class StableMoveStopTest < Minitest::Test
     @out = StringIO.new
   end
 
-  def test_stops_with_how_to_put_it_right_when_github_refuses_the_move
-    message = "#{REFUSED}; run the release job again to move stable"
+  def test_warns_that_a_later_run_moves_stable_and_succeeds_when_github_refuses_the_move
+    message = "#{REFUSED}; a later run of the release job moves stable"
 
-    assert_equal [1, "::error::#{message}\n"], run_on(Refusing.new(**StableRepository::HELD))
+    assert_equal [0, "::warning::#{message}\n"], run_on(Refusing.new(**StableRepository::HELD))
   end
 
   private
