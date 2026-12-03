@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require "English"
 require_relative "../fetch_answer"
 require_relative "../git"
 
@@ -14,10 +13,7 @@ module Cutter
       def call(*commits)
         # A revert needs each commit with its parent, which the branch's tip
         # may be far ahead of.
-        @checkout.fetch(*commits, depth: 2)
-      rescue GitFailure
-        denial = FetchAnswer.after($ERROR_INFO, @checkout.branch).denied
-        denial ? raise(FetchDenied, denial) : raise
+        FetchAnswer.guarding(@checkout.branch) { @checkout.fetch(*commits, depth: 2) }
       end
     end
   end

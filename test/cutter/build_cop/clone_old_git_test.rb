@@ -27,6 +27,8 @@ class BuildCopCloneOldGitTest < Minitest::Test
   end
 
   class Checkout
+    def branch = "trunk"
+
     def fetch(*, **) = nil
   end
 

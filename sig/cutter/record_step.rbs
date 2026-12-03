@@ -172,6 +172,12 @@ module Cutter
     # no other line says which status.
     FAILED: Regexp
 
+    # Gives what the block gives. When the block, a fetch of the branch named
+    # `branch`, raises a GitFailure that #denied says GitHub refused for want
+    # of access, raises a FetchDenied with #denied's message instead. Lets
+    # any other failure of git pass.
+    def self.guarding: [T] (String branch) { () -> T } -> T
+
     # Reads what `failure`, an error raised for a fetch of the branch named
     # `branch`, kept of git's standard error, as #new does. Reads none from
     # an error that didn't come from git.

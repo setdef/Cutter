@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "English"
 require_relative "git"
 
 module Cutter
@@ -19,6 +20,13 @@ module Cutter
     # request or a later one, with the statuses that say the token may not
     # read the repository. Some curl versions add the status's reason phrase.
     FAILED = /^(?:fatal: unable to access '.*': |error: RPC failed; HTTP \d+ curl \d+ )#{CURL}\b/
+
+    def self.guarding(branch)
+      yield
+    rescue GitFailure
+      denial = after($ERROR_INFO, branch).denied
+      denial ? raise(FetchDenied, denial) : raise
+    end
 
     def self.after(failure, branch) = new(failure.is_a?(GitFailure) ? failure.stderr : "", branch)
 
