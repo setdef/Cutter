@@ -11,22 +11,24 @@ require_relative "tagged"
 
 module Cutter
   class ReleaseInputs
-    def initialize(env, github, packages)
-      @env = env
-      @github = github
-      @project = packages.of_tag(env.fetch("GITHUB_REF_NAME"))
+    def self.of_tag(env, github, packages)
+      name = env.fetch("GITHUB_REF_NAME")
+      project = packages.of_tag(name)
+      new(env, github, project).release(project.tag(name))
     end
 
-    def release
-      tag = @project.tag(@env.fetch("GITHUB_REF_NAME"))
-      Release.new(tagged: Tagged.new(tag, commit), title:, news:, publication: publication(tag))
+    def initialize(env, github, project, news = NewChanges.at(github, project, env.fetch("GITHUB_SHA")))
+      @env = env
+      @github = github
+      @project = project
+      @news = news
     end
+
+    def release(tag) = Release.new(tagged: Tagged.new(tag, commit), title:, news: @news, publication: publication(tag))
 
     private
 
     def commit = @env.fetch("GITHUB_SHA")
-
-    def news = NewChanges.at(@github, @project, commit)
 
     def publication(tag) = Publication.new(RecordedTag.new(@github, tag, trunk, stable(tag)), artifact)
 
