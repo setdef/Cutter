@@ -2,10 +2,11 @@
 
 require "English"
 require_relative "calling_workflow"
-require_relative "concerns"
+require_relative "watch_concerns"
 require_relative "../issues"
 require_relative "inputs"
 require_relative "refused"
+require_relative "stops"
 require_relative "watched"
 require_relative "verbatim"
 require_relative "watch"
@@ -22,7 +23,7 @@ module Cutter
         @calling = CallingWorkflow.new(env)
         @step = Step.new(env, out)
         # The job watches only with `revert: true`.
-        @desk = Issues.desk(env, tracker, @step)
+        @stops = Stops.new(Issues.desk(env, tracker, @step), WatchConcerns, WatchConcerns::KEY)
       end
 
       def run(github, timer)
@@ -41,22 +42,26 @@ module Cutter
       private
 
       def attempt(github, timer)
-        problem = github.problem ? "the build cop's watch got no GitHub token on standard input" : @watched.problem
-        problem ? stop(problem) : watch(github, Watch.new(@watched.runs(github), timer))
+        # With no token, no issue can be filed either.
+        return stop("the build cop's watch got no GitHub token on standard input") if github.problem
+
+        problem = @watched.problem
+        problem ? stopped(problem) : watch(github, Watch.new(@watched.runs(github), timer))
       end
 
       def watch(github, watch)
-        return note(NONE) if watch.none?
+        # A watch that got past its inputs and the requests it makes has no
+        # setup left for a person to put right.
+        return @stops.passed(note(NONE)) if watch.none?
 
         ended = watch.ended(github)
         @calling.start(github)
-        # GitHub started the build cop, which it refuses a watch whose setup
-        # lacks something.
-        @desk.settle([], [Concerns::WATCH],
-                     note(ended ? "The #{ended} ended, so the build cop started #{@calling} again." : late))
+        @stops.passed(note(ended ? "The #{ended} ended, so the build cop started #{@calling} again." : late))
       end
 
-      def refused(message) = @desk.settle([Concerns.watch(message)], [], stop(message))
+      def refused(message) = @stops.refused(message, stop(message))
+
+      def stopped(message) = @stops.stopped(message, stop(message))
 
       def late
         "No run that the build cop watched ended within #{Watch::LIMIT / 60} minutes, so the build cop started " \

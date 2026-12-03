@@ -1741,9 +1741,6 @@ module Cutter
     # The build cop's step: it decides each guarded branch's next step, takes
     # them when it reverts, and says what it decided.
     class Command
-      # The outputs of a run that acted on no branch.
-      NOTHING: Hash[Symbol, String]
-
       # What the summary says after an error of GitHub or a failure of git:
       # that the next run decides again.
       AGAIN: String
@@ -1775,22 +1772,101 @@ module Cutter
       # With issues on, a run that read the branches' runs closes the issue
       # of Concerns::SETUP, and Outcome#take files and closes the branches'
       # issues; a GitHub::Rejected or a FetchDenied files the issue of
-      # Concerns.setup; and
-      # each returns 0 once an issue tells a person, or 1 when the desk
-      # can't file it.
+      # Concerns.refused; an App problem, a `days` input it can't read, and an
+      # OldGit file the issue of Concerns.stopped; and each returns 0 once an
+      # issue tells a person, or 1 when the desk can't file it. A missing
+      # token files nothing, since the run has none to file with, and
+      # returns 1.
       def run: (_GitHub github, _Clones clones, _App app) -> Integer
 
       @inputs: Inputs
       @step: Step
       @desk: Issues::_Desk
+      @halt: Halt
 
       private def failing: () { () -> Integer } -> Integer
       private def act: (_GitHub github, _Clones clones, _Credentials app) -> Integer
-      private def quiet: () -> Integer
-      private def refused: (String message) -> Integer
-      private def stop: (String message) -> Integer
-      private def later: (String message) -> Integer
+    end
+
+    # How a run of the build cop ends without taking a step: it writes what
+    # it says, the `none` outputs, and the summary, and tells a person through
+    # Stops.
+    class Halt
+      # The outputs of a run that acted on no branch.
+      NOTHING: Hash[Symbol, String]
+
+      # Writes through `step`, and files and closes issues through `stops`.
+      def initialize: (Step step, Stops stops) -> void
+
+      # Returns the run's status. Stops the run with `token`, a problem with
+      # the token, as #stop does, when there is one, with no issue, since
+      # there is no token to file one with. Otherwise, when `setup`, a
+      # problem with the caller's setup, is there, stops it as #stopped does.
+      # Otherwise yields, and returns what the block returns.
+      def starting: (String? token, String? setup) { () -> Integer } -> Integer
+
+      # Writes `summary`, the outputs of NOTHING, and, since the run got past
+      # the requests every run makes, closes the setup's issue. Returns 0.
+      def quiet: (String summary) -> Integer
+
+      # Stops the run as #stop does, and files the issue of Stops#refused,
+      # since GitHub refuses the same request in every run. Returns what the
+      # desk settles on.
+      def refused: (String message) -> Integer
+
+      # Stops the run as #stop does, and files the issue of Stops#stopped,
+      # since the caller's setup stops every run. Returns what the desk
+      # settles on.
+      def stopped: (String message) -> Integer
+
+      # Writes `message` as an error annotation, and as the summary, with the
+      # outputs of NOTHING. Returns 1.
+      def stop: (String message) -> Integer
+
+      # Writes `message` as a warning annotation, and as the summary, with the
+      # outputs of NOTHING. Returns 0.
+      def later: (String message) -> Integer
+
+      @step: Step
+      @stops: Stops
+
       private def report: (String message, Integer status) -> Integer
+    end
+
+    # The issue of one problem that stops every run of the build cop, or every
+    # watch, until the caller's setup changes: what a stop files, and what a
+    # run that gets past it closes.
+    class Stops
+      # Files and closes through `desk`, the concerns that `concerns` gives,
+      # under `key`, which names the problem the concerns are about.
+      def initialize: (Issues::_Desk desk, _Concerns concerns, String key) -> void
+
+      # Hands the desk the concern of a refusal of `message`, and `status`,
+      # the run's status, and returns what it settles on.
+      def refused: (String message, Integer status) -> Integer
+
+      # Hands the desk the concern of a stop in the setup that `message` says,
+      # and `status`, and returns what it settles on.
+      def stopped: (String message, Integer status) -> Integer
+
+      # Hands the desk `key` as found gone, and `status`, and returns what it
+      # settles on.
+      def passed: (Integer status) -> Integer
+
+      @desk: Issues::_Desk
+      @concerns: _Concerns
+      @key: String
+    end
+
+    # What Stops needs of the concerns of a problem: one for a refusal, and
+    # one for a stop in the setup.
+    interface _Concerns
+      # Returns the concern of a refusal, with `message` as what happened.
+      def refused: (String message) -> Issues::Concern
+
+      # Returns the concern of a stop in the setup, with `message` as what
+      # happened.
+      def stopped: (String message) -> Issues::Concern
     end
 
     # Clones of the branches of one repository, each in a new folder.
@@ -1972,18 +2048,22 @@ module Cutter
       # returns 0, with its message and that the build cop's schedule runs it
       # again as a warning annotation and as the summary. Waits with `timer`,
       # which says when Watch::LIMIT has passed. With issues on, a
-      # GitHub::Rejected files the issue of Concerns.watch, and returns 0
-      # once it is filed, and a start of the calling workflow closes it.
+      # GitHub::Rejected files the issue of WatchConcerns.refused, and a `days`
+      # input it can't read the issue of WatchConcerns.stopped, and each returns 0
+      # once the issue is filed, and a watch that got past them, whether it
+      # started the calling workflow or had no run to watch, closes the
+      # issue. A missing token files nothing and returns 1.
       def run: (_Watching github, _Timer timer) -> Integer
 
       @watched: Watched
       @calling: CallingWorkflow
       @step: Step
-      @desk: Issues::_Desk
+      @stops: Stops
 
       private def attempt: (_Watching github, _Timer timer) -> Integer
       private def watch: (_Watching github, Watch watch) -> Integer
       private def refused: (String message) -> Integer
+      private def stopped: (String message) -> Integer
       private def late: () -> String
       private def note: (String text) -> Integer
       private def stop: (String message) -> Integer
@@ -1997,17 +2077,15 @@ module Cutter
       # or of a stop in the caller's setup.
       SETUP: String
 
-      # The key of the problem of the watch.
-      WATCH: String
-
       # The title of the issue of SETUP, whatever stops every run.
       TITLE: String
 
-      # The title of the issue of WATCH, whatever stops every watch.
-      WATCH_TITLE: String
-
       # The address of the build cop's reference, which an issue links.
       REFERENCE: String
+
+      # The link, and the words before it, with which an issue says that
+      # the reference lists what stops a run.
+      LISTED: String
 
       # Returns the key of the problem of the branch named `branch`.
       def self.key: (String branch) -> String
@@ -2019,11 +2097,34 @@ module Cutter
 
       # Returns the concern of a request that GitHub refuses every run,
       # through its API or through git, with `message` as what happened.
-      def self.setup: (String message) -> Issues::Concern
+      def self.refused: (String message) -> Issues::Concern
+
+      # Returns the concern of a stop in the caller's setup that every run
+      # gets until a person changes it, such as an App with no key or a
+      # `days` input that is no number, with `message` as what happened. It
+      # has the key and the title of .refused's, so that one issue stands for
+      # the stops and the refusals alike.
+      def self.stopped: (String message) -> Issues::Concern
+
+    end
+
+    # The issues the build cop's watch files: their key and title, and what
+    # each says Cutter tried and a person should do.
+    module WatchConcerns
+      # The key of the problem of the watch.
+      KEY: String
+
+      # The title of the issue of KEY, whatever stops every watch.
+      TITLE: String
 
       # Returns the concern of a watch that GitHub refuses, with `message` as
       # what happened.
-      def self.watch: (String message) -> Issues::Concern
+      def self.refused: (String message) -> Issues::Concern
+
+      # Returns the concern of a watch that stops for its `days` input, with
+      # `message` as what happened. It has the key and the title of
+      # .refused's, so that one issue stands for both.
+      def self.stopped: (String message) -> Issues::Concern
     end
 
     # A decision, with the problem its step met, as the run took it.

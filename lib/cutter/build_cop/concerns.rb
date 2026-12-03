@@ -7,14 +7,12 @@ module Cutter
   module BuildCop
     module Concerns
       # The key of the problem that stops every run of the build cop until
-      # the caller's setup changes, and of the watch's.
+      # the caller's setup changes, and the title of its issue, whatever
+      # stops the run: a later run edits an issue's body and never its title.
       SETUP = "build-cop setup"
-      WATCH = "build-cop watch"
-      # The titles of those problems, whatever stops the run or the watch,
-      # since a later run edits an issue's body and never its title.
       TITLE = "The build cop's setup stops every run"
-      WATCH_TITLE = "The build cop's watch stops every run"
       REFERENCE = "https://github.com/setdef/Cutter/blob/trunk/docs/reference/build-cop.md"
+      LISTED = "[When a run fails](#{REFERENCE}#when-a-run-fails) lists".freeze
 
       def self.key(branch) = "build-cop #{branch}"
 
@@ -31,7 +29,7 @@ module Cutter
         )
       end
 
-      def self.setup(message)
+      def self.refused(message)
         Issues::Concern.new(
           key: SETUP, title: TITLE, happened: [message],
           tried: "The build cop asked GitHub, through its API or through git, and GitHub refused, as it does every " \
@@ -43,14 +41,15 @@ module Cutter
         )
       end
 
-      def self.watch(message)
+      def self.stopped(message)
         Issues::Concern.new(
-          key: WATCH, title: WATCH_TITLE, happened: [message],
-          tried: "The build cop's watch listed the CI runs that the build cop started, to start the build cop " \
-                 "again when one ended, and GitHub refused, as it does every watch until the setup changes.",
-          todo: "Put right what the answer names: add `workflow_dispatch:` to the `on:` of the workflow that calls " \
-                "the build cop, grant its job `actions: write`, name a CI workflow that exists, or set `watch: " \
-                "false`. The watch closes this issue once GitHub starts the build cop's workflow for it."
+          key: SETUP, title: TITLE, happened: [message],
+          tried: "The build cop checked its setup before it asked GitHub for anything, and found the problem that " \
+                 "What happened gives. It stops every run the same way until the setup changes, as #{LISTED}.",
+          todo: "Put right what the message names: give the `app-id` input together with the `app-private-key` " \
+                "secret, or neither, with the whole RSA private key in PEM form as the secret; set the `days` input " \
+                "to a number above 0 and at most 400; or run the build cop on a runner whose git is 2.40 or later. " \
+                "The build cop closes this issue once a run of it gets past the stop."
         )
       end
     end
