@@ -3,6 +3,7 @@
 require_relative "app_notice"
 require_relative "line_outcome"
 require_relative "line_start"
+require_relative "unpushed_line"
 
 module Cutter
   class LinePush
@@ -23,7 +24,7 @@ module Cutter
     def outcome(tried)
       said = tried.said
       problem = unpushed
-      return LineWarning.new(@line, "#{said}#{problem}") if problem
+      return UnpushedLine.new(@line, said, problem).outcome if problem
 
       landed("#{said}Carried #{tried} onto #{@line} in #{@clone.tip[0, 7]}")
     end

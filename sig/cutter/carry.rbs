@@ -741,6 +741,20 @@ module Cutter
     private def missing: () -> String?
   end
 
+  # What a push that didn't land says of the line.
+  class UnpushedLine
+    # Holds `said`, what Cutter said of the fixes it skipped, and `problem`,
+    # why the push of `line` didn't land.
+    def initialize: (ReleaseLine line, String said, String problem) -> void
+
+    # Returns a warning that says `said` and then `problem`.
+    def outcome: () -> LineOutcome
+
+    @line: ReleaseLine
+    @said: String
+    @problem: String
+  end
+
   # The start of CI on a line, after a push with the run's token, which
   # starts no workflow.
   class LineStart
