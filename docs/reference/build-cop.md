@@ -263,7 +263,7 @@ A run fails when a person has to put something right, and otherwise succeeds. No
 
 ### A 4xx answer that every run gets
 
-Not in v0.1.6 or earlier: [setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57). A run fails when GitHub answers one of these requests with a status of 4xx, other than 408 and 429, which ask for another try. Your next run would make the same request and get the same answer until you change your setup, and a warning that nobody opens would leave the branch red or the feature off:
+Not in v0.1.6 or earlier: [setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57). A run fails when GitHub answers one of these requests with a status of 4xx, other than 408 and 429, which ask for another try, and a 403 that is a rate limit, which GitHub marks with an `x-ratelimit-remaining` of 0 or a `retry-after` header and which clears within the hour. Your next run would make the same request and get the same answer until you change your setup, and a warning that nobody opens would leave the branch red or the feature off:
 
 | Request | Why every run gets the same answer |
 | - | - |

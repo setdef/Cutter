@@ -17,7 +17,7 @@ module Cutter
         @failure = failure
       end
 
-      def rejecting = Response.new(@request_line, @response, Rejected)
+      def rejecting = Response.new(@request_line, @response, Rejected.unless_limited(@response))
 
       def json
         check

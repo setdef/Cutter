@@ -39,6 +39,11 @@ module Cutter
       # caller's setup: 408 and 429.
       TRY_AGAIN: Array[Integer]
 
+      # Returns Error when `response`, GitHub's answer, is a rate limit, as
+      # RateLimit#reached? finds, which clears with time, and Rejected
+      # otherwise.
+      def self.unless_limited: (Net::HTTPResponse response) -> singleton(Error)
+
       # Returns a Rejected, as Error.answered gives an Error, when `status`
       # is one of 4xx that GitHub gives for a request that is wrong, which
       # asking again doesn't change: any but those in TRY_AGAIN. Returns an
@@ -837,6 +842,20 @@ module Cutter
       @bytes: String
     end
 
+    # Whether GitHub's answer says that a rate limit refused the request.
+    class RateLimit
+      # Reads `response`, GitHub's answer to a request.
+      def initialize: (Net::HTTPResponse response) -> void
+
+      # Returns true when the answer has an `x-ratelimit-remaining` header of
+      # 0 or a `retry-after` header, which GitHub gives a request that a
+      # primary or secondary rate limit refused, with 403 or 429. Reads no
+      # body.
+      def reached?: () -> bool
+
+      @response: Net::HTTPResponse
+    end
+
     # GitHub's answer to one request.
     class Response
       # The media type GitHub gives a file's raw content in.
@@ -854,7 +873,9 @@ module Cutter
       # Returns this answer, for a request whose refusal comes from the
       # caller's setup and repeats each time: its #check, and so its #json
       # and #pages, raise Rejected, in place of Error, for a status of 4xx
-      # that Rejected.answered accepts.
+      # that Rejected.answered accepts, unless GitHub marked the answer as a
+      # rate limit, with an `x-ratelimit-remaining` of 0 or a `retry-after`
+      # header, which clears with time: those raise Error.
       def rejecting: () -> Response
 
       # Returns the answer's body, parsed from JSON. Raises Error, with the

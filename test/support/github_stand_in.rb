@@ -57,6 +57,8 @@ class GitHubStandIn
     @answers[line] = Answer.new(status, JSON.generate(body), {})
   end
 
+  def limit(line, status, headers) = @answers[line] = Answer.new(status, JSON.generate({}), headers)
+
   def raw(line, bytes)
     @answers[line] = Answer.new(200, bytes, { "Content-Type" => "application/vnd.github.raw; charset=utf-8" })
   end
