@@ -12,10 +12,16 @@ module Cutter
       @env = env
       @github = github
       @packages = packages
-      @news = nil
+      @previews = nil
     end
 
-    def preview = Previews.of(news.map { |project, changes| Preview.new(changes, project, taggable) })
+    def preview = Previews.of(previews)
+
+    def previews
+      # Each project's preview holds its news, the same for what is
+      # unfinished, so that neither asks GitHub what the other has.
+      @previews ||= projects.map { Preview.new(NewChanges.at(@github, it, commit), it, taggable) }
+    end
 
     def report(step)
       preview.report(step)
@@ -26,7 +32,7 @@ module Cutter
       left ? left.report(step) : step.output(published: false, record: false)
     end
 
-    def unfinished = news.lazy.filter_map { |project, changes| latest(project, changes).unfinished }.first
+    def unfinished = previews.lazy.filter_map { LatestRelease.new(@github, it.project, it.news).unfinished }.first
 
     private
 
@@ -34,14 +40,6 @@ module Cutter
 
     def taggable = TaggableCommit.new(@github, commit)
 
-    def latest(project, news) = LatestRelease.new(@github, project, news)
-
     def projects = @packages.of_branch(@env.fetch("GITHUB_REF_NAME")).then { it.empty? ? @packages.to_a : it }
-
-    def news
-      # Each project's news, the same for the preview and for what is
-      # unfinished, so that neither asks GitHub what the other has.
-      @news ||= projects.to_h { [it, NewChanges.at(@github, it, commit)] }
-    end
   end
 end

@@ -1,0 +1,94 @@
+module Cutter
+  # The step of the version workflow, which tells the caller's build the
+  # version to build a commit with, before the build, in the same run as the
+  # release job that publishes what the build made.
+  class VersionCommand
+    # What the step says when standard input held no token.
+    TOKENLESS: String
+
+    # Reads the step's variables from `env`, and writes its annotations to
+    # `out`.
+    def initialize: (_Env env, IO | StringIO out) -> void
+
+    # Tells the build which version to build with, as BuildVersion does,
+    # records the tags it names as VersionRecord#write does, and returns 0.
+    # In a run for a tag, names the tag when its name is a version's, and
+    # asks `github` nothing. In a run for trunk or a release branch, names
+    # the tag that a release of the commit would have, as
+    # Preview#releasable finds it, for each project the run previews,
+    # through BuildVersion#name for one project and BuildVersion#name_each
+    # for several. A run for a branch Cutter previews nothing on names
+    # nothing, and says why in the summary. A failure of GitHub's, or a
+    # missing token, names nothing, as BuildVersion#lost says. An event or a
+    # `packages` input that Trigger#refusal refuses is an error annotation
+    # and a line of the summary, records nothing, and returns 1.
+    def run: (_GitHub github) -> Integer
+
+    @env: _Env
+    @step: Step
+    @packages: _Packages
+    @build: BuildVersion
+
+    private def named: (String? notice, _GitHub github) -> Array[Tag]
+    private def tagged: () -> Array[Tag]
+    private def previewed: (_GitHub github) -> Array[Tag]
+    private def stop: (String message) -> Integer
+  end
+
+  # What a run's build is told to build a commit with: the `commit`,
+  # `version`, and `tag` outputs of the version step, and a line of its
+  # summary.
+  class BuildVersion
+    # Writes to `step`, for the commit whose full SHA is `commit`.
+    def initialize: (Step step, String commit) -> void
+
+    # Names the one tag of `tags`, when it holds one: sets the outputs to
+    # the commit, the tag's version, and the tag, and says in the summary to
+    # build with that version, such as `Build 4f2a9c1 with the version
+    # 0.4.0: it would release as v0.4.0.` Otherwise, as #name_each does.
+    # Returns `tags`.
+    def name: (Array[Tag] tags) -> Array[Tag]
+
+    # Says in the summary what the commit would release as for each of
+    # `tags`, one line each, and sets the outputs to empty, since one output
+    # can't hold several packages' versions. With no tags, as #none does.
+    # Returns `tags`.
+    def name_each: (Array[Tag] tags) -> Array[Tag]
+
+    # Sets the outputs to empty and writes `why` in the summary, by default
+    # that the commit would release no new version, so the build keeps the
+    # version it has. Returns no tags.
+    def none: (?String why) -> Array[Tag]
+
+    # As #none, for a run that couldn't tell the version because of `why`,
+    # such as a failed request: writes a warning that says so, and the same
+    # line in the summary.
+    def lost: (String why) -> Array[Tag]
+
+    @step: Step
+    @commit: String
+
+    private def one: (Tag tag) -> Array[Tag]
+    private def unnamed: (Array[Tag] tags) -> Array[Tag]
+    private def short: () -> String
+  end
+
+  # What the version workflow told a run's build: the tags it named, with
+  # what it decided them from, kept in a file of JSON for the release job
+  # of the same run.
+  class VersionRecord
+    # Returns the record whose file is at the path `CUTTER_VERSION_RECORD`
+    # holds, for Cutter's commit in `CUTTER_WORKFLOW_SHA`, the changelog and
+    # packages inputs, and the commit the run is for, all from `env`.
+    def self.from: (_Env env) -> VersionRecord
+
+    # Keeps the file at `path`, with `facts`.
+    def initialize: (String path, **String facts) -> void
+
+    # Writes the file, with its facts and `tags`, making its folder first.
+    def write: (Array[Tag] tags) -> void
+
+    @path: String
+    @facts: Hash[Symbol, String]
+  end
+end

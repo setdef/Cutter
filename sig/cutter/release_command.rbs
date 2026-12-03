@@ -116,6 +116,10 @@ module Cutter
     # package alone.
     def preview: () -> _Report
 
+    # Returns the Preview of each project #preview reports on, in the same
+    # order.
+    def previews: () -> Array[Preview]
+
     # Writes #preview's report to `step`, then the release that #unfinished
     # finds, as Unfinished#report does, or, when there is none, sets the
     # `published` and `record` outputs to `false`.
@@ -130,12 +134,10 @@ module Cutter
     @env: _Env
     @github: _GitHub
     @packages: _Packages
-    @news: Hash[Project, NewChanges]?
+    @previews: Array[Preview]?
 
     private def commit: () -> String
     private def taggable: () -> TaggableCommit
-    private def latest: (Project project, NewChanges news) -> LatestRelease
-    private def news: () -> Hash[Project, NewChanges]
     private def projects: () -> Array[Project]
   end
 

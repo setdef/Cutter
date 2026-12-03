@@ -46,6 +46,12 @@ module Cutter
     # the release by the project's tag.
     def initialize: (NewChanges news, Project project, TaggableCommit commit) -> void
 
+    # The changelog's new entries at the commit.
+    attr_reader news: NewChanges
+
+    # The project the preview is of.
+    attr_reader project: Project
+
     # Writes to `step`, which publishes nothing, one of four things. For a
     # changelog that lists something new, and a version that a tag on the
     # commit can release, the version the commit would release as, such as
@@ -60,9 +66,18 @@ module Cutter
     # outputs.
     def report: (_PreviewStep step) -> void
 
+    # Returns the tag that a release of the commit would have, when the
+    # changelog lists something new and a tag of that version can be pushed
+    # on the commit, and nil otherwise. Asks GitHub nothing that #report has
+    # asked already.
+    def releasable: () -> Tag?
+
     @news: NewChanges
     @commit: TaggableCommit
     @project: Project
+    @barred: Array[String?]?
+
+    private def barred: () -> String?
 
     private def release_line: () -> String
     private def short: () -> String
