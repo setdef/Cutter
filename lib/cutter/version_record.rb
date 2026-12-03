@@ -22,7 +22,7 @@ module Cutter
     def exist? = File.file?(@path)
 
     def read
-      JSON.parse(File.read(@path))
+      Hash.try_convert(JSON.parse(File.read(@path)))
     rescue JSON::ParserError
       nil
     end
