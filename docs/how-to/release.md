@@ -60,7 +60,7 @@ The tag push starts a CI run for the tag. When every other job passes, the `rele
 
 The release's page lists the files and the notes from your changelog. If the run stops instead, its `release` job gives the reason: [Why a run stops](../reference/release.md#why-a-run-stops).
 
-Not in v0.1.6 or earlier: [setdef/Cutter#56](https://github.com/setdef/Cutter/issues/56). When the release is published and Cutter can't push the record commit, as when another push wins the race three times, the `release` job succeeds and writes a warning that says why. You don't have to run it again: the next run of your CI workflow on trunk pushes the record commit, as [Finishing a release on a later run](../reference/release.md#finishing-a-release-on-a-later-run) describes. A warning that repeats on each run for trunk, such as for a `record-command` that fails, has a cause that only you can put right.
+When the release is published and Cutter can't push the record commit, as when another push wins the race three times, the `release` job succeeds and writes a warning that says why. You don't have to run it again: the next run of your CI workflow on trunk pushes the record commit, as [Finishing a release on a later run](../reference/release.md#finishing-a-release-on-a-later-run) describes. A warning that repeats on each run for trunk, such as for a `record-command` that fails, has a cause that only you can put right.
 
 ## When the version is wrong
 

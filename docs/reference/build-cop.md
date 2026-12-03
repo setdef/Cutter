@@ -28,7 +28,7 @@ permissions: {}
 
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@4ee21ff26310071a228e38c87f423fdcaffb929d # v0.1.6
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
     permissions:
       contents: write
       actions: write
@@ -75,9 +75,9 @@ When the commits a run tested hold a commit and its revert, the two together cha
 
 A revert is one commit, `revert: SUBJECT`, where SUBJECT is the reverted commit's subject. Its body has the line `This reverts commit SHA.`, the failed jobs, and a link to the failed run. Each job's name is on one line, with each run of whitespace in it as a single space. The build cop pushes the revert to the branch with no force, and then starts your CI workflow on the branch, and your per-push workflow when you follow one. A revert that changes a workflow file it pushes with a [GitHub App](#github-app)'s token, and it starts no workflow then: GitHub starts the workflows that run on a push, as it does for a person's push, and runs the build cop through `workflow_run` when your CI run ends.
 
-When another push reached the branch first, or git fails to push the revert and GitHub gives no refusal, the build cop pushes nothing, writes a warning, and succeeds. Not in v0.1.6 or earlier: [setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57). Its summary says that its next run decides again on the branch's tip as it stands. When GitHub refuses the push, as a rule of the branch does, or answers the push's request with a status of 401, 403, or 404, as it does for a token that may not push, the run fails, since its next run would push the same revert and be refused again.
+When another push reached the branch first, or git fails to push the revert and GitHub gives no refusal, the build cop pushes nothing, writes a warning, and succeeds. Its summary says that its next run decides again on the branch's tip as it stands. When GitHub refuses the push, as a rule of the branch does, or answers the push's request with a status of 401, 403, or 404, as it does for a token that may not push, the run fails, since its next run would push the same revert and be refused again.
 
-When GitHub fails to start one of your workflows after a push, because it answers with a status of 5xx or doesn't answer, the build cop starts the other, writes a warning, and succeeds. The revert is on the branch, and the warning says that the next CI run there tests it. When GitHub answers with a status of 4xx, as it does for a workflow with no `workflow_dispatch` trigger, the build cop starts the other too, and the run fails, since every run would get the same answer: [A 4xx answer that every run gets](#a-4xx-answer-that-every-run-gets) says which requests. Not in v0.1.6 or earlier: [setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57).
+When GitHub fails to start one of your workflows after a push, because it answers with a status of 5xx or doesn't answer, the build cop starts the other, writes a warning, and succeeds. The revert is on the branch, and the warning says that the next CI run there tests it. When GitHub answers with a status of 4xx, as it does for a workflow with no `workflow_dispatch` trigger, the build cop starts the other too, and the run fails, since every run would get the same answer: [A 4xx answer that every run gets](#a-4xx-answer-that-every-run-gets) says which requests.
 
 In a run's summary, every name from your repository shows as the text it is, with any Markdown in it shown literally and each run of whitespace in it as a single space: a job's name, a branch's name, the path of a changed workflow file, a file a revert conflicts in, the `ci-workflow`, `per-push-workflow`, and `branches` inputs, and the paths and branches in a message about a failed request or a refused push.
 
@@ -105,7 +105,7 @@ The build cop finds the first commit of a batch that fails by halving the batch,
 
 Each run of the build cop takes one step of a bisection: it pushes a `bisect/` branch and starts CI there, or runs that run's failed jobs again, or, while that CI run or its rerun is queued or in progress, it waits for it, with the `action` output `none`. A later run learns the result from the CI runs on the `bisect/` branches. With `watch: true`, that run starts within minutes of the trial's run ending; without it, the next scheduled run learns the result. Once one commit is left, it reverts or reports the commit, and deletes the batch's `bisect/` branches. The CI runs on those branches stay, so a later run that judges the same batch finds the same commit without trying any commit again.
 
-When GitHub fails to start your CI workflow on a `bisect/` branch, because it answers with a status of 5xx or doesn't answer, the build cop writes a warning and succeeds, and its next run starts CI there again. When GitHub answers with a status of 4xx, as it does for a workflow with no `workflow_dispatch` trigger, the run fails, as [A 4xx answer that every run gets](#a-4xx-answer-that-every-run-gets) says. Not in v0.1.6 or earlier: [setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57).
+When GitHub fails to start your CI workflow on a `bisect/` branch, because it answers with a status of 5xx or doesn't answer, the build cop writes a warning and succeeds, and its next run starts CI there again. When GitHub answers with a status of 4xx, as it does for a workflow with no `workflow_dispatch` trigger, the run fails, as [A 4xx answer that every run gets](#a-4xx-answer-that-every-run-gets) says.
 
 With `revert: false`, the build cop pushes no branch and starts no run, and its summary names the branch it would push and the commit it would try.
 
@@ -154,7 +154,7 @@ The run it starts takes the next step, and its own `watch` waits for the run tha
 
 A watch waits 50 minutes at most. When none of its runs has ended by then, it starts your build cop workflow anyway, and that run's watch waits on. No watch waits for a run that GitHub created more than 6 hours ago: a run that never ends, such as one queued for a runner that doesn't exist, would otherwise keep the chain of watches going, with a runner busy each hour, and a run queued that long ends the chain. The build cop learns the end of such a run, even one that ran that long on a self-hosted runner, at the schedule's pace. One watch waits at a time in a repository: a newer run's `watch` job cancels the one waiting, and lists the runs again.
 
-Your build cop workflow needs `workflow_dispatch:` in its `on:` for the watch. Without it, GitHub refuses to start the workflow with a status of 4xx. The `watch` job then fails with GitHub's answer and says that a later run gets the same answer until you put your setup right, and does so in each run until you add the trigger, as [When a run fails](#when-a-run-fails) says. Not in v0.1.6 or earlier: [setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57).
+Your build cop workflow needs `workflow_dispatch:` in its `on:` for the watch. Without it, GitHub refuses to start the workflow with a status of 4xx. The `watch` job then fails with GitHub's answer and says that a later run gets the same answer until you put your setup right, and does so in each run until you add the trigger, as [When a run fails](#when-a-run-fails) says.
 
 ## What it never reverts
 
@@ -198,7 +198,7 @@ The build cop takes a step with the App's token only when GitHub refuses that st
 
 GitHub starts the workflows that run on a push for a push made with the App's token, as for a person's push, and that includes a `bisect/` branch the App's token creates. Your CI workflow doesn't run there, since it runs on pushes to `bisect/**` branches only when started with `workflow_dispatch`, as [What it needs from your CI](#what-it-needs-from-your-ci) says, but a workflow of yours that runs on a push to any branch does.
 
-A run stops before it reads anything, and its summary says why, when you give `app-id` without `app-private-key`, `app-private-key` without `app-id`, or a key that is no RSA private key in PEM form. When GitHub answers a request for the token with a status of 4xx, as it does for an App that isn't installed on your repository, the run fails with GitHub's status and the request it refused, and says that a later run gets the same answer until you put your setup right, as [When a run fails](#when-a-run-fails) says. Each run that needs the token fails again until you install the App. When GitHub answers with a status of 5xx or doesn't answer, the run writes the same as a warning, pushes nothing, and succeeds, and its next run asks again. Not in v0.1.6 or earlier: [setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57).
+A run stops before it reads anything, and its summary says why, when you give `app-id` without `app-private-key`, `app-private-key` without `app-id`, or a key that is no RSA private key in PEM form. When GitHub answers a request for the token with a status of 4xx, as it does for an App that isn't installed on your repository, the run fails with GitHub's status and the request it refused, and says that a later run gets the same answer until you put your setup right, as [When a run fails](#when-a-run-fails) says. Each run that needs the token fails again until you install the App. When GitHub answers with a status of 5xx or doesn't answer, the run writes the same as a warning, pushes nothing, and succeeds, and its next run asks again.
 
 The release workflow takes the same three, to move `stable` past a workflow change: [A GitHub App for `stable`](release.md#a-github-app-for-stable). One App, installed on your repository, serves both.
 
@@ -247,7 +247,7 @@ A run takes a step for each branch it guards, and two for a branch whose per-pus
 
 ## When a run fails
 
-A run fails when a person has to put something right, and otherwise succeeds. Not in v0.1.6 or earlier: [setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57). When a later run decides the same step again from GitHub's answers, the run writes a warning, says in its summary what the next run does, and succeeds. A warning shows on the run's page as an annotation, and nobody has to open the run for the build cop to carry on.
+A run fails when a person has to put something right, and otherwise succeeds. When a later run decides the same step again from GitHub's answers, the run writes a warning, says in its summary what the next run does, and succeeds. A warning shows on the run's page as an annotation, and nobody has to open the run for the build cop to carry on.
 
 | What stopped the step | What the run does |
 | - | - |
@@ -263,7 +263,7 @@ A run fails when a person has to put something right, and otherwise succeeds. No
 
 ### A 4xx answer that every run gets
 
-Not in v0.1.6 or earlier: [setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57). A run fails when GitHub answers one of these requests with a status of 4xx, other than 408 and 429, which ask for another try, and a 403 that is a rate limit, which GitHub marks with an `x-ratelimit-remaining` of 0 or a `retry-after` header and which clears within the hour. Your next run would make the same request and get the same answer until you change your setup, and a warning that nobody opens would leave the branch red or the feature off:
+A run fails when GitHub answers one of these requests with a status of 4xx, other than 408 and 429, which ask for another try, and a 403 that is a rate limit, which GitHub marks with an `x-ratelimit-remaining` of 0 or a `retry-after` header and which clears within the hour. Your next run would make the same request and get the same answer until you change your setup, and a warning that nobody opens would leave the branch red or the feature off:
 
 | Request | Why every run gets the same answer |
 | - | - |
@@ -395,7 +395,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@4ee21ff26310071a228e38c87f423fdcaffb929d # v0.1.6
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
     permissions:
       contents: write
       actions: write
@@ -417,7 +417,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@4ee21ff26310071a228e38c87f423fdcaffb929d # v0.1.6
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
     permissions:
       contents: write
       actions: write
