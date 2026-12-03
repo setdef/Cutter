@@ -5,8 +5,6 @@ require_relative "folder"
 
 module Cutter
   class Artifact
-    CHECKSUMS = "SHA256SUMS"
-
     def initialize(name, folder, github)
       @name = name
       @files = Folder.new(folder)
@@ -37,8 +35,8 @@ module Cutter
     end
 
     def checksums_problem
-      path = paths.find { |candidate| File.basename(candidate) == CHECKSUMS }
-      "the artifact #{@name} holds #{path}; leave it out, since Cutter writes #{CHECKSUMS}" if path
+      path = paths.find { |candidate| File.basename(candidate) == Checksums::NAME }
+      "the artifact #{@name} holds #{path}; leave it out, since Cutter writes #{Checksums::NAME}" if path
     end
 
     def unlistable_problem

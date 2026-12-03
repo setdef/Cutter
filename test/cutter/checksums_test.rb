@@ -5,6 +5,14 @@ require "support/artifact_folder"
 require "cutter/checksums"
 
 class ChecksumsTest < Minitest::Test
+  def test_makes_a_file_named_sha256sums_of_its_lines
+    ArtifactFolder.open("a" => "") do |folder|
+      file = { "SHA256SUMS" => "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  a.gem\n" }
+
+      assert_equal file, Cutter::Checksums.new("a.gem" => File.join(folder, "a")).file
+    end
+  end
+
   def test_lists_each_file_as_sha256sum_does_sorted_by_name
     ArtifactFolder.open("b" => "abc", "a" => "") do |folder|
       assets = { "b.gem" => File.join(folder, "b"), "a.gem" => File.join(folder, "a") }

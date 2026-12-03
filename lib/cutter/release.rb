@@ -37,9 +37,7 @@ module Cutter
       tag = @tagged.tag
       discard_drafts(github, err)
       page = Page.new("#{@title} #{tag.version}", @news.changes.notes)
-      github.publish_release(tag: tag.to_s, page:, assets: @publication.assets) do |stored|
-        { Artifact::CHECKSUMS => Checksums.new(stored).to_s }
-      end
+      github.publish_release(tag: tag.to_s, page:, assets: @publication.assets) { |stored| Checksums.new(stored).file }
     end
 
     private

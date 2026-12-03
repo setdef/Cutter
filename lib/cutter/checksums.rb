@@ -4,6 +4,9 @@ require "digest"
 
 module Cutter
   class Checksums
+    # What Cutter calls the file it writes.
+    NAME = "SHA256SUMS"
+
     # sha256sum writes a name with a newline or a backslash in a form of its
     # own, which these lines don't.
     UNLISTABLE = /[\n\\]/
@@ -13,6 +16,8 @@ module Cutter
     end
 
     def unlistable = @assets.keys.find { |name| name.match?(UNLISTABLE) }
+
+    def file = { NAME => to_s }
 
     def to_s
       # Two spaces between the digest and the name is sha256sum's text mode,

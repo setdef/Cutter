@@ -420,9 +420,6 @@ module Cutter
   # downloaded to. Every file in the folder, at any depth and dotfiles
   # included, is published under its file name.
   class Artifact
-    # The name of the file of checksums Cutter writes for a release.
-    CHECKSUMS: String
-
     # Reads the artifact named `name`, downloaded to `folder`. The folder may
     # be missing, when the download failed or the run uploaded no such
     # artifact, which `github` says.
@@ -483,6 +480,9 @@ module Cutter
 
   # The contents of a `SHA256SUMS` file for a release's files.
   class Checksums
+    # The name of the file Cutter writes for a release's files.
+    NAME: String
+
     # Lists `assets`, which maps each name a file is published under to the
     # file's path.
     def initialize: (Hash[String, String] assets) -> void
@@ -491,6 +491,11 @@ module Cutter
     # SHA-256 in hexadecimal, two spaces, and its name. The lines are in the
     # order of the names, and each ends with a newline. Reads every file.
     def to_s: () -> String
+
+    # Returns the file of the checksums, as a hash of its name, `SHA256SUMS`,
+    # to its contents, for `publish_release` to publish after the files it
+    # lists. Reads every file.
+    def file: () -> Hash[String, String]
 
     # Returns the first name, in the order of the names, that a line can't
     # hold, because it has a newline or a backslash, which `sha256sum`
