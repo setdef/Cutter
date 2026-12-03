@@ -16,10 +16,14 @@ jobs:
   build-cop:
     name: Build cop
     uses: ./.github/workflows/build-cop.yml
-    # With revert: false the build cop only reads, so the job may only read.
+    # With revert: true the build cop pushes reverts and bisect/ branches
+    # (contents), runs failed jobs again and starts CI and this workflow
+    # (actions), and files issues (issues).
     permissions:
-      contents: read
-      actions: read
+      contents: write
+      actions: write
+      issues: write
     with:
-      revert: false
+      revert: true
+      watch: true
       branches: trunk
