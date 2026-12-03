@@ -23,6 +23,10 @@ class GitHubClientUnansweredTest < ClientTestCase
                  unanswered.message
   end
 
+  def test_carries_no_status_when_publishing_it_gets_no_answer
+    assert_nil unanswered.status
+  end
+
   private
 
   def unanswered

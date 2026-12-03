@@ -8,6 +8,14 @@ module Cutter
     # the status or the failure's class. It never holds the answer's body,
     # since a body could hold the token, or the token.
     class Error < StandardError
+      # Holds `message`, and the HTTP status of GitHub's answer when GitHub
+      # answered, or nil.
+      def initialize: (?String? message, ?status: Integer?) -> void
+
+      # Returns the HTTP status of the answer that GitHub gave, or nil when
+      # the error isn't about an answer, as for a timeout, a network failure,
+      # or a request Cutter refused to make. It is never GitHub's body.
+      attr_reader status: Integer?
     end
 
     # Raised in place of Error when a request got no answer at all, because
@@ -840,6 +848,7 @@ module Cutter
       @request_line: String
       @response: Net::HTTPResponse
 
+      private def status: () -> Integer
       private def success?: () -> bool
       private def missing?: () -> bool
     end

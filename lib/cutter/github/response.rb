@@ -21,13 +21,13 @@ module Cutter
       rescue JSON::ParserError
         # The parser's message quotes the body, and an error shows its cause
         # when something prints it whole.
-        raise Error, "GitHub's answer to #{@request_line} is not JSON", cause: nil
+        raise Error.new("GitHub's answer to #{@request_line} is not JSON", status:), cause: nil
       end
 
       def check
         # The body stays out of the message, since a message gets written to
         # a log that other people read.
-        raise Error, "GitHub answered #{@response.code} to #{@request_line}" unless success?
+        raise Error.new("GitHub answered #{status} to #{@request_line}", status:) unless success?
       end
 
       def found?
@@ -54,6 +54,8 @@ module Cutter
       end
 
       private
+
+      def status = @response.code.to_i
 
       def success? = @response.is_a?(Net::HTTPSuccess)
 
