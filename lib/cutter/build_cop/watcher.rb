@@ -22,8 +22,7 @@ module Cutter
       end
 
       def run(github)
-        problem = github.problem ? "the build cop's watch got no GitHub token on standard input" : @watched.problem
-        problem ? stop(problem) : watch(github, @watched.runs(github))
+        attempt(github)
       rescue GitHub::Error
         # The build cop's next run, started by `workflow_run` or its schedule,
         # decides again, so a failed run would only hand a person its work.
@@ -31,6 +30,11 @@ module Cutter
       end
 
       private
+
+      def attempt(github)
+        problem = github.problem ? "the build cop's watch got no GitHub token on standard input" : @watched.problem
+        problem ? stop(problem) : watch(github, @watched.runs(github))
+      end
 
       def watch(github, runs)
         return note(NONE) if runs.empty?

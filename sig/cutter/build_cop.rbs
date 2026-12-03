@@ -1321,7 +1321,7 @@ module Cutter
       @app: _Credentials
 
       private def started: (Array[String] workflows, String branch, String later) -> Later?
-      private def refusal: (String workflow, String branch) -> String?
+      private def decline: (String workflow, String branch) -> Declined?
     end
 
     # Hands that take no step, for `revert: false`.
@@ -1344,6 +1344,21 @@ module Cutter
 
       # Does nothing, and returns nil, whatever `_branches` are.
       def delete: (Array[String] _branches) -> nil
+    end
+
+    # A start of a workflow that GitHub refused, and so what a step says of
+    # it.
+    class Declined
+      # Holds what GitHub answered, as the message of the error it raised,
+      # when the build cop started `workflow` on `branch`.
+      def initialize: (String workflow, String branch, String answer) -> void
+
+      # Returns the answer, and that `workflow` did not start on `branch`.
+      def to_s: () -> String
+
+      @workflow: String
+      @branch: String
+      @answer: String
     end
 
     # A problem that a later run of the build cop decides again from GitHub's
@@ -1675,6 +1690,7 @@ module Cutter
       @inputs: Inputs
       @step: Step
 
+      private def failing: () { () -> Integer } -> Integer
       private def act: (_GitHub github, _Clones clones, _Credentials app) -> Integer
       private def quiet: () -> Integer
       private def stop: (String message) -> Integer
@@ -1861,6 +1877,7 @@ module Cutter
       @step: Step
       @timer: _Timer
 
+      private def attempt: (_Watching github) -> Integer
       private def watch: (_Watching github, Array[StartedRun] runs) -> Integer
       private def late: () -> String
       private def note: (String text) -> Integer

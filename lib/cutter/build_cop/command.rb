@@ -21,7 +21,13 @@ module Cutter
 
       def run(github, clones, app)
         problem = github.problem || @inputs.problem
-        problem ? stop(problem) : act(github, clones, app)
+        problem ? stop(problem) : failing { act(github, clones, app) }
+      end
+
+      private
+
+      def failing
+        yield
       rescue OldGit
         # Running it again gives the same answer.
         stop($ERROR_INFO.to_s)
@@ -30,8 +36,6 @@ module Cutter
         # in the next run, which decides again.
         later("#{$ERROR_INFO}; #{AGAIN}")
       end
-
-      private
 
       def act(github, clones, app)
         branches = @inputs.branches(github)

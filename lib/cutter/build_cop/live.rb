@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "English"
+require_relative "declined"
 require_relative "later"
 require_relative "../github/error"
 
@@ -54,15 +55,15 @@ module Cutter
       def started(workflows, branch, later)
         # What a refusal leaves for a later run: the branch is there, and a
         # run of CI on it is all that is missing.
-        refusals = workflows.filter_map { refusal(it, branch) }
-        Later.new("#{refusals.join('; ')}; #{later}") unless refusals.empty?
+        declined = workflows.filter_map { decline(it, branch) }
+        Later.new("#{declined.join('; ')}; #{later}") unless declined.empty?
       end
 
-      def refusal(workflow, branch)
+      def decline(workflow, branch)
         @github.start_workflow(workflow, branch)
         nil
       rescue GitHub::Error
-        "#{$ERROR_INFO}; #{workflow} did not start on #{branch}"
+        Declined.new(workflow, branch, $ERROR_INFO.to_s)
       end
     end
   end
