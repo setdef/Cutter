@@ -29,6 +29,10 @@ class CarryTest < Minitest::Test
                  [result.status, result.summary.lines.last]
   end
 
+  def test_never_writes_the_token_in_its_output_or_its_summary
+    refute_includes [result.output, result.summary].join, "secret-token"
+  end
+
   private
 
   def result = @result ||= CarryRun.result
