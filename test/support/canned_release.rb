@@ -38,12 +38,15 @@ class CannedRelease
                  { total_count: count, artifacts: })
   end
 
-  def release(tag_type)
+  def release(tag_type) = release_of(tag_type, "invoice-0.4.0.gem", "SHA256SUMS")
+
+  def release_of(tag_type, *names)
+    # Publishes the files `names`, none for no names.
     tag(tag_type)
     tag_target("commit", InvoiceRepository::TAGGED)
     jobs([1, "test", "success"], [9, "release / release", nil])
     history
-    publishing("invoice-0.4.0.gem", "SHA256SUMS")
+    publishing(*names)
   end
 
   def compare(base, head)

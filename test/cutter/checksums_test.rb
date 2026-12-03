@@ -13,6 +13,10 @@ class ChecksumsTest < Minitest::Test
     end
   end
 
+  def test_makes_no_file_for_no_files
+    assert_empty Cutter::Checksums.new({}).file
+  end
+
   def test_lists_each_file_as_sha256sum_does_sorted_by_name
     ArtifactFolder.open("b" => "abc", "a" => "") do |folder|
       assets = { "b.gem" => File.join(folder, "b"), "a.gem" => File.join(folder, "a") }

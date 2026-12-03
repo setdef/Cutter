@@ -61,5 +61,11 @@ class ClientTestCase < Minitest::Test
     end
   end
 
+  def publish_no_files
+    @canned.publishing
+    client.publish_release(tag: "v0.4.0", page: Cutter::Page.new("Invoice 0.4.0", "### Added\n\n- Reads CSV.\n"),
+                           assets: {}) { {} }
+  end
+
   def request(index) = @stand_in.requests.fetch(index)
 end

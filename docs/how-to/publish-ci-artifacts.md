@@ -177,4 +177,5 @@ SPDX-SnippetCopyrightText: 2026 setdef
 
 ## What this guide doesn't cover
 
+- Not in v0.1.7 or earlier: [setdef/Cutter#62](https://github.com/setdef/Cutter/issues/62). A project with no files to publish, such as a plugin that people install from its git tag, leaves the `artifact` input out of the `release` job, and its release has its notes and no files: [`artifact`](../reference/release.md#artifact).
 - Publishing to a package registry, such as RubyGems.org or npm. Cutter publishes GitHub releases only. A job after `release` can publish the same files: read `needs.release.outputs.published` and `needs.release.outputs.tag` ([Outputs](../reference/release.md#outputs)).

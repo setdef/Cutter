@@ -49,8 +49,8 @@ A release goes through these steps in order, and stops at the first one that fai
 4. Every other job of this run succeeded, on its latest attempt. A skipped job counts as failed.
 5. The tag's version is the one the changelog at the tagged commit calls for, by the rules in [How Cutter picks a version](../explanation/versions.md), or it is `1.0.0` after a `0.X.Y` release. The changelog lists something the release before it didn't. For the version, the release before it is the highest version tagged on a commit that comes before the tagged commit, whether or not GitHub has a release of it. For what's new, it is the highest such version that GitHub has a published release of. When the changelog at the tagged commit has a `## [X.Y.Z]` heading for that version, with or without a date, every entry under its `## [Unreleased]` is new. Otherwise, the new entries are those under `## [Unreleased]` that are left after taking away, one for one, the entries under `## [Unreleased]` at that release's commit.
 6. GitHub has no published release for the tag, or has one that trunk's changelog doesn't record yet. A published release is recorded when trunk's changelog has a `## [X.Y.Z]` heading for its version, with or without a date. When a release is published and not recorded, the run publishes nothing and goes on to step 9, so a record that stopped is made by running the job again. The next run for the branch the tag is on records it too, as [Finishing a release on a later run](#finishing-a-release-on-a-later-run) describes. The run also goes on to step 9, publishing nothing, for a published and recorded release that step 10 would move `stable` to and that `stable` doesn't point at yet, so a move that stopped is made by running the job again. Not in v0.1.7 or earlier: [setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54). When the release is published and recorded, and step 10 has nothing to move, the run changes nothing and succeeds, with the notice `GitHub has a release v0.4.0 already, and its record is finished, so this run has nothing left to do`. A draft release for the tag, which an earlier run left when it failed in the middle of step 8, doesn't stop the run: step 8 deletes it.
-7. This run uploaded the artifact you name, and it holds at least one file.
-8. Cutter deletes each draft release of the tag, and says on standard error that it did, with the draft's ID. Then it creates the GitHub release from the existing tag as a draft, titled with your title and the version. Its notes are the changelog's entries that are new since the published release before it, as step 5 counts them, each under its `###` heading. Its files are every file in the artifact, and a `SHA256SUMS` file that Cutter writes for them and uploads last. GitHub renames a file whose name has special characters or a leading or trailing period, so `SHA256SUMS` lists each file under the name GitHub stored it by, and `sha256sum --check SHA256SUMS` works on the files as people download them. Once every file is up, it publishes the draft. When an upload or the publishing fails, Cutter deletes its draft, as far as it can, and stops with a message that says whether the release was published.
+7. This run uploaded the artifact you name, and it holds at least one file. Not in v0.1.7 or earlier: [setdef/Cutter#62](https://github.com/setdef/Cutter/issues/62). With no `artifact` input, this step passes: there is nothing to publish.
+8. Cutter deletes each draft release of the tag, and says on standard error that it did, with the draft's ID. Then it creates the GitHub release from the existing tag as a draft, titled with your title and the version. Its notes are the changelog's entries that are new since the published release before it, as step 5 counts them, each under its `###` heading. Its files are every file in the artifact, and a `SHA256SUMS` file that Cutter writes for them and uploads last. Not in v0.1.7 or earlier: [setdef/Cutter#62](https://github.com/setdef/Cutter/issues/62). With no `artifact` input, it has no files, and no `SHA256SUMS` either. GitHub renames a file whose name has special characters or a leading or trailing period, so `SHA256SUMS` lists each file under the name GitHub stored it by, and `sha256sum --check SHA256SUMS` works on the files as people download them. Once every file is up, it publishes the draft. When an upload or the publishing fails, Cutter deletes its draft, as far as it can, and stops with a message that says whether the release was published.
 9. Cutter records the release, as [The record commit](#the-record-commit) describes.
 10. From 1.0.0 on, when the version is higher than that of every other release GitHub has published, Cutter moves the branch `stable` to the tagged commit, and creates it at the first stable release, as [Moving `stable`](#moving-stable) describes. It does so only once step 9 has recorded the release on every branch, and moves `stable` for no package.
 
@@ -101,7 +101,7 @@ A run that holds its release then finishes an older release, as [Finishing a rel
 
 | Input | Type | Default | What it is |
 | - | - | - | - |
-| `artifact` | string | none, required | The name of the artifact that the calling run uploads with the files a release publishes. |
+| `artifact` | string | empty | The name of the artifact that the calling run uploads with the files a release publishes. Not in v0.1.7 or earlier: [setdef/Cutter#62](https://github.com/setdef/Cutter/issues/62). Empty publishes no files, and no `SHA256SUMS`: [`artifact`](#artifact). |
 | `title` | string | your repository's name | The start of each release's title. The release of `v0.4.0` is titled `TITLE 0.4.0`. A package's release is titled with its tag prefix instead: [`packages`](#packages). |
 | `changelog` | string | `CHANGELOG.md` | The path of your changelog, from the repository's root. With the `packages` input, each package's line gives its changelog instead. |
 | `record-command` | string | empty | A shell command that the record step runs after it dates the changelog, to raise the version in your version files. Empty runs no command. |
@@ -114,7 +114,11 @@ The workflow takes one secret, `app-private-key`, which may be left out: the pri
 
 ### `artifact`
 
-Every file in the artifact is published under its file name, whether it sits at the artifact's top level or in a folder. Two files with one name in different folders stop the run, and so does a name with a newline or a backslash. A file named `SHA256SUMS` in the artifact stops the run too, since Cutter writes that one. So does a symbolic link, since it could point outside the artifact's folder: upload the file itself.
+Not in v0.1.7 or earlier: [setdef/Cutter#62](https://github.com/setdef/Cutter/issues/62). With the input left out, or empty, a release publishes its notes and no files, and writes no `SHA256SUMS`, since a file of the checksums of no files would list nothing. The release job downloads no artifact, so your CI workflow needs no job that uploads one, and no step of Cutter checks for one. Leave it out for a project that people install straight from its git tag, which builds nothing to publish: GitHub attaches the tagged tree to every release as its source code archives. Every other step goes as it does with an artifact.
+
+Naming an artifact that this run didn't upload, or that holds no file, still stops the run, since naming an artifact and uploading nothing is a mistake: `this run uploaded no artifact named release`. To publish no files, leave the input out.
+
+With an artifact named, every file in the artifact is published under its file name, whether it sits at the artifact's top level or in a folder. Two files with one name in different folders stop the run, and so does a name with a newline or a backslash. A file named `SHA256SUMS` in the artifact stops the run too, since Cutter writes that one. So does a symbolic link, since it could point outside the artifact's folder: upload the file itself.
 
 The calling run uploads the artifact with [`actions/upload-artifact`](https://github.com/actions/upload-artifact), in a job the `release` job needs. That job builds your project with the version the [version workflow](version.md) names, which on a tag run is the tag's: [Publish what your CI builds](../how-to/publish-ci-artifacts.md).
 
@@ -407,7 +411,7 @@ Each message gives what Cutter found and what to do. A run that stops before it 
 | `CHANGELOG.md at 4f2a9c1 has no ## [Unreleased] heading` | No line of the changelog is `## [Unreleased]`, with nothing before it on the line. |
 | `CHANGELOG.md at 4f2a9c1 has ### Breaking under ## [Unreleased], where Cutter reads only ### Added, ### Changed, ### Deprecated, ### Removed, ### Fixed, ### Security` | A heading under `## [Unreleased]` isn't one of Keep a Changelog's six, so Cutter can't tell what its entries change. |
 | `CHANGELOG.md at 4f2a9c1 lists an entry under ## [Unreleased] before its first ### heading` | An entry has no heading, so Cutter can't tell what it changes. |
-| `this run uploaded no artifact named release` | The artifact is missing. |
+| `this run uploaded no artifact named release` | The artifact you named is missing. |
 | `the artifact release could not be downloaded from this run; run the release job again` | This run uploaded the artifact, and downloading it failed. |
 | `the artifact release holds two or more files named invoice.gem: linux/invoice.gem, windows/invoice.gem; give each file a name of its own` | Two files of the artifact have one name, in different folders. |
 | `the artifact release holds checks/SHA256SUMS; leave it out, since Cutter writes SHA256SUMS` | The artifact holds a file named `SHA256SUMS`. |
@@ -473,6 +477,25 @@ SPDX-SnippetCopyrightText: 2026 setdef
       record-command: |
         sed -i "s/VERSION = \".*\"/VERSION = \"$CUTTER_VERSION\"/" lib/invoice/version.rb
         sed -i "s/^    invoice ([^)]*)/    invoice ($CUTTER_VERSION)/" Gemfile.lock
+```
+<!-- SPDX-SnippetEnd -->
+
+### Release a project that people install from its tag
+
+Not in v0.1.7 or earlier: [setdef/Cutter#62](https://github.com/setdef/Cutter/issues/62). The project builds nothing to publish, such as a plugin that people install with `git clone --branch v0.2.1`. The job leaves out `artifact`, so the release has its notes and no files:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+  release:
+    needs: [test]
+    uses: setdef/Cutter/.github/workflows/release.yml@2358c1e2ff846713041e8abdd1e851f5ff059ea9 # v0.1.7
+    permissions:
+      contents: write
+      actions: write
 ```
 <!-- SPDX-SnippetEnd -->
 

@@ -416,6 +416,15 @@ module Cutter
     private def trunk: () -> ChangelogFile
   end
 
+  # The files a release publishes.
+  interface _Files
+    # Returns why the files can't be published, or nil when they can.
+    def problem: () -> String?
+
+    # Returns each file's path, keyed by the name it is published under.
+    def assets: () -> Hash[String, String]
+  end
+
   # The files a CI run uploaded for a release, in the folder they were
   # downloaded to. Every file in the folder, at any depth and dotfiles
   # included, is published under its file name.
@@ -449,6 +458,16 @@ module Cutter
     private def checksums_problem: () -> String?
     private def duplicate_problem: () -> String?
     private def unlistable_problem: () -> String?
+  end
+
+  # The files of a release that has none: a project that people install from
+  # its git tag publishes its notes alone. Has no problem and no files.
+  class NoArtifact
+    # Returns nil: no files is nothing to refuse.
+    def problem: () -> nil
+
+    # Returns no files.
+    def assets: () -> Hash[String, String]
   end
 
   # A folder of files, as `actions/download-artifact` leaves an artifact,
@@ -494,7 +513,8 @@ module Cutter
 
     # Returns the file of the checksums, as a hash of its name, `SHA256SUMS`,
     # to its contents, for `publish_release` to publish after the files it
-    # lists. Reads every file.
+    # lists. Reads every file. Returns no file for no files, since a list of
+    # none says nothing.
     def file: () -> Hash[String, String]
 
     # Returns the first name, in the order of the names, that a line can't
@@ -540,7 +560,7 @@ module Cutter
   class Publication
     # Makes the publication that `recorded` checks and that `artifact`
     # holds the files of.
-    def initialize: (RecordedTag recorded, Artifact artifact) -> void
+    def initialize: (RecordedTag recorded, _Files artifact) -> void
 
     # Returns why the artifact can't be published, unless GitHub has
     # published the release already, which needs no artifact. Returns nil
@@ -567,7 +587,7 @@ module Cutter
     def assets: () -> Hash[String, String]
 
     @recorded: RecordedTag
-    @artifact: Artifact
+    @artifact: _Files
   end
 
   # The release of one tag, from the artifact of the CI run for that tag.
@@ -608,6 +628,7 @@ module Cutter
     # `err`, for each, that it did and its ID. Then publishes the release
     # through `github`, with the artifact's files and, after them, a
     # `SHA256SUMS` file that lists each under the name GitHub stored it by.
+    # A release of no files has no `SHA256SUMS`.
     # Checks nothing: call it only once #problem has returned nil and
     # #published? false.
     def publish: (_GitHub github, IO | StringIO err) -> void

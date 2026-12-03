@@ -184,7 +184,7 @@ A version file that disagrees with the changelog fails the job, and trunk's run 
 
 ## What this guide doesn't cover
 
-- **Uploading the release's files.** The release job still publishes the files that your CI uploads as its artifact, so each run that releases still needs one. Leave out the step that writes the version into the build: [Publish what your CI builds](publish-ci-artifacts.md).
+- **Uploading the release's files.** Not in v0.1.7 or earlier: [setdef/Cutter#62](https://github.com/setdef/Cutter/issues/62). A project that people install from its tag builds nothing to publish, so it leaves the `artifact` input out of the release job, and the release has its notes and no files: [`artifact`](../reference/release.md#artifact). GitHub attaches the tagged tree to every release as its source code archives. A project that publishes files too uploads them as its artifact, and leaves out the step that writes the version into the build: [Publish what your CI builds](publish-ci-artifacts.md).
 - **Release branches.** The job compares only on runs for trunk or a tag, so nothing here checks the version file of a push to a `release/X.Y` branch, which may release its commit: [Release a fix for an older version](patch-release.md).
 - **More than one version file.** The job reads one. When your project states its version in a second file, such as a lockfile, compare that file in the same script, and change both in the same commit.
 

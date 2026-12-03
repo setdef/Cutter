@@ -17,7 +17,7 @@ module Cutter
 
     def unlistable = @assets.keys.find { |name| name.match?(UNLISTABLE) }
 
-    def file = { NAME => to_s }
+    def file = @assets.empty? ? {} : { NAME => to_s }
 
     def to_s
       # Two spaces between the digest and the name is sha256sum's text mode,

@@ -17,10 +17,10 @@ class ReleaseRun
 
   def self.run(tag_type, token) = against(token) { |canned| canned.release(tag_type) }
 
-  def self.against(token, answers = CannedRelease)
+  def self.against(token, answers = CannedRelease, variables = {})
     GitHubStandIn.open do |stand_in|
       yield answers.new(stand_in)
-      out, err, status = execute(stand_in.url, token)
+      out, err, status = execute(stand_in.url, token, variables)
       new(status.exitstatus, out, err, stand_in.requests)
     end
   end

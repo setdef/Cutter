@@ -3,6 +3,7 @@
 require_relative "artifact"
 require_relative "changelog_file"
 require_relative "new_changes"
+require_relative "no_artifact"
 require_relative "publication"
 require_relative "recorded_tag"
 require_relative "release"
@@ -43,6 +44,9 @@ module Cutter
       given.empty? ? @env.fetch("GITHUB_REPOSITORY").split("/").last.to_s : given
     end
 
-    def artifact = Artifact.new(@env.fetch("CUTTER_ARTIFACT"), @env.fetch("CUTTER_ARTIFACT_PATH"), @github)
+    def artifact
+      name = @env.fetch("CUTTER_ARTIFACT")
+      name.empty? ? NoArtifact.new : Artifact.new(name, @env.fetch("CUTTER_ARTIFACT_PATH"), @github)
+    end
   end
 end

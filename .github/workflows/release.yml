@@ -8,9 +8,12 @@ on:
           The name of the artifact that the calling run uploads with the files a release publishes. Cutter
           publishes every file in it under its file name, from any folder, with a SHA256SUMS file it writes for
           them. A run for a tag stops when this run uploaded no artifact of that name, when the artifact holds no
-          file, when two of its files have one name, or when it holds a file named SHA256SUMS.
-        required: true
+          file, when two of its files have one name, or when it holds a file named SHA256SUMS. Empty, the default,
+          publishes no files: the release has its notes alone and no SHA256SUMS, as for a project that people
+          install from its git tag.
+        required: false
         type: string
+        default: ""
       title:
         description: >-
           The start of each release's title: the release of v0.4.0 is titled "TITLE 0.4.0". Empty, the default,
@@ -196,8 +199,8 @@ jobs:
       # run with Cutter's message, in the order of its checks.
       - name: Download the artifact
         if: >-
-          github.ref_type == 'tag' || inputs.release-without-tag && (github.ref_name == 'trunk' ||
-          contains(github.ref_name, 'release/'))
+          (github.ref_type == 'tag' || inputs.release-without-tag && (github.ref_name == 'trunk' ||
+          contains(github.ref_name, 'release/'))) && inputs.artifact != ''
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
