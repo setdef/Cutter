@@ -9,8 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- When GitHub refuses a request that the record step makes before the record commit with a status of 4xx that asking again doesn't change, as it does for a token that may not read your changelog, the step files the release's issue, as it does for any record that stops for a cause a later run meets again, where it only warned. A 5xx, a rate limit, a request to try again, and a failed connection still only warn.
 - A run of the release workflow for a pushed tag that a GitHub error stops, as a 5xx or a timeout does, files an issue in your repository and succeeds, where it filed nothing and failed. No later run finishes the release of a tag, so the issue, titled ``Cutter can't finish the release of `v0.4.0` ``, says that the release waits for the release job to run again, whatever the error was, and Cutter closes it once a run finds the release published and recorded. The run sets `published` and `record` to `false`, so a job that needs `release` starts: give it `if: needs.release.outputs.published == 'true'`. A run for a branch that GitHub stops still fails and files nothing.
+
+## [0.3.2] - 2026-12-03
+
+### Changed
+
+- When GitHub refuses a request that the record step makes before the record commit with a status of 4xx that asking again doesn't change, as it does for a token that may not read your changelog, the step files the release's issue, as it does for any record that stops for a cause a later run meets again, where it only warned. A 5xx, a rate limit, a request to try again, and a failed connection still only warn.
 
 ### Fixed
 
@@ -166,7 +171,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/setdef/Cutter/releases/tag/v0.3.2
 [0.3.1]: https://github.com/setdef/Cutter/releases/tag/v0.3.1
 [0.3.0]: https://github.com/setdef/Cutter/releases/tag/v0.3.0
 [0.2.0]: https://github.com/setdef/Cutter/releases/tag/v0.2.0
