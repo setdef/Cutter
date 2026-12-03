@@ -40,7 +40,7 @@ Before 1.0.0, a fix ships as the next release from trunk: nobody expects a fix t
 
 A library can't do that after 1.0.0. People who depend on 1.0 can't take 1.1's changes just to get a fix, so the fix has to ship as `1.0.1`, even after trunk has moved on to 1.1 and beyond. This is the practice [branch for release](https://trunkbaseddevelopment.com/branch-for-release/) describes, in its late form:
 
-- You release from trunk. When 1.1.0 releases, Cutter cuts a `release/1.0` branch from the newest 1.0 tag. Not in v0.2.0 or earlier: [setdef/Cutter#59](https://github.com/setdef/Cutter/issues/59).
+- You release from trunk. When 1.1.0 releases, Cutter cuts a `release/1.0` branch from the newest 1.0 tag.
 - You fix the bug on trunk first, with a test, and Cutter cherry-picks the fix onto each release branch once trunk releases it. Fixing the release branch first risks the fix never reaching trunk, and the bug coming back in the next release.
 - CI runs on the release branch too, and Cutter releases `v1.0.1` from it the same way it releases from trunk. A fix whose CI fails on the branch didn't work there, and the build cop reverts it, as it reverts any commit that turns a branch red.
 

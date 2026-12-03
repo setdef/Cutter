@@ -40,7 +40,7 @@ concurrency:
 
 jobs:
   version:
-    uses: setdef/Cutter/.github/workflows/version.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
+    uses: setdef/Cutter/.github/workflows/version.yml@caa8678a65d4bc49e37e1364ee1ef92fbfb4b429 # v0.3.2
     permissions:
       contents: read
     with:
@@ -87,7 +87,7 @@ jobs:
 
   release:
     needs: [version, test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
+    uses: setdef/Cutter/.github/workflows/release.yml@caa8678a65d4bc49e37e1364ee1ef92fbfb4b429 # v0.3.2
     permissions:
       contents: write
       actions: write
@@ -124,13 +124,13 @@ SPDX-SnippetCopyrightText: 2026 setdef
   # Wrong: a run for invoice/v0.4.0 runs release-receipt too.
   release-invoice:
     needs: [version, test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
+    uses: setdef/Cutter/.github/workflows/release.yml@caa8678a65d4bc49e37e1364ee1ef92fbfb4b429 # v0.3.2
     with:
       artifact: release
       packages: invoice/ gems/invoice/CHANGELOG.md
   release-receipt:
     needs: [version, test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
+    uses: setdef/Cutter/.github/workflows/release.yml@caa8678a65d4bc49e37e1364ee1ef92fbfb4b429 # v0.3.2
     with:
       artifact: release
       packages: receipt/ gems/receipt/CHANGELOG.md
@@ -170,7 +170,7 @@ A run for trunk releases no package of several, since one run's outputs and reco
 
 ## Release a fix for an older version of a package
 
-From 1.0.0 on, Cutter carries each fix of a package that releases from trunk onto the package's release branches, as it does for a repository of one project: [Release a fix for an older version](patch-release.md) gives the reasons for each step. Not in v0.2.0 or earlier: [setdef/Cutter#59](https://github.com/setdef/Cutter/issues/59). A package's release branch is named with its tag prefix and then `release/X.Y`, such as `invoice/release/1.0` for `invoice/` and `gems/invoice/release/1.0` for `gems/invoice/`. A tag of `invoice` on another package's branch, or on `release/1.0` with no prefix, stops the run.
+From 1.0.0 on, Cutter carries each fix of a package that releases from trunk onto the package's release branches, as it does for a repository of one project: [Release a fix for an older version](patch-release.md) gives the reasons for each step. A package's release branch is named with its tag prefix and then `release/X.Y`, such as `invoice/release/1.0` for `invoice/` and `gems/invoice/release/1.0` for `gems/invoice/`. A tag of `invoice` on another package's branch, or on `release/1.0` with no prefix, stops the run.
 
 In this example, `invoice` released 1.1.0 from trunk, and Cutter cut `invoice/release/1.0` from the newest 1.0 tag then. You fix a bug on trunk, with a test and an entry under `### Fixed` in `gems/invoice/CHANGELOG.md`, and push the tag `invoice/v1.1.1` on that commit once trunk's CI run for it passes, since a run for trunk releases no package of several. The tag's run publishes `invoice/v1.1.1`, and carries the fix onto `invoice/release/1.0`:
 
@@ -188,21 +188,6 @@ Published the release invoice/v1.0.2 of 3d9e0f2a4c6e8b0d1f3a5c7e9b1d3f5a7c9e1b3d
 The build cop's `branches` input guards `release/*` by default, which a package's branches don't match, since `*` matches no slash: add each package's, such as `trunk release/* invoice/release/* receipt/release/*`, so that it reverts a fix whose CI run fails there. As on a project's release branch, GitHub refuses the run's token a push or a tag at a commit whose workflow files differ from trunk's, so those runs need a [GitHub App](../reference/release.md#a-github-app) once trunk has changed a workflow file.
 
 The `release` job records `invoice/v1.0.2` twice: first on `invoice/release/1.0`, where it dates the release in `gems/invoice/CHANGELOG.md` and runs your `record-command`, and then on trunk, where it adds the dated section to the same changelog and runs no command.
-
-With v0.2.0, cut the branch and cherry-pick the fix yourself, and the branch's passing run releases it:
-
-<!--
-SPDX-SnippetBegin
-SPDX-License-Identifier: MIT-0
-SPDX-SnippetCopyrightText: 2026 setdef
--->
-```zsh
-git fetch origin --tags
-git switch -c invoice/release/1.0 invoice/v1.0.1
-git cherry-pick -x 7c1e5ab
-git push origin invoice/release/1.0
-```
-<!-- SPDX-SnippetEnd -->
 
 A package's tag of any other version, such as `invoice/v1.1.0`, releases from trunk alone. `receipt` releases its fixes from `receipt/release/X.Y`, and those releases never touch `invoice`'s changelog.
 

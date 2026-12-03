@@ -11,7 +11,7 @@ Cutter is for maintainers who practice [trunk-based development](https://trunkba
 - **Every passing CI run on trunk releases its commit.** When your changelog lists something new, an early job asks Cutter for the version, your build writes it into your project, and your tests run. The `release` job, which needs every other job, calls Cutter, which tags the commit, publishes the files that run built, writes the release notes from your changelog, and then dates your changelog on trunk. Nobody pushes a tag, nobody makes a release commit, and nobody waits for a quiet trunk.
 - **Only a person releases 1.0.0.** Cutter never picks 1.0.0. You push the tag `v1.0.0`, and with a tag ruleset on your repository, GitHub lets only its admins push it, so the step to a stable version is a person's. Every release before it and after it comes from a passing run.
 - **A red trunk gets put right.** When a CI run on trunk fails, Cutter runs the failed jobs once more. If they fail again, it finds the commit that broke trunk, reverts it, and starts CI on the revert.
-- **Libraries get patch releases after 1.0.** From 1.0.0 on, each fix that releases from trunk reaches the older minor versions too. When 1.1.0 releases, Cutter cuts a `release/1.0` branch from the newest 1.0 tag; it cherry-picks each fix trunk releases onto that branch, and the branch's passing run releases `v1.0.1` the same way. Not in v0.2.0 or earlier: [setdef/Cutter#59](https://github.com/setdef/Cutter/issues/59). The build cop reverts a fix whose CI fails there, so a fix that doesn't work on 1.0 stays off it.
+- **Libraries get patch releases after 1.0.** From 1.0.0 on, each fix that releases from trunk reaches the older minor versions too. When 1.1.0 releases, Cutter cuts a `release/1.0` branch from the newest 1.0 tag; it cherry-picks each fix trunk releases onto that branch, and the branch's passing run releases `v1.0.1` the same way. The build cop reverts a fix whose CI fails there, so a fix that doesn't work on 1.0 stays off it.
 - **`stable` is your newest stable release.** From 1.0.0 on, Cutter moves a `stable` branch to each newest stable release, and you make it your repository's default branch. Once it is, a run on trunk releases its commit only with a GitHub App, as [Release 1.0.0](docs/how-to/release-1.0.md) says.
 - **Work Cutter can't finish reaches a person.** When a run leaves work that no later run does by itself, such as a red trunk Cutter can't revert or a release it can't record, Cutter files an issue in your repository that says what happened and what to do, updates it while the problem lasts, and closes it once a later run finds the problem gone. A red run reaches nobody who doesn't open it.
 
@@ -58,7 +58,7 @@ concurrency:
 
 jobs:
   version:
-    uses: setdef/Cutter/.github/workflows/version.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
+    uses: setdef/Cutter/.github/workflows/version.yml@caa8678a65d4bc49e37e1364ee1ef92fbfb4b429 # v0.3.2
     permissions:
       contents: read
 
@@ -94,7 +94,7 @@ jobs:
 
   release:
     needs: [version, test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
+    uses: setdef/Cutter/.github/workflows/release.yml@caa8678a65d4bc49e37e1364ee1ef92fbfb4b429 # v0.3.2
     permissions:
       contents: write
       actions: write

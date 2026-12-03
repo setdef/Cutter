@@ -2,8 +2,6 @@
 
 In this guide, you release a fix for a version that people already depend on, after trunk has moved past it: for example, `v1.0.4` while trunk is at 1.2. You fix the bug on trunk, and Cutter carries the fix onto the `release/1.0` branch, where the branch's passing run releases it.
 
-Not in v0.2.0 or earlier: [setdef/Cutter#59](https://github.com/setdef/Cutter/issues/59). With v0.2.0, cut the branch yourself from the newest tag of its minor version, with `git switch -c release/1.0 v1.0.3` and `git push origin release/1.0`, and bring each fix over as [When Cutter skips a fix](#when-cutter-skips-a-fix) shows; the branch's passing run releases it.
-
 This applies from 1.0.0 on. Before 1.0.0, release the fix from trunk as the next version: [Release a version](release.md). The guide describes a repository's one project. A package of several gets its fixes on a release branch named with its tag prefix: [Release a fix for an older version of a package](release-packages.md#release-a-fix-for-an-older-version-of-a-package).
 
 ## Before you start

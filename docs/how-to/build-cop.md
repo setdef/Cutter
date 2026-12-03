@@ -28,7 +28,7 @@ permissions: {}
 
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@caa8678a65d4bc49e37e1364ee1ef92fbfb4b429 # v0.3.2
     permissions:
       contents: read
       actions: read
@@ -92,7 +92,7 @@ When the build cop reverts your commit, fix it on your clone and push it again. 
 
 From 1.0.0 on, the build cop guards `release/X.Y` branches as well as trunk, with the default `branches` input. Your CI workflow has to run on pushes to them too, with `release/**` in its `branches:`.
 
-On a release branch, a fix that the release workflow carried there from trunk is a commit like any other: when CI fails with it, the build cop reverts it, and the release workflow doesn't carry that fix there again. Not in v0.2.0 or earlier: [setdef/Cutter#59](https://github.com/setdef/Cutter/issues/59). A package's release branches, such as `invoice/release/1.0`, need a pattern in `branches` too, such as `invoice/release/*`, since `*` matches no slash: [Release a fix for an older version](patch-release.md).
+On a release branch, a fix that the release workflow carried there from trunk is a commit like any other: when CI fails with it, the build cop reverts it, and the release workflow doesn't carry that fix there again. A package's release branches, such as `invoice/release/1.0`, need a pattern in `branches` too, such as `invoice/release/*`, since `*` matches no slash: [Release a fix for an older version](patch-release.md).
 
 ## Follow a per-push workflow
 

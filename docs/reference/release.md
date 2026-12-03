@@ -2,7 +2,7 @@
 
 `setdef/Cutter/.github/workflows/release.yml` is a reusable workflow. The `release` job of your CI workflow calls it with `uses:`. In a run for `trunk` or a `release/X.Y` branch, it shows the version the commit would release as. When the changelog lists something new, it then releases the commit itself, from the files that run built with that version and tested, with no tag pushed, as [Releasing a commit with no tag pushed](#releasing-a-commit-with-no-tag-pushed) describes. In a run for a version tag you push, such as `v1.0.0`, it releases what that run built. Such a run also records a release that GitHub published before its commit and that your changelog has no record of yet, and from 1.0.0 on moves `stable` to it. A run for any other branch succeeds with a notice that it previews nothing there.
 
-From 1.0.0 on, the job also carries each fix that releases from trunk onto every release line, such as `release/1.0`, and cuts a line's branch when a newer minor version releases, as [Carrying fixes to release lines](#carrying-fixes-to-release-lines) describes. Not in v0.2.0 or earlier: [setdef/Cutter#59](https://github.com/setdef/Cutter/issues/59).
+From 1.0.0 on, the job also carries each fix that releases from trunk onto every release line, such as `release/1.0`, and cuts a line's branch when a newer minor version releases, as [Carrying fixes to release lines](#carrying-fixes-to-release-lines) describes.
 
 The steps to release are in [Release a version](../how-to/release.md), and the reasons behind its rules in [Why a release is a tag on a proven commit](../explanation/releases.md).
 
@@ -19,7 +19,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
   release:
     needs: [version, test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
+    uses: setdef/Cutter/.github/workflows/release.yml@caa8678a65d4bc49e37e1364ee1ef92fbfb4b429 # v0.3.2
     permissions:
       contents: write
       actions: write
@@ -99,8 +99,6 @@ What a run writes when it holds the release:
 A run that holds its release then finishes an older release, as [Finishing a release on a later run](#finishing-a-release-on-a-later-run) describes. When GitHub fails a request before the release is published, the run stops with the message [Why a run stops](#why-a-run-stops) gives, as a run for a tag does, and running the job again goes on from the tag it made.
 
 ## Carrying fixes to release lines
-
-Not in v0.2.0 or earlier: [setdef/Cutter#59](https://github.com/setdef/Cutter/issues/59).
 
 From 1.0.0 on, each fix that releases from trunk reaches the people who use an older minor version too. Cutter cherry-picks it onto each release line, the line's CI tests it, and the line's passing run releases the patch, as [Releasing a commit with no tag pushed](#releasing-a-commit-with-no-tag-pushed) describes. Nobody cuts a branch, cherry-picks, or pushes a tag.
 
@@ -288,7 +286,7 @@ GitHub refuses the run's token a branch, or a tag, at a commit whose workflow fi
 
 The record step reads the key, and mints a token from the App only when it moves `stable` to a release whose workflow files differ from your default branch's: one token, for your repository alone, with Contents and Workflows write. The release step reads the key too, and mints such a token only when a run for a branch tags a commit whose workflow files differ from your default branch's; it makes the tag's object with the run's token and its reference with the App's. As soon as either step mints the token, it writes the workflow command `::add-mask::` and the token to standard output, so that GitHub's runner hides the token in the rest of the job's log. The token expires an hour after it is minted. Every other request and push of the release uses the run's token, and a run that needs no such tag or move mints nothing.
 
-The carry step reads the key too, and mints such a token only when it pushes fixes onto a release line, or cuts a line's branch, where the workflow files differ from your default branch's, or a carried fix changes one: [Workflow files that differ](#workflow-files-that-differ). Not in v0.2.0 or earlier: [setdef/Cutter#59](https://github.com/setdef/Cutter/issues/59).
+The carry step reads the key too, and mints such a token only when it pushes fixes onto a release line, or cuts a line's branch, where the workflow files differ from your default branch's, or a carried fix changes one: [Workflow files that differ](#workflow-files-that-differ).
 
 When the move needs the App, the record step moves nothing and says why, once the release is recorded, if you gave `app-id` without `app-private-key`, `app-private-key` without `app-id`, or a key that is no RSA private key in PEM form. When GitHub refuses to mint the token, as it does for an App that isn't installed on your repository, the move stops with GitHub's status and the request it refused. Either way, `stable` stays where it is, and the release stays published and recorded.
 
@@ -400,7 +398,7 @@ Grant the calling job these three, and no others, in a `permissions:` key on tha
 
 | Permission | Why |
 | - | - |
-| `contents: write` | To create the release, upload its files, and push the record commit, and to tag a commit it releases with no tag pushed. From 1.0.0 on, it also lets the release workflow move `stable`, cut a release line's branch, and push carried fixes onto it. Not in v0.2.0 or earlier: [setdef/Cutter#59](https://github.com/setdef/Cutter/issues/59). A branch rule or ruleset on the branch has to let `github-actions[bot]` push: [Let Cutter push to trunk](README.md#let-cutter-push-to-trunk). |
+| `contents: write` | To create the release, upload its files, and push the record commit, and to tag a commit it releases with no tag pushed. From 1.0.0 on, it also lets the release workflow move `stable`, cut a release line's branch, and push carried fixes onto it. A branch rule or ruleset on the branch has to let `github-actions[bot]` push: [Let Cutter push to trunk](README.md#let-cutter-push-to-trunk). |
 | `actions: write` | To read this run's jobs, download its artifacts, and start your CI workflow on the record commit, and on a release line after Cutter pushes to it. |
 | `issues: write` | To file, update, and close the issues that tell a person what a run left for them: [Issues for a person](#issues-for-a-person). The release job asks for it, so a calling job that doesn't grant it can't start the job. |
 
@@ -468,7 +466,7 @@ A run that leaves work for a person files an issue in your repository, so that y
 | A run for a tag that a step before step 8 stops, or that a failed request to GitHub stops, as a 5xx or a timeout does, since no later run finishes the release of a tag; a record that stops with a message that doesn't end with `; a later run of the release job records it`; and a record that loses every race to another push | One for each tag's release, titled ``Cutter can't finish the release of `v0.4.0` ``, with the tag's name as code so that it mentions nobody and links nothing. | A run records the release on every branch, or a run for the tag finds it finished. |
 | `stable` behind the highest release: without a [GitHub App](#a-github-app) where the workflow files differ, with an App that has a problem, or with a move that GitHub refuses with a status of 4xx that asking again doesn't change, which leaves out 408, 429, and a 403 that GitHub gives for a rate limit | One, titled `Cutter can't move stable to the highest release`. | A run finds `stable` at the release. |
 | A run for a branch that can't tag its commit, because the commit's workflow files differ from your default branch's and you gave no App | One, titled `Cutter can't release a commit whose workflow files differ from the default branch's`, which says to give it an App. Once `stable` is your default branch, every commit after a change to a workflow file differs from it, so no run for a branch releases without one. | A run publishes a release. |
-| A release line that is broken, that waits for a revert of a fix whose CI run failed there, that needs a [GitHub App](#a-github-app) before Cutter can carry onto it or cut it, or that GitHub refused to cut. Not in v0.2.0 or earlier: [setdef/Cutter#59](https://github.com/setdef/Cutter/issues/59). | One for each line, titled `` `release/1.0` is red, and fixes wait for it ``, `` `release/1.0` waits for a revert of a fix ``, `` `release/1.0` needs a GitHub App, and fixes wait for it ``, or `` `release/1.1` was not cut, and fixes for it wait for you ``: [Carrying fixes to release lines](#carrying-fixes-to-release-lines). | A run that carries finds the line well, as when its tip's CI run passed. A run that finds the line's CI run still going, or that fails to ask GitHub, leaves the issue open. |
+| A release line that is broken, that waits for a revert of a fix whose CI run failed there, that needs a [GitHub App](#a-github-app) before Cutter can carry onto it or cut it, or that GitHub refused to cut. | One for each line, titled `` `release/1.0` is red, and fixes wait for it ``, `` `release/1.0` waits for a revert of a fix ``, `` `release/1.0` needs a GitHub App, and fixes wait for it ``, or `` `release/1.1` was not cut, and fixes for it wait for you ``: [Carrying fixes to release lines](#carrying-fixes-to-release-lines). | A run that carries finds the line well, as when its tip's CI run passed. A run that finds the line's CI run still going, or that fails to ask GitHub, leaves the issue open. |
 
 Each issue says what happened, as the run's messages say it, what Cutter tried, and what to do, and links the run that last updated it. A later run updates the open issue for the same problem rather than filing another. Each has the label `cutter`, and its body starts with a hidden line that holds its problem's key; keep both, since a later run finds the issue by them and by its author, `github-actions[bot]`. The run's messages hold no token and no key, and the issue shows them as code, so a name in them mentions nobody. A request to GitHub that fails in a run for a branch, and a record that stops because GitHub failed or that a later run makes by itself, file nothing.
 
@@ -539,7 +537,7 @@ Each message gives what Cutter found and what to do. With issues, a message for 
 
 A run on a branch that Cutter previews nothing on makes none. A run on any other branch makes a few GitHub API requests, and a few more for each package of the `packages` input. For a version whose tag exists on no other commit, that includes one request to ask whether the commit is on trunk, and one more for a patch release from 1.0.0 on whose commit isn't. It also reads trunk's changelog, and from 1.0.0 on asks where `stable` points, and a run that [finishes a release](#finishing-a-release-on-a-later-run) makes what a record step makes. A release makes a few dozen, one download of the artifact, and one upload of each of its files. GitHub allows a run's token 1,000 API requests per hour in a repository, shared with your other workflows' runs.
 
-Not in v0.2.0 or earlier: [setdef/Cutter#59](https://github.com/setdef/Cutter/issues/59). A run that carries fixes asks for each line's branches, one request, and for each line the CI run on its tip and whether it lacks anything of the release, one request each. A line that lacks commits costs one more request for the commits on the line, a fetch of trunk's commits since the line began, and one push. A run that published nothing from trunk and is no run of a line carries nothing and asks nothing.
+A run that carries fixes asks for each line's branches, one request, and for each line the CI run on its tip and whether it lacks anything of the release, one request each. A line that lacks commits costs one more request for the commits on the line, a fetch of trunk's commits since the line began, and one push. A run that published nothing from trunk and is no run of a line carries nothing and asks nothing.
 
 One release runs at a time in each repository: a run for a second tag waits for the first to finish, and neither cancels the other. With [`release-without-tag`](#release-without-tag) set to `true`, the release job of each run for `trunk` or a branch whose name holds `release/` waits in the same line, and downloads your artifact and the version workflow's record, whether or not the run releases.
 
@@ -557,7 +555,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
   release:
     needs: [version, test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
+    uses: setdef/Cutter/.github/workflows/release.yml@caa8678a65d4bc49e37e1364ee1ef92fbfb4b429 # v0.3.2
     permissions:
       contents: write
       actions: write
@@ -583,7 +581,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
   release:
     needs: [version, test]
-    uses: setdef/Cutter/.github/workflows/release.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
+    uses: setdef/Cutter/.github/workflows/release.yml@caa8678a65d4bc49e37e1364ee1ef92fbfb4b429 # v0.3.2
     permissions:
       contents: write
       actions: write
@@ -603,7 +601,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
   release:
     needs: [version, test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
+    uses: setdef/Cutter/.github/workflows/release.yml@caa8678a65d4bc49e37e1364ee1ef92fbfb4b429 # v0.3.2
     permissions:
       contents: write
       actions: write
@@ -647,7 +645,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
   release:
     needs: [version, test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@45614e286764e5ac445f46cb77b7e270d2010428 # v0.2.0
+    uses: setdef/Cutter/.github/workflows/release.yml@caa8678a65d4bc49e37e1364ee1ef92fbfb4b429 # v0.3.2
     permissions:
       contents: write
       actions: write
