@@ -12,11 +12,11 @@ class DatedChangelogCheckRevertShallowTest < Minitest::Test
   ADVICE = /\ACan't check \h{7}, a revert: .*shallow.*`fetch-depth: 0`.*`git fetch --unshallow`/
 
   def test_advises_the_whole_history_when_the_clone_lacks_the_parent_of_the_commit_a_revert_names
-    assert_match ADVICE, message(2, PLAIN, EDITED, REVERT)
+    assert_match ADVICE, raised_message(2, PLAIN, EDITED, REVERT)
   end
 
   def test_advises_the_whole_history_when_the_clone_lacks_the_commit_a_revert_names
-    assert_match ADVICE, message(2, PLAIN, EDITED, THIRD, REVERT)
+    assert_match ADVICE, raised_message(2, PLAIN, EDITED, THIRD, REVERT)
   end
 
   def test_finds_nothing_in_a_revert_whose_commit_and_its_parent_the_clone_holds
@@ -35,5 +35,5 @@ class DatedChangelogCheckRevertShallowTest < Minitest::Test
 
   def problems(depth, *commits) = ChangelogRepository.of(*commits) { it.copy.shallow(depth).problems }
 
-  def message(depth, *commits) = assert_raises(RuntimeError) { problems(depth, *commits) }.message
+  def raised_message(depth, *commits) = assert_raises(RuntimeError) { problems(depth, *commits) }.message
 end
