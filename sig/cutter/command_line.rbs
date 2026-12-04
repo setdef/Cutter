@@ -494,7 +494,7 @@ module Cutter
     interface _Runner
       # Returns the run of a command with `operands`, the words after its
       # name that are no option, and `options`, which writes to `console`.
-      def new: (Array[String] operands, Options options, Console console) -> _Run
+      def call: (Array[String] operands, Options options, Console console) -> _Run
     end
 
     # One run of a command.

@@ -10,7 +10,7 @@ module Cutter
         @runner = runner
       end
 
-      def run(operands, options, console) = @runner.new(operands, options, console).answer
+      def run(operands, options, console) = @runner.call(operands, options, console).answer
     end
   end
 end

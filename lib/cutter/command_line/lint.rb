@@ -22,7 +22,9 @@ module Cutter
         Actions job.
       TEXT
 
-      def initialize = super("lint [FILE...]", "Check .config/cutter.yml and each changelog it lists", ABOUT, LintRun)
+      def initialize
+        super("lint [FILE...]", "Check .config/cutter.yml and each changelog it lists", ABOUT, LintRun.method(:new))
+      end
     end
   end
 end

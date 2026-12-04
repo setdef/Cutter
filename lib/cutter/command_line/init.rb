@@ -2,12 +2,11 @@
 
 require_relative "build"
 require_relative "init_run"
-require_relative "topic"
-require_relative "usage_error"
+require_relative "command"
 
 module Cutter
   module CommandLine
-    class Init < Topic
+    class Init < Command
       ABOUT = <<~TEXT
         cutter init writes .config/cutter.yml at the root of the git
         repository, for a project that has none, with each setting in which
@@ -33,24 +32,12 @@ module Cutter
         writes nothing.
       TEXT
 
-      # The formats init writes its answer in.
-      FORMATS = %w[text json].freeze
-
       # The options init takes beyond the global ones.
       OPTIONS = %i[force dry_run changelog package no_input].freeze
 
       def initialize(build = Build.new)
-        super("init", "Write .config/cutter.yml for a project that has none", ABOUT, OPTIONS)
-        @build = build
-      end
-
-      def run(operands, options, console)
-        raise UsageError, "init takes no FILE; name the file to write with --config FILE" if operands.any?
-
-        format = options.format
-        raise UsageError, "init writes text or json, not #{format}" unless FORMATS.include?(format)
-
-        InitRun.new(options, console, @build).answer
+        super("init", "Write .config/cutter.yml for a project that has none", ABOUT,
+              ->(operands, options, console) { InitRun.new(operands, options, console, build) }, OPTIONS)
       end
     end
   end

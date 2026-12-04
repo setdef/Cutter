@@ -3,12 +3,9 @@ module Cutter
   module CommandLine
     # `cutter init`, which writes `.config/cutter.yml` for a project that has
     # none, from what it finds in the git repository, with InitRun.
-    class Init < Topic
+    class Init < Command
       # What `cutter init` does, for its help.
       ABOUT: String
-
-      # The formats `cutter init` writes its answer in: text and json.
-      FORMATS: Array[String]
 
       # The key of each option `cutter init` takes beyond
       # OptionTable::GLOBAL.
@@ -17,19 +14,16 @@ module Cutter
       # Holds the help of `cutter init`, and `build`, the build of Cutter
       # whose commit it pins.
       def initialize: (?Build build) -> void
-
-      # Runs `cutter init` with `options`, writing to `console`, as
-      # InitRun#answer does, and returns the exit status. Raises UsageError
-      # for an operand, or a format other than text or json.
-      def run: (Array[String] operands, Options options, Console console) -> Integer
-
-      @build: Build
     end
 
-    # One run of `cutter init`, with its options.
+    # One run of `cutter init`, with its operands and options.
     class InitRun
-      # Holds `options`, writes to `console`, and pins the commit of `build`.
-      def initialize: (Options options, Console console, Build build) -> void
+      # The formats `cutter init` writes its answer in: text and json.
+      FORMATS: Array[String]
+
+      # Holds `operands`, which `cutter init` takes none of, and `options`,
+      # writes to `console`, and pins the commit of `build`.
+      def initialize: (Array[String] operands, Options options, Console console, Build build) -> void
 
       # Writes the settings file, the one the options give with `--config`,
       # from the folder they give with `-C`, or else `.config/cutter.yml` at
@@ -40,16 +34,20 @@ module Cutter
       # Options#format. Returns 0. Raises Unwritten when the file exists,
       # without `--force`, or when the Draft holds no setting because the
       # workflows' inputs can't move; and Refusal when the folder is in no
-      # git repository, it needs an answer it can't ask for, it can't read
+      # git repository, it is given an operand or a format other than text or
+      # json, it needs an answer it can't ask for, it can't read
       # a workflow that calls Cutter, two jobs give one setting two values,
       # it can't write the file, or the settings it would write are some
       # that Cutter's workflows couldn't use, which it never writes.
       def answer: () -> Integer
 
+      @operands: Array[String]
       @options: Options
       @console: Console
       @build: Build
       @repository: Repository
+
+      private def askable: () -> void
 
       private def put: (SettingsTarget target, Draft draft) -> Outcomes::Written
       private def drafted: () -> Draft
