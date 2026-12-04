@@ -318,6 +318,10 @@ module Cutter
     # then `release`, by its name.
     def line_tips: (String prefix) -> Hash[String, String]
 
+    # Returns when GitHub published the release of the tag named `tag`,
+    # or nil when the tag has no published release.
+    def published_at: (String tag) -> Time?
+
     # Returns what the newest run of the workflow whose file is named
     # `workflow`, on the branch `branch`, for the commit `commit`, says of
     # it.
@@ -1088,5 +1092,177 @@ module Cutter
     private def carry: (_Settings | UnusableSettings settings, _Lines github, _LineClones clones) -> Integer
     private def quiet: (String message) -> Integer
     private def settle: (Array[LineOutcome] outcomes) -> Integer
+  end
+
+  # A minor version from 1.0.0 on below trunk's newest release's minor that
+  # has a tag of the project's own: a release line, whether or not the
+  # project's backport policy keeps it living, and whether or not its
+  # branch exists.
+  class TaggedLine
+    # The line whose newest tag is `newest`, of `project`, whose releases
+    # `github` answers for.
+    def initialize: (Tagged newest, Project project, _Lines github) -> void
+
+    # Returns the line's first version, X.Y.0.
+    def version: () -> Version
+
+    # Returns true when the line's version is from 1.0.0 on.
+    def stable?: () -> bool
+
+    # Returns the line's branch: the project's line prefix and
+    # `release/X.Y`, such as `invoice/release/1.0`.
+    def branch: () -> String
+
+    # Returns true when `other` is a line of the same major version.
+    def same_major?: (TaggedLine other) -> bool
+
+    # Returns true when GitHub published the release of the line's first
+    # version, X.Y.0, at `time` or after it, and false when it did so
+    # before, or has no release of that version. Asks GitHub once, however
+    # often it is asked.
+    def released_since?: (Time time) -> bool
+
+    # Returns the line, which takes the fixes of `kinds`: a ReleaseLine at
+    # its branch's tip in `tips`, the tip of each branch by its name, or an
+    # UncutLine at its newest tag when `tips` lacks its branch.
+    def line: (Hash[String, String] tips, Array[Fix::kind] kinds) -> ReleaseLine
+
+    @newest: Tagged
+    @project: Project
+    @github: _Lines
+    @released_at: Hash[Symbol, Time?]?
+  end
+
+  # The release lines of a project below a version released from trunk,
+  # newest first, each a TaggedLine.
+  class TaggedLines
+    include Enumerable[TaggedLine]
+
+    # The lines of `project`, from its tags as `github` answers them, below
+    # the minor version of `released`, trunk's newest release.
+    def initialize: (_Lines github, Project project, Version released) -> void
+
+    # Yields each line, newest first. Asks GitHub for the tags once.
+    def each: () { (TaggedLine line) -> void } -> void
+
+    @github: _Lines
+    @project: Project
+    @released: Version
+    @lines: Array[TaggedLine]?
+
+    private def lines: () -> Array[TaggedLine]
+  end
+
+  # The rules a backport policy names living lines by.
+  module BackportRules
+    # A rule: it names some of the lines it is given.
+    interface _Rule
+      # Returns the lines of `lines`, newest first, that the rule names, at
+      # the time `now`.
+      def names: (Array[TaggedLine] lines, Time now) -> Array[TaggedLine]
+    end
+
+    # `newest-minors: N`: the newest N lines.
+    class NewestMinors
+      include _Rule
+
+      # Names the newest `count` lines.
+      def initialize: (Integer count) -> void
+
+      @count: Integer
+    end
+
+    # `newest-majors: N`: the newest line of each of the newest N major
+    # versions.
+    class NewestMajors
+      include _Rule
+
+      # Names the newest line of each of the newest `count` majors.
+      def initialize: (Integer count) -> void
+
+      @count: Integer
+    end
+
+    # `released-within-days: N`: each line whose first version, X.Y.0,
+    # GitHub published a release of within N days of now.
+    class ReleasedWithinDays
+      include _Rule
+
+      # The seconds in a day.
+      DAY: Integer
+
+      # Names each line whose first release is at most `days` days old.
+      def initialize: (Integer days) -> void
+
+      @days: Integer
+    end
+
+    # Each rule's class, by the key that gives it in the settings file.
+    BY_KEY: Hash[String, singleton(NewestMinors) | singleton(NewestMajors) | singleton(ReleasedWithinDays)]
+
+    # Returns the rule that `mapping`, a rule of the settings file that
+    # SettingsCheck found no problem in, gives: one key of BY_KEY and its
+    # positive count.
+    def self.read: (Hash[String, untyped] mapping) -> _Rule
+  end
+
+  # A project's backport policy: which release lines live for each kind of
+  # fix, by the rules the settings file's `backports` mapping gives, and
+  # the end-of-life dates that cap both kinds.
+  class Backports
+    # Returns the policy that `values`, the `backports` mapping of a
+    # settings file that SettingsCheck found no problem in, gives. A kind
+    # with no rules is carried nowhere.
+    def self.read: (Hash[String, untyped] values) -> Backports
+
+    # Holds `kinds`, the rules of each kind of fix, and `ends`, the
+    # end-of-life dates.
+    def initialize: (Array[KindRules] kinds, EndsOfLife ends) -> void
+
+    # The policy of a project with none: every kind of fix is carried
+    # nowhere.
+    NONE: Backports
+
+    # Returns each line of `lines` that lives at the time `now`, newest
+    # first, with the kinds of fix it takes: those of whose rules any names
+    # it. A line whose end-of-life date, in UTC, is before `now`'s day
+    # lives for no kind, and a line no rule names is left out.
+    def living: (TaggedLines tagged, Time now) -> Array[[TaggedLine, Array[Fix::kind]]]
+
+    @kinds: Array[KindRules]
+    @ends: EndsOfLife
+
+    private def living_line: (TaggedLine line, Hash[Fix::kind, Array[TaggedLine]] named, Time now) -> [TaggedLine, Array[Fix::kind]]?
+  end
+
+  # The rules of a backport policy for one kind of fix.
+  class KindRules
+    # Holds the rules of `rules`, as the settings file gives them, each a
+    # mapping of one key, for the fixes of `kind`.
+    def initialize: (Fix::kind kind, Array[Hash[String, untyped]] rules) -> void
+
+    # The kind of fix the rules are for.
+    attr_reader kind: Fix::kind
+
+    # Returns each line of `lines` that any of the rules names at the time
+    # `now`, once for each rule that names it.
+    def names: (Array[TaggedLine] lines, Time now) -> Array[TaggedLine]
+
+    @kind: Fix::kind
+    @rules: Array[BackportRules::_Rule]
+  end
+
+  # The end-of-life dates of a backport policy, each the last day, in UTC,
+  # on which a line takes a fix of either kind.
+  class EndsOfLife
+    # Reads `dates`, each a date written YYYY-MM-DD, by the branch of its
+    # line, such as `release/1.0`.
+    def initialize: (Hash[String, String] dates) -> void
+
+    # Returns true when the day of `now`, in UTC, comes after the
+    # end-of-life date of `line`, and false for a line with none.
+    def over?: (TaggedLine line, Time now) -> bool
+
+    @dates: Hash[String, Date]
   end
 end

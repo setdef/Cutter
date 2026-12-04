@@ -28,6 +28,16 @@ class GitHubCarryClientTest < ClientTestCase
     refute carrier.lacks?(TIP, HEAD)
   end
 
+  def test_gives_the_time_github_published_a_tags_release
+    stand_in.on("GET #{REPO}/releases/tags/invoice/v1.1.0", { published_at: "2026-11-02T09:30:00Z" })
+
+    assert_equal Time.utc(2026, 11, 2, 9, 30), carrier.published_at("invoice/v1.1.0")
+  end
+
+  def test_gives_no_time_for_a_tag_with_no_published_release
+    assert_nil carrier.published_at("v1.1.0")
+  end
+
   def test_gives_the_apps_token_as_credentials_for_git
     app = app_token("", "")
 

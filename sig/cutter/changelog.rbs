@@ -58,6 +58,10 @@ module Cutter
     # the others raise the third.
     def after: (change change) -> Version
 
+    # Returns true when `other` has this version's first number, its major
+    # version.
+    def same_major?: (Version other) -> bool
+
     # Orders this version and `other` by their first numbers, then their
     # second, then their third.
     def <=>: (Version other) -> Integer?

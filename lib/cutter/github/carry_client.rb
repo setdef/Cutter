@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "time"
 require "uri"
 require_relative "history_between"
 require_relative "record_client"
@@ -22,6 +23,8 @@ module Cutter
         runs = get("actions/workflows/#{URI.encode_uri_component(workflow)}/runs?#{query}").json
         TipRun.new(runs.fetch("workflow_runs").first || {}).verdict
       end
+
+      def published_at(tag) = get("releases/tags/#{tag}").found_json&.then { Time.iso8601(it.fetch("published_at")) }
 
       def lacks?(tip, commit) = %w[ahead diverged].include?(comparison(tip, commit))
 

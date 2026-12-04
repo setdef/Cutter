@@ -30,9 +30,12 @@ class FakeLines
 
   def self.commit(sha, message) = Cutter::BuildCop::Commit.new(sha:, message:, parents: [])
 
-  def initialize(settings: nil, **state)
+  def initialize(settings: nil, published: {}, **state)
     @held = Held.new(**EMPTY, **state)
     @settings = settings
+    # When GitHub published the release of each tag that has one, by its
+    # name.
+    @published = published
     @requests = []
   end
 
@@ -55,6 +58,8 @@ class FakeLines
   end
 
   def workflows_differ?(_commit) = @held.differing
+
+  def published_at(tag) = @published[tag]
 
   def app? = @held.apps.any?
 

@@ -44,6 +44,8 @@ module Cutter
       end
     end
 
+    def same_major?(other) = @major == other.numbers.first
+
     def <=>(other) = numbers <=> other.numbers
 
     def to_s = numbers.join(".")
