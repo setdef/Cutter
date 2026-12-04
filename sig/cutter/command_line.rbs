@@ -516,9 +516,10 @@ module Cutter
       # git's command for the repository's root.
       TOPLEVEL: Array[String]
 
-      # Finds the repository that holds `folder`, and writes each git
-      # command, and what git writes on standard error, to `trace`.
-      def initialize: (String folder, IO | StringIO trace) -> void
+      # Finds the repository that holds `folder`, writes each git command,
+      # and what git writes on standard error, to `trace`, and names
+      # `command`, a command of `cutter`'s, in a Refusal.
+      def initialize: (String folder, IO | StringIO trace, String command) -> void
 
       # Returns the path of the repository's root folder, as git gives it.
       # Raises Refusal when `folder` is in no repository, or doesn't exist.
@@ -526,6 +527,9 @@ module Cutter
 
       @folder: String
       @trace: IO | StringIO
+      @command: String
+
+      private def advice: () -> String
     end
 
     # A file on the disk `cutter` reads.

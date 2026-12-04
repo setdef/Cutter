@@ -24,7 +24,7 @@ module Cutter
 
       private
 
-      def root = @root ||= Repository.new(@options.directory, @console.trace(@options)).root
+      def root = @root ||= Repository.new(@options.directory, @console.trace(@options), "lint").root
 
       def sources
         named = [*@options.config_files, *@operands]
