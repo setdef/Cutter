@@ -3,9 +3,8 @@
 require "English"
 require_relative "console"
 require_relative "dispatch"
-require_relative "lint"
 require_relative "manual"
-require_relative "refusal"
+require_relative "usage_error"
 require_relative "words"
 
 module Cutter
@@ -15,16 +14,14 @@ module Cutter
       # signal's number, 2.
       INTERRUPTED = 130
 
-      COMMANDS = { "lint" => Lint.new }.freeze
-
-      def initialize(env, out, err, input, commands: COMMANDS)
-        @console = Console.new(env, out, err, input)
+      def initialize(env, out, err, commands: {})
+        @console = Console.new(env, out, err)
         @commands = commands
       end
 
       def run(words)
         Dispatch.new(@console, @commands).answer(words)
-      rescue Refusal
+      rescue UsageError
         refuse("cutter: #{$ERROR_INFO}")
       rescue Interrupt
         interrupted

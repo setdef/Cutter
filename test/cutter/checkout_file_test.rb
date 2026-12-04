@@ -2,7 +2,6 @@
 
 require "test_helper"
 require "support/artifact_folder"
-require "support/symbolic_links"
 require "cutter/checkout_file"
 
 class CheckoutFileTest < Minitest::Test
@@ -57,5 +56,5 @@ class CheckoutFileTest < Minitest::Test
     end
   end
 
-  def link(root) = SymbolicLinks.make(root, @links)
+  def link(root) = @links.each { |name, target| File.symlink(File.join(root, target), File.join(root, name)) }
 end

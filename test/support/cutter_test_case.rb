@@ -18,7 +18,7 @@ class CutterTestCase < Minitest::Test
   def cutter(*words, env: {})
     out = StringIO.new
     err = StringIO.new
-    status = Cutter::CommandLine::Program.new(env, out, err, StringIO.new, commands: { "boom" => @boom }).run(words)
+    status = Cutter::CommandLine::Program.new(env, out, err, commands: { "boom" => @boom }).run(words)
     # The exit status, and what cutter wrote on standard output and standard
     # error.
     [status, out.string, err.string]

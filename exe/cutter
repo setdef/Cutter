@@ -3,4 +3,4 @@
 
 require_relative "../lib/cutter/command_line/program"
 
-exit Cutter::CommandLine::Program.new(ENV, $stdout, $stderr, $stdin).run(ARGV)
+exit Cutter::CommandLine::Program.new(ENV, $stdout, $stderr).run(ARGV)

@@ -2,7 +2,6 @@
 
 require "test_helper"
 require "support/child_ruby"
-require "support/scratch_repository"
 
 class CutterExecutableTest < Minitest::Test
   EXE = File.expand_path("../../exe/cutter", __dir__)
@@ -12,14 +11,6 @@ class CutterExecutableTest < Minitest::Test
 
     assert_equal ["", 0], [err, status.exitstatus]
     assert_includes out, "Usage:\n"
-  end
-
-  def test_lints_a_project_with_the_standard_library_alone
-    files = { ".config/cutter.yml" => "title: 3\n", "CHANGELOG.md" => "## [Unreleased]\n" }
-    out, err, status = ScratchRepository.open(files) { ChildRuby.capture({}, EXE, "lint", "-C", it, stdin_data: "") }
-
-    assert_equal [".config/cutter.yml: title is not a string\n1 problem in 1 file.\n", "", 1],
-                 [out, err, status.exitstatus]
   end
 
   def test_suggests_a_command_with_the_standard_library_alone

@@ -2,11 +2,10 @@
 
 require "did_you_mean"
 require "optparse"
-require_relative "refusal"
 
 module Cutter
   module CommandLine
-    class UsageError < Refusal
+    class UsageError < StandardError
       def self.unknown(word, kind, known)
         guesses = DidYouMean::SpellChecker.new(dictionary: known).correct(word)
         advice = guesses.empty? ? "run cutter help to see the #{kind}s" : "did you mean #{guesses.fetch(0)}?"
@@ -15,11 +14,9 @@ module Cutter
 
       def self.of(error, known)
         flag, value = error.args.first.to_s.split("=", 2)
-        case error
-        when OptionParser::MissingArgument then new("#{flag} needs a value after it")
-        when OptionParser::NeedlessArgument then new("#{flag} takes no value; leave out =#{value}")
-        else unknown(flag.to_s, "option", known)
-        end
+        return new("#{flag} takes no value; leave out =#{value}") if error.is_a?(OptionParser::NeedlessArgument)
+
+        unknown(flag.to_s, "option", known)
       end
     end
   end
