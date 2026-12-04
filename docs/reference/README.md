@@ -30,9 +30,9 @@ The default bears on a job only until a `permissions:` key changes it. GitHub st
 
 ## Pinning Cutter
 
-Pin each `uses:` line that calls Cutter to the full 40-character SHA of a release's commit, and write the release's tag after it in a comment, as `setdef/Cutter/.github/workflows/build-cop.yml@8e4c24fdec4c28deaec33a645294431668f0fbdb # v0.8.0` does. Anyone with push access to Cutter can move a tag, and nobody can move a commit. Every example pins Cutter's newest release this way.
+Pin each `uses:` line that calls Cutter to the full 40-character SHA of a release's commit, and write the release's tag after it in a comment, as `setdef/Cutter/.github/workflows/build-cop.yml@ede7bed44e7fdd31578e8b1eb41748396137d3ff # v0.8.1` does. Anyone with push access to Cutter can move a tag, and nobody can move a commit. Every example pins Cutter's newest release this way.
 
-To find the commit of a release, run `git rev-parse 'v0.8.0^{commit}'` in a clone of Cutter, or open the release's page on GitHub, which links the commit its tag is on. Cutter's tags are annotated, so `git rev-parse v0.8.0` prints the SHA of the tag itself, which isn't the commit's.
+To find the commit of a release, run `git rev-parse 'v0.8.1^{commit}'` in a clone of Cutter, or open the release's page on GitHub, which links the commit its tag is on. Cutter's tags are annotated, so `git rev-parse v0.8.1` prints the SHA of the tag itself, which isn't the commit's.
 
 At a release's tag, the examples pin the release before it. A release is a tag on a commit that already exists, and a commit can't hold its SHA, so the pages at the tag can't pin the release they describe; CHANGELOG.md at the tag has no section for it either. The commit that raises the pins comes after the tag. To pin the release whose tag you are reading, find its commit as above, and use that SHA.
 

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-04
+
 ### Fixed
 
 - A backport rule whose N is larger than a 64-bit integer holds, such as `newest-minors: 99999999999999999999`, names every line it would name for any N past the number of lines. 0.7.0 stopped the carry step with an error after the release was published.
@@ -318,7 +320,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/setdef/Cutter/releases/tag/v0.8.1
 [0.8.0]: https://github.com/setdef/Cutter/releases/tag/v0.8.0
 [0.7.0]: https://github.com/setdef/Cutter/releases/tag/v0.7.0
 [0.6.2]: https://github.com/setdef/Cutter/releases/tag/v0.6.2
