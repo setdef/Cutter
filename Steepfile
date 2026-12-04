@@ -5,7 +5,7 @@ D = Steep::Diagnostic
 target :lib do
   signature "sig"
   check "lib", "tasks"
-  library "date", "digest", "fileutils", "json", "net-http", "open3", "openssl", "prism", "psych", "shellwords",
-          "socket", "time", "tmpdir", "uri"
+  library "date", "did_you_mean", "digest", "fileutils", "json", "net-http", "open3", "openssl", "optparse", "prism",
+          "psych", "shellwords", "socket", "time", "tmpdir", "uri"
   configure_code_diagnostics(D::Ruby.strict)
 end

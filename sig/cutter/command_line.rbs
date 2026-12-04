@@ -1,0 +1,295 @@
+# Cutter's command line, `cutter`, which `exe/cutter` runs: its global
+# options, its help, and the commands it dispatches to.
+module Cutter
+  # The parts of `cutter` that are no command of its own.
+  module CommandLine
+    # What `cutter` runs for each word of the command line it is given.
+    class Program
+      # The exit status after an interrupt, as a shell reports it for a
+      # program that SIGINT ended: 130.
+      INTERRUPTED: Integer
+
+      # Reads `DEBUG` from `env`, and no variable whose name starts with
+      # `CUTTER_`, writes answers to `out` and messages to `err`, and runs
+      # each of `commands` by its name.
+      def initialize: (_Variables env, IO | StringIO out, IO | StringIO err, ?commands: Hash[String, _Command]) -> void
+
+      # Answers `words`, the words of the command line after `cutter`, as
+      # Dispatch#answer does, and returns the exit status. A UsageError
+      # writes one line on `err`, `cutter:` and its message, and returns 2.
+      # An interrupt writes `Interrupted` and returns INTERRUPTED. Any other
+      # error writes one line that names its class and says to run again
+      # with `--debug`, and returns 2; with `--debug` among `words`, or
+      # `DEBUG` set and not empty, the line says where to report it, and the
+      # error's trace follows it.
+      def run: (Array[String] words) -> Integer
+
+      @console: Console
+      @commands: Hash[String, _Command]
+
+      private def interrupted: () -> Integer
+      private def unexpected: (Exception? error, Words words) -> Integer
+      private def refuse: (*String lines) -> Integer
+    end
+
+    # The environment `cutter` runs in, as ENV gives it.
+    interface _Variables
+      # Returns the value of the variable named `name`, or nil when it isn't
+      # set.
+      def []: (String name) -> String?
+    end
+
+    # A command of `cutter`'s, with its help.
+    interface _Command
+      include _Topic
+
+      # Runs the command with `operands`, the words after its name that are
+      # no option, and `options`, writing to `console`, and returns the exit
+      # status. Raises UsageError when `operands` are no use to it.
+      def run: (Array[String] operands, Options options, Console console) -> Integer
+    end
+
+    # What `cutter`'s help says of a command.
+    interface _Topic
+      # Returns the command's name.
+      def name: () -> String
+
+      # Returns the command's name and what follows it, such as
+      # `help [COMMAND]`.
+      def usage: () -> String
+
+      # Returns what the command does, in a line short enough for the list
+      # of commands.
+      def summary: () -> String
+
+      # Returns what the command does, in full, each line ending with a
+      # newline.
+      def about: () -> String
+    end
+
+    # How `cutter` answers the words of a command line, once it has them.
+    class Dispatch
+      # The version `cutter --version` shows. A checkout of Cutter shows
+      # `unreleased`.
+      VERSION: String
+
+      # Writes to `console`, and runs each of `commands` by its name.
+      def initialize: (Console console, Hash[String, _Command] commands) -> void
+
+      # Answers `words`, and returns the exit status: with `-h` or `--help`
+      # among them, before any `--`, writes the help of the first command
+      # they name, or else of `cutter`, on standard output, and runs nothing;
+      # with `--version`, writes the version, and runs nothing; with no
+      # command, writes brief help on standard error and returns 2; and
+      # otherwise runs the command they name, with the options before and
+      # after it. Raises UsageError for a command or option that `cutter`
+      # lacks, which it names, with the one it is closest to when one is
+      # close. Takes no abbreviation of either.
+      def answer: (Array[String] words) -> Integer
+
+      @console: Console
+      @commands: Hash[String, _Command]
+      @flags: Flags
+      @help: Help
+
+      private def parsed: (Array[String] operands, Options options) -> Integer
+      private def command: (String name, Array[String] operands, Options options) -> Integer
+      private def version: () -> Integer
+    end
+
+    # How `cutter` answers a request for help: `cutter help`, `--help`, or
+    # `cutter` with no command.
+    class Help
+      # The help of the `help` command.
+      TOPIC: Topic
+
+      # Writes to `console`, and lists `commands`, and the `help` command, as
+      # the commands, and `options`, OptionParser's lines for them, as the
+      # options.
+      def initialize: (Console console, Array[_Topic] commands, String options) -> void
+
+      # Returns the name of each command, the `help` command's included.
+      def names: () -> Array[String]
+
+      # Writes the help of the command named `name`, or of `cutter` when
+      # `name` names none, on standard output, and returns 0.
+      def show: (String? name) -> Integer
+
+      # Writes brief help on standard error, for a command line that names
+      # no command, and returns 2.
+      def brief: () -> Integer
+
+      # Answers `cutter help` with `operands`, the words after `help`, as
+      # #show does for the one command they may name. Raises UsageError for
+      # more than one word, or a word that names no command.
+      def answer: (Array[String] operands) -> Integer
+
+      # Returns the UsageError for `name`, which names no command, as
+      # UsageError.unknown gives it.
+      def unknown: (String name) -> UsageError
+
+      @console: Console
+      @topics: Array[_Topic]
+      @manual: Manual
+    end
+
+    # The words of a command line, before `cutter` parses them, for what it
+    # does even when it can't parse them.
+    class Words
+      # The words that ask for help.
+      HELP: Array[String]
+
+      # Holds `words`.
+      def initialize: (Array[String] words) -> void
+
+      # Returns whether a word before any `--` is `-h` or `--help`.
+      def help?: () -> bool
+
+      # Returns whether a word before any `--` is `--debug`.
+      def debug?: () -> bool
+
+      # Returns the first word before any `--` that is one of `names`, or
+      # nil.
+      def first_of: (Array[String] names) -> String?
+
+      @words: Array[String]
+
+      private def optional: () -> Array[String]
+    end
+
+    # The global options of `cutter`, which each command takes before or
+    # after its name.
+    class Flags
+      # Each option's words for OptionParser, under the key that
+      # Options holds its value under.
+      OPTIONS: Hash[Symbol, Array[String]]
+
+      # Takes no abbreviation of an option, and has none of OptionParser's
+      # own options, which end the process.
+      def initialize: () -> void
+
+      # Returns the operands among `words`, the words that are no option,
+      # in order, and the options among them. Every word after `--` is an
+      # operand. Raises UsageError for an option `cutter` lacks, or a value
+      # given to an option that takes none.
+      def parse: (Array[String] words) -> [Array[String], Options]
+
+      # Returns each option and what it does, a line each, for the help.
+      def summary: () -> String
+
+      @chosen: Hash[Symbol, untyped]
+      @parser: OptionParser
+
+      private def names: () -> Array[String]
+    end
+
+    # The options of one command line.
+    class Options
+      # Holds `chosen`, each option given under its key.
+      def initialize: (Hash[Symbol, untyped] chosen) -> void
+
+      # Returns whether the command line asks for help.
+      def help?: () -> bool
+
+      # Returns whether the command line asks for the version.
+      def version?: () -> bool
+
+      @chosen: Hash[Symbol, untyped]
+    end
+
+    # A command line `cutter` can't answer as given, which a person or a
+    # script fixes.
+    class UsageError < StandardError
+      # Returns the error for `word`, a `kind` of word, `command` or
+      # `option`, that is none of `known`, which names the word in `known`
+      # it is closest to, if one is close, and otherwise says where to see
+      # them.
+      def self.unknown: (String word, String kind, Array[String] known) -> UsageError
+
+      # Returns the error for OptionParser's `error`: for a value given to an
+      # option that takes none, one that says to leave it out, and otherwise
+      # the error .unknown gives for the option among `known`.
+      def self.of: (untyped error, Array[String] known) -> UsageError
+    end
+
+    # Where `cutter` writes, and what it reads of its environment.
+    class Console
+      # Reads `DEBUG` from `env`, and writes answers to `out` and messages
+      # to `err`.
+      def initialize: (_Variables env, IO | StringIO out, IO | StringIO err) -> void
+
+      # Where `cutter` writes its answers: standard output.
+      attr_reader out: IO | StringIO
+
+      # Where `cutter` writes its messages and errors: standard error.
+      attr_reader err: IO | StringIO
+
+      # Returns whether `words` hold `--debug`, or `DEBUG` is set and not
+      # empty.
+      def debug?: (Words words) -> bool
+
+      @env: _Variables
+    end
+
+    # The help text of `cutter`, and of each of its commands.
+    class Manual
+      # What `cutter` does, for the start of its help.
+      ABOUT: String
+
+      # The examples of `cutter`'s help.
+      EXAMPLES: String
+
+      # What each exit status means.
+      STATUSES: String
+
+      # Where to report a problem with `cutter`.
+      ISSUES: String
+
+      # The line of the help that says where to report a problem.
+      REPORT: String
+
+      # Lists `topics` as the commands, and `options`, OptionParser's lines
+      # for them, as the options.
+      def initialize: (Array[_Topic] topics, String options) -> void
+
+      # Returns the help `cutter --help` shows: what `cutter` does, its
+      # usage, examples, commands, options, and exit statuses, and where to
+      # report a problem.
+      def full: () -> String
+
+      # Returns the help `cutter` alone shows: what it does, its usage, its
+      # commands, and how to see the rest.
+      def concise: () -> String
+
+      # Returns the help of `topic`, a command: what it does, its usage, the
+      # options, and the exit statuses.
+      def of: (_Topic topic) -> String
+
+      @topics: Array[_Topic]
+      @options: String
+
+      private def usage: (String words) -> String
+      private def commands: () -> String
+      private def options: () -> String
+    end
+
+    # What the help says of one command.
+    class Topic
+      # Holds the command's `usage`, its name and what follows it; its
+      # `summary`, a short line; and `about`, what it does in full.
+      def initialize: (String usage, String summary, String about) -> void
+
+      # The command's name and what follows it, such as `help [COMMAND]`.
+      attr_reader usage: String
+
+      # What the command does, in a line.
+      attr_reader summary: String
+
+      # What the command does, in full.
+      attr_reader about: String
+
+      # Returns the first word of #usage.
+      def name: () -> String
+    end
+  end
+end
