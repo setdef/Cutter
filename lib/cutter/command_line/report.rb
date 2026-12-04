@@ -15,6 +15,8 @@ module Cutter
 
       def status = @findings.empty? ? 0 : 1
 
+      def to_h = { files: @files, problems: @findings.map(&:to_h) }
+
       def summary
         return "No problems in #{@files.join(', ')}." if @findings.empty?
 

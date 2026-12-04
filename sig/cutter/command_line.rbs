@@ -177,6 +177,11 @@ module Cutter
       # Options holds its value under.
       OPTIONS: Hash[Symbol, Array[String]]
 
+      # The options that stand for another with a value, each under its
+      # key: the other's key, with the value. `--json` stands for
+      # `--format json`.
+      ALIASES: Hash[Symbol, Hash[Symbol, String]]
+
       # Takes no abbreviation of an option, and has none of OptionParser's
       # own options, which end the process.
       def initialize: () -> void
@@ -184,8 +189,8 @@ module Cutter
       # Returns the operands among `words`, the words that are no option,
       # in order, and the options among them. Every word after `--` is an
       # operand. Raises UsageError for an option `cutter` lacks, an option
-      # given no value that needs one, or a value given to an option that
-      # takes none.
+      # given no value that needs one, a value given to an option that
+      # takes none, or a format Options#checked refuses.
       def parse: (Array[String] words) -> [Array[String], Options]
 
       # Returns each option and what it does, a line each, for the help.
@@ -194,6 +199,7 @@ module Cutter
       @chosen: Hash[Symbol, untyped]
       @parser: OptionParser
 
+      private def choose: (Symbol key, untyped value) -> void
       private def names: () -> Array[String]
     end
 
@@ -201,6 +207,10 @@ module Cutter
     class Options
       # Holds `chosen`, each option given under its key.
       def initialize: (Hash[Symbol, untyped] chosen) -> void
+
+      # Returns the options. Raises UsageError for a #format that is none of
+      # Formats::ALL, which names the format it is closest to.
+      def checked: () -> Options
 
       # Returns whether the command line asks for help.
       def help?: () -> bool
@@ -222,6 +232,10 @@ module Cutter
       # Returns the settings file `--config` names, in an Array, or an empty
       # Array without `--config`.
       def config_files: () -> Array[String]
+
+      # Returns the format `--format` names, or `json` for `--json`, or
+      # else `text`.
+      def format: () -> String
 
       @chosen: Hash[Symbol, untyped]
     end
@@ -386,9 +400,9 @@ module Cutter
       # Checks the settings files the operands name, and the one the options
       # give with `--config`, from the folder the options give with `-C`, or
       # else `.config/cutter.yml` at the root of the git repository there,
-      # and each changelog they list, from the root. Writes each problem on a
-      # line of standard output, as Finding#to_s gives it, and then, unless
-      # the options are quiet, Report#summary. Returns 0 when it finds no
+      # and each changelog they list, from the root. Writes the Report on
+      # standard output in the format of the options' Options#format, by
+      # Formats::ALL. Returns 0 when it finds no
       # problem and 1 when it finds one. Raises Refusal when the folder is in
       # no git repository, or a settings file it is given can't be read.
       def answer: () -> Integer
@@ -400,6 +414,48 @@ module Cutter
 
       private def root: () -> String
       private def sources: () -> Array[_SettingsSource]
+    end
+
+    # How `cutter lint` writes its Report, by the name `--format` gives.
+    module Formats
+      # Each way to write a Report, under its name: text, json, and
+      # github.
+      ALL: Hash[String, _FormatClass]
+    end
+
+    # What makes a writer of a Report.
+    interface _FormatClass
+      # Returns the writer, which writes to `out`, and, when `quiet`,
+      # leaves out what `-q` leaves out.
+      def new: (IO | StringIO out, bool quiet) -> _Format
+    end
+
+    # A writer of a Report.
+    interface _Format
+      # Writes `report`.
+      def write: (Report report) -> void
+    end
+
+    # How `cutter lint` writes a Report for a JSON reader: one document.
+    class JsonFormat
+      include _Format
+
+      # Writes to `out`, the whole document whether or not quiet.
+      def initialize: (IO | StringIO out, bool _quiet) -> void
+
+      @out: IO | StringIO
+    end
+
+    # How `cutter lint` writes a Report in a job of GitHub Actions.
+    class GitHubFormat
+      include _Format
+
+      # Writes to `out`, and, when `quiet`, leaves out the line that sums
+      # up the answer.
+      def initialize: (IO | StringIO out, bool quiet) -> void
+
+      @out: IO | StringIO
+      @quiet: bool
     end
 
     # How `cutter lint` writes a Report as text.
@@ -585,8 +641,21 @@ module Cutter
       # not a string`.
       attr_reader message: String
 
+      # GitHub decodes Step::ESCAPES in a workflow command's message, and
+      # these too, a colon and a comma, in the value of a property.
+      PROPERTY_ESCAPES: Hash[String, String]
+
       # Returns the file's name and the message, as `FILE: message`.
       def to_s: () -> String
+
+      # Returns the problem for a JSON document: `file`, `line` and
+      # `column`, which are nil, and `message`.
+      def to_h: () -> Hash[Symbol, String?]
+
+      # Returns the problem as GitHub's workflow command for an error
+      # annotation on the file, `::error file=FILE::message`, with what
+      # GitHub decodes in each escaped.
+      def annotation: () -> String
     end
 
     # What `cutter lint` found.
@@ -603,6 +672,10 @@ module Cutter
 
       # Returns the exit status: 0 with no problem, and 1 with one.
       def status: () -> Integer
+
+      # Returns the report for a JSON document: `files`, the name of each
+      # file read, and `problems`, each as Finding#to_h gives it.
+      def to_h: () -> Hash[Symbol, Array[untyped]]
 
       # Returns the line that sums up the answer: with no problem, the name
       # of each file read, as `No problems in .config/cutter.yml,

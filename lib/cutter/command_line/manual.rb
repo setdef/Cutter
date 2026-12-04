@@ -12,6 +12,7 @@ module Cutter
         Examples:
           cutter lint
           cutter lint -C path/to/project
+          cutter lint --format github
           cutter lint --config - < cutter.yml
       TEXT
 

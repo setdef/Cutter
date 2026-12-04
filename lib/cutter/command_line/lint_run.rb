@@ -3,7 +3,7 @@
 require_relative "inspection"
 require_relative "repository"
 require_relative "settings_sources"
-require_relative "text_format"
+require_relative "formats"
 
 module Cutter
   module CommandLine
@@ -17,7 +17,7 @@ module Cutter
 
       def answer
         report = Inspection.new(root, sources).report
-        TextFormat.new(@console.out, @options.quiet?).write(report)
+        Formats::ALL.fetch(@options.format).new(@console.out, @options.quiet?).write(report)
         report.status
       end
 

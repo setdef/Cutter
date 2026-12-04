@@ -16,7 +16,10 @@ module Cutter
 
         It writes each problem on a line of standard output, FILE: message,
         then a line that counts them, and exits with 1. With no problem, it
-        writes a line that names the files it checked.
+        writes a line that names the files it checked. With --format json, it
+        writes one JSON document of the files and the problems instead, and
+        with --format github, each problem as an error annotation of a GitHub
+        Actions job.
       TEXT
 
       def initialize = super("lint [FILE...]", "Check .config/cutter.yml and each changelog it lists", ABOUT, LintRun)
