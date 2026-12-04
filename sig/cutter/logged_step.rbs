@@ -3,23 +3,35 @@ module Cutter
   # too, as plain text, so that a script outside the run, which can't read
   # the summary, reads the lines from the log.
   class LoggedStep < Step
+    # Writes to the files at the paths `env` holds in `GITHUB_OUTPUT` and
+    # `GITHUB_STEP_SUMMARY`, and its annotations to `out`, and the lines of
+    # the log to `out` through a RunnerLog.
+    def initialize: (_Env env, IO | StringIO out) -> void
+
+    # Appends `text` and a newline to the step's summary, and writes `text`,
+    # as it is, to the log, as RunnerLog#puts does.
+    def summarize: (String text) -> void
+
+    @log: RunnerLog
+  end
+
+  # A job's log, as GitHub's runner reads it: the runner acts on a line that
+  # starts a workflow command.
+  class RunnerLog
     # What GitHub's runner could read as a workflow command in a line of the
     # log: a line that starts with `::` after any whitespace, or `##[` in a
     # line.
     COMMANDABLE: Regexp
 
-    # Writes to the files at the paths `env` holds in `GITHUB_OUTPUT` and
-    # `GITHUB_STEP_SUMMARY`, and its annotations and the lines of the log to
-    # `out`.
-    def initialize: (_Env env, IO | StringIO out) -> void
+    # Writes the lines of the log to `out`.
+    def initialize: (IO | StringIO out) -> void
 
-    # Appends `text` and a newline to the step's summary, and writes `text`,
-    # as it is, to `out`. A text that the runner could read as a workflow
-    # command, since it holds names from the caller's repository, is between
-    # a `::stop-commands::` line and the line that resumes commands, with a
-    # token of its own.
-    def summarize: (String text) -> void
+    # Writes `text`, as it is, and a newline to `out`. A text that the
+    # runner could read as a workflow command, since it holds names from the
+    # caller's repository, is between a `::stop-commands::` line and the
+    # line that resumes commands, with a token of its own, all in one write.
+    def puts: (String text) -> void
 
-    @log: IO | StringIO
+    @out: IO | StringIO
   end
 end
