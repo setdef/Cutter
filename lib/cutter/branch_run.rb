@@ -4,6 +4,7 @@ require_relative "preview_inputs"
 require_relative "settings"
 require_relative "step_env"
 require_relative "trigger"
+require_relative "unusable_settings"
 
 module Cutter
   class BranchRun
@@ -16,8 +17,10 @@ module Cutter
 
     def release(github)
       settings = Settings.read(@env, github)
-      problem = settings.problem
-      problem ? stop(problem) : preview(settings, github)
+      case settings
+      when UnusableSettings then stop(settings.problem)
+      else preview(settings, github)
+      end
     end
 
     private

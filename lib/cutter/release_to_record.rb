@@ -14,7 +14,7 @@ module Cutter
       @branch = nil
     end
 
-    def problem(github) = @env.settings.problem || branch(github).problem
+    def problem(github) = branch(github).problem
 
     def recordings(github, checkouts, commands)
       repository_url = CallerRepository.url(@env)

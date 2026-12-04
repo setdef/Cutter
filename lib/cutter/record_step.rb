@@ -7,6 +7,7 @@ require_relative "issues/tally"
 require_relative "record_inputs"
 require_relative "record_report"
 require_relative "release_recording"
+require_relative "unusable_settings"
 
 module Cutter
   class RecordStep
@@ -35,7 +36,10 @@ module Cutter
     end
 
     def record(github, checkouts, commands)
-      ReleaseRecording.new(@inputs.release(github), @report, github).take(checkouts, commands)
+      release = @inputs.release(github)
+      return @report.left(release.problem) if release.is_a?(UnusableSettings)
+
+      ReleaseRecording.new(release, @report, github).take(checkouts, commands)
     rescue GitHub::Error
       @report.unrecorded(GitHub::Error.caught)
     end

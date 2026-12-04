@@ -3,6 +3,7 @@
 require_relative "file_settings"
 require_relative "settings_check"
 require_relative "settings_yaml"
+require_relative "unusable_settings"
 
 module Cutter
   class SettingsFile
@@ -22,9 +23,6 @@ module Cutter
 
     def checked(document) = SettingsCheck.problem(document)&.then { unusable(it) } || FileSettings.new(document)
 
-    def unusable(problem)
-      # The empty `build-cop` mapping makes the build cop read the file, and stop at its problem.
-      FileSettings.new({ "build-cop" => {} }, problem: "Cutter can't use #{PATH} at #{@commit[0, 7]}: #{problem}")
-    end
+    def unusable(problem) = UnusableSettings.new("Cutter can't use #{PATH} at #{@commit[0, 7]}: #{problem}")
   end
 end

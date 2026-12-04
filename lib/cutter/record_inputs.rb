@@ -27,6 +27,12 @@ module Cutter
 
     def commands = ->(text) { CallerCommand.new(text, @log) }
 
-    def release(github) = ReleaseToRecord.new(StepEnv.new(@env, Settings.read(@env, github)), @log, @date)
+    def release(github)
+      settings = Settings.read(@env, github)
+      case settings
+      when UnusableSettings then settings
+      else ReleaseToRecord.new(StepEnv.new(@env, settings), @log, @date)
+      end
+    end
   end
 end

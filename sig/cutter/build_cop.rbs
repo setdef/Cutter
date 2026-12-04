@@ -1609,6 +1609,14 @@ module Cutter
       # documented default of the input it replaces.
       DEFAULTS: Hash[String, untyped]
 
+      # Returns the build cop's settings of `file`, a settings file as
+      # Settings.file gives it: those Cutter::FileSettings#build_cop gives,
+      # or nil when the file has no `build-cop` mapping, so that the inputs
+      # stand; or, when Cutter can't use the file, settings with the
+      # documented defaults and the file's problem, as a `days` input it
+      # can't read has its own.
+      def self.of: (::Cutter::FileSettings | ::Cutter::UnusableSettings file) -> FileSettings?
+
       # Holds `values`, the `build-cop` mapping of a file that SettingsCheck
       # finds no problem in, with the DEFAULTS for the keys it lacks, and
       # `problem`, why the file can't be used, or nil when it can.
@@ -1645,8 +1653,8 @@ module Cutter
 
       # Returns these inputs with the settings of the settings file at the
       # commit the run is for, `GITHUB_SHA`, read through `github`, when the
-      # commit has one, and these inputs as they are otherwise. Raises
-      # Cutter::GitHub::Error when GitHub fails.
+      # commit has one, as FileSettings.of gives them, and these inputs as
+      # they are otherwise. Raises Cutter::GitHub::Error when GitHub fails.
       def reading: (_Contents github) -> Inputs
 
       # Returns the desk that Issues.desk gives for `tracker` and `step` with

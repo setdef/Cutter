@@ -914,7 +914,7 @@ module Cutter
     def initialize: (_Env env) -> void
 
     # Returns the settings, as Settings.read gives them through `github`.
-    def settings: (_Lines github) -> _Settings
+    def settings: (_Lines github) -> (_Settings | UnusableSettings)
 
     # Returns a PublishedRelease when the release step published a release
     # in this run, as `CUTTER_PUBLISHED` says, and an OwnLine otherwise, of
@@ -1011,7 +1011,7 @@ module Cutter
     @step: Step
     @desk: Issues::_Desk
 
-    private def carry: (_Settings settings, _Lines github, _LineClones clones) -> Integer
+    private def carry: (_Settings | UnusableSettings settings, _Lines github, _LineClones clones) -> Integer
     private def quiet: (String message) -> Integer
     private def settle: (Array[LineOutcome] outcomes) -> Integer
   end

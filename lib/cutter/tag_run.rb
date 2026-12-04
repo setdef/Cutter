@@ -7,6 +7,7 @@ require_relative "release_inputs"
 require_relative "settings"
 require_relative "step_env"
 require_relative "tag_stop"
+require_relative "unusable_settings"
 
 module Cutter
   class TagRun
@@ -19,8 +20,10 @@ module Cutter
 
     def release(github)
       settings = Settings.read(@env, github)
-      problem = settings.problem
-      problem ? stop.refused(problem) : settle(ReleaseInputs.of_tag(StepEnv.new(@env, settings), github), github)
+      case settings
+      when UnusableSettings then stop.refused(settings.problem)
+      else settle(ReleaseInputs.of_tag(StepEnv.new(@env, settings), github), github)
+      end
     rescue GitHub::Error
       stop.waiting($ERROR_INFO)
     end

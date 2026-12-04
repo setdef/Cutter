@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "days"
+require_relative "file_settings"
 require_relative "guarded"
 require_relative "../issues"
 require_relative "../settings"
@@ -23,7 +24,8 @@ module Cutter
 
       def reading(github)
         file = Settings.file(@env, github)
-        file&.build_cop? ? Inputs.new(@env, @now, file.build_cop) : self
+        settings = file && FileSettings.of(file)
+        settings ? Inputs.new(@env, @now, settings) : self
       end
 
       def problem = @settings.problem

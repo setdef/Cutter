@@ -13,14 +13,14 @@ class FileSettingsTest < Minitest::Test
   end
 
   def test_gives_each_settings_documented_default_for_a_key_the_file_leaves_out
-    assert_equal [nil, ["CHANGELOG.md"], "", "", true], given
+    assert_equal [["CHANGELOG.md"], "", "", true], given
   end
 
   def test_gives_what_the_file_sets
     read("changelog" => "docs/CHANGELOG.md", "title" => "Invoice", "record-command" => "rake version",
          "release-without-tag" => false)
 
-    assert_equal [nil, ["docs/CHANGELOG.md"], "Invoice", "rake version", false], given
+    assert_equal [["docs/CHANGELOG.md"], "Invoice", "rake version", false], given
   end
 
   def test_gives_each_package_with_its_prefix_and_changelog
@@ -43,7 +43,7 @@ class FileSettingsTest < Minitest::Test
   def read(values) = @settings = Cutter::FileSettings.new(values)
 
   def given
-    [@settings.problem, @settings.packages.to_a.map(&:changelog), @settings.title, @settings.record_command,
+    [@settings.packages.to_a.map(&:changelog), @settings.title, @settings.record_command,
      @settings.release_without_tag?]
   end
 end

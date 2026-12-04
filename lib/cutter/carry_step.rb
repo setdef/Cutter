@@ -2,6 +2,7 @@
 
 require "English"
 require_relative "github/error"
+require_relative "unusable_settings"
 
 module Cutter
   class CarryStep
@@ -24,8 +25,10 @@ module Cutter
     private
 
     def carry(settings, github, clones)
-      problem = settings.problem
-      problem ? quiet(problem) : settle(@inputs.scope(settings.packages, github, clones).outcomes)
+      case settings
+      when UnusableSettings then quiet(settings.problem)
+      else settle(@inputs.scope(settings.packages, github, clones).outcomes)
+      end
     end
 
     def quiet(message)
