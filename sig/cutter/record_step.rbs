@@ -835,6 +835,30 @@ module Cutter
     private def stop: (String message) -> Integer
   end
 
+  # The recording of one release that the record step takes, through a
+  # RecordReport.
+  class ReleaseRecording
+    # Records `release`, through `github`, and reports each outcome to
+    # `report`.
+    def initialize: (ReleaseToRecord release, RecordReport report, _RecordGitHub github) -> void
+
+    # Records the release on each branch it belongs on, with `checkouts`
+    # and the record command that `commands` runs, then moves `stable`, and
+    # returns the step's status, as RecordReport gives it. When the release
+    # can't be recorded, as ReleaseToRecord#problem says, or a record
+    # stops, reports that and records nothing more. A record that stops
+    # stops the rest, since trunk's heading tells a later run the release
+    # is recorded.
+    def take: (_Checkouts checkouts, ^(String text) -> _Command commands) -> Integer
+
+    @release: ReleaseToRecord
+    @report: RecordReport
+    @github: _RecordGitHub
+
+    private def record_each: (Array[Recording] recordings, StableBranch stable) -> Integer
+    private def moved: (StableBranch stable) -> Integer
+  end
+
   # The release workflow's record step, after a release was published.
   class RecordStep
     # What the step says when it got no token.
@@ -876,8 +900,6 @@ module Cutter
 
     private def guarded: () { () -> Integer } -> Integer
     private def record: (_RecordGitHub github, _Checkouts checkouts, ^(String text) -> _Command commands) -> Integer
-    private def record_each: (Array[Recording] recordings, _RecordGitHub github, StableBranch stable) -> Integer
-    private def moved: (_RecordGitHub github, StableBranch stable) -> Integer
     private def later: (Exception? error) -> Integer
     private def failed: (Exception? error) -> Integer
     private def stop: (String message) -> Integer
