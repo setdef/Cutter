@@ -291,6 +291,19 @@ module Cutter
     @changelog: String?
   end
 
+  # The path of a file from a repository's root, such as a changelog's, by
+  # the rule every source of such a path holds it to.
+  module FilePath
+    # Returns the parts of `path` between its slashes, in order, an empty
+    # part included.
+    def self.parts: (String path) -> Array[String]
+
+    # Returns true when no part of `path` is empty, `.`, or `..`, so that
+    # the path names a file inside the repository and nothing in a URL
+    # resolves it to anywhere else.
+    def self.file?: (String path) -> bool
+  end
+
   # The start of the name of each of a package's tags, such as `invoice/`,
   # by the rules every source of a package's prefix holds it to.
   class TagPrefix
