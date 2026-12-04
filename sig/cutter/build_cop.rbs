@@ -1515,6 +1515,27 @@ module Cutter
       private def landed: (PushAnswer answer) -> problem?
     end
 
+    # The rules of the build cop's settings in the settings file, which are
+    # the rules of the inputs they replace.
+    module SettingsRules
+      # Matches a character at which the `branches` input splits its text into
+      # patterns.
+      SPACE: Regexp
+
+      # The rule of the `build-cop` setting: `branches`, `per-push-workflow`,
+      # and `days`.
+      BUILD_COP: MappingRule
+
+      # Returns why `value`, at `path`, isn't one pattern of the `branches`
+      # input: it isn't a string, it is empty, or it has a space, a tab, or a
+      # line break. Returns nil when it is.
+      def self.pattern: (untyped value, KeyPath path) -> String?
+
+      # Returns why `value`, at `path`, isn't a number of days the `days` input
+      # reads: a number above 0 and at most Days::MOST. Returns nil when it is.
+      def self.days: (untyped value, KeyPath path) -> String?
+    end
+
     # How many days back the build cop reads CI runs, whether the `days` input
     # or the settings file gives the number.
     module Days

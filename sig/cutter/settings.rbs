@@ -265,6 +265,33 @@ module Cutter
     private def each: () -> String?
   end
 
+  # The rule of a list: the rule of each of its items.
+  class ListRule
+    # Takes the rule of each item in `item`.
+    def initialize: (_SettingRule item) -> void
+
+    # Returns why `value`, at `path`, can't be used: it isn't a list, or its
+    # first item that breaks the rule, named by its index. Returns nil when
+    # it can.
+    def call: (untyped value, KeyPath path) -> String?
+
+    @item: _SettingRule
+  end
+
+  # A list, at a path, checked by a rule of its items.
+  class CheckedList
+    # Checks `items`, at `path`, each by `rule`.
+    def initialize: (Array[untyped] items, KeyPath path, _SettingRule rule) -> void
+
+    # Returns why the first item that breaks the rule can't be used, named by
+    # its index. Returns nil when every item can.
+    def problem: () -> String?
+
+    @items: Array[untyped]
+    @path: KeyPath
+    @rule: _SettingRule
+  end
+
   # The rule of the `packages` setting.
   module PackagesRule
     # Returns why `value`, at `path`, can't be used: it isn't a list, or

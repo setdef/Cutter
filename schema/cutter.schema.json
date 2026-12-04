@@ -46,6 +46,34 @@
       "type": "string",
       "default": ""
     },
+    "build-cop": {
+      "description": "The settings of the build cop workflow, in place of the inputs of the same names. Cutter reads the file at the newest commit of your default branch, where GitHub runs the build cop from, and takes these settings from it alone.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "branches": {
+          "description": "The branches the build cop guards, as a list of branch names and patterns with no space in any. A * matches any characters but /.",
+          "type": "array",
+          "default": ["trunk", "release/*"],
+          "items": {
+            "type": "string",
+            "pattern": "^[^ \\t\\n\\v\\f\\r]+$"
+          }
+        },
+        "per-push-workflow": {
+          "description": "The file name, in .github/workflows/, of a workflow that gives each push a run of its own, whose red run the build cop judges by the run of its commit's parent, before the CI workflow's. Empty means none.",
+          "type": "string",
+          "default": ""
+        },
+        "days": {
+          "description": "How many days back the build cop reads CI runs, from above 0 to 400.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 400,
+          "default": 3
+        }
+      }
+    },
     "release-without-tag": {
       "description": "Whether a run for trunk or a release branch releases the commit it is for, with no tag pushed.",
       "type": "boolean",

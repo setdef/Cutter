@@ -25,6 +25,13 @@ module SettingsDocuments
     "title: Invoice\n",
     "title: \"\"\n",
     "release-without-tag: false\n",
+    "build-cop: {}\n",
+    "build-cop:\n  branches: [trunk, release/*]\n  per-push-workflow: per-push.yml\n  days: 0.5\n",
+    "build-cop:\n  branches: []\n  per-push-workflow: \"\"\n  days: 400\n",
+    "build-cop: {days: 1}\n",
+    "build-cop: {days: 1.0e+2}\n",
+    "build-cop: {branches: [\"release/[0-9].*\"]}\n",
+    "title: Invoice\nbuild-cop: {days: 3}\n",
     "changelog: CHANGELOG.md\npackages: []\nrecord-command: \"\"\ntitle: \"\"\nrelease-without-tag: true\n"
   ].freeze
 
@@ -58,6 +65,33 @@ module SettingsDocuments
     "title: 1\n",
     "title: null\n",
     "release-without-tag: \"true\"\n",
-    "release-without-tag: null\n"
+    "release-without-tag: null\n",
+    "build-cop: ~\n",
+    "build-cop: 1\n",
+    "build-cop: []\n",
+    "build-cop: {revert: true}\n",
+    "build-cop: {ci-workflow: ci.yml}\n",
+    "build-cop: {branches: trunk}\n",
+    "build-cop: {branches: {}}\n",
+    "build-cop: {branches: [1]}\n",
+    "build-cop: {branches: [\"\"]}\n",
+    "build-cop: {branches: [trunk release/*]}\n",
+    "build-cop: {branches: [\"a\\tb\"]}\n",
+    "build-cop: {branches: [\"a\\n\"]}\n",
+    "build-cop: {branches: ~}\n",
+    "build-cop: {per-push-workflow: 1}\n",
+    "build-cop: {per-push-workflow: [per-push.yml]}\n",
+    "build-cop: {per-push-workflow: ~}\n",
+    "build-cop: {days: 0}\n",
+    "build-cop: {days: -1}\n",
+    "build-cop: {days: 400.5}\n",
+    "build-cop: {days: 401}\n",
+    "build-cop: {days: \"3\"}\n",
+    "build-cop: {days: ~}\n",
+    "build-cop: {days: true}\n",
+    "build-cop: {days: [3]}\n",
+    "build-cop: {days: .inf}\n",
+    "build-cop: {days: .nan}\n",
+    "build-cop: {days: 1e2}\n"
   ].freeze
 end
