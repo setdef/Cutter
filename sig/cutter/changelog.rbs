@@ -122,6 +122,10 @@ module Cutter
     # `earlier` leave one.
     def since: (Changes earlier) -> Changes
 
+    # Returns how these entries, listed after a release, match `released`,
+    # the entries the release listed.
+    def against: (Changes released) -> EntryMatch
+
     # Returns true when there are no entries.
     def empty?: () -> bool
 
@@ -144,6 +148,26 @@ module Cutter
     @entries: Array[Entry]
 
     private def change: () -> change
+  end
+
+  # How the entries under `## [Unreleased]` at a commit after a release
+  # match the entries the release listed there, at its tagged commit: which
+  # of them the release listed, and which are new.
+  class EntryMatch
+    # Matches `later`, the entries listed at the later commit, with
+    # `earlier`, the entries the release listed.
+    def initialize: (Changes earlier, Changes later) -> void
+
+    # Returns the later entries that are new since the release: those left
+    # after taking away, one for one, the entries the release listed with
+    # the same text.
+    def fresh: () -> Changes
+
+    # Returns the later entries that the release listed with other words.
+    def reworded: () -> Array[Entry]
+
+    @earlier: Changes
+    @later: Changes
   end
 
   # The lines of a changelog's section that a reader sees: all of them

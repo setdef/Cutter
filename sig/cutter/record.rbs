@@ -39,8 +39,9 @@ module Cutter
     def section: () -> Array[String]
 
     # Returns the texts of the listed entries, to take away from a
-    # changelog's `## [Unreleased]`. Each call returns a new one.
-    def listed_texts: () -> ListedTexts
+    # changelog's `## [Unreleased]` whose entries are `unreleased`. Each
+    # call returns a new one.
+    def listed_texts: (Changes unreleased) -> ListedTexts
 
     # Returns true: the record makes the `[Unreleased]` link compare from the
     # release's tag.
@@ -75,7 +76,7 @@ module Cutter
   # `[Unreleased]` link left as they are.
   class CopiedRecord < ReleaseRecord
     # Returns no texts, so that every entry stays under `## [Unreleased]`.
-    def listed_texts: () -> ListedTexts
+    def listed_texts: (Changes _unreleased) -> ListedTexts
 
     # Returns false: the `[Unreleased]` link stays as it is.
     def moves_unreleased?: () -> bool
@@ -136,6 +137,7 @@ module Cutter
     # #problem is nil.
     def to_s: () -> String
 
+    @text: String
     @changelog: ChangelogText
     @record: ReleaseRecord
 

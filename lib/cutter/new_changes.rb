@@ -21,7 +21,7 @@ module Cutter
 
     def listed = @changelog.changes
 
-    def changes = @changes ||= listed.since(released_before)
+    def changes = @changes ||= listed.against(released_before).fresh
 
     def previous_version = @history.latest&.version
 

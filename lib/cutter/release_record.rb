@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "changes"
 require_relative "listed_texts"
 require_relative "record_command"
 
@@ -18,7 +19,10 @@ module Cutter
 
     def section = ["## [#{version}] - #{@date.utc.strftime('%F')}", "", *@news.changes.notes.lines(chomp: true)]
 
-    def listed_texts = ListedTexts.new(@news.listed)
+    def listed_texts(unreleased)
+      listed = @news.listed
+      ListedTexts.new(Changes.new([*listed, *unreleased.against(listed).reworded]))
+    end
 
     def moves_unreleased? = true
 
@@ -32,7 +36,7 @@ module Cutter
   end
 
   class CopiedRecord < ReleaseRecord
-    def listed_texts
+    def listed_texts(_unreleased)
       # Trunk hasn't released what a release branch released, so its entries
       # stay under `## [Unreleased]` for the next release from trunk to list.
       ListedTexts::NONE
