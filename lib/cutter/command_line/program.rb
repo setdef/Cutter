@@ -3,6 +3,7 @@
 require "English"
 require_relative "console"
 require_relative "dispatch"
+require_relative "init"
 require_relative "lint"
 require_relative "manual"
 require_relative "refusal"
@@ -15,7 +16,7 @@ module Cutter
       # signal's number, 2.
       INTERRUPTED = 130
 
-      COMMANDS = { "lint" => Lint.new }.freeze
+      COMMANDS = { "init" => Init.new, "lint" => Lint.new }.freeze
 
       def initialize(env, out, err, input, commands: COMMANDS)
         @console = Console.new(env, out, err, input)

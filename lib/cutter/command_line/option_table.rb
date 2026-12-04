@@ -9,7 +9,7 @@ module Cutter
       # under.
       OPTIONS = {
         directory: ["-C", "--directory DIR", "Run as if cutter started in DIR"],
-        config: ["--config FILE", "Read the settings from FILE, or standard input for -"],
+        config: ["--config FILE", "Use FILE as the settings file; lint reads - as standard input"],
         format: ["--format FORMAT", "Write the answer as text, json, or github"],
         json: ["--json", "Write the answer as json, as --format json does"],
         quiet: ["-q", "--quiet", "Leave out the line that sums up the answer"],

@@ -6,12 +6,15 @@ module Cutter
   module CommandLine
     class Manual
       ABOUT = <<~TEXT
-        cutter checks a project's files by the rules Cutter's workflows apply to
-        them, on your machine or in your CI, before a push.
+        cutter writes a project's settings file for Cutter's workflows, and
+        checks a project's files by the rules those workflows apply to them,
+        on your machine or in your CI, before a push.
       TEXT
 
       EXAMPLES = <<~TEXT
         Examples:
+          cutter init
+          cutter init --dry-run
           cutter lint
           cutter lint -C path/to/project
           cutter lint --format github
@@ -21,9 +24,11 @@ module Cutter
       STATUSES = <<~TEXT
         Exit status:
           0    No problem
-          1    A problem in a file cutter checked
+          1    A problem in a file cutter checked, or a file cutter init
+               would write exists, or would hold nothing
           2    cutter couldn't answer: a mistyped command or option, no git
-               repository, or a file it can't read
+               repository, a file it can't read or write, or a question it
+               couldn't ask
           130  Interrupted
       TEXT
 

@@ -22,6 +22,16 @@ class CutterExecutableTest < Minitest::Test
                  [out, err, status.exitstatus]
   end
 
+  def test_writes_a_projects_settings_with_the_standard_library_alone
+    out, err, status, written = ScratchRepository.open({ "CHANGELOG.md" => "# Changelog\n" }) do |root|
+      [*ChildRuby.capture({}, EXE, "init", "-C", root, "--no-input", stdin_data: ""),
+       File.binread(File.join(root, ".config/cutter.yml"))]
+    end
+
+    assert_equal ["Wrote .config/cutter.yml.\n", "", 0, "{}\n"],
+                 [out.lines.first, err, status.exitstatus, written.lines.last]
+  end
+
   def test_suggests_a_command_with_the_standard_library_alone
     _, err, status = ChildRuby.capture({}, EXE, "hlep", stdin_data: "")
 
