@@ -3,24 +3,11 @@
 require "test_helper"
 require "stringio"
 require "cutter/credentials"
+require "cutter/reached_branch"
 require "cutter/remote"
+require "support/spy_git"
 
 class RemoteTest < Minitest::Test
-  class SpyGit
-    Command = Data.define(:arguments, :config)
-
-    attr_reader :commands
-
-    def initialize = @commands = []
-
-    def run(arguments, config: []) = @commands << Command.new(arguments, config)
-
-    def try(arguments, config: [])
-      run(arguments, config:)
-      ["", true, ""]
-    end
-  end
-
   CULPRIT = "a" * 40
 
   def initialize(name)
@@ -28,7 +15,8 @@ class RemoteTest < Minitest::Test
     @log = StringIO.new
     @git = SpyGit.new
     credentials = Cutter::Credentials.new("secret-token", "https://github.com")
-    @remote = Cutter::Remote.new(url: "https://github.com/acme/invoice.git", branch: "trunk", credentials:, log: @log)
+    @remote = Cutter::Remote.new(url: "https://github.com/acme/invoice.git", reach: Cutter::ReachedBranch.new("trunk"),
+                                 credentials:, log: @log)
   end
 
   def test_says_before_it_fetches_what_it_fetches_from_where

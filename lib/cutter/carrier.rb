@@ -24,7 +24,7 @@ module Cutter
     # @dynamic github, workflow
     attr_reader :github, :workflow
 
-    def clone_of(line) = @clones.of(line.branch, @changelog)
+    def clone_of(line) = @clones.of(line, @changelog)
 
     def refuses_run_token?(tip, clone)
       # GitHub refuses the run's token a ref at a commit whose workflow files

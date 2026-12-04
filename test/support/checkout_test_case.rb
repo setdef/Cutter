@@ -6,6 +6,7 @@ require "tmpdir"
 require "cutter/checkout"
 require "cutter/credentials"
 require "cutter/git"
+require "cutter/reached_branch"
 require "cutter/remote"
 require "support/bare_trunk"
 require "support/git_itself"
@@ -44,7 +45,7 @@ class CheckoutTestCase < Minitest::Test
   def checkout_of(url)
     log = StringIO.new
     credentials = Cutter::Credentials.new("t", @trunk.server_url)
-    remote = Cutter::Remote.new(url:, branch: "trunk", credentials:, log:)
+    remote = Cutter::Remote.new(url:, reach: Cutter::ReachedBranch.new("trunk"), credentials:, log:)
     Cutter::Checkout.new(Cutter::Git.new(folder, log), folder, remote)
   end
 

@@ -17,12 +17,12 @@ module Cutter
       @log = log
     end
 
-    def of(branch, changelog)
+    def of(line, changelog)
       # Each line's clone has a folder of its own, since each fetch leaves
       # out what that line holds.
       folder = Dir.mktmpdir("line", @folder)
       git = Git.new(folder, @log)
-      remote = Remote.new(url: @url, branch:, credentials: @credentials, log: @log)
+      remote = Remote.new(url: @url, reach: line, credentials: @credentials, log: @log)
       commit = CarriedCommit.new(git, Checkout.new(git, folder, remote), changelog)
       LineClone.new(git, remote, changelog, CherryPick.new(git, commit, changelog))
     end

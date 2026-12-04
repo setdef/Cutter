@@ -66,5 +66,5 @@ class FakeLineClones
 
   attr_reader :clone
 
-  def of(_branch, _changelog) = @clone
+  def of(_line, _changelog) = @clone
 end

@@ -110,9 +110,10 @@ module Cutter
     # error.
     def initialize: (String folder, url: String, credentials: Credentials, log: IO | StringIO) -> void
 
-    # Returns a clone of the branch named `branch`, such as `release/1.0`,
-    # whose changelog is at `changelog`. Makes its folder, and runs no git.
-    def of: (String branch, String changelog) -> LineClone
+    # Returns a clone of `line`, whose changelog is at `changelog`, that
+    # reads the line from its ReleaseLine#ref and pushes to its branch.
+    # Makes its folder, and runs no git.
+    def of: (ReleaseLine line, String changelog) -> LineClone
 
     @folder: String
     @url: String
@@ -338,9 +339,8 @@ module Cutter
 
   # What a carrier makes a clone of a line with: LineClones.
   interface _LineClones
-    # Returns a clone of the branch named `branch`, whose changelog is at
-    # `changelog`.
-    def of: (String branch, String changelog) -> _LineClone
+    # Returns a clone of `line`, whose changelog is at `changelog`.
+    def of: (ReleaseLine line, String changelog) -> _LineClone
   end
 
   # A clone of a release line's branch: LineClone.
@@ -389,6 +389,10 @@ module Cutter
 
     # Returns the first seven characters of the tip's SHA.
     def short: () -> String
+
+    # Returns the full name of the ref a clone of the line reads it from:
+    # its branch's, such as `refs/heads/release/1.0`.
+    def ref: () -> String
 
     # Returns true when the line is of a version from 1.0.0 on, and of a
     # minor version below that of `released`, a version released from
