@@ -14,8 +14,9 @@ module Cutter
       # `cutter`'s commands, each under its name.
       COMMANDS: Hash[String, _Command]
 
-      # Reads `DEBUG` from `env`, and no variable whose name starts with
-      # `CUTTER_`, writes answers to `out` and messages to `err`, reads
+      # Reads `DEBUG`, `NO_COLOR`, `FORCE_COLOR`, and `TERM` from `env`, and
+      # no variable whose name starts with `CUTTER_`, writes answers to
+      # `out` and messages to `err`, reads
       # `input` for `--config -`, and runs each of `commands` by its name.
       def initialize: (_Variables env, IO | StringIO out, IO | StringIO err, IO | StringIO input,
                        ?commands: Hash[String, _Command]) -> void
@@ -23,7 +24,8 @@ module Cutter
       # Answers `words`, the words of the command line after `cutter`, as
       # Dispatch#answer does, and returns the exit status. A Refusal, such
       # as a UsageError, writes one line on `err`, `cutter:` and its
-      # message, and returns 2. An interrupt writes `Interrupted` and
+      # message, with `cutter:` in red where Console#palette colors `err`,
+      # and returns 2. An interrupt writes `Interrupted` and
       # returns INTERRUPTED. Any other error writes one line that names its
       # class and says to run again with `--debug`, and returns 2; with
       # `--debug` among `words`, or `DEBUG` set and not empty, the line says
@@ -33,9 +35,10 @@ module Cutter
       @console: Console
       @commands: Hash[String, _Command]
 
+      private def answer: (Array[String] words, Words said) -> Integer
       private def interrupted: () -> Integer
-      private def unexpected: (Exception? error, Words words) -> Integer
-      private def refuse: (*String lines) -> Integer
+      private def unexpected: (Exception? error, Words said) -> Integer
+      private def refuse: (Words said, String message, *String trace) -> Integer
     end
 
     # The environment `cutter` runs in, as ENV gives it.
@@ -73,11 +76,14 @@ module Cutter
       def about: () -> String
     end
 
-    # What can ask for what `--debug` shows: the words of a command line, or
-    # its options.
-    interface _Debug
+    # What a command line says of `cutter`'s own output, through its words
+    # or its options.
+    interface _Said
       # Returns whether `--debug` is given.
       def debug?: () -> bool
+
+      # Returns whether `--no-color` is given.
+      def no_color?: () -> bool
     end
 
     # How `cutter` answers the words of a command line, once it has them.
@@ -161,6 +167,9 @@ module Cutter
       # Returns whether a word before any `--` is `--debug`.
       def debug?: () -> bool
 
+      # Returns whether a word before any `--` is `--no-color`.
+      def no_color?: () -> bool
+
       # Returns the first word before any `--` that is one of `names`, or
       # nil.
       def first_of: (Array[String] names) -> String?
@@ -221,6 +230,9 @@ module Cutter
       # Returns whether the command line gives `--debug`.
       def debug?: () -> bool
 
+      # Returns whether the command line gives `--no-color`.
+      def no_color?: () -> bool
+
       # Returns whether the command line asks for no line that sums up the
       # answer, with `-q` or `--quiet`.
       def quiet?: () -> bool
@@ -280,16 +292,26 @@ module Cutter
       # What `cutter` reads for `-`: standard input.
       attr_reader input: IO | StringIO
 
-      # Returns whether `asks` gives `--debug`, or `DEBUG` is set and not
+      # Returns whether `said` gives `--debug`, or `DEBUG` is set and not
       # empty.
-      def debug?: (_Debug asks) -> bool
+      def debug?: (_Said said) -> bool
 
       # Returns where to write what `--debug` shows: standard error when
-      # #debug? is true for `asks`, and otherwise a place that keeps it from
+      # #debug? is true for `said`, and otherwise a place that keeps it from
       # everyone.
-      def trace: (_Debug asks) -> (IO | StringIO)
+      def trace: (_Said said) -> (IO | StringIO)
+
+      # Returns the Palette for `stream`: with no color when `said` gives
+      # `--no-color`, or `NO_COLOR` is set and not empty; otherwise with
+      # color when `FORCE_COLOR` is set and not empty; and otherwise with
+      # color only when `stream` is a terminal and `TERM` isn't `dumb`. Each
+      # stream is judged apart.
+      def palette: (IO | StringIO stream, _Said said) -> Palette
 
       @env: _Variables
+
+      private def colors?: (IO | StringIO stream, _Said said) -> bool
+      private def set?: (String name) -> bool
     end
 
     # The help text of `cutter`, and of each of its commands.
@@ -425,9 +447,10 @@ module Cutter
 
     # What makes a writer of a Report.
     interface _FormatClass
-      # Returns the writer, which writes to `out`, and, when `quiet`,
-      # leaves out what `-q` leaves out.
-      def new: (IO | StringIO out, bool quiet) -> _Format
+      # Returns the writer, which writes to `out`, with the colors of
+      # `palette` where it writes any, and, when `quiet`, leaves out what
+      # `-q` leaves out.
+      def new: (IO | StringIO out, bool quiet, Palette palette) -> _Format
     end
 
     # A writer of a Report.
@@ -440,8 +463,9 @@ module Cutter
     class JsonFormat
       include _Format
 
-      # Writes to `out`, the whole document whether or not quiet.
-      def initialize: (IO | StringIO out, bool _quiet) -> void
+      # Writes to `out`, the whole document whether or not quiet, and with
+      # no color.
+      def initialize: (IO | StringIO out, bool _quiet, Palette _palette) -> void
 
       @out: IO | StringIO
     end
@@ -450,9 +474,9 @@ module Cutter
     class GitHubFormat
       include _Format
 
-      # Writes to `out`, and, when `quiet`, leaves out the line that sums
-      # up the answer.
-      def initialize: (IO | StringIO out, bool quiet) -> void
+      # Writes to `out`, with no color, and, when `quiet`, leaves out the
+      # line that sums up the answer.
+      def initialize: (IO | StringIO out, bool quiet, Palette _palette) -> void
 
       @out: IO | StringIO
       @quiet: bool
@@ -460,16 +484,21 @@ module Cutter
 
     # How `cutter lint` writes a Report as text.
     class TextFormat
-      # Writes to `out`, and, when `quiet`, leaves out the line that sums up
-      # the answer.
-      def initialize: (IO | StringIO out, bool quiet) -> void
+      # The style of Report#summary for each exit status: green for 0, red
+      # for 1.
+      SUMMARY: Hash[Integer, Symbol]
 
-      # Writes each of `report`'s findings on a line, as Finding#to_s gives
-      # it, and then Report#summary, unless quiet.
+      # Writes to `out`, with the colors of `palette`, and, when `quiet`,
+      # leaves out the line that sums up the answer.
+      def initialize: (IO | StringIO out, bool quiet, Palette palette) -> void
+
+      # Writes each of `report`'s findings on a line, as Finding#line gives
+      # it, and then Report#summary, in the style of SUMMARY, unless quiet.
       def write: (Report report) -> void
 
       @out: IO | StringIO
       @quiet: bool
+      @palette: Palette
     end
 
     # The git repository `cutter` works in.
@@ -645,8 +674,9 @@ module Cutter
       # these too, a colon and a comma, in the value of a property.
       PROPERTY_ESCAPES: Hash[String, String]
 
-      # Returns the file's name and the message, as `FILE: message`.
-      def to_s: () -> String
+      # Returns the file's name and the message, as `FILE: message`, with
+      # `FILE:` bold in `palette`.
+      def line: (Palette palette) -> String
 
       # Returns the problem for a JSON document: `file`, `line` and
       # `column`, which are nil, and `message`.
@@ -684,6 +714,29 @@ module Cutter
       def summary: () -> String
 
       @files: Array[String]
+    end
+  end
+end
+module Cutter
+  module CommandLine
+    # The colors `cutter` writes a stream in, or none.
+    class Palette
+      # The escape that sets each style on a terminal: bold, red, and
+      # green.
+      ANSI: Hash[Symbol, String]
+
+      # The escape that sets every style back.
+      RESET: String
+
+      # Holds `codes`, the escape for each style, ANSI for color and an
+      # empty Hash for none.
+      def initialize: (Hash[Symbol, String] codes) -> void
+
+      # Returns `text` in `style`, between its escape and RESET, or as it
+      # is when the palette has no escape for `style`.
+      def paint: (String text, Symbol style) -> String
+
+      @codes: Hash[Symbol, String]
     end
   end
 end

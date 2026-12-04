@@ -18,7 +18,7 @@ module Cutter
       # @dynamic file, message
       attr_reader :file, :message
 
-      def to_s = "#{@file}: #{@message}"
+      def line(palette) = "#{palette.paint("#{@file}:", :bold)} #{@message}"
 
       def to_h = { file: @file, line: nil, column: nil, message: @message }
 

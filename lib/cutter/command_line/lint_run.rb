@@ -17,7 +17,8 @@ module Cutter
 
       def answer
         report = Inspection.new(root, sources).report
-        Formats::ALL.fetch(@options.format).new(@console.out, @options.quiet?).write(report)
+        out = @console.out
+        Formats::ALL.fetch(@options.format).new(out, @options.quiet?, @console.palette(out, @options)).write(report)
         report.status
       end
 

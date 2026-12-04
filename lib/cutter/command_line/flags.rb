@@ -16,6 +16,7 @@ module Cutter
         format: ["--format FORMAT", "Write the answer as text, json, or github"],
         json: ["--json", "Write the answer as json, as --format json does"],
         quiet: ["-q", "--quiet", "Leave out the line that sums up the answer"],
+        color: ["--no-color", "Write no color, as when NO_COLOR is set"],
         help: ["-h", "--help", "Show this help, or the help of the command"],
         version: ["--version", "Show cutter's version"],
         debug: ["--debug", "Show each git command, and an unexpected error's trace"]

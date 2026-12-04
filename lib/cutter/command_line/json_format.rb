@@ -5,7 +5,7 @@ require "json"
 module Cutter
   module CommandLine
     class JsonFormat
-      def initialize(out, _quiet)
+      def initialize(out, _quiet, _palette)
         @out = out
       end
 

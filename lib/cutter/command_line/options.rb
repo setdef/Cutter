@@ -23,6 +23,8 @@ module Cutter
 
       def quiet? = @chosen.key?(:quiet)
 
+      def no_color? = @chosen.key?(:color)
+
       def directory = @chosen.fetch(:directory, ".")
 
       def config_files = Array(@chosen[:config])

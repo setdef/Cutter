@@ -22,34 +22,36 @@ module Cutter
         @commands = commands
       end
 
-      def run(words)
+      def run(words) = answer(words, Words.new(words))
+
+      private
+
+      def answer(words, said)
         Dispatch.new(@console, @commands).answer(words)
       rescue Refusal
-        refuse("cutter: #{$ERROR_INFO}")
+        refuse(said, $ERROR_INFO.to_s)
       rescue Interrupt
         interrupted
       rescue StandardError
-        unexpected($ERROR_INFO, Words.new(words))
+        unexpected($ERROR_INFO, said)
       end
-
-      private
 
       def interrupted
         @console.err.puts("Interrupted")
         INTERRUPTED
       end
 
-      def unexpected(error, words)
+      def unexpected(error, said)
         name = error.class
-        return refuse("cutter: an unexpected #{name} stopped it; run it again with --debug") unless
-          @console.debug?(words)
+        return refuse(said, "an unexpected #{name} stopped it; run it again with --debug") unless @console.debug?(said)
 
-        refuse("cutter: an unexpected #{name} stopped it; report it, with this trace, at #{Manual::ISSUES}",
+        refuse(said, "an unexpected #{name} stopped it; report it, with this trace, at #{Manual::ISSUES}",
                *[error].compact.map { it.full_message(highlight: false) })
       end
 
-      def refuse(*lines)
-        @console.err.puts(*lines)
+      def refuse(said, message, *trace)
+        err = @console.err
+        err.puts("#{@console.palette(err, said).paint('cutter:', :red)} #{message}", *trace)
         2
       end
     end

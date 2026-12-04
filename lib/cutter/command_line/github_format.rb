@@ -5,7 +5,7 @@ require_relative "../runner_log"
 module Cutter
   module CommandLine
     class GitHubFormat
-      def initialize(out, quiet)
+      def initialize(out, quiet, _palette)
         @out = out
         @quiet = quiet
       end

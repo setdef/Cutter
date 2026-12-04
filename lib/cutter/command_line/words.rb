@@ -13,6 +13,8 @@ module Cutter
 
       def debug? = optional.include?("--debug")
 
+      def no_color? = optional.include?("--no-color")
+
       def first_of(names) = optional.find { names.include?(it) }
 
       private
