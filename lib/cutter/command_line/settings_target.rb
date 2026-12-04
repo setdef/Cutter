@@ -2,25 +2,11 @@
 
 require "English"
 require "fileutils"
-require_relative "../settings_file"
 require_relative "refusal"
-require_relative "settings_sources"
-require_relative "usage_error"
 
 module Cutter
   module CommandLine
     class SettingsTarget
-      def self.chosen(options, repository)
-        name = options.config_files.fetch(0, nil)
-        if name == SettingsSources::STANDARD_INPUT
-          raise UsageError, "init writes a file, not standard output; pass --dry-run to see what it would write"
-        end
-
-        name ? new(File.expand_path(name, options.directory), name) : at(repository.root)
-      end
-
-      def self.at(root) = new(File.join(root, SettingsFile::PATH), SettingsFile::PATH)
-
       def initialize(path, name)
         @path = path
         @name = name

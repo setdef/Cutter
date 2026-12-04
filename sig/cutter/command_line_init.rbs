@@ -51,7 +51,6 @@ module Cutter
       @build: Build
       @repository: Repository
 
-      private def free: (SettingsTarget target) -> SettingsTarget
       private def put: (SettingsTarget target, Draft draft) -> Outcomes::Written
       private def drafted: () -> Draft
       private def checked: (Draft draft, SettingsTarget target) -> String
@@ -818,17 +817,28 @@ module Cutter
       private def body: () -> Array[String]
     end
 
+    # Where `cutter init` writes the settings file.
+    class TargetChoice
+      # Chooses from `options`, in `repository`.
+      def initialize: (Options options, Repository repository) -> void
+
+      # Returns the file that the options give with `--config`, from the
+      # folder they give with `-C`, or else SettingsFile::PATH at the root
+      # of the repository. Raises Unwritten when something is there, unless
+      # the options give `--force`; UsageError for `--config -`; and Refusal
+      # as Repository#root does.
+      def target: () -> SettingsTarget
+
+      @options: Options
+      @repository: Repository
+
+      private def free: (SettingsTarget target) -> SettingsTarget
+      private def named: (String name) -> SettingsTarget
+      private def in_repository: () -> SettingsTarget
+    end
+
     # The settings file `cutter init` writes.
     class SettingsTarget
-      # Returns the file that `options` give with `--config`, from the
-      # folder they give with `-C`, or else SettingsFile::PATH at the root
-      # of `repository`. Raises UsageError for `--config -`, and Refusal as
-      # Repository#root does.
-      def self.chosen: (Options options, Repository repository) -> SettingsTarget
-
-      # Returns SettingsFile::PATH at `root`, a repository's root.
-      def self.at: (String root) -> SettingsTarget
-
       # Writes the file at `path`, which messages call `name`.
       def initialize: (String path, String name) -> void
 

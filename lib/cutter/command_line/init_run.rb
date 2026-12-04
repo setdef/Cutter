@@ -7,7 +7,7 @@ require_relative "init_answer"
 require_relative "layout_choice"
 require_relative "outcomes"
 require_relative "repository"
-require_relative "settings_target"
+require_relative "target_choice"
 require_relative "workflow_calls"
 
 module Cutter
@@ -21,21 +21,13 @@ module Cutter
       end
 
       def answer
-        target = free(SettingsTarget.chosen(@options, @repository))
+        target = TargetChoice.new(@options, @repository).target
         draft = drafted
         InitAnswer.new(draft, put(target, draft)).write(@console.out, @options)
         0
       end
 
       private
-
-      def free(target)
-        name = target.name
-        raise Unwritten, "#{name} exists; run cutter lint to check it, or pass --force to write over it" if
-          target.taken? && !@options.force?
-
-        target
-      end
 
       def put(target, draft) = Outcomes.of(@options, target.name, checked(draft, target)).tap { it.put(target) }
 

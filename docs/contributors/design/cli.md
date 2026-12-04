@@ -15,7 +15,7 @@ This page is for the people who change `cutter`, Cutter's command line, which a 
 | What `lint` writes | `Formats`, `TextFormat`, `JsonFormat`, `GitHubFormat`, `Console`, `Palette` | The answer in the format given with `--format`, and the colors of each stream. |
 | What `init` reads | `Survey`, `LayoutChoice`, `Question`, `Choices`, `WorkflowCalls`, `WorkflowFile`, `CutterCall`, `CallerInput`, `InputValue` | The changelogs git tracks, the tags' prefixes, the answer to its question, and the inputs of the jobs that call Cutter's workflows. |
 | What `init` decides | `Draft`, `InputMoves`, `SoleLayout`, `PackagesLayout`, `PackageProposal` | The settings the file holds, and which inputs move and which stay. |
-| What `init` writes | `WrittenSettings`, `YamlLines`, `SettingsTarget`, `Outcomes`, `InitAnswer`, `InputList`, `JobLines`, `Build`, `Pin` | The file, and the answer: the inputs to delete and to keep, and the jobs to add, pinned at a commit of Cutter. |
+| What `init` writes | `WrittenSettings`, `YamlLines`, `TargetChoice`, `SettingsTarget`, `Outcomes`, `InitAnswer`, `InputList`, `JobLines`, `Build`, `Pin` | The file, and the answer: the inputs to delete and to keep, and the jobs to add, pinned at a commit of Cutter. |
 
 ## The workflows' code, not a second copy
 
