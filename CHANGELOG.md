@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-04
+
 ### Fixed
 
 - The error for a key in `.config/cutter.yml` that is no setting names at most the key's first 64 characters, in quotes and followed by `...`, where 0.5.1 named the whole key, however long, so one key could put most of the file in the run's log.
@@ -289,7 +291,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/setdef/Cutter/releases/tag/v0.6.1
 [0.6.0]: https://github.com/setdef/Cutter/releases/tag/v0.6.0
 [0.5.1]: https://github.com/setdef/Cutter/releases/tag/v0.5.1
 [0.5.0]: https://github.com/setdef/Cutter/releases/tag/v0.5.0
