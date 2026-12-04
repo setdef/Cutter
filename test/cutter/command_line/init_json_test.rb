@@ -5,6 +5,12 @@ require "test_helper"
 require "support/init_workflows_test_case"
 
 class InitJsonTest < InitWorkflowsTestCase
+  def test_writes_its_answer_as_one_json_document
+    assert_equal({ "path" => ".config/cutter.yml", "written" => true, "text" => "#{SCHEMA}{}\n", "delete" => [],
+                   "keep" => [], "add" => JOBS[/  version:.*issues: write\n/m] },
+                 JSON.parse(init("--json")[1]))
+  end
+
   def test_lists_each_input_to_delete_and_to_keep
     workflow("ci.yml", RELEASE.sub("title: Invoice", "title: ${{ vars.TITLE }}"))
     workflow("build-cop.yml", BUILD_COP)

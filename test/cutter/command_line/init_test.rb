@@ -1,12 +1,11 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require "json"
 require "support/init_test_case"
 
 class InitTest < InitTestCase
   def test_writes_a_file_of_no_setting_for_one_project_with_its_changelog_at_the_root
-    assert_equal [0, "Wrote .config/cutter.yml.\n\n#{NEXT}", "", "#{SCHEMA}{}\n"], init
+    assert_equal [0, "Wrote .config/cutter.yml.\n#{JOBS}", "", "#{SCHEMA}{}\n"], init
   end
 
   def test_writes_the_changelog_of_one_project_whose_changelog_is_in_a_folder
@@ -34,14 +33,8 @@ class InitTest < InitTestCase
     assert_equal "#{SCHEMA}{}\n", init.last
   end
 
-  def test_writes_its_answer_as_one_json_document
-    assert_equal({ "path" => ".config/cutter.yml", "written" => true, "text" => "#{SCHEMA}{}\n", "delete" => [],
-                   "keep" => [], "add" => nil },
-                 JSON.parse(init("--json")[1]))
-  end
-
   def test_leaves_out_the_line_that_says_what_to_do_next_with_quiet
-    assert_equal "Wrote .config/cutter.yml.\n", init("-q")[1]
+    assert_equal "Wrote .config/cutter.yml.\n#{JOBS.sub(/\n\nNext.*\n/, "\n")}", init("-q")[1]
   end
 
   def test_runs_from_a_folder_of_the_repository

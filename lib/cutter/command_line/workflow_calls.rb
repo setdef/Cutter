@@ -20,6 +20,8 @@ module Cutter
         @calls = names.flat_map { WorkflowFile.new(root, it).calls }
       end
 
+      def none? = @calls.empty?
+
       def answering = @calls.find(&:release?)&.file
 
       def moves = InputMoves.new(@calls.flat_map(&:inputs))

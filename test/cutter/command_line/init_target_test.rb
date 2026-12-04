@@ -10,7 +10,7 @@ class InitTargetTest < InitTestCase
     open_repository do |root|
       out = cutter("init", "-C", File.join(root, "lib"), "--config", "cutter.yml")[1]
 
-      assert_equal ["Wrote cutter.yml.\n\nNext, run cutter lint to check it, then commit cutter.yml and push it.\n",
+      assert_equal ["Wrote cutter.yml.\n#{JOBS.gsub('.config/cutter.yml', 'cutter.yml')}",
                     "#{SCHEMA}{}\n"],
                    [out, File.binread(File.join(root, "lib/cutter.yml"))]
     end

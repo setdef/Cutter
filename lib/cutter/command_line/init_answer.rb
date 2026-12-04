@@ -16,7 +16,7 @@ module Cutter
 
       def to_h
         { path: @name, written: true, text: @draft.text, delete: @moves.deleted.map { it.to_h.except(:reason) },
-          keep: @moves.kept.map(&:to_h), add: nil }
+          keep: @moves.kept.map(&:to_h), add: @draft.jobs&.lines }
       end
 
       private
@@ -24,7 +24,7 @@ module Cutter
       def lines(options)
         # clig.dev: tell the person what changed, and suggest what to run
         # next.
-        "Wrote #{@name}.\n#{deleted.text}#{kept.text}#{"\n#{nexts}\n" unless options.quiet?}"
+        "Wrote #{@name}.\n#{deleted.text}#{kept.text}#{@draft.jobs&.text}#{"\n#{nexts}\n" unless options.quiet?}"
       end
 
       def deleted = InputList.new("Delete these inputs from your workflows, which #{@name} holds now:", @moves.deleted)
@@ -35,9 +35,10 @@ module Cutter
       end
 
       def nexts
-        return "Next, run cutter lint to check it, then commit #{@name} and push it." if @moves.deleted.empty?
+        todo = @moves.deleted.any? ? "delete those inputs" : ("add those jobs" if @draft.jobs)
+        return "Next, run cutter lint to check it, then commit #{@name} and push it." unless todo
 
-        "Next, delete those inputs, run cutter lint to check #{@name}, then commit your changes and push them."
+        "Next, #{todo}, run cutter lint to check #{@name}, then commit your changes and push them."
       end
     end
   end

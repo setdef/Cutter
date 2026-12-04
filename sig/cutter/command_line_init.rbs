@@ -68,6 +68,10 @@ module Cutter
       # Returns the InputMoves of the workflows' inputs.
       def moves: () -> InputMoves
 
+      # Returns the jobs to add, pinned at the build's commit, when no
+      # workflow calls Cutter, and otherwise nil.
+      def jobs: () -> JobLines?
+
       # Returns the text of the settings file: the line that points editors
       # at the schema, and the settings in which the project differs from
       # the defaults: what it releases, unless the workflows say so, then
@@ -88,6 +92,32 @@ module Cutter
       private def schema: () -> String?
     end
 
+    # The jobs `cutter init` says to add to the CI workflow of a project
+    # whose workflows call none of Cutter's: the version and release jobs,
+    # pinned at a commit of Cutter.
+    class JobLines
+      # Where Cutter's documentation shows the jobs.
+      GUIDE: String
+
+      # The jobs' lines, each `uses:` with a place, `%<pin>s`, for the pin.
+      JOBS: String
+
+      # Pins the jobs at `pin`.
+      def initialize: (Pin pin) -> void
+
+      # Returns the jobs' lines, indented to go under `jobs:`, each `uses:`
+      # pinned at the pin's commit with its label in a comment, or nil when
+      # the pin has no commit.
+      def lines: () -> String?
+
+      # Returns a blank line, then what to add: the jobs' lines after a line
+      # that says where they go, or, without a commit, a line that says where
+      # GUIDE shows them.
+      def text: () -> String
+
+      @pin: Pin
+    end
+
     # Each job of a repository's workflows that calls one of Cutter's.
     class WorkflowCalls
       # Where GitHub reads a repository's workflows: `.github/workflows`.
@@ -103,6 +133,9 @@ module Cutter
       # Reads each `.yml` and `.yaml` file in FOLDER at `root`, in the order
       # of their names. Raises Refusal as WorkflowFile#calls does.
       def initialize: (String root) -> void
+
+      # Returns whether no job calls one of Cutter's workflows.
+      def none?: () -> bool
 
       # Returns the name of the first workflow with a job that calls the
       # release or version workflow, whose inputs say what the repository

@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "job_lines"
 require_relative "pin"
 require_relative "written_settings"
 
@@ -14,6 +15,8 @@ module Cutter
       end
 
       def moves = @calls.moves
+
+      def jobs = (JobLines.new(@pin) if @calls.none?)
 
       def text = WrittenSettings.new(values, schema).text
 

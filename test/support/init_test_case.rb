@@ -11,7 +11,29 @@ class InitTestCase < Minitest::Test
   PIN = "0123456789abcdef0123456789abcdef01234567"
   SCHEMA = "# yaml-language-server: $schema=https://raw.githubusercontent.com/setdef/Cutter/#{PIN}/" \
            "schema/cutter.schema.json\n".freeze
-  NEXT = "Next, run cutter lint to check it, then commit .config/cutter.yml and push it.\n"
+
+  # The jobs cutter init says to add, for a project whose workflows call
+  # none of Cutter's, and what it says to do next.
+  JOBS = <<~TEXT.freeze
+
+    Add these jobs to your CI workflow, under jobs:, with each job that builds or tests in the release job's needs:
+
+      version:
+        uses: setdef/Cutter/.github/workflows/version.yml@#{PIN} # unreleased
+        permissions:
+          contents: read
+
+      release:
+        needs: [version]
+        if: ${{ !cancelled() }}
+        uses: setdef/Cutter/.github/workflows/release.yml@#{PIN} # unreleased
+        permissions:
+          contents: write
+          actions: write
+          issues: write
+
+    Next, add those jobs, run cutter lint to check .config/cutter.yml, then commit your changes and push them.
+  TEXT
 
   def initialize(name)
     super
@@ -35,6 +57,10 @@ class InitTestCase < Minitest::Test
   def retag(*names) = @tags.replace(names)
 
   def open_repository(&) = TaggedRepository.open(@files, @tags, &)
+
+  def built(build)
+    @build = build
+  end
 
   def answer(text)
     # A person at a terminal, who types `text`.
