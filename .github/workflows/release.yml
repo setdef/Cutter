@@ -19,18 +19,20 @@ on:
           The start of each release's title: the release of v0.4.0 is titled "TITLE 0.4.0". Empty, the default, titles
           it with your repository's name. A release of a package that the packages input names is titled with its tag
           prefix instead, without the characters at its end that aren't letters or digits, as "invoice 0.4.0" for
-          invoice/v0.4.0. When the repository has .config/cutter.yml at the run's commit, Cutter reads this setting
-          from that file, or takes its default when the file leaves it out, and doesn't read this input.
+          invoice/v0.4.0. When the repository has .config/cutter.yml at the run's commit, and the file holds at least
+          one of title, changelog, record-command, packages, and release-without-tag, Cutter reads this setting from
+          that file, or takes its default when the file leaves it out, and doesn't read this input.
         required: false
         type: string
         default: ""
       changelog:
         description: >-
-          The path of your changelog, from the repository's root. Cutter reads it at the tagged commit, through
-          GitHub's API, and releases a tag only when its version is the one the changelog's Unreleased section calls
-          for. With the packages input set, each package's changelog is the one its line gives, and this input isn't
-          read. When the repository has .config/cutter.yml at the run's commit, Cutter reads this setting from that
-          file, or takes its default when the file leaves it out, and doesn't read this input.
+          The path of your changelog, from the repository's root. Cutter reads it at the tagged commit, through GitHub's
+          API, and releases a tag only when its version is the one the changelog's Unreleased section calls for. With
+          the packages input set, each package's changelog is the one its line gives, and this input isn't read. When
+          the repository has .config/cutter.yml at the run's commit, and the file holds at least one of title,
+          changelog, record-command, packages, and release-without-tag, Cutter reads this setting from that file, or
+          takes its default when the file leaves it out, and doesn't read this input.
         required: false
         type: string
         default: CHANGELOG.md
@@ -40,14 +42,15 @@ on:
           the version in your version files. It runs with bash, as a step with shell: bash does, at the root of a
           checkout of that branch's tip, and never on trunk for a tag on a release branch. It can rely on these
           variables: CUTTER_VERSION, the released version; CUTTER_PREVIOUS_VERSION, the version of the release before
-          it, or empty for the first; CUTTER_CHANGELOG, the path of the changelog the release is recorded in; and, for
-          a package that the packages input lists, CUTTER_TAG_PREFIX, its tag prefix. For a package, the versions and
-          the changelog are the package's. Any other variable whose name starts with CUTTER_ is Cutter's own, and may
-          change in any release. The run's token isn't in the command's environment. Whatever files it changes go into
-          the record commit, except under .github/workflows/, which stops the record. A command that fails stops the
-          record, and the release stays published: the record step warns and succeeds, and a later run of the release
-          job tries the record again. Empty, the default, runs no command. When the repository has .config/cutter.yml
-          at the run's commit, Cutter reads this setting from that file, or takes its default when the file leaves it
+          it, or empty for the first; CUTTER_CHANGELOG, the path of the changelog the release is recorded in; and, for a
+          package that the packages input lists, CUTTER_TAG_PREFIX, its tag prefix. For a package, the versions and the
+          changelog are the package's. Any other variable whose name starts with CUTTER_ is Cutter's own, and may change
+          in any release. The run's token isn't in the command's environment. Whatever files it changes go into the
+          record commit, except under .github/workflows/, which stops the record. A command that fails stops the record,
+          and the release stays published: the record step warns and succeeds, and a later run of the release job tries
+          the record again. Empty, the default, runs no command. When the repository has .config/cutter.yml at the run's
+          commit, and the file holds at least one of title, changelog, record-command, packages, and
+          release-without-tag, Cutter reads this setting from that file, or takes its default when the file leaves it
           out, and doesn't read this input.
         required: false
         type: string
@@ -58,28 +61,29 @@ on:
           tag prefix, spaces, and the path of its changelog from the repository's root, such as "invoice/
           gems/invoice/CHANGELOG.md". A tag is then a package's tag prefix, v, and a version, such as invoice/v0.4.0,
           and Cutter releases it as that package alone, from trunk, or for a patch from 1.0.0 on from the package's
-          release branch, its tag prefix and then release/ and two numbers, such as invoice/release/1.0: its
-          changelog, its last release, its version, its title, its record, and the outputs. A tag that starts with no
-          package's tag prefix stops the run. A run for a branch shows the version each package would release as, and
-          a run for a package's release branch shows that package's alone. A prefix holds letters, digits, and . _ -
-          @, in parts between slashes that don't start with a period, and has at least one letter or digit. Empty, the
-          default, releases the repository as one project, whose tags are v plus a version. When the repository has
-          .config/cutter.yml at the run's commit, Cutter reads this setting from that file, or takes its default when
-          the file leaves it out, and doesn't read this input.
+          release branch, its tag prefix and then release/ and two numbers, such as invoice/release/1.0: its changelog,
+          its last release, its version, its title, its record, and the outputs. A tag that starts with no package's tag
+          prefix stops the run. A run for a branch shows the version each package would release as, and a run for a
+          package's release branch shows that package's alone. A prefix holds letters, digits, and . _ - @, in parts
+          between slashes that don't start with a period, and has at least one letter or digit. Empty, the default,
+          releases the repository as one project, whose tags are v plus a version. When the repository has
+          .config/cutter.yml at the run's commit, and the file holds at least one of title, changelog, record-command,
+          packages, and release-without-tag, Cutter reads this setting from that file, or takes its default when the
+          file leaves it out, and doesn't read this input.
         required: false
         type: string
         default: ""
       release-without-tag:
         description: >-
-          true, the default, has a run for trunk or a release branch release its own commit once every other job of
-          the run passed, when its changelog lists something new for a version that a tag on the commit could release:
-          the run tags the commit, publishes the files it built, and records the release, as a run for a pushed tag
-          does. The run needs a job that calls the version workflow, version.yml, at the same commit of Cutter and
-          with the same changelog and packages inputs, and builds with its version output; without one, the run
-          releases nothing and says so in a notice. false keeps releases to the runs for tags you push. A tag you
-          push, v1.0.0 above all, releases through its run either way. When the repository has .config/cutter.yml at
-          the run's commit, Cutter reads this setting from that file, or takes its default when the file leaves it
-          out, and doesn't read this input.
+          true, the default, has a run for trunk or a release branch release its own commit once every other job of the
+          run passed, when its changelog lists something new for a version that a tag on the commit could release: the
+          run tags the commit, publishes the files it built, and records the release, as a run for a pushed tag does.
+          The run needs a job that calls the version workflow, version.yml, at the same commit of Cutter and with the
+          same changelog and packages inputs, and builds with its version output; without one, the run releases nothing
+          and says so in a notice. false keeps releases to the runs for tags you push. A tag you push, v1.0.0 above all,
+          releases through its run either way. When the repository has .config/cutter.yml at the run's commit, and the
+          file holds at least one of title, changelog, record-command, packages, and release-without-tag, Cutter reads
+          this setting from that file, or takes its default when the file leaves it out, and doesn't read this input.
         required: false
         type: boolean
         default: true

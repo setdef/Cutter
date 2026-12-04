@@ -7,9 +7,12 @@ module Cutter
   module Settings
     # Returns the settings of the commit the run is for, `GITHUB_SHA` in
     # `env`: those of the settings file at that commit, read through
-    # `github`'s contents endpoint, when the commit has one, and otherwise
-    # the step's inputs in `env`, as .inputs reads them. With the file,
-    # every setting comes from it alone, and the inputs aren't read. When
+    # `github`'s contents endpoint, when the commit has one that holds at
+    # least one of the five settings, and otherwise the step's inputs in
+    # `env`, as .inputs reads them: a file with none of the five, such as
+    # one that holds only a `build-cop` mapping, says nothing of these
+    # steps. With the file, every setting comes from it alone, and the
+    # inputs aren't read. When
     # Cutter can't use the file, or the inputs, returns UnusableSettings,
     # which answers no setting, so a caller asks which it got before it
     # asks for a setting. Raises Cutter::GitHub::Error when GitHub fails.
@@ -75,6 +78,10 @@ module Cutter
     # no package.
     DEFAULTS: Hash[String, untyped]
 
+    # The keys of the settings of the release and version workflows: those
+    # of DEFAULTS, and `packages`.
+    RELEASE_KEYS: Array[String]
+
     # Holds `values`, a mapping of settings that SettingsCheck finds no
     # problem in, with the DEFAULTS for the keys it lacks.
     def initialize: (Hash[String, untyped] values) -> void
@@ -93,6 +100,11 @@ module Cutter
     # Returns the value of `release-without-tag`.
     def release_without_tag?: () -> bool
 
+    # Returns whether the file holds at least one of RELEASE_KEYS, so that the
+    # release and version workflows take their settings from it and not their
+    # inputs.
+    def release?: () -> bool
+
     # Returns whether the file has a `build-cop` mapping, so that the build cop
     # takes its settings from the file and not its inputs.
     def build_cop?: () -> bool
@@ -104,6 +116,7 @@ module Cutter
     # give them, one line each, its tag prefix, a space, and its changelog.
     def recorded: () -> Hash[Symbol, String]
 
+    @given: Hash[String, untyped]
     @values: Hash[String, untyped]
 
     private def changelog: () -> String

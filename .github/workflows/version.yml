@@ -7,9 +7,10 @@ on:
         description: >-
           The path of your changelog, from the repository's root, as the release workflow's changelog input gives it.
           Give both workflows the same path: a release job whose input differs publishes nothing. With the packages
-          input set, each package's changelog is the one its line gives, and this input isn't read. When the
-          repository has .config/cutter.yml at the run's commit, Cutter reads this setting from that file, or takes
-          its default when the file leaves it out, and doesn't read this input.
+          input set, each package's changelog is the one its line gives, and this input isn't read. When the repository
+          has .config/cutter.yml at the run's commit, and the file holds at least one of title, changelog,
+          record-command, packages, and release-without-tag, Cutter reads this setting from that file, or takes its
+          default when the file leaves it out, and doesn't read this input.
         required: false
         type: string
         default: CHANGELOG.md
@@ -18,8 +19,9 @@ on:
           The packages of a repository that holds several, one line for each, as the release workflow's packages input
           gives them. Give both workflows the same lines: a release job whose input differs publishes nothing. Empty,
           the default, means the repository is one project. When the repository has .config/cutter.yml at the run's
-          commit, Cutter reads this setting from that file, or takes its default when the file leaves it out, and
-          doesn't read this input.
+          commit, and the file holds at least one of title, changelog, record-command, packages, and
+          release-without-tag, Cutter reads this setting from that file, or takes its default when the file leaves it
+          out, and doesn't read this input.
         required: false
         type: string
         default: ""

@@ -157,7 +157,7 @@ The `release` job's `permissions:` give it `contents: write`, so that it can tag
 > Each gem then releases apart from the others. [Release one package of several](how-to/release-packages.md) shows the whole workflow, with the trigger and the build that such a repository needs.
 
 > [!NOTE]
-> **Settings in one file.** In place of the `title`, `record-command`, `changelog`, `packages`, and `release-without-tag` inputs, you can keep those settings in `.config/cutter.yml`, which the `version` and `release` jobs both read, so neither job needs them: [The settings file](reference/release.md#the-settings-file).
+> **Settings in one file.** In place of the `title`, `record-command`, `changelog`, `packages`, and `release-without-tag` inputs, you can keep those settings in `.config/cutter.yml`, which the `version` and `release` jobs both read when it holds any of them, so neither job needs them: [The settings file](reference/release.md#the-settings-file).
 
 ## 3. Watch the run release v0.1.0
 
