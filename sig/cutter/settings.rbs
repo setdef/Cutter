@@ -12,6 +12,12 @@ module Cutter
     # every setting comes from it alone, and the inputs aren't read. Raises
     # Cutter::GitHub::Error when GitHub fails.
     def self.read: (_Env env, _Contents github) -> _Settings
+
+    # Returns the settings of the settings file at the commit the run is for,
+    # `GITHUB_SHA` in `env`, read through `github`'s contents endpoint, or nil
+    # when the commit has none. Raises Cutter::GitHub::Error when GitHub
+    # fails.
+    def self.file: (_Env env, _Contents github) -> FileSettings?
   end
 
   # What Settings.read asks of GitHub.
