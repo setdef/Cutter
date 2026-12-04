@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Breaking:** Cutter refuses a value with a tag in `.config/cutter.yml`, such as `!!str 1` or `!secret A`, as it refuses any file it can't use, with an error such as `Cutter can't use .config/cutter.yml at 4f2a9c1: it has a tag at line 1, column 8, and Cutter reads none`. 0.4.9 read a tag outside YAML's core schema as if it were absent, and stopped the step with a Ruby error, which could quote the value, for a core tag the value didn't fit, such as `!!float` on a word. To make a value a string, put it in quotes.
+- **Breaking:** Cutter refuses a merge key `<<` in `.config/cutter.yml`, quoted or not. 0.4.9 merged the mapping under it, whose keys replaced the settings given before it, so `title: A` followed by `<<: {title: B}` gave the title `B`, where an editor that checks the file against the schema finds a key that is no setting.
+
 ## [0.4.9] - 2026-12-04
 
 ### Added
