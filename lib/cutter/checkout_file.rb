@@ -20,6 +20,12 @@ module Cutter
       found
     end
 
+    def linked?
+      # A symbolic link could take the read or the write outside the
+      # checkout, as `..` could.
+      steps.any? { File.symlink?(it) }
+    end
+
     private
 
     def plain?
@@ -27,12 +33,6 @@ module Cutter
       # mean `..` or another folder there, and means a file of its own name
       # elsewhere.
       @parts.none? { %w[. ..].include?(it) || it.empty? || it.include?("\\") }
-    end
-
-    def linked?
-      # A symbolic link could take the read or the write outside the
-      # checkout, as `..` could.
-      steps.any? { File.symlink?(it) }
     end
 
     def found

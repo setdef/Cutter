@@ -295,11 +295,14 @@ module Cutter
     # is there. Returns nil when it names a file.
     def problem: () -> String?
 
+    # Returns whether the path, or a folder on it, is a symbolic link, as
+    # #problem judges it, whatever else is wrong with the path.
+    def linked?: () -> bool
+
     @folder: String
     @parts: Array[String]
 
     private def plain?: () -> bool
-    private def linked?: () -> bool
     private def found: () -> String?
     private def file: () -> String
     private def steps: () -> Array[String]
