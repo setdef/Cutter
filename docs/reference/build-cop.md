@@ -175,19 +175,17 @@ The same limit applies to bisecting: when a commit in the batch, or one on the b
 | Input | Type | Default | What it is |
 | - | - | - | - |
 | `ci-workflow` | string | `ci.yml` | The file name, in `.github/workflows/`, of the CI workflow the build cop follows. |
-| `per-push-workflow` | string | empty | The file name, in `.github/workflows/`, of a workflow that gives each push a run of its own, which the build cop judges first, as [A per-push workflow](#a-per-push-workflow) describes. Empty means none. Not in v0.4.9 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87). Not read when [the settings file](#the-settings-file) exists. |
-| `branches` | string | `trunk release/*` | The branches it guards, separated by spaces. `*` matches any characters but `/`. Not in v0.4.9 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87). Not read when [the settings file](#the-settings-file) exists. |
+| `per-push-workflow` | string | empty | The file name, in `.github/workflows/`, of a workflow that gives each push a run of its own, which the build cop judges first, as [A per-push workflow](#a-per-push-workflow) describes. Empty means none. Not read when [the settings file](#the-settings-file) exists. |
+| `branches` | string | `trunk release/*` | The branches it guards, separated by spaces. `*` matches any characters but `/`. Not read when [the settings file](#the-settings-file) exists. |
 | `revert` | boolean | `false` | Whether it pushes reverts and `bisect/` branches. With `false`, every run reports what it would do and changes nothing. |
 | `watch` | boolean | `false` | With `revert: true`, whether a second job waits for each CI run that the run's token started with `workflow_dispatch` to end, and then starts your build cop workflow again, as [Watching the runs it started](#watching-the-runs-it-started) describes. It needs `workflow_dispatch` in your build cop workflow's `on:`. |
-| `days` | number | `3` | How far back it reads CI runs: a decimal number above 0 and at most 400, such as `3`, `0.5`, or `1e2`, with at most 20 digits on each side of the point and at most 2 in an exponent. Any other value stops the run before it reads anything, and its summary says so: a number outside that range, no finite number, or a form such as `0x10` or `1_0`. Not in v0.4.9 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87). Not read when [the settings file](#the-settings-file) exists. |
+| `days` | number | `3` | How far back it reads CI runs: a decimal number above 0 and at most 400, such as `3`, `0.5`, or `1e2`, with at most 20 digits on each side of the point and at most 2 in an exponent. Any other value stops the run before it reads anything, and its summary says so: a number outside that range, no finite number, or a form such as `0x10` or `1_0`. Not read when [the settings file](#the-settings-file) exists. |
 | `app-id` | string | empty | The ID, or client ID, of the GitHub App that the `app-private-key` secret belongs to, as [GitHub App](#github-app) describes. Empty means no App. |
 | `app-environment` | string | empty | The name of the environment of your repository that holds the `app-private-key` secret, as [Keep the key in an environment](#keep-the-key-in-an-environment) describes. Empty means none. |
 
 Start with `revert: false`, read a few runs' summaries, and then set it to `true`.
 
 ### The settings file
-
-Not in v0.4.9 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87).
 
 `.config/cutter.yml`, at your repository's root, holds three of the inputs under a `build-cop` key: `branches`, `per-push-workflow`, and `days`, which are the keys' names too. The same file holds the release and version workflows' settings, as [The settings file](release.md#the-settings-file) describes. Each key takes what its input takes, except that `branches` is a list, one item for each pattern, where the input is text with a space between patterns, and `days` is a YAML number:
 

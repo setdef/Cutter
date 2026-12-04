@@ -171,8 +171,6 @@ Push both files to trunk. From then on, the build cop judges a red run of `per-p
 
 ## Keep the settings in a file
 
-Not in v0.4.9 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87).
-
 Your repository may already have `.config/cutter.yml` for the release workflow. The build cop reads its `branches`, `per-push-workflow`, and `days` settings from the same file, under a `build-cop` key, so that you give none of them in the workflow that calls it:
 
 <!--
