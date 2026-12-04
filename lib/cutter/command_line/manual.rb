@@ -10,14 +10,17 @@ module Cutter
 
       EXAMPLES = <<~TEXT
         Examples:
-          cutter help
-          cutter --version
+          cutter lint
+          cutter lint -C path/to/project
+          cutter lint --config - < cutter.yml
       TEXT
 
       STATUSES = <<~TEXT
         Exit status:
-          0    Done
-          2    cutter couldn't answer: a mistyped command or option
+          0    No problem
+          1    A problem in a file cutter checked
+          2    cutter couldn't answer: a mistyped command or option, no git
+               repository, or a file it can't read
           130  Interrupted
       TEXT
 

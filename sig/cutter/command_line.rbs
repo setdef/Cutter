@@ -1,7 +1,9 @@
 # Cutter's command line, `cutter`, which `exe/cutter` runs: its global
-# options, its help, and the commands it dispatches to.
+# options, its help, and its commands, among them `cutter lint`, which checks
+# a project's settings file and changelogs with the code Cutter's workflows
+# run.
 module Cutter
-  # The parts of `cutter` that are no command of its own.
+  # The parts of `cutter`.
   module CommandLine
     # What `cutter` runs for each word of the command line it is given.
     class Program
@@ -9,19 +11,23 @@ module Cutter
       # program that SIGINT ended: 130.
       INTERRUPTED: Integer
 
+      # `cutter`'s commands, each under its name.
+      COMMANDS: Hash[String, _Command]
+
       # Reads `DEBUG` from `env`, and no variable whose name starts with
-      # `CUTTER_`, writes answers to `out` and messages to `err`, and runs
-      # each of `commands` by its name.
-      def initialize: (_Variables env, IO | StringIO out, IO | StringIO err, ?commands: Hash[String, _Command]) -> void
+      # `CUTTER_`, writes answers to `out` and messages to `err`, reads
+      # `input` for `--config -`, and runs each of `commands` by its name.
+      def initialize: (_Variables env, IO | StringIO out, IO | StringIO err, IO | StringIO input,
+                       ?commands: Hash[String, _Command]) -> void
 
       # Answers `words`, the words of the command line after `cutter`, as
-      # Dispatch#answer does, and returns the exit status. A UsageError
-      # writes one line on `err`, `cutter:` and its message, and returns 2.
-      # An interrupt writes `Interrupted` and returns INTERRUPTED. Any other
-      # error writes one line that names its class and says to run again
-      # with `--debug`, and returns 2; with `--debug` among `words`, or
-      # `DEBUG` set and not empty, the line says where to report it, and the
-      # error's trace follows it.
+      # Dispatch#answer does, and returns the exit status. A Refusal, such
+      # as a UsageError, writes one line on `err`, `cutter:` and its
+      # message, and returns 2. An interrupt writes `Interrupted` and
+      # returns INTERRUPTED. Any other error writes one line that names its
+      # class and says to run again with `--debug`, and returns 2; with
+      # `--debug` among `words`, or `DEBUG` set and not empty, the line says
+      # where to report it, and the error's trace follows it.
       def run: (Array[String] words) -> Integer
 
       @console: Console
@@ -45,7 +51,7 @@ module Cutter
 
       # Runs the command with `operands`, the words after its name that are
       # no option, and `options`, writing to `console`, and returns the exit
-      # status. Raises UsageError when `operands` are no use to it.
+      # status. Raises Refusal when it can't answer.
       def run: (Array[String] operands, Options options, Console console) -> Integer
     end
 
@@ -65,6 +71,13 @@ module Cutter
       # Returns what the command does, in full, each line ending with a
       # newline.
       def about: () -> String
+    end
+
+    # What can ask for what `--debug` shows: the words of a command line, or
+    # its options.
+    interface _Debug
+      # Returns whether `--debug` is given.
+      def debug?: () -> bool
     end
 
     # How `cutter` answers the words of a command line, once it has them.
@@ -170,8 +183,9 @@ module Cutter
 
       # Returns the operands among `words`, the words that are no option,
       # in order, and the options among them. Every word after `--` is an
-      # operand. Raises UsageError for an option `cutter` lacks, or a value
-      # given to an option that takes none.
+      # operand. Raises UsageError for an option `cutter` lacks, an option
+      # given no value that needs one, or a value given to an option that
+      # takes none.
       def parse: (Array[String] words) -> [Array[String], Options]
 
       # Returns each option and what it does, a line each, for the help.
@@ -194,29 +208,54 @@ module Cutter
       # Returns whether the command line asks for the version.
       def version?: () -> bool
 
+      # Returns whether the command line gives `--debug`.
+      def debug?: () -> bool
+
+      # Returns whether the command line asks for no line that sums up the
+      # answer, with `-q` or `--quiet`.
+      def quiet?: () -> bool
+
+      # Returns the folder `-C` or `--directory` names, or `.`, the folder
+      # `cutter` started in.
+      def directory: () -> String
+
+      # Returns the settings file `--config` names, in an Array, or an empty
+      # Array without `--config`.
+      def config_files: () -> Array[String]
+
       @chosen: Hash[Symbol, untyped]
     end
 
-    # A command line `cutter` can't answer as given, which a person or a
-    # script fixes.
-    class UsageError < StandardError
+    # What stops `cutter` before it can answer, which a person or a script
+    # fixes: its message says what `cutter` found, and what to do.
+    class Refusal < StandardError
+      # Returns the refusal for the file named `name`, which `cutter`
+      # couldn't read for `error`, a SystemCallError, in the words of the
+      # system's error, such as `can't read nope.yml: No such file or
+      # directory`.
+      def self.unreadable: (String name, untyped error) -> Refusal
+    end
+
+    # A command line `cutter` can't answer as given.
+    class UsageError < Refusal
       # Returns the error for `word`, a `kind` of word, `command` or
       # `option`, that is none of `known`, which names the word in `known`
       # it is closest to, if one is close, and otherwise says where to see
       # them.
       def self.unknown: (String word, String kind, Array[String] known) -> UsageError
 
-      # Returns the error for OptionParser's `error`: for a value given to an
-      # option that takes none, one that says to leave it out, and otherwise
+      # Returns the error for OptionParser's `error`: for an option given no
+      # value that needs one, one that says so; for a value given to an
+      # option that takes none, one that says to leave it out; and otherwise
       # the error .unknown gives for the option among `known`.
       def self.of: (untyped error, Array[String] known) -> UsageError
     end
 
     # Where `cutter` writes, and what it reads of its environment.
     class Console
-      # Reads `DEBUG` from `env`, and writes answers to `out` and messages
-      # to `err`.
-      def initialize: (_Variables env, IO | StringIO out, IO | StringIO err) -> void
+      # Reads `DEBUG` from `env`, writes answers to `out` and messages to
+      # `err`, and reads `input`.
+      def initialize: (_Variables env, IO | StringIO out, IO | StringIO err, IO | StringIO input) -> void
 
       # Where `cutter` writes its answers: standard output.
       attr_reader out: IO | StringIO
@@ -224,9 +263,17 @@ module Cutter
       # Where `cutter` writes its messages and errors: standard error.
       attr_reader err: IO | StringIO
 
-      # Returns whether `words` hold `--debug`, or `DEBUG` is set and not
+      # What `cutter` reads for `-`: standard input.
+      attr_reader input: IO | StringIO
+
+      # Returns whether `asks` gives `--debug`, or `DEBUG` is set and not
       # empty.
-      def debug?: (Words words) -> bool
+      def debug?: (_Debug asks) -> bool
+
+      # Returns where to write what `--debug` shows: standard error when
+      # #debug? is true for `asks`, and otherwise a place that keeps it from
+      # everyone.
+      def trace: (_Debug asks) -> (IO | StringIO)
 
       @env: _Variables
     end
@@ -290,6 +337,280 @@ module Cutter
 
       # Returns the first word of #usage.
       def name: () -> String
+    end
+
+    # A command of `cutter`'s: its help, and what runs it.
+    class Command < Topic
+      # Holds the command's help, as Topic#new does, and `runner`, which
+      # makes a run of the command for each command line.
+      def initialize: (String usage, String summary, String about, _Runner runner) -> void
+
+      # Runs the command with `operands` and `options`, writing to `console`,
+      # as the runner's run answers, and returns the exit status.
+      def run: (Array[String] operands, Options options, Console console) -> Integer
+
+      @runner: _Runner
+    end
+
+    # What makes one run of a command.
+    interface _Runner
+      # Returns the run of a command with `operands`, the words after its
+      # name that are no option, and `options`, which writes to `console`.
+      def new: (Array[String] operands, Options options, Console console) -> _Run
+    end
+
+    # One run of a command.
+    interface _Run
+      # Answers the command line, and returns the exit status. Raises
+      # Refusal when it can't answer.
+      def answer: () -> Integer
+    end
+
+    # `cutter lint`, which checks a project's settings file and each
+    # changelog it lists, by the rules Cutter's workflows apply to them,
+    # with LintRun.
+    class Lint < Command
+      # What `cutter lint` does, for its help.
+      ABOUT: String
+
+      # Holds the help of `cutter lint`.
+      def initialize: () -> void
+    end
+
+    # One run of `cutter lint`, with its operands and options.
+    class LintRun
+      # Holds `operands`, the settings files to check, and `options`, and
+      # writes to `console`.
+      def initialize: (Array[String] operands, Options options, Console console) -> void
+
+      # Checks the settings files the operands name, and the one the options
+      # give with `--config`, from the folder the options give with `-C`, or
+      # else `.config/cutter.yml` at the root of the git repository there,
+      # and each changelog they list, from the root. Writes each problem on a
+      # line of standard output, as Finding#to_s gives it, and then, unless
+      # the options are quiet, Report#summary. Returns 0 when it finds no
+      # problem and 1 when it finds one. Raises Refusal when the folder is in
+      # no git repository, or a settings file it is given can't be read.
+      def answer: () -> Integer
+
+      @operands: Array[String]
+      @options: Options
+      @console: Console
+      @root: String?
+
+      private def root: () -> String
+      private def sources: () -> Array[_SettingsSource]
+    end
+
+    # How `cutter lint` writes a Report as text.
+    class TextFormat
+      # Writes to `out`, and, when `quiet`, leaves out the line that sums up
+      # the answer.
+      def initialize: (IO | StringIO out, bool quiet) -> void
+
+      # Writes each of `report`'s findings on a line, as Finding#to_s gives
+      # it, and then Report#summary, unless quiet.
+      def write: (Report report) -> void
+
+      @out: IO | StringIO
+      @quiet: bool
+    end
+
+    # The git repository `cutter` works in.
+    class Repository
+      # git's command for the repository's root.
+      TOPLEVEL: Array[String]
+
+      # Finds the repository that holds `folder`, and writes each git
+      # command, and what git writes on standard error, to `trace`.
+      def initialize: (String folder, IO | StringIO trace) -> void
+
+      # Returns the path of the repository's root folder, as git gives it.
+      # Raises Refusal when `folder` is in no repository, or doesn't exist.
+      def root: () -> String
+
+      @folder: String
+      @trace: IO | StringIO
+    end
+
+    # A file on the disk `cutter` reads.
+    class DiskFile
+      # Reads the file at `path`, which messages call `name`.
+      def initialize: (String path, String name) -> void
+
+      # Returns the file's bytes. Raises Refusal, as Refusal.unreadable
+      # gives it, when the file can't be read.
+      def bytes: () -> String
+
+      # Returns the file's text, as Cutter's workflows read it through
+      # GitHub's API: UTF-8, with each byte that isn't replaced. Raises
+      # Refusal as #bytes does.
+      def text: () -> String
+
+      @path: String
+      @name: String
+    end
+
+    # A settings file `cutter lint` checks, and where it reads it.
+    interface _SettingsSource
+      # Returns the name a problem in the settings is given under.
+      def name: () -> String
+
+      # Returns the name of each file it read, for the line that says
+      # `cutter lint` found no problem.
+      def files: () -> Array[String]
+
+      # Returns the settings, as SettingsText#settings gives them. Raises
+      # Refusal when it can't read them.
+      def settings: () -> (FileSettings | UnusableSettings)
+    end
+
+    # The settings files `cutter lint` checks.
+    module SettingsSources
+      # The name that stands for standard input: `-`.
+      STANDARD_INPUT: String
+
+      # Returns a source for each of `names`: standard input for
+      # STANDARD_INPUT, which reads `input`, and otherwise the file of that
+      # name, from `folder`.
+      def self.named: (Array[String] names, String folder, IO | StringIO input) -> Array[_SettingsSource]
+
+      # Returns the source for SettingsFile::PATH at `root`, the
+      # repository's root, or, when there is no such file, the settings the
+      # workflows read without one.
+      def self.at: (String root) -> _SettingsSource
+
+      # A settings file on disk, by its name.
+      class Named
+        include _SettingsSource
+
+        # Reads the file named `name`, from `folder`.
+        def initialize: (String name, String folder) -> void
+
+        @name: String
+        @folder: String
+      end
+
+      # Settings on standard input.
+      class Piped
+        include _SettingsSource
+
+        # Reads `input`, once.
+        def initialize: (IO | StringIO input) -> void
+
+        @input: IO | StringIO
+      end
+
+      # No settings file, which the workflows read as their inputs'
+      # defaults: FileSettings with no keys.
+      class None
+        include _SettingsSource
+
+        # Holds FileSettings with no keys.
+        def initialize: () -> void
+
+        @settings: FileSettings
+      end
+    end
+
+    # The problems `cutter lint` finds in a set of settings files, and in
+    # the changelogs they list.
+    class Inspection
+      # Reads `sources`, and each changelog they list, by its path from
+      # `root`, the repository's root.
+      def initialize: (String root, Array[_SettingsSource] sources) -> void
+
+      # Returns the Report: each problem in the sources, in order, then each
+      # problem in their changelogs, each changelog once, in the order they
+      # list them. Settings Cutter can't use list no changelog. Raises
+      # Refusal when a source can't be read.
+      def report: () -> Report
+
+      @root: String
+      @sources: Array[_SettingsSource]
+      @linted: Array[SettingsLint]?
+
+      private def linted: () -> Array[SettingsLint]
+    end
+
+    # The problems `cutter lint` finds in one settings file, and the
+    # changelogs it lists.
+    class SettingsLint
+      # Returns the lint of `source`: its problem, when Cutter can't use the
+      # settings, as a Finding under the source's name, and no changelog,
+      # since the workflows stop before they read one; and otherwise no
+      # problem, and the changelog of each project the settings list.
+      def self.of: (_SettingsSource source) -> SettingsLint
+
+      # Holds `findings` and `changelogs`.
+      def initialize: (Array[Finding] findings, Array[String] changelogs) -> void
+
+      # The problems found in the settings.
+      attr_reader findings: Array[Finding]
+
+      # The path of each changelog the settings list, from the root of the
+      # repository.
+      attr_reader changelogs: Array[String]
+    end
+
+    # The problems `cutter lint` finds in one changelog.
+    class ChangelogLint
+      # What #findings says of a changelog that isn't UTF-8.
+      NOT_UTF8: String
+
+      # Reads the changelog at `path`, from `root`, the repository's root.
+      def initialize: (String root, String path) -> void
+
+      # Returns each problem: CheckoutFile#problem, when there is one, and
+      # otherwise that it isn't UTF-8, which the record step refuses, and
+      # Changelog#problems for its text as the release step reads it.
+      def findings: () -> Array[Finding]
+
+      @file: CheckoutFile
+      @path: String
+
+      private def problems: () -> Array[String]
+      private def read: () -> Array[String]
+    end
+
+    # A problem `cutter lint` found in a file.
+    class Finding
+      # Holds `message`, which follows `file`, the file's name.
+      def initialize: (String file, String message) -> void
+
+      # The name of the file the problem is in.
+      attr_reader file: String
+
+      # The problem, in the words of Cutter's workflows, such as `title is
+      # not a string`.
+      attr_reader message: String
+
+      # Returns the file's name and the message, as `FILE: message`.
+      def to_s: () -> String
+    end
+
+    # What `cutter lint` found.
+    class Report
+      # Returns `number` and `noun`, plural unless `number` is 1, such as
+      # `2 problems`.
+      def self.count: (Integer number, String noun) -> String
+
+      # Holds `findings`, each problem found, and `files`, each file read.
+      def initialize: (Array[Finding] findings, Array[String] files) -> void
+
+      # Each problem found, in order.
+      attr_reader findings: Array[Finding]
+
+      # Returns the exit status: 0 with no problem, and 1 with one.
+      def status: () -> Integer
+
+      # Returns the line that sums up the answer: with no problem, the name
+      # of each file read, as `No problems in .config/cutter.yml,
+      # CHANGELOG.md.`, and otherwise the number of problems and of files
+      # with one, as `2 problems in 1 file.`
+      def summary: () -> String
+
+      @files: Array[String]
     end
   end
 end

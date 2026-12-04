@@ -11,6 +11,9 @@ module Cutter
       # Each option's words for OptionParser, under the key its value goes
       # under.
       OPTIONS = {
+        directory: ["-C", "--directory DIR", "Run as if cutter started in DIR"],
+        config: ["--config FILE", "Read the settings from FILE, or standard input for -"],
+        quiet: ["-q", "--quiet", "Leave out the line that sums up the answer"],
         help: ["-h", "--help", "Show this help, or the help of the command"],
         version: ["--version", "Show cutter's version"],
         debug: ["--debug", "Show each git command, and an unexpected error's trace"]

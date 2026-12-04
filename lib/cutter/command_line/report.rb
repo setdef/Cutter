@@ -1,0 +1,25 @@
+# frozen_string_literal: true
+
+module Cutter
+  module CommandLine
+    class Report
+      def self.count(number, noun) = "#{number} #{noun}#{'s' unless number == 1}"
+
+      def initialize(findings, files)
+        @findings = findings
+        @files = files
+      end
+
+      # @dynamic findings
+      attr_reader :findings
+
+      def status = @findings.empty? ? 0 : 1
+
+      def summary
+        return "No problems in #{@files.join(', ')}." if @findings.empty?
+
+        "#{Report.count(@findings.size, 'problem')} in #{Report.count(@findings.map(&:file).uniq.size, 'file')}."
+      end
+    end
+  end
+end
