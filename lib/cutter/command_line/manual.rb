@@ -30,6 +30,7 @@ module Cutter
                repository, a file it can't read or write, or a question it
                couldn't ask
           130  Interrupted
+          141  The reader of standard output stopped reading, as head does
       TEXT
 
       # GitHub Issues are open to the project's collaborators only.

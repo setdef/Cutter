@@ -307,8 +307,11 @@ Shows the help of `cutter`, or of COMMAND, on standard output, and exits with 0.
 | 1 | `cutter lint` found a problem in a file it checked. `cutter init` wrote nothing, since the settings file exists and you gave no `--force`, or since no input could move and the file would hold no setting. |
 | 2 | `cutter` couldn't answer: a mistyped command or option, an option or format the command doesn't take, no git repository, a file it can't read or write, a question it can't ask, settings `cutter init` would write that Cutter's workflows couldn't use, or an unexpected error. |
 | 130 | Interrupted, with `Interrupted` on standard error. |
+| 141 | The program that reads `cutter`'s standard output stopped reading, as `head -1` does, and `cutter` stopped, with no message. |
 
 A CI job that runs `cutter lint` can tell your files' problems, 1, from a mistake in the job's command line, 2.
+
+In `cutter lint | head -1`, bash and zsh show 141 for `cutter`, as they do for `grep` and `git` there.
 
 ## Messages and errors
 

@@ -43,6 +43,10 @@ class CommandLineHelpTest < CutterTestCase
     refute_includes cutter("help")[1], "/issues"
   end
 
+  def test_lists_the_status_of_a_reader_that_closed_the_pipe
+    assert_includes cutter("help")[1], "  141  The reader of standard output stopped reading, as head does\n"
+  end
+
   def test_shows_its_help_for_h_among_other_short_options
     status, out, = cutter("-hh")
 

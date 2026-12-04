@@ -43,6 +43,13 @@ Every option of every command is parsed on every command line, since `OptionPars
 
 `init`'s refusal to write over a file that exists, or to write a file that would hold no setting, ends with 1, as a problem `lint` finds does: the command line was right, and what stops it is in the repository.
 
+A reader that stops reading, as `head -1` does in `cutter lint | head -1`, ends `cutter` quietly, with 141, which a shell reports for a program that SIGPIPE ended. What was checked, on macOS 27.2.1 with Ruby 4.0.9 and Git 2.54.0: `yes | head -1`, BSD grep on a large file, a Ruby script that raised `Errno::EPIPE` uncaught, and Git writing into a pipe whose reader had closed it each ended by SIGPIPE, so a shell reported 141. On Windows, with Ruby 4.1.0dev, a write to a closed pipe raises `Errno::EPIPE` as well, and a script whose short output was still in its buffer when it ended exited with 0, so the program flushes standard output itself, where it can turn a failure into a status. The options weighed:
+
+- **141,** chosen, as the programs checked end. A script that runs `cutter` under `set -o pipefail` sees the pipeline fail as it does for them, and no message reaches a person who asked for less of the answer.
+- **The message of an unexpected error, with 2,** which `cutter` gave before. It lost: it tells a person to report a problem that is none.
+- **0.** It lost: a status of 0 says the answer was whole, and `cutter lint`'s answer was cut.
+- **Ending by the signal itself,** as the programs checked do. It lost: the tests run `cutter` in their own process, where a decision reaches only as a status, and the script on Windows ended with 0, not by a signal.
+
 ## Errors
 
 A refusal is a failure a person or a script fixes, and a usage error is the kind the command line itself causes. The program writes either as one line, `cutter:` and what it found and what to do. Any other error is unexpected: one line with its class, which says to run again with `--debug`, and with `--debug` the trace. Without `--debug`, no line holds a token, or more of a file than a key's path: a refusal's message comes from the workflows' code, whose messages hold no more, or from words of the command line, and an unexpected error shows only its class.

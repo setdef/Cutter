@@ -11,6 +11,10 @@ module Cutter
       # program that SIGINT ended: 130.
       INTERRUPTED: Integer
 
+      # The exit status after a reader of standard output stopped reading,
+      # as a shell reports it for a program that SIGPIPE ended: 141.
+      PIPE_CLOSED: Integer
+
       # `cutter`'s commands, each under its name.
       COMMANDS: Hash[String, _Command]
 
@@ -26,7 +30,9 @@ module Cutter
       # as a UsageError, writes one line on `err`, `cutter:` and its
       # message, with `cutter:` in red where Console#palette colors `err`,
       # and returns the Refusal's status. An interrupt writes `Interrupted` and
-      # returns INTERRUPTED. Any other error writes one line that names its
+      # returns INTERRUPTED. A write, or the flush of standard output after
+      # the answer, to a pipe whose reader has closed it writes nothing and
+      # returns PIPE_CLOSED. Any other error writes one line that names its
       # class and says to run again with `--debug`, and returns 2; with
       # `--debug` among `words`, or `DEBUG` set and not empty, the line says
       # where to report it, and the error's trace follows it.

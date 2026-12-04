@@ -16,6 +16,11 @@ module Cutter
       # signal's number, 2.
       INTERRUPTED = 130
 
+      # What a shell reports for a program that SIGPIPE ended: 128 and the
+      # signal's number, 13. A reader that stops reading, as `head -1` does,
+      # ends git, grep, and a Ruby script that writes on, that way.
+      PIPE_CLOSED = 141
+
       COMMANDS = { "init" => Init.new, "lint" => Lint.new }.freeze
 
       def initialize(env, out, err, input, commands: COMMANDS)
@@ -28,7 +33,12 @@ module Cutter
       private
 
       def answer(words, said)
-        Dispatch.new(@console, @commands).answer(words)
+        # The text of a short answer waits in a buffer, so that a closed pipe
+        # shows here and not after the program is done.
+        Dispatch.new(@console, @commands).answer(words).tap { @console.out.flush }
+      rescue Errno::EPIPE
+        # The reader has stopped reading, so there is nothing left to say.
+        PIPE_CLOSED
       rescue Refusal
         refused($ERROR_INFO, said)
       rescue Interrupt
