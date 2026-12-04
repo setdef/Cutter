@@ -13,7 +13,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```yaml
   version:
-    uses: setdef/Cutter/.github/workflows/version.yml@6905641092ca3250a8869f21e5fbdef6894a94e7 # v0.4.8
+    uses: setdef/Cutter/.github/workflows/version.yml@b15cb9c1ce3747d59830733c77fad8ad13f3308a # v0.4.9
     permissions:
       contents: read
 ```

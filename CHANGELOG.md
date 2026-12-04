@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.9] - 2026-12-04
+
 ### Added
 
 - A project can keep the release and version workflows' settings in `.config/cutter.yml` at its repository's root, so that it gives neither workflow the same input twice: `changelog`, `packages`, `record-command`, `title`, and `release-without-tag`, under the names of the inputs they replace, with `packages` as a list of mappings with the keys `prefix` and `changelog`. When the commit a run is for has the file, every step reads those settings from it alone and ignores those inputs, and a key the file leaves out takes the input's documented default. Cutter stops a run whose file it can't use, with an error that gives the key's path, or a line and a column, as it does for a `packages` input it can't read.
@@ -256,7 +258,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.4.8...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.4.9...HEAD
+[0.4.9]: https://github.com/setdef/Cutter/releases/tag/v0.4.9
 [0.4.8]: https://github.com/setdef/Cutter/releases/tag/v0.4.8
 [0.4.7]: https://github.com/setdef/Cutter/releases/tag/v0.4.7
 [0.4.6]: https://github.com/setdef/Cutter/releases/tag/v0.4.6

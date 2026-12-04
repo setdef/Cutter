@@ -19,7 +19,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
   release:
     needs: [version, test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@6905641092ca3250a8869f21e5fbdef6894a94e7 # v0.4.8
+    uses: setdef/Cutter/.github/workflows/release.yml@b15cb9c1ce3747d59830733c77fad8ad13f3308a # v0.4.9
     permissions:
       contents: write
       actions: write
@@ -628,7 +628,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
   release:
     needs: [version, test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@6905641092ca3250a8869f21e5fbdef6894a94e7 # v0.4.8
+    uses: setdef/Cutter/.github/workflows/release.yml@b15cb9c1ce3747d59830733c77fad8ad13f3308a # v0.4.9
     permissions:
       contents: write
       actions: write
@@ -654,7 +654,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
   release:
     needs: [version, test]
-    uses: setdef/Cutter/.github/workflows/release.yml@6905641092ca3250a8869f21e5fbdef6894a94e7 # v0.4.8
+    uses: setdef/Cutter/.github/workflows/release.yml@b15cb9c1ce3747d59830733c77fad8ad13f3308a # v0.4.9
     permissions:
       contents: write
       actions: write
@@ -674,7 +674,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
   release:
     needs: [version, test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@6905641092ca3250a8869f21e5fbdef6894a94e7 # v0.4.8
+    uses: setdef/Cutter/.github/workflows/release.yml@b15cb9c1ce3747d59830733c77fad8ad13f3308a # v0.4.9
     permissions:
       contents: write
       actions: write
@@ -718,7 +718,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
   release:
     needs: [version, test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@6905641092ca3250a8869f21e5fbdef6894a94e7 # v0.4.8
+    uses: setdef/Cutter/.github/workflows/release.yml@b15cb9c1ce3747d59830733c77fad8ad13f3308a # v0.4.9
     permissions:
       contents: write
       actions: write
