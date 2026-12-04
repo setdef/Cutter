@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-04
+
 ### Fixed
 
 - A project whose `.config/cutter.yml` holds none of `changelog`, `packages`, `record-command`, `title`, and `release-without-tag`, such as one that keeps only a `build-cop` key in it, keeps the release and version workflows on those inputs. 0.6.1 took all five from the file whenever it existed, so a project that gave `changelog: docs/CHANGELOG.md` in `with:` read `CHANGELOG.md` instead, with no warning. A file that holds any of the five works as before: it alone gives them, and a key it leaves out takes the input's default.
@@ -295,7 +297,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.6.2...HEAD
+[0.6.2]: https://github.com/setdef/Cutter/releases/tag/v0.6.2
 [0.6.1]: https://github.com/setdef/Cutter/releases/tag/v0.6.1
 [0.6.0]: https://github.com/setdef/Cutter/releases/tag/v0.6.0
 [0.5.1]: https://github.com/setdef/Cutter/releases/tag/v0.5.1
