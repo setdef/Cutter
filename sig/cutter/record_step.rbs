@@ -556,7 +556,7 @@ module Cutter
     # Reports on the record of `tag`, and on the start of the caller's
     # workflow `workflow`, in `step`, and keeps in `tally` what a person
     # hears of.
-    def initialize: (tag: Tag, workflow: String, step: Step, tally: Issues::Tally) -> void
+    def initialize: (tag: String, workflow: String, step: Step, tally: Issues::Tally) -> void
 
     # Stops as #stop does, and keeps ReleaseConcerns.release of the tag
     # with `message` in the tally, for a stop no later run puts right.
@@ -591,7 +591,7 @@ module Cutter
     # returns 0.
     def stop: (String message) -> Integer
 
-    @tag: Tag
+    @tag: String
     @workflow: String
     @step: Step
     @tally: Issues::Tally
@@ -653,29 +653,25 @@ module Cutter
     # Returns the full SHA of the commit the release's tag points at.
     def commit: () -> String
 
-    # Returns the project or package of `packages` whose tag the release is
-    # of, as _Packages#of_tag says.
-    def project: (_Packages packages) -> Project
-
-    # Returns the release's tag, as a tag of its #project in `packages`, and
-    # the commit it points at.
-    def tagged: (_Packages packages) -> Tagged
+    # Returns the release as one of the project or package of `packages`
+    # whose tag it is, as _Packages#of_tag says.
+    def of: (_Packages packages) -> ProjectRelease
 
     @env: _Env
 
     private def named: () -> Array[String]
   end
 
-  # The record that the step's inputs describe.
+  # The record that the step's inputs describe, as far as the run alone
+  # tells it, before its settings are read.
   class RecordInputs
-    # Reads the inputs from `env`, dates the record `date`, and writes what
-    # git and the command write to `log`.
+    # Reads the run from `env`, dates the record `date`, and writes what git
+    # and the command write to `log`.
     def initialize: (_Env env, IO | StringIO log, Time date) -> void
 
-    # Returns the tag the run released, as a tag of the package whose prefix
-    # it starts with, or of the repository's one project when the packages
-    # input names none.
-    def tag: () -> Tag
+    # Returns the name of the tag the run released, as RecordedRelease#name
+    # gives it.
+    def tag: () -> String
 
     # Returns the name of the caller's workflow file, such as `ci.yml`.
     def workflow: () -> String
@@ -685,19 +681,38 @@ module Cutter
     # in the one folder, so use them one at a time.
     def checkouts: (String folder, Credentials credentials) -> Checkouts
 
-    # Returns the `record-command` input, run with bash.
-    def command: () -> CallerCommand
+    # Returns what runs a record command, given its text, with bash, as a
+    # CallerCommand.
+    def commands: () -> ^(String text) -> _Command
 
-    # Returns why the release can't be recorded, which is that the tagged
-    # commit is on no branch Cutter releases it from, or nil when it can.
-    # Asks `github` the first time this method or #recordings asks.
+    # Returns the release to record, with the settings Settings.read gives
+    # through `github`.
+    def release: (_GitHub github) -> ReleaseToRecord
+
+    @env: _Env
+    @log: IO | StringIO
+    @date: Time
+  end
+
+  # The release the record step records, with the settings it records it
+  # by.
+  class ReleaseToRecord
+    # Reads the run and its settings from `env`, dates the record `date`,
+    # and writes what git and the command write to `log`.
+    def initialize: (StepEnv env, IO | StringIO log, Time date) -> void
+
+    # Returns why the release can't be recorded: the settings' problem, or
+    # that the tagged commit is on no branch Cutter releases it from. Returns
+    # nil when it can. Asks `github` the first time this method or
+    # #recordings asks.
     def problem: (_GitHub github) -> String?
 
     # Returns the records of the release to make, in order, through
     # `github`, in the changelog of the package or project the tag is of.
     # The first is on the branch the tagged commit is on, from `checkouts`,
     # with the entries the changelog at the tagged commit lists, the ones
-    # among them new since the release before it, and `command` run with
+    # among them new since the release before it, and the command that
+    # `commands` makes of the settings' record command, run with
     # `CUTTER_VERSION` and `CUTTER_PREVIOUS_VERSION`, the version of the
     # highest of its tags before the tagged commit, or empty when there is
     # none, and `CUTTER_CHANGELOG`, the path of that changelog, whether or
@@ -706,26 +721,58 @@ module Cutter
     # release's dated section and link to trunk's changelog, leaves
     # `## [Unreleased]` and its link as they are, and runs no command. Call
     # it only once #problem is nil.
-    def recordings: (_GitHub github, _Checkouts checkouts, _Command command) -> Array[Recording]
+    def recordings: (_GitHub github, _Checkouts checkouts, ^(String text) -> _Command commands) -> Array[Recording]
 
-    # Returns the tag the run released, on the commit the run built.
-    def tagged: () -> Tagged
-
-    # Returns the package the tag is of, as the packages input names it, or
-    # the repository's one project when the input names none.
-    def project: () -> Project
+    # Returns `stable`, as a release of the tag, on the commit the run
+    # built, of the package the settings' packages name, or of the
+    # repository's one project, asking `github`.
+    def stable: (_RecordGitHub github) -> StableBranch
 
     @env: StepEnv
     @log: IO | StringIO
     @date: Time
     @branch: ReleaseBranch?
 
-    private def packages: () -> _Packages
-    private def released: () -> RecordedRelease
-    private def commit: () -> String
-    private def repository_url: () -> String
+    private def release: () -> ProjectRelease
     private def branch: (_GitHub github) -> ReleaseBranch
-    private def news: (_GitHub github) -> NewChanges
+  end
+
+  # A release of one project or package: its tag on its commit.
+  class ProjectRelease
+    # Holds the release of `project` that `tagged` names.
+    def initialize: (Project project, Tagged tagged) -> void
+
+    # The project or package the release is of.
+    attr_reader project: Project
+
+    # The release's tag, and the commit it points at.
+    attr_reader tagged: Tagged
+
+    # Returns the release's tag.
+    def tag: () -> Tag
+
+    # Returns the branch the tagged commit is on, as ReleaseBranch finds it
+    # through `github`.
+    def branch: (_GitHub github) -> ReleaseBranch
+
+    # Returns the changelog's new entries at the tagged commit, as
+    # NewChanges.at reads them through `github`.
+    def news: (_GitHub github) -> NewChanges
+
+    # Returns `stable`, as StableBranch moves it to this release through
+    # `github`.
+    def stable: (_RecordGitHub github) -> StableBranch
+
+    @project: Project
+    @tagged: Tagged
+  end
+
+  # The caller's repository.
+  module CallerRepository
+    # Returns the address of the repository's page, from the server's URL
+    # and the repository's name in `env`, such as
+    # `https://github.com/acme/invoice`.
+    def self.url: (_Env env) -> String
   end
 
   # What the record step asks of GitHub: what a release asks, and the
@@ -798,12 +845,14 @@ module Cutter
     def initialize: (RecordInputs inputs, Step step, Issues::_Desk desk) -> void
 
     # Records the release on the branch the tagged commit is on, in its
-    # checkout from `checkouts`, with `command`, and starts the caller's
-    # workflow there through `github`. For a release branch, then records it
+    # checkout from `checkouts`, with the command `commands` makes of the
+    # settings' record command, and starts the caller's workflow there
+    # through `github`. For a release branch, then records it
     # in trunk's changelog too, and starts the workflow on trunk. Says in the
     # summary what it did on each branch, and returns 0. When a record
-    # stops, when `github` has no token, when the tagged commit is on no
-    # branch Cutter releases from, or when git fails or GitHub answers with
+    # stops, when `github` has no token, when the settings have a problem,
+    # when the tagged commit is on no branch Cutter releases from, or when
+    # git fails or GitHub answers with
     # an error, writes why as a warning annotation and in the summary,
     # records on no branch after it, and returns 0, since the release is
     # published and a later run records it; a failed fetch or push, and an
@@ -819,16 +868,16 @@ module Cutter
     # that no later run puts right, as RecordReport#left keeps it, and for
     # `stable`, as StableMove#run keeps it, and the keys found gone, and
     # returns what the desk settles on.
-    def run: (_RecordGitHub github, _Checkouts checkouts, _Command command) -> Integer
+    def run: (_RecordGitHub github, _Checkouts checkouts, ^(String text) -> _Command commands) -> Integer
 
     @inputs: RecordInputs
     @tally: Issues::Tally
     @report: RecordReport
 
     private def guarded: () { () -> Integer } -> Integer
-    private def record: (_RecordGitHub github, _Checkouts checkouts, _Command command) -> Integer
-    private def record_each: (Array[Recording] recordings, _RecordGitHub github) -> Integer
-    private def moved: (_RecordGitHub github) -> Integer
+    private def record: (_RecordGitHub github, _Checkouts checkouts, ^(String text) -> _Command commands) -> Integer
+    private def record_each: (Array[Recording] recordings, _RecordGitHub github, StableBranch stable) -> Integer
+    private def moved: (_RecordGitHub github, StableBranch stable) -> Integer
     private def later: (Exception? error) -> Integer
     private def failed: (Exception? error) -> Integer
     private def stop: (String message) -> Integer

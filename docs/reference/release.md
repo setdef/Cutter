@@ -40,7 +40,7 @@ The workflow that calls it runs for pushes to `trunk`, to `release/**`, and of `
 | The run is for | What the job does |
 | - | - |
 | A push to, or `workflow_dispatch` on, `trunk` or a `release/X.Y` branch | It works out the version the commit would release as, and writes it in the run's summary and its outputs, as [The summary of a run on a branch](#the-summary-of-a-run-on-a-branch) shows. When a tag of that version on the commit couldn't release it, it says so and why, and writes no version. With the [`packages`](#packages) input, it does so for each package. With that input, a package's release branch, such as `invoice/release/1.0`, is the same kind of run, for that package alone. When it names a version, it tags the commit and releases it, as [Releasing a commit with no tag pushed](#releasing-a-commit-with-no-tag-pushed) describes, unless you set [`release-without-tag`](#release-without-tag) to `false`. Otherwise it publishes nothing, and pushes nothing either, unless a release published before the commit isn't recorded on trunk, or `stable` lags behind it: It then records the release, or moves `stable`, as [Finishing a release on a later run](#finishing-a-release-on-a-later-run) describes. It checks that every other job of the run passed only before it releases the commit it is for. |
-| A push to, or `workflow_dispatch` on, any other branch | It succeeds. It writes a notice and a line of the run's summary that say it previews nothing on the branch, and which branches it previews, as [A run for another branch](#a-run-for-another-branch) shows. It sets `published` and `record` to `false` and no other output, and asks GitHub nothing. It checks the [`packages`](#packages) input first, so an input it can't read still stops the run. |
+| A push to, or `workflow_dispatch` on, any other branch | It succeeds. It writes a notice and a line of the run's summary that say it previews nothing on the branch, and which branches it previews, as [A run for another branch](#a-run-for-another-branch) shows. It sets `published` and `record` to `false` and no other output. Not in v0.4.8 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87). It asks GitHub for nothing but [the settings file](#the-settings-file), which it reads first, with the [`packages`](#packages) input, so a file or an input it can't use still stops the run. |
 | A push of a tag | It releases the tagged commit, in the steps below. A tag that Cutter made in a run for a branch, and that GitHub started a run for, as it does for a tag made with a GitHub App's token, ends with a notice before step 2, since its release is published and recorded. |
 | A tag by any event but `push`, or any event but `push` and `workflow_dispatch` | It stops with an error and changes nothing. |
 
@@ -189,6 +189,51 @@ Cut release/1.1 from 2b8c4d1, and started ci.yml there.
 | `app-environment` | string | empty | The name of the environment of your repository that holds the `app-private-key` secret, which the release job names, as [A GitHub App](#a-github-app) describes. Empty means none. |
 
 The workflow takes one secret, `app-private-key`, which may be left out: the private key of the App whose ID `app-id` holds, as [A GitHub App](#a-github-app) describes.
+
+Not in v0.4.8 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87). When your repository has the file `.config/cutter.yml`, the run reads `title`, `changelog`, `record-command`, `packages`, and `release-without-tag` from it, and none of those five inputs: [The settings file](#the-settings-file).
+
+### The settings file
+
+Not in v0.4.8 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87).
+
+`.config/cutter.yml`, at your repository's root, holds five of the inputs in one place that the release workflow and the [version workflow](version.md) both read, so you give none of them twice. Its keys are the inputs' names: `changelog`, `packages`, `record-command`, `title`, and `release-without-tag`. Each key takes what its input takes, by the input's rules, except `packages`, which is a list of mappings, each with the keys `prefix` and `changelog`, in place of the input's lines. The settings of the example in [`packages`](#packages) are:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+packages:
+  - prefix: invoice/
+    changelog: gems/invoice/CHANGELOG.md
+  - prefix: receipt/
+    changelog: gems/receipt/CHANGELOG.md
+```
+<!-- SPDX-SnippetEnd -->
+
+Each step of each run reads the file through GitHub's API, at the commit the run is for, before anything else it asks GitHub. When the commit has the file:
+
+- Cutter takes all five settings from the file, and ignores those five inputs, whatever you give them. GitHub hands a called workflow an input's default when the caller gives none, so Cutter can't tell an input you gave from its default, and says nothing of one.
+- A key the file leaves out takes the default in [Inputs](#inputs), not the input's value. A file that holds only `{}` releases the repository as one project, with `CHANGELOG.md`, no record command, your repository's name as the title, and `release-without-tag` `true`.
+- The version workflow's record holds the file's changelog and packages, so the release job compares what the two read as it compares their inputs.
+
+Without the file, the five inputs work as [Inputs](#inputs) says. `artifact`, `app-id`, `app-environment`, and the secret stay inputs, since GitHub reads them before any step runs.
+
+Cutter can't use a file:
+
+- over 64 KiB, which it refuses before it parses it;
+- that isn't YAML, or holds no YAML document, as an empty file or one of comments alone, or more than one;
+- with an alias, or a tag other than YAML's core ones, `!!str`, `!!int`, `!!float`, `!!bool`, `!!null`, `!!map`, and `!!seq`;
+- that gives a key twice in one mapping, or nests mappings and lists more than 16 deep;
+- with a value YAML reads as a date, a time, or a symbol, such as `2026-12-03` or `:invoice`, which no setting takes: put it in quotes;
+- with a key that is no setting, a value of the wrong type, a changelog path that is empty or has an empty part, `.`, or `..`, a tag prefix the `packages` input would refuse, or two packages with one prefix.
+
+Cutter stops every run for such a file, a run for a branch it previews nothing on included, as it does for a `packages` input it can't read, and files no issue. The message gives the key's path, or a line and a column, and nothing else of the file, such as `Cutter can't use .config/cutter.yml at 4f2a9c1: packages[0].prefix has no letter or digit to title its releases with`.
+
+> **`yes` and `no`.** Cutter reads YAML as Ruby's Psych does, which takes `yes`, `no`, `on`, and `off` for `true` and `false`. `title: no` is then no string, and Cutter refuses it: write `title: "no"`.
+
+Cutter publishes a JSON Schema of the file, `schema/cutter.schema.json`, JSON Schema draft 2020-12, beside its workflows, so that an editor completes and checks the file. Point your editor at the schema at the commit of Cutter you pin, whose raw address is `https://raw.githubusercontent.com/setdef/Cutter/`, that commit's full SHA, and `/schema/cutter.schema.json`. The schema can't say that two packages may not share a prefix, so only Cutter refuses that.
 
 ### `artifact`
 
@@ -408,7 +453,7 @@ A run for trunk and the run for a tag can record the same release at once. Cutte
 
 ### A run for another branch
 
-A run for a branch other than `trunk`, a `release/X.Y` branch, and, with the [`packages`](#packages) input, a package's release branch, publishes nothing and previews nothing, and it succeeds. It writes one line as a notice and in the run's summary, and asks GitHub nothing:
+A run for a branch other than `trunk`, a `release/X.Y` branch, and, with the [`packages`](#packages) input, a package's release branch, publishes nothing and previews nothing, and it succeeds. It writes one line as a notice and in the run's summary, and asks GitHub for nothing but [the settings file](#the-settings-file):
 
 ```text
 Cutter previews nothing for the branch bisect/4f2a9c1, since it previews only trunk or a release/X.Y branch.
@@ -540,6 +585,7 @@ Each message gives what Cutter found and what to do. With issues, a message for 
 | `the packages input gives the tag prefix invoice/ twice` | Two lines of the `packages` input have one prefix. |
 | `the packages input's tag prefix invoice?/ is not letters, digits, and . _ - @, in parts between slashes that don't start with a period` | A prefix has another character, an empty part, or a part that starts with a period, such as `../`. |
 | `the packages input's tag prefix -/ has no letter or digit to title its releases with` | A prefix has no letter or digit, such as `-/` or `_/`, so the package's releases would have no title. |
+| `Cutter can't use .config/cutter.yml at 4f2a9c1: title is not a string` | Not in v0.4.8 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87). [The settings file](#the-settings-file) at the commit holds something Cutter can't use. After the colon, the message gives the key's path and what is wrong with its value, or where in the file a YAML problem is. |
 | `this workflow runs for a branch or a tag, not for EVENT` | The calling workflow ran for another event than `push` or `workflow_dispatch`, such as `pull_request`. |
 | `v0.4.0 is released by a push of its tag, not by workflow_dispatch; push the tag, or rerun the run its push started` | The calling workflow ran for a tag by another event than `push`, such as `workflow_dispatch`. Cutter releases a tag only for the push that created it. |
 | `trunk moved under every try to record v0.4.0; a later run of the release job records it` | Three pushes of the record commit to the branch the message names lost races. The release is published, and a later run records it. |

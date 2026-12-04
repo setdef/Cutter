@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A project can keep the release and version workflows' settings in `.config/cutter.yml` at its repository's root, so that it gives neither workflow the same input twice: `changelog`, `packages`, `record-command`, `title`, and `release-without-tag`, under the names of the inputs they replace, with `packages` as a list of mappings with the keys `prefix` and `changelog`. When the commit a run is for has the file, every step reads those settings from it alone and ignores those inputs, and a key the file leaves out takes the input's documented default. Cutter stops a run whose file it can't use, with an error that gives the key's path, or a line and a column, as it does for a `packages` input it can't read.
+- `schema/cutter.schema.json`, a JSON Schema (draft 2020-12) of `.config/cutter.yml`, for editors to complete and check the file.
+
+### Changed
+
+- Each step of the release and version workflows asks GitHub for `.config/cutter.yml` before anything else, so a run for a branch Cutter previews nothing on, and the version workflow's run for a tag, now make that one request where they made none.
+
 ## [0.4.8] - 2026-12-03
 
 ### Fixed

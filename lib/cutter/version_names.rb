@@ -4,21 +4,19 @@ require "English"
 require_relative "build_version"
 require_relative "github/error"
 require_relative "preview_inputs"
+require_relative "trigger"
 
 module Cutter
   class VersionNames
-    # A missing token's problem names the release step, which this isn't.
-    TOKENLESS = "the version step got no GitHub token on standard input"
-
     def initialize(env, step)
       @env = env
       @build = BuildVersion.new(step, env.fetch("GITHUB_SHA"))
     end
 
-    def tags(notice, github)
+    def tags(github)
+      notice = Trigger.new(@env).notice(@env.settings.packages)
       return @build.none(notice) if notice
       return @build.name(tagged) if @env.fetch("GITHUB_REF_TYPE") == "tag"
-      return @build.lost(TOKENLESS) if github.problem
 
       previewed(github)
     rescue GitHub::Error

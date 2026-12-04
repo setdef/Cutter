@@ -14,7 +14,7 @@ module Cutter
     def run(github, clones)
       return quiet("the carry step got no GitHub token on standard input") if github.problem
 
-      settle(@inputs.scope(github, clones).outcomes)
+      carry(@inputs.settings(github), github, clones)
     rescue GitHub::Error
       # Every run for trunk that publishes, and every passing run of a line,
       # looks again.
@@ -22,6 +22,11 @@ module Cutter
     end
 
     private
+
+    def carry(settings, github, clones)
+      problem = settings.problem
+      problem ? quiet(problem) : settle(@inputs.scope(settings.packages, github, clones).outcomes)
+    end
 
     def quiet(message)
       @step.note(message, message)

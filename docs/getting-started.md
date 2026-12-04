@@ -156,6 +156,9 @@ The `release` job's `permissions:` give it `contents: write`, so that it can tag
 >
 > Each gem then releases apart from the others. [Release one package of several](how-to/release-packages.md) shows the whole workflow, with the trigger and the build that such a repository needs.
 
+> [!NOTE]
+> **Settings in one file.** Not in v0.4.8 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87). In place of the `title`, `record-command`, `changelog`, `packages`, and `release-without-tag` inputs, you can keep those settings in `.config/cutter.yml`, which the `version` and `release` jobs both read, so neither job needs them: [The settings file](reference/release.md#the-settings-file).
+
 ## 3. Watch the run release v0.1.0
 
 Open the **Actions** tab and wait for the run of **CI** for your commit. Before you open it: what version do you expect it to release, for a gem with no release yet and one entry under `### Added`?

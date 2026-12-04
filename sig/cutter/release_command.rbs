@@ -438,11 +438,13 @@ module Cutter
   class TagRun
     # Reads the run from `env`, writes to `step` and, what its outputs don't
     # show, to `err`, and tells a person through `desk`.
-    def initialize: (StepEnv env, Step step, Issues::_Desk desk, IO | StringIO err) -> void
+    def initialize: (_Env env, Step step, Issues::_Desk desk, IO | StringIO err) -> void
 
     # Releases the tag the run is for, from the release that
-    # ReleaseInputs.of_tag reads, through `github`, as
-    # ReleaseCommand#run says. A check that stops it files
+    # ReleaseInputs.of_tag reads with the settings Settings.read gives,
+    # through `github`, as ReleaseCommand#run says. Settings with a problem
+    # stop the run, which returns 1 and files nothing. A check that stops it
+    # files
     # ReleaseConcerns.release of the tag, and so does a GitHub::Error from
     # `github`, with ReleaseConcerns.waiting, since no later run finishes the
     # release of a tag, whatever the error was. A release that is finished,
@@ -451,18 +453,41 @@ module Cutter
     # run goes on to the record step.
     def release: (_GitHub github) -> Integer
 
-    @env: StepEnv
+    @env: _Env
     @step: Step
     @desk: Issues::_Desk
     @err: IO | StringIO
 
     private def settle: (Release candidate, _GitHub github) -> Integer
-    private def held: (String problem) -> Integer
-    private def waiting: (Exception? error) -> Integer
     private def publish: (Release candidate, _GitHub github) -> Integer
     private def record: (Release candidate) -> Integer
     private def finished: (String done) -> Integer
+    private def stop: () -> TagStop
     private def tag: () -> String
+  end
+
+  # How a run for a tag stops.
+  class TagStop
+    # Stops the run for the tag named `tag`, writing to `step`, and tells a
+    # person through `desk`.
+    def initialize: (String tag, Step step, Issues::_Desk desk) -> void
+
+    # Stops for `problem`, settings Cutter can't use, as an error
+    # annotation and a line of the summary, files nothing, and returns 1.
+    def refused: (String problem) -> Integer
+
+    # Stops for `problem`, from a check, as #refused does, and files
+    # ReleaseConcerns.release of the tag. Returns what the desk settles on.
+    def held: (String problem) -> Integer
+
+    # Stops for `error`, which GitHub failed with, and files
+    # ReleaseConcerns.waiting of the tag, since no later run finishes the
+    # release of a tag. Returns what the desk settles on.
+    def waiting: (Exception? error) -> Integer
+
+    @tag: String
+    @step: Step
+    @desk: Issues::_Desk
   end
 
   # What a workflow run is for: its event, and the branch or tag it ran for.
@@ -470,33 +495,46 @@ module Cutter
     # The events whose runs Cutter looks at: `push` and `workflow_dispatch`.
     EVENTS: Array[String]
 
-    # Reads the run's event and ref from `env`, and a branch's package from
-    # `packages`.
-    def initialize: (_Env env, _Packages packages) -> void
+    # Reads the run's event and ref from `env`.
+    def initialize: (_Env env) -> void
 
     # Returns why Cutter stops the run, or nil when it doesn't. A run for any
-    # other event than `push` and `workflow_dispatch`, for a tag by any other
-    # event than `push`, or with a packages input that Packages can't read,
-    # is one it stops, whatever branch it is for.
+    # other event than `push` and `workflow_dispatch`, or for a tag by any
+    # other event than `push`, is one it stops, whatever branch it is for.
+    # Needs nothing but the run, so that Cutter asks GitHub nothing, the
+    # settings file included, for a run it stops.
     def refusal: () -> String?
 
     # Returns what Cutter tells of a run for a branch that it previews
     # nothing on, which it doesn't stop, or nil for any other run. Trunk, a
     # release branch such as `release/1.0`, and, with packages, a package's
     # release branch, such as `ferro-url/release/1.0`, are the branches it
-    # previews. The notice says which branch, and lists the branches it
-    # previews.
-    def notice: () -> String?
+    # previews, by `packages`. The notice says which branch, and lists the
+    # branches it previews.
+    def notice: (_Packages packages) -> String?
 
     @env: _Env
-    @packages: _Packages
 
     private def event: () -> String
     private def name: () -> String
     private def tag?: () -> bool
     private def tag_refusal: () -> String?
-    private def accepted?: (String branch) -> bool
-    private def previews: () -> Series
+  end
+
+  # The branches a run for a branch previews: trunk, a release branch such
+  # as `release/1.0`, and each package's release branch.
+  class PreviewedBranches
+    # Holds the branches previewed with `packages`.
+    def initialize: (_Packages packages) -> void
+
+    # Returns true when Cutter previews the branch named `branch`.
+    def include?: (String branch) -> bool
+
+    # Returns the branches as a notice lists them, such as `trunk, a
+    # release/X.Y branch, or invoice/release/X.Y`.
+    def to_s: () -> String
+
+    @packages: _Packages
   end
 
   # The release workflow's step: it releases the tag a run is for, or, for
@@ -521,36 +559,59 @@ module Cutter
     # unfinished, as PreviewInputs#unfinished finds, also says so in the
     # summary, sets `record` to `true`, and sets the outputs that hand the
     # release to the record step, as Unfinished#report does. When the
-    # commit's changelog lists nothing new, or can't
-    # be read, sets all three to empty, and says so in the summary; a
-    # changelog that can't be read is also a warning annotation, and not a
-    # failure. For any other branch than trunk and a release branch, asks
-    # `github` nothing, writes in a notice annotation and in the summary that
-    # it previews nothing there and which branches it previews, sets
+    # commit's changelog lists nothing new, or can't be read, sets all three
+    # to empty, and says so in the summary; a changelog that can't be read is
+    # also a warning annotation, and not a failure. For any other branch than
+    # trunk and a release branch, asks `github` for nothing but the settings
+    # file, writes in a notice annotation and in the summary that it
+    # previews nothing there and which branches it previews, sets
     # `published` and `record` to `false` and no other output, and returns 0.
-    # When a check stops the release, writes its message as an
-    # annotation and in the summary, sets `published` and `record` to `false`,
-    # and returns 1. So does a run for any other event than `push` and
-    # `workflow_dispatch`, for a tag by any other event than `push`, with a
-    # packages input that Packages can't read, even for a branch it previews
-    # nothing on, and a GitHub::Error from
-    # `github`, whose message it writes followed by `run the release job
-    # again`; an error of any other kind it raises. With issues on, a check
+    # Every run takes its settings from Settings.read. When a check stops
+    # the release, writes its message as an annotation and in the summary,
+    # sets `published` and `record` to `false`, and returns 1. So does a run
+    # for any other event than `push` and `workflow_dispatch`, or for a tag
+    # by any other event than `push`, which asks `github` nothing; a run whose
+    # `github` has no token; a run whose settings have a problem, such as a
+    # packages input that Packages can't read or a settings file Cutter can't
+    # use, even for a branch it previews nothing on, which files no issue;
+    # and a GitHub::Error from `github` in a run for a branch, whose message
+    # it writes followed by `run the release job again`. An error of any
+    # other kind it raises. With issues on, a check
     # that stops the release files an issue, and so does a GitHub::Error in
     # a run for a tag, and the run returns 0, as TagRun#release says, and so
     # does a run for a branch whose commit a Hold.app holds. A GitHub::Error
     # in a run for a branch files nothing and returns 1.
     def run: (_GitHub github) -> Integer
 
-    @env: StepEnv
+    @env: _Env
     @err: IO | StringIO
     @step: Step
     @desk: Issues::_Desk
 
-    private def settle: (Trigger trigger, _GitHub github) -> Integer
     private def proceed: (_GitHub github) -> Integer
-    private def preview_for: (_GitHub github) -> Integer
-    private def release_for: (_GitHub github) -> Integer
+    private def stop: (String message) -> Integer
+  end
+
+  # A run of the release step for a branch.
+  class BranchRun
+    # Reads the run from `env`, writes to `step` and, what its outputs don't
+    # show, to `err`, and tells a person through `desk`.
+    def initialize: (_Env env, Step step, Issues::_Desk desk, IO | StringIO err) -> void
+
+    # Reads the settings through `github`, as Settings.read does, and stops
+    # with their problem, filing nothing, when they have one. Otherwise
+    # passes with Trigger#notice for a branch Cutter previews nothing on, or
+    # previews the commit and releases it, as PreviewInputs#report does, and
+    # returns what the desk settles on. Raises GitHub::Error when `github`
+    # fails.
+    def release: (_GitHub github) -> Integer
+
+    @env: _Env
+    @step: Step
+    @desk: Issues::_Desk
+    @err: IO | StringIO
+
+    private def preview: (_Settings settings, _GitHub github) -> Integer
     private def pass: (String message) -> Integer
     private def stop: (String message) -> Integer
   end

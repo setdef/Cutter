@@ -32,4 +32,5 @@ credentials = Cutter::Credentials.new(token, server)
 inputs = Cutter::RecordInputs.new(ENV, $stderr, Time.now)
 desk = Cutter::Issues.desk(ENV, Cutter::GitHub::IssueTracker.new(connection, repository), step_out)
 step = Cutter::RecordStep.new(inputs, step_out, desk)
-exit(Dir.mktmpdir("cutter-record") { |folder| step.run(github, inputs.checkouts(folder, credentials), inputs.command) })
+commands = inputs.commands
+exit(Dir.mktmpdir("cutter-record") { |folder| step.run(github, inputs.checkouts(folder, credentials), commands) })

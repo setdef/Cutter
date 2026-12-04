@@ -1,0 +1,17 @@
+# frozen_string_literal: true
+
+require_relative "input_settings"
+require_relative "settings_file"
+
+module Cutter
+  module Settings
+    def self.read(env, github)
+      # The commit the run is for, through the contents endpoint, as the
+      # changelog is read: nothing of the caller's is checked out before the
+      # record step.
+      commit = env.fetch("GITHUB_SHA")
+      text = github.file(SettingsFile::PATH, commit)
+      text ? SettingsFile.new(text, commit).settings : InputSettings.new(env)
+    end
+  end
+end

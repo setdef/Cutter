@@ -40,7 +40,9 @@ module Cutter
     end
 
     def inputs(found)
-      input = %i[changelog packages].find { found[it.to_s] != @facts.fetch(it) }
+      # A version job that couldn't read the settings recorded none, and named
+      # no version, which #unnamed says.
+      input = found.slice("changelog", "packages").find { |key, value| value != @facts.fetch(key.to_sym) }&.first
       return unless input
 
       Hold.warning("the version workflow's #{input} input differs from the release workflow's, so Cutter releases " \

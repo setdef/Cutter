@@ -3,6 +3,9 @@ module Cutter
   # version to build a commit with, before the build, in the same run as the
   # release job that publishes what the build made.
   class VersionCommand
+    # What the step says when standard input held no token.
+    TOKENLESS: String
+
     # Reads the step's variables from `env`, and writes its annotations to
     # `out`.
     def initialize: (_Env env, IO | StringIO out) -> void
@@ -11,41 +14,45 @@ module Cutter
     # Sets the step's `commit`, `version`, and `tag` outputs to the commit
     # and the one release it would have, or leaves them empty when it would
     # have none, or several, or Cutter can't tell, and says which in the
-    # summary. A run for a tag names that tag when its name is a version's,
-    # and asks `github` nothing. A run for trunk or a release branch names
-    # what a release of its commit would be called, and asks `github` for
-    # it. A run for a branch Cutter previews nothing on names nothing. A
+    # summary. Every run but one the workflow doesn't run for takes its
+    # settings from Settings.read, through `github`. A run for a tag names
+    # that tag when its name is a version's, by the packages of its settings,
+    # and asks `github` nothing more. A run for trunk or a release branch
+    # names what a release of its commit would be called, and asks `github`
+    # for it. A run for a branch Cutter previews nothing on names nothing. A
     # failure of GitHub's, or a missing token, names nothing and writes a
     # warning. Records what it named in the version workflow's record, for
-    # the release job of the same run. An event or a `packages` input that
-    # the workflow doesn't run for is an error annotation and a line of the
-    # summary, records nothing, and returns 1.
+    # the release job of the same run, with the settings it named it by, or
+    # none when it couldn't read them. An event the workflow doesn't run for,
+    # or settings with a problem, such as a `packages` input Packages can't
+    # read or a settings file Cutter can't use, is an error annotation and a
+    # line of the summary, records nothing, and returns 1.
     def run: (_GitHub github) -> Integer
 
-    @env: StepEnv
+    @env: _Env
     @step: Step
 
+    private def named: (_Settings settings, _GitHub github) -> Integer
+    private def write: (StepEnv env, _GitHub github) -> Integer
+    private def unread: (String why) -> Integer
     private def stop: (String message) -> Integer
   end
 
   # The tags a run of the version step names for the build, as BuildVersion
   # writes them.
   class VersionNames
-    # What the step says when standard input held no token.
-    TOKENLESS: String
-
     # Reads the run and its settings from `env`, and writes what it names
     # to `step`.
     def initialize: (StepEnv env, Step step) -> void
 
     # Names the tags a release of the commit would have, as BuildVersion
-    # does, and returns them. With `notice`, says it in the summary and
-    # names none. A run for a tag names that tag when its name is a
-    # version's, and asks `github` nothing. A run for trunk or a release
-    # branch names what a release of its commit would be called, and asks
-    # `github` for it. A failure of GitHub's, or a missing token, names
-    # nothing and writes a warning.
-    def tags: (String? notice, _GitHub github) -> Array[Tag]
+    # does, and returns them. For a branch Cutter previews nothing on, says
+    # Trigger#notice in the summary and names none. A run for a tag names
+    # that tag when its name is a version's, and asks `github` nothing. A run
+    # for trunk or a release branch names what a release of its commit would
+    # be called, and asks `github` for it. A failure of GitHub's names nothing
+    # and writes a warning.
+    def tags: (_GitHub github) -> Array[Tag]
 
     @env: StepEnv
     @build: BuildVersion
@@ -102,6 +109,10 @@ module Cutter
     # from `env`.
     def self.from: (StepEnv env) -> VersionRecord
 
+    # Returns the record as .from does, for a run that couldn't read its
+    # settings, with `settings` alone in place of theirs, none by default.
+    def self.unread: (_Env env, **String settings) -> VersionRecord
+
     # Keeps the file at `path`, with `facts`.
     def initialize: (String path, **String facts) -> void
 
@@ -139,8 +150,10 @@ module Cutter
     # release of the commit: a notice when the run has no record, since its
     # build took no version from the version workflow, and a warning when
     # the record is no JSON object, when the version workflow ran another
-    # commit of Cutter or had another changelog or packages input, or when it
-    # named no such tag. Returns nil when the files carry `tag`'s version.
+    # commit of Cutter or read another changelog or other packages, or when
+    # it named no such tag. A record that holds no changelog and no packages,
+    # from a version job that couldn't read its settings, is compared by its
+    # tags alone. Returns nil when the files carry `tag`'s version.
     def problem: (Tag tag) -> Hold?
 
     @record: VersionRecord

@@ -3,8 +3,8 @@
 require_relative "caller_workflow"
 require_relative "carrier"
 require_relative "own_line"
-require_relative "input_settings"
 require_relative "published_release"
+require_relative "settings"
 
 module Cutter
   class CarryInputs
@@ -12,7 +12,9 @@ module Cutter
       @env = env
     end
 
-    def scope(github, clones)
+    def settings(github) = Settings.read(@env, github)
+
+    def scope(packages, github, clones)
       # A run that published a release from trunk carries it onto every line;
       # a passing run of a line carries what the line lacks.
       kind = @env.fetch("CUTTER_PUBLISHED") == "true" ? PublishedRelease : OwnLine
@@ -20,8 +22,6 @@ module Cutter
     end
 
     private
-
-    def packages = InputSettings.new(@env).packages
 
     def carriers(github, clones)
       workflow = CallerWorkflow.file(@env)

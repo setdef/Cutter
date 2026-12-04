@@ -25,7 +25,9 @@ class ReleaseGitHubErrorTest < Minitest::Test
   end
 
   def test_says_the_request_and_the_errors_class_when_nothing_listens
-    assert_equal "::error::GET #{CannedRelease::REPO}/releases/tags/v0.4.0 failed with Errno::ECONNREFUSED; " \
-                 "run the release job again\n", LogLines.annotations(FailedReleaseRun.unreachable.out)
+    request = "GET #{CannedRelease::REPO}/contents/.config/cutter.yml?ref=#{StepEnvironment::SHA}"
+
+    assert_equal "::error::#{request} failed with Errno::ECONNREFUSED; run the release job again\n",
+                 LogLines.annotations(FailedReleaseRun.unreachable.out)
   end
 end

@@ -52,6 +52,12 @@ class ReleaseCommandUntaggedRecordTest < UntaggedTestCase
     assert_released_nothing_and_warns(UNNAMED)
   end
 
+  def test_says_the_build_was_told_no_version_when_the_version_workflow_could_not_read_the_settings
+    run_untagged(record: JSON.generate(RECORD.except(:changelog, :packages).merge(tags: [])))
+
+    assert_released_nothing_and_warns(UNNAMED)
+  end
+
   def test_releases_nothing_when_the_record_is_no_json
     run_untagged(record: "{")
 

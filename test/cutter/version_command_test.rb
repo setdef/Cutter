@@ -30,10 +30,10 @@ class VersionCommandTest < VersionTestCase
     assert_equal ["v0.4.0"], tags
   end
 
-  def test_names_a_tags_version_and_asks_github_nothing
+  def test_names_a_tags_version_and_asks_github_only_for_the_settings_file
     run_with
 
-    assert_equal ["commit=#{SHA}\nversion=0.4.0\ntag=v0.4.0\n", [], ["v0.4.0"]], [outputs, github.requests, tags]
+    assert_equal ["commit=#{SHA}\nversion=0.4.0\ntag=v0.4.0\n", [:file], ["v0.4.0"]], [outputs, github.requests, tags]
   end
 
   def test_names_no_version_for_a_tag_that_names_none

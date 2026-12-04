@@ -18,10 +18,8 @@ class TriggerTestCase < Minitest::Test
   end
 
   def notices(branches, packages = "")
-    branches.map { |branch| trigger(branch, {}, packages).notice }
+    branches.map { |branch| trigger(branch).notice(Cutter::Packages.read(packages, "CHANGELOG.md")) }
   end
 
-  def trigger(name, env = {}, packages = "")
-    Cutter::Trigger.new(@env.merge("GITHUB_REF_NAME" => name, **env), Cutter::Packages.read(packages, "CHANGELOG.md"))
-  end
+  def trigger(name, env = {}) = Cutter::Trigger.new(@env.merge("GITHUB_REF_NAME" => name, **env))
 end

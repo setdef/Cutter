@@ -3,6 +3,24 @@
 # Cutter can use follows. `schema/cutter.schema.json` publishes the same
 # rules as a JSON Schema, and the tests hold the two to agree.
 module Cutter
+  # Where a step's settings come from.
+  module Settings
+    # Returns the settings of the commit the run is for, `GITHUB_SHA` in
+    # `env`: those of the settings file at that commit, read through
+    # `github`'s contents endpoint, when the commit has one, and otherwise
+    # the step's inputs in `env`, as InputSettings reads them. With the file,
+    # every setting comes from it alone, and the inputs aren't read. Raises
+    # Cutter::GitHub::Error when GitHub fails.
+    def self.read: (_Env env, _Contents github) -> _Settings
+  end
+
+  # What Settings.read asks of GitHub.
+  interface _Contents
+    # Returns the text of the file at `path`, from the repository's root, at
+    # the commit `commit`, or nil when there is no such file there.
+    def file: (String path, String commit) -> String?
+  end
+
   # A settings file, as its text reads at a commit.
   class SettingsFile
     # The file's path from the repository's root.

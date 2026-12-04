@@ -13,7 +13,7 @@ require "support/step_environment"
 
 class RecordStepTestCase < Minitest::Test
   TRUNK = { "CHANGELOG.md" => InvoiceChangelog::TAGGED, "VERSION" => "0.3.2\n" }.freeze
-  VARIABLES = { "GITHUB_SERVER_URL" => "https://github.com",
+  VARIABLES = { "GITHUB_SERVER_URL" => "https://github.com", "CUTTER_RECORD_COMMAND" => "",
                 "CUTTER_WORKFLOW_REF" => "acme/invoice/.github/workflows/ci.yml@refs/tags/v0.4.0" }.freeze
   # Ten past one in the morning in UTC+05:00, which is the evening before
   # in UTC.

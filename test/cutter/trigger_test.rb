@@ -36,17 +36,12 @@ class TriggerTest < TriggerTestCase
   end
 
   def test_has_no_notice_for_a_tag
-    assert_nil trigger("v0.4.0", "GITHUB_REF_TYPE" => "tag").notice
+    assert_nil trigger("v0.4.0", "GITHUB_REF_TYPE" => "tag").notice(Cutter::Packages.read("", "CHANGELOG.md"))
   end
 
   def test_refuses_any_other_event_before_looking_at_the_branch
     assert_equal "this workflow runs for a branch or a tag, not for pull_request",
                  trigger("feature/csv", "GITHUB_EVENT_NAME" => "pull_request").refusal
-  end
-
-  def test_refuses_a_packages_input_it_can_not_read_for_a_branch_it_previews_nothing_on
-    assert_equal "the packages input's line invoice/ has no changelog path after its tag prefix",
-                 trigger("feature/csv", {}, "invoice/\n").refusal
   end
 
   def test_refuses_a_tag_by_any_event_but_push

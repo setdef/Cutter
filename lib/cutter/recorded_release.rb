@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "project_release"
 require_relative "tagged"
 
 module Cutter
@@ -17,9 +18,10 @@ module Cutter
 
     def commit = named.last
 
-    def project(packages) = packages.of_tag(name)
-
-    def tagged(packages) = Tagged.new(project(packages).tag(name), commit)
+    def of(packages)
+      project = packages.of_tag(name)
+      ProjectRelease.new(project, Tagged.new(project.tag(name), commit))
+    end
 
     private
 

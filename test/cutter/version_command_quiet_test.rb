@@ -25,7 +25,7 @@ class VersionCommandQuietTest < VersionTestCase
   def test_names_nothing_for_a_branch_cutter_previews_nothing_on
     run_with(TRUNK.merge("GITHUB_REF_NAME" => "bisect/4f2a9c1"))
 
-    assert_equal [0, UNNAMED, [], []], [status, outputs, github.requests, tags]
+    assert_equal [0, UNNAMED, [:file], []], [status, outputs, github.requests, tags]
   end
 
   def test_warns_and_names_nothing_when_github_fails

@@ -5,11 +5,12 @@ require "support/command_test_case"
 
 class ReleaseCommandBranchNoticeTest < CommandTestCase
   OTHER_BRANCH = { "GITHUB_REF_TYPE" => "branch", "GITHUB_REF_NAME" => "release/next" }.freeze
+  DISPATCH = OTHER_BRANCH.merge("GITHUB_EVENT_NAME" => "workflow_dispatch").freeze
   MESSAGE = "Cutter previews nothing for the branch release/next, since it previews only trunk " \
             "or a release/X.Y branch."
 
-  def test_passes_a_run_for_a_branch_it_does_not_release_from_and_asks_github_nothing
-    assert_equal [0, []], [run_with(OTHER_BRANCH), github.requests]
+  def test_passes_a_run_for_a_branch_it_does_not_release_from_and_asks_only_for_the_settings_file
+    assert_equal [0, [:file]], [run_with(OTHER_BRANCH), github.requests]
   end
 
   def test_says_in_a_notice_and_the_summary_that_it_previews_nothing_on_the_branch_and_why
@@ -25,7 +26,7 @@ class ReleaseCommandBranchNoticeTest < CommandTestCase
   end
 
   def test_passes_a_dispatch_on_a_branch_it_does_not_release_from
-    assert_equal [0, []], [run_with(OTHER_BRANCH.merge("GITHUB_EVENT_NAME" => "workflow_dispatch")), github.requests]
+    assert_equal [0, [:file]], [run_with(DISPATCH), github.requests]
   end
 
   def test_checks_the_packages_input_before_the_branch

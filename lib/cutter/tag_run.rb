@@ -4,6 +4,9 @@ require "English"
 require_relative "github/error"
 require_relative "release_concerns"
 require_relative "release_inputs"
+require_relative "settings"
+require_relative "step_env"
+require_relative "tag_stop"
 
 module Cutter
   class TagRun
@@ -15,31 +18,20 @@ module Cutter
     end
 
     def release(github)
-      settle(ReleaseInputs.of_tag(@env, github), github)
+      settings = Settings.read(@env, github)
+      problem = settings.problem
+      problem ? stop.refused(problem) : settle(ReleaseInputs.of_tag(StepEnv.new(@env, settings), github), github)
     rescue GitHub::Error
-      waiting($ERROR_INFO)
+      stop.waiting($ERROR_INFO)
     end
 
     private
 
     def settle(candidate, github)
       problem = candidate.problem(github, Integer(@env.fetch("CUTTER_CHECK_RUN_ID")))
-      return held(problem) if problem
+      return stop.held(problem) if problem
 
       candidate.published? ? record(candidate) : publish(candidate, github)
-    end
-
-    def held(problem)
-      @step.stop(problem)
-      @desk.settle([ReleaseConcerns.release(tag, problem)], [], 1)
-    end
-
-    def waiting(error)
-      # No later run finishes the release of a tag that a run for it left, so
-      # a person hears of it whatever GitHub's error was.
-      message = "#{error}; run the release job again"
-      @step.stop(message)
-      @desk.settle([ReleaseConcerns.waiting(tag, message)], [], 1)
     end
 
     def publish(candidate, github)
@@ -64,6 +56,8 @@ module Cutter
       @step.pass(done)
       @desk.settle([], [ReleaseConcerns.key(tag)], 0)
     end
+
+    def stop = TagStop.new(tag, @step, @desk)
 
     def tag = @env.fetch("GITHUB_REF_NAME")
   end

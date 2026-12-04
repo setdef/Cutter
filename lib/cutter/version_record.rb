@@ -6,8 +6,10 @@ require_relative "built_version"
 
 module Cutter
   class VersionRecord
-    def self.from(env)
-      new(env.fetch("CUTTER_VERSION_RECORD"), cutter: env.fetch("CUTTER_WORKFLOW_SHA"), **env.settings.recorded,
+    def self.from(env) = unread(env, **env.settings.recorded)
+
+    def self.unread(env, **settings)
+      new(env.fetch("CUTTER_VERSION_RECORD"), cutter: env.fetch("CUTTER_WORKFLOW_SHA"), **settings,
                                               commit: env.fetch("GITHUB_SHA"))
     end
 

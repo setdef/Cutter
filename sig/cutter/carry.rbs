@@ -273,6 +273,8 @@ module Cutter
   # answers for a repository and a run on GitHub, with the caller's GitHub
   # App or none.
   interface _Lines
+    include _Contents
+
     # Returns why GitHub can't be asked anything, such as a missing token,
     # or nil. Asks GitHub nothing.
     def problem: () -> String?
@@ -911,14 +913,16 @@ module Cutter
     # Reads `env`, the step's environment.
     def initialize: (_Env env) -> void
 
+    # Returns the settings, as Settings.read gives them through `github`.
+    def settings: (_Lines github) -> _Settings
+
     # Returns a PublishedRelease when the release step published a release
-    # in this run, as `CUTTER_PUBLISHED` says, and an OwnLine otherwise,
-    # each asking `github` and cloning with `clones`.
-    def scope: (_Lines github, _LineClones clones) -> _CarryScope
+    # in this run, as `CUTTER_PUBLISHED` says, and an OwnLine otherwise, of
+    # `packages`, each asking `github` and cloning with `clones`.
+    def scope: (_Packages packages, _Lines github, _LineClones clones) -> _CarryScope
 
     @env: _Env
 
-    private def packages: () -> _Packages
     private def carriers: (_Lines github, _LineClones clones) -> ^(Project project) -> Carrier
   end
 
@@ -997,15 +1001,17 @@ module Cutter
     # Writes what came of each line the scope of `inputs` looks at, asking
     # `github` and cloning with `clones`, and hands the desk each line's
     # concern, and the key of each line with none, to close its issue.
-    # Returns the exit status the desk gives. A missing token, and a
-    # failure of GitHub's before any line, are a warning, and return 0: the
-    # next run looks again.
+    # Returns the exit status the desk gives. The packages come from the
+    # settings CarryInputs#settings reads. A missing token, settings with a
+    # problem, and a failure of GitHub's before any line, are a warning, and
+    # return 0: the next run looks again.
     def run: (_Lines github, _LineClones clones) -> Integer
 
     @inputs: CarryInputs
     @step: Step
     @desk: Issues::_Desk
 
+    private def carry: (_Settings settings, _Lines github, _LineClones clones) -> Integer
     private def quiet: (String message) -> Integer
     private def settle: (Array[LineOutcome] outcomes) -> Integer
   end

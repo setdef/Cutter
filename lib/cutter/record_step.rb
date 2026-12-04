@@ -18,8 +18,8 @@ module Cutter
       @report = RecordReport.new(tag: inputs.tag, workflow: inputs.workflow, step:, tally: @tally)
     end
 
-    def run(github, checkouts, command)
-      status = github.problem ? stop(TOKENLESS) : guarded { record(github, checkouts, command) }
+    def run(github, checkouts, commands)
+      status = github.problem ? stop(TOKENLESS) : guarded { record(github, checkouts, commands) }
       @tally.settle(status)
     end
 
@@ -34,27 +34,32 @@ module Cutter
       failed($ERROR_INFO)
     end
 
-    def record(github, checkouts, command)
-      problem = @inputs.problem(github)
-      problem ? @report.left(problem) : record_each(@inputs.recordings(github, checkouts, command), github)
+    def record(github, checkouts, commands)
+      release = @inputs.release(github)
+      problem = release.problem(github)
+      return @report.left(problem) if problem
+
+      record_each(release.recordings(github, checkouts, commands), github, release.stable(github))
     rescue GitHub::Error
       @report.unrecorded(GitHub::Error.caught)
     end
 
-    def record_each(recordings, github)
+    def record_each(recordings, github, stable)
       first, *rest = recordings
-      return moved(github) unless first
+      return moved(github, stable) unless first
 
       # A record that stops stops the rest, since trunk's heading is what
       # tells a later run the release is recorded. A workflow that doesn't start
       # stops nothing: the record commit is on its branch already.
       problem = first.problem
-      problem ? @report.stopped(first, problem) : [@report.finish(first, github), record_each(rest, github)].max.to_i
+      return @report.stopped(first, problem) if problem
+
+      [@report.finish(first, github), record_each(rest, github, stable)].max.to_i
     end
 
-    def moved(github)
+    def moved(github, stable)
       # The release is recorded on every branch, and the move comes after.
-      @report.recorded(StableBranch.new(github, @inputs.tagged, @inputs.project), github)
+      @report.recorded(stable, github)
     end
 
     def later(error) = stop(error.to_s)

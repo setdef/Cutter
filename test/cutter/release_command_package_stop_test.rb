@@ -46,6 +46,6 @@ class ReleaseCommandPackageStopTest < PackageCommandTestCase
     branch = { "GITHUB_REF_TYPE" => "branch", "GITHUB_REF_NAME" => "trunk" }
 
     assert_equal([1, 1], [{}, branch].map { run_with(it.merge("CUTTER_PACKAGES" => "invoice/\n")) })
-    assert_empty github.requests
+    assert_equal %i[file file], github.requests
   end
 end

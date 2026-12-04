@@ -18,7 +18,8 @@ class ReleaseBisectExecutableTest < Minitest::Test
                  LogLines.annotations(BranchRun.of(BISECT).out)
   end
 
-  def test_asks_github_nothing_for_a_bisect_branch
-    assert_empty BranchRun.of(BISECT).requests
+  def test_asks_github_only_for_the_settings_file_on_a_bisect_branch
+    assert_equal ["GET /repos/acme/invoice/contents/.config/cutter.yml?ref=#{StepEnvironment::SHA}"],
+                 BranchRun.of(BISECT).requests.map(&:line)
   end
 end

@@ -38,6 +38,22 @@ class CarryStepTest < CarryStepTestCase
                  published
   end
 
+  def test_carries_nothing_and_warns_when_cutter_cant_use_the_settings_file
+    hold(settings: "title: 1\n")
+
+    assert_equal [0, "Cutter can't use .config/cutter.yml at 4f2a9c1: title is not a string\n"], published
+  end
+
+  def test_carries_onto_each_line_of_the_packages_the_settings_file_gives
+    line = { "invoice/release/1.0" => "a" * 40 }
+    hold(settings: "packages:\n  - {prefix: invoice/, changelog: CHANGELOG.md}\n",
+         tags: { "invoice/v1.0.3" => V103, "invoice/v1.1.0" => V110 }, releases: %w[invoice/v1.0.3 invoice/v1.1.0],
+         tips: line, branches: line)
+
+    assert_equal [0, "Carried 1111111 onto invoice/release/1.0 in ccccccc, and started ci.yml there.\n" \
+                     "invoice/release/1.0 exists already, so Cutter cut no branch.\n"], published("invoice/v1.1.0")
+  end
+
   def test_warns_and_succeeds_without_a_token
     @github = Class.new(FakeLines) { def problem = "no token" }.new
 

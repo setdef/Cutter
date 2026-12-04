@@ -30,10 +30,13 @@ class FakeLines
 
   def self.commit(sha, message) = Cutter::BuildCop::Commit.new(sha:, message:, parents: [])
 
-  def initialize(**state)
+  def initialize(settings: nil, **state)
     @held = Held.new(**EMPTY, **state)
+    @settings = settings
     @requests = []
   end
+
+  def file(_path, _commit) = @settings
 
   def problem = nil
 
