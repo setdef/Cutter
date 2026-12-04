@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
+require_relative "../checkout_file"
 require_relative "../file_settings"
 require_relative "../github/raw_text"
 require_relative "../settings_file"
 require_relative "../settings_text"
 require_relative "disk_file"
+require_relative "refusal"
 
 module Cutter
   module CommandLine
@@ -12,11 +14,20 @@ module Cutter
       # The name that stands for standard input, as many programs take it.
       STANDARD_INPUT = "-"
 
+      # What cutter lint says of the settings file at the root, when it or
+      # its folder is a symbolic link.
+      LINKED = "can't read #{SettingsFile::PATH}: it is a symbolic link, or is in a folder that is one, and " \
+               "cutter lint reads no settings file through one".freeze
+
       def self.named(names, folder, input)
         names.map { it == STANDARD_INPUT ? Piped.new(input) : Named.new(it, folder) }
       end
 
       def self.at(root)
+        # A symbolic link could take the read outside the repository, and
+        # one to something that is no file would look like no file.
+        raise Refusal, LINKED if CheckoutFile.new(root, SettingsFile::PATH).linked?
+
         File.file?(File.join(root, SettingsFile::PATH)) ? Named.new(SettingsFile::PATH, root) : None.new
       end
 

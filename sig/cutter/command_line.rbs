@@ -705,6 +705,10 @@ module Cutter
       # The name that stands for standard input: `-`.
       STANDARD_INPUT: String
 
+      # What `cutter lint` says of the settings file at the root, when it
+      # or its folder is a symbolic link.
+      LINKED: String
+
       # Returns a source for each of `names`: standard input for
       # STANDARD_INPUT, which reads `input`, and otherwise the file of that
       # name, from `folder`.
@@ -712,7 +716,10 @@ module Cutter
 
       # Returns the source for SettingsFile::PATH at `root`, the
       # repository's root, or, when there is no such file, the settings the
-      # workflows read without one.
+      # workflows read without one. Raises Refusal when the file or its
+      # folder is a symbolic link, since the read could leave the
+      # repository, and one to something that is no file would look like
+      # none.
       def self.at: (String root) -> _SettingsSource
 
       # A settings file on disk, by its name.
