@@ -58,7 +58,7 @@ concurrency:
 
 jobs:
   version:
-    uses: setdef/Cutter/.github/workflows/version.yml@fe388998396c33abd0a119be19157b8344fa49c3 # v0.6.2
+    uses: setdef/Cutter/.github/workflows/version.yml@2d48dbe7c01766b00f684a9b8818f304c8e709c5 # v0.7.0
     permissions:
       contents: read
 
@@ -95,7 +95,7 @@ jobs:
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@fe388998396c33abd0a119be19157b8344fa49c3 # v0.6.2
+    uses: setdef/Cutter/.github/workflows/release.yml@2d48dbe7c01766b00f684a9b8818f304c8e709c5 # v0.7.0
     permissions:
       contents: write
       actions: write
