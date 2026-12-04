@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A project's `.config/cutter.yml` can hold its backport policy under a `backports` key: for `### Fixed` fixes and for `### Security` fixes, a list of rules that each name the release lines that take that kind, `newest-minors: N`, `newest-majors: N`, and `released-within-days: N`, and an `end-of-life` date for a line's branch, such as `release/1.0: 2027-06-30`, after which the line takes neither kind. A fix that adds entries under both headings goes to the lines that either kind's rules name. A file that holds only a `backports` key leaves the release and version workflows on their inputs. `schema/cutter.schema.json` describes the key.
+
+### Changed
+
+- **Breaking:** From 1.0.0 on, Cutter carries each fix released from trunk only onto the release lines that the project's backport policy names for the fix's kind, and carries no fix for a project without a `backports` key in `.config/cutter.yml`. 0.6.2 carried every fix onto every line whose branch existed. To keep carrying fixes, add a policy, such as `backports: {fixed: [{newest-minors: 2}], security: [{newest-minors: 2}]}`.
+- **Breaking:** A release line's branch is cut from the line's newest tag by the push of the first fix the line takes, in the run that publishes that fix from trunk, where 0.6.2 cut it when a newer minor version released, with nothing on it. Deleting a line's branch no longer retires the line: while the policy names the line, its next fix cuts the branch again. An end-of-life date, or rules that no longer name the line, retire it, and a run that carries says so for each such branch. Cutter files no issue titled `` `release/1.1` was not cut, and fixes for it wait for you `` any more: a push that GitHub refuses there files the line's `` can't take carried fixes `` issue.
+
 ## [0.6.2] - 2026-12-04
 
 ### Fixed

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "support/canned_release"
+require "support/step_environment"
 
 class CarryAnswers
   REPO = CannedRelease::REPO
@@ -21,6 +22,9 @@ class CarryAnswers
   private
 
   def answer_release
+    # A backport policy that keeps the newest line below trunk's living.
+    @stand_in.raw("GET #{REPO}/contents/.config/cutter.yml?ref=#{StepEnvironment::SHA}",
+                  "backports:\n  fixed:\n    - newest-minors: 1\n")
     answer_tags("v1.0.0" => @line, "v1.1.0" => @released)
     on("compare/#{@released}...trunk?per_page=1", { status: "identical" })
     on("compare/#{@released}...release/1.0?per_page=100", { commits: [] })

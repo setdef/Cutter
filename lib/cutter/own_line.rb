@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
-require_relative "line_run"
+require_relative "line_of_run"
 require_relative "release_line"
-require_relative "trunk_release"
 
 module Cutter
   class OwnLine
-    def initialize(env, packages, carriers)
+    def initialize(env, packages, judge, carriers)
       @env = env
       @packages = packages
+      @judge = judge
       @carriers = carriers
     end
 
@@ -16,23 +16,16 @@ module Cutter
       return [] unless @env.fetch("GITHUB_REF_TYPE") == "branch"
 
       # The run's branch is a line of at most one project.
-      @packages.to_a.flat_map { |project| line_of(project)&.then { onto(project, it) } || [] }
+      @packages.to_a.flat_map { |project| project.line_version(branch)&.then { onto(project, it) } || [] }
     end
 
     private
 
     def branch = @env.fetch("GITHUB_REF_NAME")
 
-    def commit = @env.fetch("GITHUB_SHA")
-
-    def line_of(project) = project.line_version(branch)&.then { ReleaseLine.new(branch, commit, it) }
-
-    def onto(project, line)
-      carrier = @carriers.call(project)
-      released = TrunkRelease.new(carrier.github, project).newest
-      return [] unless released && line.below?(released.version || Version::FIRST)
-
-      [LineRun.new(carrier, Integer(@env.fetch("CUTTER_CHECK_RUN_ID"))).outcome(line, released)]
+    def onto(project, version)
+      line = ReleaseLine.new(branch, @env.fetch("GITHUB_SHA"), version)
+      LineOfRun.new(@carriers.call(project), project, line).outcomes(@judge, Integer(@env.fetch("CUTTER_CHECK_RUN_ID")))
     end
   end
 end

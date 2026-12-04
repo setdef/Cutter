@@ -136,11 +136,16 @@ module Cutter
 
   # A project's settings, which Cutter's steps read: what the release and
   # version workflows' `changelog`, `packages`, `record-command`, `title`,
-  # and `release-without-tag` inputs give.
+  # and `release-without-tag` inputs give, and the backport policy, which
+  # only the settings file gives.
   interface _Settings
     # Returns the packages, or the repository's one project with its
     # changelog.
     def packages: () -> _Packages
+
+    # Returns the backport policy, which carries no fix when the settings
+    # file has none.
+    def backports: () -> Backports
 
     # Returns the start of the title of a project's releases, or an empty
     # string for the repository's name.
@@ -166,8 +171,13 @@ module Cutter
   # environment holds only the inputs it reads, so each variable is read
   # only when its setting is asked for.
   class InputSettings
-    # Reads the inputs from `env`.
-    def initialize: (_Env env) -> void
+    # Reads the inputs from `env`, beside `backports`, the policy of a
+    # settings file that holds none of the inputs' settings, and by
+    # default the policy that carries no fix.
+    def initialize: (_Env env, ?Backports backports) -> void
+
+    # The backport policy, which no input gives.
+    attr_reader backports: Backports
 
     # Returns the packages input's problem, as Packages#problem gives it,
     # which Settings.inputs gives as UnusableSettings.
@@ -190,6 +200,7 @@ module Cutter
     def recorded: () -> Hash[Symbol, String]
 
     @env: _Env
+    @backports: Backports
     @packages: _Packages?
 
     private def changelog: () -> String

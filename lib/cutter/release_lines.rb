@@ -4,17 +4,12 @@ require_relative "release_line"
 
 module Cutter
   class ReleaseLines
-    def initialize(github, project)
-      @github = github
+    def initialize(tips, project)
+      @tips = tips
       @project = project
     end
 
-    def below(released)
-      # A line lives while its branch exists, so the branches are the lines,
-      # each of a minor version from 1.0.0 on that a newer minor came after.
-      lines = @github.line_tips(@project.line_prefix).filter_map { |branch, tip| line(branch, tip) }
-      lines.select { it.below?(released) }
-    end
+    def below(released) = @tips.filter_map { |branch, tip| line(branch, tip) }.select { it.below?(released) }
 
     def line(branch, tip) = @project.line_version(branch)&.then { ReleaseLine.new(branch, tip, it) }
   end

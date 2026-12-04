@@ -46,11 +46,6 @@ module Cutter
     # `release/1.2` for 1.2.3.
     def line_name: () -> String
 
-    # Returns true when a release of this version begins the release line
-    # of the minor version before it: when it is a minor or major version
-    # above 1.0.0, such as 1.1.0 or 2.0.0.
-    def starts_line?: () -> bool
-
     # Returns the version after this one for a release that makes `change`.
     # From 1.0.0 on, `:major` raises the first number, `:minor` the second,
     # and `:patch` the third, and each sets the numbers after it to 0. Before

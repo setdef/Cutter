@@ -12,7 +12,8 @@ module Cutter
     # `env`, as .inputs reads them: a file with none of the five, such as
     # one that holds only a `build-cop` mapping, says nothing of these
     # steps. With the file, every setting comes from it alone, and the
-    # inputs aren't read. When
+    # inputs aren't read. The backport policy, which no input gives, comes
+    # from the file whichever of the two gives the rest. When
     # Cutter can't use the file, or the inputs, returns UnusableSettings,
     # which answers no setting, so a caller asks which it got before it
     # asks for a setting. Raises Cutter::GitHub::Error when GitHub fails.
@@ -24,9 +25,11 @@ module Cutter
     # Raises Cutter::GitHub::Error when GitHub fails.
     def self.file: (_Env env, _Contents github) -> (FileSettings | UnusableSettings)?
 
-    # Returns the step's inputs in `env`, as InputSettings reads them, or
-    # UnusableSettings with InputSettings#problem when it has one.
-    def self.inputs: (_Env env) -> (InputSettings | UnusableSettings)
+    # Returns the step's inputs in `env`, as InputSettings reads them, with
+    # `backports`, the settings file's policy, which carries no fix by
+    # default, or UnusableSettings with InputSettings#problem when it has
+    # one.
+    def self.inputs: (_Env env, ?Backports backports) -> (InputSettings | UnusableSettings)
   end
 
   # What Settings.read asks of GitHub.
@@ -99,6 +102,10 @@ module Cutter
 
     # Returns the value of `release-without-tag`.
     def release_without_tag?: () -> bool
+
+    # Returns the backport policy the file's `backports` mapping gives, which
+    # carries no fix when the file has none.
+    def backports: () -> Backports
 
     # Returns whether the file holds at least one of RELEASE_KEYS, so that the
     # release and version workflows take their settings from it and not their
@@ -489,5 +496,63 @@ module Cutter
     def to_s: () -> String
 
     @parts: Array[String]
+  end
+end
+
+module Cutter
+  # The rule of the settings file's `backports` mapping.
+  module BackportsSetting
+    # The rule of a kind's list of rules.
+    RULES: ListRule
+
+    # The rule of the mapping: `fixed` and `security`, each a list of
+    # rules, and `end-of-life`, and no other key.
+    BACKPORTS: MappingRule
+  end
+
+  # The rule of one rule of a backport policy: a mapping of one key, each
+  # with a whole number above 0.
+  module BackportRuleCheck
+    # Returns why `value`, at `path`, is no whole number above 0, an
+    # Integer or a Float with no fraction, or nil.
+    def self.count: (untyped value, KeyPath path) -> String?
+
+    # The rule of the rule's keys and their counts.
+    KEYS: MappingRule
+
+    # Returns why `value`, at `path`, is no rule of the policy: no
+    # mapping, a key that is no rule, a count that is none, or no key or
+    # several. Returns nil for a rule.
+    def self.call: (untyped value, KeyPath path) -> String?
+
+    # Returns why a mapping of `size` keys, at `path`, gives no one rule,
+    # or nil when it gives one.
+    def self.several: (Integer size, KeyPath path) -> String?
+  end
+
+  # The rule of a backport policy's `end-of-life` mapping.
+  module EndOfLifeCheck
+    # A line's branch: a tag prefix, or none, then `release/` and a
+    # minor version from 1.0 on, such as `invoice/release/1.0`.
+    BRANCH: Regexp
+
+    # A date written YYYY-MM-DD.
+    DATE: Regexp
+
+    # Returns why `value`, at `path`, is no mapping of each line's branch
+    # to a date written YYYY-MM-DD, or nil when it is one.
+    def self.call: (untyped value, KeyPath path) -> String?
+
+    # Returns why `branch`, given `date` at `path`, is no line's branch,
+    # or `date` no real date written YYYY-MM-DD, or nil.
+    def self.line_end: (String branch, untyped date, KeyPath path) -> String?
+
+    # Returns true when `name` is a line's branch, with a tag prefix that
+    # TagPrefix finds no problem in, or none.
+    def self.branch?: (String name) -> bool
+
+    # Returns true when `value` is a String that holds a real date,
+    # written YYYY-MM-DD.
+    def self.date?: (untyped value) -> bool
   end
 end

@@ -311,9 +311,6 @@ module Cutter
     # Returns the branch named `name`, through the run's token.
     def branch: (String name) -> _Branch
 
-    # Returns the branch named `name`, through the App's token.
-    def branch_with_app: (String name) -> _Branch
-
     # Returns the tip of each branch whose name starts with `prefix` and
     # then `release`, by its name.
     def line_tips: (String prefix) -> Hash[String, String]
@@ -385,15 +382,10 @@ module Cutter
     def workflows_changed?: (String since) -> bool
   end
 
-  # A release line: a minor version from 1.0.0 on, which lives while its
-  # branch, such as `release/1.0`, exists.
+  # A release line: a minor version from 1.0.0 on, at its branch, such as
+  # `release/1.0`, with the kinds of fix the backport policy keeps it
+  # living for.
   class ReleaseLine
-    # Returns the line of the minor version of `tagged`, a release, at the
-    # release's commit, for the project whose lines' branches start with
-    # `prefix`. Returns nil for a release before 1.0.0, or a tag with no
-    # version.
-    def self.of: (Tagged tagged, String prefix) -> ReleaseLine?
-
     # Makes the line of the branch named `branch`, whose tip is the commit
     # `tip`, of the minor version whose first version is `version`, such as
     # 1.0.0, which takes the fixes of `kinds`, every kind by default.
@@ -416,6 +408,10 @@ module Cutter
     # commits: the branch's name.
     def head: () -> String
 
+    # Returns what `lines` says of the newest run of the workflow whose
+    # file is named `workflow` on the line's tip.
+    def verdict: (_Lines lines, String workflow) -> GitHub::verdict
+
     # Returns the start of the summary's line for `fixes`, the SHAs of
     # the fixes carried as a series, pushed onto the line in the commit
     # whose SHA starts `tip`, such as `Carried 7c1e5ab onto release/1.0 in
@@ -431,6 +427,9 @@ module Cutter
     # one of whose kinds is among the line's, so that a fix of both kinds
     # goes to a line of either.
     def taken: (Array[Fix] fixes) -> Array[Fix]
+
+    # Returns this line, at its tip, taking the fixes of `kinds`.
+    def taking: (Array[Fix::kind] kinds) -> ReleaseLine
 
     # Returns the branch's name.
     def to_s: () -> String
@@ -458,6 +457,11 @@ module Cutter
     # Returns the full SHA of the newest tag's commit.
     def head: () -> String
 
+    # Returns `:passed`, asking nothing: the branch has no CI run to
+    # ask, so the line starts from its newest tag as from a tip that
+    # passed.
+    def verdict: (_Lines lines, String workflow) -> GitHub::verdict
+
     # Returns the start of the summary's line for `fixes`, which says the
     # push cut the branch, such as `Cut release/1.0 from v1.0.3 with
     # 7c1e5ab carried onto it in 3d9e0f2`.
@@ -466,21 +470,22 @@ module Cutter
     @tag: Tag
   end
 
-  # The release lines of a project, which are its branches.
+  # The branches of a project's release lines, whether or not the backport
+  # policy keeps them living.
   class ReleaseLines
-    # Lists the lines of `project` from what `github` answers.
-    def initialize: (_Lines github, Project project) -> void
+    # Lists the lines of `project` among `tips`, the tip of each branch by
+    # its name.
+    def initialize: (Hash[String, String] tips, Project project) -> void
 
     # Returns each line of the project below `released`, a version released
-    # from trunk, as ReleaseLine#below? says. Asks GitHub for the branches
-    # once.
+    # from trunk, as ReleaseLine#below? says.
     def below: (Version released) -> Array[ReleaseLine]
 
     # Returns the line of the branch named `branch`, whose tip is the commit
     # `tip`, or nil when the branch is no release line of the project.
     def line: (String branch, String tip) -> ReleaseLine?
 
-    @github: _Lines
+    @tips: Hash[String, String]
     @project: Project
   end
 
@@ -526,12 +531,6 @@ module Cutter
     include Unsettled
   end
 
-  # The outcome of a look at a branch that exists, as when a person cut it.
-  class LineExists < LineUnsettled
-    # Says that `line` exists already, so Cutter cut no branch.
-    def initialize: (ReleaseLine line) -> void
-  end
-
   # An outcome that a person may want to see: a notice and a line of the
   # summary.
   class LineNotice < LineOutcome
@@ -553,15 +552,22 @@ module Cutter
     def write: (Step step) -> void
   end
 
-  # A line that Cutter carried nothing onto, or didn't cut, because the
-  # workflow files there differ from the default branch's and the caller
-  # gave no GitHub App, or one that can't be used. A person has to give
-  # one, or put the line right.
+  # A line that Cutter carried nothing onto, because the workflow files
+  # there differ from the default branch's and the caller gave no GitHub
+  # App, or one that can't be used. A person has to give one, or put the
+  # line right.
   class AppNotice < UnsettledNotice
-    # Holds `summary`, what came of the line `line`, and `did`, `:carry` or
-    # `:cut`, what Cutter didn't do for it, for the issue that says what to
-    # do.
-    def initialize: (ReleaseLine line, String summary, Symbol did) -> void
+    # Holds `summary`, what came of the line `line`, for the issue that
+    # says what to do.
+    def initialize: (ReleaseLine line, String summary) -> void
+  end
+
+  # A branch of a release line that the backport policy keeps living for
+  # neither kind of fix: Cutter carries nothing there, and a person has
+  # nothing to put right, so the line's issue closes.
+  class RetiredLine < LineOutcome
+    # Says that `line` takes no fix.
+    def initialize: (ReleaseLine line) -> void
   end
 
   # The issues Cutter files for a release line that a person has to put
@@ -601,12 +607,8 @@ module Cutter
     def self.unread: (ReleaseLine line, String summary) -> Issues::Concern
 
     # Returns the issue for a line that needs a GitHub App, which `summary`
-    # tells, where Cutter did not `did`, `:carry` or `:cut`.
-    def self.app: (ReleaseLine line, String summary, Symbol did) -> Issues::Concern
-
-    # Returns the issue for a line that GitHub refused to cut, which
-    # `summary` tells.
-    def self.uncut: (ReleaseLine line, String summary) -> Issues::Concern
+    # tells.
+    def self.app: (ReleaseLine line, String summary) -> Issues::Concern
 
     # Returns the name of `line` as Markdown code.
     def self.shown: (ReleaseLine line) -> String
@@ -619,35 +621,8 @@ module Cutter
   # A warning about a line that also leaves an issue for a person.
   class LineProblem < LineWarning
     # Holds `summary`, and the issue that LineConcerns gives for `kind`, one
-    # of its methods that takes a line and a summary: `:uncut` or `:unread`.
+    # of its methods that takes a line and a summary, such as `:unread`.
     def initialize: (ReleaseLine line, String summary, Symbol kind) -> void
-  end
-
-  # A line that Cutter failed to cut. A line is cut only in the run that
-  # publishes the version that begins it, so a person has to cut it.
-  class FailedCut < LineProblem
-    # Holds `problem`, why GitHub refused the cut of the line `line`.
-    def initialize: (ReleaseLine line, String problem) -> void
-  end
-
-  # What a cut that GitHub refused leaves of the line: its branch, when GitHub
-  # says the branch exists, and otherwise a failed cut.
-  class RefusedCut
-    # Holds `error`, the refusal, for the cut of `line`, and asks `github`
-    # for the line's branch again.
-    def initialize: (ReleaseLine line, _Lines github, GitHub::Error error) -> void
-
-    # Returns a LineExists when GitHub says the branch exists, as when a
-    # person cut it between the check and the cut, which begins the line as
-    # Cutter's cut does. Returns a FailedCut with the refusal's message when
-    # the branch is missing, or when GitHub can't say.
-    def outcome: () -> LineOutcome
-
-    @line: ReleaseLine
-    @github: _Lines
-    @error: GitHub::Error
-
-    private def present?: () -> String?
   end
 
   # Carries the fixes of one release from trunk onto release lines.
@@ -923,49 +898,6 @@ module Cutter
     @carrier: Carrier
   end
 
-  # The cut of a release line's branch, when a newer minor version releases.
-  class LineCut
-    # Cuts with `carrier`'s GitHub, for `project`.
-    def initialize: (Carrier carrier, Project project) -> void
-
-    # Returns, when `released` begins a line, as Version#starts_line? says,
-    # what Cutting#outcome gives for the line of the highest version below
-    # its minor version, from 1.0.0 on, at that version's tag. Returns
-    # nothing otherwise, and for no such version.
-    def outcome: (Tagged released) -> Array[LineOutcome]
-
-    @carrier: Carrier
-    @project: Project
-
-    private def line_before: (Version version) -> ReleaseLine?
-  end
-
-  # The cut of one release line's branch.
-  class Cutting
-    # Cuts `line`, the branch at its tip, with `carrier`'s GitHub.
-    def initialize: (ReleaseLine line, Carrier carrier) -> void
-
-    # Creates the branch at the line's tip, with the run's token where the
-    # workflow files there are the default branch's, and then starts the
-    # carrier's workflow there, as LineStart does; and with the App's token
-    # where they differ, after which GitHub starts the workflows that run on
-    # a push. Without an App there, cuts nothing and returns an AppNotice.
-    # Cuts nothing either when the branch exists, as when a person cut it,
-    # and never moves it. When GitHub refuses the cut, returns what a
-    # RefusedCut says.
-    def outcome: () -> LineOutcome
-
-    @line: ReleaseLine
-    @carrier: Carrier
-
-    private def github: () -> _Lines
-    private def cut: () -> LineOutcome
-    private def done: () -> String
-    private def run_token: () -> LineOutcome
-    private def app_token: () -> LineOutcome
-    private def without_app: () -> LineOutcome
-  end
-
   # The newest release from trunk of a project.
   class TrunkRelease
     # Asks `github` about the tags of `project`.
@@ -988,68 +920,115 @@ module Cutter
 
   # The carry step's inputs, from the step's environment.
   class CarryInputs
-    # Reads `env`, the step's environment.
-    def initialize: (_Env env) -> void
+    # Reads `env`, the step's environment, for a run at the time `now`.
+    def initialize: (_Env env, Time now) -> void
 
     # Returns the settings, as Settings.read gives them through `github`.
     def settings: (_Lines github) -> (_Settings | UnusableSettings)
 
     # Returns a PublishedRelease when the release step published a release
     # in this run, as `CUTTER_PUBLISHED` says, and an OwnLine otherwise, of
-    # `packages`, each asking `github` and cloning with `clones`.
-    def scope: (_Packages packages, _Lines github, _LineClones clones) -> _CarryScope
+    # the packages of `settings`, each asking `github` and cloning with
+    # `clones`, and judging the lines by the backport policy of `settings`
+    # at the time of the run.
+    def scope: (_Settings settings, _Lines github, _LineClones clones) -> _CarryScope
 
     @env: _Env
+    @now: Time
 
     private def carriers: (_Lines github, _LineClones clones) -> ^(Project project) -> Carrier
   end
 
   # A release that this run published, which it carries onto every line
-  # below it, from trunk alone.
+  # below it that the backport policy keeps living, from trunk alone.
   class PublishedRelease
     # Reads the release's tag, `CUTTER_TAG`, and commit, `CUTTER_COMMIT`,
-    # from `env`, finds its project in `packages`, and makes its carrier
-    # with `carriers`.
-    def initialize: (_Env env, _Packages packages, ^(Project project) -> Carrier carriers) -> void
+    # from `env`, finds its project in `packages`, judges its lines with
+    # `judge`, and makes its carrier with `carriers`.
+    def initialize: (_Env env, _Packages packages, LineJudge judge, ^(Project project) -> Carrier carriers) -> void
 
     # Returns, for a release whose commit is on trunk, what Carrier#onto
-    # gives for each line of the project below it, by its tip's verdict,
-    # then what LineCut#outcome gives. Returns nothing for a release from a
-    # line.
+    # gives for each line of the project below it that the backport policy
+    # keeps living, newest first, by its tip's verdict: at its branch's
+    # tip, or at its newest tag when its branch is missing, which the push
+    # of the first fix it takes cuts. Then returns a RetiredLine for each
+    # branch of a line below the release that the policy keeps living for
+    # neither kind. Returns nothing for a release from a line.
     def outcomes: () -> Array[LineOutcome]
 
     @project: Project
     @released: Tagged
+    @judge: LineJudge
     @carrier: Carrier
 
     private def github: () -> _Lines
+    private def lines: (Version version, Hash[String, String] tips) -> Array[LineOutcome]
     private def onto: (ReleaseLine line) -> LineOutcome
+    private def retired: (Array[ReleaseLine] lines, Array[ReleaseLine] living) -> Array[RetiredLine]
   end
 
   # A run of a line's own CI, which carries onto that line what it lacks of
   # trunk's newest release.
   class OwnLine
     # Reads the run's branch and commit from `env`, finds the project whose
-    # line the branch is in `packages`, and makes its carrier with
-    # `carriers`.
-    def initialize: (_Env env, _Packages packages, ^(Project project) -> Carrier carriers) -> void
+    # line the branch is in `packages`, judges the line with `judge`, and
+    # makes its carrier with `carriers`.
+    def initialize: (_Env env, _Packages packages, LineJudge judge, ^(Project project) -> Carrier carriers) -> void
 
-    # Returns, for a run for a line below trunk's newest release, what
-    # Carrier#onto gives for the line when the run's commit is its tip:
+    # Returns, for a run for a line below trunk's newest release that the
+    # backport policy keeps living, what Carrier#onto gives for the line,
+    # with the kinds of fix it lives for, when the run's commit is its tip:
     # passed once every other job of the run passed, and running otherwise.
     # When the line moved past the run's commit, returns a line of the
-    # summary that leaves it to the run on its tip. Returns nothing for any
-    # other run.
+    # summary that leaves it to the run on its tip. Returns a RetiredLine
+    # for a line the policy keeps living for neither kind, and nothing for
+    # any other run.
     def outcomes: () -> Array[LineOutcome]
 
     @env: _Env
     @packages: _Packages
+    @judge: LineJudge
     @carriers: ^(Project project) -> Carrier
 
     private def branch: () -> String
-    private def commit: () -> String
-    private def line_of: (Project project) -> ReleaseLine?
-    private def onto: (Project project, ReleaseLine line) -> Array[LineOutcome]
+    private def onto: (Project project, Version version) -> Array[LineOutcome]
+  end
+
+  # The line that a run of the line's own CI is for, of one project.
+  class LineOfRun
+    # The run's line `line` of `project`, carried onto by `carrier`.
+    def initialize: (Carrier carrier, Project project, ReleaseLine line) -> void
+
+    # Returns, for a line below trunk's newest release that `judge` keeps
+    # living, what LineRun#outcome gives for the line with the kinds of fix
+    # it lives for, from the run whose release job's check run has the ID
+    # `own`. Returns a RetiredLine for a line `judge` keeps living for
+    # neither kind, and nothing for a project with no release from trunk,
+    # or a line not below it.
+    def outcomes: (LineJudge judge, Integer own) -> Array[LineOutcome]
+
+    @carrier: Carrier
+    @project: Project
+    @line: ReleaseLine
+
+    private def github: () -> _Lines
+    private def carried: (Array[[TaggedLine, Array[Fix::kind]]] living, Tagged released, Integer own) -> LineOutcome
+  end
+
+  # Which of a project's lines the backport policy keeps living at the time
+  # of the run.
+  class LineJudge
+    # Judges by `backports`, the project's policy, at the time `now`.
+    def initialize: (Backports backports, Time now) -> void
+
+    # Returns each line of `project` below the minor version of `released`,
+    # trunk's newest release, that the policy keeps living, newest first,
+    # with the kinds of fix it takes, from the tags and releases `github`
+    # answers for.
+    def living: (_Lines github, Project project, Version released) -> Array[[TaggedLine, Array[Fix::kind]]]
+
+    @backports: Backports
+    @now: Time
   end
 
   # The run of a line's own CI that carries onto the line.

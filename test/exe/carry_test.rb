@@ -24,9 +24,8 @@ class CarryTest < Minitest::Test
     assert_match(/\Afix: round half to even\n\n\(cherry picked from commit \h{40}\)\n/, result.message)
   end
 
-  def test_cuts_no_line_that_exists_and_succeeds
-    assert_equal [0, "release/1.0 exists already, so Cutter cut no branch.\n"],
-                 [result.status, result.summary.lines.last]
+  def test_carries_onto_the_line_the_settings_files_policy_names_and_succeeds
+    assert_equal [0, ["release/1.0"]], [result.status, result.summary.scan(%r{release/\d\.\d}).uniq]
   end
 
   def test_never_writes_the_token_in_its_output_or_its_summary

@@ -31,7 +31,7 @@ app_token = Cutter::GitHub::AppToken.new(app, Cutter::GitHub::Installation.new(a
 connection = Cutter::GitHub::Connection.new(api, token, $stderr)
 github = Cutter::GitHub::CarryClient.new(connection, repository, ENV.fetch("GITHUB_RUN_ID"), app_token)
 desk = Cutter::Issues.desk(ENV, Cutter::GitHub::IssueTracker.new(connection, repository), step_out)
-step = Cutter::CarryStep.new(Cutter::CarryInputs.new(ENV), step_out, desk)
+step = Cutter::CarryStep.new(Cutter::CarryInputs.new(ENV, Time.now), step_out, desk)
 exit(Dir.mktmpdir("cutter-carry") do |folder|
   credentials = Cutter::Credentials.new(token, server)
   step.run(github, Cutter::LineClones.new(folder, url: "#{server}/#{repository}.git", credentials:, log: $stderr))

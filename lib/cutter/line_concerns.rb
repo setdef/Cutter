@@ -19,7 +19,8 @@ module Cutter
       red: ["is red, and fixes wait for it",
             "Cutter carried no fix onto %<shown>s, and started no CI run there.",
             "Put %<shown>s right with a commit of your own. #{PUT_RIGHT} If nobody uses that version any more, " \
-            "delete the branch, which retires the line."],
+            "give its line an end-of-life date in the `backports` setting of `.config/cutter.yml`, which " \
+            "retires it."],
       waiting: ["waits for a revert of a fix",
                 "Cutter carried no other fix onto %<shown>s.",
                 "Have the build cop guard %<shown>s with `revert: true`, which reverts the fix there, or revert " \
@@ -36,12 +37,7 @@ module Cutter
                "read the repository, as when the job that calls the release workflow grants no `contents` " \
                "permission. Put that right, or cherry-pick each fix onto %<shown>s yourself with " \
                "`git cherry-pick -x`. #{PUT_RIGHT}"],
-      carry_app: ["needs a GitHub App, and fixes wait for it", "Cutter carried no fix onto %<shown>s.", APP],
-      cut_app: ["needs a GitHub App, and fixes wait for it", "Cutter cut no %<shown>s.", APP],
-      uncut: ["was not cut, and fixes for it wait for you",
-              "Cutter cut no %<shown>s, and cuts a line only in the run that publishes the version that begins it.",
-              "Cut %<shown>s from the newest tag of its minor version, with `git switch -c BRANCH TAG` and " \
-              "`git push origin BRANCH`. #{PUT_RIGHT}"]
+      app: ["needs a GitHub App, and fixes wait for it", "Cutter carried no fix onto %<shown>s.", APP]
     }.freeze
 
     def self.key(line) = "carry #{line}"
@@ -54,9 +50,7 @@ module Cutter
 
     def self.unread(line, summary) = build(:unread, line, summary)
 
-    def self.app(line, summary, did) = build(:"#{did}_app", line, summary)
-
-    def self.uncut(line, summary) = build(:uncut, line, summary)
+    def self.app(line, summary) = build(:app, line, summary)
 
     def self.shown(line) = Issues::Literal.new(line.to_s).span
 

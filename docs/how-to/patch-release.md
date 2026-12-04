@@ -1,14 +1,38 @@
 # Release a fix for an older version
 
-In this guide, you release a fix for a version that people already depend on, after trunk has moved past it: for example, `v1.0.4` while trunk is at 1.2. You fix the bug on trunk, and Cutter carries the fix onto the `release/1.0` branch, where the branch's passing run releases it.
+In this guide, you release a fix for a version that people already depend on, after trunk has moved past it: for example, `v1.0.4` while trunk is at 1.2. You say which versions take fixes, fix the bug on trunk, and Cutter carries the fix onto the `release/1.0` branch, where the branch's passing run releases it.
 
 This applies from 1.0.0 on. Before 1.0.0, release the fix from trunk as the next version: [Release a version](release.md). The guide describes a repository's one project. A package of several gets its fixes on a release branch named with its tag prefix: [Release a fix for an older version of a package](release-packages.md#release-a-fix-for-an-older-version-of-a-package).
 
 ## Before you start
 
+- `.config/cutter.yml` keeps the version's line living for the fix's kind, as [Say which versions take fixes](#say-which-versions-take-fixes) shows. Without a backport policy, Cutter carries no fix. Not in v0.6.2 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87).
 - Your CI workflow runs on pushes to `release/**`, as [Getting started](../getting-started.md) shows.
 - The [build cop](build-cop.md) runs with `revert: true`, and its `branches` input holds `release/*`, as it does by default. It reverts a fix whose CI run fails on a release branch, which is how Cutter skips a fix that doesn't work there.
 - Where your release branches' workflow files differ from trunk's, as they do once trunk changes a workflow file, the release workflow has a [GitHub App](../reference/release.md#a-github-app). Without one, Cutter pushes nothing to such a branch, files an issue titled `` `release/1.0` needs a GitHub App, and fixes wait for it ``, and the branch's runs release nothing.
+
+## Say which versions take fixes
+
+Not in v0.6.2 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87).
+
+Add a `backports` key to `.config/cutter.yml`, with rules for `### Fixed` fixes and for `### Security` fixes. This policy carries each fix onto the two newest minor versions below trunk's, and a security fix also onto each minor version whose first release is less than two years old:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+backports:
+  fixed:
+    - newest-minors: 2
+  security:
+    - newest-minors: 2
+    - released-within-days: 730
+```
+<!-- SPDX-SnippetEnd -->
+
+With trunk at 1.2, both kinds go to 1.1 and 1.0. The rules, and how to end a version's line on a date, are in [The backport policy](../reference/release.md#the-backport-policy).
 
 ## Fix the bug on trunk first
 
@@ -20,7 +44,7 @@ Push the fix. The trunk run that passes releases it, as the next version from tr
 
 ## Let Cutter carry the fix
 
-The run that published the fix from trunk carries it onto each release branch whose CI run on its tip passed. Its summary says so:
+The run that published the fix from trunk carries it onto each line that your backport policy keeps living for the fix's kind, where the CI run on the branch's tip passed. Its summary says so:
 
 ```text
 Carried 7c1e5ab onto release/1.0 in 3d9e0f2, and started ci.yml there.
@@ -39,9 +63,13 @@ Cutter moves `stable` only when the patch is the highest version released so far
 
 ## Where release branches come from
 
-You don't cut them. When trunk releases a newer minor version, such as `v1.1.0`, Cutter cuts `release/1.0` from the newest 1.0 tag and starts your CI workflow there. That run carries every fix trunk released since that tag, and releases them as a patch of 1.0.
+You don't cut them. When a run publishes a fix from trunk, and a line your backport policy keeps living has no branch yet, Cutter cherry-picks the fix onto the line's newest tag and pushes it as the line's branch, then starts your CI workflow there, whose passing run releases the patch:
 
-A branch you cut yourself, from a tag, is a release branch the same way, and Cutter never cuts over one that exists. When GitHub refuses the cut, Cutter doesn't try again, and an issue titled `` `release/1.1` was not cut, and fixes for it wait for you `` says to cut the branch yourself.
+```text
+Cut release/1.0 from v1.0.3 with 7c1e5ab carried onto it in 3d9e0f2, and started ci.yml there.
+```
+
+A line that no fix reaches gets no branch. A branch you cut yourself, from a tag, is a release branch the same way, and Cutter carries onto it as it is.
 
 ## When Cutter skips a fix
 
@@ -86,4 +114,18 @@ When the tip is a fix Cutter carried that failed, and no build cop reverts it, t
 
 ## When the branch is done
 
-Once nobody depends on 1.0 any more, delete `release/1.0`. Cutter carries nothing more there and never cuts it again. Its releases' tags stay, and you can cut the branch again from the newest one.
+Once nobody depends on 1.0 any more, end its line in the backport policy: give it an end-of-life date, the last day it takes a fix, or let the rules stop naming it as newer versions release. Cutter carries nothing more there, and says so in the summary:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+backports:
+  end-of-life:
+    release/1.0: 2027-06-30
+```
+<!-- SPDX-SnippetEnd -->
+
+Then delete `release/1.0` if you like; its releases' tags stay. Deleting the branch alone ends nothing: while the policy keeps 1.0 living, the next fix it takes cuts the branch again from the newest 1.0 tag.

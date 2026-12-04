@@ -2,7 +2,7 @@
 
 `setdef/Cutter/.github/workflows/release.yml` is a reusable workflow. The `release` job of your CI workflow calls it with `uses:`. In a run for `trunk` or a `release/X.Y` branch, it shows the version the commit would release as. When the changelog lists something new, it then releases the commit itself, from the files that run built with that version and tested, with no tag pushed, as [Releasing a commit with no tag pushed](#releasing-a-commit-with-no-tag-pushed) describes. In a run for a version tag you push, such as `v1.0.0`, it releases what that run built. Such a run also records a release that GitHub published before its commit and that your changelog has no record of yet, and from 1.0.0 on moves `stable` to it. A run for any other branch succeeds with a notice that it previews nothing there.
 
-From 1.0.0 on, the job also carries each fix that releases from trunk onto every release line, such as `release/1.0`, and cuts a line's branch when a newer minor version releases, as [Carrying fixes to release lines](#carrying-fixes-to-release-lines) describes.
+From 1.0.0 on, the job also carries each fix that releases from trunk onto each release line, such as `release/1.0`, that your backport policy keeps living, and cuts a line's branch when the line first takes a fix, as [Carrying fixes to release lines](#carrying-fixes-to-release-lines) describes.
 
 The steps to release are in [Release a version](../how-to/release.md), and the reasons behind its rules in [Why a release is a tag on a proven commit](../explanation/releases.md).
 
@@ -106,16 +106,58 @@ A run that holds its release then finishes an older release, as [Finishing a rel
 
 ## Carrying fixes to release lines
 
-From 1.0.0 on, each fix that releases from trunk reaches the people who use an older minor version too. Cutter cherry-picks it onto each release line, the line's CI tests it, and the line's passing run releases the patch, as [Releasing a commit with no tag pushed](#releasing-a-commit-with-no-tag-pushed) describes. Nobody cuts a branch, cherry-picks, or pushes a tag.
+Not in v0.6.2 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87). v0.6.2 and earlier carry every fix onto every line whose branch exists, and cut a line's branch when a newer minor version releases.
 
-- **A fix** is a commit on trunk that adds entries under `### Fixed` or `### Security` in `## [Unreleased]`, and none under another heading or marked `**Breaking:**`. A commit that adds a feature with its fix isn't carried, since a line releases patches alone.
-- **A release line** is a minor version from 1.0.0 on, such as 1.0, once a newer minor or major version has released. Its branch is `release/1.0`, or for a package of the [`packages`](#packages) input, the package's tag prefix and then `release/1.0`, such as `invoice/release/1.0`. The line lives while its branch exists.
+From 1.0.0 on, each fix that releases from trunk reaches the people who use an older minor version too, on the lines your backport policy keeps living. Cutter cherry-picks it onto each such line, the line's CI tests it, and the line's passing run releases the patch, as [Releasing a commit with no tag pushed](#releasing-a-commit-with-no-tag-pushed) describes. Nobody cuts a branch, cherry-picks, or pushes a tag.
+
+- **A fix** is a commit on trunk that adds entries under `### Fixed` or `### Security` in `## [Unreleased]`, and none under another heading or marked `**Breaking:**`. A commit that adds a feature with its fix isn't carried, since a line releases patches alone. A fix that adds entries under `### Security` alone is a security fix, one that adds entries under `### Fixed` alone is a fixed one, and one that adds entries under both goes to the lines that either kind's rules name.
+- **A release line** is a minor version from 1.0.0 on, such as 1.0, below the minor version of trunk's newest release, that has a tag. Its branch is `release/1.0`, or for a package of the [`packages`](#packages) input, the package's tag prefix and then `release/1.0`, such as `invoice/release/1.0`. A package's lines are judged among that package's tags alone.
+- **A living line** is one that your backport policy names for at least one kind of fix: [The backport policy](#the-backport-policy).
+
+### The backport policy
+
+Not in v0.6.2 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87).
+
+The `backports` setting of [the settings file](#the-settings-file) says which lines live, for each kind of fix apart, since a project may carry security fixes further back than other fixes. With no `backports` setting, or no settings file, Cutter carries no fix: backports are your choice. This policy carries a fixed fix onto the newest line, and a security fix onto the newest line of each of the two newest major versions and onto every line released within the last year, and ends `release/1.0` after June 30, 2027:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+backports:
+  fixed:
+    - newest-minors: 1
+  security:
+    - newest-majors: 2
+    - released-within-days: 365
+  end-of-life:
+    release/1.0: 2027-06-30
+```
+<!-- SPDX-SnippetEnd -->
+
+| Key | What it holds |
+| - | - |
+| `fixed` | The rules that name the lines a fixed fix goes to: a list of mappings, each of one rule. A line lives for the kind when any rule names it. Left out, or empty, carries fixed fixes nowhere. |
+| `security` | The same, for security fixes. |
+| `end-of-life` | For each line, by its branch, such as `release/1.0` or `invoice/release/1.0`, the last day on which it takes a fix of either kind, written `YYYY-MM-DD`, in UTC. From the next day on, the line takes no fix, whatever the rules name. A branch of no line of your project caps nothing. |
+
+Each rule takes a whole number above 0 as its N:
+
+| Rule | The lines it names |
+| - | - |
+| `newest-minors: N` | The newest N lines. With trunk's newest release at 2.3.0, and lines 2.2, 2.1, 2.0, 1.4, and 1.3, `newest-minors: 2` names 2.2 and 2.1. |
+| `newest-majors: N` | The newest line of each of the newest N major versions. With the same lines, `newest-majors: 2` names 2.2 and 1.4. |
+| `released-within-days: N` | Each line whose first version, X.Y.0, GitHub published a release of within N days of the run. A line whose X.Y.0 has no published release, as when its run stopped, is named by no such rule. |
+
+Cutter works out which lines live from the policy and your tags in each run that carries, and stores nothing.
 
 ### When a line begins and ends
 
-When a run publishes a minor or major version above 1.0.0 from trunk, such as `v1.2.0`, Cutter cuts the branch of the line before it, `release/1.1`, at the newest 1.1 tag, and starts your CI workflow there. A branch of that name that exists already, as one you cut yourself, stays as it is, and so does one you cut after Cutter looked and before its cut, which GitHub then refuses: Cutter finds the branch and files nothing. No other run cuts a branch. When the cut fails and the branch is still missing, whatever GitHub answers, no later run tries it again, so Cutter files an issue titled `` `release/1.1` was not cut, and fixes for it wait for you ``, which says to cut the branch yourself.
+A line's branch is cut when the line first takes a fix. When a run publishes a release from trunk, and a living line with no branch lacks a fix of a kind it takes, Cutter cherry-picks the fixes onto the line's newest tag, such as `v1.1.2`, and pushes them as the new branch `release/1.1`, then starts your CI workflow there, whose passing run releases the patch. A living line that lacks no fix it takes gets no branch. A branch that exists already, as one you cut yourself, is the line's, as it is.
 
-To retire a line, delete its branch. Cutter never cuts it again. Its tags stay, and you can cut the branch again from the newest one yourself.
+The policy retires a line: once no rule names it, or after its end-of-life date, Cutter carries nothing more onto it, whether or not its branch exists, and the summary says `release/1.0 takes no fix, since the backport policy keeps it living for neither kind.` Deleting a branch retires nothing: a line the policy keeps living gets its branch back, cut from its newest tag, when it next takes a fix. Delete a retired line's branch when nobody needs it; its tags stay.
 
 ### Which runs carry
 
@@ -123,12 +165,12 @@ Two kinds of run of the `release` job carry fixes, after the record step:
 
 | The run | What it carries |
 | - | - |
-| One that published a release from trunk, whether for a tag you pushed or with no tag pushed | That release's fixes, onto every line of a minor version below it. |
-| A run for a line's branch whose other jobs all passed, on the line's tip | Every fix the line lacks of trunk's newest release, onto that line. |
+| One that published a release from trunk, whether for a tag you pushed or with no tag pushed | That release's fixes, onto every living line below it, each of a kind the line takes, cutting the branch of a line that has none. |
+| A run for a line's branch whose other jobs all passed, on the line's tip | Every fix the line lacks of trunk's newest release, of a kind it takes, onto that line, while the policy keeps it living. |
 
-A line lacks each fix on trunk since its branch began, up to trunk's newest release, whose SHA is in no line `(cherry picked from commit SHA)` of a commit on the line, as `git cherry-pick -x` writes it. A fix that a person cherry-picked onto the line with `-x` counts as carried, and so does one the build cop reverted there. A fix that trunk itself reverted before the release isn't carried, since trunk's release no longer has its change. The fix's SHA is in a line `This reverts commit SHA.` in the message of a commit of the release. When trunk applies the fix again, as by reverting the revert, the commit that does so is the fix.
+A line lacks each fix on trunk since its branch began, or since its newest tag when it has no branch, up to trunk's newest release, whose SHA is in no line `(cherry picked from commit SHA)` of a commit on the line, as `git cherry-pick -x` writes it. A fix that a person cherry-picked onto the line with `-x` counts as carried, and so does one the build cop reverted there. A fix that trunk itself reverted before the release isn't carried, since trunk's release no longer has its change. The fix's SHA is in a line `This reverts commit SHA.` in the message of a commit of the release. When trunk applies the fix again, as by reverting the revert, the commit that does so is the fix.
 
-For each line, the run looks at the CI run on the line's tip first:
+For each line with a branch, the run looks at the CI run on the line's tip first. A line with no branch has no such run, so Cutter carries onto its newest tag as onto a tip that passed:
 
 | The CI run on the line's tip | What Cutter does |
 | - | - |
@@ -153,7 +195,7 @@ That needs the build cop to guard the line with `revert: true`. Its `branches` i
 
 ### A broken line
 
-A line whose tip's CI run failed for a cause of its own, such as a tool its build downloads that is gone, gets no fix, and Cutter spends no CI run on it. So does a line whose tip reverts a fix Cutter carried and whose CI run on that tip failed, when no fix Cutter carried is left above the line's last passing run for the build cop to revert: the revert put the line back as it was, and it still fails. An issue titled `` `release/1.0` is red, and fixes wait for it `` says so. Put the line right with a commit of your own: its passing run carries every fix the line lacks, in order, and closes the issue. Or delete the branch, which retires the line.
+A line whose tip's CI run failed for a cause of its own, such as a tool its build downloads that is gone, gets no fix, and Cutter spends no CI run on it. So does a line whose tip reverts a fix Cutter carried and whose CI run on that tip failed, when no fix Cutter carried is left above the line's last passing run for the build cop to revert: the revert put the line back as it was, and it still fails. An issue titled `` `release/1.0` is red, and fixes wait for it `` says so. Put the line right with a commit of your own: its passing run carries every fix the line lacks, in order, and closes the issue. Or retire the line, with an end-of-life date in the [backport policy](#the-backport-policy).
 
 ### When GitHub refuses the push
 
@@ -167,17 +209,18 @@ Git tells Cutter the status of a fetch and nothing else of GitHub's answer, so C
 
 ### Workflow files that differ
 
-GitHub refuses the run's token a push to a line whose workflow files differ from your default branch's, as a line's do once trunk changes a workflow file since the line began, and a cut at such a commit. There Cutter pushes, and cuts, with the token of your [GitHub App](#a-github-app), after which GitHub starts the workflows that run on a push. Without an App, it carries nothing onto such a line, cuts no such branch, and says so in a notice and in an issue titled `` `release/1.0` needs a GitHub App, and fixes wait for it ``; a line's runs can't release there without one either.
+GitHub refuses the run's token a push to a line whose workflow files differ from your default branch's, as a line's do once trunk changes a workflow file since the line began, the push that cuts a line's branch at such a commit included. There Cutter pushes, and cuts, with the token of your [GitHub App](#a-github-app), after which GitHub starts the workflows that run on a push. Without an App, it carries nothing onto such a line, and cuts no such branch, and says so in a notice and in an issue titled `` `release/1.0` needs a GitHub App, and fixes wait for it ``; a line's runs can't release there without one either.
 
 ### What the summary says
 
 Each line the run looks at gets a line of the summary, such as:
 
 ```text
-Carried 7c1e5ab and 9d2f3b1 onto release/1.0 in 3d9e0f2, and started ci.yml there.
+Carried 7c1e5ab and 9d2f3b1 onto release/1.2 in 3d9e0f2, and started ci.yml there.
 Cutter skipped on release/1.1 7c1e5ab, since its cherry-pick conflicts in lib/invoice/total.rb.
-release/1.1 lacks no fix released from trunk up to v1.2.0.
-Cut release/1.1 from 2b8c4d1, and started ci.yml there.
+release/1.1 lacks no fix of the kinds it takes, released from trunk up to v1.3.0.
+Cut release/2.0 from v2.0.4 with 9d2f3b1 carried onto it in 4e1a7c3, and started ci.yml there.
+release/1.0 takes no fix, since the backport policy keeps it living for neither kind.
 ```
 
 ## Inputs
@@ -225,13 +268,16 @@ Without the file, or with a file that holds none of the five keys, such as one t
 
 The file may also hold the [build cop's](build-cop.md#the-settings-file) settings under a `build-cop` key. The release and version workflows read none of them, and refuse a `build-cop` key that the build cop couldn't use. A file that holds only that key leaves these workflows on their inputs.
 
+The file also holds the [backport policy](#the-backport-policy), under a `backports` key, which no input gives. The release job's carry step reads it whichever of the file and the inputs gives the other settings, so a file that holds only a `backports` key gives the policy and leaves the five settings to the inputs. Not in v0.6.2 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87).
+
 Cutter can't use a file:
 
 - over 64 KiB, which it refuses before it parses it;
 - that isn't YAML, or holds no YAML document, as an empty file or one of comments alone, or more than one;
 - with an alias, or a tag, such as `!!str`: put a value in quotes to make it a string;
 - that gives a key twice in one mapping, counting `~` and `null` as one key, has a key that is a list or a mapping, has a merge key `<<`, or nests mappings and lists more than 16 deep;
-- with a key that is no setting, a value of the wrong type, a changelog path that is empty or has an empty part, `.`, or `..`, a tag prefix the `packages` input would refuse, or two packages with one prefix.
+- with a key that is no setting, a value of the wrong type, a changelog path that is empty or has an empty part, `.`, or `..`, a tag prefix the `packages` input would refuse, or two packages with one prefix;
+- with a backport rule that is no mapping of exactly one of `newest-minors`, `newest-majors`, and `released-within-days`, a rule's N that is no whole number above 0, an `end-of-life` key that is no line's branch, such as `release/1.0` or `invoice/release/1.0`, with a minor version from 1.0 on, or an end-of-life date that is no real day written `YYYY-MM-DD`.
 
 Cutter stops every run for such a file, a run for a branch it previews nothing on included, as it does for a `packages` input it can't read, and files no issue. The message gives the key's path, or a line and a column, and nothing else of the file, such as `Cutter can't use .config/cutter.yml at 4f2a9c1: packages[0].prefix has no letter or digit to title its releases with`. A key longer than 64 characters, which no setting has, is named by its first 64, in quotes and followed by `...`.
 
@@ -542,7 +588,7 @@ A run that leaves work for a person files an issue in your repository, so that y
 | A run for a tag that a step before step 8 stops, or that a failed request to GitHub stops, as a 5xx or a timeout does, since no later run finishes the release of a tag; a record that stops with a message that doesn't end with `; a later run of the release job records it`; a record that loses every race to another push; and a record whose git fetch GitHub refuses with a status of 401, 403, or 404 | One for each tag's release, titled ``Cutter can't finish the release of `v0.4.0` ``, with the tag's name as code so that it mentions nobody and links nothing. | A run records the release on every branch, or a run for the tag finds it finished. |
 | `stable` behind the highest release: without a [GitHub App](#a-github-app) where the workflow files differ, with an App that has a problem, or with a move that GitHub refuses with a status of 4xx that asking again doesn't change, which leaves out 408, 429, and a 403 that GitHub gives for a rate limit | One, titled `Cutter can't move stable to the highest release`. | A run finds `stable` at the release. When you move `stable` yourself, the issue stays open until the record step of a release looks at `stable` again. |
 | A run for a branch that isn't your default branch, and can't tag its commit, because the commit's workflow files differ from your default branch's and you gave no App. A run for your default branch files nothing for it, since the next commit's run releases the changes. | One, titled `Cutter can't release a commit whose workflow files differ from the default branch's`, which says to give it an App. Once `stable` is your default branch, every commit after a change to a workflow file differs from it, so no run for a branch releases without one. A release branch whose workflow files differ from the default branch's holds every run's release. | A run publishes a release. |
-| A release line that is broken, that waits for a revert of a fix whose CI run failed there, that needs a [GitHub App](#a-github-app) before Cutter can carry onto it or cut it, that GitHub refuses every push of carried fixes or the fetch of trunk's commits to, or that GitHub refused to cut. | One for each line, titled `` `release/1.0` is red, and fixes wait for it ``, `` `release/1.0` waits for a revert of a fix ``, `` `release/1.0` needs a GitHub App, and fixes wait for it ``, `` `release/1.0` can't take carried fixes, and they wait for you ``, `` `release/1.0` can't be read, and fixes wait for you ``, or `` `release/1.1` was not cut, and fixes for it wait for you ``: [Carrying fixes to release lines](#carrying-fixes-to-release-lines). | A run that carries finds the line well, as when its tip's CI run passed. A run that finds the line's CI run still going, or that fails to ask GitHub, leaves the issue open. |
+| A release line that is broken, that waits for a revert of a fix whose CI run failed there, that needs a [GitHub App](#a-github-app) before Cutter can carry onto it or cut it, or that GitHub refuses every push of carried fixes or the fetch of trunk's commits to. | One for each line, titled `` `release/1.0` is red, and fixes wait for it ``, `` `release/1.0` waits for a revert of a fix ``, `` `release/1.0` needs a GitHub App, and fixes wait for it ``, `` `release/1.0` can't take carried fixes, and they wait for you ``, or `` `release/1.0` can't be read, and fixes wait for you ``: [Carrying fixes to release lines](#carrying-fixes-to-release-lines). | A run that carries finds the line well, as when its tip's CI run passed, or the backport policy retired it. A run that finds the line's CI run still going, or that fails to ask GitHub, leaves the issue open. |
 
 Each issue says what happened, as the run's messages say it, what Cutter tried, and what to do, and links the run that last updated it. A later run updates the open issue for the same problem rather than filing another. Each has the label `cutter`, and its body starts with a hidden line that holds its problem's key; keep both, since a later run finds the issue by them and by its author, `github-actions[bot]`. The run's messages hold no token and no key, and the issue shows them as code, so a name in them mentions nobody. A request to GitHub that fails in a run for a branch, and a record that stops because GitHub failed in a way a later run doesn't meet again, file nothing.
 
@@ -615,7 +661,7 @@ Each message gives what Cutter found and what to do. With issues, a message for 
 
 A run on a branch that Cutter previews nothing on makes none. A run on any other branch makes a few GitHub API requests, and a few more for each package of the `packages` input. For a version whose tag exists on no other commit, that includes one request to ask whether the commit is on trunk, and one more for a patch release from 1.0.0 on whose commit isn't. It also reads trunk's changelog, and from 1.0.0 on asks where `stable` points, and a run that [finishes a release](#finishing-a-release-on-a-later-run) makes what a record step makes. A release makes a few dozen, one download of the artifact, and one upload of each of its files. GitHub allows a run's token 1,000 API requests per hour in a repository, shared with your other workflows' runs.
 
-A run that carries fixes asks for each line's branches, one request, and for each line the CI run on its tip and whether it lacks anything of the release, one request each. A line that lacks commits costs one more request for the commits on the line, a fetch of trunk's commits since the line began, and one push. A run that published nothing from trunk and is no run of a line carries nothing and asks nothing.
+A run that carries fixes reads the settings file, one request, and asks for your tags and each line's branches, one request each for each hundred, and for each living line with a branch the CI run on its tip, and for each living line whether it lacks anything of the release, one request each. A `released-within-days` rule costs one request for each line whose first version has a tag. A line that lacks commits costs one more request for the commits on the line, a fetch of trunk's commits since the line began, and one push. A run that published nothing from trunk and is no run of a line carries nothing and asks nothing.
 
 One release runs at a time in each repository: a run for a second tag waits for the first to finish, and neither cancels the other. With [`release-without-tag`](#release-without-tag) set to `true`, the release job of each run for `trunk` or a branch whose name holds `release/` waits in the same line, and downloads your artifact and the version workflow's record, whether or not the run releases.
 

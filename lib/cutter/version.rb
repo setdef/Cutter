@@ -34,8 +34,6 @@ module Cutter
 
     def line_name = "release/#{@major}.#{@minor}"
 
-    def starts_line? = stable? && @patch.zero? && self > STABLE
-
     def after(change)
       case stable? ? change : BEFORE_STABLE.fetch(change)
       when :major then Version.new(@major + 1, 0, 0)

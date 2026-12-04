@@ -47,7 +47,7 @@ module Cutter
   class AppPush < LinePush
     def outcome(tried)
       problem = missing
-      problem ? AppNotice.new(line, "#{tried.said}#{problem}", :carry) : super
+      problem ? AppNotice.new(line, "#{tried.said}#{problem}") : super
     end
 
     private

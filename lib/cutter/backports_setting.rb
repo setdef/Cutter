@@ -1,0 +1,15 @@
+# frozen_string_literal: true
+
+require_relative "backport_rule_check"
+require_relative "end_of_life_check"
+require_relative "list_rule"
+require_relative "mapping_rule"
+
+module Cutter
+  module BackportsSetting
+    RULES = ListRule.new(BackportRuleCheck)
+
+    BACKPORTS = MappingRule.new({ "fixed" => RULES, "security" => RULES, "end-of-life" => EndOfLifeCheck },
+                                stranger: "is not a setting of the backport policy's")
+  end
+end

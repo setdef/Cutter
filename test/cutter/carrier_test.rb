@@ -23,7 +23,7 @@ class CarrierTest < CarrierTestCase
   def test_carries_nothing_onto_a_line_that_holds_every_commit_of_the_release
     hold(lacking: false)
 
-    assert_equal ["", "release/1.0 lacks no fix released from trunk up to v1.1.0.\n"], said
+    assert_equal ["", "release/1.0 lacks no fix of the kinds it takes, released from trunk up to v1.1.0.\n"], said
     assert_empty clones.clone.pushes
   end
 

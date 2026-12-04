@@ -12,14 +12,13 @@ class LineConcernsTest < Minitest::Test
 
   def test_shows_the_line_as_code_in_the_title_of_each_issue
     titles = [Cutter::LineConcerns.red(LINE, "red"), Cutter::LineConcerns.waiting(LINE, "waits"),
-              Cutter::LineConcerns.app(LINE, "app", :cut), Cutter::LineConcerns.uncut(LINE, "uncut")]
-             .map(&:title)
+              Cutter::LineConcerns.app(LINE, "app")].map(&:title)
 
-    assert_equal([true] * 4, titles.map { it.start_with?("#{SHOWN} ") })
+    assert_equal([true] * 3, titles.map { it.start_with?("#{SHOWN} ") })
   end
 
   def test_shows_the_line_as_code_in_what_cutter_tried
-    concern = Cutter::LineConcerns.app(LINE, "app", :carry)
+    concern = Cutter::LineConcerns.app(LINE, "app")
 
     assert_includes concern.body("run"), "Cutter carried no fix onto #{SHOWN}."
   end

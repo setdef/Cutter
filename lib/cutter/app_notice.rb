@@ -5,8 +5,8 @@ require_relative "line_outcome"
 
 module Cutter
   class AppNotice < UnsettledNotice
-    def initialize(line, summary, did)
-      super(line, summary, LineConcerns.app(line, summary, did))
+    def initialize(line, summary)
+      super(line, summary, LineConcerns.app(line, summary))
     end
   end
 end

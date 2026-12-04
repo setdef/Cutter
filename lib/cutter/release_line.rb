@@ -5,11 +5,6 @@ require_relative "version"
 
 module Cutter
   class ReleaseLine
-    def self.of(tagged, prefix)
-      version = tagged.version || Version::FIRST
-      new("#{prefix}#{version.line_name}", tagged.commit, version.line) if version.stable?
-    end
-
     def initialize(branch, tip, version, kinds = Fix::KINDS.values)
       @branch = branch
       @tip = tip
@@ -26,11 +21,15 @@ module Cutter
 
     def head = @branch
 
+    def verdict(lines, workflow) = lines.tested(workflow, @branch, @tip)
+
     def carried(fixes, tip) = "Carried #{fixes} onto #{self} in #{tip}"
 
     def below?(released) = @version.stable? && @version < released.line
 
     def taken(fixes) = fixes.select { it.kinds.intersect?(@kinds) }
+
+    def taking(kinds) = ReleaseLine.new(@branch, @tip, @version, kinds)
 
     def to_s = @branch
   end

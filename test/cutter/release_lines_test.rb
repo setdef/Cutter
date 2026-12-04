@@ -5,7 +5,6 @@ require "cutter/package"
 require "cutter/project"
 require "cutter/release_lines"
 require "cutter/version"
-require "support/fake_lines"
 
 class ReleaseLinesTest < Minitest::Test
   TIP = "a" * 40
@@ -14,7 +13,7 @@ class ReleaseLinesTest < Minitest::Test
 
   def initialize(name)
     super
-    @github = FakeLines.new(tips: TIPS)
+    @tips = TIPS
   end
 
   def test_lists_the_lines_from_1_0_below_the_minor_of_a_release
@@ -32,6 +31,6 @@ class ReleaseLinesTest < Minitest::Test
   private
 
   def branches(project, version)
-    Cutter::ReleaseLines.new(@github, project).below(Cutter::Version.parse(version)).map(&:branch)
+    Cutter::ReleaseLines.new(@tips, project).below(Cutter::Version.parse(version)).map(&:branch)
   end
 end

@@ -32,6 +32,8 @@ module Cutter
 
     def picked = PickedFixes.new(@carrier.github.commits(@released.commit, @line.head))
 
-    def held = LineOutcome.new(@line, "#{@line} lacks no fix released from trunk up to #{@released.tag}.")
+    def held
+      LineOutcome.new(@line, "#{@line} lacks no fix of the kinds it takes, released from trunk up to #{@released.tag}.")
+    end
   end
 end

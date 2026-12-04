@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "backports"
 require_relative "input_settings"
 require_relative "settings_file"
 require_relative "unusable_settings"
@@ -11,7 +12,7 @@ module Cutter
       when UnusableSettings then file
       # A file with none of the release and version workflows' settings says
       # nothing of them, so their inputs stand, as with no file.
-      else (file if file&.release?) || inputs(env)
+      else (file if file&.release?) || inputs(env, file&.backports || Backports::NONE)
       end
     end
 
@@ -24,8 +25,10 @@ module Cutter
       SettingsFile.new(text, commit).settings if text
     end
 
-    def self.inputs(env)
-      settings = InputSettings.new(env)
+    def self.inputs(env, backports = Backports::NONE)
+      # The backport policy has no input, so a file that holds none of the
+      # other settings still gives it.
+      settings = InputSettings.new(env, backports)
       settings.problem&.then { UnusableSettings.new(it) } || settings
     end
   end

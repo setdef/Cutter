@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "backports_documents"
 require_relative "plain_value_documents"
 
 module SettingsDocuments
@@ -37,6 +38,7 @@ module SettingsDocuments
     "build-cop: {branches: [\"release/[0-9].*\"]}\n",
     "title: Invoice\nbuild-cop: {days: 3}\n",
     "changelog: CHANGELOG.md\npackages: []\nrecord-command: \"\"\ntitle: \"\"\nrelease-without-tag: true\n",
+    *BackportsDocuments::USABLE,
     *PlainValueDocuments::USABLE
   ].freeze
 
@@ -97,6 +99,7 @@ module SettingsDocuments
     "build-cop: {days: [3]}\n",
     "build-cop: {days: .inf}\n",
     "build-cop: {days: .nan}\n",
+    *BackportsDocuments::UNUSABLE,
     *PlainValueDocuments::UNUSABLE
   ].freeze
 end

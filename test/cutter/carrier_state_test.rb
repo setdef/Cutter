@@ -24,7 +24,7 @@ class CarrierStateTest < CarrierTestCase
   def test_carries_nothing_when_the_commits_the_line_lacks_hold_no_fix
     clone_with(fixes: [])
 
-    assert_equal "release/1.0 lacks no fix released from trunk up to v1.1.0.\n", said.last
+    assert_equal "release/1.0 lacks no fix of the kinds it takes, released from trunk up to v1.1.0.\n", said.last
   end
 
   def test_warns_and_leaves_the_line_to_a_later_run_when_github_fails

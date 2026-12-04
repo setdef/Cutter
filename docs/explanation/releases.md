@@ -40,8 +40,8 @@ Before 1.0.0, a fix ships as the next release from trunk: nobody expects a fix t
 
 A library can't do that after 1.0.0. People who depend on 1.0 can't take 1.1's changes just to get a fix, so the fix has to ship as `1.0.1`, even after trunk has moved on to 1.1 and beyond. This is the practice [branch for release](https://trunkbaseddevelopment.com/branch-for-release/) describes, in its late form:
 
-- You release from trunk. When 1.1.0 releases, Cutter cuts a `release/1.0` branch from the newest 1.0 tag.
-- You fix the bug on trunk first, with a test, and Cutter cherry-picks the fix onto each release branch once trunk releases it. Fixing the release branch first risks the fix never reaching trunk, and the bug coming back in the next release.
+- You release from trunk, and say in a backport policy which older versions take fixes, and how long.
+- You fix the bug on trunk first, with a test, and Cutter cherry-picks the fix onto each release branch the policy keeps living once trunk releases it, cutting a version's `release/1.0` branch from its newest tag when it first takes a fix. Fixing the release branch first risks the fix never reaching trunk, and the bug coming back in the next release.
 - CI runs on the release branch too, and Cutter releases `v1.0.1` from it the same way it releases from trunk. A fix whose CI fails on the branch didn't work there, and the build cop reverts it, as it reverts any commit that turns a branch red.
 
 An application you deploy continuously doesn't need release branches: it ships the fix from trunk. A library does, because its users choose when to upgrade.

@@ -1,13 +1,18 @@
 # frozen_string_literal: true
 
+require_relative "backports"
 require_relative "packages"
 
 module Cutter
   class InputSettings
-    def initialize(env)
+    def initialize(env, backports = Backports::NONE)
       @env = env
+      @backports = backports
       @packages = nil
     end
+
+    # @dynamic backports
+    attr_reader :backports
 
     def problem = packages.problem
 

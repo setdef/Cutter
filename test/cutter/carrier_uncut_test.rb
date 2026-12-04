@@ -23,6 +23,19 @@ class CarrierUncutTest < CarrierTestCase
     assert_equal [DUE.sha], clones.clone.carried
   end
 
+  def test_cuts_the_branch_with_the_runs_token_and_starts_ci_there
+    said(:passed, UNCUT)
+
+    assert_equal [[:run], [FakeLines::Started.new("ci.yml", "release/1.0")]], [clones.clone.pushes, github.requests]
+  end
+
+  def test_cuts_nothing_without_an_app_where_the_tags_workflow_files_differ
+    hold(differing: true)
+
+    assert_match(/GitHub refuses the run's token a push there, so Cutter carried nothing/, said(:passed, UNCUT).first)
+    assert_empty clones.clone.pushes
+  end
+
   def test_says_it_cut_the_branch_with_the_apps_token_and_starts_nothing
     hold(differing: true, apps: [:app])
 
