@@ -32,6 +32,11 @@ class RubyCriticReport
     private def rating_problems: () -> Array[String]
   end
 
+  # The Ruby program that starts RubyCritic with the paths it reads from
+  # standard input, separated by NUL characters, and the options it gets as
+  # arguments.
+  RUN: String
+
   # Analyzes the Ruby files at `paths`.
   def initialize: (Array[String] paths) -> void
 
