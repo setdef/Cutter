@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-require_relative "flags"
+require_relative "option_table"
+require_relative "usage_error"
 
 module Cutter
   module CommandLine
@@ -15,7 +16,12 @@ module Cutter
       # @dynamic usage, summary, about, options
       attr_reader :usage, :summary, :about, :options
 
-      def page(manual) = manual.page(@about, @usage, Flags.summary([*Flags::GLOBAL, *@options]))
+      def taking(options)
+        foreign = options.beyond([*OptionTable::GLOBAL, *@options])
+        foreign.empty? ? options : raise(UsageError.foreign(name, OptionTable.word(foreign.fetch(0))))
+      end
+
+      def page(manual) = manual.page(@about, @usage, OptionTable.summary([*OptionTable::GLOBAL, *@options]))
 
       def name = @usage.split.first
     end

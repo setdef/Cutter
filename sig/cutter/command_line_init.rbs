@@ -1,0 +1,421 @@
+# `cutter init`, which writes a project's `.config/cutter.yml`.
+module Cutter
+  module CommandLine
+    # `cutter init`, which writes `.config/cutter.yml` for a project that has
+    # none, from what it finds in the git repository, with InitRun.
+    class Init < Topic
+      # What `cutter init` does, for its help.
+      ABOUT: String
+
+      # The formats `cutter init` writes its answer in: text and json.
+      FORMATS: Array[String]
+
+      # The key of each option `cutter init` takes beyond
+      # OptionTable::GLOBAL.
+      OPTIONS: Array[Symbol]
+
+      # Holds the help of `cutter init`, and `build`, the build of Cutter
+      # whose commit it pins.
+      def initialize: (?Build build) -> void
+
+      # Runs `cutter init` with `options`, writing to `console`, as
+      # InitRun#answer does, and returns the exit status. Raises UsageError
+      # for an operand, or a format other than text or json.
+      def run: (Array[String] operands, Options options, Console console) -> Integer
+
+      @build: Build
+    end
+
+    # One run of `cutter init`, with its options.
+    class InitRun
+      # Holds `options`, writes to `console`, and pins the commit of `build`.
+      def initialize: (Options options, Console console, Build build) -> void
+
+      # Writes the settings file, the one the options give with `--config`,
+      # from the folder they give with `-C`, or else `.config/cutter.yml` at
+      # the root of the git repository there, through a file beside it that
+      # it renames. Writes on standard output what it wrote and what to do
+      # next, in the format of the options' Options#format. Returns 0.
+      # Raises Unwritten when the file exists, without `--force`; and
+      # Refusal when the folder is in no git repository, it needs an answer
+      # it can't ask for, it can't write the file, or the settings it would
+      # write are some that Cutter's workflows couldn't use, which it never
+      # writes.
+      def answer: () -> Integer
+
+      @options: Options
+      @console: Console
+      @build: Build
+      @repository: Repository
+
+      private def free: (SettingsTarget target) -> SettingsTarget
+      private def written: () -> String
+      private def checked: (String text, SettingsTarget target) -> String
+    end
+
+    # What `cutter init` wrote, and what to do next.
+    class InitAnswer
+      # Holds `name`, the settings file's name as the person gave it, and
+      # `text`, what it holds.
+      def initialize: (String name, String text) -> void
+
+      # Writes the answer on `out`: for `--format json`, the document of
+      # #to_h, and otherwise a line that says which file it wrote, then,
+      # unless quiet, a line that says what to run next.
+      def write: (IO | StringIO out, Options options) -> void
+
+      # Returns the answer for a JSON document: `path`, the file's name;
+      # `written`, whether it was written; `text`, what it holds; `delete`
+      # and `keep`, the inputs of workflows that call Cutter to delete and
+      # to keep; and `add`, the workflow lines to add, or nil.
+      def to_h: () -> Hash[Symbol, untyped]
+
+      @name: String
+      @text: String
+
+      private def lines: (Options options) -> String
+    end
+
+    # The build of Cutter that `cutter` runs, whose commit `cutter init`
+    # pins.
+    class Build
+      # The root folder of the checkout of Cutter this code is in, when it
+      # is in one.
+      CHECKOUT: String
+
+      # The version of a checkout of Cutter: `unreleased`.
+      UNRELEASED: String
+
+      # Holds `folder`, the root of a checkout of Cutter, and the `version`
+      # and `commit` a release was built from, as Dispatch::VERSION and
+      # Dispatch::COMMIT give them.
+      def initialize: (?String folder, ?version: String, ?commit: String?) -> void
+
+      # Returns the Pin: the commit a release was built from, or else the
+      # commit checked out in the folder, when it is the root of a git
+      # repository, or else none; labeled `unreleased` for a checkout, and
+      # `v` and the version for a release. Writes each git command to
+      # `trace`.
+      def pin: (IO | StringIO trace) -> Pin
+
+      @folder: String
+      @version: String
+      @commit: String?
+
+      private def label: () -> String
+    end
+
+    # A commit of Cutter that `cutter init` pins, and its label.
+    class Pin
+      # Holds `commit`, a full SHA, or nil, and `label`, such as `v0.9.0`.
+      def initialize: (String? commit, String label) -> void
+
+      # The full SHA of the commit, or nil.
+      attr_reader commit: String?
+
+      # What a workflow's comment says of the commit: `v` and a version,
+      # or `unreleased`.
+      attr_reader label: String
+
+      # Returns the comment that points editors at Cutter's JSON Schema at
+      # the commit, `# yaml-language-server: $schema=` and its address, or
+      # nil without a commit.
+      def schema: () -> String?
+
+      @commit: String?
+      @label: String
+    end
+
+    # git, in a folder, which writes each command it runs to a trace first.
+    class TracedGit
+      # git's command for the root of a repository.
+      TOPLEVEL: Array[String]
+
+      # Runs git in `folder`, and writes each command, and what git writes
+      # on standard error, to `trace`.
+      def initialize: (String folder, IO | StringIO trace) -> void
+
+      # Runs git with `words`, and returns what it wrote on standard
+      # output, whether it succeeded, and what it wrote on standard error.
+      def try: (Array[String] words) -> [String, bool, String]
+
+      # Runs git with `words`, and returns what it wrote on standard
+      # output. Raises GitFailure when git fails.
+      def run: (Array[String] words) -> String
+
+      # Returns the root of the repository that holds the folder, or nil
+      # when it is in none.
+      def top: () -> String?
+
+      # Returns the full SHA of the commit checked out, when the folder is
+      # the root of its repository, and otherwise nil.
+      def own_head: () -> String?
+
+      @folder: String
+      @trace: IO | StringIO
+      @git: Git
+
+      private def traced: [T] (Array[String] words) { () -> T } -> T
+    end
+
+    # What `cutter init` finds in a repository: its changelogs and the
+    # prefixes of its tags.
+    class Survey
+      # A tag's name as Cutter's packages give it: a prefix, then `v` and a
+      # version.
+      PREFIXED: Regexp
+
+      # Reads `files`, the paths git tracks, for each `CHANGELOG.md`, and
+      # `tags`, the names of tags, for each prefix the packages input would
+      # take.
+      def initialize: (Array[String] files, Array[String] tags) -> void
+
+      # Returns whether the repository is plainly one project: one
+      # changelog or none, and no tag with a prefix.
+      def plain?: () -> bool
+
+      # Returns one project, with the changelog at the root, or the only
+      # one, or with `CHANGELOG.md` when there is none; or nil when there
+      # are several and none at the root.
+      def sole: () -> SoleLayout?
+
+      # Returns what the repository may release: #sole, when there is one,
+      # then the packages PackageProposal names, when it names them.
+      def choices: () -> Array[_Layout]
+
+      # Returns each changelog's path on a line of its own, indented.
+      def changelogs: () -> String
+
+      # Returns what it found, in words, such as `the repository has 3
+      # changelogs, and tags with the prefixes invoice/ and receipt/`.
+      def described: () -> String
+
+      @changelogs: Array[String]
+      @prefixes: Array[String]
+
+      private def root_or_none?: () -> bool
+    end
+
+    # What a repository releases, as the settings file says it.
+    interface _Layout
+      # Returns the settings that say it, which a file at the workflows'
+      # defaults leaves out.
+      def settings: () -> Hash[String, untyped]
+
+      # Returns it in words, for a question's choice.
+      def choice: () -> String
+    end
+
+    # A repository that releases one project, with one changelog.
+    class SoleLayout
+      include _Layout
+
+      # The changelog the workflows read by default: `CHANGELOG.md`.
+      CHANGELOG: String
+
+      # Holds `changelog`, the path of the project's changelog.
+      def initialize: (String changelog) -> void
+
+      @changelog: String
+    end
+
+    # A repository of packages that release apart.
+    class PackagesLayout
+      include _Layout
+
+      # Returns the packages of `words`, the values of `--package`, or nil
+      # for none. Raises UsageError for a word with no `=`.
+      def self.given: (Array[String] words) -> PackagesLayout?
+
+      # Returns the tag prefix and the changelog of `word`, split at its
+      # first `=`. Raises UsageError when it has none.
+      def self.pair: (String word) -> [String, String]
+
+      # Holds `pairs`, each package's tag prefix and changelog path.
+      def initialize: (Array[[String, String]] pairs) -> void
+
+      # Returns whether there is a package, and each has a tag prefix of
+      # its own that the packages input would take.
+      def named?: () -> bool
+
+      @pairs: Array[[String, String]]
+
+      private def prefix_counts: () -> Hash[String, Integer]
+    end
+
+    # The packages `cutter init` proposes for a repository's changelogs.
+    class PackageProposal
+      # Holds `changelogs`, the paths of the repository's changelogs, and
+      # `prefixes`, the prefixes of its tags.
+      def initialize: (Array[String] changelogs, Array[String] prefixes) -> void
+
+      # Returns a package for each changelog in a folder, with the tag
+      # prefix whose name is the folder's path or name, or else the
+      # folder's name and `/`, or its path and `/` when two folders have
+      # that name; or nil when that names no package, or names two alike.
+      def layout: () -> PackagesLayout?
+
+      @folders: Array[String]
+      @prefixes: Array[String]
+
+      private def prefix: (String folder) -> String
+      private def shared?: (String base) -> bool
+    end
+
+    # How `cutter init` learns what the repository releases.
+    class LayoutChoice
+      # Reads `options`, which may answer, and `survey`, and asks on
+      # `console` when it needs to.
+      def initialize: (Options options, Survey survey, Console console) -> void
+
+      # Returns what `--changelog` or `--package` gives; or else, for a
+      # repository Survey#plain? finds, its one project; or else the
+      # answer to a Question. Raises UsageError for both flags, and Refusal
+      # when it needs an answer and standard input is no terminal, or the
+      # options give `--no-input`.
+      def layout: () -> _Layout
+
+      @options: Options
+      @survey: Survey
+      @console: Console
+
+      private def given: () -> _Layout?
+      private def plain: () -> SoleLayout?
+      private def asked: () -> _Layout
+    end
+
+    # The question `cutter init` asks a person at a terminal: whether the
+    # repository releases one project or packages apart.
+    class Question
+      # The flags that answer the question instead.
+      ANSWERS: String
+
+      # Asks on `console`'s standard error, reads the answer on its
+      # standard input, and offers the choices of `survey`.
+      def initialize: (Console console, Survey survey) -> void
+
+      # Writes the question, and returns the choice the person answers
+      # with its number, asking again after an answer that is no choice's.
+      # Raises Refusal when there is no choice, or standard input ends.
+      def answer: () -> _Layout
+
+      @console: Console
+      @survey: Survey
+      @choices: Choices
+
+      private def chosen: () -> _Layout
+      private def reply: () -> String
+      private def ended: () -> bot
+    end
+
+    # The choices a Question offers, each by its number from 1.
+    class Choices
+      # Holds `layouts`, in the order to offer them.
+      def initialize: (Array[_Layout] layouts) -> void
+
+      # Returns whether there is no choice.
+      def none?: () -> bool
+
+      # Returns each choice on a line of its own, indented, with its
+      # number.
+      def listed: () -> String
+
+      # Returns the prompt for an answer, such as `Answer 1 or 2: `.
+      def prompt: () -> String
+
+      # Returns the choice whose number `line` gives, spaces and its end
+      # aside, or nil when it gives none.
+      def pick: (String line) -> _Layout?
+
+      @layouts: Array[_Layout]
+    end
+
+    # Words for a list.
+    module Prose
+      # Returns `items` as a list in words: `a`, `a and b`, or `a, b, and
+      # c`.
+      def self.list: (Array[String] items) -> String
+    end
+
+    # The lines of a YAML document that `cutter init` writes by hand, in a
+    # fixed layout, with every string quoted.
+    module YamlLines
+      # The characters YamlLines writes as escapes in a quoted string,
+      # where JSON leaves them as they are: those YAML can't hold as they
+      # are, and those a reader of YAML 1.1 takes for a line break.
+      RAW: Regexp
+
+      # Returns the lines of the mapping `values`, each key indented by
+      # `indent`.
+      def self.mapping: (Hash[String, untyped] values, String indent) -> Array[String]
+
+      # Returns the lines of one key, `head`, which ends with its colon,
+      # and its `value`, at `indent`.
+      def self.entry: (String head, untyped value, String indent) -> Array[String]
+
+      # Returns the lines of `head` and the list `items`: in brackets, on
+      # one line, for a list of strings, and a block of items for a list of
+      # mappings.
+      def self.list: (String head, Array[untyped] items, String indent) -> Array[String]
+
+      # Returns the lines of one mapping in a list, at `indent`.
+      def self.item: (Hash[String, untyped] values, String indent) -> Array[String]
+
+      # Returns `value` as YAML 1.2 reads it back: a string in double
+      # quotes, and a boolean or a number as it is.
+      def self.scalar: (untyped value) -> String
+
+      # Returns `text` in double quotes, with what YAML needs escaped.
+      def self.quoted: (String text) -> String
+    end
+
+    # The text `cutter init` writes in a settings file.
+    class WrittenSettings
+      # Holds `values`, the settings in the order to write them, and
+      # `first`, a line to write first, or nil.
+      def initialize: (Hash[String, untyped] values, String? first) -> void
+
+      # Returns the text: `first`, then the settings, or `{}` for none.
+      def text: () -> String
+
+      @values: Hash[String, untyped]
+      @first: String?
+
+      private def body: () -> Array[String]
+    end
+
+    # The settings file `cutter init` writes.
+    class SettingsTarget
+      # Returns the file that `options` give with `--config`, from the
+      # folder they give with `-C`, or else SettingsFile::PATH at the root
+      # of `repository`. Raises UsageError for `--config -`, and Refusal as
+      # Repository#root does.
+      def self.chosen: (Options options, Repository repository) -> SettingsTarget
+
+      # Returns SettingsFile::PATH at `root`, a repository's root.
+      def self.at: (String root) -> SettingsTarget
+
+      # Writes the file at `path`, which messages call `name`.
+      def initialize: (String path, String name) -> void
+
+      # The file's name, as messages give it.
+      attr_reader name: String
+
+      # Returns whether something is at the path: a file, a folder, or a
+      # symbolic link, even one that points nowhere.
+      def taken?: () -> bool
+
+      # Writes `text` to a new file in the same folder, making the folder
+      # when it is missing, and renames it over the path, so that the file
+      # is whole or absent, and its lines end as `text`'s do on every
+      # system. Raises Refusal, as Refusal.unwritable gives it, when the
+      # system refuses, and leaves no new file then.
+      def write: (String text) -> void
+
+      @path: String
+      @name: String
+
+      private def place: (String scratch, String text) -> void
+    end
+  end
+end

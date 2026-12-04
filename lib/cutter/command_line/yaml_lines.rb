@@ -1,0 +1,44 @@
+# frozen_string_literal: true
+
+require "json"
+
+module Cutter
+  module CommandLine
+    module YamlLines
+      # Characters JSON leaves as they are, which YAML can't hold as they are
+      # in a quoted string, or which a reader of YAML 1.1, libyaml among them,
+      # takes for a line break.
+      RAW = /[\u007f-\u009f\u2028\u2029\ufeff\ufffe\uffff]/
+
+      def self.mapping(values, indent) = values.flat_map { |key, value| entry("#{indent}#{key}:", value, indent) }
+
+      def self.entry(head, value, indent)
+        case value
+        when Hash then value.empty? ? ["#{head} {}"] : [head, *mapping(value, "#{indent}  ")]
+        when Array then list(head, value, indent)
+        else ["#{head} #{scalar(value)}"]
+        end
+      end
+
+      def self.list(head, items, indent)
+        return ["#{head} [#{items.map { scalar(it) }.join(', ')}]"] unless items.first.is_a?(Hash)
+
+        [head, *items.flat_map { item(it, "#{indent}  ") }]
+      end
+
+      def self.item(values, indent)
+        first, *rest = mapping(values, "#{indent}  ")
+        ["#{indent}- #{first.to_s.lstrip}", *rest]
+      end
+
+      def self.scalar(value) = value.is_a?(String) ? quoted(value) : value.to_s
+
+      def self.quoted(text)
+        # YAML 1.2 reads a JSON string as the same string, and Cutter reads
+        # the file as YAML 1.2. Quoting every string keeps a value such as
+        # `yes` or `1:30` the string it is in every reader.
+        JSON.generate(text).gsub(RAW) { format("\\u%04x", it.ord) }
+      end
+    end
+  end
+end

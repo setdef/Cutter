@@ -1,0 +1,48 @@
+# frozen_string_literal: true
+
+require_relative "build"
+require_relative "init_run"
+require_relative "topic"
+require_relative "usage_error"
+
+module Cutter
+  module CommandLine
+    class Init < Topic
+      ABOUT = <<~TEXT
+        cutter init writes .config/cutter.yml at the root of the git
+        repository, for a project that has none, with each setting in which
+        the project differs from the defaults of Cutter's workflows. It
+        writes no other file. With --config FILE, it writes FILE instead.
+
+        It reads which changelogs git tracks, and the repository's tags. When
+        it finds several changelogs, or tags with a prefix, it asks on a
+        terminal whether the repository releases one project or packages
+        apart. --changelog and --package answer instead, and with --no-input
+        it asks nothing, and fails when it needs an answer.
+
+        It writes nothing over a file that exists, and exits with 1, unless
+        given --force.
+      TEXT
+
+      # The formats init writes its answer in.
+      FORMATS = %w[text json].freeze
+
+      # The options init takes beyond the global ones.
+      OPTIONS = %i[force changelog package no_input].freeze
+
+      def initialize(build = Build.new)
+        super("init", "Write .config/cutter.yml for a project that has none", ABOUT, OPTIONS)
+        @build = build
+      end
+
+      def run(operands, options, console)
+        raise UsageError, "init takes no FILE; name the file to write with --config FILE" if operands.any?
+
+        format = options.format
+        raise UsageError, "init writes text or json, not #{format}" unless FORMATS.include?(format)
+
+        InitRun.new(options, console, @build).answer
+      end
+    end
+  end
+end

@@ -30,6 +30,16 @@ module Cutter
       def config_files = Array(@chosen[:config])
 
       def format = @chosen.fetch(:format, "text")
+
+      def force? = @chosen.key?(:force)
+
+      def no_input? = @chosen.key?(:no_input)
+
+      def changelog = @chosen[:changelog]
+
+      def packages = Array(@chosen[:package])
+
+      def beyond(keys) = @chosen.keys - keys
     end
   end
 end

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "flags"
+require_relative "option_table"
 
 module Cutter
   module CommandLine
@@ -36,7 +36,7 @@ module Cutter
       end
 
       def full
-        [ABOUT, usage("COMMAND"), EXAMPLES, commands, options(Flags.summary(Flags::GLOBAL)), STATUSES,
+        [ABOUT, usage("COMMAND"), EXAMPLES, commands, options(OptionTable.summary(OptionTable::GLOBAL)), STATUSES,
          REPORT].join("\n")
       end
 

@@ -65,6 +65,15 @@ module Cutter
       # Returns the command's name.
       def name: () -> String
 
+      # Returns `options`. Raises UsageError, naming the first option, for
+      # an option the command doesn't take: one of none of
+      # OptionTable::GLOBAL and #options.
+      def taking: (Options options) -> Options
+
+      # Returns the key, in OptionTable::OPTIONS, of each option the
+      # command takes beyond OptionTable::GLOBAL.
+      def options: () -> Array[Symbol]
+
       # Returns the command's name and what follows it, such as
       # `help [COMMAND]`.
       def usage: () -> String
@@ -96,6 +105,11 @@ module Cutter
       # The version `cutter --version` shows. A checkout of Cutter shows
       # `unreleased`.
       VERSION: String
+
+      # The full SHA of the commit of Cutter a release of `cutter` was built
+      # from, which `cutter init` pins its workflow lines and the schema at.
+      # A checkout has none, and Build asks git instead.
+      COMMIT: String?
 
       # Writes to `console`, and runs each of `commands` by its name.
       def initialize: (Console console, Hash[String, _Command] commands) -> void
@@ -183,9 +197,9 @@ module Cutter
       private def optional: () -> Array[String]
     end
 
-    # The global options of `cutter`, which each command takes before or
-    # after its name.
-    class Flags
+    # The options of `cutter`'s commands, and the parsers and help made of
+    # them.
+    module OptionTable
       # Each option's words for OptionParser, under the key that
       # Options holds its value under.
       OPTIONS: Hash[Symbol, Array[String]]
@@ -199,22 +213,37 @@ module Cutter
       # key and value as it parses them.
       def self.parser: (Array[Symbol] keys) { (Symbol key, untyped value) -> void } -> OptionParser
 
-      # Returns each option under `keys` and what it does, a line each, in
-      # the order of `keys`, for the help.
-      def self.summary: (Array[Symbol] keys) -> String
-
       # Returns an OptionParser of no option, whose lines in a summary are
       # the options alone, which takes no abbreviation of an option, and
       # which has none of OptionParser's own options, which end the process.
       def self.bare: () -> OptionParser
+
+      # Returns each option under `keys` and what it does, a line each, in
+      # the order of `keys`, for the help.
+      def self.summary: (Array[Symbol] keys) -> String
+
+      # Returns the long name of the option under `key`, such as `--force`.
+      def self.word: (Symbol key) -> String
+
+      # Returns each name of each option, short and long, such as `-q` and
+      # `--quiet`, for a guess at a mistyped one.
+      def self.names: () -> Array[String]
+    end
+
+    # The parser of the options of a command line, which a command takes
+    # before or after its name.
+    class Flags
+      # The options a command line may give more than once, each time with a
+      # value of its own, which Options holds in a list.
+      REPEATED: Array[Symbol]
 
       # The options that stand for another with a value, each under its
       # key: the other's key, with the value. `--json` stands for
       # `--format json`.
       ALIASES: Hash[Symbol, Hash[Symbol, String]]
 
-      # Takes no abbreviation of an option, and has none of OptionParser's
-      # own options, which end the process.
+      # Parses every option of OptionTable::OPTIONS, and takes no
+      # abbreviation of one.
       def initialize: () -> void
 
       # Returns the operands among `words`, the words that are no option,
@@ -224,12 +253,10 @@ module Cutter
       # takes none, or a format Options#checked refuses.
       def parse: (Array[String] words) -> [Array[String], Options]
 
-
       @chosen: Hash[Symbol, untyped]
       @parser: OptionParser
 
       private def choose: (Symbol key, untyped value) -> void
-      private def names: () -> Array[String]
     end
 
     # The options of one command line.
@@ -269,6 +296,23 @@ module Cutter
       # else `text`.
       def format: () -> String
 
+      # Returns whether the command line gives `--force`.
+      def force?: () -> bool
+
+      # Returns whether the command line gives `--no-input`.
+      def no_input?: () -> bool
+
+      # Returns the path given with `--changelog`, or nil.
+      def changelog: () -> String?
+
+      # Returns each value given with `--package`, in order, such as
+      # `invoice/=gems/invoice/CHANGELOG.md`.
+      def packages: () -> Array[String]
+
+      # Returns the key of each option the command line gives that isn't
+      # one of `keys`.
+      def beyond: (Array[Symbol] keys) -> Array[Symbol]
+
       @chosen: Hash[Symbol, untyped]
     end
 
@@ -281,6 +325,12 @@ module Cutter
       # directory`.
       def self.unreadable: (String name, untyped error) -> Refusal
 
+      # Returns the refusal for the file named `name`, which `cutter`
+      # couldn't write for `error`, a SystemCallError, in the words of the
+      # system's error, such as `can't write .config/cutter.yml: File
+      # exists`.
+      def self.unwritable: (String name, untyped error) -> Refusal
+
       # Returns the exit status `cutter` ends with after it writes the
       # message: 2, for a command line it couldn't answer.
       def status: () -> Integer
@@ -290,8 +340,20 @@ module Cutter
       def tell: (IO | StringIO err, String prefix) -> Integer
     end
 
+    # What stops `cutter init` from writing a file for a reason in the
+    # repository, not in the command line, such as a settings file that
+    # exists already.
+    class Unwritten < Refusal
+      # Returns 1, as for a problem `cutter lint` finds in a file.
+      def status: () -> Integer
+    end
+
     # A command line `cutter` can't answer as given.
     class UsageError < Refusal
+      # Returns the error for `word`, an option that `command` doesn't take,
+      # which says where to see the options it does.
+      def self.foreign: (String command, String word) -> UsageError
+
       # Returns the error for `word`, a `kind` of word, `command` or
       # `option`, that is none of `known`, which names the word in `known`
       # it is closest to, if one is close, and otherwise says where to see
@@ -364,7 +426,8 @@ module Cutter
 
       # Returns the help `cutter --help` shows: what `cutter` does, its
       # usage, examples, commands, the options every command takes, by
-      # Flags::GLOBAL, and exit statuses, and where to report a problem.
+      # OptionTable::GLOBAL, and exit statuses, and where to report a
+      # problem.
       def full: () -> String
 
       # Returns the help `cutter` alone shows: what it does, its usage, its
@@ -373,7 +436,7 @@ module Cutter
 
       # Returns the help of a command: `about`, what it does; its usage,
       # from `words`, its name and what follows it; its options, `lines`, as
-      # Flags.summary gives them; and the exit statuses.
+      # OptionTable.summary gives them; and the exit statuses.
       def page: (String about, String words, String lines) -> String
 
       @topics: Array[_Topic]
@@ -387,7 +450,8 @@ module Cutter
     class Topic
       # Holds the command's `usage`, its name and what follows it; its
       # `summary`, a short line; `about`, what it does in full; and
-      # `options`, the key of each option it takes beyond Flags::GLOBAL.
+      # `options`, the key of each option it takes beyond
+      # OptionTable::GLOBAL.
       def initialize: (String usage, String summary, String about, ?Array[Symbol] options) -> void
 
       # The command's name and what follows it, such as `help [COMMAND]`.
@@ -399,11 +463,17 @@ module Cutter
       # What the command does, in full.
       attr_reader about: String
 
-      # The key of each option the command takes beyond Flags::GLOBAL.
+      # The key of each option the command takes beyond
+      # OptionTable::GLOBAL.
       attr_reader options: Array[Symbol]
 
+      # Returns `options`. Raises UsageError, naming the first option, for
+      # an option the command doesn't take: one of none of
+      # OptionTable::GLOBAL and #options.
+      def taking: (Options options) -> Options
+
       # Returns the command's help, as `manual` writes it with Manual#page,
-      # with the options of Flags::GLOBAL, then #options.
+      # with the options of OptionTable::GLOBAL, then #options.
       def page: (Manual manual) -> String
 
       # Returns the first word of #usage.
@@ -538,9 +608,6 @@ module Cutter
 
     # The git repository `cutter` works in.
     class Repository
-      # git's command for the repository's root.
-      TOPLEVEL: Array[String]
-
       # Finds the repository that holds `folder`, writes each git command,
       # and what git writes on standard error, to `trace`, and names
       # `command`, a command of `cutter`'s, in a Refusal.
@@ -550,10 +617,20 @@ module Cutter
       # Raises Refusal when `folder` is in no repository, or doesn't exist.
       def root: () -> String
 
+      # Returns the path of each file git tracks in the repository, from its
+      # root, whatever characters it holds. Raises Refusal as #root does.
+      def files: () -> Array[String]
+
+      # Returns the name of each of the repository's tags. Raises Refusal as
+      # #root does.
+      def tags: () -> Array[String]
+
       @folder: String
       @trace: IO | StringIO
       @command: String
+      @root: String?
 
+      private def located: () -> String
       private def advice: () -> String
     end
 

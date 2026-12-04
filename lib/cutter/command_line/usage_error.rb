@@ -13,6 +13,10 @@ module Cutter
         new("unknown #{kind} #{word}; #{advice}")
       end
 
+      def self.foreign(command, word)
+        new("#{command} takes no #{word}; run cutter help #{command} to see its options")
+      end
+
       def self.of(error, known)
         flag, value = error.args.first.to_s.split("=", 2)
         case error
