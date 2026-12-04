@@ -314,7 +314,7 @@ A CI job that runs `cutter lint` can tell your files' problems, 1, from a mistak
 
 `cutter` writes its answer on standard output, and everything else on standard error: a question, the brief help of `cutter` with no command, what `--debug` shows, and the message that stops it.
 
-A refusal is one line, `cutter:` and what `cutter` found and what to do, such as `cutter: no git repository at /; run cutter lint in one, or name one with -C DIR`. For a command or option `cutter` lacks, it names the closest one, when one is close.
+A refusal is one line, `cutter:` and what `cutter` found and what to do, such as `cutter: no git repository at /; run cutter lint in one, or name one with -C DIR`. For a command, option, or format `cutter` lacks, it names the closest one, when one is close, and otherwise says which help lists them. For a format, that is the help of the command, since the commands write different formats: `cutter lint --format yaml` stops with `cutter: unknown format yaml; run cutter help lint to see the formats`.
 
 An unexpected error is one line that gives its class and says to run `cutter` again with `--debug`. With `--debug`, or `DEBUG` set and not empty, the line says to report it on the [Cutter forum](https://forum.setdef.com/c/cutter), with its address, and the error's trace follows. The help of `cutter` gives the same address for questions and problems.
 

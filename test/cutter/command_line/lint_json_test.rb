@@ -35,6 +35,11 @@ class LintJsonTest < LintTestCase
     assert_equal [2, "", "cutter: unknown format jsn; did you mean json?\n"], cutter("lint", "--format", "jsn")
   end
 
+  def test_points_to_the_help_of_lint_for_a_format_it_has_never_heard_of
+    assert_equal [2, "", "cutter: unknown format yaml; run cutter help lint to see the formats\n"],
+                 cutter("lint", "--format", "yaml")
+  end
+
   def test_takes_no_abbreviation_of_a_format
     assert_equal 2, cutter("lint", "--format", "js").first
   end

@@ -24,7 +24,7 @@ module Cutter
 
       def parse(words)
         operands = @parser.permute(words)
-        [operands, Options.new(@chosen).checked]
+        [operands, Options.new(@chosen)]
       rescue OptionParser::ParseError
         raise UsageError.of($ERROR_INFO, OptionTable.names)
       end

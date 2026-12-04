@@ -260,8 +260,8 @@ module Cutter
       # Returns the operands among `words`, the words that are no option,
       # in order, and the options among them. Every word after `--` is an
       # operand. Raises UsageError for an option `cutter` lacks, an option
-      # given no value that needs one, a value given to an option that
-      # takes none, or a format Options#checked refuses.
+      # given no value that needs one, or a value given to an option that
+      # takes none.
       def parse: (Array[String] words) -> [Array[String], Options]
 
       @chosen: Hash[Symbol, untyped]
@@ -274,10 +274,6 @@ module Cutter
     class Options
       # Holds `chosen`, each option given under its key.
       def initialize: (Hash[Symbol, untyped] chosen) -> void
-
-      # Returns the options. Raises UsageError for a #format that is none of
-      # Formats::ALL, which names the format it is closest to.
-      def checked: () -> Options
 
       # Returns whether the command line gives `-h` or `--help`.
       def help?: () -> bool
@@ -362,15 +358,20 @@ module Cutter
       # which says where to see the options it does.
       def self.foreign: (String command, String word) -> UsageError
 
-      # Returns the refusal of the format `word`, which `command` doesn't
-      # write: it writes `formats`.
+      # Returns the refusal of the format `word`, which `command` writes
+      # `formats` of. For a `word` that is a format `command` doesn't write,
+      # it says which it writes. For a `word` that is none of Formats::ALL,
+      # it is .unknown's for a format, which names the format among
+      # `formats` it is closest to, if one is close, and otherwise says to
+      # run `cutter help` with the name of `command` to see them.
       def self.format: (String command, String word, Array[String] formats) -> UsageError
 
       # Returns the error for `word`, a `kind` of word, `command` or
       # `option`, that is none of `known`, which names the word in `known`
       # it is closest to, if one is close, and otherwise says where to see
-      # them.
-      def self.unknown: (String word, String kind, Array[String] known) -> UsageError
+      # them: with `help` as the command to run, `cutter help` unless it is
+      # given.
+      def self.unknown: (String word, String kind, Array[String] known, ?String help) -> UsageError
 
       # Returns the error for OptionParser's `error`: for an option given no
       # value that needs one, one that says so; for a value given to an

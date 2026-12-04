@@ -30,6 +30,15 @@ class CommandLineMistakeTest < CutterTestCase
     assert_equal "cutter: unknown option --zzz; run cutter help to see the options\n", cutter("--zzz").last
   end
 
+  def test_says_where_to_see_the_formats_of_the_command_when_none_is_close
+    assert_equal [2, "", "cutter: unknown format yaml; run cutter help boom to see the formats\n"],
+                 cutter("boom", "--format", "yaml")
+  end
+
+  def test_suggests_the_format_a_mistyped_one_is_closest_to
+    assert_equal "cutter: unknown format jsn; did you mean json?\n", cutter("boom", "--format", "jsn").last
+  end
+
   def test_takes_no_abbreviation_of_an_option
     assert_equal 2, cutter("--vers").first
   end

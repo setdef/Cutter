@@ -2,15 +2,16 @@
 
 require "did_you_mean"
 require "optparse"
+require_relative "formats"
 require_relative "option_table"
 require_relative "refusal"
 
 module Cutter
   module CommandLine
     class UsageError < Refusal
-      def self.unknown(word, kind, known)
+      def self.unknown(word, kind, known, help = "cutter help")
         guesses = DidYouMean::SpellChecker.new(dictionary: known).correct(word)
-        advice = guesses.empty? ? "run cutter help to see the #{kind}s" : "did you mean #{guesses.fetch(0)}?"
+        advice = guesses.empty? ? "run #{help} to see the #{kind}s" : "did you mean #{guesses.fetch(0)}?"
         new("unknown #{kind} #{word}; #{advice}")
       end
 
@@ -18,7 +19,11 @@ module Cutter
         new("#{command} takes no #{word}; run cutter help #{command} to see its options")
       end
 
-      def self.format(command, word, formats) = new("#{command} writes #{OptionTable.list(formats)}, not #{word}")
+      def self.format(command, word, formats)
+        return unknown(word, "format", formats, "cutter help #{command}") unless Formats::ALL.key?(word)
+
+        new("#{command} writes #{OptionTable.list(formats)}, not #{word}")
+      end
 
       def self.of(error, known)
         flag, value = error.args.first.to_s.split("=", 2)

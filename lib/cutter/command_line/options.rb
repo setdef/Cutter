@@ -1,19 +1,12 @@
 # frozen_string_literal: true
 
 require_relative "answers"
-require_relative "formats"
-require_relative "usage_error"
 
 module Cutter
   module CommandLine
     class Options
       def initialize(chosen)
         @chosen = chosen
-      end
-
-      def checked
-        names = Formats::ALL.keys
-        names.include?(format) ? self : raise(UsageError.unknown(format, "format", names))
       end
 
       def help? = @chosen.key?(:help)
