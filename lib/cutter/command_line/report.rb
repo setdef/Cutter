@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "printable"
+
 module Cutter
   module CommandLine
     class Report
@@ -18,7 +20,7 @@ module Cutter
       def to_h = { files: @files, problems: @findings.map(&:to_h) }
 
       def summary
-        return "No problems in #{@files.join(', ')}." if @findings.empty?
+        return "No problems in #{@files.map { Printable.name(it) }.join(', ')}." if @findings.empty?
 
         "#{Report.count(@findings.size, 'problem')} in #{Report.count(@findings.map(&:file).uniq.size, 'file')}."
       end

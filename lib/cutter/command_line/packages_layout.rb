@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../tag_prefix"
+require_relative "printable"
 require_relative "usage_error"
 
 module Cutter
@@ -29,7 +30,10 @@ module Cutter
         @pairs.any? && prefix_counts.all? { |prefix, count| count == 1 && !TagPrefix.new(prefix).problem }
       end
 
-      def choice = "packages apart: #{@pairs.map { |prefix, changelog| "#{prefix} with #{changelog}" }.join(', ')}"
+      def choice
+        pairs = @pairs.map { |prefix, changelog| "#{prefix} with #{Printable.name(changelog)}" }
+        "packages apart: #{pairs.join(', ')}"
+      end
 
       private
 

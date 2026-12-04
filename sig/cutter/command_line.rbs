@@ -319,13 +319,13 @@ module Cutter
       # Returns the refusal for the file named `name`, which `cutter`
       # couldn't read for `error`, a SystemCallError, in the words of the
       # system's error, such as `can't read nope.yml: No such file or
-      # directory`.
+      # directory`, with `name` as Printable.name gives it.
       def self.unreadable: (String name, untyped error) -> Refusal
 
       # Returns the refusal for the file named `name`, which `cutter`
       # couldn't write for `error`, a SystemCallError, in the words of the
       # system's error, such as `can't write .config/cutter.yml: File
-      # exists`.
+      # exists`, with `name` as Printable.name gives it.
       def self.unwritable: (String name, untyped error) -> Refusal
 
       # Returns the exit status `cutter` ends with after it writes the
@@ -771,6 +771,25 @@ module Cutter
       private def read: () -> Array[String]
     end
 
+    # Text from a repository, as `cutter` writes it for a person to read,
+    # with nothing in it that a terminal or GitHub's runner would act on.
+    module Printable
+      # The characters that a terminal or GitHub's runner acts on instead of
+      # showing, or that change how the text around them shows: Unicode's
+      # control, format, unassigned, private-use, and surrogate characters,
+      # and its line and paragraph separators.
+      HIDDEN: Regexp
+
+      # Returns `text`, a name such as a path or a job's, as it is, or, when
+      # it holds a HIDDEN character, quoted, with every character but
+      # printable ASCII escaped, as String#dump gives it.
+      def self.name: (String text) -> String
+
+      # Returns `text`, a message, with each HIDDEN character in it escaped,
+      # as String#dump escapes it, and with no quotes.
+      def self.text: (String text) -> String
+    end
+
     # A problem `cutter lint` found in a file.
     class Finding
       # Holds `message`, which follows `file`, the file's name.
@@ -788,7 +807,8 @@ module Cutter
       PROPERTY_ESCAPES: Hash[String, String]
 
       # Returns the file's name and the message, as `FILE: message`, with
-      # `FILE:` bold in `palette`.
+      # `FILE:` bold in `palette`, the name as Printable.name gives it, and
+      # the message as Printable.text does.
       def line: (Palette palette) -> String
 
       # Returns the problem for a JSON document: `file`, `line` and
@@ -821,8 +841,8 @@ module Cutter
       def to_h: () -> Hash[Symbol, Array[untyped]]
 
       # Returns the line that sums up the answer: with no problem, the name
-      # of each file read, as `No problems in .config/cutter.yml,
-      # CHANGELOG.md.`, and otherwise the number of problems and of files
+      # of each file read, as Printable.name gives it, as `No problems in
+      # .config/cutter.yml, CHANGELOG.md.`, and otherwise the number of problems and of files
       # with one, as `2 problems in 1 file.`
       def summary: () -> String
 

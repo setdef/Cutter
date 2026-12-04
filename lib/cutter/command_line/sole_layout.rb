@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "printable"
+
 module Cutter
   module CommandLine
     class SoleLayout
@@ -12,7 +14,7 @@ module Cutter
 
       def settings = @changelog == CHANGELOG ? {} : { "changelog" => @changelog }
 
-      def choice = "one project, with #{@changelog}"
+      def choice = "one project, with #{Printable.name(@changelog)}"
     end
   end
 end

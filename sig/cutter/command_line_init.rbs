@@ -214,7 +214,8 @@ module Cutter
       # The job's name.
       attr_reader job: String
 
-      # Returns where the job is, in words: `the release job in FILE`.
+      # Returns where the job is, in words: `the release job in FILE`, with
+      # the job's and the file's names as Printable.name gives them.
       def place: () -> String
 
       # Returns whether the job calls the release or version workflow.
@@ -407,8 +408,9 @@ module Cutter
       # Holds `heading`, the line before the list, and `inputs`.
       def initialize: (String heading, Array[CallerInput] inputs) -> void
 
-      # Returns a blank line, the heading, and a line for each job, with
-      # each input's CallerInput#named, or nothing with no input.
+      # Returns a blank line, the heading, and a line for each job, its file
+      # and its name as Printable.name gives them, with each input's
+      # CallerInput#named, or nothing with no input.
       def text: () -> String
 
       @heading: String
@@ -615,7 +617,8 @@ module Cutter
       # then the packages PackageProposal names, when it names them.
       def choices: () -> Array[_Layout]
 
-      # Returns each changelog's path on a line of its own, indented.
+      # Returns each changelog's path, as Printable.name gives it, on a line
+      # of its own, indented.
       def changelogs: () -> String
 
       # Returns what it found, in words, such as `the repository has 3
@@ -634,7 +637,8 @@ module Cutter
       # defaults leaves out.
       def settings: () -> Hash[String, untyped]
 
-      # Returns it in words, for a question's choice.
+      # Returns it in words, for a question's choice, with each changelog's
+      # path as Printable.name gives it.
       def choice: () -> String
     end
 

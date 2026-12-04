@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../step"
+require_relative "printable"
 
 module Cutter
   module CommandLine
@@ -18,7 +19,7 @@ module Cutter
       # @dynamic file, message
       attr_reader :file, :message
 
-      def line(palette) = "#{palette.paint("#{@file}:", :bold)} #{@message}"
+      def line(palette) = "#{palette.paint("#{Printable.name(@file)}:", :bold)} #{Printable.text(@message)}"
 
       def to_h = { file: @file, line: nil, column: nil, message: @message }
 

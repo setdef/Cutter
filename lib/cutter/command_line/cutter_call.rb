@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "caller_input"
+require_relative "printable"
 
 module Cutter
   module CommandLine
@@ -29,7 +30,7 @@ module Cutter
       # @dynamic file, job
       attr_reader :file, :job
 
-      def place = "the #{@job} job in #{@file}"
+      def place = "the #{Printable.name(@job)} job in #{Printable.name(@file)}"
 
       def release? = kind != "build-cop"
 

@@ -155,6 +155,10 @@ SPDX-SnippetCopyrightText: 2026 setdef
 
 `written` is `false` for `--dry-run`. A `keep` item's `reason` is `null` for an input that stays only because another of its group can't move. `add` is `null` when the workflows call Cutter or the build has no commit. `--format github` is refused: `init` finds no problem to annotate.
 
+## Text from the repository
+
+A path, a job's name, or a changelog's heading comes from a repository `cutter` doesn't trust, and can hold a character that a terminal acts on instead of showing, such as an escape that moves the cursor, or a line break after which GitHub's runner reads a workflow command. In text, `Printable` quotes a name that holds one, as `KeyPath` quotes a key in the workflows' messages and as git quotes a path, and escapes each one in a message, so a person sees what the repository holds. JSON escapes the control characters below U+0020, and a program reads it; GitHub's format escapes what the runner decodes.
+
 ## The environment
 
 `cutter` reads `DEBUG`, `NO_COLOR`, `FORCE_COLOR`, and `TERM`, and no variable whose name starts with `CUTTER_`: the workflows' steps set those, and a `record-command` that runs `cutter` inherits them, so reading one would make `cutter` answer differently there than on a person's machine. git, which `cutter` starts, inherits the environment as any child does.

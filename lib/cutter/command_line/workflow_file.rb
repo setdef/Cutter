@@ -4,6 +4,7 @@ require_relative "../checkout_file"
 require_relative "../settings_yaml"
 require_relative "cutter_call"
 require_relative "disk_file"
+require_relative "printable"
 require_relative "refusal"
 
 module Cutter
@@ -36,7 +37,7 @@ module Cutter
       def calls
         # A symbolic link could take the read outside the repository, to a
         # file that never ends.
-        raise Refusal, "#{@name} #{LINKED}" if CheckoutFile.new(@root, @name).linked?
+        raise Refusal, "#{Printable.name(@name)} #{LINKED}" if CheckoutFile.new(@root, @name).linked?
 
         jobs = document(DiskFile.new(File.join(@root, @name), @name).text)
         jobs.filter_map { |id, job| CutterCall.of(@name, id.to_s, job) }
@@ -52,8 +53,8 @@ module Cutter
       def unread(text, problem)
         return {} unless NAMES_CUTTER.match?(text)
 
-        raise Refusal, "can't read #{@name}: #{problem}; cutter init reads each workflow that names Cutter's for " \
-                       "the inputs to move"
+        raise Refusal, "can't read #{Printable.name(@name)}: #{problem}; cutter init reads each workflow that " \
+                       "names Cutter's for the inputs to move"
       end
     end
   end
