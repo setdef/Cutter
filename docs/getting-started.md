@@ -75,7 +75,7 @@ concurrency:
 
 jobs:
   version:
-    uses: setdef/Cutter/.github/workflows/version.yml@710084dc9903ee9269485aa5ef43294bb9a052df # v0.5.0
+    uses: setdef/Cutter/.github/workflows/version.yml@c2f0ea9ebe4a080caf0ce9217658819474939ae2 # v0.5.1
     permissions:
       contents: read
 
@@ -111,7 +111,7 @@ jobs:
 
   release:
     needs: [version, test, package]
-    uses: setdef/Cutter/.github/workflows/release.yml@710084dc9903ee9269485aa5ef43294bb9a052df # v0.5.0
+    uses: setdef/Cutter/.github/workflows/release.yml@c2f0ea9ebe4a080caf0ce9217658819474939ae2 # v0.5.1
     permissions:
       contents: write
       actions: write
@@ -208,7 +208,7 @@ permissions: {}
 
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@710084dc9903ee9269485aa5ef43294bb9a052df # v0.5.0
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@c2f0ea9ebe4a080caf0ce9217658819474939ae2 # v0.5.1
     permissions:
       contents: read
       actions: read
