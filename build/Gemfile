@@ -1,0 +1,8 @@
+# frozen_string_literal: true
+
+source "https://rubygems.org"
+
+# Fledge builds the cutter app. It has a bundle of its own, apart from Cutter's
+# Gemfile, so that Cutter's bundle keeps resolving on Ruby 4.0 and the app
+# ships none of Fledge's gems, as Fledge's guide to smaller apps shows.
+gem "fledge", git: "https://github.com/setdef/Fledge", tag: "v0.17.0"

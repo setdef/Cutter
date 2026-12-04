@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # The package job and the release job need this one. In a run for a tag, its
+  # The package, app, and release jobs need this one. In a run for a tag, its
   # version is the tag's. In a run for trunk, it is the version the commit
   # would release as, when the changelog lists something new, and otherwise
   # empty.
@@ -98,13 +98,111 @@ jobs:
           git archive --format=tar.gz --prefix="cutter-$name/" --output="$ARCHIVE_DIR/cutter-$name.tar.gz" HEAD
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: release
+          name: release-source
           path: ${{ runner.temp }}/release/cutter-*.tar.gz
+          if-no-files-found: error
+
+  # Fledge builds the cutter app for the computer it runs on, so each
+  # platform's app is built on a runner of that platform. The app holds a copy
+  # of Cutter's code, stamped with the version the version job names, or the
+  # commit's first seven characters when it names none, and the commit, which
+  # cutter init pins.
+  app:
+    name: App (${{ matrix.platform }})
+    needs: [version, gate, windows-gate]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            platform: x86_64-linux
+            archive: tar.gz
+          - os: ubuntu-24.04-arm
+            platform: aarch64-linux
+            archive: tar.gz
+          # Fledge's CI builds its Mac apps on macos-15, the oldest macOS
+          # GitHub has, the nearest to the macOS 14 its apps run on.
+          - os: macos-15
+            platform: arm64-darwin
+            archive: tar.gz
+          # RubyInstaller builds no Ruby preview, so Fledge's Windows runtime
+          # carries RubyInstaller's build of Ruby's development branch, and
+          # this runner runs Fledge on setup-ruby's head, a Ruby 4.1 too.
+          - os: windows-2025
+            platform: x64-mingw-ucrt
+            archive: zip
+            ruby: head
+            exe: .exe
+    defaults:
+      run:
+        shell: bash
+    env:
+      BUNDLE_FROZEN: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # setup-ruby reads the Ruby version from build/mise.toml, unless the
+      # platform names its own, and installs Fledge's bundle, apart from
+      # Cutter's.
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          working-directory: build
+          ruby-version: ${{ matrix.ruby || 'default' }}
+          bundler-cache: true
+      - name: Write the folder Fledge builds from
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: ruby bin/app-source "$RUNNER_TEMP/cutter" "$VERSION" "$GITHUB_SHA"
+      - name: Build the app
+        working-directory: build
+        run: bundle exec fledge build "$RUNNER_TEMP/cutter" --out "$RUNNER_TEMP/dist"
+      # The app runs from the folder Fledge leaves beside the archive. lint
+      # checks this repository's changelog, which it finds through git.
+      - name: Run the app
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          CUTTER: ${{ runner.temp }}/dist/cutter-${{ matrix.platform }}/cutter${{ matrix.exe }}
+        run: |
+          shown="$("$CUTTER" --version | tr -d '\r')"
+          expected="cutter ${VERSION:-${GITHUB_SHA:0:7}}"
+          if [ "$shown" != "$expected" ]; then
+            echo "::error::The app shows $shown, not $expected"
+            exit 1
+          fi
+          "$CUTTER" lint
+      # The archive alone: the release workflow writes SHA256SUMS for every
+      # file it publishes, so Fledge's .sha256 beside it stays out.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ matrix.platform }}
+          path: ${{ runner.temp }}/dist/cutter-${{ matrix.platform }}.${{ matrix.archive }}
+          if-no-files-found: error
+
+  # The release workflow publishes one artifact: the source archive and each
+  # platform's app, gathered here.
+  release-files:
+    name: Release files
+    needs: [package, app]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release/*
           if-no-files-found: error
 
   release:
     name: Release
-    needs: [version, gate, windows-gate, package]
+    needs: [version, gate, windows-gate, release-files]
     # A run whose gate failed still starts this job, so that Cutter's check of
     # the run's jobs stops the release, and files its issue for a tag.
     if: ${{ !cancelled() }}

@@ -1,0 +1,16 @@
+# The Ruby that runs Fledge, which builds the cutter app. Fledge needs Ruby 4.1,
+# and the app carries the Ruby that runs it. Cutter's own pin, in ../mise.toml,
+# stays on 4.0: the workflows install it on every caller's runner. ci.yml's
+# app job reads this pin with setup-ruby, which reads the line that names ruby,
+# and a contributor's mise reads it in this folder.
+#
+# jdx/ruby marks its build of a preview as a prerelease, which mise doesn't
+# look for, so precompiled_url names the asset mise downloads for a release.
+# compile = false makes a missing download fail, where mise would otherwise
+# compile Ruby from source for minutes.
+[settings]
+ruby.precompiled_url = "https://github.com/jdx/ruby/releases/download/{version}/ruby-{version}.{platform}.tar.gz"
+ruby.compile = false
+
+[tools]
+ruby = "4.1.0-preview1"

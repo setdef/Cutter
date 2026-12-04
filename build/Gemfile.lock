@@ -1,0 +1,26 @@
+GIT
+  remote: https://github.com/setdef/Fledge
+  revision: 3986dc068adeb84a8bd563664438e3b7c3fac5a4
+  tag: v0.17.0
+  specs:
+    fledge (0.17.0)
+
+GEM
+  remote: https://rubygems.org/
+  specs:
+
+PLATFORMS
+  aarch64-linux
+  arm64-darwin
+  ruby
+  x64-mingw-ucrt
+  x86_64-linux
+
+DEPENDENCIES
+  fledge!
+
+CHECKSUMS
+  fledge (0.17.0)
+
+BUNDLED WITH
+  4.1.0.beta2
