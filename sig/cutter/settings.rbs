@@ -63,15 +63,30 @@ module Cutter
     # default of the input it replaces. When Cutter can't use the file,
     # returns UnusableSettings whose problem says why, such as `Cutter
     # can't use .config/cutter.yml at 4f2a9c1: title is not a string`, with
-    # the problem SettingsYaml or SettingsCheck finds, and which names
-    # nothing in the file but a key's path.
+    # the problem SettingsText#settings finds, and which names nothing in
+    # the file but a key's path.
+    def settings: () -> (FileSettings | UnusableSettings)
+
+    @text: SettingsText
+    @commit: String
+  end
+
+  # The text of a settings file, wherever it was read from, as Cutter's
+  # workflows read it.
+  class SettingsText
+    # Reads `text`.
+    def initialize: (String text) -> void
+
+    # Returns the settings the text gives, each key it leaves out with the
+    # default of the input it replaces. When Cutter can't use the text,
+    # returns UnusableSettings whose problem says why, such as `title is not
+    # a string`: the problem SettingsYaml or SettingsCheck finds, which
+    # names nothing in the text but a key's path.
     def settings: () -> (FileSettings | UnusableSettings)
 
     @yaml: SettingsYaml
-    @commit: String
 
     private def checked: (untyped document) -> (FileSettings | UnusableSettings)
-    private def unusable: (String problem) -> UnusableSettings
   end
 
   # The settings a settings file gives, once Cutter finds it can use them.
