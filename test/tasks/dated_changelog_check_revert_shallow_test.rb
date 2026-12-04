@@ -20,7 +20,7 @@ class DatedChangelogCheckRevertShallowTest < Minitest::Test
   end
 
   def test_asks_no_remote_for_the_commit_a_revert_names_in_a_partial_clone
-    assert_match ADVICE, raised_message(2, PLAIN, EDITED, THIRD, REVERT, filter: "blob:none")
+    assert_match ADVICE, raised_message(2, PLAIN, EDITED, THIRD, REVERT, filter: "blob:limit=1m")
   end
 
   def test_advises_the_whole_history_when_the_clone_lacks_only_one_of_the_commits_a_revert_names

@@ -4,13 +4,33 @@ class GitHistory
   # The reference of origin's trunk, which a clone keeps.
   TRUNK: String
 
+  # The variables that every call of git has, which keep it from fetching an
+  # object that a partial clone lacks.
+  LAZY_FETCH_OFF: Hash[String, String]
+
+  # The pattern of the settings that make a remote one that a partial clone
+  # asks for the objects it lacks.
+  PROMISOR: String
+
+  # Raised when git fails in a partial clone. The clone may lack an object
+  # that the failed command needed, and the check makes no request for it.
+  # The message advises a full clone.
+  class Partial < RuntimeError
+    # What the message says.
+    ADVICE: String
+
+    # Makes the error with the advice as its message.
+    def initialize: () -> void
+  end
+
   # Asks git about the repository whose working copy is in `directory`, a
   # folder of it or a git worktree.
   def initialize: (String directory) -> void
 
   # Runs `git` with `arguments`, each as one argument, never through a shell,
   # and returns what it wrote on standard output. Raises RuntimeError with
-  # git's words and the folder when git fails.
+  # git's words and the folder when git fails, or Partial when the repository
+  # is a partial clone. Makes no request to a remote.
   def run: (*String arguments) -> String
 
   # Returns the commits that HEAD has and origin's trunk lacks, as full SHAs,
@@ -20,6 +40,9 @@ class GitHistory
 
   # Returns true when the repository is a shallow clone.
   def shallow?: () -> bool
+
+  # Returns true when the repository is a partial clone.
+  def partial?: () -> bool
 
   # Returns true when the repository holds the commit that `revision` names,
   # as a SHA or an expression such as `SHA^`. Asks no remote for a commit a
@@ -32,7 +55,8 @@ class GitHistory
   # repository, as in a shallow clone, or `commit` has no parent or isn't in
   # the history of `onto`. `commit` is a full SHA of hexadecimal digits.
   # Needs git 2.40 or later, whose `merge-tree --merge-base` it runs; an
-  # older git answers nil.
+  # older git answers nil. Raises Partial when git fails for a reason other
+  # than a conflict in a partial clone.
   def reverted: (String commit, String onto) -> String?
 
   # Returns the text of the file at `path` in the commit `revision`, or in

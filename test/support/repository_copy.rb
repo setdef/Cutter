@@ -19,6 +19,15 @@ class RepositoryCopy
     CheckedFolder.new(clone)
   end
 
+  def partial(filter, holding: nil)
+    clone = File.join(File.dirname(@folder), "partial")
+    system("git", "-C", @folder, "clone", "--quiet", *filtering(filter), "file://#{@folder}", clone, exception: true)
+    # A clone with a filter holds the files of its checkout and no others, so
+    # the revision `holding` names has its changelog fetched.
+    fetch(clone, holding) if holding
+    CheckedFolder.new(clone)
+  end
+
   def worktree
     tree = File.join(File.dirname(@folder), "tree")
     system("git", "-C", @folder, "worktree", "add", "--quiet", "--detach", tree, exception: true)
@@ -26,6 +35,10 @@ class RepositoryCopy
   end
 
   private
+
+  def fetch(clone, revision)
+    system("git", "-C", clone, "cat-file", "blob", "#{revision}:CHANGELOG.md", out: File::NULL, exception: true)
+  end
 
   def filtering(filter)
     return [] unless filter
