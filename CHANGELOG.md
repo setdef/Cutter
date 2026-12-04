@@ -9,9 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- In a release line's own CI run in which another job failed, the carry step's summary says that the run's other jobs didn't pass, so it carries nothing onto the line, where 0.8.1 said the line waits for its CI run to end.
 - A run that carries says nothing of a branch such as `release/1.5` that has no tag of its minor version, where 0.8.1 said it takes no fix since the backport policy keeps it living for neither kind. Lines come from your tags, so such a branch is no line.
 - A run that carries closes the open issue of a line that your backport policy retired and that has no branch, such as one titled `` `release/1.1` was not cut, and fixes for it wait for you `` from 0.6.2, which 0.8.1 left open since no run looked at the line again.
+
+## [0.8.2] - 2026-12-04
+
+### Fixed
+
+- In a release line's own CI run in which another job failed, the carry step's summary says that the run's other jobs didn't pass, so it carries nothing onto the line, where 0.8.1 said the line waits for its CI run to end.
 
 ## [0.8.1] - 2026-12-04
 
@@ -326,7 +331,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.8.2...HEAD
+[0.8.2]: https://github.com/setdef/Cutter/releases/tag/v0.8.2
 [0.8.1]: https://github.com/setdef/Cutter/releases/tag/v0.8.1
 [0.8.0]: https://github.com/setdef/Cutter/releases/tag/v0.8.0
 [0.7.0]: https://github.com/setdef/Cutter/releases/tag/v0.7.0
