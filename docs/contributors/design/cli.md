@@ -16,6 +16,7 @@ This page is for the people who change `cutter`, Cutter's command line, which a 
 | What `init` reads | `Survey`, `LayoutChoice`, `Question`, `Choices`, `WorkflowCalls`, `WorkflowFile`, `CutterCall`, `CallerInput`, `InputValue` | The changelogs git tracks, the tags' prefixes, the answer to its question, and the inputs of the jobs that call Cutter's workflows. |
 | What `init` decides | `Draft`, `InputMoves`, `SoleLayout`, `PackagesLayout`, `PackageProposal` | The settings the file holds, and which inputs move and which stay. |
 | What `init` writes | `WrittenSettings`, `YamlLines`, `TargetChoice`, `SettingsTarget`, `Outcomes`, `InitAnswer`, `InputList`, `JobLines`, `Build`, `Pin` | The file, and the answer: the inputs to delete and to keep, and the jobs to add, pinned at a commit of Cutter. |
+| The app | `build/`, `bin/app-source`, `AppSource`, `BuildStamp`, and the `app` and `release-files` jobs of `ci.yml` | Fledge's bundle, its Ruby, and its settings for the app; the folder Fledge builds from, with the version and the commit stamped in; and the archives a release publishes. |
 
 ## The workflows' code, not a second copy
 
@@ -123,11 +124,11 @@ Cutter reads the release settings all from the file or all from the inputs, once
 - **Moving the others, and listing the one that can't move as one to keep.** Lost: once the file holds any key of a group, Cutter ignores every input of that group, the kept one included, so the project would lose its value with no warning.
 - **Refusing the whole run.** Lost: the build cop's group, or a repository's layout, could still move.
 
-A repository whose workflows call none of Cutter's gets the version and release jobs to add, as `docs/getting-started.md` shows them, with `if: ${{ !cancelled() }}` on the release job, each `uses:` pinned at the build's commit with its version in a comment, `unreleased` for a checkout. One whose workflows call Cutter gets none, since it has them.
+A repository whose workflows call none of Cutter's gets the version and release jobs to add, as `docs/getting-started.md` shows them, with `if: ${{ !cancelled() }}` on the release job, each `uses:` pinned at the build's commit with its version in a comment: `v` and the version for a release, the commit's first seven characters for an app no release names, and `unreleased` for a checkout. One whose workflows call Cutter gets none, since it has them.
 
 ### The commit `init` pins
 
-`Build` gives the commit: `Dispatch::COMMIT`, which a release's build sets with `Dispatch::VERSION`, or, in a checkout, `git rev-parse HEAD` of the folder that holds `exe/cutter`, when that folder is the root of its repository. A copy of Cutter's code inside another repository would otherwise give that repository's commit, which pins no Cutter. Without either, `init` pins nothing, and says where `docs/getting-started.md` shows the jobs. The options weighed:
+`Build` gives the commit: `Dispatch::COMMIT`, which the app's build sets with `Dispatch::VERSION` ([How the app is built and published](#how-the-app-is-built-and-published)), or, in a checkout, `git rev-parse HEAD` of the folder that holds `exe/cutter`, when that folder is the root of its repository. A copy of Cutter's code inside another repository would otherwise give that repository's commit, which pins no Cutter. Without either, `init` pins nothing, and says where `docs/getting-started.md` shows the jobs. The options weighed:
 
 - **A constant the build sets, and git in a checkout,** chosen: a release's build sets its commit with no git at hand, and a checkout's pin is the code that runs.
 - **The newest release's tag, from GitHub.** Lost: `init` asks GitHub nothing.
@@ -163,6 +164,26 @@ A path, a job's name, or a changelog's heading comes from a repository `cutter` 
 
 `cutter` reads `DEBUG`, `NO_COLOR`, `FORCE_COLOR`, and `TERM`, and no variable whose name starts with `CUTTER_`: the workflows' steps set those, and a `record-command` that runs `cutter` inherits them, so reading one would make `cutter` answer differently there than on a person's machine. git, which `cutter` starts, inherits the environment as any child does.
 
+## How the app is built and published
+
+`cutter` ships as a [Fledge](https://github.com/setdef/Fledge) app: a folder that holds the launcher `cutter` (`cutter.exe` on Windows), a Ruby, and a copy of the program, in an archive for each platform, which the release step publishes with each release. Fledge builds for the computer it runs on, so CI's `app` job runs once for each platform, on a runner of that platform: `x86_64-linux` on `ubuntu-24.04`, `aarch64-linux` on `ubuntu-24.04-arm`, `arm64-darwin` on `macos-15`, as Fledge's CI builds its Mac apps, and `x64-mingw-ucrt` on `windows-2025`. It needs the version job and both gates.
+
+- **The folder Fledge builds from.** `bin/app-source` writes it outside the checkout: `exe/cutter`, `lib/`, `LICENSES/`, and `fledge.yml`, which is `build/fledge.yml` with the release's version added, since Fledge v0.17.0 reads its settings from `fledge.yml` at the root of the project it builds. `AppSource` stamps two lines of the copy's `lib/cutter/command_line/dispatch.rb`: `Dispatch::VERSION`, the version job's version, or the commit's first seven characters when the job outputs none, as the package job names its archive, and `Dispatch::COMMIT`, the commit's full SHA. The repository's `dispatch.rb` holds `unreleased` and no commit, so `cutter` run from a checkout never shows a release's version.
+- **No gem in the app.** The folder has no `Gemfile`, so Fledge ships no gem, and the app's launcher starts the program without Bundler, with the runtime's standard library alone, as the workflows run Cutter's code.
+- **Fledge's bundle and Ruby.** `build/Gemfile` holds Fledge v0.17.0, the newest release, apart from Cutter's `Gemfile`, as Fledge's guide to smaller apps shows. Fledge needs Ruby 4.1, and the app carries the Ruby that builds it, so `build/mise.toml` pins Ruby 4.1.0-preview1 for that folder, and the `app` job's setup-ruby reads it there. On Windows, the job takes setup-ruby's `head`, RubyInstaller's build of Ruby's development branch, since RubyInstaller builds no preview; Fledge v0.17.0 checks only that the Ruby it runs on is a 4.1.
+- **A check of each app.** Before it uploads the archive, the job runs the built `cutter --version` from the folder Fledge leaves beside it, and fails unless it shows the stamped version, then `cutter lint` on Cutter's changelog.
+- **Publishing.** Each `app` job uploads its archive alone, as `release-PLATFORM`, and the package job its source archive, as `release-source`. The `release-files` job gathers them into the one artifact, `release`, that the release workflow publishes, with the `SHA256SUMS` it writes for every file. A release holds `cutter-VERSION.tar.gz`, the source, and `cutter-x86_64-linux.tar.gz`, `cutter-aarch64-linux.tar.gz`, `cutter-arm64-darwin.tar.gz`, and `cutter-x64-mingw-ucrt.zip`, named as Fledge names them, with no version: the release step refuses two files of one name in one artifact, and GitHub keeps each release's files apart from every other release's.
+
+The options weighed:
+
+- **Fledge v0.17.0, from a bundle in `build/`, apart from Cutter's,** chosen. Fledge in Cutter's `Gemfile` lost: Fledge requires Ruby 4.1, so Cutter's bundle would stop resolving on Ruby 4.0.9, the Ruby the workflows install. Fledge's trunk lost: it is unreleased, and reads `fledge.kdl` in place of `fledge.yml`.
+- **A copy with no `Gemfile`,** chosen. Building the checkout, as the guide's `fledge build ..` does, lost: Fledge ships every gem `bundle exec` sets up, and Cutter's `Gemfile` holds development gems alone, in no group that Bundler's `without` setting could leave out, locked for Ruby 4.0, so the app would carry RuboCop and Steep, compiled for Ruby 4.1.
+- **Stamping a copy,** chosen, as the package job writes the version only into what it builds. Stamping the checkout lost: a stamp written into the checkout could end up in a commit.
+- **Cutter's Ruby pin stays on 4.0.9,** chosen. Moving it to 4.1.0-preview1 lost: the workflows install that pin on every caller's runner, where a preview Ruby is risk with no gain.
+- **setup-ruby's `head` on Windows,** chosen. mise installs no Ruby preview on Windows, and pinning RubyInstaller's head build of one day, as Fledge's `mise.toml` does, lost for now: it takes the build's archive and two MSYS2 packages for the DLLs it lacks, each by its SHA-256, and `RUBY_DLL_PATH`, which no run of Cutter's has tried.
+- **One job that gathers the archives,** chosen, since the release workflow takes one artifact. Changing the release workflow to take several lost: its `artifact` input is a contract with every caller.
+- **Four platforms.** musl Linux and Windows on ARM64, which Fledge also builds for, wait for a later slice.
+
 ## Traps
 
 - **`OptionParser`'s built-in options.** A new `OptionParser` has `--help`, `--version`, and completion options that print and call `exit`. `Flags` removes them; a second parser made elsewhere would have them again.
@@ -175,6 +196,11 @@ A path, a job's name, or a changelog's heading comes from a repository `cutter` 
 - **A check, then a rename.** `init` checks that the settings file is absent, then writes, so a file that another program makes between the two is replaced. A hard link would refuse to replace it, but not every file system takes one.
 - **`--force` forgets the file it replaces.** `init` reads the workflows' inputs and the repository, never the file it writes over, so settings a person moved into the file by hand, and then deleted from the workflows, are lost. `--dry-run` shows what the new file would hold.
 - **A workflow whose pin of Cutter predates the settings file.** Cutter reads the release settings from the file from 0.4.9 on, and the build cop's from 0.5.0 on. Before 0.6.2, a file with none of the release settings put the release on its inputs' defaults, and before 0.5.1, a file with no `build-cop` key did the same to the build cop. `init` can't learn a pin's version without asking GitHub, so it can't warn a project pinned before those versions, which loses the moved settings once it deletes the inputs.
+- **The two stamped lines.** `AppSource` replaces `VERSION = "unreleased"` and `COMMIT = nil` in `dispatch.rb` as whole lines, and stops the build when either is missing or there twice. Rename or move either constant and change `AppSource` with it; `AppSourceTest` runs the stamped copy's `cutter`, so it fails first.
+- **The build's bundle inside the repository.** On a runner, setup-ruby installs Fledge's bundle in `build/vendor/bundle`. On your computer, install it with `BUNDLE_PATH` outside the repository, as for Cutter's bundle: RuboCop and `reuse lint` read gems in any folder inside it. Lock `build/Gemfile` on Ruby 4.1, whose Bundler writes the lockfile.
+- **setup-ruby's `head` moves.** RubyInstaller builds Ruby's development branch every day, and Fledge v0.17.0 builds only on a Ruby 4.1. Once that branch's version is 4.2, the Windows job fails until it takes RubyInstaller's 4.1.0, or a pin of one build. The Windows app carries Fledge's runtime, RubyInstaller's head build of 2026-11-10, whatever Ruby built it.
+- **Ruby 4.1.** The app runs Cutter's code on Ruby 4.1, and CI runs Cutter's tests on Ruby 4.0.
+- **What only a release shows.** Only CI's runners build the Windows and `aarch64-linux` apps and gather the archives, and only a release publishes them: so only a release shows that the release step publishes the five files with a `SHA256SUMS` that lists them, and that GitHub stores each file under the name it was sent. No job runs an app on a computer other than the runner that built it.
 
 ## What it doesn't do
 
@@ -182,5 +208,5 @@ A path, a job's name, or a changelog's heading comes from a repository `cutter` 
 - `init` reads no settings file it writes over, and moves no input but those the settings file replaces.
 - It asks GitHub nothing, and needs no token.
 - It runs nothing the settings give.
-- It installs nothing, and no release of Cutter holds a build of it; `cutter --version` shows `unreleased` in a checkout, and `init` pins the commit the checkout has checked out.
+- It installs nothing. Cutter's releases hold the app's archives, and how a project installs one is an open question in [setdef/Cutter#95](https://github.com/setdef/Cutter/issues/95). `cutter --version` shows `unreleased` in a checkout, and `init` pins the commit the checkout has checked out.
 - It gives no line or column for a problem.
