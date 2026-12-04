@@ -6,7 +6,9 @@ require "cutter/fix"
 require "support/fake_lines"
 
 module CarrierFixtures
-  def self.fix(digit, text) = Cutter::Fix.new(digit * 40, Cutter::Changes.new([Cutter::Entry.new("Fixed", text)]))
+  def self.fix(digit, text, heading = "Fixed")
+    Cutter::Fix.new(digit * 40, Cutter::Changes.new([Cutter::Entry.new(heading, text)]))
+  end
 
   def self.commit(letter, message) = FakeLines.commit(letter * 40, message)
 

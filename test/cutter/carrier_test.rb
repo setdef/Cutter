@@ -26,4 +26,14 @@ class CarrierTest < CarrierTestCase
     assert_equal ["", "release/1.0 lacks no fix released from trunk up to v1.1.0.\n"], said
     assert_empty clones.clone.pushes
   end
+
+  def test_carries_only_the_fixes_of_the_kinds_the_line_lives_for
+    escapes = CarrierFixtures.fix("3", "Escapes the name.", "Security")
+    clone_with(fixes: [ROUNDS, escapes])
+    line = Cutter::ReleaseLine.new("release/1.0", TIP, Cutter::Version::STABLE, [:security])
+
+    Cutter::Carrier.new(github, clones, "ci.yml", "CHANGELOG.md").onto(line, RELEASED, :passed)
+
+    assert_equal [escapes.sha], clones.clone.carried
+  end
 end
