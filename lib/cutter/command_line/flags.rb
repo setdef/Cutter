@@ -22,22 +22,37 @@ module Cutter
         debug: ["--debug", "Show each git command, and an unexpected error's trace"]
       }.freeze
 
+      # The key of each option every command takes.
+      GLOBAL = %i[directory config format json quiet color help version debug].freeze
+
       # The options that stand for another with a value, each under its key:
       # the other's key, with the value.
       ALIASES = { json: { format: "json" } }.freeze
 
-      def initialize
-        @chosen = {}
+      def self.parser(keys)
+        bare.tap do |parser|
+          OPTIONS.slice(*keys).each { |key, words| parser.on(*words) { yield key, it } }
+        end
+      end
+
+      def self.summary(keys) = parser(keys) { nil }.to_a.join
+
+      def self.bare
         # With no banner, the parser's lines are its options alone, in columns
         # that fit 80 characters.
-        @parser = OptionParser.new("", 22, "  ")
+        parser = OptionParser.new("", 22, "  ")
         # OptionParser's own --help, --version, and completion options print
         # and end the process.
-        @parser.base.long.clear
+        parser.base.long.clear
         # An abbreviation that works today would mean another option once a
         # longer one starts the same way.
-        @parser.require_exact = true
-        OPTIONS.each { |key, words| @parser.on(*words) { choose(key, it) } }
+        parser.require_exact = true
+        parser
+      end
+
+      def initialize
+        @chosen = {}
+        @parser = Flags.parser(OPTIONS.keys) { |key, value| choose(key, value) }
       end
 
       def parse(words)
@@ -46,8 +61,6 @@ module Cutter
       rescue OptionParser::ParseError
         raise UsageError.of($ERROR_INFO, names)
       end
-
-      def summary = @parser.to_a.join
 
       private
 

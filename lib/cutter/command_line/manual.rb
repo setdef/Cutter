@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "flags"
+
 module Cutter
   module CommandLine
     class Manual
@@ -29,16 +31,18 @@ module Cutter
 
       REPORT = "Report a problem with cutter at #{ISSUES}.\n".freeze
 
-      def initialize(topics, options)
+      def initialize(topics)
         @topics = topics
-        @options = options
       end
 
-      def full = [ABOUT, usage("COMMAND"), EXAMPLES, commands, options, STATUSES, REPORT].join("\n")
+      def full
+        [ABOUT, usage("COMMAND"), EXAMPLES, commands, options(Flags.summary(Flags::GLOBAL)), STATUSES,
+         REPORT].join("\n")
+      end
 
       def concise = [ABOUT, usage("COMMAND"), commands, "Run cutter --help for every option.\n"].join("\n")
 
-      def of(topic) = [topic.about, usage(topic.usage), options, STATUSES].join("\n")
+      def page(about, words, lines) = [about, usage(words), options(lines), STATUSES].join("\n")
 
       private
 
@@ -50,7 +54,7 @@ module Cutter
         "Commands:\n#{rows.map { |usage, summary| "  #{usage.ljust(width)}  #{summary}\n" }.join}"
       end
 
-      def options = "Options:\n#{@options}"
+      def options(lines) = "Options:\n#{lines}"
     end
   end
 end

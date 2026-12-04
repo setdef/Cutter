@@ -5,8 +5,8 @@ require_relative "topic"
 module Cutter
   module CommandLine
     class Command < Topic
-      def initialize(usage, summary, about, runner)
-        super(usage, summary, about)
+      def initialize(usage, summary, about, runner, options = [])
+        super(usage, summary, about, options)
         @runner = runner
       end
 

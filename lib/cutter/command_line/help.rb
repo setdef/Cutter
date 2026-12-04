@@ -12,17 +12,17 @@ module Cutter
         output.
       TEXT
 
-      def initialize(console, commands, options)
+      def initialize(console, commands)
         @console = console
         @topics = [*commands, TOPIC]
-        @manual = Manual.new(@topics, options)
+        @manual = Manual.new(@topics)
       end
 
       def names = @topics.map(&:name)
 
       def show(name)
         topic = @topics.find { it.name == name }
-        @console.out.print(topic ? @manual.of(topic) : @manual.full)
+        @console.out.print(topic ? topic.page(@manual) : @manual.full)
         0
       end
 

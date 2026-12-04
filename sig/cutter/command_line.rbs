@@ -76,6 +76,9 @@ module Cutter
       # Returns what the command does, in full, each line ending with a
       # newline.
       def about: () -> String
+
+      # Returns the command's help, as `manual` writes it with Manual#page.
+      def page: (Manual manual) -> String
     end
 
     # What a command line says of `cutter`'s own output, through its words
@@ -125,9 +128,8 @@ module Cutter
       TOPIC: Topic
 
       # Writes to `console`, and lists `commands`, and the `help` command, as
-      # the commands, and `options`, OptionParser's lines for them, as the
-      # options.
-      def initialize: (Console console, Array[_Topic] commands, String options) -> void
+      # the commands.
+      def initialize: (Console console, Array[_Topic] commands) -> void
 
       # Returns the name of each command, the `help` command's included.
       def names: () -> Array[String]
@@ -188,6 +190,24 @@ module Cutter
       # Options holds its value under.
       OPTIONS: Hash[Symbol, Array[String]]
 
+      # The key of each option every command takes, in the order its help
+      # lists them.
+      GLOBAL: Array[Symbol]
+
+      # Returns an OptionParser of the options under `keys`, in their order,
+      # which takes no abbreviation of an option, and yields each option's
+      # key and value as it parses them.
+      def self.parser: (Array[Symbol] keys) { (Symbol key, untyped value) -> void } -> OptionParser
+
+      # Returns each option under `keys` and what it does, a line each, in
+      # the order of `keys`, for the help.
+      def self.summary: (Array[Symbol] keys) -> String
+
+      # Returns an OptionParser of no option, whose lines in a summary are
+      # the options alone, which takes no abbreviation of an option, and
+      # which has none of OptionParser's own options, which end the process.
+      def self.bare: () -> OptionParser
+
       # The options that stand for another with a value, each under its
       # key: the other's key, with the value. `--json` stands for
       # `--format json`.
@@ -204,8 +224,6 @@ module Cutter
       # takes none, or a format Options#checked refuses.
       def parse: (Array[String] words) -> [Array[String], Options]
 
-      # Returns each option and what it does, a line each, for the help.
-      def summary: () -> String
 
       @chosen: Hash[Symbol, untyped]
       @parser: OptionParser
@@ -341,36 +359,36 @@ module Cutter
       # The line of the help that says where to report a problem.
       REPORT: String
 
-      # Lists `topics` as the commands, and `options`, OptionParser's lines
-      # for them, as the options.
-      def initialize: (Array[_Topic] topics, String options) -> void
+      # Lists `topics` as the commands.
+      def initialize: (Array[_Topic] topics) -> void
 
       # Returns the help `cutter --help` shows: what `cutter` does, its
-      # usage, examples, commands, options, and exit statuses, and where to
-      # report a problem.
+      # usage, examples, commands, the options every command takes, by
+      # Flags::GLOBAL, and exit statuses, and where to report a problem.
       def full: () -> String
 
       # Returns the help `cutter` alone shows: what it does, its usage, its
       # commands, and how to see the rest.
       def concise: () -> String
 
-      # Returns the help of `topic`, a command: what it does, its usage, the
-      # options, and the exit statuses.
-      def of: (_Topic topic) -> String
+      # Returns the help of a command: `about`, what it does; its usage,
+      # from `words`, its name and what follows it; its options, `lines`, as
+      # Flags.summary gives them; and the exit statuses.
+      def page: (String about, String words, String lines) -> String
 
       @topics: Array[_Topic]
-      @options: String
 
       private def usage: (String words) -> String
       private def commands: () -> String
-      private def options: () -> String
+      private def options: (String lines) -> String
     end
 
     # What the help says of one command.
     class Topic
       # Holds the command's `usage`, its name and what follows it; its
-      # `summary`, a short line; and `about`, what it does in full.
-      def initialize: (String usage, String summary, String about) -> void
+      # `summary`, a short line; `about`, what it does in full; and
+      # `options`, the key of each option it takes beyond Flags::GLOBAL.
+      def initialize: (String usage, String summary, String about, ?Array[Symbol] options) -> void
 
       # The command's name and what follows it, such as `help [COMMAND]`.
       attr_reader usage: String
@@ -381,15 +399,22 @@ module Cutter
       # What the command does, in full.
       attr_reader about: String
 
+      # The key of each option the command takes beyond Flags::GLOBAL.
+      attr_reader options: Array[Symbol]
+
+      # Returns the command's help, as `manual` writes it with Manual#page,
+      # with the options of Flags::GLOBAL, then #options.
+      def page: (Manual manual) -> String
+
       # Returns the first word of #usage.
       def name: () -> String
     end
 
     # A command of `cutter`'s: its help, and what runs it.
     class Command < Topic
-      # Holds the command's help, as Topic#new does, and `runner`, which
-      # makes a run of the command for each command line.
-      def initialize: (String usage, String summary, String about, _Runner runner) -> void
+      # Holds the command's help and `options`, as Topic#new does, and
+      # `runner`, which makes a run of the command for each command line.
+      def initialize: (String usage, String summary, String about, _Runner runner, ?Array[Symbol] options) -> void
 
       # Runs the command with `operands` and `options`, writing to `console`,
       # as the runner's run answers, and returns the exit status.

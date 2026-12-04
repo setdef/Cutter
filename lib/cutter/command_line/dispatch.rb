@@ -14,7 +14,7 @@ module Cutter
         @console = console
         @commands = commands
         @flags = Flags.new
-        @help = Help.new(console, commands.values, @flags.summary)
+        @help = Help.new(console, commands.values)
       end
 
       def answer(words)
