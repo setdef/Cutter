@@ -1547,31 +1547,82 @@ module Cutter
       def self.usable?: (Numeric number) -> bool
     end
 
-    # The build cop's inputs, as the workflow's step has them.
-    class Inputs
-      # Seconds in a day.
-      DAY: Integer
+    # What the build cop's settings are: the `branches`, `per-push-workflow`,
+    # and `days` of a run.
+    interface _Settings
+      # Returns why the settings can't be used, or nil when they can.
+      def problem: () -> String?
 
+      # Returns the patterns of the branches the build cop guards, separated
+      # by spaces.
+      def branches: () -> String
+
+      # Returns the file name of the per-push workflow, or an empty string
+      # when there is none.
+      def per_push_workflow: () -> String
+
+      # Returns the days as the text of the number that is shown to the
+      # caller.
+      def days_text: () -> String
+
+      # Returns the days as a number, or nil when the `days` input is no
+      # number the build cop reads.
+      def days: () -> (Integer | Float)?
+    end
+
+    # The build cop's settings as the workflow's inputs give them.
+    class InputSettings
       # Matches a `days` input that Float reads without overflow or underflow:
       # up to 20 digits on each side of the point, and an exponent of up to 2
       # digits. Any other is no number the build cop can use, so it stops.
       READABLE: Regexp
 
-      # Reads the inputs from `env`, and counts days back from `now`.
-      def initialize: (_Env env, Time now) -> void
+      # Reads the inputs from `env`.
+      def initialize: (_Env env) -> void
+
+      # Returns why the inputs can't be used, which is a `days` input that is
+      # no finite number above 0 and at most Days::MOST, or nil.
+      def problem: () -> String?
+
+      # Returns the `branches` input.
+      def branches: () -> String
+
+      # Returns the `per-push-workflow` input.
+      def per_push_workflow: () -> String
+
+      # Returns the `days` input as it was given.
+      def days_text: () -> String
+
+      # Returns the `days` input as a number, or nil when READABLE doesn't
+      # match it.
+      def days: () -> Float?
+
+      @env: _Env
+    end
+
+    # The build cop's inputs, as the workflow's step has them.
+    class Inputs
+      # Seconds in a day.
+      DAY: Integer
+
+      # Reads `revert` and the CI workflow from `env`, counts days back from
+      # `now`, and takes the rest from `settings`, which are the settings the
+      # inputs give unless a caller says otherwise.
+      def initialize: (_Env env, Time now, ?_Settings settings) -> void
 
       # Returns the desk that Issues.desk gives for `tracker` and `step` with
       # `revert: true`, and Issues::NOBODY otherwise, since a run with
       # `revert: false` changes nothing.
       def desk: (Issues::_Tracker tracker, Step step) -> Issues::_Desk
 
-      # Returns why the inputs can't be used, which is a `days` input that is
-      # no finite number above 0 and at most Days::MOST, or nil.
+      # Returns why the settings can't be used: a `days` input that is no
+      # finite number above 0 and at most Days::MOST, or a settings file
+      # Cutter can't use. Returns nil when they can.
       def problem: () -> String?
 
       # Returns the workflows the build cop follows: the CI workflow that
       # the `ci-workflow` input names, and the per-push workflow that the
-      # `per-push-workflow` input names, when it isn't empty.
+      # settings name, when it isn't empty.
       def workflows: () -> Workflows
 
       # Returns true when the `revert` input is `true`.
@@ -1589,7 +1640,7 @@ module Cutter
       # reads runs.
       def since: () -> Time
 
-      # Returns the branches that the `branches` input names.
+      # Returns the branches that the settings name.
       def guarded: () -> Guarded
 
       # Returns the summary's sentence for a run that found no CI run on a
@@ -1599,9 +1650,7 @@ module Cutter
 
       @env: _Env
       @now: Time
-
-      private def shown: (String input) -> Verbatim
-      private def days: () -> Float?
+      @settings: _Settings
     end
 
     # One branch the build cop guards, with its runs of the workflow that
