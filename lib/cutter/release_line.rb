@@ -24,6 +24,10 @@ module Cutter
 
     def ref = "refs/heads/#{@branch}"
 
+    def head = @branch
+
+    def carried(fixes, tip) = "Carried #{fixes} onto #{self} in #{tip}"
+
     def below?(released) = @version.stable? && @version < released.line
 
     # A fix of both kinds goes to a line that lives for either.

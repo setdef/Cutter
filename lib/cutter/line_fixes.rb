@@ -30,7 +30,7 @@ module Cutter
     def lacking
       # A fix that a commit of the line names, with the line that
       # `git cherry-pick -x` writes, is on the line, carried or reverted.
-      commits = @carrier.github.commits(@released.commit, @line.branch)
+      commits = @carrier.github.commits(@released.commit, @line.head)
       named = commits.flat_map { it.message.scan(RedLine::PICKED).flatten }
       clone.fixes("refs/tags/#{@released.tag}").select { @line.takes?(it) && !named.include?(it.sha) }
     end

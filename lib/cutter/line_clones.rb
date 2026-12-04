@@ -22,7 +22,7 @@ module Cutter
       # out what that line holds.
       folder = Dir.mktmpdir("line", @folder)
       git = Git.new(folder, @log)
-      remote = Remote.new(url: @url, branch: line.branch, from: line.ref, credentials: @credentials, log: @log)
+      remote = Remote.new(url: @url, reach: line, credentials: @credentials, log: @log)
       commit = CarriedCommit.new(git, Checkout.new(git, folder, remote), changelog)
       LineClone.new(git, remote, changelog, CherryPick.new(git, commit, changelog))
     end

@@ -3,6 +3,7 @@
 require "test_helper"
 require "stringio"
 require "cutter/credentials"
+require "cutter/reached_branch"
 require "cutter/remote"
 
 class RemoteTest < Minitest::Test
@@ -21,14 +22,19 @@ class RemoteTest < Minitest::Test
     end
   end
 
+  # A line with no branch, read from its newest tag.
+  Uncut = Data.define(:branch, :ref)
+
   CULPRIT = "a" * 40
+  URL = "https://github.com/acme/invoice.git"
 
   def initialize(name)
     super
     @log = StringIO.new
     @git = SpyGit.new
-    credentials = Cutter::Credentials.new("secret-token", "https://github.com")
-    @remote = Cutter::Remote.new(url: "https://github.com/acme/invoice.git", branch: "trunk", credentials:, log: @log)
+    @credentials = Cutter::Credentials.new("secret-token", "https://github.com")
+    @remote = Cutter::Remote.new(url: URL, reach: Cutter::ReachedBranch.new("trunk"), credentials: @credentials,
+                                 log: @log)
   end
 
   def test_says_before_it_fetches_what_it_fetches_from_where
@@ -56,16 +62,22 @@ class RemoteTest < Minitest::Test
     assert_equal "Cutter: git push https://github.com/acme/invoice.git HEAD:refs/heads/trunk\n", @log.string
   end
 
-  def test_reads_the_ref_it_is_given_and_pushes_to_its_branch
-    remote = Cutter::Remote.new(url: "https://github.com/acme/invoice.git", branch: "release/1.0",
-                                from: "refs/tags/v1.0.3", credentials: Cutter::Credentials.new("t", "https://github.com"),
-                                log: @log)
-    remote.fetch_lacking(@git, "refs/tags/v1.1.0")
-    remote.fetch(@git)
-    remote.push(@git)
-    refs = @git.commands.map { it.arguments.grep(%r{refs/(?:tags/v1\.0|heads)}) }
+  def test_leaves_out_what_the_ref_it_reads_holds
+    tagged.fetch_lacking(@git, "refs/tags/v1.1.0")
 
-    assert_equal [["--shallow-exclude=refs/tags/v1.0.3"], ["refs/tags/v1.0.3"], ["HEAD:refs/heads/release/1.0"]], refs
+    assert_includes @git.commands.last.arguments, "--shallow-exclude=refs/tags/v1.0.3"
+  end
+
+  def test_fetches_the_ref_it_reads
+    tagged.fetch(@git)
+
+    assert_includes @git.commands.last.arguments, "refs/tags/v1.0.3"
+  end
+
+  def test_pushes_to_the_branch_of_what_it_reaches_whatever_ref_it_reads
+    tagged.push(@git)
+
+    assert_includes @git.commands.last.arguments, "HEAD:refs/heads/release/1.0"
   end
 
   def test_gives_a_fetch_a_limit_for_a_transfer_that_stalls
@@ -88,6 +100,11 @@ class RemoteTest < Minitest::Test
   end
 
   private
+
+  def tagged
+    reach = Uncut.new("release/1.0", "refs/tags/v1.0.3")
+    Cutter::Remote.new(url: URL, reach:, credentials: @credentials, log: @log)
+  end
 
   def limits = @git.commands.last.config.grep(/\Ahttp\./)
 end

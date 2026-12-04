@@ -208,16 +208,16 @@ module Cutter
     # What git is given so that a transfer that stalls ends.
     LIMIT: Array[String]
 
-    # Reaches the branch named `branch` of the repository at `url` with
-    # `credentials`, and says on `log` before each fetch and push what it
-    # is about to do. Reads the branch from `from`, the full name of a ref
-    # of the repository, the branch's own by default: a fetch takes that
-    # ref, and #fetch_lacking leaves out what it holds, while a push goes
-    # to the branch, which it creates when the repository lacks it.
-    def initialize: (url: String, branch: String, credentials: Credentials, log: IO | StringIO, ?from: String) -> void
+    # Reaches the branch that `reach` names, of the repository at `url`,
+    # with `credentials`, and says on `log` before each fetch and push what
+    # it is about to do. A fetch takes the ref `reach` reads the branch
+    # from, and #fetch_lacking leaves out what that ref holds, while a
+    # push goes to the branch, which it creates when the repository lacks
+    # it.
+    def initialize: (url: String, reach: _Reach, credentials: Credentials, log: IO | StringIO) -> void
 
-    # The branch's name, such as `trunk`.
-    attr_reader branch: String
+    # Returns the branch's name, such as `trunk`.
+    def branch: () -> String
 
     # Fetches the tip of the ref it reads and each of `commits`, by its
     # full SHA, with `git`, and of each the `depth` commits that end its
@@ -244,10 +244,33 @@ module Cutter
     def push: (Git git, ?_Credentials credentials) -> PushAnswer
 
     @url: String
-    @branch: String
-    @from: String
+    @reach: _Reach
     @credentials: Credentials
     @log: IO | StringIO
+  end
+
+  # A branch a Remote reaches, and the ref it reads the branch from: a
+  # ReachedBranch, or a ReleaseLine.
+  interface _Reach
+    # Returns the branch's name, such as `release/1.0`.
+    def branch: () -> String
+
+    # Returns the full name of the ref the branch is read from, such as
+    # `refs/heads/release/1.0`, or for a line with no branch yet, its
+    # newest tag's, such as `refs/tags/v1.0.3`.
+    def ref: () -> String
+  end
+
+  # A branch a Remote reads from the branch's own ref.
+  class ReachedBranch
+    # Names the branch `branch`, such as `trunk`.
+    def initialize: (String branch) -> void
+
+    # The branch's name.
+    attr_reader branch: String
+
+    # Returns the full name of the branch's ref, such as `refs/heads/trunk`.
+    def ref: () -> String
   end
 
   # A file of a checkout, by its path from the checkout's root.
