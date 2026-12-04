@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "fix"
 require_relative "version"
 
 module Cutter
@@ -9,10 +10,11 @@ module Cutter
       new("#{prefix}#{version.line_name}", tagged.commit, version.line) if version.stable?
     end
 
-    def initialize(branch, tip, version)
+    def initialize(branch, tip, version, kinds = Fix::KINDS.values)
       @branch = branch
       @tip = tip
       @version = version
+      @kinds = kinds
     end
 
     # @dynamic branch, tip
@@ -23,6 +25,8 @@ module Cutter
     def ref = "refs/heads/#{@branch}"
 
     def below?(released) = @version.stable? && @version < released.line
+
+    def taken(fixes) = fixes.select { it.kinds.intersect?(@kinds) }
 
     def to_s = @branch
   end

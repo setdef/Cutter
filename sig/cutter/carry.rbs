@@ -91,8 +91,16 @@ module Cutter
   # A fix: the commit on trunk that adds entries under `### Fixed` or
   # `### Security`, and nothing that raises a version by more than a patch.
   class Fix
+    # The kind of fix, `:fixed` or `:security`, by the heading of an entry
+    # the fix adds, `Fixed` or `Security`.
+    type kind = Symbol
+
+    # The kind of fix each heading makes it.
+    KINDS: Hash[String, kind]
+
     # Holds the commit `sha`, by its full SHA, and `changes`, the entries
-    # it adds under `## [Unreleased]`.
+    # it adds under `## [Unreleased]`, each under `### Fixed` or
+    # `### Security`.
     def initialize: (String sha, Changes changes) -> void
 
     # The commit's full SHA.
@@ -100,6 +108,12 @@ module Cutter
 
     # The entries the commit adds under `## [Unreleased]`.
     attr_reader changes: Changes
+
+    # Returns the kinds of the fix, one for each heading its entries are
+    # under, in the order of its first entry under each: `[:fixed]` for a
+    # fix that adds entries under `### Fixed` alone, and both for one that
+    # adds entries under both headings.
+    def kinds: () -> Array[kind]
   end
 
   # Makes a LineClone of a release line, each in a new folder.
@@ -378,8 +392,8 @@ module Cutter
 
     # Makes the line of the branch named `branch`, whose tip is the commit
     # `tip`, of the minor version whose first version is `version`, such as
-    # 1.0.0.
-    def initialize: (String branch, String tip, Version version) -> void
+    # 1.0.0, which takes the fixes of `kinds`, every kind by default.
+    def initialize: (String branch, String tip, Version version, ?Array[Fix::kind] kinds) -> void
 
     # The branch's name.
     attr_reader branch: String
@@ -399,12 +413,18 @@ module Cutter
     # trunk.
     def below?: (Version released) -> bool
 
+    # Returns the fixes of `fixes` that the line takes, in their order: each
+    # one of whose kinds is among the line's, so that a fix of both kinds
+    # goes to a line of either.
+    def taken: (Array[Fix] fixes) -> Array[Fix]
+
     # Returns the branch's name.
     def to_s: () -> String
 
     @branch: String
     @tip: String
     @version: Version
+    @kinds: Array[Fix::kind]
   end
 
   # The release lines of a project, which are its branches.
@@ -633,7 +653,8 @@ module Cutter
     def initialize: (ReleaseLine line, Tagged released, Carrier carrier) -> void
 
     # Returns, when the line lacks commits of the release, the outcome of
-    # carrying each fix among them that no commit of the line names in a
+    # carrying each fix among them that the line takes, as
+    # ReleaseLine#taken says, and that no commit of the line names in a
     # line `(cherry picked from commit SHA)`, oldest first, and pushing
     # those carried, as LinePush does. Returns a line of the summary that
     # says it lacks no fix otherwise, and a notice when every fix was
@@ -648,7 +669,21 @@ module Cutter
     private def attempts: () -> TriedFixes
     private def clone: () -> _LineClone
     private def lacking: () -> Array[Fix]
+    private def picked: () -> PickedFixes
     private def held: () -> LineOutcome
+  end
+
+  # The fixes that the commits of a line name, each in a line
+  # `(cherry picked from commit SHA)` as `git cherry-pick -x` writes it:
+  # the fixes on the line, carried or reverted.
+  class PickedFixes
+    # Reads the messages of `commits`, the line's commits.
+    def initialize: (Array[BuildCop::Commit] commits) -> void
+
+    # Returns the fixes of `fixes` that no commit names, in their order.
+    def lacking: (Array[Fix] fixes) -> Array[Fix]
+
+    @shas: Array[String]
   end
 
   # A line whose tip's CI run hasn't ended.

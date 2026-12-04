@@ -2,6 +2,7 @@
 
 require_relative "line_outcome"
 require_relative "line_push"
+require_relative "picked_fixes"
 require_relative "red_line"
 require_relative "tried_fixes"
 
@@ -27,13 +28,9 @@ module Cutter
 
     def clone = @clone ||= @carrier.clone_of(@line)
 
-    def lacking
-      # A fix that a commit of the line names, with the line that
-      # `git cherry-pick -x` writes, is on the line, carried or reverted.
-      commits = @carrier.github.commits(@released.commit, @line.branch)
-      named = commits.flat_map { it.message.scan(RedLine::PICKED).flatten }
-      clone.fixes("refs/tags/#{@released.tag}").reject { named.include?(it.sha) }
-    end
+    def lacking = picked.lacking(@line.taken(clone.fixes("refs/tags/#{@released.tag}")))
+
+    def picked = PickedFixes.new(@carrier.github.commits(@released.commit, @line.branch))
 
     def held = LineOutcome.new(@line, "#{@line} lacks no fix released from trunk up to #{@released.tag}.")
   end
