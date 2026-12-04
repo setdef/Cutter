@@ -59,4 +59,17 @@ class InitFlagsTest < InitTestCase
   def test_leaves_the_options_of_init_out_of_the_help_of_lint
     refute_includes cutter("lint", "--help")[1], "--force"
   end
+
+  def test_lists_only_the_formats_init_writes_in_its_help
+    assert_includes cutter("init", "--help")[1], "      --format FORMAT    Write the answer as text or json\n"
+  end
+
+  def test_lists_the_formats_lint_writes_in_its_help
+    assert_includes cutter("lint", "--help")[1], "      --format FORMAT    Write the answer as text, json, or github\n"
+  end
+
+  def test_leaves_the_formats_of_a_command_out_of_the_help_of_cutter
+    assert_includes cutter("--help")[1],
+                    "      --format FORMAT    Write the answer in a format; a command's help lists its own\n"
+  end
 end

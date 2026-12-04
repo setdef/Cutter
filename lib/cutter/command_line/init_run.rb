@@ -14,11 +14,15 @@ require_relative "workflow_calls"
 module Cutter
   module CommandLine
     class InitRun
-      # The formats init writes its answer in.
-      FORMATS = %w[text json].freeze
+      def self.for(build)
+        lambda do |operands, options, console|
+          raise UsageError, "init takes no FILE; name the file to write with --config FILE" if operands.any?
 
-      def initialize(operands, options, console, build)
-        @operands = operands
+          new(options, console, build)
+        end
+      end
+
+      def initialize(options, console, build)
         @options = options
         @console = console
         @build = build
@@ -26,7 +30,6 @@ module Cutter
       end
 
       def answer
-        askable
         target = TargetChoice.new(@options, @repository).target
         draft = drafted
         InitAnswer.new(draft, put(target, draft)).write(@console.out, @options)
@@ -34,13 +37,6 @@ module Cutter
       end
 
       private
-
-      def askable
-        raise UsageError, "init takes no FILE; name the file to write with --config FILE" if @operands.any?
-
-        format = @options.format
-        raise UsageError, "init writes text or json, not #{format}" unless FORMATS.include?(format)
-      end
 
       def put(target, draft) = Outcomes.of(@options, target.name, checked(draft, target)).tap { it.put(target) }
 

@@ -7,6 +7,9 @@ module Cutter
       # What `cutter init` does, for its help.
       ABOUT: String
 
+      # The formats `cutter init` writes its answer in: text and json.
+      FORMATS: Array[String]
+
       # The key of each option `cutter init` takes beyond
       # OptionTable::GLOBAL.
       OPTIONS: Array[Symbol]
@@ -16,14 +19,15 @@ module Cutter
       def initialize: (?Build build) -> void
     end
 
-    # One run of `cutter init`, with its operands and options.
+    # One run of `cutter init`, with its options.
     class InitRun
-      # The formats `cutter init` writes its answer in: text and json.
-      FORMATS: Array[String]
+      # Returns the runner of `cutter init` that pins the commit of `build`,
+      # and raises UsageError for an operand, which `cutter init` takes none
+      # of.
+      def self.for: (Build build) -> ^(Array[String], Options, Console) -> InitRun
 
-      # Holds `operands`, which `cutter init` takes none of, and `options`,
-      # writes to `console`, and pins the commit of `build`.
-      def initialize: (Array[String] operands, Options options, Console console, Build build) -> void
+      # Holds `options`, writes to `console`, and pins the commit of `build`.
+      def initialize: (Options options, Console console, Build build) -> void
 
       # Writes the settings file, the one the options give with `--config`,
       # from the folder they give with `-C`, or else `.config/cutter.yml` at
@@ -34,20 +38,16 @@ module Cutter
       # Options#format. Returns 0. Raises Unwritten when the file exists,
       # without `--force`, or when the Draft holds no setting because the
       # workflows' inputs can't move; and Refusal when the folder is in no
-      # git repository, it is given an operand or a format other than text or
-      # json, it needs an answer it can't ask for, it can't read
-      # a workflow that calls Cutter, two jobs give one setting two values,
+      # git repository, it needs an answer it can't ask for, it can't read a
+      # workflow that calls Cutter, two jobs give one setting two values,
       # it can't write the file, or the settings it would write are some
       # that Cutter's workflows couldn't use, which it never writes.
       def answer: () -> Integer
 
-      @operands: Array[String]
       @options: Options
       @console: Console
       @build: Build
       @repository: Repository
-
-      private def askable: () -> void
 
       private def put: (SettingsTarget target, Draft draft) -> Outcomes::Written
       private def drafted: () -> Draft

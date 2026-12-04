@@ -33,12 +33,15 @@ module Cutter
         writes nothing.
       TEXT
 
+      # The formats init writes its answer in.
+      FORMATS = %w[text json].freeze
+
       # The options init takes beyond the global ones.
       OPTIONS = %i[force dry_run changelog package no_input].freeze
 
       def initialize(build = Build.new)
         super("init", "Write .config/cutter.yml for a project that has none", ABOUT,
-              ->(operands, options, console) { InitRun.new(operands, options, console, build) }, Takes.new(OPTIONS))
+              InitRun.for(build), Takes.new(OPTIONS, FORMATS))
       end
     end
   end

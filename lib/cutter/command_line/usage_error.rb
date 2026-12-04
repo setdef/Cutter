@@ -2,6 +2,7 @@
 
 require "did_you_mean"
 require "optparse"
+require_relative "option_table"
 require_relative "refusal"
 
 module Cutter
@@ -16,6 +17,8 @@ module Cutter
       def self.foreign(command, word)
         new("#{command} takes no #{word}; run cutter help #{command} to see its options")
       end
+
+      def self.format(command, word, formats) = new("#{command} writes #{OptionTable.list(formats)}, not #{word}")
 
       def self.of(error, known)
         flag, value = error.args.first.to_s.split("=", 2)

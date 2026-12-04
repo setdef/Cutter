@@ -66,7 +66,8 @@ module Cutter
       def name: () -> String
 
       # Returns `options`. Raises UsageError, naming the first option, for
-      # an option the command doesn't take: one of none of Takes#keys.
+      # an option the command doesn't take: one of none of Takes#keys, and
+      # for a format it doesn't write: one of none of Takes#formats.
       def taking: (Options options) -> Options
 
       # Returns the command's name and what follows it, such as
@@ -203,10 +204,19 @@ module Cutter
       # lists them.
       GLOBAL: Array[Symbol]
 
+      # What `--format` does in the help of `cutter`, which no command's
+      # formats name.
+      ANY_FORMAT: String
+
       # Returns an OptionParser of the options under `keys`, in their order,
       # which takes no abbreviation of an option, and yields each option's
       # key and value as it parses them.
-      def self.parser: (Array[Symbol] keys) { (Symbol key, untyped value) -> void } -> OptionParser
+      def self.parser: (Array[Symbol] keys, ?Array[String]? formats) { (Symbol key, untyped value) -> void } -> OptionParser
+
+      # Returns OPTIONS, with the words of `--format` that name the `formats`
+      # a command writes, or, with none, say that the help of a command
+      # lists them.
+      def self.described: (Array[String]? formats) -> Hash[Symbol, Array[String]]
 
       # Returns an OptionParser of no option, whose lines in a summary are
       # the options alone, which takes no abbreviation of an option, and
@@ -214,8 +224,14 @@ module Cutter
       def self.bare: () -> OptionParser
 
       # Returns each option under `keys` and what it does, a line each, in
-      # the order of `keys`, for the help.
-      def self.summary: (Array[Symbol] keys) -> String
+      # the order of `keys`, for the help. The option `--format` names the
+      # `formats` a command writes, or, with none, says that the help of a
+      # command lists them.
+      def self.summary: (Array[Symbol] keys, ?Array[String]? formats) -> String
+
+      # Returns `names` as words in a sentence, such as `text or json` or
+      # `text, json, or github`.
+      def self.list: (Array[String] names) -> String
 
       # Returns the long name of the option under `key`, such as `--force`.
       def self.word: (Symbol key) -> String
@@ -346,6 +362,10 @@ module Cutter
       # which says where to see the options it does.
       def self.foreign: (String command, String word) -> UsageError
 
+      # Returns the refusal of the format `word`, which `command` doesn't
+      # write: it writes `formats`.
+      def self.format: (String command, String word, Array[String] formats) -> UsageError
+
       # Returns the error for `word`, a `kind` of word, `command` or
       # `option`, that is none of `known`, which names the word in `known`
       # it is closest to, if one is close, and otherwise says where to see
@@ -442,18 +462,23 @@ module Cutter
     # checks a command line against.
     class Takes
       # Holds `options`, the key of each option the command takes beyond
-      # OptionTable::GLOBAL.
-      def initialize: (?Array[Symbol] options) -> void
+      # OptionTable::GLOBAL, and `formats`, the name in Formats::ALL of each
+      # format it writes its answer in.
+      def initialize: (?Array[Symbol] options, ?Array[String] formats) -> void
+
+      # The name of each format the command writes its answer in.
+      attr_reader formats: Array[String]
 
       # Returns the key of each option the command takes: OptionTable::GLOBAL,
       # then its own.
       def keys: () -> Array[Symbol]
 
       # Returns each option the command takes and what it does, a line each,
-      # as OptionTable.summary gives them for #keys.
+      # as OptionTable.summary gives them for #keys, with the #formats.
       def summary: () -> String
 
       @options: Array[Symbol]
+      @formats: Array[String]
     end
 
     # What the help says of one command.
@@ -484,6 +509,9 @@ module Cutter
       def name: () -> String
 
       @takes: Takes
+
+      private def refuse_options: (Options options) -> void
+      private def refuse_format: (String format) -> void
     end
 
     # A command of `cutter`'s: its help, and what runs it.

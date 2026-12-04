@@ -45,6 +45,8 @@ The workflows' code took three changes for that, each landed apart, with the wor
 
 `Flags` parses every option of `OptionTable` on every command line, since `OptionParser` permutes the whole line before the command's name is known. `Topic#taking` then refuses an option that the command doesn't take, one in neither `OptionTable::GLOBAL` nor the command's list, so that `cutter lint --force` stops with a message where it would otherwise pass in silence, as bettercli.org warns. A command's help lists the global options, then its own.
 
+A command's help also names the formats it writes, since `github` is `lint`'s alone, and `Topic#taking` refuses a format the command doesn't write, so that no help claims a format the command then refuses. The help of `cutter` itself names none, because the commands differ.
+
 `-h` or `--help` shows help wherever it is on the line, ignoring the other words, as clig.dev says to, even a word `OptionParser` would refuse. `Words` finds it before `Flags` parses, and finds `--debug` and `--no-color` the same way, so that a line `cutter` refuses still gets its trace and its colors as asked. `Flags` finds `-h` in a cluster of short options, such as `-qh`, which `Words` doesn't read.
 
 ## Exit statuses

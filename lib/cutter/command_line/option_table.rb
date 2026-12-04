@@ -10,7 +10,7 @@ module Cutter
       OPTIONS = {
         directory: ["-C", "--directory DIR", "Run as if cutter started in DIR"],
         config: ["--config FILE", "Use FILE as the settings file; lint reads - as standard input"],
-        format: ["--format FORMAT", "Write the answer as text, json, or github"],
+        format: ["--format FORMAT"],
         json: ["--json", "Write the answer as json, as --format json does"],
         quiet: ["-q", "--quiet", "Leave out the line that sums up the answer"],
         color: ["--no-color", "Write no color, as when NO_COLOR is set"],
@@ -24,13 +24,27 @@ module Cutter
         no_input: ["--no-input", "Ask nothing, and fail when an answer is needed"]
       }.freeze
 
+      ANY_FORMAT = "Write the answer in a format; a command's help lists its own"
+
       # The key of each option every command takes.
       GLOBAL = %i[directory config format json quiet color help version debug].freeze
 
-      def self.parser(keys)
+      def self.parser(keys, formats = nil)
         bare.tap do |parser|
-          OPTIONS.slice(*keys).each { |key, words| parser.on(*words) { yield key, it } }
+          described(formats).slice(*keys).each { |key, words| parser.on(*words) { yield key, it } }
         end
+      end
+
+      def self.described(formats)
+        # The commands write different formats, so the help of a command
+        # names its own, and the help of cutter names none.
+        format = [*OPTIONS.fetch(:format), formats ? "Write the answer as #{list(formats)}" : ANY_FORMAT]
+        OPTIONS.merge(format:)
+      end
+
+      def self.list(names)
+        *rest, last = names
+        rest.size > 1 ? "#{rest.join(', ')}, or #{last}" : names.join(" or ")
       end
 
       def self.bare
@@ -46,7 +60,7 @@ module Cutter
         parser
       end
 
-      def self.summary(keys) = parser(keys) { nil }.to_a.join
+      def self.summary(keys, formats = nil) = parser(keys, formats) { nil }.to_a.join
 
       def self.word(key) = OPTIONS.fetch(key).grep(/\A--/).fetch(0).split.fetch(0)
 
