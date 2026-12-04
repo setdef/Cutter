@@ -125,6 +125,7 @@ A tag you push, such as `v1.0.0`, starts a CI run for the tag, which releases it
 | Your versions | [Semantic Versioning](https://semver.org/): `0.X.Y` before 1.0.0, then `X.Y.Z`; tags are `v` plus the version, or, in a repository of several packages, a package's tag prefix, `v`, and the version, such as `invoice/v0.4.0` |
 | Your changelog | `CHANGELOG.md`, or one for each package, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form, with an `## [Unreleased]` section |
 | Your CI | A workflow that runs on every push to `trunk`, to `release/**`, and of a `v*` tag or each package's tag, can be started with `workflow_dispatch`, never cancels a run in progress (a newer push may replace a run still waiting), and builds your project with the version its version job names. |
+| The command line | Optional. `cutter` runs on Linux on x86-64 or ARM64, macOS on Apple silicon, and Windows on x64, from the archive a release of Cutter publishes for each, with no Ruby to install: [Get the command line](docs/how-to/get-cutter.md) |
 | Your repository | A branch rule or ruleset on `trunk` or a `release/X.Y` branch that stops a direct push lets `github-actions[bot]` push, and a tag ruleset that restricts the tags of your releases lets it create them: [Let Cutter push to trunk](docs/reference/README.md#let-cutter-push-to-trunk). From 1.0.0 on, `stable` is the repository's default branch, and the release workflow has a GitHub App. Issues are turned on. Before your 1.0.0 release, a tag ruleset that lets only admins create the tag `v1.0.0`. |
 
 Cutter doesn't build your project or run your tests: your CI workflow does both. Cutter reads its results.
@@ -133,24 +134,27 @@ Cutter's versions follow Semantic Versioning, and Cutter releases itself with it
 
 ## Installation
 
-There is nothing to install. Add two jobs to your CI workflow and a workflow file for the build cop, each calling Cutter's workflows pinned at a commit, as [Getting started](docs/getting-started.md) shows step by step.
+Cutter's workflows need nothing installed. Add two jobs to your CI workflow and a workflow file for the build cop, each calling Cutter's workflows pinned at a commit, as [Getting started](docs/getting-started.md) shows step by step.
+
+Cutter's command line, `cutter`, is optional. Download the archive for your computer from the release you pin, check it against the release's `SHA256SUMS`, unpack it, and run `cutter` from the folder it makes: [Get the command line](docs/how-to/get-cutter.md).
 
 ## Usage
 
 1. **Keep a changelog.** Each change your users would notice gets an entry under `## [Unreleased]`, under `### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed`, or `### Security`. Start an entry with `**Breaking:**` when it breaks what a user relies on. Cutter works out each version from these entries: [How Cutter picks a version](docs/explanation/versions.md).
 2. **Build with the version Cutter names.** A `version` job early in your CI asks Cutter for the version the run would release, and your build writes it into your project before it builds, and uploads the files a release publishes as an artifact: [Publish what your CI builds](docs/how-to/publish-ci-artifacts.md).
 3. **Add the release job** to your CI workflow, as in [A first example](#a-first-example). Its inputs and permissions are in [the release workflow's reference](docs/reference/release.md).
-4. **Release.** Land your changes with their entries on trunk. Each run that passes releases what its changelog lists as new: [Release a version](docs/how-to/release.md).
-5. **Add the build cop,** which watches your CI on trunk and reverts the commit that turns it red: [Put a red trunk right](docs/how-to/build-cop.md).
-6. **Before 1.0.0, protect the tag `v1.0.0`,** so only a person can release 1.0.0: [Release 1.0.0](docs/how-to/release-1.0.md).
-7. **From 1.0.0 on, older versions get your fixes** on `release/X.Y` branches, which Cutter cuts and carries each fix onto: [Release a fix for an older version](docs/how-to/patch-release.md).
+4. **Check your files before you push,** with Cutter's command line, which is optional. `cutter lint` checks your changelog and `.config/cutter.yml` by the rules Cutter's workflows apply to them, on your computer or in your CI, and `cutter init` moves your workflows' inputs into `.config/cutter.yml`: [The command line](docs/reference/cli.md).
+5. **Release.** Land your changes with their entries on trunk. Each run that passes releases what its changelog lists as new: [Release a version](docs/how-to/release.md).
+6. **Add the build cop,** which watches your CI on trunk and reverts the commit that turns it red: [Put a red trunk right](docs/how-to/build-cop.md).
+7. **Before 1.0.0, protect the tag `v1.0.0`,** so only a person can release 1.0.0: [Release 1.0.0](docs/how-to/release-1.0.md).
+8. **From 1.0.0 on, older versions get your fixes** on `release/X.Y` branches, which Cutter cuts and carries each fix onto: [Release a fix for an older version](docs/how-to/patch-release.md).
 
 ## Documentation
 
 - [The documentation's map](docs/README.md): every page, by what it's for, and where to start.
 - [Getting started](docs/getting-started.md): a project's first release with Cutter, from an empty workflow folder to a published release.
-- How-to guides, each for one task: [release a version](docs/how-to/release.md), [publish what your CI builds](docs/how-to/publish-ci-artifacts.md), [put a red trunk right](docs/how-to/build-cop.md), [release 1.0.0](docs/how-to/release-1.0.md), [release a fix for an older version](docs/how-to/patch-release.md), [check the version file of a project installed from its tag](docs/how-to/check-version-file.md), and [release one package of several](docs/how-to/release-packages.md).
-- [Reference](docs/reference/README.md): every workflow's inputs, outputs, permissions, and the reasons a run stops.
+- How-to guides, each for one task: [release a version](docs/how-to/release.md), [publish what your CI builds](docs/how-to/publish-ci-artifacts.md), [put a red trunk right](docs/how-to/build-cop.md), [release 1.0.0](docs/how-to/release-1.0.md), [release a fix for an older version](docs/how-to/patch-release.md), [check the version file of a project installed from its tag](docs/how-to/check-version-file.md), [release one package of several](docs/how-to/release-packages.md), [get the command line](docs/how-to/get-cutter.md), and [set up a project with `cutter init`](docs/how-to/cutter-init.md).
+- [Reference](docs/reference/README.md): every workflow's inputs, outputs, permissions, and the reasons a run stops, and [the command line's](docs/reference/cli.md) commands, options, and exit statuses.
 - Explanations: [how Cutter picks a version](docs/explanation/versions.md), [why a release is a tag on a proven commit](docs/explanation/releases.md), [why the build cop reverts](docs/explanation/build-cop.md), and [tokens and permissions](docs/explanation/security.md).
 - [CHANGELOG.md](CHANGELOG.md): what changed in each of Cutter's releases.
 

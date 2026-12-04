@@ -6,6 +6,10 @@ Cutter has three reusable workflows. A job in your repository calls each one wit
 - [The version workflow](version.md): `version.yml`, a job early in your CI workflow that tells your build which version to build with.
 - [The build cop](build-cop.md): `build-cop.yml`, which runs failed CI jobs again, finds the commit that turned a branch red, and reverts it.
 
+Cutter also has a command line, `cutter`, which you run on your computer or in your CI, and which the workflows don't need:
+
+- [The command line](cli.md): `cutter lint`, which checks `.config/cutter.yml` and each changelog it lists by the rules the workflows apply to them, and `cutter init`, which writes `.config/cutter.yml` for a project that has none; their options, exit statuses, and JSON.
+
 ## What they need
 
 - **A branch named `trunk`,** and from 1.0.0 on, a `release/X.Y` branch for each version you still fix.

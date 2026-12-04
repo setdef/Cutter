@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Each release publishes Cutter's command line, `cutter`, as an archive for Linux on x86-64 and on ARM64, macOS on Apple silicon, and Windows on x64, each with the Ruby it runs on, so it needs no Ruby installed. `cutter lint` checks `.config/cutter.yml`, and each changelog it lists, by the rules Cutter's workflows apply to them, before you push. `cutter init` writes `.config/cutter.yml` from the inputs your workflows give Cutter's, and lists the inputs to delete, or the jobs to add. [Get the command line](docs/how-to/get-cutter.md) shows how to download and check it, and [The command line](docs/reference/cli.md) gives every command, option, exit status, and JSON document.
+
 ## [0.8.3] - 2026-12-04
 
 ### Fixed
