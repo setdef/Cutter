@@ -26,6 +26,14 @@ class BackportsSpanTest < BackportsTestCase
     assert_equal [["release/3.0", [:fixed]], ["release/2.1", [:fixed]]], living(policy)
   end
 
+  def test_ends_a_line_with_its_last_day_in_utc_whatever_the_zone_of_the_runs_clock
+    policy = { "fixed" => [{ "newest-minors" => 1 }], "end-of-life" => { "release/3.0" => "2026-12-04" } }
+    # 02:00 on December 5 in UTC.
+    evening = Time.new(2026, 12, 4, 20, 0, 0, "-06:00")
+
+    assert_empty Cutter::Backports.read(policy).living(lines, evening)
+  end
+
   def test_judges_a_packages_lines_among_its_own_tags
     @tags = { "invoice/v1.0.0" => "1" * 40, "invoice/v1.1.0" => "2" * 40, "v1.2.0" => "3" * 40 }
     @project = Cutter::Package.new("invoice/", "CHANGELOG.md")
