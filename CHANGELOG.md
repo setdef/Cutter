@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Breaking:** Cutter reads `.config/cutter.yml` as YAML 1.2 does, as the editors that check the file against its schema do, where 0.5.0 read it as YAML 1.1. A plain `yes`, `no`, `on`, `off`, `1:30`, `0b101`, or `1_000` is a string, so Cutter refuses `release-without-tag: yes`, which 0.5.0 read as `true`, and `title: no` gives the title `no`, which 0.5.0 refused. A plain `0o17` or `1e3` is a number, so Cutter refuses `title: 1e3`, which 0.5.0 read as the title `1e3`: put it in quotes. A plain date, time, or symbol, such as `2026-12-03` or `:invoice`, is a string, which 0.5.0 refused.
 
+### Fixed
+
+- The error for a key in `.config/cutter.yml` that is no setting names at most the key's first 64 characters, in quotes and followed by `...`, where 0.5.1 named the whole key, however long, so one key could put most of the file in the run's log.
+
 ## [0.5.1] - 2026-12-04
 
 ### Fixed

@@ -29,6 +29,18 @@ class SettingsCheckTest < Minitest::Test
     assert_equal "[\"::error::x\\n\"] is not a setting of Cutter's", problem({ "::error::x\n" => 1 })
   end
 
+  def test_cuts_a_key_past_sixty_four_characters_quotes_it_and_marks_the_cut
+    assert_equal ["[#{('a' * 64).dump}...] is not a setting of Cutter's",
+                  "[#{("\n" * 64).dump}...] is not a setting of Cutter's"],
+                 [problem({ "a" * 65 => 1 }), problem({ "\n" * 30_000 => 1 })]
+  end
+
+  def test_names_a_key_of_sixty_four_characters_whole
+    key = "a" * 64
+
+    assert_equal "#{key} is not a setting of Cutter's", problem({ key => 1 })
+  end
+
   def test_refuses_a_key_that_is_no_string_without_echoing_it
     assert_equal "it has a key that is not a string", problem({ 1 => "x" })
   end

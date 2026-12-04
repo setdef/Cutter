@@ -393,13 +393,22 @@ module Cutter
     # Matches a key that reads plainly in a path.
     PLAIN: Regexp
 
+    # The most characters of a key a path names, 64.
+    LONGEST: Integer
+
     # Holds `parts`, each already written as it reads in the path. With no
     # parts, it is the file's top level.
     def initialize: (?Array[String] parts) -> void
 
-    # Returns the path of the key `name` under this one. A key with other
-    # characters than letters, digits, `_`, and `-` is quoted, with its
-    # control characters escaped.
+    # Returns how the key `name` reads in a path: `.name` for a key of
+    # letters, digits, `_`, and `-`, and otherwise quoted, with its control
+    # characters escaped, as `["a b"]`. A key of more than LONGEST
+    # characters is cut to its first LONGEST, quoted and escaped, and
+    # followed by `...` outside the quotes, as `["aaaa"...]`.
+    def self.part: (String name) -> String
+
+    # Returns the path of the key `name` under this one, its part as
+    # .part gives it.
     def key: (String name) -> KeyPath
 
     # Returns the path of the item at `at` in the list at this path.
