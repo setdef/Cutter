@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "../unusable_settings"
 require_relative "days"
 
 module Cutter
@@ -8,6 +9,11 @@ module Cutter
       # A number short enough that Float reads it as a finite one. Float warns
       # when a longer one overflows or underflows, as 1e999 does.
       READABLE = /\A\s*[+-]?(?:\d{1,20}(?:\.\d{0,20})?|\.\d{1,20})(?:e[+-]?\d{1,2})?\s*\z/i
+
+      def self.read(env)
+        settings = new(env)
+        settings.problem&.then { UnusableSettings.new(it) } || settings
+      end
 
       def initialize(env)
         @env = env

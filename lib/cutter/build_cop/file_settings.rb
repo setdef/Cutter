@@ -11,22 +11,18 @@ module Cutter
 
       def self.of(file)
         case file
-        # The build cop's settings answer why they can't be used, as a days
-        # input it can't read does.
-        when UnusableSettings then new({}, problem: file.problem)
-        # A file with no `build-cop` mapping says nothing of the build cop, so
-        # its inputs stand.
-        else (file.build_cop if file.build_cop?)
+        # A file Cutter can't use answers only why, as a days input the build
+        # cop can't read does.
+        when UnusableSettings then file
+        # No file, or a file with no `build-cop` mapping, says nothing of the
+        # build cop, so its inputs stand.
+        else (file.build_cop if file&.build_cop?)
         end
       end
 
-      def initialize(values, problem: nil)
+      def initialize(values)
         @values = DEFAULTS.merge(values)
-        @problem = problem
       end
-
-      # @dynamic problem
-      attr_reader :problem
 
       def branches = @values.fetch("branches").join(" ")
 

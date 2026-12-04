@@ -28,6 +28,20 @@ class BuildCopInputSettingsTest < Minitest::Test
     assert_equal [problem, nil], given("CUTTER_DAYS" => "many").values_at(0, 4)
   end
 
+  def test_reads_inputs_it_can_use_as_they_are
+    settings = Cutter::BuildCop::InputSettings.read(@env)
+
+    assert_equal ["trunk release/*", "0.5"], [settings.branches, settings.days_text]
+  end
+
+  def test_reads_inputs_it_cant_use_as_settings_that_answer_only_why
+    unusable = Cutter::BuildCop::InputSettings.read(@env.merge("CUTTER_DAYS" => "many"))
+
+    problem = "the days input is many, and it has to be a number above 0 and at most 400"
+
+    assert_equal [Cutter::UnusableSettings, problem], [unusable.class, unusable.problem]
+  end
+
   def test_refuses_days_above_the_most_or_not_above_zero
     ["0", "401", "-1"].each do |days|
       assert_equal "the days input is #{days}, and it has to be a number above 0 and at most 400",

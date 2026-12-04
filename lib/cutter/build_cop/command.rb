@@ -10,6 +10,7 @@ require_relative "setup_stops"
 require_relative "../git"
 require_relative "../github/error"
 require_relative "../step"
+require_relative "../unusable_settings"
 
 module Cutter
   module BuildCop
@@ -49,9 +50,11 @@ module Cutter
         # With a settings file at the commit, its settings replace the
         # inputs, and a file Cutter can't use stops the run as an input it
         # can't read does.
-        @inputs = @inputs.reading(github)
-        problem = @inputs.problem
-        @halt.stopped(problem) if problem
+        read = @inputs.reading(github)
+        return @halt.stopped(read.problem) if read.is_a?(UnusableSettings)
+
+        @inputs = read
+        nil
       end
 
       def act(github, clones, app)
