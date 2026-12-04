@@ -6,21 +6,29 @@ module Cutter
       @keys = keys
     end
 
-    def problem = merge || twice
+    def problem = collection || merge || twice
 
     private
 
+    def collection
+      # No setting's key is a list or a mapping, and a key whose value its
+      # children fill later can't be compared with the others yet.
+      found = @keys.find(&:collection?)
+      "it has a key #{found.place} that is a list or a mapping, and Cutter reads none" if found
+    end
+
     def merge
-      # Psych merges a mapping under a key `<<`, quoted or not, as YAML 1.1
-      # did, and its keys replace those given before it.
-      found = @keys.find { it.key == "<<" }
+      # YAML 1.2 has no merge key, but a reader of YAML 1.1, as Psych's
+      # loader is, merges the mapping under a key `<<`, quoted or not, over
+      # the keys given before it.
+      found = @keys.find { it.value == "<<" }
       "it has a merge key << #{found.place}, and Cutter reads none" if found
     end
 
     def twice
-      # Psych keeps the last of two equal keys and drops the first without a
-      # word, though YAML allows a key once in a mapping.
-      again = @keys.select(&:key).group_by(&:key).values.find { it.size > 1 }&.last
+      # YAML allows a key once in a mapping, and `~` and `null` are one key,
+      # as `b` and `'b'` are.
+      again = @keys.select(&:scalar?).group_by(&:value).values.find { it.size > 1 }&.last
       "it gives the key #{again.place} twice" if again
     end
   end

@@ -29,8 +29,20 @@ module Psych
 
     # A scalar, such as a key or a string.
     class Scalar < Node
+      # The style of a plain scalar, one with no quotes and no block
+      # indicator.
+      PLAIN: Integer
+
       # Returns the scalar's text.
       def value: () -> String
+
+      # Returns the scalar's style: PLAIN, or another for a quoted or block
+      # scalar.
+      def style: () -> Integer
+    end
+
+    # A list, whose children are its items.
+    class Sequence < Node
     end
 
     # A mapping, whose children are its keys and values, in turn.
