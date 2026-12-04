@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "days"
 require_relative "guarded"
 require_relative "../issues"
 require_relative "workflows"
@@ -11,7 +12,6 @@ module Cutter
   module BuildCop
     class Inputs
       DAY = 86_400
-      MOST_DAYS = 400
       # A number short enough that Float reads it as a finite one. Float warns
       # when a longer one overflows or underflows, as 1e999 does.
       READABLE = /\A\s*[+-]?(?:\d{1,20}(?:\.\d{0,20})?|\.\d{1,20})(?:e[+-]?\d{1,2})?\s*\z/i
@@ -22,9 +22,9 @@ module Cutter
       end
 
       def problem
-        return if days&.then { it.positive? && it <= MOST_DAYS }
+        return if days&.then { Days.usable?(it) }
 
-        "the days input is #{@env.fetch('CUTTER_DAYS')}, and it has to be a number above 0 and at most #{MOST_DAYS}"
+        "the days input is #{@env.fetch('CUTTER_DAYS')}, and it has to be a number above 0 and at most #{Days::MOST}"
       end
 
       def revert? = @env.fetch("CUTTER_REVERT") == "true"

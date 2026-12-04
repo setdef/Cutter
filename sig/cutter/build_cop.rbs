@@ -1515,14 +1515,21 @@ module Cutter
       private def landed: (PushAnswer answer) -> problem?
     end
 
+    # How many days back the build cop reads CI runs, whether the `days` input
+    # or the settings file gives the number.
+    module Days
+      # The most days it may be.
+      MOST: Integer
+
+      # Returns true when `number`, a finite number, is above 0 and at most
+      # MOST.
+      def self.usable?: (Numeric number) -> bool
+    end
+
     # The build cop's inputs, as the workflow's step has them.
     class Inputs
       # Seconds in a day.
       DAY: Integer
-
-      # The most days the `days` input may be, which is how far back the build
-      # cop reads CI runs at most.
-      MOST_DAYS: Integer
 
       # Matches a `days` input that Float reads without overflow or underflow:
       # up to 20 digits on each side of the point, and an exponent of up to 2
@@ -1538,7 +1545,7 @@ module Cutter
       def desk: (Issues::_Tracker tracker, Step step) -> Issues::_Desk
 
       # Returns why the inputs can't be used, which is a `days` input that is
-      # no finite number above 0 and at most MOST_DAYS, or nil.
+      # no finite number above 0 and at most Days::MOST, or nil.
       def problem: () -> String?
 
       # Returns the workflows the build cop follows: the CI workflow that
