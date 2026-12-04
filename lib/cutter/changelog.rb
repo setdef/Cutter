@@ -22,10 +22,12 @@ module Cutter
 
     def released?(version) = @lines.any? { it.match?(/\A## \[#{Regexp.escape(version.to_s)}\](?:\s|\z)/) }
 
-    def problem
-      return "has no ## [Unreleased] heading" unless @section
+    def problem = problems.first
 
-      groups.lazy.filter_map(&:problem).first
+    def problems
+      return ["has no ## [Unreleased] heading"] unless @section
+
+      groups.filter_map(&:problem)
     end
 
     def changes = Changes.new(groups.flat_map(&:entries))

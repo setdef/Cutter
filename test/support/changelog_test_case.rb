@@ -24,5 +24,7 @@ class ChangelogTestCase < Minitest::Test
 
   def problem = @changelog.problem
 
+  def problems = @changelog.problems
+
   def after(version) = @changelog.changes.version_after(version&.then { Cutter::Version.parse(it) }).to_s
 end

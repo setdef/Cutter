@@ -234,8 +234,15 @@ module Cutter
     # changelog's name, such as `has no ## [Unreleased] heading`: it has no
     # such heading, a `###` heading under it isn't one of Keep a Changelog's,
     # or an entry under it comes before its first `###` heading. Returns nil
-    # when Cutter can read it.
+    # when Cutter can read it. The first of #problems.
     def problem: () -> String?
+
+    # Returns every reason Cutter can't read the changelog, in the order of
+    # its lines, each as #problem words it: no `## [Unreleased]` heading,
+    # which is then the only one, and each `###` heading that isn't one of
+    # Keep a Changelog's, or entry that comes before the first. Returns an
+    # empty Array when Cutter can read it.
+    def problems: () -> Array[String]
 
     # Returns the entries under `## [Unreleased]`, under the headings Cutter
     # reads, even when #problem finds a problem. Lists none when there is no
