@@ -48,7 +48,8 @@ module Cutter
                  "What happened gives. It stops every run the same way until the setup changes, as #{LISTED}.",
           todo: "Put right what the message names: give the `app-id` input together with the `app-private-key` " \
                 "secret, or neither, with the whole RSA private key in PEM form as the secret; set the `days` input " \
-                "to a number above 0 and at most 400; or run the build cop on a runner whose git is 2.40 or later. " \
+                "to a number above 0 and at most 400; put right `.config/cutter.yml`, at the key the message " \
+                "gives; or run the build cop on a runner whose git is 2.40 or later. " \
                 "The build cop closes this issue once a run of it gets past the stop."
         )
       end

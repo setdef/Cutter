@@ -79,6 +79,10 @@ module Cutter
     # Returns the value of `release-without-tag`.
     def release_without_tag?: () -> bool
 
+    # Returns the build cop's settings the file gives, with the file's
+    # problem, when it has one.
+    def build_cop: () -> BuildCop::FileSettings
+
     # Returns the changelog, and the packages as the `packages` input would
     # give them, one line each, its tag prefix, a space, and its changelog.
     def recorded: () -> Hash[Symbol, String]

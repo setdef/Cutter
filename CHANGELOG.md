@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A project can keep the build cop's `branches`, `per-push-workflow`, and `days` settings in `.config/cutter.yml`, under a `build-cop` key, so that its workflow that calls the build cop gives none of them. `branches` is a list of the patterns the input takes, and `days` is a number. When the newest commit of the default branch, from which GitHub runs the build cop, has the file, the `build-cop` job and the `watch` job read those three settings from it alone and ignore the inputs, and a key the file leaves out takes the input's documented default. A run whose file Cutter can't use stops, as a `days` input it can't read does: with `revert: true` it files the `build-cop setup` issue and succeeds, and the `watch` job writes the error and files nothing. The schema in `schema/cutter.schema.json` describes the `build-cop` key too.
+
+### Changed
+
+- Each run of the build cop's `build-cop` job and `watch` job asks GitHub for `.config/cutter.yml` before anything else, so a run with an unreadable `days` input now makes that one request first.
+
 ### Fixed
 
 - **Breaking:** Cutter refuses a value with a tag in `.config/cutter.yml`, such as `!!str 1` or `!secret A`, as it refuses any file it can't use, with an error such as `Cutter can't use .config/cutter.yml at 4f2a9c1: it has a tag at line 1, column 8, and Cutter reads none`. 0.4.9 read a tag outside YAML's core schema as if it were absent, and stopped the step with a Ruby error, which could quote the value, for a core tag the value didn't fit, such as `!!float` on a word. To make a value a string, put it in quotes.

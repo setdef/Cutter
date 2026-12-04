@@ -24,7 +24,7 @@ module Cutter
       end
 
       def run(github, clones, app)
-        @halt.starting(github.problem, app.problem || @inputs.problem) { failing { act(github, clones, app) } }
+        @halt.starting(github.problem, app.problem) { failing { unsettled(github) || act(github, clones, app) } }
       end
 
       private
@@ -43,6 +43,15 @@ module Cutter
         # What GitHub or git answered this time, they may answer otherwise
         # in the next run, which decides again.
         @halt.later("#{$ERROR_INFO}; #{AGAIN}")
+      end
+
+      def unsettled(github)
+        # With a settings file at the commit, its settings replace the
+        # inputs, and a file Cutter can't use stops the run as an input it
+        # can't read does.
+        @inputs = @inputs.reading(github)
+        problem = @inputs.problem
+        @halt.stopped(problem) if problem
       end
 
       def act(github, clones, app)

@@ -169,6 +169,26 @@ SPDX-SnippetCopyrightText: 2026 setdef
 
 Push both files to trunk. From then on, the build cop judges a red run of `per-push.yml` before a red run of your CI workflow, and reverts the one commit it ran once the run of that commit's parent passed: [A per-push workflow](../reference/build-cop.md#a-per-push-workflow).
 
+## Keep the settings in a file
+
+Not in v0.4.9 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87).
+
+Your repository may already have `.config/cutter.yml` for the release workflow. The build cop reads its `branches`, `per-push-workflow`, and `days` settings from the same file, under a `build-cop` key, so that you give none of them in the workflow that calls it:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+build-cop:
+  branches: [trunk, "release/*"]
+  per-push-workflow: per-push.yml
+```
+<!-- SPDX-SnippetEnd -->
+
+Take those three inputs out of the calling workflow's `with:`, since the build cop ignores them once the file exists. A key the file leaves out takes the input's default, so this file leaves `days` at 3. GitHub runs the build cop from the newest commit on your default branch, so push the file there. [The settings file](../reference/build-cop.md#the-settings-file) lists what the build cop refuses.
+
 ## Related
 
 - Every input, the GitHub App option, and what a run costs: [The build cop](../reference/build-cop.md).

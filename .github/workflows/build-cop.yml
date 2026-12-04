@@ -13,13 +13,15 @@ on:
         description: >-
           The file name, in .github/workflows/, of a workflow that gives each push a run of its own, whose red run
           the build cop judges by the run of its commit's parent, before the CI workflow's. Empty, the default, means
-          none.
+          none. When the commit the run is for has .config/cutter.yml, the build cop reads this setting from the
+          build-cop mapping's key of the same name there, and ignores this input.
         required: false
         type: string
         default: ""
       branches:
         description: >-
-          The branches the build cop guards, separated by spaces. A * matches any characters but /.
+          The branches the build cop guards, separated by spaces. A * matches any characters but /. When the commit the run is for has .config/cutter.yml, the build cop reads this setting from the
+          build-cop mapping's key of the same name there, as a list, and ignores this input.
         required: false
         type: string
         default: trunk release/*
@@ -44,7 +46,8 @@ on:
         default: false
       days:
         description: >-
-          How many days back the build cop reads CI runs, from above 0 to 400. Any other value stops the run.
+          How many days back the build cop reads CI runs, from above 0 to 400. Any other value stops the run. When the commit the run is for has .config/cutter.yml, the build cop reads this setting from the
+          build-cop mapping's key of the same name there, and ignores this input.
         required: false
         type: number
         default: 3

@@ -175,15 +175,51 @@ The same limit applies to bisecting: when a commit in the batch, or one on the b
 | Input | Type | Default | What it is |
 | - | - | - | - |
 | `ci-workflow` | string | `ci.yml` | The file name, in `.github/workflows/`, of the CI workflow the build cop follows. |
-| `per-push-workflow` | string | empty | The file name, in `.github/workflows/`, of a workflow that gives each push a run of its own, which the build cop judges first, as [A per-push workflow](#a-per-push-workflow) describes. Empty means none. |
-| `branches` | string | `trunk release/*` | The branches it guards, separated by spaces. `*` matches any characters but `/`. |
+| `per-push-workflow` | string | empty | The file name, in `.github/workflows/`, of a workflow that gives each push a run of its own, which the build cop judges first, as [A per-push workflow](#a-per-push-workflow) describes. Empty means none. Not in v0.4.9 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87). Not read when [the settings file](#the-settings-file) exists. |
+| `branches` | string | `trunk release/*` | The branches it guards, separated by spaces. `*` matches any characters but `/`. Not in v0.4.9 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87). Not read when [the settings file](#the-settings-file) exists. |
 | `revert` | boolean | `false` | Whether it pushes reverts and `bisect/` branches. With `false`, every run reports what it would do and changes nothing. |
 | `watch` | boolean | `false` | With `revert: true`, whether a second job waits for each CI run that the run's token started with `workflow_dispatch` to end, and then starts your build cop workflow again, as [Watching the runs it started](#watching-the-runs-it-started) describes. It needs `workflow_dispatch` in your build cop workflow's `on:`. |
-| `days` | number | `3` | How far back it reads CI runs: a decimal number above 0 and at most 400, such as `3`, `0.5`, or `1e2`, with at most 20 digits on each side of the point and at most 2 in an exponent. Any other value stops the run before it reads anything, and its summary says so: a number outside that range, no finite number, or a form such as `0x10` or `1_0`. |
+| `days` | number | `3` | How far back it reads CI runs: a decimal number above 0 and at most 400, such as `3`, `0.5`, or `1e2`, with at most 20 digits on each side of the point and at most 2 in an exponent. Any other value stops the run before it reads anything, and its summary says so: a number outside that range, no finite number, or a form such as `0x10` or `1_0`. Not in v0.4.9 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87). Not read when [the settings file](#the-settings-file) exists. |
 | `app-id` | string | empty | The ID, or client ID, of the GitHub App that the `app-private-key` secret belongs to, as [GitHub App](#github-app) describes. Empty means no App. |
 | `app-environment` | string | empty | The name of the environment of your repository that holds the `app-private-key` secret, as [Keep the key in an environment](#keep-the-key-in-an-environment) describes. Empty means none. |
 
 Start with `revert: false`, read a few runs' summaries, and then set it to `true`.
+
+### The settings file
+
+Not in v0.4.9 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87).
+
+`.config/cutter.yml`, at your repository's root, holds three of the inputs under a `build-cop` key: `branches`, `per-push-workflow`, and `days`, which are the keys' names too. The same file holds the release and version workflows' settings, as [The settings file](release.md#the-settings-file) describes. Each key takes what its input takes, except that `branches` is a list, one item for each pattern, where the input is text with a space between patterns, and `days` is a YAML number:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+build-cop:
+  branches: [trunk, release/*]
+  per-push-workflow: per-push.yml
+  days: 3
+```
+<!-- SPDX-SnippetEnd -->
+
+The `build-cop` job and the `watch` job each read the file through GitHub's API, at the commit the run is for, before they ask GitHub anything else. GitHub runs a `schedule` or `workflow_run` workflow from the newest commit on your default branch, so such a run takes its settings from that commit's file. When the commit has the file:
+
+- The build cop takes `branches`, `per-push-workflow`, and `days` from the file, and ignores those three inputs, whatever you give them. GitHub hands a called workflow an input's default when the caller gives none, so the build cop can't tell an input you gave from its default, and says nothing of one.
+- A key the file leaves out, and a file with no `build-cop` key, take the default in [Inputs](#inputs), not the input's value.
+- `ci-workflow`, `revert`, `watch`, `app-id`, `app-environment`, and the secret stay inputs.
+
+Without the file, the three inputs work as [Inputs](#inputs) says.
+
+The build cop can't use a file that the release workflow couldn't use, as [The settings file](release.md#the-settings-file) lists, or one in which:
+
+- `build-cop` is no mapping, or has a key other than `branches`, `per-push-workflow`, and `days`;
+- `branches` is no list, or has an item that is no string, is empty, or has a space, a tab, or a line break in it;
+- `per-push-workflow` is no string;
+- `days` is no number above 0 and at most 400. A `days` of `"3"` in quotes is text, and the build cop refuses it.
+
+The `build-cop` job stops such a file as it stops a `days` input it can't read: before it takes a step, with an error that gives the key's path, such as `Cutter can't use .config/cutter.yml at 4f2a9c1: build-cop.days is not a number above 0 and at most 400`. With `revert: true`, it files the `build-cop setup` issue and succeeds, and with `revert: false` it fails. The `watch` job writes the same error and files nothing: [When a run fails](#when-a-run-fails). Cutter publishes a JSON Schema of the file, `schema/cutter.schema.json`, which [The settings file](release.md#the-settings-file) describes.
 
 ## GitHub App
 
@@ -261,8 +297,8 @@ With `revert: true`, a run files an issue in your repository instead of failing,
 | GitHub failed to start CI after a revert, or on a `bisect/` branch, with a status of 5xx or no answer | Warns, and succeeds. The revert is on its branch, and the next CI run there tests it. The next run of the build cop starts CI on a `bisect/` branch again. |
 | GitHub answered a request that every run makes with a status of 4xx, or answered git's fetch of your repository with 401, 403, or 404, as [A 4xx answer that every run gets](#a-4xx-answer-that-every-run-gets) lists, in the `build-cop` job or the `watch` job | Files an issue, or fails, with an error annotation that holds GitHub's status and the request and says that a later run gets the same answer until you put your setup right. The summary says the same. When it is a start of CI after a revert, the revert stays on its branch and the `action` output says `revert`. Otherwise `action` is `none`. |
 | Any other request to GitHub failed or GitHub refused it, as a status of 5xx, no answer, or a 4xx to a request outside that list does, or a git command failed for another cause, as a `git fetch` does that GitHub answered with a status of 5xx, a timeout, or a network failure | Warns with GitHub's or git's message, says in its summary that the next run decides again from GitHub's answers, writes `none` as `action`, and succeeds. |
-| The `watch` job's request to GitHub failed, in the same ways | Warns with GitHub's message, says in its summary that the build cop's schedule runs it again, and succeeds. A missing token fails it. A `days` input that is no number from above 0 to 400 writes the same error annotation as the `build-cop` job and files no issue, since that job files the one issue for it, as the next row says: with `revert: true` the `watch` job succeeds. |
-| A `days` input that is no number from above 0 to 400, an `app-id` without its key or a key without its ID, or a key that is no RSA private key, in the `build-cop` job, or a runner whose git is older than 2.40, as [Git on the runner](#git-on-the-runner) says | Files an issue, or fails, before it takes a step, with an error annotation that says what is wrong. No later run changes it until you put your setup right. |
+| The `watch` job's request to GitHub failed, in the same ways | Warns with GitHub's message, says in its summary that the build cop's schedule runs it again, and succeeds. A missing token fails it. A `days` input that is no number from above 0 to 400, or a [settings file](#the-settings-file) Cutter can't use, writes the same error annotation as the `build-cop` job and files no issue, since that job files the one issue for it, as the next row says: with `revert: true` the `watch` job succeeds. |
+| A `days` input that is no number from above 0 to 400, a [settings file](#the-settings-file) Cutter can't use, an `app-id` without its key or a key without its ID, or a key that is no RSA private key, in the `build-cop` job, or a runner whose git is older than 2.40, as [Git on the runner](#git-on-the-runner) says | Files an issue, or fails, before it takes a step, with an error annotation that says what is wrong. No later run changes it until you put your setup right. |
 | No token | Fails before it asks GitHub anything, and files no issue, since it has no token to file one with. Your calling job passes the token, so this means the workflow's setup is wrong. |
 
 ### Issues for a person

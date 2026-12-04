@@ -3,6 +3,7 @@
 require_relative "days"
 require_relative "guarded"
 require_relative "../issues"
+require_relative "../settings"
 require_relative "workflows"
 require_relative "idle"
 require_relative "input_settings"
@@ -18,6 +19,11 @@ module Cutter
         @env = env
         @now = now
         @settings = settings
+      end
+
+      def reading(github)
+        file = Settings.file(@env, github)
+        file ? Inputs.new(@env, @now, file.build_cop) : self
       end
 
       def problem = @settings.problem

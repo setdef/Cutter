@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "build_cop/file_settings"
 require_relative "package_line"
 require_relative "packages"
 require_relative "sole_project"
@@ -30,6 +31,8 @@ module Cutter
     def record_command = @values.fetch("record-command")
 
     def release_without_tag? = @values.fetch("release-without-tag")
+
+    def build_cop = BuildCop::FileSettings.new(@values["build-cop"].to_h, problem: @problem)
 
     def recorded = { changelog:, packages: pairs.map { it.join(" ") }.join("\n") }
 

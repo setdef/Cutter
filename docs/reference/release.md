@@ -220,6 +220,8 @@ Each step of each run reads the file through GitHub's API, at the commit the run
 
 Without the file, the five inputs work as [Inputs](#inputs) says. `artifact`, `app-id`, `app-environment`, and the secret stay inputs, since GitHub reads them before any step runs.
 
+Not in v0.4.9 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87). The file may also hold the [build cop's](build-cop.md#the-settings-file) settings under a `build-cop` key. The release and version workflows read none of them, and refuse a `build-cop` key that the build cop couldn't use.
+
 Cutter can't use a file:
 
 - over 64 KiB, which it refuses before it parses it;

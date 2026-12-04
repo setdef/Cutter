@@ -10,6 +10,8 @@ module Cutter
     # its CI runs, and the two changes it makes there through GitHub's API.
     # A Cutter::GitHub::Client answers for a repository on GitHub.
     interface _GitHub
+      include _Contents
+
       # Returns why the build cop can't ask GitHub anything without a token,
       # as a sentence for the summary, or nil when it can. Asks GitHub
       # nothing.
@@ -1600,6 +1602,37 @@ module Cutter
       @env: _Env
     end
 
+    # The build cop's settings as the `build-cop` mapping of the settings file
+    # gives them.
+    class FileSettings
+      # The value of each setting when the file leaves its key out: the
+      # documented default of the input it replaces.
+      DEFAULTS: Hash[String, untyped]
+
+      # Holds `values`, the `build-cop` mapping of a file that SettingsCheck
+      # finds no problem in, with the DEFAULTS for the keys it lacks, and
+      # `problem`, why the file can't be used, or nil when it can.
+      def initialize: (Hash[String, untyped] values, ?problem: String?) -> void
+
+      # Returns why the file can't be used, or nil when it can.
+      attr_reader problem: String?
+
+      # Returns the `branches` list, its patterns separated by spaces.
+      def branches: () -> String
+
+      # Returns the `per-push-workflow` the file gives.
+      def per_push_workflow: () -> String
+
+      # Returns the `days` the file gives, as text.
+      def days_text: () -> String
+
+      # Returns the `days` the file gives.
+      def days: () -> (Integer | Float)
+
+      @values: Hash[String, untyped]
+      @problem: String?
+    end
+
     # The build cop's inputs, as the workflow's step has them.
     class Inputs
       # Seconds in a day.
@@ -1609,6 +1642,12 @@ module Cutter
       # `now`, and takes the rest from `settings`, which are the settings the
       # inputs give unless a caller says otherwise.
       def initialize: (_Env env, Time now, ?_Settings settings) -> void
+
+      # Returns these inputs with the settings of the settings file at the
+      # commit the run is for, `GITHUB_SHA`, read through `github`, when the
+      # commit has one, and these inputs as they are otherwise. Raises
+      # Cutter::GitHub::Error when GitHub fails.
+      def reading: (_Contents github) -> Inputs
 
       # Returns the desk that Issues.desk gives for `tracker` and `step` with
       # `revert: true`, and Issues::NOBODY otherwise, since a run with
@@ -1863,6 +1902,7 @@ module Cutter
       @halt: Halt
 
       private def failing: () { () -> Integer } -> Integer
+      private def unsettled: (_GitHub github) -> Integer?
       private def act: (_GitHub github, _Clones clones, _Credentials app) -> Integer
     end
 
@@ -1988,6 +2028,8 @@ module Cutter
 
     # What the build cop's watch asks GitHub and has it do.
     interface _Watching
+      include _Contents
+
       # Returns why GitHub can't be asked anything, such as a missing token,
       # or nil when it can. Asks GitHub nothing.
       def problem: () -> String?
@@ -2063,7 +2105,12 @@ module Cutter
       # Reads the inputs from `inputs`, and counts back from `now`.
       def initialize: (Inputs inputs, Time now) -> void
 
-      # Returns the problem with the inputs, or nil.
+      # Returns the same runs, with the inputs of `inputs.reading(github)`:
+      # the settings file at the commit the run is for, when it has one.
+      # Raises Cutter::GitHub::Error when GitHub fails.
+      def reading: (_Watching github) -> Watched
+
+      # Returns the problem with the settings, or nil.
       def problem: () -> String?
 
       # Returns the runs of the CI workflow and the per-push workflow that

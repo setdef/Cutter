@@ -45,6 +45,9 @@ module Cutter
         # With no token, no issue can be filed either.
         return stop("the build cop's watch got no GitHub token on standard input") if github.problem
 
+        # The settings file at the commit replaces the inputs here as in the
+        # build cop job, which reads the same commit.
+        @watched = @watched.reading(github)
         problem = @watched.problem
         problem ? stopped(problem) : watch(github, Watch.new(@watched.runs(github), timer))
       end

@@ -42,7 +42,7 @@ class BuildCopTestCase < Minitest::Test
 
   private
 
-  attr_reader :clones
+  attr_reader :clones, :held
 
   def commit(...) = self.class.commit(...)
 

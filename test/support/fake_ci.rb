@@ -35,6 +35,8 @@ class FakeCI
 
   def problem = nil
 
+  def file(_path, _commit) = nil
+
   def app? = @held.app
 
   def runs(workflow, since)
