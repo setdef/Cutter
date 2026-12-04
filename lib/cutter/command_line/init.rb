@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
 require_relative "build"
-require_relative "init_run"
 require_relative "command"
+require_relative "init_run"
+require_relative "takes"
 
 module Cutter
   module CommandLine
@@ -37,7 +38,7 @@ module Cutter
 
       def initialize(build = Build.new)
         super("init", "Write .config/cutter.yml for a project that has none", ABOUT,
-              ->(operands, options, console) { InitRun.new(operands, options, console, build) }, OPTIONS)
+              ->(operands, options, console) { InitRun.new(operands, options, console, build) }, Takes.new(OPTIONS))
       end
     end
   end

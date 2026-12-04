@@ -66,13 +66,8 @@ module Cutter
       def name: () -> String
 
       # Returns `options`. Raises UsageError, naming the first option, for
-      # an option the command doesn't take: one of none of
-      # OptionTable::GLOBAL and #options.
+      # an option the command doesn't take: one of none of Takes#keys.
       def taking: (Options options) -> Options
-
-      # Returns the key, in OptionTable::OPTIONS, of each option the
-      # command takes beyond OptionTable::GLOBAL.
-      def options: () -> Array[Symbol]
 
       # Returns the command's name and what follows it, such as
       # `help [COMMAND]`.
@@ -443,13 +438,30 @@ module Cutter
       private def options: (String lines) -> String
     end
 
+    # The options a command takes, which its help lists and which `taking`
+    # checks a command line against.
+    class Takes
+      # Holds `options`, the key of each option the command takes beyond
+      # OptionTable::GLOBAL.
+      def initialize: (?Array[Symbol] options) -> void
+
+      # Returns the key of each option the command takes: OptionTable::GLOBAL,
+      # then its own.
+      def keys: () -> Array[Symbol]
+
+      # Returns each option the command takes and what it does, a line each,
+      # as OptionTable.summary gives them for #keys.
+      def summary: () -> String
+
+      @options: Array[Symbol]
+    end
+
     # What the help says of one command.
     class Topic
       # Holds the command's `usage`, its name and what follows it; its
-      # `summary`, a short line; `about`, what it does in full; and
-      # `options`, the key of each option it takes beyond
-      # OptionTable::GLOBAL.
-      def initialize: (String usage, String summary, String about, ?Array[Symbol] options) -> void
+      # `summary`, a short line; `about`, what it does in full; and what it
+      # `takes`.
+      def initialize: (String usage, String summary, String about, ?Takes takes) -> void
 
       # The command's name and what follows it, such as `help [COMMAND]`.
       attr_reader usage: String
@@ -460,28 +472,25 @@ module Cutter
       # What the command does, in full.
       attr_reader about: String
 
-      # The key of each option the command takes beyond
-      # OptionTable::GLOBAL.
-      attr_reader options: Array[Symbol]
-
       # Returns `options`. Raises UsageError, naming the first option, for
-      # an option the command doesn't take: one of none of
-      # OptionTable::GLOBAL and #options.
+      # an option the command doesn't take: one of none of Takes#keys.
       def taking: (Options options) -> Options
 
       # Returns the command's help, as `manual` writes it with Manual#page,
-      # with the options of OptionTable::GLOBAL, then #options.
+      # with the options of Takes#summary.
       def page: (Manual manual) -> String
 
       # Returns the first word of #usage.
       def name: () -> String
+
+      @takes: Takes
     end
 
     # A command of `cutter`'s: its help, and what runs it.
     class Command < Topic
-      # Holds the command's help and `options`, as Topic#new does, and
+      # Holds the command's help and what it `takes`, as Topic#new does, and
       # `runner`, which makes a run of the command for each command line.
-      def initialize: (String usage, String summary, String about, _Runner runner, ?Array[Symbol] options) -> void
+      def initialize: (String usage, String summary, String about, _Runner runner, ?Takes takes) -> void
 
       # Runs the command with `operands` and `options`, writing to `console`,
       # as the runner's run answers, and returns the exit status.
