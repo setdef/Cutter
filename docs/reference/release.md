@@ -225,7 +225,7 @@ Cutter can't use a file:
 - over 64 KiB, which it refuses before it parses it;
 - that isn't YAML, or holds no YAML document, as an empty file or one of comments alone, or more than one;
 - with an alias, or a tag, such as `!!str`: put a value in quotes to make it a string;
-- that gives a key twice in one mapping, or nests mappings and lists more than 16 deep;
+- that gives a key twice in one mapping, has a merge key `<<`, or nests mappings and lists more than 16 deep;
 - with a value YAML reads as a date, a time, or a symbol, such as `2026-12-03` or `:invoice`, which no setting takes: put it in quotes;
 - with a key that is no setting, a value of the wrong type, a changelog path that is empty or has an empty part, `.`, or `..`, a tag prefix the `packages` input would refuse, or two packages with one prefix.
 

@@ -169,12 +169,16 @@ module Cutter
     # Holds `keys`, in order.
     def initialize: (Array[YamlNode] keys) -> void
 
-    # Returns where the second of two scalar keys with the same text starts,
-    # as `it gives the key at line 2, column 1 twice`, or nil when no two
-    # have one.
+    # Returns where a merge key, a scalar key `<<`, starts, as `it has a
+    # merge key << at line 2, column 1, and Cutter reads none`; or else
+    # where the second of two scalar keys with the same text starts, as `it
+    # gives the key at line 2, column 1 twice`; or nil when neither holds.
     def problem: () -> String?
 
     @keys: Array[YamlNode]
+
+    private def merge: () -> String?
+    private def twice: () -> String?
   end
 
   # The check of a settings file's value, by the rules of the inputs its

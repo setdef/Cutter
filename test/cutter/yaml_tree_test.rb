@@ -30,6 +30,14 @@ class YamlTreeTest < Minitest::Test
     assert_equal "it gives the key at line 2, column 1 twice", problem
   end
 
+  def test_refuses_a_merge_key
+    ["title: A\n<<: {title: B}\n", "title: A\n\"<<\": [{title: B}]\n"].each do |text|
+      read(text)
+
+      assert_equal "it has a merge key << at line 2, column 1, and Cutter reads none", problem, text
+    end
+  end
+
   def test_reads_two_keys_that_are_no_scalars
     read("? [a]\n: 1\n? [b]\n: 2\n")
 
