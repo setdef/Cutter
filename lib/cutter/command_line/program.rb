@@ -29,12 +29,14 @@ module Cutter
       def answer(words, said)
         Dispatch.new(@console, @commands).answer(words)
       rescue Refusal
-        refuse(said, $ERROR_INFO.to_s)
+        refused($ERROR_INFO, said)
       rescue Interrupt
         interrupted
       rescue StandardError
         unexpected($ERROR_INFO, said)
       end
+
+      def refused(refusal, said) = refusal.tell(@console.err, prefix(said))
 
       def interrupted
         @console.err.puts("Interrupted")
@@ -50,10 +52,11 @@ module Cutter
       end
 
       def refuse(said, message, *trace)
-        err = @console.err
-        err.puts("#{@console.palette(err, said).paint('cutter:', :red)} #{message}", *trace)
+        @console.err.puts("#{prefix(said)} #{message}", *trace)
         2
       end
+
+      def prefix(said) = @console.palette(@console.err, said).paint("cutter:", :red)
     end
   end
 end

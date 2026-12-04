@@ -25,7 +25,7 @@ module Cutter
       # Dispatch#answer does, and returns the exit status. A Refusal, such
       # as a UsageError, writes one line on `err`, `cutter:` and its
       # message, with `cutter:` in red where Console#palette colors `err`,
-      # and returns 2. An interrupt writes `Interrupted` and
+      # and returns the Refusal's status. An interrupt writes `Interrupted` and
       # returns INTERRUPTED. Any other error writes one line that names its
       # class and says to run again with `--debug`, and returns 2; with
       # `--debug` among `words`, or `DEBUG` set and not empty, the line says
@@ -36,6 +36,8 @@ module Cutter
       @commands: Hash[String, _Command]
 
       private def answer: (Array[String] words, Words said) -> Integer
+      private def refused: (untyped refusal, Words said) -> Integer
+      private def prefix: (_Said said) -> String
       private def interrupted: () -> Integer
       private def unexpected: (Exception? error, Words said) -> Integer
       private def refuse: (Words said, String message, *String trace) -> Integer
@@ -260,6 +262,14 @@ module Cutter
       # system's error, such as `can't read nope.yml: No such file or
       # directory`.
       def self.unreadable: (String name, untyped error) -> Refusal
+
+      # Returns the exit status `cutter` ends with after it writes the
+      # message: 2, for a command line it couldn't answer.
+      def status: () -> Integer
+
+      # Writes the message on `err`, a line that starts with `prefix`, and
+      # returns #status.
+      def tell: (IO | StringIO err, String prefix) -> Integer
     end
 
     # A command line `cutter` can't answer as given.
