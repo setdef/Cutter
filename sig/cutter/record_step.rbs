@@ -494,6 +494,9 @@ module Cutter
     # Returns the name of the branch the record is made on.
     def branch: () -> String
 
+    # Returns what the last try said, as BranchChangelog#doubt does.
+    def doubt: () -> Array[String]
+
     # Returns the full SHA of the commit checked out, which is the record
     # commit once #pushed? is true.
     def commit: () -> String
@@ -532,6 +535,11 @@ module Cutter
     # no later run records.
     def result: () -> (String | Symbol)
 
+    # Returns what the last try said of the entries it took out of
+    # `## [Unreleased]` though they may be new, as BranchChangelog#doubt
+    # does.
+    def doubt: () -> Array[String]
+
     @checkout: _Checkout
     @changelog: BranchChangelog
     @command: RecordCommand
@@ -558,15 +566,40 @@ module Cutter
     # not UTF-8, or has no `## [Unreleased]` heading.
     def write: () -> (String | Symbol | nil)
 
-    @checkout: _Checkout
-    @path: String
+    # Returns what Cutter says of the entries the last #write took out of
+    # `## [Unreleased]` though they may be new, as ReleaseRecord#doubt
+    # says: none when it took none, or wrote nothing.
+    attr_reader doubt: Array[String]
+
+    @file: BranchFile
     @record: ReleaseRecord
     @log: IO | StringIO
 
     private def write_text: (String text) -> (String | Symbol | nil)
     private def already_recorded: () -> Symbol
     private def write_record: (RecordedChangelog recorded) -> String?
-    private def changelog: () -> String
+  end
+
+  # A file at a path in a checkout of a branch.
+  class BranchFile
+    # Makes the file at `path` of `checkout`.
+    def initialize: (_Checkout checkout, String path) -> void
+
+    # Returns the file's text, or nil when there is no file.
+    def read: () -> String?
+
+    # Writes `text` to the file.
+    def write: (String text) -> void
+
+    # Returns the name of the branch.
+    def branch: () -> String
+
+    # Returns the path, the first seven characters of the checkout's tip,
+    # and the branch, such as `CHANGELOG.md at 4f2a9c1 on trunk`.
+    def to_s: () -> String
+
+    @checkout: _Checkout
+    @path: String
   end
 
   # The checkout of each branch of the caller's repository, by the
@@ -622,7 +655,8 @@ module Cutter
 
     # Once `recording` has no problem, starts the caller's workflow on its
     # branch through `github` when it pushed a commit, says so in the
-    # summary, and returns 0. When the workflow doesn't start, says so as a
+    # summary, and returns 0. Before that, writes each of Recording#doubt as
+    # a warning and in the summary. When the workflow doesn't start, says so as a
     # warning and in the summary, with the record commit and that the
     # branch's next run of the workflow tests it, and returns 0.
     # When the branch records the release already, says that Cutter made no

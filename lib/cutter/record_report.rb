@@ -36,7 +36,12 @@ module Cutter
 
     def stopped(recording, problem) = recording.later? ? stop(problem) : left(problem)
 
-    def finish(recording, github) = recording.pushed? ? start(github, recording) : unchanged(recording.branch)
+    def finish(recording, github)
+      return unchanged(recording.branch) unless recording.pushed?
+
+      recording.doubt.each { @step.note("#{it}.", it) }
+      start(github, recording)
+    end
 
     def stop(message)
       # The release is published whatever the record does, and a later run

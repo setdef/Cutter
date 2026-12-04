@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "entry_count"
-
 module Cutter
   class Preview
     def initialize(news, project, commit)
@@ -36,7 +34,7 @@ module Cutter
 
     def undecided(problem) = "Cutter can't tell what #{short} would release as: #{problem}"
 
-    def release_line = "#{short} would release as #{tag}: #{@project.changelog} lists #{EntryCount.new(@news.changes)}."
+    def release_line = "#{short} would release as #{tag}: #{@project.changelog} lists #{@news.described}."
 
     def short = @commit.sha[0, 7].to_s
 

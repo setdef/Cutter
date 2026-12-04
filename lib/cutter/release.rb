@@ -25,6 +25,11 @@ module Cutter
 
     def published? = @publication.published?
 
+    def announce(step)
+      step.publish(**@tagged.outputs)
+      @news.doubt.counted.each { step.note("#{it}.", it) }
+    end
+
     def go_on(step) = Unfinished.new(@tagged, @publication.unfinished).go_on(step)
 
     def publish(github, err)

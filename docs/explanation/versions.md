@@ -77,7 +77,7 @@ For the version, a tag counts whether or not GitHub has a release of it. A tag n
 For what's new, only a published release counts. Cutter takes the highest such tag that GitHub has a release of, and counts the entries under `## [Unreleased]` at the tagged commit in one of two ways:
 
 - When the changelog at the tagged commit has a `## [X.Y.Z]` heading for that release, with or without a date, Cutter has already moved that release's entries under it, so every entry under `## [Unreleased]` is new. An entry with the same text as one that release listed, such as "Update dependencies.", is new again.
-- Otherwise, the tagged commit comes before Cutter's record of that release. Cutter takes away, one for one, the entries that the changelog listed under `## [Unreleased]` at that release's commit, and the rest are new. When the tagged commit has two entries of one text and that release's commit had one, one is new.
+- Otherwise, the tagged commit comes before Cutter's record of that release. Cutter takes away, one for one, the entries that the changelog listed under `## [Unreleased]` at that release's commit, and the rest are new. When the tagged commit has two entries of one text and that release's commit had one, one is new. An entry reworded since that release, in the place of one it listed, is that release's entry and isn't new. When Cutter can't tell a new entry from one of that release's reworded or moved, such as an entry written right after a reworded one, it counts the entry as that release's, and says so in the run's summary.
 
 So when a run for `v0.4.0` stops, the release after it still lists the entries `v0.4.0` would have. With no published release before it, every entry is new.
 

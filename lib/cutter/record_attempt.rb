@@ -27,6 +27,8 @@ module Cutter
       @changelog.write || @command.problem(@checkout.folder) || commit_and_push
     end
 
+    def doubt = @changelog.doubt
+
     private
 
     def fetch

@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 require_relative "changelog_file"
-require_relative "changes"
 require_relative "history"
+require_relative "since_release"
 
 module Cutter
   class NewChanges
@@ -13,15 +13,20 @@ module Cutter
     def initialize(changelog, history)
       @changelog = changelog
       @history = history
+      @since = nil
     end
 
-    def problem = unreadable || nothing_new
+    def problem = unreadable || since.nothing_new
 
     def unreadable = @changelog.problem
 
     def listed = @changelog.changes
 
-    def changes = @changes ||= listed.against(released_before).fresh
+    def changes = since.fresh
+
+    def doubt = since.doubt
+
+    def described = since.described
 
     def previous_version = @history.latest&.version
 
@@ -37,18 +42,6 @@ module Cutter
 
     private
 
-    def released_before
-      before = released
-      return @changelog.at(before.commit).changes if before && !@changelog.released?(before.version)
-
-      Changes.new([])
-    end
-
-    def nothing_new
-      return unless changes.empty?
-
-      before = released
-      before ? "#{self} lists nothing new since #{before.tag}" : "#{self} lists nothing under ## [Unreleased]"
-    end
+    def since = @since ||= SinceRelease.new(@changelog, released)
   end
 end

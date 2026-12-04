@@ -657,6 +657,13 @@ module Cutter
     # as RecordedTag#unfinished says. Call it once #problem has returned nil.
     def go_on: (Step step) -> void
 
+    # Sets the outputs of the published release, and says in `step`'s
+    # summary that it is published, as Step#publish does. Then writes, as
+    # a warning and, with a period, in the summary, what NewChanges#doubt
+    # says of entries the release counts as the release before's though
+    # they may be new.
+    def announce: (Step step) -> void
+
     # Deletes each draft that an earlier run left for the tag, and says on
     # `err`, for each, that it did and its ID. Then publishes the release
     # through `github`, with the artifact's files and, after them, a

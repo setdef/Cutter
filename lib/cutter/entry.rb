@@ -18,6 +18,8 @@ module Cutter
 
     def change = @text.start_with?(MARKER) ? :major : HEADINGS.fetch(@heading)
 
+    def first_line = @text.lines.first.to_s.chomp
+
     def to_s = "- #{@text}"
   end
 end

@@ -39,7 +39,7 @@ module Cutter
 
     def publish(candidate, github)
       candidate.publish(github, @err)
-      @step.publish(**candidate.tagged.outputs)
+      candidate.announce(@step)
       # A release went out, so a run for a branch needs no App for one.
       @desk.settle([], [ReleaseConcerns::APP], 0)
     end

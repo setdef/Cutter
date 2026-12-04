@@ -35,6 +35,8 @@ module Cutter
 
     def branch = @checkout.branch
 
+    def doubt = @attempt.doubt
+
     def commit = @checkout.tip
 
     private

@@ -69,6 +69,22 @@ class RecordedChangelogTest < RecordTestCase
     MARKDOWN
   end
 
+  def test_takes_away_an_entry_reworded_in_place_after_the_tagged_commit
+    changelog = <<~MARKDOWN
+      ## [Unreleased]
+
+      ### Added
+
+      - `invoice export` writes a CSV file.
+
+      ### Changed
+
+      - **Breaking:** `invoice total` rounds to cents, where 0.3.2 kept every digit.
+    MARKDOWN
+
+    assert recorded(changelog).to_s.start_with?("## [Unreleased]\n\n#{SECTION}\n")
+  end
+
   def test_dates_the_release_with_the_day_in_utc
     assert_includes recorded("## [Unreleased]\n").to_s, "## [0.4.0] - 2026-11-27\n"
   end

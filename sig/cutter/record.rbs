@@ -43,6 +43,11 @@ module Cutter
     # call returns a new one.
     def listed_texts: (Changes unreleased) -> ListedTexts
 
+    # Returns what Cutter says of the entries among `unreleased`, under
+    # `## [Unreleased]` in `changelog`, that it takes out though they may be
+    # new, as RewordingDoubt#taken says: none when there are none.
+    def doubt: (Changes unreleased, String changelog) -> Array[String]
+
     # Returns true: the record makes the `[Unreleased]` link compare from the
     # release's tag.
     def moves_unreleased?: () -> bool
@@ -69,6 +74,8 @@ module Cutter
     @date: Time
     @news: _News
     @url: String
+
+    private def against: (Changes unreleased) -> EntryMatch
   end
 
   # A release from a release branch, as trunk's changelog records it: its
@@ -77,6 +84,9 @@ module Cutter
   class CopiedRecord < ReleaseRecord
     # Returns no texts, so that every entry stays under `## [Unreleased]`.
     def listed_texts: (Changes _unreleased) -> ListedTexts
+
+    # Returns nothing to say, since it takes no entry out.
+    def doubt: (Changes _unreleased, String _changelog) -> Array[String]
 
     # Returns false: the `[Unreleased]` link stays as it is.
     def moves_unreleased?: () -> bool
@@ -126,6 +136,10 @@ module Cutter
     # or nil when it can.
     def problem: () -> String?
 
+    # Returns the entries under `## [Unreleased]` in the text, before the
+    # record is written in.
+    def unreleased_entries: () -> Changes
+
     # Returns the changelog with the record written in. Under
     # `## [Unreleased]`, takes away each entry with the text of one the
     # release listed, as many times as it listed that text, with the blank
@@ -138,6 +152,7 @@ module Cutter
     def to_s: () -> String
 
     @text: String
+    @unreleased_entries: Changes?
     @changelog: ChangelogText
     @record: ReleaseRecord
 

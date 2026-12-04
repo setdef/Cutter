@@ -99,6 +99,9 @@ module Cutter
     # the change its heading makes.
     def change: () -> change
 
+    # Returns the first line of the entry's text, without its line ending.
+    def first_line: () -> String
+
     # Returns the entry as a Markdown list item.
     def to_s: () -> String
   end
@@ -152,22 +155,290 @@ module Cutter
 
   # How the entries under `## [Unreleased]` at a commit after a release
   # match the entries the release listed there, at its tagged commit: which
-  # of them the release listed, and which are new.
+  # of them the release listed, and which are new. An entry with the text
+  # of an entry the release listed is that entry, one for one. An entry
+  # whose lines a diff of the two listings shows in the place of a released
+  # entry's lines is that entry reworded, wherever its heading. Where the
+  # diff can't tell a new entry from a released one reworded or moved, the
+  # entry counts as released.
   class EntryMatch
     # Matches `later`, the entries listed at the later commit, with
     # `earlier`, the entries the release listed.
     def initialize: (Changes earlier, Changes later) -> void
 
-    # Returns the later entries that are new since the release: those left
-    # after taking away, one for one, the entries the release listed with
-    # the same text.
+    # Returns the later entries that are new since the release: every later
+    # entry but those with the text of a released entry, one for one, and
+    # those #reworded returns, in the later listing's order.
     def fresh: () -> Changes
 
-    # Returns the later entries that the release listed with other words.
+    # Returns the later entries that count as released though no released
+    # entry has their text, in the later listing's order: each entry in a
+    # block of changed lines that holds a released entry, and every one of
+    # #doubtful.
     def reworded: () -> Array[Entry]
 
-    @earlier: Changes
-    @later: Changes
+    # Returns the later entries among #reworded that may be new: each entry
+    # in a block of changed lines that holds fewer released entries than
+    # added ones, and, when a block holds more released entries than added
+    # ones, every added entry that no block shows in a released entry's
+    # place, since it may be one of them, moved and reworded.
+    def doubtful: () -> Array[Entry]
+
+    # Returns the doubt of #doubtful, in the changelog named `changelog`,
+    # of the release of `tag`.
+    def doubt: (_ToS tag, _ToS changelog) -> RewordingDoubt
+
+    @earlier: Array[Entry]
+    @later: Array[Entry]
+    @same: SameTexts
+    @rewordings: Rewordings?
+
+    private def entries: (Array[Integer] places) -> Array[Entry]
+    private def rewordings: () -> Rewordings
+    private def blocks: () -> Array[ChangeBlock]
+  end
+
+  # The entries of two listings with the same text, one for one, by their
+  # places in their listings: each later entry takes the first earlier entry
+  # of its text that no later entry before it took.
+  class SameTexts
+    # Pairs the entries of `later` with those of `earlier`.
+    def initialize: (Array[Entry] earlier, Array[Entry] later) -> void
+
+    # Returns the places of the later entries that took an earlier one.
+    def taken: () -> Array[Integer]
+
+    # Returns the places of the earlier entries that no later entry took.
+    def gone: () -> Array[Integer]
+
+    # Returns the places of the later entries that took no earlier one.
+    def added: () -> Array[Integer]
+
+    @pairs: Hash[Integer, Integer]
+    @earlier: Array[Integer]
+    @later: Array[Integer]
+  end
+
+  # A listing of entries laid out as lines, for a diff, as Keep a
+  # Changelog lays them out: a blank line, a `###` heading, and a blank line
+  # before each run of entries under one heading, each entry as a list item,
+  # and a blank line after the last. Laid out from the entries alone, two
+  # listings compare without the spacing and comments their authors gave
+  # them.
+  class EntryLines
+    # Lays out `entries`.
+    def initialize: (Array[Entry] entries) -> void
+
+    # The lines, without their line endings.
+    attr_reader texts: Array[String]
+
+    # Returns how many lines there are.
+    def size: () -> Integer
+
+    # Returns the places, in the listing, of the entries whose lines are in
+    # `range`, each once, in order.
+    def places: (Range[Integer] range) -> Array[Integer]
+
+    @texts: Array[String]
+    @places: Array[Integer?]
+
+    private def lay: (Array[String] texts, Integer? place) -> void
+  end
+
+  # The released entries and the added ones in one block of changed lines,
+  # by their places in their listings.
+  class ChangeBlock
+    # Returns `blocks` with each run of blocks that share an entry, one
+    # after another, joined into one.
+    def self.joined: (Array[ChangeBlock] blocks) -> Array[ChangeBlock]
+
+    # Holds `gone`, the places of the released entries among the block's
+    # lines, and `added`, those of the added ones.
+    def initialize: (Array[Integer] gone, Array[Integer] added) -> void
+
+    # The places of the released entries.
+    attr_reader gone: Array[Integer]
+
+    # The places of the added entries.
+    attr_reader added: Array[Integer]
+
+    # Returns true when the block holds no entry.
+    def empty?: () -> bool
+
+    # Returns true when the block and `other` hold an entry in common.
+    def shares?: (ChangeBlock other) -> bool
+
+    # Returns the block of the entries of this block and of `other`.
+    def +: (ChangeBlock other) -> ChangeBlock
+
+    # Returns the block of the entries of this block that are among `gone`
+    # and `added`.
+    def among: (Array[Integer] gone, Array[Integer] added) -> ChangeBlock
+
+    # Returns the added entries, which take the place of a released entry,
+    # or none when the block holds no released entry.
+    def replacing: () -> Array[Integer]
+
+    # Returns the added entries when they outnumber the released entries
+    # whose place they take, and none otherwise.
+    def crowded: () -> Array[Integer]
+
+    # Returns true when the block holds more released entries than added
+    # ones, so that one went with nothing in its place.
+    def bare?: () -> bool
+
+    @gone: Array[Integer]
+    @added: Array[Integer]
+  end
+
+  # The blocks of changed lines between two listings laid out as lines: the
+  # lines of each between two lines that the two have in common, on a
+  # longest list of such lines.
+  class ChangeBlocks
+    # Compares `earlier` with `later`.
+    def initialize: (EntryLines earlier, EntryLines later) -> void
+
+    # Returns, for each block, the entries of `gone` among its earlier lines
+    # and of `added` among its later lines, by their places, leaving out a
+    # block with neither. Blocks that share an entry are one.
+    def among: (Array[Integer] gone, Array[Integer] added) -> Array[ChangeBlock]
+
+    @earlier: EntryLines
+    @later: EntryLines
+
+    private def blocks: () -> Array[ChangeBlock]
+    private def between: (LinePlace start, LinePlace finish) -> ChangeBlock
+  end
+
+  # A place in two lists of lines at once: a line of the earlier list and a
+  # line of the later one, by their places, from 0.
+  class LinePlace
+    # Makes the place of the earlier list's line `old` and the later list's
+    # line `new`.
+    def initialize: (Integer old, Integer new) -> void
+
+    # The place of the earlier list's line.
+    attr_reader old: Integer
+
+    # The place of the later list's line.
+    attr_reader new: Integer
+
+    # Returns the place one line on in both lists.
+    def after_both: () -> LinePlace
+
+    # Returns the place one line on in the earlier list.
+    def after_old: () -> LinePlace
+
+    # Returns the place one line on in the later list.
+    def after_new: () -> LinePlace
+
+    @old: Integer
+    @new: Integer
+  end
+
+  # The longest common list of lines of two lists from each place in them
+  # on, as the classic table for a longest common subsequence holds them.
+  class LengthTable
+    # Fills the table for the lines `olds` and `news`.
+    def initialize: (Array[String] olds, Array[String] news) -> void
+
+    # Returns how many lines the longest common list from `place` on holds.
+    def at: (LinePlace place) -> Integer
+
+    @rows: Array[Array[Integer]]
+  end
+
+  # One row of a LengthTable, for one line of the earlier list.
+  class LengthRow
+    # Makes the row from `equal`, whether the row's line equals each line
+    # of the later list, and `below`, the row of the earlier list's next
+    # line.
+    def initialize: (Array[bool] equal, Array[Integer] below) -> void
+
+    # Returns, for each place in the later list and the place after its
+    # last line, how long a common list the lines from there on have with
+    # the earlier list's lines from the row's line on.
+    def to_a: () -> Array[Integer]
+
+    @equal: Array[bool]
+    @below: Array[Integer]
+
+    private def length: (Integer new, Array[Integer] lengths) -> Integer
+  end
+
+  # The lines two lists have in common, on a longest list of such lines.
+  class CommonLines
+    # Compares `olds` with `news`.
+    def initialize: (Array[String] olds, Array[String] news) -> void
+
+    # Returns the place of each common line in both lists, in order. A walk
+    # from the start takes each pair of equal lines it meets, and otherwise
+    # steps on in the earlier list when that keeps as long a common list as
+    # stepping on in the later one, so the same lines give the same pairs.
+    def pairs: () -> Array[LinePlace]
+
+    @olds: Array[String]
+    @news: Array[String]
+    @table: LengthTable
+
+    private def walk: () -> Array[LinePlace]
+    private def step: (LinePlace place) -> LinePlace
+    private def inside?: (LinePlace place) -> bool
+    private def same?: (LinePlace place) -> bool
+  end
+
+  # Which added entries count as released entries reworded, judged by the
+  # blocks of changed lines they are in.
+  class Rewordings
+    # Judges `added`, the places of the added entries, by `changes`, the
+    # blocks of changed lines.
+    def initialize: (Array[ChangeBlock] changes, Array[Integer] added) -> void
+
+    # Returns the places of the added entries that count as released.
+    def reworded: () -> Array[Integer]
+
+    # Returns the places of those among #reworded that may be new.
+    def doubtful: () -> Array[Integer]
+
+    @changes: Array[ChangeBlock]
+    @added: Array[Integer]
+
+    private def replacing: () -> Array[Integer]
+    private def crowded: () -> Array[Integer]
+    private def unplaced: () -> Array[Integer]
+  end
+
+  # What a step says of entries that it counts as a release's though they
+  # may be new: each entry by the first line of its text, in quotes.
+  class RewordingDoubt
+    # The words for one entry.
+    ONE: Hash[Symbol, String]
+
+    # The words for several entries.
+    SEVERAL: Hash[Symbol, String]
+
+    # Speaks of `entries`, in the changelog named `changelog`, such as
+    # `CHANGELOG.md at 4f2a9c1`, which may be entries of the release of
+    # `tag` reworded or moved.
+    def initialize: (Array[Entry] entries, _ToS tag, _ToS changelog) -> void
+
+    # Returns, for any entries, one sentence without its period: that
+    # Cutter can't tell whether they are new, and counts them as the
+    # release's. Returns none for no entries.
+    def counted: () -> Array[String]
+
+    # Returns, for any entries, one sentence without its period: that
+    # Cutter can't tell whether they are new, took them out of
+    # `## [Unreleased]` with the release's entries, and that a person adds
+    # again any that is new. Returns none for no entries.
+    def taken: () -> Array[String]
+
+    @entries: Array[Entry]
+    @tag: _ToS
+    @changelog: _ToS
+    @words: Hash[Symbol, String]
+
+    private def said: (String outcome) -> Array[String]
   end
 
   # The lines of a changelog's section that a reader sees: all of them
@@ -542,6 +813,15 @@ module Cutter
     # Returns the new entries. Asks GitHub the first time.
     def changes: () -> Changes
 
+    # Returns the doubt of the entries it counts as the release's before the
+    # commit though they may be new, which says nothing when there are none.
+    # Asks GitHub as #changes does.
+    def doubt: () -> RewordingDoubt
+
+    # Returns what Preview says the changelog lists, as
+    # SinceRelease#described says it.
+    def described: () -> String
+
     # Returns the version of the highest tag before the commit, whether or
     # not GitHub has a release for it, or nil when there is none.
     def previous_version: () -> Version?
@@ -569,10 +849,45 @@ module Cutter
 
     @changelog: ChangelogFile
     @history: History
-    @changes: Changes?
+    @since: SinceRelease?
 
-    private def released_before: () -> Changes
-    private def nothing_new: () -> String?
+    private def since: () -> SinceRelease
+  end
+
+  # The entries a changelog lists under `## [Unreleased]` at a commit,
+  # matched with those of the highest release before the commit that GitHub
+  # has published, as EntryMatch matches them. When the changelog has a
+  # heading for that release, the record commit has moved what it listed,
+  # and every entry is new.
+  class SinceRelease
+    # Matches the entries of `changelog` with those of `release`, the
+    # highest published release before the commit, or nil when there is
+    # none.
+    def initialize: (ChangelogFile changelog, Tagged? release) -> void
+
+    # Returns the new entries, as EntryMatch#fresh does.
+    def fresh: () -> Changes
+
+    # Returns the doubt of the entries it counts as the release's though
+    # they may be new.
+    def doubt: () -> RewordingDoubt
+
+    # Returns how many new entries there are, under which headings, as
+    # EntryCount says, and then, after a period, what #doubt counts.
+    def described: () -> String
+
+    # Returns that the changelog lists nothing new since the release, and
+    # what #doubt counts, after a semicolon, or that it lists nothing at all
+    # when there is no release. Returns nil when there is something new.
+    def nothing_new: () -> String?
+
+    @changelog: ChangelogFile
+    @release: Tagged?
+    @match: EntryMatch?
+
+    private def match: () -> EntryMatch
+    private def released: () -> Changes
+    private def since: (Tagged before) -> String
   end
 
   # The check that the tag's version is the one the changelog calls for:
