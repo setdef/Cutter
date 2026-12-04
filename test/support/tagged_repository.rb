@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-require "support/artifact_folder"
+require "fileutils"
+require "tmpdir"
 
 class TaggedRepository
   # git's settings for the one commit, so that it needs no identity from the
@@ -8,9 +9,21 @@ class TaggedRepository
   SETTINGS = ["-c", "user.name=Ada", "-c", "user.email=ada@example.com"].freeze
 
   def self.open(files, tags)
-    ArtifactFolder.open(files) do |folder|
+    Dir.mktmpdir do |folder|
+      write(folder, files)
       new(folder).commit.tag(tags)
       yield folder
+    end
+  end
+
+  def self.write(folder, files)
+    files.each do |path, text|
+      file = File.join(folder, path)
+      FileUtils.mkdir_p(File.dirname(file))
+      # Each file holds the bytes a test gives it, line feeds alone
+      # included, where Ruby on Windows would write a carriage return
+      # before each.
+      File.binwrite(file, text)
     end
   end
 
