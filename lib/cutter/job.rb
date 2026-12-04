@@ -8,9 +8,12 @@ module Cutter
     def initialize(id, name, conclusion)
       @id = id
       @name = name
-      @conclusion = conclusion
+      # GitHub gives a job no conclusion until it ends.
+      @conclusion = conclusion.to_s
     end
 
     def passed? = @conclusion == "success"
+
+    def failed? = !@conclusion.empty? && !passed?
   end
 end

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "line_outcome"
+require_relative "red_run"
 
 module Cutter
   class LineRun
@@ -10,17 +11,15 @@ module Cutter
     end
 
     def outcome(line, released)
-      return @carrier.onto(line, released, verdict) if @carrier.github.branch(line.branch).commit == line.tip
+      return LineUnsettled.new(line, "#{line} moved past #{line.short}, so the run on its tip carries fixes.") unless
+        @carrier.github.branch(line.branch).commit == line.tip
+      return RedRun.new(line) if others.any?(&:failed?)
 
-      LineUnsettled.new(line, "#{line} moved past #{line.short}, so the run on its tip carries fixes.")
+      @carrier.onto(line, released, others.all?(&:passed?) ? :passed : :running)
     end
 
     private
 
-    def verdict
-      # This run is the line's run on its tip: once every other job of it
-      # passed, the tip passed, and otherwise the run's end tells.
-      @carrier.github.jobs.all? { it.id == @own || it.passed? } ? :passed : :running
-    end
+    def others = @carrier.github.jobs.reject { it.id == @own }
   end
 end

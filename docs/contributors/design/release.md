@@ -627,7 +627,7 @@ The fix keeps its author, as `git cherry-pick` keeps it, and `github-actions[bot
 
 ### What a line's tip says
 
-Cutter carries onto a line only when the CI run on its tip passed. In a run of the line itself, that is this run, once every other job of it passed. Otherwise it is the newest run of the caller's CI workflow, the one that calls `release.yml`, for the tip:
+Cutter carries onto a line only when the CI run on its tip passed. In a run of the line itself, that is this run, once every other job of it passed. When another job of it ended without passing, the run is the line's red run: Cutter carries nothing, files nothing, and says so, since the build cop reverts what a red line took and a red line's concern is the line's issue already. Otherwise it is the newest run of the caller's CI workflow, the one that calls `release.yml`, for the tip:
 
 | The run on the tip | What Cutter does |
 | - | - |

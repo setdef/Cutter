@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- In a release line's own CI run in which another job failed, the carry step's summary says that the run's other jobs didn't pass, so it carries nothing onto the line, where 0.8.1 said the line waits for its CI run to end.
+
 ## [0.8.1] - 2026-12-04
 
 ### Fixed

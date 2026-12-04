@@ -4,6 +4,8 @@ require "test_helper"
 require "support/carry_step_test_case"
 
 class CarryStepLineTest < CarryStepTestCase
+  FAILED = [Cutter::Job.new(9, "release", nil), Cutter::Job.new(3, "test", "failure")].freeze
+
   def test_carries_onto_its_own_line_once_every_other_job_passed
     hold(jobs: [Cutter::Job.new(9, "release", nil), Cutter::Job.new(3, "test", "success")])
 
@@ -14,6 +16,21 @@ class CarryStepLineTest < CarryStepTestCase
     hold(jobs: [Cutter::Job.new(3, "test", nil)])
 
     assert_equal "release/1.0 waits for its CI run on aaaaaaa to end.\n", line_run.last
+  end
+
+  def test_carries_nothing_in_its_own_run_whose_other_job_failed
+    hold(jobs: FAILED)
+
+    assert_equal [0, "release/1.0 carries nothing from its CI run on aaaaaaa, whose other jobs didn't pass.\n"],
+                 line_run
+  end
+
+  def test_files_nothing_and_clears_nothing_in_its_own_run_whose_other_job_failed
+    hold(jobs: FAILED, verdicts: { "release/1.0" => :failed })
+
+    line_run
+
+    assert_equal [[], []], desk.settled
   end
 
   def test_leaves_a_line_that_moved_to_the_run_on_its_tip

@@ -1041,13 +1041,21 @@ module Cutter
     # commit, and the fixes of `released`: passed once every other job of
     # the run passed, and running otherwise. When the line's branch moved
     # past the run's commit, returns a line of the summary that leaves it to
-    # the run on its tip.
+    # the run on its tip. When another job of the run ended without
+    # passing, returns a line of the summary that says the run carries
+    # nothing, with no issue.
     def outcome: (ReleaseLine line, Tagged released) -> LineOutcome
 
     @carrier: Carrier
     @own: Integer
 
-    private def verdict: () -> GitHub::verdict
+    private def others: () -> Array[Job]
+  end
+
+  # A line's own CI run that failed in a job other than the release job.
+  class RedRun < LineUnsettled
+    # The line `line`, whose tip is the run's commit.
+    def initialize: (ReleaseLine line) -> void
   end
 
   # The carry step of the release workflow.

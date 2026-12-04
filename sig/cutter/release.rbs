@@ -265,7 +265,11 @@ module Cutter
     # canceled, or hasn't ended has not passed.
     def passed?: () -> bool
 
-    @conclusion: String?
+    # Returns true when the job ended without passing: it failed, or was
+    # skipped or canceled. A job that hasn't ended hasn't failed.
+    def failed?: () -> bool
+
+    @conclusion: String
   end
 
   # Words for a list of items, joined as a sentence joins them: `a`, `a and

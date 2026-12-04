@@ -181,6 +181,8 @@ For each line with a branch, the run looks at the CI run on the line's tip first
 | Failed, and the tip reverts a fix Cutter carried, with another fix Cutter carried left above the line's last passing run | Nothing. The build cop reverts the fix that is left, and the next CI run on the tip tells. |
 | Failed for any other cause, or the tip reverts a fix Cutter carried and no other is left above the line's last passing run | Nothing, and starts no CI run there: the line is broken. |
 
+In the line's own run, another job of the run that ended without passing means the tip failed. Cutter carries nothing, files no issue, and the summary says `release/1.0 carries nothing from its CI run on 3d9e0f2, whose other jobs didn't pass.` The build cop reverts a red line's fix, and a red line's issue is the line's own concern.
+
 ### What a carried fix looks like
 
 Each fix is a commit on the line with the fix's message and a last line `(cherry picked from commit SHA)` that holds the SHA of the commit on trunk. Its author is the fix's, and `github-actions[bot]` commits it. Its changelog is the line's, with the fix's entries added under their headings in `## [Unreleased]`, and every other section as it was. The line's CI run then calls for a patch, such as `v1.0.4`, and its passing run releases it.
