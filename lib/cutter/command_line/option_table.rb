@@ -29,6 +29,10 @@ module Cutter
       # The key of each option every command takes.
       GLOBAL = %i[directory config format json quiet color help version debug].freeze
 
+      # The key of each option that chooses the format of a document, which
+      # a command that writes none doesn't take.
+      DOCUMENT = %i[format json].freeze
+
       def self.parser(keys, formats = nil)
         bare.tap do |parser|
           described(formats).slice(*keys).each { |key, words| parser.on(*words) { yield key, it } }

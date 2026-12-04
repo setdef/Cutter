@@ -14,8 +14,9 @@ module Cutter
       REPEATED = %i[package].freeze
 
       # The options that stand for another with a value, each under its key:
-      # the other's key, with the value.
-      ALIASES = { json: { format: "json" } }.freeze
+      # its own key, so that a command that refuses it can name it, and the
+      # other's key, with the value.
+      ALIASES = { json: { json: true, format: "json" } }.freeze
 
       def initialize
         @chosen = {}

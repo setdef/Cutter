@@ -134,7 +134,11 @@ module Cutter
     # How `cutter` answers a request for help: `cutter help`, `--help`, or
     # `cutter` with no command.
     class Help
-      # The help of the `help` command.
+      # What the `help` command does, for its help.
+      ABOUT: String
+
+      # The help of the `help` command, which takes none of
+      # OptionTable::DOCUMENT, since it writes no document.
       TOPIC: Topic
 
       # Writes to `console`, and lists `commands`, and the `help` command, as
@@ -154,8 +158,9 @@ module Cutter
 
       # Answers `cutter help` with `operands`, the words after `help`, as
       # #show does for the one command they may name. Raises UsageError for
-      # more than one word, or a word that names no command.
-      def answer: (Array[String] operands) -> Integer
+      # an option the `help` command doesn't take, more than one word, or a
+      # word that names no command.
+      def answer: (Array[String] operands, Options options) -> Integer
 
       # Returns the UsageError for `name`, which names no command, as
       # UsageError.unknown gives it.
@@ -204,6 +209,10 @@ module Cutter
       # lists them.
       GLOBAL: Array[Symbol]
 
+      # The key of each option that chooses the format of a document, which
+      # a command that writes none doesn't take: `--format` and `--json`.
+      DOCUMENT: Array[Symbol]
+
       # What `--format` does in the help of `cutter`, which no command's
       # formats name.
       ANY_FORMAT: String
@@ -249,9 +258,10 @@ module Cutter
       REPEATED: Array[Symbol]
 
       # The options that stand for another with a value, each under its
-      # key: the other's key, with the value. `--json` stands for
+      # key: its own key, with `true`, so that a command that refuses it
+      # names it, and the other's key, with the value. `--json` stands for
       # `--format json`.
-      ALIASES: Hash[Symbol, Hash[Symbol, String]]
+      ALIASES: Hash[Symbol, Hash[Symbol, untyped]]
 
       # Parses every option of OptionTable::OPTIONS, and takes no
       # abbreviation of one.
@@ -464,14 +474,15 @@ module Cutter
     # checks a command line against.
     class Takes
       # Holds `options`, the key of each option the command takes beyond
-      # OptionTable::GLOBAL, and `formats`, the name in Formats::ALL of each
-      # format it writes its answer in.
-      def initialize: (?Array[Symbol] options, ?Array[String] formats) -> void
+      # `shared`; `formats`, the name in Formats::ALL of each format it
+      # writes its answer in, and `shared`, the key of each option every
+      # command takes, OptionTable::GLOBAL unless it is given.
+      def initialize: (?Array[Symbol] options, ?Array[String] formats, ?Array[Symbol] shared) -> void
 
       # The name of each format the command writes its answer in.
       attr_reader formats: Array[String]
 
-      # Returns the key of each option the command takes: OptionTable::GLOBAL,
+      # Returns the key of each option the command takes: the `shared` ones,
       # then its own.
       def keys: () -> Array[Symbol]
 
@@ -481,6 +492,7 @@ module Cutter
 
       @options: Array[Symbol]
       @formats: Array[String]
+      @shared: Array[Symbol]
     end
 
     # What the help says of one command.

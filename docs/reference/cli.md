@@ -26,7 +26,7 @@ cutter COMMAND [OPTION...]
 
 ## Options
 
-Every command takes these:
+Every command takes these, except that `cutter help` takes no `--format` or `--json`:
 
 | Option | What it does |
 | - | - |
@@ -297,7 +297,7 @@ Cutter's workflows read only `.config/cutter.yml` at the root, so a file elsewhe
 cutter help [COMMAND]
 ```
 
-Shows the help of `cutter`, or of COMMAND, on standard output, and exits with 0. `cutter --help` and `cutter COMMAND --help` show the same. It refuses, with exit status 2, a word that is no command's name, and more than one word.
+Shows the help of `cutter`, or of COMMAND, on standard output, and exits with 0. `cutter --help` and `cutter COMMAND --help` show the same. It refuses, with exit status 2, a word that is no command's name, more than one word, and `--format` and `--json`, since it writes no document: `cutter help --json` stops with `cutter: help takes no --json; run cutter help help to see its options`.
 
 ## Exit statuses
 

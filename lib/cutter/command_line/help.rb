@@ -1,16 +1,23 @@
 # frozen_string_literal: true
 
 require_relative "manual"
+require_relative "option_table"
+require_relative "takes"
 require_relative "topic"
 require_relative "usage_error"
 
 module Cutter
   module CommandLine
     class Help
-      TOPIC = Topic.new("help [COMMAND]", "Show this help, or the help of COMMAND", <<~TEXT)
+      ABOUT = <<~TEXT
         cutter help shows cutter's help, or the help of COMMAND, on standard
         output.
       TEXT
+
+      # The help of cutter is text, so it takes no option that chooses the
+      # format of a document.
+      TOPIC = Topic.new("help [COMMAND]", "Show this help, or the help of COMMAND", ABOUT,
+                        Takes.new([], %w[text], OptionTable::GLOBAL - OptionTable::DOCUMENT))
 
       def initialize(console, commands)
         @console = console
@@ -31,7 +38,8 @@ module Cutter
         2
       end
 
-      def answer(operands)
+      def answer(operands, options)
+        TOPIC.taking(options)
         raise UsageError, "help takes one command at most" if operands.size > 1
 
         operands.each { raise unknown(it) unless names.include?(it) }

@@ -39,7 +39,7 @@ module Cutter
       end
 
       def command(name, operands, options)
-        return @help.answer(operands) if name == Help::TOPIC.name
+        return @help.answer(operands, options) if name == Help::TOPIC.name
 
         command = @commands.fetch(name) { raise @help.unknown(name) }
         command.run(operands, command.taking(options), @console)
