@@ -12,7 +12,7 @@ module Cutter
 
     def judge(github, project, released)
       tagged = TaggedLines.new(github, project, released)
-      JudgedLines.new(@backports.living(tagged, @now))
+      JudgedLines.new(tagged, @backports.living(tagged, @now))
     end
   end
 end

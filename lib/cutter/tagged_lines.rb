@@ -16,6 +16,8 @@ module Cutter
 
     def each(&) = lines.each(&)
 
+    def branch?(branch) = lines.any? { it.branch == branch }
+
     private
 
     def lines

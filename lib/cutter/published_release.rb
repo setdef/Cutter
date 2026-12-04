@@ -30,7 +30,7 @@ module Cutter
     def lines(version, tips)
       judged = @judge.judge(github, @project, version)
       living = judged.living.map { |line, kinds| line.line(tips, kinds) }
-      [*living.map { onto(it) }, *judged.gone(ReleaseLines.new(tips, @project).below(version))]
+      [*living.map { onto(it) }, *judged.gone(tips, ReleaseLines.new(tips, @project).below(version))]
     end
 
     def onto(line) = @carrier.onto(line, @released, line.verdict(github, @carrier.workflow))

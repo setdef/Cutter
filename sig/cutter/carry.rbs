@@ -561,12 +561,24 @@ module Cutter
     def initialize: (ReleaseLine line, String summary) -> void
   end
 
-  # A branch of a release line that the backport policy keeps living for
-  # neither kind of fix: Cutter carries nothing there, and a person has
-  # nothing to put right, so the line's issue closes.
+  # A branch of a release line, one with a tag of its minor version, that
+  # the backport policy keeps living for neither kind of fix: Cutter carries
+  # nothing there, and a person has nothing to put right, so the line's
+  # issue closes.
   class RetiredLine < LineOutcome
     # Says that `line` takes no fix.
     def initialize: (ReleaseLine line) -> void
+  end
+
+  # A line, or a branch that is none, that Cutter has nothing to say of and
+  # nothing to carry onto, whose issue closes: a line the policy retired
+  # that has no branch, or a branch with no tag of its minor version.
+  class GoneLine < LineOutcome
+    # Names `line` as the line whose issue closes.
+    def initialize: (ReleaseLine line) -> void
+
+    # Writes nothing.
+    def write: (Step step) -> void
   end
 
   # The issues Cutter files for a release line that a person has to put
@@ -951,8 +963,11 @@ module Cutter
     # keeps living, newest first, by its tip's verdict: at its branch's
     # tip, or at its newest tag when its branch is missing, which the push
     # of the first fix it takes cuts. Then returns a RetiredLine for each
-    # branch of a line below the release that the policy keeps living for
-    # neither kind. Returns nothing for a release from a line.
+    # branch of a line below the release, one with a tag of its minor
+    # version, that the policy keeps living for neither kind, and a GoneLine
+    # for each other branch name that no living line has: a line with no
+    # branch that the policy retired, and a branch below the release with no
+    # tag of its minor version. Returns nothing for a release from a line.
     def outcomes: () -> Array[LineOutcome]
 
     @project: Project
@@ -1001,8 +1016,9 @@ module Cutter
     # living, what LineRun#outcome gives for the line with the kinds of fix
     # it lives for, from the run whose release job's check run has the ID
     # `own`. Returns a RetiredLine for a line `judge` keeps living for
-    # neither kind, and nothing for a project with no release from trunk,
-    # or a line not below it.
+    # neither kind, a GoneLine for a branch with no tag of its minor version,
+    # and nothing for a project with no release from trunk, or a line not
+    # below it.
     def outcomes: (LineJudge judge, Integer own) -> Array[LineOutcome]
 
     @carrier: Carrier
@@ -1019,9 +1035,10 @@ module Cutter
     # Judges by `backports`, the project's policy, at the time `now`.
     def initialize: (Backports backports, Time now) -> void
 
-    # Returns which lines of `project` below the minor version of
-    # `released`, trunk's newest release, the policy keeps living, from the
-    # tags and releases `github` answers for.
+    # Returns the lines of `project` below the minor version of `released`,
+    # trunk's newest release, from the tags `github` answers for, and which
+    # of them the policy keeps living, from the releases the lines' rules
+    # ask GitHub for.
     def judge: (_Lines github, Project project, Version released) -> JudgedLines
 
     @backports: Backports
@@ -1129,6 +1146,10 @@ module Cutter
     # Yields each line, newest first. Asks GitHub for the tags once.
     def each: () { (TaggedLine line) -> void } -> void
 
+    # Returns whether a line has the branch named `branch`, which is the
+    # line's branch whether or not the repository has it.
+    def branch?: (String branch) -> bool
+
     @github: _Lines
     @project: Project
     @released: Version
@@ -1137,27 +1158,37 @@ module Cutter
     private def lines: () -> Array[TaggedLine]
   end
 
-  # The lines of a project below a version released from trunk that the
-  # backport policy keeps living.
+  # The lines of a project below a version released from trunk, and which of
+  # them the backport policy keeps living.
   class JudgedLines
-    # Each living line, newest first, with the kinds of fix it takes.
+    # Each line of `tagged` that the policy keeps living, newest first, with
+    # the kinds of fix it takes.
     attr_reader living: Array[[TaggedLine, Array[Fix::kind]]]
 
-    # Judges the lines `living`.
-    def initialize: (Array[[TaggedLine, Array[Fix::kind]]] living) -> void
+    # Judges `tagged` as `living`.
+    def initialize: (TaggedLines tagged, Array[[TaggedLine, Array[Fix::kind]]] living) -> void
 
     # Returns the kinds of fix that the policy keeps the line with the
     # branch named `branch` living for, or nil when it keeps it living for
-    # neither kind.
+    # neither kind, or the branch is no line.
     def kinds_of: (String branch) -> Array[Fix::kind]?
 
-    # Returns a RetiredLine for each of `lines` that the policy keeps living
-    # for neither kind.
-    def gone: (Array[ReleaseLine] lines) -> Array[RetiredLine]
+    # Returns a RetiredLine for `line`, a branch that exists, when it is a
+    # line by a tag of its minor version, and a GoneLine otherwise.
+    def retired: (ReleaseLine line) -> LineOutcome
 
+    # Returns an outcome for each line of the tags, and each of `branches`,
+    # that the policy keeps living for neither kind: a RetiredLine for one
+    # whose branch exists in `tips`, the tip of each branch by its name, and
+    # is a line by its tag, and a GoneLine for each other, such as a line
+    # with no branch, or a branch with no tag.
+    def gone: (Hash[String, String] tips, Array[ReleaseLine] branches) -> Array[LineOutcome]
+
+    @tagged: TaggedLines
     @living: Array[[TaggedLine, Array[Fix::kind]]]
 
     private def living?: (ReleaseLine line) -> bool
+    private def left: (ReleaseLine line, Hash[String, String] tips) -> LineOutcome
   end
 
   # The rules a backport policy names living lines by.

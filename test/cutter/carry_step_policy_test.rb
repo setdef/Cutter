@@ -33,6 +33,24 @@ class CarryStepPolicyTest < CarryStepTestCase
     assert_equal [[], ["carry release/1.0"]], desk.settled
   end
 
+  def test_says_nothing_of_a_branch_with_no_tag_of_its_minor_version_and_closes_its_issue
+    hold(tags: { "v1.1.0" => V110 }, releases: %w[v1.1.0])
+
+    assert_equal [[0, ""], [[], ["carry release/1.0"]]], [published, desk.settled]
+  end
+
+  def test_says_nothing_of_its_own_branch_with_no_tag_of_its_minor_version
+    hold(tags: { "v1.1.0" => V110 }, releases: %w[v1.1.0], jobs: [Cutter::Job.new(9, "release", nil)])
+
+    assert_equal [0, ""], line_run
+  end
+
+  def test_says_nothing_of_a_retired_line_that_has_no_branch_and_closes_its_issue
+    hold(tips: {}, branches: {}, settings: "backports: {}\n")
+
+    assert_equal [[0, ""], [[], ["carry release/1.0"]]], [published, desk.settled]
+  end
+
   def test_carries_onto_a_line_only_the_kinds_of_fix_it_lives_for
     hold(settings: "backports:\n  security:\n    - newest-minors: 1\n")
 

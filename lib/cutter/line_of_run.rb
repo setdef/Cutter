@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require_relative "line_run"
-require_relative "retired_line"
 require_relative "trunk_release"
 
 module Cutter
@@ -26,7 +25,7 @@ module Cutter
 
     def carried(judged, released, own)
       kinds = judged.kinds_of(@line.branch)
-      kinds ? LineRun.new(@carrier, own).outcome(@line.taking(kinds), released) : RetiredLine.new(@line)
+      kinds ? LineRun.new(@carrier, own).outcome(@line.taking(kinds), released) : judged.retired(@line)
     end
   end
 end
