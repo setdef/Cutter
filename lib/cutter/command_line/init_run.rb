@@ -2,12 +2,12 @@
 
 require_relative "../settings_text"
 require_relative "../unusable_settings"
+require_relative "draft"
 require_relative "init_answer"
 require_relative "layout_choice"
 require_relative "repository"
 require_relative "settings_target"
-require_relative "survey"
-require_relative "written_settings"
+require_relative "workflow_calls"
 
 module Cutter
   module CommandLine
@@ -21,9 +21,9 @@ module Cutter
 
       def answer
         target = free(SettingsTarget.chosen(@options, @repository))
-        text = checked(written, target)
-        target.write(text)
-        InitAnswer.new(target.name, text).write(@console.out, @options)
+        draft = drafted
+        target.write(checked(draft, target))
+        InitAnswer.new(target.name, draft).write(@console.out, @options)
         0
       end
 
@@ -37,17 +37,24 @@ module Cutter
         target
       end
 
-      def written
-        survey = Survey.new(@repository.files, @repository.tags)
-        values = LayoutChoice.new(@options, survey, @console).layout.settings
-        WrittenSettings.new(values, @build.pin(@console.trace(@options)).schema).text
+      def drafted
+        Draft.new(WorkflowCalls.new(@repository.root), LayoutChoice.new(@options, @repository, @console),
+                  @build.pin(@console.trace(@options)))
       end
 
-      def checked(text, target)
+      def checked(draft, target)
+        name = target.name
+        reason = draft.unwritten
+        raise Unwritten, "wrote no #{name}: #{reason}" if reason
+
+        usable(draft.text, name)
+      end
+
+      def usable(text, name)
         # The workflows' own check, so that init never writes a file they
         # would stop on.
         case (settings = SettingsText.new(text).settings)
-        when UnusableSettings then raise Refusal, "can't write #{target.name}: #{settings.problem}"
+        when UnusableSettings then raise Refusal, "can't write #{name}: #{settings.problem}"
         else text
         end
       end

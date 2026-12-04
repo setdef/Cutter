@@ -1,0 +1,38 @@
+# frozen_string_literal: true
+
+require_relative "pin"
+require_relative "written_settings"
+
+module Cutter
+  module CommandLine
+    class Draft
+      def initialize(calls, choice, pin)
+        @calls = calls
+        @choice = choice
+        @pin = pin
+        @values = nil
+      end
+
+      def moves = @calls.moves
+
+      def text = WrittenSettings.new(values, schema).text
+
+      def unwritten
+        # A file of no setting would leave the workflows on their inputs, as
+        # no file does, so init writes none when something couldn't move.
+        moves = self.moves
+        moves.blocker if values.empty? && moves.deleted.empty?
+      end
+
+      private
+
+      def values = @values ||= @choice.settings(@calls.answering).merge(moves.values)
+
+      def schema
+        # An editor checks the file against the schema of the Cutter the
+        # workflows pin, when they pin one commit.
+        Pin.new(@calls.pinned || @pin.commit, @pin.label).schema
+      end
+    end
+  end
+end

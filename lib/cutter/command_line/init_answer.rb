@@ -1,26 +1,43 @@
 # frozen_string_literal: true
 
 require "json"
+require_relative "input_list"
 
 module Cutter
   module CommandLine
     class InitAnswer
-      def initialize(name, text)
+      def initialize(name, draft)
         @name = name
-        @text = text
+        @draft = draft
+        @moves = draft.moves
       end
 
       def write(out, options) = out.print(options.format == "json" ? "#{JSON.pretty_generate(to_h)}\n" : lines(options))
 
-      def to_h = { path: @name, written: true, text: @text, delete: [], keep: [], add: nil }
+      def to_h
+        { path: @name, written: true, text: @draft.text, delete: @moves.deleted.map { it.to_h.except(:reason) },
+          keep: @moves.kept.map(&:to_h), add: nil }
+      end
 
       private
 
       def lines(options)
         # clig.dev: tell the person what changed, and suggest what to run
         # next.
-        nexts = "\nNext, run cutter lint to check it, then commit #{@name} and push it.\n" unless options.quiet?
-        "Wrote #{@name}.\n#{nexts}"
+        "Wrote #{@name}.\n#{deleted.text}#{kept.text}#{"\n#{nexts}\n" unless options.quiet?}"
+      end
+
+      def deleted = InputList.new("Delete these inputs from your workflows, which #{@name} holds now:", @moves.deleted)
+
+      def kept
+        InputList.new("Keep these inputs. Cutter reads the release settings, and the build cop's, each all from " \
+                      "#{@name} or all from the inputs, so one that can't move keeps the others with it:", @moves.kept)
+      end
+
+      def nexts
+        return "Next, run cutter lint to check it, then commit #{@name} and push it." if @moves.deleted.empty?
+
+        "Next, delete those inputs, run cutter lint to check #{@name}, then commit your changes and push them."
       end
     end
   end

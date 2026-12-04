@@ -34,13 +34,15 @@ module Cutter
       # Writes the settings file, the one the options give with `--config`,
       # from the folder they give with `-C`, or else `.config/cutter.yml` at
       # the root of the git repository there, through a file beside it that
-      # it renames. Writes on standard output what it wrote and what to do
-      # next, in the format of the options' Options#format. Returns 0.
-      # Raises Unwritten when the file exists, without `--force`; and
-      # Refusal when the folder is in no git repository, it needs an answer
-      # it can't ask for, it can't write the file, or the settings it would
-      # write are some that Cutter's workflows couldn't use, which it never
-      # writes.
+      # it renames, with the Draft's settings. Writes on standard output
+      # what it wrote and what to do next, in the format of the options'
+      # Options#format. Returns 0. Raises Unwritten when the file exists,
+      # without `--force`, or when the Draft holds no setting because the
+      # workflows' inputs can't move; and Refusal when the folder is in no
+      # git repository, it needs an answer it can't ask for, it can't read
+      # a workflow that calls Cutter, two jobs give one setting two values,
+      # it can't write the file, or the settings it would write are some
+      # that Cutter's workflows couldn't use, which it never writes.
       def answer: () -> Integer
 
       @options: Options
@@ -49,19 +51,335 @@ module Cutter
       @repository: Repository
 
       private def free: (SettingsTarget target) -> SettingsTarget
-      private def written: () -> String
-      private def checked: (String text, SettingsTarget target) -> String
+      private def drafted: () -> Draft
+      private def checked: (Draft draft, SettingsTarget target) -> String
+      private def usable: (String text, String name) -> String
+    end
+
+    # What `cutter init` would write, from the repository's workflows that
+    # call Cutter, what the repository releases, and the commit of Cutter
+    # to pin.
+    class Draft
+      # Holds `calls`, the workflows' calls of Cutter; `choice`, which says
+      # what the repository releases; and `pin`, the commit of Cutter whose
+      # schema the file names when the workflows pin no one commit.
+      def initialize: (WorkflowCalls calls, LayoutChoice choice, Pin pin) -> void
+
+      # Returns the InputMoves of the workflows' inputs.
+      def moves: () -> InputMoves
+
+      # Returns the text of the settings file: the line that points editors
+      # at the schema, and the settings in which the project differs from
+      # the defaults: what it releases, unless the workflows say so, then
+      # the inputs that move. Raises as LayoutChoice#settings does.
+      def text: () -> String
+
+      # Returns why `cutter init` writes no file, InputMoves#blocker, when
+      # the file would hold no setting and no input can move, and otherwise
+      # nil. Raises as #text does.
+      def unwritten: () -> String?
+
+      @calls: WorkflowCalls
+      @choice: LayoutChoice
+      @pin: Pin
+      @values: Hash[String, untyped]?
+
+      private def values: () -> Hash[String, untyped]
+      private def schema: () -> String?
+    end
+
+    # Each job of a repository's workflows that calls one of Cutter's.
+    class WorkflowCalls
+      # Where GitHub reads a repository's workflows: `.github/workflows`.
+      FOLDER: String
+
+      # A commit's full SHA.
+      COMMIT: Regexp
+
+      # Returns the one ref of `refs`, when there is one and it is a
+      # commit's full SHA, and otherwise nil.
+      def self.commit: (Array[String] refs) -> String?
+
+      # Reads each `.yml` and `.yaml` file in FOLDER at `root`, in the order
+      # of their names. Raises Refusal as WorkflowFile#calls does.
+      def initialize: (String root) -> void
+
+      # Returns the name of the first workflow with a job that calls the
+      # release or version workflow, whose inputs say what the repository
+      # releases, or nil.
+      def answering: () -> String?
+
+      # Returns the InputMoves of every job's inputs that the settings file
+      # replaces.
+      def moves: () -> InputMoves
+
+      # Returns the commit every job pins Cutter at, when they pin one, by
+      # its full SHA, and otherwise nil.
+      def pinned: () -> String?
+
+      @calls: Array[CutterCall]
+    end
+
+    # One of a repository's workflow files.
+    class WorkflowFile
+      # Text that names one of Cutter's workflows, anywhere in a file.
+      NAMES_CUTTER: Regexp
+
+      # Returns the problem SettingsYaml finds in `text`, or nil, and the
+      # workflow's jobs, as .jobs gives them, or none with a problem.
+      def self.parsed: (String text) -> [String?, Hash[untyped, untyped]]
+
+      # Returns the `jobs` mapping of `document`, or an empty Hash when it
+      # has none.
+      def self.jobs: (untyped document) -> Hash[untyped, untyped]
+
+      # Reads the workflow named `name`, from `root`.
+      def initialize: (String root, String name) -> void
+
+      # Returns a CutterCall for each job that calls one of Cutter's
+      # workflows, in order. A file that it can't read as YAML by Cutter's
+      # rules has none, unless its text names Cutter's workflows; then it
+      # raises Refusal. Raises Refusal too when it can't read the file.
+      def calls: () -> Array[CutterCall]
+
+      @root: String
+      @name: String
+
+      private def document: (String text) -> Hash[untyped, untyped]
+      private def unread: (String text, String problem) -> Hash[untyped, untyped]
+    end
+
+    # A job that calls one of Cutter's workflows.
+    class CutterCall
+      # A `uses:` that names one of Cutter's three workflows, at a ref. An
+      # owner's and a repository's name match in any case, as GitHub reads
+      # them.
+      USES: Regexp
+
+      # The inputs of each workflow, by its name, that the settings file
+      # replaces.
+      MOVED: Hash[String, Array[String]]
+
+      # Returns the call of the job `id` in the workflow `file`, when `job`
+      # is a mapping whose `uses:` matches USES, and otherwise nil.
+      def self.of: (String file, String id, untyped job) -> CutterCall?
+
+      # Holds the job's `file` and name, `job`, what USES `found` in its
+      # `uses:`, and its `with:` mapping, or nothing when that isn't one.
+      def initialize: (String file, String job, MatchData found, untyped with) -> void
+
+      # The workflow's file name, such as `.github/workflows/ci.yml`.
+      attr_reader file: String
+
+      # The job's name.
+      attr_reader job: String
+
+      # Returns where the job is, in words: `the release job in FILE`.
+      def place: () -> String
+
+      # Returns whether the job calls the release or version workflow.
+      def release?: () -> bool
+
+      # Returns the ref the job pins Cutter at.
+      def ref: () -> String
+
+      # Returns each input the job gives that the settings file replaces,
+      # in the order the job gives them.
+      def inputs: () -> Array[CallerInput]
+
+      @file: String
+      @job: String
+      @found: MatchData
+      @with: Hash[untyped, untyped]
+
+      private def kind: () -> String
+    end
+
+    # An input that a job gives one of Cutter's workflows, and that the
+    # settings file replaces.
+    class CallerInput
+      # The release and version workflows' inputs, which Cutter reads all
+      # from the settings file or all from the inputs, as it reads the build
+      # cop's three.
+      RELEASE: Array[String]
+
+      # Returns the one setting `inputs`, inputs of one key, give. Raises
+      # Refusal, naming two of them, when they give two.
+      def self.agreed: (Array[CallerInput] inputs) -> untyped
+
+      # Holds `call`, the job that gives the input, the input's name, `key`,
+      # and its `value`, as InputValue.of reads it.
+      def initialize: (CutterCall call, String key, untyped value) -> void
+
+      # The input's name, such as `title`.
+      attr_reader key: String
+
+      # Returns whether the input is one of RELEASE.
+      def release?: () -> bool
+
+      # Returns the input's group of settings, in words: `the release
+      # settings` or `the build cop's settings`.
+      def group: () -> String
+
+      # Returns the workflow's file name.
+      def file: () -> String
+
+      # Returns the job's name.
+      def job: () -> String
+
+      # Returns where the job is, in words.
+      def place: () -> String
+
+      # Returns why the input can't move, or nil when it can.
+      def reason: () -> String?
+
+      # Returns the input's value as the settings file holds it.
+      def setting: () -> untyped
+
+      # Returns which job gives the input, in words: `the release job in
+      # FILE gives title`.
+      def given: () -> String
+
+      # Returns why the input, and the others of its group, stay on the
+      # workflows' inputs.
+      def blocking: () -> String
+
+      # Returns the input's name, with the reason it can't move after it,
+      # in parentheses, when there is one.
+      def named: () -> String
+
+      # Returns #setting, when each of `inputs` gives it. Raises Refusal,
+      # naming this input and one that gives another value, otherwise.
+      def agreed: (Array[CallerInput] inputs) -> untyped
+
+      # Returns the input for a JSON document: `file`, `job`, `input`, its
+      # name, and `reason`, why it can't move, or nil.
+      def to_h: () -> Hash[Symbol, String?]
+
+      @call: CutterCall
+      @key: String
+      @value: _InputValue
+
+      private def against: (CallerInput other) -> String
+    end
+
+    # The value of an input, as the settings file holds it.
+    interface _InputValue
+      # Returns why the value can't move, or nil when it can.
+      def reason: () -> String?
+
+      # Returns the value as the settings file holds it.
+      def setting: () -> untyped
+    end
+
+    # The kinds of an input's value.
+    module InputValue
+      # What starts an expression, which GitHub works out in a run: `${{`.
+      EXPRESSION: String
+
+      # Returns the value of the input named `key`: an Expression for a
+      # string that holds EXPRESSION, and otherwise the kind of value the
+      # input takes.
+      def self.of: (String key, untyped value) -> _InputValue
+
+      # An expression, which can't move, since GitHub works it out only in
+      # a run.
+      class Expression
+        include _InputValue
+      end
+
+      # A string's value, such as a title's.
+      class Text
+        include _InputValue
+
+        # Holds `value`.
+        def initialize: (untyped value) -> void
+
+        @value: untyped
+
+        private attr_reader value: untyped
+      end
+
+      # A boolean's value, such as `release-without-tag`'s.
+      class Flag < Text
+      end
+
+      # A number's value, such as `days`'s.
+      class Number < Text
+      end
+
+      # The `branches` input's patterns, separated by spaces, which the
+      # settings file holds as a list.
+      class Patterns < Text
+      end
+
+      # The `packages` input's lines, which the settings file holds as a
+      # list of mappings, with `prefix` and `changelog`.
+      class PackageLines < Text
+      end
+    end
+
+    # What becomes of the inputs of a repository's workflows that call
+    # Cutter: those that move to the settings file, and those that stay.
+    class InputMoves
+      # The release settings, in the order the file holds them.
+      ORDER: Array[String]
+
+      # The value of each release setting a file leaves out.
+      DEFAULTS: Hash[String, untyped]
+
+      # Holds `inputs`.
+      def initialize: (Array[CallerInput] inputs) -> void
+
+      # Returns the inputs that move, to delete from the workflows: those
+      # of each group in which every input can move.
+      def deleted: () -> Array[CallerInput]
+
+      # Returns the inputs that stay: every input of a group with one that
+      # can't move.
+      def kept: () -> Array[CallerInput]
+
+      # Returns the settings of #deleted that differ from their defaults:
+      # the release settings in ORDER, then the build cop's under
+      # `build-cop`. Raises Refusal, as CallerInput.agreed does, when two
+      # inputs give one setting two values.
+      def values: () -> Hash[String, untyped]
+
+      # Returns CallerInput#blocking of the first input that can't move, or
+      # nil.
+      def blocker: () -> String?
+
+      @inputs: Array[CallerInput]
+
+      private def stuck?: (CallerInput input) -> bool
+      private def settled: (Array[String] keys, Hash[String, untyped] defaults) -> Hash[String, untyped]
+    end
+
+    # The lines of `cutter init`'s answer that list inputs.
+    class InputList
+      # Holds `heading`, the line before the list, and `inputs`.
+      def initialize: (String heading, Array[CallerInput] inputs) -> void
+
+      # Returns a blank line, the heading, and a line for each job, with
+      # each input's CallerInput#named, or nothing with no input.
+      def text: () -> String
+
+      @heading: String
+      @inputs: Array[CallerInput]
+
+      private def lines: () -> String
     end
 
     # What `cutter init` wrote, and what to do next.
     class InitAnswer
       # Holds `name`, the settings file's name as the person gave it, and
-      # `text`, what it holds.
-      def initialize: (String name, String text) -> void
+      # `draft`, what it wrote.
+      def initialize: (String name, Draft draft) -> void
 
       # Writes the answer on `out`: for `--format json`, the document of
-      # #to_h, and otherwise a line that says which file it wrote, then,
-      # unless quiet, a line that says what to run next.
+      # #to_h, and otherwise a line that says which file it wrote, the
+      # inputs to delete and to keep, and, unless quiet, a line that says
+      # what to run next.
       def write: (IO | StringIO out, Options options) -> void
 
       # Returns the answer for a JSON document: `path`, the file's name;
@@ -71,9 +389,13 @@ module Cutter
       def to_h: () -> Hash[Symbol, untyped]
 
       @name: String
-      @text: String
+      @draft: Draft
+      @moves: InputMoves
 
       private def lines: (Options options) -> String
+      private def deleted: () -> InputList
+      private def kept: () -> InputList
+      private def nexts: () -> String
     end
 
     # The build of Cutter that `cutter` runs, whose commit `cutter init`
@@ -264,21 +586,28 @@ module Cutter
 
     # How `cutter init` learns what the repository releases.
     class LayoutChoice
-      # Reads `options`, which may answer, and `survey`, and asks on
-      # `console` when it needs to.
-      def initialize: (Options options, Survey survey, Console console) -> void
+      # Reads `options`, which may answer, and the Survey of `repository`,
+      # and asks on `console` when it needs to.
+      def initialize: (Options options, Repository repository, Console console) -> void
+
+      # Returns the settings of what the repository releases, when no
+      # workflow says, and none when `answering`, a workflow's name, says.
+      # Raises UsageError for `--changelog` or `--package` when a workflow
+      # says, and as #layout does otherwise.
+      def settings: (String? answering) -> Hash[String, untyped]
+
+      @options: Options
+      @repository: Repository
+      @console: Console
+      @survey: Survey?
 
       # Returns what `--changelog` or `--package` gives; or else, for a
       # repository Survey#plain? finds, its one project; or else the
       # answer to a Question. Raises UsageError for both flags, and Refusal
       # when it needs an answer and standard input is no terminal, or the
       # options give `--no-input`.
-      def layout: () -> _Layout
-
-      @options: Options
-      @survey: Survey
-      @console: Console
-
+      private def layout: () -> _Layout
+      private def survey: () -> Survey
       private def given: () -> _Layout?
       private def plain: () -> SoleLayout?
       private def asked: () -> _Layout
