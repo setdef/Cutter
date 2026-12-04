@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-04
+
 ### Fixed
 
 - A run that carries says nothing of a branch such as `release/1.5` that has no tag of its minor version, where 0.8.1 said it takes no fix since the backport policy keeps it living for neither kind. Lines come from your tags, so such a branch is no line.
@@ -331,7 +333,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.8.2...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.8.3...HEAD
+[0.8.3]: https://github.com/setdef/Cutter/releases/tag/v0.8.3
 [0.8.2]: https://github.com/setdef/Cutter/releases/tag/v0.8.2
 [0.8.1]: https://github.com/setdef/Cutter/releases/tag/v0.8.1
 [0.8.0]: https://github.com/setdef/Cutter/releases/tag/v0.8.0
