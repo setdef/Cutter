@@ -1,6 +1,6 @@
 # Architecture decisions
 
-Each file in this folder records one architecture decision: a choice that the structure of Cutter rests on, and that would take a rewrite of a large part of it to undo. Each record covers the problem, the options weighed, the reasons for the choice, and what it costs. What the chosen design does for Cutter's users is in [the user documentation](../../README.md), which Cutter's code is built to, and how a part works, and why, is in its design document, such as [the release workflow's](../design/release.md).
+Each file in this folder records one architecture decision: a choice that the structure of Cutter rests on, and that would take a rewrite of a large part of it to undo. Each record covers the problem, the options weighed, the reasons for the choice, and what it costs. What the chosen design does for Cutter's users is in [the user documentation](../../README.md), which Cutter's code is built to, and how a part works, and why, is in its design document, such as [the release workflow's](../design/release.md) or [the command line's](../design/cli.md).
 
 The records follow [MADR](https://adr.github.io/madr/) 4.0.0. A record's status is `proposed` until the code does what it says, and `accepted` from then on. A record that stops being true is replaced by a new record with the next number and deleted, so every record here is current. Numbers are never reused.
 

@@ -102,8 +102,8 @@ module Cutter
       # command, writes brief help on standard error and returns 2; and
       # otherwise runs the command they name, with the options before and
       # after it. Raises UsageError for a command or option that `cutter`
-      # lacks, which it names, with the one it is closest to when one is
-      # close. Takes no abbreviation of either.
+      # lacks, whose message holds the word, and the one closest to it when
+      # one is close. Takes no abbreviation of either.
       def answer: (Array[String] words) -> Integer
 
       @console: Console
@@ -130,12 +130,12 @@ module Cutter
       # Returns the name of each command, the `help` command's included.
       def names: () -> Array[String]
 
-      # Writes the help of the command named `name`, or of `cutter` when
-      # `name` names none, on standard output, and returns 0.
+      # Writes the help of the command named `name`, or of `cutter` when no
+      # command has that name, on standard output, and returns 0.
       def show: (String? name) -> Integer
 
-      # Writes brief help on standard error, for a command line that names
-      # no command, and returns 2.
+      # Writes brief help on standard error, for a command line with no
+      # command, and returns 2.
       def brief: () -> Integer
 
       # Answers `cutter help` with `operands`, the words after `help`, as
@@ -221,10 +221,10 @@ module Cutter
       # Formats::ALL, which names the format it is closest to.
       def checked: () -> Options
 
-      # Returns whether the command line asks for help.
+      # Returns whether the command line gives `-h` or `--help`.
       def help?: () -> bool
 
-      # Returns whether the command line asks for the version.
+      # Returns whether the command line gives `--version`.
       def version?: () -> bool
 
       # Returns whether the command line gives `--debug`.
@@ -233,19 +233,19 @@ module Cutter
       # Returns whether the command line gives `--no-color`.
       def no_color?: () -> bool
 
-      # Returns whether the command line asks for no line that sums up the
-      # answer, with `-q` or `--quiet`.
+      # Returns whether the command line gives `-q` or `--quiet`, for no line
+      # that sums up the answer.
       def quiet?: () -> bool
 
-      # Returns the folder `-C` or `--directory` names, or `.`, the folder
+      # Returns the folder given with `-C` or `--directory`, or `.`, the folder
       # `cutter` started in.
       def directory: () -> String
 
-      # Returns the settings file `--config` names, in an Array, or an empty
+      # Returns the settings file given with `--config`, in an Array, or an empty
       # Array without `--config`.
       def config_files: () -> Array[String]
 
-      # Returns the format `--format` names, or `json` for `--json`, or
+      # Returns the format given with `--format`, or `json` for `--json`, or
       # else `text`.
       def format: () -> String
 
