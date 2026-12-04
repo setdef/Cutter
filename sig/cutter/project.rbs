@@ -206,32 +206,55 @@ module Cutter
   # One line of the `packages` input: a package's tag prefix, spaces, and
   # the path of its changelog.
   class PackageLine
-    # Matches a tag prefix: letters, digits, and `.`, `_`, `-`, and `@`, in
-    # parts between slashes, none of which starts with a period, with or
-    # without a slash at the end.
-    PREFIX: Regexp
-
     # Reads `text`, the line without the spaces around it, which holds
-    # something.
-    def initialize: (String text) -> void
+    # something: its first word is the prefix, and the rest, after the
+    # spaces that follow the word, the changelog's path.
+    def self.read: (String text) -> PackageLine
+
+    # Holds the package whose tag prefix is `prefix` and whose changelog is
+    # at `changelog`, or that has no changelog when `changelog` is nil.
+    def initialize: (String prefix, String? changelog) -> void
 
     # The package's tag prefix, the line's first word.
     attr_reader prefix: String
 
     # Returns why the line can't be read, given `prefixes`, the prefix of
     # every line of the input: it has no changelog after its prefix, its
-    # prefix is in `prefixes` twice, its prefix has a character or a part it
-    # may not, or its prefix has no letter or digit, so that the package's
-    # releases would have an empty title. Returns nil when it can be read.
+    # prefix is in `prefixes` twice, or its prefix has a TagPrefix#problem.
+    # Returns nil when it can be read.
     def problem: (Array[String] prefixes) -> String?
 
     # Returns the package the line gives.
     def package: () -> Package
 
-    private def form_problem: () -> String
-    private def untitled_problem: () -> String
-
     @prefix: String
     @changelog: String?
+  end
+
+  # The start of the name of each of a package's tags, such as `invoice/`,
+  # by the rules every source of a package's prefix holds it to.
+  class TagPrefix
+    # Matches a tag prefix: letters, digits, and `.`, `_`, `-`, and `@`, in
+    # parts between slashes, none of which starts with a period, with or
+    # without a slash at the end. Nothing in such a prefix changes the path
+    # of a request to GitHub that a tag's name goes into.
+    FORM: Regexp
+
+    # Reads `text` as a tag prefix.
+    def initialize: (String text) -> void
+
+    # Returns what is wrong with the prefix, as words that follow its name,
+    # such as `has no letter or digit to title its releases with`: it has a
+    # character or a part #FORM doesn't match, or it has no letter or digit,
+    # so that the package's releases would have an empty #title. Returns nil
+    # when nothing is.
+    def problem: () -> String?
+
+    # Returns the start of the title of each of the package's releases: the
+    # prefix without the characters at its end that aren't letters or
+    # digits, such as `invoice` for `invoice/`.
+    def title: () -> String
+
+    @text: String
   end
 end

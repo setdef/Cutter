@@ -2,6 +2,7 @@
 
 require_relative "package_tag"
 require_relative "project"
+require_relative "tag_prefix"
 require_relative "version"
 
 module Cutter
@@ -20,7 +21,7 @@ module Cutter
 
     def tag(name) = PackageTag.new(name, @prefix)
 
-    def name = @prefix.sub(/[^[:alnum:]]+\z/, "")
+    def name = TagPrefix.new(@prefix).title
 
     def variables = super.merge("CUTTER_TAG_PREFIX" => @prefix)
   end

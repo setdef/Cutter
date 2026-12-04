@@ -10,7 +10,7 @@ module Cutter
 
     def self.read(text, changelog)
       lines = text.lines.map(&:strip).reject(&:empty?)
-      lines.empty? ? SoleProject.new(changelog) : new(lines.map { PackageLine.new(it) }, changelog)
+      lines.empty? ? SoleProject.new(changelog) : new(lines.map { PackageLine.read(it) }, changelog)
     end
 
     def initialize(lines, changelog)
