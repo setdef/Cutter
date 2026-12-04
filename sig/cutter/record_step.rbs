@@ -279,16 +279,30 @@ module Cutter
     # `folder`.
     def initialize: (String folder, String path) -> void
 
-    # Returns the file's place on disk, or nil when there is no file there:
-    # when it is missing or a folder, when a part of the path is empty, `.`,
-    # or `..`, or when the path goes through a symbolic link.
+    # What #problem says of a path that names no file Cutter reads.
+    NOT_A_FILE: String
+
+    # What #problem says of a path through a symbolic link.
+    LINKED: String
+
+    # Returns the file's place on disk, or nil when #problem has one.
     def place: () -> String?
+
+    # Returns why Cutter reads and writes no file at the path, as words that
+    # follow the path: NOT_A_FILE when a part of the path is empty, `.`,
+    # `..`, or holds a backslash, or when it is a folder; LINKED when the
+    # path goes through a symbolic link; and `does not exist` when nothing
+    # is there. Returns nil when it names a file.
+    def problem: () -> String?
 
     @folder: String
     @parts: Array[String]
 
+    private def plain?: () -> bool
+    private def linked?: () -> bool
+    private def found: () -> String?
+    private def file: () -> String
     private def steps: () -> Array[String]
-    private def inside?: () -> bool
   end
 
   # A shallow checkout of one branch of the caller's repository, made with
