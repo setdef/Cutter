@@ -1,0 +1,12 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Writes the folder that `fledge build` builds the cutter app from, outside this
+# working copy, so that the stamped version and commit never reach the
+# repository. ci.yml's app job runs it as `bin/app-source FOLDER VERSION
+# COMMIT`, with the version workflow's version, empty when no release names the
+# commit, and the full SHA of the commit the job checked out.
+require_relative "../tasks/app_source"
+
+folder, version, commit = ARGV
+AppSource.new(File.expand_path("..", __dir__), version.to_s, commit.to_s).write(folder.to_s)

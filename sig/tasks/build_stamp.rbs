@@ -1,0 +1,18 @@
+# A line of Cutter's code that a build of `cutter` replaces, such as the line
+# that sets the version a checkout shows, and the line it writes in its place.
+class BuildStamp
+  # Takes `line`, the line as a checkout has it, without its indentation, and
+  # `stamped`, the line the build writes in its place.
+  def initialize: (String line, String stamped) -> void
+
+  # Returns `text` with the line replaced, at the same indentation, or nil
+  # unless `text` holds the line exactly once.
+  def on: (String text) -> String?
+
+  # The line as a checkout has it.
+  def to_s: () -> String
+
+  @line: String
+  @stamped: String
+  @pattern: Regexp
+end

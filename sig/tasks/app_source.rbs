@@ -1,0 +1,41 @@
+# The folder `fledge build` builds the `cutter` app from: a copy of the program,
+# Cutter's code, and the licenses, with the version and the commit of the build
+# stamped into the copy's code, and Fledge's settings for the app. The working
+# copy it reads stays as it is.
+class AppSource
+  # The paths, from the working copy's root, that the folder holds.
+  SHIPPED: Array[String]
+
+  # The file, from the root, that holds the version `cutter --version` shows
+  # and the commit `cutter init` pins.
+  DISPATCH: String
+
+  # Fledge's settings for the app, from the root, without the version.
+  SETTINGS: String
+
+  # Takes the root of the working copy; `version`, a release's version, such as
+  # `0.9.0`, or empty for a build that no release names; and `commit`, the full
+  # SHA of the commit the working copy has. Raises ArgumentError for a version
+  # or a commit that doesn't have its form.
+  def initialize: (String root, String version, String commit) -> void
+
+  # Writes the folder at `folder`, which doesn't exist yet. Its code shows the
+  # release's version, or else the commit's first seven characters, and pins
+  # the commit, and its settings hold the release's version, or none. Raises
+  # RuntimeError when the code has no line to stamp for either.
+  def write: (String folder) -> void
+
+  @root: String
+  @release: String?
+  @commit: String
+
+  private def copy: (String path, String folder) -> void
+
+  private def stamp: (String path) -> void
+
+  private def stamped: (String text, BuildStamp stamp) -> String
+
+  private def version: () -> String
+
+  private def settings: () -> String
+end
