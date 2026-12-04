@@ -29,7 +29,12 @@ module Cutter
 
       private
 
-      def values = @values ||= @choice.settings(@calls.answering).merge(moves.values)
+      def values = @values ||= layout.merge(moves.values)
+
+      def layout
+        answering = @calls.answering
+        answering ? @choice.settings_left_to(answering) : @choice.settings
+      end
 
       def schema
         # An editor checks the file against the schema of the Cutter the

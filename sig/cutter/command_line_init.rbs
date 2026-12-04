@@ -76,7 +76,8 @@ module Cutter
       # Returns the text of the settings file: the line that points editors
       # at the schema, and the settings in which the project differs from
       # the defaults: what it releases, unless the workflows say so, then
-      # the inputs that move. Raises as LayoutChoice#settings does.
+      # the inputs that move. Raises as LayoutChoice#settings and
+      # LayoutChoice#settings_left_to do.
       def text: () -> String
 
       # Returns why `cutter init` writes no file, InputMoves#blocker, when
@@ -90,6 +91,7 @@ module Cutter
       @values: Hash[String, untyped]?
 
       private def values: () -> Hash[String, untyped]
+      private def layout: () -> Hash[String, untyped]
       private def schema: () -> String?
     end
 
@@ -704,10 +706,13 @@ module Cutter
       def initialize: (Answers answers, Repository repository, Console console) -> void
 
       # Returns the settings of what the repository releases, when no
-      # workflow says, and none when `answering`, a workflow's name, says.
-      # Raises UsageError for `--changelog` or `--package` when a workflow
-      # says, and as #layout does otherwise.
-      def settings: (String? answering) -> Hash[String, untyped]
+      # workflow says. Raises as #layout does.
+      def settings: () -> Hash[String, untyped]
+
+      # Returns no setting, since the workflow `answering`, a workflow's
+      # name, says what the repository releases. Raises UsageError for
+      # `--changelog` or `--package`, which would change what it says.
+      def settings_left_to: (String answering) -> Hash[String, untyped]
 
       @answers: Answers
       @repository: Repository

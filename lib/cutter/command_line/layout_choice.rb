@@ -18,8 +18,9 @@ module Cutter
         @survey = nil
       end
 
-      def settings(answering)
-        return layout.settings unless answering
+      def settings = layout.settings
+
+      def settings_left_to(answering)
         return {} unless given
 
         # The workflows' inputs say what the repository releases today, and
