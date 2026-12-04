@@ -4,8 +4,10 @@ ruby = "4.0.9"
 # actionlint checks each run: script with shellcheck when it finds one, so a
 # pinned shellcheck makes that check the same on every machine.
 shellcheck = "0.11.0"
-# mise's pipx backend installs reuse through uv, so it needs no system Python.
 uv = "0.13.8"
+# reuse needs Python 3.10 or later, and a stock macOS has only 3.9. The python
+# option makes mise install this Python for reuse alone, from a prebuilt
+# archive, so setup needs no Python on the machine.
 # On Windows, reuse finds no libmagic, so it needs a pure-Python module to
 # detect file encodings.
-"pipx:reuse" = { version = "6.3.0", extras = "charset-normalizer" }
+"pipx:reuse" = { version = "6.3.0", python = "3.14.10", extras = "charset-normalizer" }
