@@ -36,6 +36,12 @@ class SettingsYamlTest < Minitest::Test
     assert_equal [message, message], [problem("title: 2026-12-03\n"), problem("title: :invoice\n")]
   end
 
+  def test_refuses_a_core_tag_its_value_doesnt_fit_without_quoting_the_value
+    assert_equal ["it has a tag at line 1, column 8, and Cutter reads none",
+                  "it has a tag at line 1, column 8, and Cutter reads none"],
+                 [problem("title: !!float secret\n"), problem("title: !!str {secret: 1}\n")]
+  end
+
   private
 
   def problem(text) = (@yaml = Cutter::SettingsYaml.new(text)).problem

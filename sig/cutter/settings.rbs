@@ -135,9 +135,6 @@ module Cutter
 
   # A node of a YAML tree, at its depth.
   class YamlNode
-    # The tags of YAML's core schema, resolved.
-    CORE: Array[String]
-
     # The deepest a node may be, its document at 0.
     DEPTH: Integer
 
@@ -145,9 +142,9 @@ module Cutter
     def initialize: (Psych::Nodes::Node node, Integer depth) -> void
 
     # Returns why the node can't be in a settings file, saying where it
-    # starts: it is an alias; it has a tag outside CORE; it is deeper than
-    # DEPTH; or it is a mapping whose YamlKeys have a problem. Returns nil
-    # when none holds.
+    # starts: it is an alias; it has a tag, one of YAML's core tags
+    # included; it is deeper than DEPTH; or it is a mapping whose YamlKeys
+    # have a problem. Returns nil when none holds.
     def problem: () -> String?
 
     # Returns the node's children, one level deeper.

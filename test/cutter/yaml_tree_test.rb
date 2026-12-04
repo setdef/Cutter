@@ -15,18 +15,13 @@ class YamlTreeTest < Minitest::Test
     assert_equal "it has an alias at line 2, column 8, and Cutter reads none", problem
   end
 
-  def test_refuses_a_tag_that_is_not_one_of_yamls_core_tags
-    ["!ruby/string A", "!secret A", "! A", "!!binary QQ=="].each do |value|
+  def test_refuses_any_tag
+    ["!ruby/string A", "!secret A", "! A", "!!binary QQ==", "!!str 1", "!!bool true", "!!float A", "!!str {a: 1}",
+     "!!map [a]"].each do |value|
       read("title: #{value}\n")
 
-      assert_equal "it has a tag at line 1, column 8 that is not one of YAML's core tags", problem, value
+      assert_equal "it has a tag at line 1, column 8, and Cutter reads none", problem, value
     end
-  end
-
-  def test_reads_yamls_core_tags
-    read("title: !!str 1\nrelease-without-tag: !!bool true\n")
-
-    assert_nil problem
   end
 
   def test_refuses_a_key_given_twice

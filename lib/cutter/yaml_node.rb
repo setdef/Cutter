@@ -5,10 +5,6 @@ require_relative "yaml_keys"
 
 module Cutter
   class YamlNode
-    # The tags of YAML's core schema. Psych's safe loading reads any other
-    # tag it can't resolve as if it were absent, so a document's tags are
-    # checked before it loads.
-    CORE = %w[str int float bool null map seq].map { "tag:yaml.org,2002:#{it}" }.freeze
     # Deeper than any setting nests, and far shallower than the nesting at
     # which Psych's loader runs out of stack.
     DEPTH = 16
@@ -32,7 +28,10 @@ module Cutter
 
     def own
       return "it has an alias #{place}, and Cutter reads none" if @node.is_a?(Psych::Nodes::Alias)
-      return "it has a tag #{place} that is not one of YAML's core tags" unless CORE.include?(@node.tag || CORE.first)
+      # Psych's safe loading reads a tag outside YAML's core schema as if it
+      # were absent, and raises, quoting the value, on a core tag that the
+      # node doesn't fit, as `!!float` on a word or `!!str` on a mapping.
+      return "it has a tag #{place}, and Cutter reads none" if @node.tag
 
       "it nests mappings and lists more than #{DEPTH} deep #{place}" if @depth > DEPTH
     end
