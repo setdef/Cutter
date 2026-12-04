@@ -299,15 +299,12 @@ module Cutter
       # Returns whether the command line gives `--force`.
       def force?: () -> bool
 
-      # Returns whether the command line gives `--no-input`.
-      def no_input?: () -> bool
+      # Returns whether the command line gives `-n` or `--dry-run`.
+      def dry_run?: () -> bool
 
-      # Returns the path given with `--changelog`, or nil.
-      def changelog: () -> String?
-
-      # Returns each value given with `--package`, in order, such as
-      # `invoice/=gems/invoice/CHANGELOG.md`.
-      def packages: () -> Array[String]
+      # Returns the Answers the command line gives with `--changelog`,
+      # `--package`, and `--no-input`.
+      def answers: () -> Answers
 
       # Returns the key of each option the command line gives that isn't
       # one of `keys`.

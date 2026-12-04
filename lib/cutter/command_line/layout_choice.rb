@@ -10,8 +10,8 @@ require_relative "usage_error"
 module Cutter
   module CommandLine
     class LayoutChoice
-      def initialize(options, repository, console)
-        @options = options
+      def initialize(answers, repository, console)
+        @answers = answers
         @repository = repository
         @console = console
         @survey = nil
@@ -34,8 +34,8 @@ module Cutter
       def survey = @survey ||= Survey.new(@repository.files, @repository.tags)
 
       def given
-        changelog = @options.changelog
-        packages = PackagesLayout.given(@options.packages)
+        changelog = @answers.changelog
+        packages = PackagesLayout.given(@answers.packages)
         raise UsageError, "--changelog is for one project and --package for packages; #{Question::ANSWERS}" if
           changelog && packages
 
@@ -48,7 +48,7 @@ module Cutter
         # clig.dev: prompt only when standard input is a terminal, and never
         # with --no-input.
         raise Refusal, "#{survey.described}, so it may release packages apart; #{Question::ANSWERS}" if
-          @options.no_input? || !@console.input.tty?
+          @answers.no_input? || !@console.input.tty?
 
         Question.new(@console, survey).answer
       end

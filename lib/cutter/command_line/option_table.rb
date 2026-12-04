@@ -18,6 +18,7 @@ module Cutter
         version: ["--version", "Show cutter's version"],
         debug: ["--debug", "Show each git command, and an unexpected error's trace"],
         force: ["--force", "Write over a settings file that exists"],
+        dry_run: ["-n", "--dry-run", "Show the file it would write, and write nothing"],
         changelog: ["--changelog PATH", "Release one project, with the changelog at PATH"],
         package: ["--package PREFIX=CHANGELOG", "Release a package apart; give one for each"],
         no_input: ["--no-input", "Ask nothing, and fail when an answer is needed"]

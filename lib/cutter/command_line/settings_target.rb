@@ -12,7 +12,9 @@ module Cutter
     class SettingsTarget
       def self.chosen(options, repository)
         name = options.config_files.fetch(0, nil)
-        raise UsageError, "init writes a file, not standard output" if name == SettingsSources::STANDARD_INPUT
+        if name == SettingsSources::STANDARD_INPUT
+          raise UsageError, "init writes a file, not standard output; pass --dry-run to see what it would write"
+        end
 
         name ? new(File.expand_path(name, options.directory), name) : at(repository.root)
       end

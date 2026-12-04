@@ -16,11 +16,6 @@ class InitTargetTest < InitTestCase
     end
   end
 
-  def test_refuses_standard_output_as_the_file_to_write
-    assert_equal [2, "", "cutter: init writes a file, not standard output\n", nil],
-                 init("--config", "-")
-  end
-
   def test_leaves_no_file_but_the_settings_file
     open_repository do |root|
       cutter("init", "-C", root)

@@ -5,6 +5,7 @@ require_relative "../unusable_settings"
 require_relative "draft"
 require_relative "init_answer"
 require_relative "layout_choice"
+require_relative "outcomes"
 require_relative "repository"
 require_relative "settings_target"
 require_relative "workflow_calls"
@@ -22,8 +23,7 @@ module Cutter
       def answer
         target = free(SettingsTarget.chosen(@options, @repository))
         draft = drafted
-        target.write(checked(draft, target))
-        InitAnswer.new(target.name, draft).write(@console.out, @options)
+        InitAnswer.new(draft, put(target, draft)).write(@console.out, @options)
         0
       end
 
@@ -37,8 +37,10 @@ module Cutter
         target
       end
 
+      def put(target, draft) = Outcomes.of(@options, target.name, checked(draft, target)).tap { it.put(target) }
+
       def drafted
-        Draft.new(WorkflowCalls.new(@repository.root), LayoutChoice.new(@options, @repository, @console),
+        Draft.new(WorkflowCalls.new(@repository.root), LayoutChoice.new(@options.answers, @repository, @console),
                   @build.pin(@console.trace(@options)))
       end
 

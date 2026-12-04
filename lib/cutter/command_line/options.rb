@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "answers"
 require_relative "formats"
 require_relative "usage_error"
 
@@ -33,11 +34,9 @@ module Cutter
 
       def force? = @chosen.key?(:force)
 
-      def no_input? = @chosen.key?(:no_input)
+      def dry_run? = @chosen.key?(:dry_run)
 
-      def changelog = @chosen[:changelog]
-
-      def packages = Array(@chosen[:package])
+      def answers = Answers.new(@chosen[:changelog], Array(@chosen[:package]), @chosen.key?(:no_input))
 
       def beyond(keys) = @chosen.keys - keys
     end

@@ -34,7 +34,8 @@ module Cutter
       # Writes the settings file, the one the options give with `--config`,
       # from the folder they give with `-C`, or else `.config/cutter.yml` at
       # the root of the git repository there, through a file beside it that
-      # it renames, with the Draft's settings. Writes on standard output
+      # it renames, with the Draft's settings, or, with `--dry-run`, writes
+      # nothing. Writes on standard output
       # what it wrote and what to do next, in the format of the options'
       # Options#format. Returns 0. Raises Unwritten when the file exists,
       # without `--force`, or when the Draft holds no setting because the
@@ -51,6 +52,7 @@ module Cutter
       @repository: Repository
 
       private def free: (SettingsTarget target) -> SettingsTarget
+      private def put: (SettingsTarget target, Draft draft) -> Outcomes::Written
       private def drafted: () -> Draft
       private def checked: (Draft draft, SettingsTarget target) -> String
       private def usable: (String text, String name) -> String
@@ -390,6 +392,13 @@ module Cutter
 
     # The lines of `cutter init`'s answer that list inputs.
     class InputList
+      # Returns the list of InputMoves#deleted of `moves`, the inputs to
+      # delete, which the file of `outcome` holds.
+      def self.deleted: (InputMoves moves, Outcomes::Written outcome) -> InputList
+
+      # Returns the list of InputMoves#kept of `moves`, the inputs to keep,
+      # and why.
+      def self.kept: (InputMoves moves, Outcomes::Written outcome) -> InputList
       # Holds `heading`, the line before the list, and `inputs`.
       def initialize: (String heading, Array[CallerInput] inputs) -> void
 
@@ -405,13 +414,14 @@ module Cutter
 
     # What `cutter init` wrote, and what to do next.
     class InitAnswer
-      # Holds `name`, the settings file's name as the person gave it, and
-      # `draft`, what it wrote.
-      def initialize: (String name, Draft draft) -> void
+      # Holds `draft`, what the file holds and the inputs that move, and
+      # `outcome`, the file, and whether it was written.
+      def initialize: (Draft draft, Outcomes::Written outcome) -> void
 
       # Writes the answer on `out`: for `--format json`, the document of
-      # #to_h, and otherwise a line that says which file it wrote, the
-      # inputs to delete and to keep, and, unless quiet, a line that says
+      # #to_h, and otherwise a line that says which file it wrote, or, for
+      # a dry run, the file it would write, indented; the inputs to delete
+      # and to keep; the jobs to add; and, unless quiet, a line that says
       # what to run next.
       def write: (IO | StringIO out, Options options) -> void
 
@@ -421,14 +431,76 @@ module Cutter
       # to keep; and `add`, the workflow lines to add, or nil.
       def to_h: () -> Hash[Symbol, untyped]
 
-      @name: String
       @draft: Draft
       @moves: InputMoves
+      @outcome: Outcomes::Written
 
       private def lines: (Options options) -> String
-      private def deleted: () -> InputList
-      private def kept: () -> InputList
       private def nexts: () -> String
+    end
+
+    # The flags that answer what a repository releases.
+    class Answers
+      # Holds `changelog`, the path `--changelog` gives, or nil; `packages`,
+      # each value of `--package`; and whether `--no-input` is given.
+      def initialize: (String? changelog, Array[String] packages, bool no_input) -> void
+
+      # The path `--changelog` gives, or nil.
+      attr_reader changelog: String?
+
+      # Each value `--package` gives, in order, such as
+      # `invoice/=gems/invoice/CHANGELOG.md`.
+      attr_reader packages: Array[String]
+
+      # Returns whether `--no-input` is given, so that nothing is asked.
+      def no_input?: () -> bool
+
+      @changelog: String?
+      @packages: Array[String]
+      @no_input: bool
+    end
+
+    # What becomes of the settings file `cutter init` would write: written,
+    # or, with `--dry-run`, shown.
+    module Outcomes
+      # Returns the outcome for `options`, of the file named `name`, which
+      # holds `text`: DryRun with `--dry-run`, and otherwise Written.
+      def self.of: (Options options, String name, String text) -> Written
+
+      # A file `cutter init` writes.
+      class Written
+        # Holds the file's `name`, as the person gave it, and its `text`.
+        def initialize: (String name, String text) -> void
+
+        # The file's name.
+        attr_reader name: String
+
+        # What the file holds.
+        attr_reader text: String
+
+        # Returns whether `cutter init` writes the file.
+        def written?: () -> bool
+
+        # Writes the text to `target`, as SettingsTarget#write does.
+        def put: (SettingsTarget target) -> void
+
+        # Returns the line that says which file `cutter init` wrote.
+        def head: () -> String
+
+        # Returns how the file holds the inputs that move: `holds now`.
+        def holds: () -> String
+
+        # Returns the line that says what to do next: `todo`, when there is
+        # something, then to run `cutter lint`, commit, and push.
+        def next_step: (String? todo) -> String
+
+        @name: String
+        @text: String
+      end
+
+      # A file `cutter init` shows, for `--dry-run`, and doesn't write.
+      class DryRun < Written
+      end
     end
 
     # The build of Cutter that `cutter` runs, whose commit `cutter init`
@@ -619,9 +691,9 @@ module Cutter
 
     # How `cutter init` learns what the repository releases.
     class LayoutChoice
-      # Reads `options`, which may answer, and the Survey of `repository`,
-      # and asks on `console` when it needs to.
-      def initialize: (Options options, Repository repository, Console console) -> void
+      # Reads `answers`, the flags that may answer, and the Survey of
+      # `repository`, and asks on `console` when it needs to.
+      def initialize: (Answers answers, Repository repository, Console console) -> void
 
       # Returns the settings of what the repository releases, when no
       # workflow says, and none when `answering`, a workflow's name, says.
@@ -629,7 +701,7 @@ module Cutter
       # says, and as #layout does otherwise.
       def settings: (String? answering) -> Hash[String, untyped]
 
-      @options: Options
+      @answers: Answers
       @repository: Repository
       @console: Console
       @survey: Survey?
