@@ -20,7 +20,7 @@ class CommandLineFailureTest < CutterTestCase
     answering { raise "out of range" }
     err = cutter("boom", "--debug").last
 
-    assert_includes err, "report it, with this trace, at https://github.com/setdef/Cutter/issues\n"
+    assert_includes err, "report it, with this trace, on the Cutter forum, https://forum.setdef.com/c/cutter\n"
     assert_includes err, "failure_test.rb"
   end
 

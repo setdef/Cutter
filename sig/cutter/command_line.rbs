@@ -427,8 +427,9 @@ module Cutter
       # What each exit status means.
       STATUSES: String
 
-      # Where to report a problem with `cutter`.
-      ISSUES: String
+      # The Cutter forum, where to ask questions and report a problem with
+      # `cutter`.
+      FORUM: String
 
       # The line of the help that says where to report a problem.
       REPORT: String

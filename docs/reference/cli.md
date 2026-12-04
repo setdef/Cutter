@@ -316,7 +316,7 @@ A CI job that runs `cutter lint` can tell your files' problems, 1, from a mistak
 
 A refusal is one line, `cutter:` and what `cutter` found and what to do, such as `cutter: no git repository at /; run cutter lint in one, or name one with -C DIR`. For a command or option `cutter` lacks, it names the closest one, when one is close.
 
-An unexpected error is one line that gives its class and says to run `cutter` again with `--debug`. With `--debug`, or `DEBUG` set and not empty, the line says where to report it, and the error's trace follows.
+An unexpected error is one line that gives its class and says to run `cutter` again with `--debug`. With `--debug`, or `DEBUG` set and not empty, the line says to report it on the [Cutter forum](https://forum.setdef.com/c/cutter), with its address, and the error's trace follows. The help of `cutter` gives the same address for questions and problems.
 
 Without `--debug`, no message holds more of a file than a key's path, or the words of the command line: a refusal's message comes from Cutter's workflows, whose messages hold no more, and an unexpected error shows only its class. A trace from `--debug` can hold more.
 

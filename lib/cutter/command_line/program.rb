@@ -48,7 +48,7 @@ module Cutter
         name = error.class
         return refuse(said, "an unexpected #{name} stopped it; run it again with --debug") unless @console.debug?(said)
 
-        refuse(said, "an unexpected #{name} stopped it; report it, with this trace, at #{Manual::ISSUES}",
+        refuse(said, "an unexpected #{name} stopped it; report it, with this trace, on the Cutter forum, #{Manual::FORUM}",
                *[error].compact.map { it.full_message(highlight: false) })
       end
 

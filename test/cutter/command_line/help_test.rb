@@ -34,7 +34,13 @@ class CommandLineHelpTest < CutterTestCase
   end
 
   def test_says_where_to_report_a_problem
-    assert_includes cutter("help")[1], "https://github.com/setdef/Cutter/issues"
+    # GitHub Issues are open to the project's collaborators only.
+    assert_includes cutter("help")[1], "Ask questions and report problems on the Cutter forum:\n  " \
+                                       "https://forum.setdef.com/c/cutter\n"
+  end
+
+  def test_sends_no_one_to_github_issues
+    refute_includes cutter("help")[1], "/issues"
   end
 
   def test_shows_its_help_for_h_among_other_short_options

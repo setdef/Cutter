@@ -32,9 +32,10 @@ module Cutter
           130  Interrupted
       TEXT
 
-      ISSUES = "https://github.com/setdef/Cutter/issues"
+      # GitHub Issues are open to the project's collaborators only.
+      FORUM = "https://forum.setdef.com/c/cutter"
 
-      REPORT = "Report a problem with cutter at #{ISSUES}.\n".freeze
+      REPORT = "Ask questions and report problems on the Cutter forum:\n  #{FORUM}\n".freeze
 
       def initialize(topics)
         @topics = topics
