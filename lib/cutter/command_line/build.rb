@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "../tag"
 require_relative "dispatch"
 require_relative "pin"
 require_relative "traced_git"
@@ -9,9 +10,6 @@ module Cutter
     class Build
       # The root of the checkout of Cutter this code is in, when it is in one.
       CHECKOUT = File.expand_path("../../..", __dir__.to_s)
-
-      # The version a checkout of Cutter has.
-      UNRELEASED = "unreleased"
 
       def initialize(folder = CHECKOUT, version: Dispatch::VERSION, commit: Dispatch::COMMIT)
         @folder = folder
@@ -23,7 +21,9 @@ module Cutter
 
       private
 
-      def label = @version == UNRELEASED ? @version : "v#{@version}"
+      def label = Tag.new(tag).version ? tag : @version
+
+      def tag = "v#{@version}"
     end
   end
 end

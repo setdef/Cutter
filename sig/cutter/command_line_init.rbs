@@ -517,9 +517,6 @@ module Cutter
       # is in one.
       CHECKOUT: String
 
-      # The version of a checkout of Cutter: `unreleased`.
-      UNRELEASED: String
-
       # Holds `folder`, the root of a checkout of Cutter, and the `version`
       # and `commit` a release was built from, as Dispatch::VERSION and
       # Dispatch::COMMIT give them.
@@ -527,9 +524,9 @@ module Cutter
 
       # Returns the Pin: the commit a release was built from, or else the
       # commit checked out in the folder, when it is the root of a git
-      # repository, or else none; labeled `unreleased` for a checkout, and
-      # `v` and the version for a release. Writes each git command to
-      # `trace`.
+      # repository, or else none; labeled `v` and the version for a
+      # release, and otherwise with the version as it is, such as
+      # `unreleased` for a checkout. Writes each git command to `trace`.
       def pin: (IO | StringIO trace) -> Pin
 
       @folder: String
@@ -537,6 +534,8 @@ module Cutter
       @commit: String?
 
       private def label: () -> String
+
+      private def tag: () -> String
     end
 
     # A commit of Cutter that `cutter init` pins, and its label.

@@ -23,6 +23,10 @@ class CommandLineBuildTest < Minitest::Test
     assert_equal "v0.9.0", pin(version: "0.9.0", commit: COMMIT).label
   end
 
+  def test_labels_the_pin_of_a_build_with_no_release_with_its_version_as_it_is
+    assert_equal "0123456", pin(version: "0123456", commit: COMMIT).label
+  end
+
   def test_says_a_checkout_is_unreleased
     assert_equal "unreleased", pin(commit: COMMIT).label
   end
