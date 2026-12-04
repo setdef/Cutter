@@ -159,6 +159,10 @@ module Cutter
       # Text that names one of Cutter's workflows, anywhere in a file.
       NAMES_CUTTER: Regexp
 
+      # What #calls says of a workflow through a symbolic link, after its
+      # name.
+      LINKED: String
+
       # Returns the problem SettingsYaml finds in `text`, or nil, and the
       # workflow's jobs, as .jobs gives them, or none with a problem.
       def self.parsed: (String text) -> [String?, Hash[untyped, untyped]]
@@ -173,7 +177,9 @@ module Cutter
       # Returns a CutterCall for each job that calls one of Cutter's
       # workflows, in order. A file that it can't read as YAML by Cutter's
       # rules has none, unless its text names Cutter's workflows; then it
-      # raises Refusal. Raises Refusal too when it can't read the file.
+      # raises Refusal. Raises Refusal too when it can't read the file, and,
+      # with LINKED, when the file or a folder on its path is a symbolic
+      # link, before it reads anything.
       def calls: () -> Array[CutterCall]
 
       @root: String
@@ -819,6 +825,9 @@ module Cutter
 
     # Where `cutter init` writes the settings file.
     class TargetChoice
+      # The settings file's folder, from a repository's root.
+      FOLDER: String
+
       # Chooses from `options`, in `repository`.
       def initialize: (Options options, Repository repository) -> void
 
@@ -826,7 +835,8 @@ module Cutter
       # folder they give with `-C`, or else SettingsFile::PATH at the root
       # of the repository. Raises Unwritten when something is there, unless
       # the options give `--force`; UsageError for `--config -`; and Refusal
-      # as Repository#root does.
+      # when the repository's FOLDER is a symbolic link, and as
+      # Repository#root does.
       def target: () -> SettingsTarget
 
       @options: Options

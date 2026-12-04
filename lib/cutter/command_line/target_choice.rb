@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "../checkout_file"
 require_relative "../settings_file"
 require_relative "refusal"
 require_relative "settings_sources"
@@ -9,6 +10,9 @@ require_relative "usage_error"
 module Cutter
   module CommandLine
     class TargetChoice
+      # The settings file's folder, from the repository's root.
+      FOLDER = File.dirname(SettingsFile::PATH)
+
       def initialize(options, repository)
         @options = options
         @repository = repository
@@ -36,7 +40,16 @@ module Cutter
         SettingsTarget.new(File.expand_path(name, @options.directory), name)
       end
 
-      def in_repository = SettingsTarget.new(File.join(@repository.root, SettingsFile::PATH), SettingsFile::PATH)
+      def in_repository
+        root = @repository.root
+        # A symbolic link could take the file outside the repository.
+        if CheckoutFile.new(root, FOLDER).linked?
+          raise Refusal, "can't write #{SettingsFile::PATH}: #{FOLDER} is a symbolic link, and cutter init writes " \
+                         "no file through one"
+        end
+
+        SettingsTarget.new(File.join(root, SettingsFile::PATH), SettingsFile::PATH)
+      end
     end
   end
 end

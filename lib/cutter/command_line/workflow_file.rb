@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "../checkout_file"
 require_relative "../settings_yaml"
 require_relative "cutter_call"
 require_relative "disk_file"
@@ -10,6 +11,9 @@ module Cutter
     class WorkflowFile
       # Text that names one of Cutter's workflows, wherever it is in a file.
       NAMES_CUTTER = %r{(?i:setdef/cutter)/\.github/workflows/}
+
+      # Why cutter init reads no workflow at a path, after the path.
+      LINKED = "is a symbolic link, or is in a folder that is one, and cutter init reads no workflow through one"
 
       def self.parsed(text)
         # The reader Cutter reads settings with, by YAML 1.2's core schema,
@@ -30,6 +34,10 @@ module Cutter
       end
 
       def calls
+        # A symbolic link could take the read outside the repository, to a
+        # file that never ends.
+        raise Refusal, "#{@name} #{LINKED}" if CheckoutFile.new(@root, @name).linked?
+
         jobs = document(DiskFile.new(File.join(@root, @name), @name).text)
         jobs.filter_map { |id, job| CutterCall.of(@name, id.to_s, job) }
       end
