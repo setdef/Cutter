@@ -15,6 +15,8 @@ class LineServer
 
   def cut(branch, commit) = git("branch", "--force", branch, commit)
 
+  def delete(branch) = git("branch", "-D", branch)
+
   def tag(name, commit) = git("tag", "-a", name, "-m", name, commit)
 
   def push_onto(branch, files, message) = change(branch, message) { LineServer.write(it, files) }

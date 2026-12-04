@@ -408,6 +408,16 @@ module Cutter
     # its branch's, such as `refs/heads/release/1.0`.
     def ref: () -> String
 
+    # Returns what GitHub's compare endpoint is given for the line's
+    # commits: the branch's name.
+    def head: () -> String
+
+    # Returns the start of the summary's line for `fixes`, the SHAs of
+    # the fixes carried as a series, pushed onto the line in the commit
+    # whose SHA starts `tip`, such as `Carried 7c1e5ab onto release/1.0 in
+    # 3d9e0f2`.
+    def carried: (_ToS fixes, String tip) -> String
+
     # Returns true when the line is of a version from 1.0.0 on, and of a
     # minor version below that of `released`, a version released from
     # trunk.
@@ -425,6 +435,31 @@ module Cutter
     @tip: String
     @version: Version
     @kinds: Array[Fix::kind]
+  end
+
+  # A release line whose branch the repository lacks: the line is its
+  # newest tag, and the push of the fixes carried onto that tag's commit
+  # cuts the branch.
+  class UncutLine < ReleaseLine
+    # Makes the line of the branch named `branch`, whose newest tag is
+    # `tagged`, of the minor version whose first version is `version`,
+    # which takes the fixes of `kinds`, every kind by default. Its tip is
+    # the tag's commit.
+    def initialize: (String branch, Tagged tagged, Version version, ?Array[Fix::kind] kinds) -> void
+
+    # Returns the full name of the newest tag's ref, such as
+    # `refs/tags/v1.0.3`.
+    def ref: () -> String
+
+    # Returns the full SHA of the newest tag's commit.
+    def head: () -> String
+
+    # Returns the start of the summary's line for `fixes`, which says the
+    # push cut the branch, such as `Cut release/1.0 from v1.0.3 with
+    # 7c1e5ab carried onto it in 3d9e0f2`.
+    def carried: (_ToS fixes, String tip) -> String
+
+    @tag: Tag
   end
 
   # The release lines of a project, which are its branches.

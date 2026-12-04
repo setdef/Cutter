@@ -52,9 +52,10 @@ class LineCloneTestCase < Minitest::Test
     "refs/tags/v#{version}"
   end
 
-  def clone
+  def clones
     Cutter::LineClones.new(@root, url: trunk.url, log: StringIO.new,
                                   credentials: Cutter::Credentials.new("t", trunk.server_url))
-                      .of(Cutter::ReleaseLine.new("release/1.0", tip, Cutter::Version::STABLE), "CHANGELOG.md")
   end
+
+  def clone = clones.of(Cutter::ReleaseLine.new("release/1.0", tip, Cutter::Version::STABLE), "CHANGELOG.md")
 end

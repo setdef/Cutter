@@ -33,15 +33,15 @@ class CarrierTestCase < Minitest::Test
 
   def clone_with(**state) = @clones = FakeLineClones.new(**state)
 
-  def outcome(state = :passed)
-    Cutter::Carrier.new(@github, @clones, "ci.yml", "CHANGELOG.md").onto(LINE, RELEASED, state)
+  def outcome(state = :passed, line = LINE)
+    Cutter::Carrier.new(@github, @clones, "ci.yml", "CHANGELOG.md").onto(line, RELEASED, state)
   end
 
-  def said(state = :passed)
+  def said(state = :passed, line = LINE)
     Dir.mktmpdir do |folder|
       summary = File.join(folder, "summary")
       out = StringIO.new
-      outcome(state).write(Cutter::Step.new({ "GITHUB_STEP_SUMMARY" => summary }, out))
+      outcome(state, line).write(Cutter::Step.new({ "GITHUB_STEP_SUMMARY" => summary }, out))
       [out.string, File.read(summary)]
     end
   end

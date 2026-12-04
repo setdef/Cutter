@@ -24,7 +24,7 @@ module Cutter
       problem = unpushed
       return UnpushedLine.new(@line, said, problem).outcome if problem
 
-      landed("#{said}Carried #{tried} onto #{@line} in #{@clone.tip[0, 7]}")
+      landed("#{said}#{@line.carried(tried, @clone.tip[0, 7].to_s)}")
     end
 
     private

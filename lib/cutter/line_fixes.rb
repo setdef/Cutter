@@ -30,7 +30,7 @@ module Cutter
 
     def lacking = picked.lacking(@line.taken(clone.fixes("refs/tags/#{@released.tag}")))
 
-    def picked = PickedFixes.new(@carrier.github.commits(@released.commit, @line.branch))
+    def picked = PickedFixes.new(@carrier.github.commits(@released.commit, @line.head))
 
     def held = LineOutcome.new(@line, "#{@line} lacks no fix released from trunk up to #{@released.tag}.")
   end

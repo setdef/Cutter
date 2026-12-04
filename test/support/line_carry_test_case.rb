@@ -18,8 +18,7 @@ class LineCarryTestCase < LineCloneTestCase
     tip
   end
 
-  def picked
-    line = clone
+  def picked(line = clone)
     line.fixes(release("1.1.0")).map { line.carry(it) }.tap { line.push }
   end
 end
