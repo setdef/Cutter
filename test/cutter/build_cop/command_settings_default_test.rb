@@ -12,11 +12,11 @@ class BuildCopCommandSettingsDefaultTest < BuildCopSettingsTestCase
     assert_equal %w[ci.yml], workflows
   end
 
-  def test_takes_the_defaults_from_a_file_with_no_build_cop
-    with_file("title: Invoice\n")
-    command("CUTTER_DAYS" => "many", "CUTTER_BRANCHES" => "hotfix")
+  def test_takes_the_inputs_from_a_file_with_no_build_cop
+    with_file("title: Invoice\n", "hotfix" => held.fetch(:runs))
+    command("CUTTER_DAYS" => "1", "CUTTER_BRANCHES" => "hotfix", "CUTTER_PER_PUSH_WORKFLOW" => "per-push.yml")
 
-    assert_equal DAY - (2 * 86_400), since
+    assert_equal [DAY, %w[ci.yml per-push.yml]], [since, workflows]
   end
 
   def test_works_from_the_inputs_without_the_file

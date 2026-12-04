@@ -185,7 +185,7 @@ build-cop:
 ```
 <!-- SPDX-SnippetEnd -->
 
-Take those three inputs out of the calling workflow's `with:`, since the build cop ignores them once the file exists. A key the file leaves out takes the input's default, so this file leaves `days` at 3. GitHub runs the build cop from the newest commit on your default branch, so push the file there. [The settings file](../reference/build-cop.md#the-settings-file) lists what the build cop refuses.
+Take those three inputs out of the calling workflow's `with:`, since the build cop ignores them once the file has a `build-cop` key. A key the file leaves out takes the input's default, so this file leaves `days` at 3. GitHub runs the build cop from the newest commit on your default branch, so push the file there. [The settings file](../reference/build-cop.md#the-settings-file) lists what the build cop refuses.
 
 ## Related
 

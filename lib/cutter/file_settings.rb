@@ -32,6 +32,8 @@ module Cutter
 
     def release_without_tag? = @values.fetch("release-without-tag")
 
+    def build_cop? = @values.key?("build-cop")
+
     def build_cop = BuildCop::FileSettings.new(@values["build-cop"].to_h, problem: @problem)
 
     def recorded = { changelog:, packages: pairs.map { it.join(" ") }.join("\n") }

@@ -175,11 +175,11 @@ The same limit applies to bisecting: when a commit in the batch, or one on the b
 | Input | Type | Default | What it is |
 | - | - | - | - |
 | `ci-workflow` | string | `ci.yml` | The file name, in `.github/workflows/`, of the CI workflow the build cop follows. |
-| `per-push-workflow` | string | empty | The file name, in `.github/workflows/`, of a workflow that gives each push a run of its own, which the build cop judges first, as [A per-push workflow](#a-per-push-workflow) describes. Empty means none. Not read when [the settings file](#the-settings-file) exists. |
-| `branches` | string | `trunk release/*` | The branches it guards, separated by spaces. `*` matches any characters but `/`. Not read when [the settings file](#the-settings-file) exists. |
+| `per-push-workflow` | string | empty | The file name, in `.github/workflows/`, of a workflow that gives each push a run of its own, which the build cop judges first, as [A per-push workflow](#a-per-push-workflow) describes. Empty means none. Not read when [the settings file](#the-settings-file) has a `build-cop` key. |
+| `branches` | string | `trunk release/*` | The branches it guards, separated by spaces. `*` matches any characters but `/`. Not read when [the settings file](#the-settings-file) has a `build-cop` key. |
 | `revert` | boolean | `false` | Whether it pushes reverts and `bisect/` branches. With `false`, every run reports what it would do and changes nothing. |
 | `watch` | boolean | `false` | With `revert: true`, whether a second job waits for each CI run that the run's token started with `workflow_dispatch` to end, and then starts your build cop workflow again, as [Watching the runs it started](#watching-the-runs-it-started) describes. It needs `workflow_dispatch` in your build cop workflow's `on:`. |
-| `days` | number | `3` | How far back it reads CI runs: a decimal number above 0 and at most 400, such as `3`, `0.5`, or `1e2`, with at most 20 digits on each side of the point and at most 2 in an exponent. Any other value stops the run before it reads anything, and its summary says so: a number outside that range, no finite number, or a form such as `0x10` or `1_0`. Not read when [the settings file](#the-settings-file) exists. |
+| `days` | number | `3` | How far back it reads CI runs: a decimal number above 0 and at most 400, such as `3`, `0.5`, or `1e2`, with at most 20 digits on each side of the point and at most 2 in an exponent. Any other value stops the run before it reads anything, and its summary says so: a number outside that range, no finite number, or a form such as `0x10` or `1_0`. Not read when [the settings file](#the-settings-file) has a `build-cop` key. |
 | `app-id` | string | empty | The ID, or client ID, of the GitHub App that the `app-private-key` secret belongs to, as [GitHub App](#github-app) describes. Empty means no App. |
 | `app-environment` | string | empty | The name of the environment of your repository that holds the `app-private-key` secret, as [Keep the key in an environment](#keep-the-key-in-an-environment) describes. Empty means none. |
 
@@ -204,11 +204,12 @@ build-cop:
 
 The `build-cop` job and the `watch` job each read the file through GitHub's API, at the commit the run is for, before they ask GitHub anything else. GitHub runs a `schedule` or `workflow_run` workflow from the newest commit on your default branch, so such a run takes its settings from that commit's file. When the commit has the file:
 
-- The build cop takes `branches`, `per-push-workflow`, and `days` from the file, and ignores those three inputs, whatever you give them. GitHub hands a called workflow an input's default when the caller gives none, so the build cop can't tell an input you gave from its default, and says nothing of one.
-- A key the file leaves out, and a file with no `build-cop` key, take the default in [Inputs](#inputs), not the input's value.
+- When the file has a `build-cop` key, the build cop takes `branches`, `per-push-workflow`, and `days` from it, and ignores those three inputs, whatever you give them. GitHub hands a called workflow an input's default when the caller gives none, so the build cop can't tell an input you gave from its default, and says nothing of one.
+- A key the `build-cop` mapping leaves out takes the default in [Inputs](#inputs), not the input's value.
+- A file with no `build-cop` key, such as one that holds only the release settings, leaves the build cop on its inputs, as if there were no file.
 - `ci-workflow`, `revert`, `watch`, `app-id`, `app-environment`, and the secret stay inputs.
 
-Without the file, the three inputs work as [Inputs](#inputs) says.
+Without the file, or with a file that has no `build-cop` key, the three inputs work as [Inputs](#inputs) says.
 
 The build cop can't use a file that the release workflow couldn't use, as [The settings file](release.md#the-settings-file) lists, or one in which:
 

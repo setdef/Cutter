@@ -22,6 +22,9 @@ module Cutter
 
     def checked(document) = SettingsCheck.problem(document)&.then { unusable(it) } || FileSettings.new(document)
 
-    def unusable(problem) = FileSettings.new({}, problem: "Cutter can't use #{PATH} at #{@commit[0, 7]}: #{problem}")
+    def unusable(problem)
+      # The empty `build-cop` mapping makes the build cop read the file, and stop at its problem.
+      FileSettings.new({ "build-cop" => {} }, problem: "Cutter can't use #{PATH} at #{@commit[0, 7]}: #{problem}")
+    end
   end
 end

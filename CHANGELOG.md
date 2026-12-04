@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A project whose `.config/cutter.yml` has no `build-cop` key, such as one that keeps only the release and version workflows' settings in it, keeps the build cop on its `branches`, `per-push-workflow`, and `days` inputs in both jobs. 0.5.0 took the inputs' defaults for all three whenever the file existed, so a project that gave `branches: main` in `with:` guarded the default branches instead, and `main` went unguarded with no warning. A file with a `build-cop` key works as before: it alone gives the settings, and a key it leaves out takes the input's default.
+
 ## [0.5.0] - 2026-12-04
 
 ### Added

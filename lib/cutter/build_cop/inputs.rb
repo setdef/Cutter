@@ -23,7 +23,7 @@ module Cutter
 
       def reading(github)
         file = Settings.file(@env, github)
-        file ? Inputs.new(@env, @now, file.build_cop) : self
+        file&.build_cop? ? Inputs.new(@env, @now, file.build_cop) : self
       end
 
       def problem = @settings.problem

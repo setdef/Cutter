@@ -79,6 +79,11 @@ module Cutter
     # Returns the value of `release-without-tag`.
     def release_without_tag?: () -> bool
 
+    # Returns whether the file has a `build-cop` mapping, so that the build cop
+    # takes its settings from the file and not its inputs. A file Cutter can't
+    # use has one, empty, so that it stops the build cop's run.
+    def build_cop?: () -> bool
+
     # Returns the build cop's settings the file gives, with the file's
     # problem, when it has one.
     def build_cop: () -> BuildCop::FileSettings

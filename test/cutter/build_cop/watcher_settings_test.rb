@@ -35,9 +35,16 @@ class BuildCopWatcherSettingsTest < WatcherTestCase
     assert_equal [NOW - (0.1 * 86_400)], watched.sinces.uniq
   end
 
-  def test_takes_the_defaults_for_what_the_file_leaves_out
-    watched = FakeWatch.new({ "ci.yml" => [FakeWatch.run(7)] }, ends: { 7 => 1 }, settings: "title: Invoice\n")
-    watch(watched, "CUTTER_BRANCHES" => "hotfix", "CUTTER_DAYS" => "many")
+  def test_takes_the_inputs_from_a_file_with_no_build_cop
+    watched = FakeWatch.new({ "ci.yml" => [FakeWatch.run(7, "hotfix")] }, ends: { 7 => 1 }, settings: "title: A\n")
+    watch(watched, "CUTTER_BRANCHES" => "hotfix")
+
+    assert_equal [7], watched.looks
+  end
+
+  def test_takes_the_defaults_for_what_the_mapping_leaves_out
+    watched = FakeWatch.new({ "ci.yml" => [FakeWatch.run(7)] }, ends: { 7 => 1 }, settings: "build-cop: {days: 1}\n")
+    watch(watched, "CUTTER_BRANCHES" => "hotfix")
 
     assert_equal [7], watched.looks
   end
