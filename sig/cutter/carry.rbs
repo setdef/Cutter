@@ -1141,6 +1141,10 @@ module Cutter
       def names: (Array[TaggedLine] lines, Time now) -> Array[TaggedLine]
     end
 
+    # Returns the first `count` of `items`, or all of them when `count` is
+    # more than their number, however large.
+    def self.newest: [T] (Array[T] items, Integer count) -> Array[T]
+
     # `newest-minors: N`: the newest N lines.
     class NewestMinors
       include _Rule

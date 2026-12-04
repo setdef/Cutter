@@ -23,6 +23,16 @@ class BackportsTest < BackportsTestCase
     assert_equal %w[release/2.0 release/1.1], living({ "security" => [{ "newest-majors" => 2 }] }).map(&:first)
   end
 
+  def test_names_every_line_for_more_newest_minors_than_a_machine_word_holds
+    assert_equal %w[release/3.0 release/2.2 release/2.1 release/2.0 release/1.1 release/1.0],
+                 living({ "fixed" => [{ "newest-minors" => 2**64 }] }).map(&:first)
+  end
+
+  def test_names_every_majors_newest_line_for_more_newest_majors_than_a_machine_word_holds
+    assert_equal %w[release/3.0 release/2.2 release/1.1],
+                 living({ "fixed" => [{ "newest-majors" => 2**64 }] }).map(&:first)
+  end
+
   def test_names_a_line_for_each_kind_whose_rules_name_it
     policy = { "fixed" => [{ "newest-minors" => 1 }],
                "security" => [{ "newest-minors" => 1 }, { "newest-majors" => 3 }] }

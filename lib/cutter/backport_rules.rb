@@ -2,12 +2,18 @@
 
 module Cutter
   module BackportRules
+    def self.newest(items, count)
+      # Array#first refuses a count past what a machine word holds, and the
+      # settings file may give one.
+      items.first(count.clamp(0, items.size))
+    end
+
     class NewestMinors
       def initialize(count)
         @count = count
       end
 
-      def names(lines, _now) = lines.first(@count)
+      def names(lines, _now) = BackportRules.newest(lines, @count)
     end
 
     class NewestMajors
@@ -17,7 +23,8 @@ module Cutter
 
       def names(lines, _now)
         # The lines come newest first, so each major's first is its newest.
-        lines.chunk_while { |newer, older| newer.same_major?(older) }.first(@count).map(&:first)
+        majors = lines.chunk_while { |newer, older| newer.same_major?(older) }.to_a
+        BackportRules.newest(majors, @count).map(&:first)
       end
     end
 
