@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-04
+
 ### Added
 
 - A project can keep the build cop's `branches`, `per-push-workflow`, and `days` settings in `.config/cutter.yml`, under a `build-cop` key, so that its workflow that calls the build cop gives none of them. `branches` is a list of the patterns the input takes, and `days` is a number. When the newest commit of the default branch, from which GitHub runs the build cop, has the file, the `build-cop` job and the `watch` job read those three settings from it alone and ignore the inputs, and a key the file leaves out takes the input's documented default. A run whose file Cutter can't use stops, as a `days` input it can't read does: with `revert: true` it files the `build-cop setup` issue and succeeds, and the `watch` job writes the error and files nothing. The schema in `schema/cutter.schema.json` describes the `build-cop` key too.
@@ -271,7 +273,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.4.9...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/setdef/Cutter/releases/tag/v0.5.0
 [0.4.9]: https://github.com/setdef/Cutter/releases/tag/v0.4.9
 [0.4.8]: https://github.com/setdef/Cutter/releases/tag/v0.4.8
 [0.4.7]: https://github.com/setdef/Cutter/releases/tag/v0.4.7
