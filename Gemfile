@@ -4,6 +4,7 @@ source "https://rubygems.org"
 
 # Cutter's code runs with only Ruby's standard library. These gems are for
 # development and tests.
+gem "json_schemer"
 gem "minitest"
 gem "rake"
 gem "rbs"

@@ -1,0 +1,63 @@
+# frozen_string_literal: true
+
+module SettingsDocuments
+  # Settings files that Cutter's check and the published JSON Schema both
+  # judge, each as YAML text, with whether a project can use it. Every file
+  # here loads as YAML, so the two judge the same document.
+  #
+  # Tag prefixes the packages input refuses.
+  BAD_PREFIXES = ["ferro?url/", "ferró/", "../", "a//b/", "/a/", ".a/", "-/", "_/", "@/", "--/", "-/_/", "@-", "a/\n",
+                  ""].freeze
+
+  USABLE = [
+    "{}\n",
+    "changelog: docs/CHANGELOG.md\n",
+    "changelog: my docs/CHANGELOG.md\n",
+    "changelog: .github/CHANGELOG.md\n",
+    "changelog: \"a\\nb.md\"\n",
+    "packages: []\n",
+    "packages:\n  - prefix: invoice/\n    changelog: gems/invoice/CHANGELOG.md\n  " \
+    "- prefix: receipt/\n    changelog: gems/receipt/CHANGELOG.md\n",
+    "packages:\n  - {prefix: \"@acme/invoice@\", changelog: CHANGELOG.md}\n",
+    "packages:\n  - {prefix: -a/, changelog: CHANGELOG.md}\n  - {prefix: _9-/, changelog: a/CHANGELOG.md}\n",
+    "packages:\n  - {prefix: invoice-, changelog: CHANGELOG.md}\n  - {prefix: gems/a.b/, changelog: CHANGELOG.md}\n",
+    "record-command: |\n  bundle exec rake version\n",
+    "title: Invoice\n",
+    "title: \"\"\n",
+    "release-without-tag: false\n",
+    "changelog: CHANGELOG.md\npackages: []\nrecord-command: \"\"\ntitle: \"\"\nrelease-without-tag: true\n"
+  ].freeze
+
+  UNUSABLE = [
+    "~\n",
+    "[]\n",
+    "settings\n",
+    "1\n",
+    "1: x\n",
+    "changelog: CHANGELOG.md\nbranches: [trunk]\n",
+    "changelog: 1\n",
+    "changelog: \"\"\n",
+    "changelog: ../CHANGELOG.md\n",
+    "changelog: ./CHANGELOG.md\n",
+    "changelog: docs/../CHANGELOG.md\n",
+    "changelog: docs//CHANGELOG.md\n",
+    "changelog: /CHANGELOG.md\n",
+    "changelog: docs/\n",
+    "packages: {}\n",
+    "packages: invoice/ CHANGELOG.md\n",
+    "packages: [invoice/]\n",
+    "packages: [{prefix: invoice/}]\n",
+    "packages: [{changelog: CHANGELOG.md}]\n",
+    "packages: [{prefix: invoice/, changelog: CHANGELOG.md, title: Invoice}]\n",
+    "packages: [{prefix: invoice/, changelog: ../CHANGELOG.md}]\n",
+    "packages: [{prefix: 1, changelog: CHANGELOG.md}]\n",
+    *BAD_PREFIXES.map do |prefix|
+      "packages: [{prefix: #{prefix.dump}, changelog: CHANGELOG.md}]\n"
+    end,
+    "record-command: [bundle, exec, rake]\n",
+    "title: 1\n",
+    "title: null\n",
+    "release-without-tag: \"true\"\n",
+    "release-without-tag: null\n"
+  ].freeze
+end

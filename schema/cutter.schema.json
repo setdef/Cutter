@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cutter's settings",
+  "description": "A project's settings for Cutter's workflows, in .config/cutter.yml at the repository's root. When the file exists, Cutter takes these settings from it alone and ignores the workflows' inputs of the same names. Cutter also refuses a file in which two packages have one tag prefix, which this schema can't express.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "changelog": {
+      "description": "The path of your changelog, from the repository's root. With packages set, each package's changelog is the one its entry gives, and Cutter doesn't read this setting.",
+      "type": "string",
+      "pattern": "^(?!\\.\\.?(?:/|$))[^/]+(?:/(?!\\.\\.?(?:/|$))[^/]+)*$",
+      "default": "CHANGELOG.md"
+    },
+    "packages": {
+      "description": "The packages of a repository that holds several, each released apart from the others. Empty releases the repository as one project, whose tags are v plus a version.",
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["prefix", "changelog"],
+        "properties": {
+          "prefix": {
+            "description": "The package's tag prefix, such as invoice/: letters, digits, and . _ - @, in parts between slashes that don't start with a period, with at least one letter or digit. No two packages have one prefix.",
+            "type": "string",
+            "allOf": [
+              { "pattern": "^[\\w@-][\\w.@-]*(?:/[\\w@-][\\w.@-]*)*/?$" },
+              { "pattern": "[A-Za-z0-9]" }
+            ]
+          },
+          "changelog": {
+            "description": "The path of the package's changelog, from the repository's root.",
+            "type": "string",
+            "pattern": "^(?!\\.\\.?(?:/|$))[^/]+(?:/(?!\\.\\.?(?:/|$))[^/]+)*$"
+          }
+        }
+      }
+    },
+    "record-command": {
+      "description": "A shell command that the release workflow's record step runs after it dates the changelog, to raise the version in your version files. Empty runs no command.",
+      "type": "string",
+      "default": ""
+    },
+    "title": {
+      "description": "The start of each release's title, as TITLE 0.4.0. Empty titles a release with your repository's name. A package's release is titled with its tag prefix instead.",
+      "type": "string",
+      "default": ""
+    },
+    "release-without-tag": {
+      "description": "Whether a run for trunk or a release branch releases the commit it is for, with no tag pushed.",
+      "type": "boolean",
+      "default": true
+    }
+  }
+}

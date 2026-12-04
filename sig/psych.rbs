@@ -1,0 +1,44 @@
+# The parts of Psych's tree of a YAML stream that Cutter reads, which RBS's
+# declaration of Psych leaves out.
+module Psych
+  # Parses `yaml` into a tree of nodes, without loading any value. Raises
+  # Psych::SyntaxError when `yaml` isn't YAML.
+  def self.parse_stream: (String yaml) -> Nodes::Stream
+
+  # The nodes of a parsed YAML stream.
+  module Nodes
+    # A node of the tree.
+    class Node
+      # Returns the node's children, in order, or nil for a node with none.
+      def children: () -> Array[Node]?
+
+      # Returns the node's tag, resolved, such as `tag:yaml.org,2002:str`,
+      # or nil when it has none.
+      def tag: () -> String?
+
+      # Returns the line the node starts on, counted from 0.
+      def start_line: () -> Integer
+
+      # Returns the column the node starts at, counted from 0.
+      def start_column: () -> Integer
+    end
+
+    # A stream, whose children are its documents.
+    class Stream < Node
+    end
+
+    # A scalar, such as a key or a string.
+    class Scalar < Node
+      # Returns the scalar's text.
+      def value: () -> String
+    end
+
+    # A mapping, whose children are its keys and values, in turn.
+    class Mapping < Node
+    end
+
+    # An alias of an anchored node.
+    class Alias < Node
+    end
+  end
+end

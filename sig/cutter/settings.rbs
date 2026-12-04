@@ -1,0 +1,294 @@
+# A project's settings file, `.config/cutter.yml`, which holds what the
+# release and version workflows' inputs would give, and the rules a file
+# Cutter can use follows. `schema/cutter.schema.json` publishes the same
+# rules as a JSON Schema, and the tests hold the two to agree.
+module Cutter
+  # A settings file, as its text reads at a commit.
+  class SettingsFile
+    # The file's path from the repository's root.
+    PATH: String
+
+    # Reads `text`, the file at the commit whose full SHA is `commit`.
+    def initialize: (String text, String commit) -> void
+
+    # Returns the settings the file gives, each key it leaves out with the
+    # default of the input it replaces. When Cutter can't use the file,
+    # returns settings whose problem says why, such as `Cutter can't use
+    # .config/cutter.yml at 4f2a9c1: title is not a string`, with the
+    # problem SettingsYaml or SettingsCheck finds, and which name nothing
+    # in the file but a key's path.
+    def settings: () -> FileSettings
+
+    @yaml: SettingsYaml
+    @commit: String
+
+    private def checked: (untyped document) -> FileSettings
+    private def unusable: (String problem) -> FileSettings
+  end
+
+  # The settings a settings file gives.
+  class FileSettings
+    # Each setting's value when the file leaves its key out: the documented
+    # default of the input it replaces. A file with no `packages` key lists
+    # no package.
+    DEFAULTS: Hash[String, untyped]
+
+    # Holds `values`, a mapping of settings that SettingsCheck finds no
+    # problem in, with the DEFAULTS for the keys it lacks, and `problem`,
+    # why the file can't be used, or nil when it can.
+    def initialize: (Hash[String, untyped] values, ?problem: String?) -> void
+
+    # Why the file can't be used, or nil when it can.
+    attr_reader problem: String?
+
+    # Returns the packages the file lists, each with its tag prefix and
+    # changelog, or, when it lists none, the repository's one project with
+    # the changelog it gives.
+    def packages: () -> _Packages
+
+    # Returns the title the file gives.
+    def title: () -> String
+
+    # Returns the record command the file gives.
+    def record_command: () -> String
+
+    # Returns the value of `release-without-tag`.
+    def release_without_tag?: () -> bool
+
+    # Returns the changelog, and the packages as the `packages` input would
+    # give them, one line each, its tag prefix, a space, and its changelog.
+    def recorded: () -> Hash[Symbol, String]
+
+    @values: Hash[String, untyped]
+    @problem: String?
+
+    private def changelog: () -> String
+    private def pairs: () -> Array[[String, String]]
+  end
+
+  # A settings file's YAML, read with Psych's safe loading, and with what
+  # that loading lets through refused before it loads.
+  class SettingsYaml
+    # The most bytes of a file Cutter reads, 64 KiB.
+    LIMIT: Integer
+
+    # Reads `text`.
+    def initialize: (String text) -> void
+
+    # Returns why Cutter can't load the text, or nil, having loaded it: it
+    # is over LIMIT bytes, which Cutter finds before it parses anything; it
+    # isn't YAML, which says where libyaml stopped, in libyaml's words; it
+    # has YamlTree#problem; or it has a value that YAML reads as a date, a
+    # time, or a symbol. No problem quotes the text.
+    def problem: () -> String?
+
+    # The value the text loads as, with no alias and no class but those of
+    # YAML's core schema, once #problem has returned nil, and nil before.
+    attr_reader document: untyped
+
+    @text: String
+    @document: untyped
+
+    private def loaded: () -> String?
+  end
+
+  # The tree of a YAML stream, as Psych parses it.
+  class YamlTree
+    # Reads the documents of `stream`.
+    def initialize: (Psych::Nodes::Stream stream) -> void
+
+    # Returns why the stream can't be a settings file: it holds no document,
+    # or several, or a node of its document has YamlNode#problem. Returns
+    # nil when none does. Walks the tree a level at a time, with no
+    # recursion, so that a deep tree can't run out of stack.
+    def problem: () -> String?
+
+    @documents: Array[Psych::Nodes::Node]
+    @level: Array[YamlNode]
+
+    private def scan: () -> String?
+  end
+
+  # A node of a YAML tree, at its depth.
+  class YamlNode
+    # The tags of YAML's core schema, resolved.
+    CORE: Array[String]
+
+    # The deepest a node may be, its document at 0.
+    DEPTH: Integer
+
+    # Holds `node`, `depth` levels below its document.
+    def initialize: (Psych::Nodes::Node node, Integer depth) -> void
+
+    # Returns why the node can't be in a settings file, saying where it
+    # starts: it is an alias; it has a tag outside CORE; it is deeper than
+    # DEPTH; or it is a mapping whose YamlKeys have a problem. Returns nil
+    # when none holds.
+    def problem: () -> String?
+
+    # Returns the node's children, one level deeper.
+    def children: () -> Array[YamlNode]
+
+    # Returns where the node starts, such as `at line 2, column 8`, counted
+    # from 1.
+    def place: () -> String
+
+    # The node's text when it is a scalar, and nil otherwise.
+    attr_reader key: String?
+
+    @node: Psych::Nodes::Node
+    @depth: Integer
+
+    private def own: () -> String?
+    private def twice: () -> String?
+  end
+
+  # The keys of a YAML mapping.
+  class YamlKeys
+    # Holds `keys`, in order.
+    def initialize: (Array[YamlNode] keys) -> void
+
+    # Returns where the second of two scalar keys with the same text starts,
+    # as `it gives the key at line 2, column 1 twice`, or nil when no two
+    # have one.
+    def problem: () -> String?
+
+    @keys: Array[YamlNode]
+  end
+
+  # The check of a settings file's value, by the rules of the inputs its
+  # settings replace, which `schema/cutter.schema.json` publishes.
+  module SettingsCheck
+    # The rule of the file's mapping of settings.
+    SETTINGS: MappingRule
+
+    # Returns why `document`, a loaded settings file, can't be used, naming
+    # the path of the key whose value is wrong, such as `packages[0].prefix
+    # has no letter or digit to title its releases with`, and nothing else
+    # of the file. Returns nil when it can be used.
+    def self.problem: (untyped document) -> String?
+  end
+
+  # The rules of the settings' values, each of which returns why a value at
+  # a path can't be used, or nil when it can.
+  module SettingRules
+    # A string.
+    def self.string: (untyped value, KeyPath path) -> String?
+
+    # `true` or `false`.
+    def self.boolean: (untyped value, KeyPath path) -> String?
+
+    # A path of a file, by FilePath.file?, that isn't empty.
+    def self.path: (untyped value, KeyPath path) -> String?
+
+    # A tag prefix with no TagPrefix#problem.
+    def self.prefix: (untyped value, KeyPath path) -> String?
+  end
+
+  # A rule of a value at a path.
+  interface _SettingRule
+    # Returns why `value`, at `path`, can't be used, or nil when it can.
+    def call: (untyped value, KeyPath path) -> String?
+  end
+
+  # The rule of a mapping: the rule of each key it may have, and the keys
+  # it must have.
+  class MappingRule
+    # Takes the rule of each key in `rules`, the words that follow the path
+    # of any other key in `stranger`, and the keys a mapping must have in
+    # `required`.
+    def initialize: (Hash[String, _SettingRule] rules, stranger: String, ?required: Array[String]) -> void
+
+    # Returns why `value`, at `path`, can't be used: it isn't a mapping, or
+    # CheckedMapping#problem says why. Returns nil when it can.
+    def call: (untyped value, KeyPath path) -> String?
+
+    # Returns true when `key` has a rule.
+    def known?: (String key) -> bool
+
+    # Returns what is wrong with a key at `path` that has no rule.
+    def stranger: (KeyPath path) -> String
+
+    # Returns the first key the mapping must have that `value` lacks, or nil.
+    def absent: (Hash[untyped, untyped] value) -> String?
+
+    # Returns why `value`, at `path`, the value of `key`, can't be used, by
+    # the key's rule.
+    def check: (String key, untyped value, KeyPath path) -> String?
+
+    @rules: Hash[String, _SettingRule]
+    @stranger: String
+    @required: Array[String]
+  end
+
+  # A mapping, at a path, checked by a MappingRule.
+  class CheckedMapping
+    # Checks `values`, at `path`, by `rule`.
+    def initialize: (Hash[untyped, untyped] values, KeyPath path, MappingRule rule) -> void
+
+    # Returns why the mapping can't be used: a key isn't a string, a key has
+    # no rule, a key the rule needs is missing, or a value breaks its key's
+    # rule. Returns nil when it can.
+    def problem: () -> String?
+
+    @values: Hash[untyped, untyped]
+    @path: KeyPath
+    @rule: MappingRule
+
+    private def strange: () -> String?
+    private def missing: () -> String?
+    private def each: () -> String?
+  end
+
+  # The rule of the `packages` setting.
+  module PackagesRule
+    # Returns why `value`, at `path`, can't be used: it isn't a list, or
+    # PackageList#problem says why. Returns nil when it can.
+    def self.call: (untyped value, KeyPath path) -> String?
+  end
+
+  # The list of the `packages` setting.
+  class PackageList
+    # The rule of each package: a mapping of a tag prefix and a changelog.
+    PACKAGE: MappingRule
+
+    # Checks `packages`, at `path`.
+    def initialize: (Array[untyped] packages, KeyPath path) -> void
+
+    # Returns why the list can't be used: a package breaks PACKAGE, or two
+    # packages have one tag prefix, which JSON Schema can't express, so the
+    # published schema leaves it out. Returns nil when it can.
+    def problem: () -> String?
+
+    @packages: Array[untyped]
+    @path: KeyPath
+
+    private def each: () -> String?
+    private def twice: () -> String?
+    private def prefix: (Integer at) -> KeyPath
+  end
+
+  # The path of a key in a settings file, as a message names it, such as
+  # `packages[0].prefix`.
+  class KeyPath
+    # Matches a key that reads plainly in a path.
+    PLAIN: Regexp
+
+    # Holds `parts`, each already written as it reads in the path. With no
+    # parts, it is the file's top level.
+    def initialize: (?Array[String] parts) -> void
+
+    # Returns the path of the key `name` under this one. A key with other
+    # characters than letters, digits, `_`, and `-` is quoted, with its
+    # control characters escaped.
+    def key: (String name) -> KeyPath
+
+    # Returns the path of the item at `at` in the list at this path.
+    def index: (Integer at) -> KeyPath
+
+    # Returns the path as a message names it, or `it` for the top level.
+    def to_s: () -> String
+
+    @parts: Array[String]
+  end
+end
