@@ -1552,9 +1552,6 @@ module Cutter
     # What the build cop's settings are: the `branches`, `per-push-workflow`,
     # and `days` of a run.
     interface _Settings
-      # Returns why the settings can't be used, or nil when they can.
-      def problem: () -> String?
-
       # Returns the patterns of the branches the build cop guards, separated
       # by spaces.
       def branches: () -> String
@@ -1578,6 +1575,11 @@ module Cutter
       # up to 20 digits on each side of the point, and an exponent of up to 2
       # digits. Any other is no number the build cop can use, so it stops.
       READABLE: Regexp
+
+      # Returns the inputs in `env`, or UnusableSettings with #problem when
+      # it has one, so that a caller asks which it got before it asks for a
+      # setting.
+      def self.read: (_Env env) -> (InputSettings | UnusableSettings)
 
       # Reads the inputs from `env`.
       def initialize: (_Env env) -> void
@@ -1610,20 +1612,16 @@ module Cutter
       DEFAULTS: Hash[String, untyped]
 
       # Returns the build cop's settings of `file`, a settings file as
-      # Settings.file gives it: those Cutter::FileSettings#build_cop gives,
-      # or nil when the file has no `build-cop` mapping, so that the inputs
-      # stand; or, when Cutter can't use the file, settings with the
-      # documented defaults and the file's problem, as a `days` input it
-      # can't read has its own.
-      def self.of: (::Cutter::FileSettings | ::Cutter::UnusableSettings file) -> FileSettings?
+      # Settings.file gives it: those Cutter::FileSettings#build_cop gives;
+      # nil when there is no file, or it has no `build-cop` mapping, so that
+      # the inputs stand; or, when Cutter can't use the file, the file's
+      # UnusableSettings, which answers only why, as a `days` input it can't
+      # read does.
+      def self.of: ((::Cutter::FileSettings | ::Cutter::UnusableSettings)? file) -> (FileSettings | ::Cutter::UnusableSettings)?
 
       # Holds `values`, the `build-cop` mapping of a file that SettingsCheck
-      # finds no problem in, with the DEFAULTS for the keys it lacks, and
-      # `problem`, why the file can't be used, or nil when it can.
-      def initialize: (Hash[String, untyped] values, ?problem: String?) -> void
-
-      # Returns why the file can't be used, or nil when it can.
-      attr_reader problem: String?
+      # finds no problem in, with the DEFAULTS for the keys it lacks.
+      def initialize: (Hash[String, untyped] values) -> void
 
       # Returns the `branches` list, its patterns separated by spaces.
       def branches: () -> String
@@ -1638,7 +1636,6 @@ module Cutter
       def days: () -> (Integer | Float)
 
       @values: Hash[String, untyped]
-      @problem: String?
     end
 
     # The build cop's inputs, as the workflow's step has them.
@@ -1653,19 +1650,18 @@ module Cutter
 
       # Returns these inputs with the settings of the settings file at the
       # commit the run is for, `GITHUB_SHA`, read through `github`, when the
-      # commit has one, as FileSettings.of gives them, and these inputs as
-      # they are otherwise. Raises Cutter::GitHub::Error when GitHub fails.
-      def reading: (_Contents github) -> Inputs
+      # commit has one, as FileSettings.of gives them, and with the settings
+      # of the inputs otherwise. When Cutter can't use the file, or the
+      # `days` input is no finite number above 0 and at most Days::MOST,
+      # returns UnusableSettings, which answers only why, so a caller asks
+      # which it got before it asks for a setting. Raises
+      # Cutter::GitHub::Error when GitHub fails.
+      def reading: (_Contents github) -> (Inputs | UnusableSettings)
 
       # Returns the desk that Issues.desk gives for `tracker` and `step` with
       # `revert: true`, and Issues::NOBODY otherwise, since a run with
       # `revert: false` changes nothing.
       def desk: (Issues::_Tracker tracker, Step step) -> Issues::_Desk
-
-      # Returns why the settings can't be used: a `days` input that is no
-      # finite number above 0 and at most Days::MOST, or a settings file
-      # Cutter can't use. Returns nil when they can.
-      def problem: () -> String?
 
       # Returns the workflows the build cop follows: the CI workflow that
       # the `ci-workflow` input names, and the per-push workflow that the
@@ -2114,12 +2110,10 @@ module Cutter
       def initialize: (Inputs inputs, Time now) -> void
 
       # Returns the same runs, with the inputs of `inputs.reading(github)`:
-      # the settings file at the commit the run is for, when it has one.
-      # Raises Cutter::GitHub::Error when GitHub fails.
-      def reading: (_Watching github) -> Watched
-
-      # Returns the problem with the settings, or nil.
-      def problem: () -> String?
+      # the settings file at the commit the run is for, when it has one; or
+      # that call's UnusableSettings, which answers only why. Raises
+      # Cutter::GitHub::Error when GitHub fails.
+      def reading: (_Watching github) -> (Watched | UnusableSettings)
 
       # Returns the runs of the CI workflow and the per-push workflow that
       # `github` lists as started with the run's token and not ended, on a

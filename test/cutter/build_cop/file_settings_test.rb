@@ -4,7 +4,7 @@ require "test_helper"
 require "cutter/file_settings"
 
 class BuildCopFileSettingsTest < Minitest::Test
-  SHOWN = %i[problem branches per_push_workflow days_text days].freeze
+  SHOWN = %i[branches per_push_workflow days_text days].freeze
 
   def initialize(name)
     super
@@ -12,7 +12,7 @@ class BuildCopFileSettingsTest < Minitest::Test
   end
 
   def test_gives_the_documented_default_of_each_input_for_a_key_the_file_leaves_out
-    assert_equal [nil, "trunk release/*", "", "3", 3], given
+    assert_equal ["trunk release/*", "", "3", 3], given
   end
 
   def test_gives_what_the_file_sets
@@ -20,20 +20,31 @@ class BuildCopFileSettingsTest < Minitest::Test
 
     @values = { "build-cop" => build_cop }
 
-    assert_equal [nil, "trunk release/[0-9].*", "per-push.yml", "0.5", 0.5], given
+    assert_equal ["trunk release/[0-9].*", "per-push.yml", "0.5", 0.5], given
   end
 
   def test_takes_a_default_for_the_keys_of_the_build_cop_the_file_leaves_out
     @values = { "build-cop" => { "branches" => ["release/*"] } }
 
-    assert_equal [nil, "release/*", "", "3", 3], given
+    assert_equal ["release/*", "", "3", 3], given
   end
 
-  def test_gives_the_problem_of_a_file_cutter_cant_use
-    settings = Cutter::BuildCop::FileSettings.new({}, problem: "Cutter can't use .config/cutter.yml at 4f2a9c1: " \
-                                                               "it is not YAML")
+  def test_gives_a_file_cutter_cant_use_as_it_is
+    unusable = Cutter::UnusableSettings.new("Cutter can't use .config/cutter.yml at 4f2a9c1: it is not YAML")
 
-    assert_equal "Cutter can't use .config/cutter.yml at 4f2a9c1: it is not YAML", settings.problem
+    assert_same unusable, Cutter::BuildCop::FileSettings.of(unusable)
+  end
+
+  def test_gives_nothing_for_no_file_and_for_a_file_with_no_build_cop_mapping
+    answers = [nil, Cutter::FileSettings.new(@values)].map { Cutter::BuildCop::FileSettings.of(it) }
+
+    assert_equal [nil, nil], answers
+  end
+
+  def test_gives_the_build_cop_mapping_of_a_file
+    @values = { "build-cop" => { "days" => 5 } }
+
+    assert_equal "5", Cutter::BuildCop::FileSettings.of(Cutter::FileSettings.new(@values)).days_text
   end
 
   private

@@ -12,6 +12,7 @@ require_relative "verbatim"
 require_relative "watch"
 require_relative "../github/error"
 require_relative "../step"
+require_relative "../unusable_settings"
 
 module Cutter
   module BuildCop
@@ -47,9 +48,10 @@ module Cutter
 
         # The settings file at the commit replaces the inputs here as in the
         # build cop job, which reads the same commit.
-        @watched = @watched.reading(github)
-        problem = @watched.problem
-        problem ? stopped(problem) : watch(github, Watch.new(@watched.runs(github), timer))
+        watched = @watched.reading(github)
+        return stopped(watched.problem) if watched.is_a?(UnusableSettings)
+
+        watch(github, Watch.new(watched.runs(github), timer))
       end
 
       def watch(github, watch)

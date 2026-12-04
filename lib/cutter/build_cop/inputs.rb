@@ -5,6 +5,7 @@ require_relative "file_settings"
 require_relative "guarded"
 require_relative "../issues"
 require_relative "../settings"
+require_relative "../unusable_settings"
 require_relative "workflows"
 require_relative "idle"
 require_relative "input_settings"
@@ -23,12 +24,9 @@ module Cutter
       end
 
       def reading(github)
-        file = Settings.file(@env, github)
-        settings = file && FileSettings.of(file)
-        settings ? Inputs.new(@env, @now, settings) : self
+        settings = FileSettings.of(Settings.file(@env, github)) || InputSettings.read(@env)
+        settings.is_a?(UnusableSettings) ? settings : Inputs.new(@env, @now, settings)
       end
-
-      def problem = @settings.problem
 
       def revert? = @env.fetch("CUTTER_REVERT") == "true"
 
