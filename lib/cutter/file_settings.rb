@@ -13,13 +13,9 @@ module Cutter
     DEFAULTS = { "changelog" => "CHANGELOG.md", "record-command" => "", "title" => "", "release-without-tag" => true }
                .freeze
 
-    def initialize(values, problem: nil)
+    def initialize(values)
       @values = DEFAULTS.merge(values)
-      @problem = problem
     end
-
-    # @dynamic problem
-    attr_reader :problem
 
     def packages
       lines = pairs.map { |prefix, changelog| PackageLine.new(prefix, changelog) }
@@ -34,7 +30,7 @@ module Cutter
 
     def build_cop? = @values.key?("build-cop")
 
-    def build_cop = BuildCop::FileSettings.new(@values["build-cop"].to_h, problem: @problem)
+    def build_cop = BuildCop::FileSettings.new(@values["build-cop"].to_h)
 
     def recorded = { changelog:, packages: pairs.map { it.join(" ") }.join("\n") }
 

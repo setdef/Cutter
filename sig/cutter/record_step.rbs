@@ -686,8 +686,9 @@ module Cutter
     def commands: () -> ^(String text) -> _Command
 
     # Returns the release to record, with the settings Settings.read gives
-    # through `github`.
-    def release: (_GitHub github) -> ReleaseToRecord
+    # through `github`, or those settings, UnusableSettings, when Cutter
+    # can't use them.
+    def release: (_GitHub github) -> (ReleaseToRecord | UnusableSettings)
 
     @env: _Env
     @log: IO | StringIO
@@ -701,8 +702,8 @@ module Cutter
     # and writes what git and the command write to `log`.
     def initialize: (StepEnv env, IO | StringIO log, Time date) -> void
 
-    # Returns why the release can't be recorded: the settings' problem, or
-    # that the tagged commit is on no branch Cutter releases it from. Returns
+    # Returns why the release can't be recorded: that the tagged commit is
+    # on no branch Cutter releases it from. Returns
     # nil when it can. Asks `github` the first time this method or
     # #recordings asks.
     def problem: (_GitHub github) -> String?

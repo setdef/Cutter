@@ -8,16 +8,22 @@ module Cutter
     # Returns the settings of the commit the run is for, `GITHUB_SHA` in
     # `env`: those of the settings file at that commit, read through
     # `github`'s contents endpoint, when the commit has one, and otherwise
-    # the step's inputs in `env`, as InputSettings reads them. With the file,
-    # every setting comes from it alone, and the inputs aren't read. Raises
-    # Cutter::GitHub::Error when GitHub fails.
-    def self.read: (_Env env, _Contents github) -> _Settings
+    # the step's inputs in `env`, as .inputs reads them. With the file,
+    # every setting comes from it alone, and the inputs aren't read. When
+    # Cutter can't use the file, or the inputs, returns UnusableSettings,
+    # which answers no setting, so a caller asks which it got before it
+    # asks for a setting. Raises Cutter::GitHub::Error when GitHub fails.
+    def self.read: (_Env env, _Contents github) -> (_Settings | UnusableSettings)
 
     # Returns the settings of the settings file at the commit the run is for,
-    # `GITHUB_SHA` in `env`, read through `github`'s contents endpoint, or nil
-    # when the commit has none. Raises Cutter::GitHub::Error when GitHub
-    # fails.
-    def self.file: (_Env env, _Contents github) -> FileSettings?
+    # `GITHUB_SHA` in `env`, read through `github`'s contents endpoint, as
+    # SettingsFile#settings gives them, or nil when the commit has none.
+    # Raises Cutter::GitHub::Error when GitHub fails.
+    def self.file: (_Env env, _Contents github) -> (FileSettings | UnusableSettings)?
+
+    # Returns the step's inputs in `env`, as InputSettings reads them, or
+    # UnusableSettings with InputSettings#problem when it has one.
+    def self.inputs: (_Env env) -> (InputSettings | UnusableSettings)
   end
 
   # What Settings.read asks of GitHub.
@@ -25,6 +31,18 @@ module Cutter
     # Returns the text of the file at `path`, from the repository's root, at
     # the commit `commit`, or nil when there is no such file there.
     def file: (String path, String commit) -> String?
+  end
+
+  # Settings Cutter can't use, which answer no setting, only why.
+  class UnusableSettings
+    # Holds `problem`, why Cutter can't use the settings.
+    def initialize: (String problem) -> void
+
+    # Why Cutter can't use the settings, such as `Cutter can't use
+    # .config/cutter.yml at 4f2a9c1: title is not a string`.
+    attr_reader problem: String
+
+    @problem: String
   end
 
   # A settings file, as its text reads at a commit.
@@ -37,20 +55,20 @@ module Cutter
 
     # Returns the settings the file gives, each key it leaves out with the
     # default of the input it replaces. When Cutter can't use the file,
-    # returns settings whose problem says why, such as `Cutter can't use
-    # .config/cutter.yml at 4f2a9c1: title is not a string`, with the
-    # problem SettingsYaml or SettingsCheck finds, and which name nothing
-    # in the file but a key's path.
-    def settings: () -> FileSettings
+    # returns UnusableSettings whose problem says why, such as `Cutter
+    # can't use .config/cutter.yml at 4f2a9c1: title is not a string`, with
+    # the problem SettingsYaml or SettingsCheck finds, and which names
+    # nothing in the file but a key's path.
+    def settings: () -> (FileSettings | UnusableSettings)
 
     @yaml: SettingsYaml
     @commit: String
 
-    private def checked: (untyped document) -> FileSettings
-    private def unusable: (String problem) -> FileSettings
+    private def checked: (untyped document) -> (FileSettings | UnusableSettings)
+    private def unusable: (String problem) -> UnusableSettings
   end
 
-  # The settings a settings file gives.
+  # The settings a settings file gives, once Cutter finds it can use them.
   class FileSettings
     # Each setting's value when the file leaves its key out: the documented
     # default of the input it replaces. A file with no `packages` key lists
@@ -58,12 +76,8 @@ module Cutter
     DEFAULTS: Hash[String, untyped]
 
     # Holds `values`, a mapping of settings that SettingsCheck finds no
-    # problem in, with the DEFAULTS for the keys it lacks, and `problem`,
-    # why the file can't be used, or nil when it can.
-    def initialize: (Hash[String, untyped] values, ?problem: String?) -> void
-
-    # Why the file can't be used, or nil when it can.
-    attr_reader problem: String?
+    # problem in, with the DEFAULTS for the keys it lacks.
+    def initialize: (Hash[String, untyped] values) -> void
 
     # Returns the packages the file lists, each with its tag prefix and
     # changelog, or, when it lists none, the repository's one project with
@@ -80,12 +94,10 @@ module Cutter
     def release_without_tag?: () -> bool
 
     # Returns whether the file has a `build-cop` mapping, so that the build cop
-    # takes its settings from the file and not its inputs. A file Cutter can't
-    # use has one, empty, so that it stops the build cop's run.
+    # takes its settings from the file and not its inputs.
     def build_cop?: () -> bool
 
-    # Returns the build cop's settings the file gives, with the file's
-    # problem, when it has one.
+    # Returns the build cop's settings the file gives.
     def build_cop: () -> BuildCop::FileSettings
 
     # Returns the changelog, and the packages as the `packages` input would
@@ -93,7 +105,6 @@ module Cutter
     def recorded: () -> Hash[Symbol, String]
 
     @values: Hash[String, untyped]
-    @problem: String?
 
     private def changelog: () -> String
     private def pairs: () -> Array[[String, String]]

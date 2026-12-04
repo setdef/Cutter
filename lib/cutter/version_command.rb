@@ -7,6 +7,7 @@ require_relative "settings"
 require_relative "step"
 require_relative "step_env"
 require_relative "trigger"
+require_relative "unusable_settings"
 require_relative "version_names"
 require_relative "version_record"
 
@@ -32,8 +33,10 @@ module Cutter
     private
 
     def named(settings, github)
-      problem = settings.problem
-      problem ? stop(problem) : write(StepEnv.new(@env, settings), github)
+      case settings
+      when UnusableSettings then stop(settings.problem)
+      else write(StepEnv.new(@env, settings), github)
+      end
     end
 
     def write(env, github)

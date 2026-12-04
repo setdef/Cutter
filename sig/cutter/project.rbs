@@ -138,9 +138,6 @@ module Cutter
   # version workflows' `changelog`, `packages`, `record-command`, `title`,
   # and `release-without-tag` inputs give.
   interface _Settings
-    # Returns why the settings can't be used, or nil when they can.
-    def problem: () -> String?
-
     # Returns the packages, or the repository's one project with its
     # changelog.
     def packages: () -> _Packages
@@ -172,7 +169,8 @@ module Cutter
     # Reads the inputs from `env`.
     def initialize: (_Env env) -> void
 
-    # Returns the packages input's problem, as Packages#problem gives it.
+    # Returns the packages input's problem, as Packages#problem gives it,
+    # which Settings.inputs gives as UnusableSettings.
     def problem: () -> String?
 
     # Returns the packages input, with the changelog input, as Packages.read

@@ -32,7 +32,7 @@ module Cutter
     @env: _Env
     @step: Step
 
-    private def named: (_Settings settings, _GitHub github) -> Integer
+    private def named: (_Settings | UnusableSettings settings, _GitHub github) -> Integer
     private def write: (StepEnv env, _GitHub github) -> Integer
     private def unread: (String why) -> Integer
     private def stop: (String message) -> Integer

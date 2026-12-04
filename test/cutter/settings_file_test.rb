@@ -14,13 +14,21 @@ class SettingsFileTest < Minitest::Test
   def test_gives_the_settings_of_a_file_cutter_can_use
     read("title: Invoice\n")
 
-    assert_equal [nil, "Invoice"], [settings.problem, settings.title]
+    assert_equal [Cutter::FileSettings, "Invoice"], [settings.class, settings.title]
   end
 
   def test_says_why_cutter_cant_use_a_file_and_names_it_at_the_commit
     read("title: 1\n")
 
     assert_equal "Cutter can't use .config/cutter.yml at 4f2a9c1: title is not a string", settings.problem
+  end
+
+  def test_gives_no_setting_for_a_file_cutter_cant_use
+    read("title: 1\n")
+
+    given = settings.class
+
+    assert_equal [Cutter::UnusableSettings, [:problem]], [given, given.public_instance_methods(false)]
   end
 
   def test_says_why_cutter_cant_load_a_file

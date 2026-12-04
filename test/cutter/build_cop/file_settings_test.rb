@@ -30,9 +30,10 @@ class BuildCopFileSettingsTest < Minitest::Test
   end
 
   def test_gives_the_problem_of_a_file_cutter_cant_use
-    settings = Cutter::FileSettings.new({}, problem: "Cutter can't use .config/cutter.yml at 4f2a9c1: it is not YAML")
+    settings = Cutter::BuildCop::FileSettings.new({}, problem: "Cutter can't use .config/cutter.yml at 4f2a9c1: " \
+                                                               "it is not YAML")
 
-    assert_equal "Cutter can't use .config/cutter.yml at 4f2a9c1: it is not YAML", settings.build_cop.problem
+    assert_equal "Cutter can't use .config/cutter.yml at 4f2a9c1: it is not YAML", settings.problem
   end
 
   private
