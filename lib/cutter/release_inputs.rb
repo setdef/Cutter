@@ -12,9 +12,9 @@ require_relative "tagged"
 
 module Cutter
   class ReleaseInputs
-    def self.of_tag(env, github, packages)
+    def self.of_tag(env, github)
       name = env.fetch("GITHUB_REF_NAME")
-      project = packages.of_tag(name)
+      project = env.settings.packages.of_tag(name)
       new(env, github, project).release(project.tag(name))
     end
 
@@ -37,12 +37,7 @@ module Cutter
 
     def trunk = ChangelogFile.new(@github, @project.changelog, "trunk")
 
-    def title = @project.name || named
-
-    def named
-      given = @env.fetch("CUTTER_TITLE")
-      given.empty? ? @env.fetch("GITHUB_REPOSITORY").split("/").last.to_s : given
-    end
+    def title = @project.name || @env.title
 
     def artifact
       name = @env.fetch("CUTTER_ARTIFACT")

@@ -8,5 +8,5 @@
 require_relative "../lib/cutter/recorded_release"
 require_relative "../tasks/example_pins"
 
-commit = Cutter::RecordedRelease.new(ENV).tagged.commit
+commit = Cutter::RecordedRelease.new(ENV).commit
 ExamplePins.new(Dir.pwd).raise_to(ENV.fetch("CUTTER_VERSION"), commit).each { puts "Raised the pins in #{it}." }

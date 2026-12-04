@@ -4,7 +4,8 @@ require "English"
 require_relative "github/error"
 require_relative "issues"
 require_relative "logged_step"
-require_relative "packages"
+require_relative "input_settings"
+require_relative "step_env"
 require_relative "preview_inputs"
 require_relative "tag_run"
 require_relative "trigger"
@@ -12,14 +13,14 @@ require_relative "trigger"
 module Cutter
   class ReleaseCommand
     def initialize(env, out, err, tracker)
-      @env = env
+      @env = StepEnv.new(env, InputSettings.new(env))
       @err = err
       @step = LoggedStep.new(env, out)
       @desk = Issues.desk(env, tracker, @step)
     end
 
     def run(github)
-      settle(Trigger.new(@env, packages), github)
+      settle(Trigger.new(@env, @env.settings.packages), github)
     rescue GitHub::Error
       stop("#{$ERROR_INFO}; run the release job again")
     end
@@ -42,14 +43,12 @@ module Cutter
       broken = github.problem
       return stop(broken) if broken
 
-      PreviewInputs.new(@env, github, packages).report(@step, @err).settle(@desk)
+      PreviewInputs.new(@env, github).report(@step, @err).settle(@desk)
     end
 
     def release_for(github)
-      TagRun.new(@env, @step, @desk, @err).release(github, packages)
+      TagRun.new(@env, @step, @desk, @err).release(github)
     end
-
-    def packages = Packages.from(@env)
 
     def pass(message)
       @step.pass(message)

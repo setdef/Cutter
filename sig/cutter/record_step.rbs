@@ -624,6 +624,14 @@ module Cutter
     private def recording: (_Checkout checkout, ReleaseRecord record, RecordCommand command) -> Recording
   end
 
+  # The caller's workflow that a run of the release workflow is part of.
+  module CallerWorkflow
+    # Returns the name of the caller's workflow file, such as `ci.yml`, from
+    # the ref in the variable `CUTTER_WORKFLOW_REF` of `env`, which holds the
+    # repository, the file's path, and the run's ref.
+    def self.file: (_Env env) -> String
+  end
+
   # The release that a run's record step records, as the step's variables
   # name it.
   class RecordedRelease
@@ -637,21 +645,24 @@ module Cutter
     # Reads the release from `env` when asked.
     def initialize: (_Env env) -> void
 
-    # Returns the project or package whose tag the release is of, as
-    # Packages#of_tag says, by the packages input in `env`.
-    def project: () -> Project
+    # Returns the name of the release's tag: the run's own in a run for a
+    # tag, and the one its release step found unfinished in a run for a
+    # branch.
+    def name: () -> String
 
-    # Returns the release's tag: the run's own in a run for a tag, and the
-    # one its release step found unfinished in a run for a branch.
-    def tag: () -> Tag
+    # Returns the full SHA of the commit the release's tag points at.
+    def commit: () -> String
 
-    # Returns the release's tag, and the full SHA of the commit it points
-    # at.
-    def tagged: () -> Tagged
+    # Returns the project or package of `packages` whose tag the release is
+    # of, as _Packages#of_tag says.
+    def project: (_Packages packages) -> Project
+
+    # Returns the release's tag, as a tag of its #project in `packages`, and
+    # the commit it points at.
+    def tagged: (_Packages packages) -> Tagged
 
     @env: _Env
 
-    private def name: () -> String
     private def named: () -> Array[String]
   end
 
@@ -704,11 +715,12 @@ module Cutter
     # the repository's one project when the input names none.
     def project: () -> Project
 
-    @env: _Env
+    @env: StepEnv
     @log: IO | StringIO
     @date: Time
     @branch: ReleaseBranch?
 
+    private def packages: () -> _Packages
     private def released: () -> RecordedRelease
     private def commit: () -> String
     private def repository_url: () -> String

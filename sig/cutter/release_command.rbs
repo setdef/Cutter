@@ -6,6 +6,27 @@ module Cutter
     def fetch: (String name) -> String
   end
 
+  # A step's environment, with the project's settings, which every part of
+  # the step that reads a setting asks for in place of the step's inputs.
+  class StepEnv
+    # Holds the variables of `env` and `settings`.
+    def initialize: (_Env env, _Settings settings) -> void
+
+    # The project's settings.
+    attr_reader settings: _Settings
+
+    # Returns the value of the variable of `env` named `name`. Raises
+    # KeyError when it isn't set.
+    def fetch: (String name) -> String
+
+    # Returns the start of the title of a release of the repository's one
+    # project: the title the settings give, or, when it is empty, the
+    # repository's name, from `GITHUB_REPOSITORY`.
+    def title: () -> String
+
+    @env: _Env
+  end
+
   # The GitHub Actions step Cutter runs in: its outputs, its summary, and
   # its error annotations.
   class Step
@@ -81,24 +102,24 @@ module Cutter
   # The release that the step's inputs describe.
   class ReleaseInputs
     # Returns the release of the tag the run is for, as #release does, for
-    # the project or package of `packages` that the tag is of, with the
-    # inputs in `env`, through `github`.
-    def self.of_tag: (_Env env, _GitHub github, _Packages packages) -> Release
+    # the project or package of the settings in `env` that the tag is of,
+    # titled as they give, with the run in `env`, through `github`.
+    def self.of_tag: (StepEnv env, _GitHub github) -> Release
 
     # Reads the inputs from `env`, for `project`, at the commit the run is
     # for, and asks `github` about them. Takes `news`, the changelog's new
     # entries at that commit, or reads them.
-    def initialize: (_Env env, _GitHub github, Project project, ?NewChanges news) -> void
+    def initialize: (StepEnv env, _GitHub github, Project project, ?NewChanges news) -> void
 
     # Returns the release of `tag`, one of the project's tags, on the commit
     # the run is for. Titles it with the project's name, or, for a project
-    # that has none, with the title input or the repository's name. Takes
-    # the project's changelog, at the commit and at trunk's tip, which says
-    # whether GitHub's release is recorded, and the artifact the inputs name,
-    # or no files when the `artifact` input is empty.
+    # that has none, with StepEnv#title. Takes the project's changelog, at
+    # the commit and at trunk's tip, which says whether GitHub's release is
+    # recorded, and the artifact the inputs name, or no files when the
+    # `artifact` input is empty.
     def release: (Tag tag) -> Release
 
-    @env: _Env
+    @env: StepEnv
     @github: _GitHub
     @project: Project
     @news: NewChanges
@@ -108,7 +129,6 @@ module Cutter
     private def stable: (Tag tag) -> StableBranch
     private def trunk: () -> ChangelogFile
     private def title: () -> String
-    private def named: () -> String
     private def artifact: () -> _Files
   end
 
@@ -127,9 +147,9 @@ module Cutter
 
   # What a run for a branch is for, as the step's inputs describe it.
   class PreviewInputs
-    # Reads the inputs from `env`, for each project or package of
-    # `packages`, and asks `github` about them.
-    def initialize: (_Env env, _GitHub github, _Packages packages) -> void
+    # Reads the run from `env`, for each project or package of its
+    # settings, and asks `github` about them.
+    def initialize: (StepEnv env, _GitHub github) -> void
 
     # Returns what the commit the run is for would release as: for the
     # repository's one project, or for each package, in the order the
@@ -143,10 +163,10 @@ module Cutter
     # order.
     def previews: () -> Array[Preview]
 
-    # Writes #preview's report to `step`. Then, when the
-    # `CUTTER_RELEASE_WITHOUT_TAG` variable is `true` and the run previews
-    # one project whose commit a tag could release, releases it as
-    # UntaggedRelease#release does, writing what drafts it deletes to `err`.
+    # Writes #preview's report to `step`. Then, when the settings release
+    # without a tag, and the run previews one project whose commit a tag
+    # could release, releases it as UntaggedRelease#release does, writing
+    # what drafts it deletes to `err`.
     # Otherwise, or when something holds that release, says what, and writes
     # the release that #unfinished finds, as Unfinished#report does, or,
     # when there is none, sets the `published` and `record` outputs to
@@ -159,9 +179,8 @@ module Cutter
     # what #preview asked GitHub.
     def unfinished: () -> Unfinished?
 
-    @env: _Env
+    @env: StepEnv
     @github: _GitHub
-    @packages: _Packages
     @previews: Array[Preview]?
 
     private def commit: () -> String
@@ -173,16 +192,16 @@ module Cutter
   # Which release of its own commit a run for a branch makes.
   module UntaggedReleases
     # Returns the release of the commit the run is for, as the one preview
-    # of `previews` names its tag, when the `CUTTER_RELEASE_WITHOUT_TAG`
-    # variable of `env` is `true`, and a tag of a version can release the
-    # commit. Otherwise returns a NoUntaggedRelease, and for two or more
-    # previews, since one run's outputs and record step hold one release,
-    # the one NoUntaggedRelease.several returns.
-    def self.of: (_Env env, _GitHub github, Array[Preview] previews) -> (UntaggedRelease | NoUntaggedRelease)
+    # of `previews` names its tag, when the settings of `env` release
+    # without a tag, and a tag of a version can release the commit.
+    # Otherwise returns a NoUntaggedRelease, and for two or more previews,
+    # since one run's outputs and record step hold one release, the one
+    # NoUntaggedRelease.several returns.
+    def self.of: (StepEnv env, _GitHub github, Array[Preview] previews) -> (UntaggedRelease | NoUntaggedRelease)
 
     # Returns the release of `preview`'s commit, when it names a tag, and
     # otherwise a NoUntaggedRelease that holds nothing.
-    def self.of_one: (_Env env, _GitHub github, Preview preview) -> (UntaggedRelease | NoUntaggedRelease)
+    def self.of_one: (StepEnv env, _GitHub github, Preview preview) -> (UntaggedRelease | NoUntaggedRelease)
   end
 
   # The release of the commit a run for trunk or a release branch is for,
@@ -190,8 +209,9 @@ module Cutter
   # version workflow named.
   class UntaggedRelease
     # Releases `tag`, the tag that `preview` says a release of the commit the
-    # run is for would have, with the inputs in `env`, through `github`.
-    def initialize: (_Env env, _GitHub github, Preview preview, Tag tag) -> void
+    # run is for would have, with the run and the settings in `env`,
+    # through `github`.
+    def initialize: (StepEnv env, _GitHub github, Preview preview, Tag tag) -> void
 
     # Returns what holds the release back, as UntaggedHold#problem finds it,
     # having written nothing. Otherwise returns nil, having either sent the
@@ -202,7 +222,7 @@ module Cutter
     # `record-tag` and `record-commit` outputs to the tag and the commit.
     def release: (Step step, IO | StringIO err) -> Hold
 
-    @env: _Env
+    @env: StepEnv
     @github: _GitHub
     @preview: Preview
     @tagging: CommitTag
@@ -216,9 +236,9 @@ module Cutter
   # What holds back the release of the commit that a run for a branch would
   # tag.
   class UntaggedHold
-    # Asks about the release that `tagging` would tag, with the inputs in
-    # `env`, through `github`.
-    def initialize: (_Env env, _GitHub github, CommitTag tagging) -> void
+    # Asks about the release that `tagging` would tag, with the run and the
+    # settings in `env`, through `github`.
+    def initialize: (StepEnv env, _GitHub github, CommitTag tagging) -> void
 
     # Returns what keeps a run for a branch from releasing its commit, as a
     # Hold, or nil when nothing does. Nothing does when the commit can be
@@ -235,7 +255,7 @@ module Cutter
     # finished.
     def problem: (Publication publication) -> Hold?
 
-    @env: _Env
+    @env: StepEnv
     @github: _GitHub
     @tagging: CommitTag
 
@@ -418,10 +438,10 @@ module Cutter
   class TagRun
     # Reads the run from `env`, writes to `step` and, what its outputs don't
     # show, to `err`, and tells a person through `desk`.
-    def initialize: (_Env env, Step step, Issues::_Desk desk, IO | StringIO err) -> void
+    def initialize: (StepEnv env, Step step, Issues::_Desk desk, IO | StringIO err) -> void
 
     # Releases the tag the run is for, from the release that
-    # ReleaseInputs.of_tag reads for `packages`, through `github`, as
+    # ReleaseInputs.of_tag reads, through `github`, as
     # ReleaseCommand#run says. A check that stops it files
     # ReleaseConcerns.release of the tag, and so does a GitHub::Error from
     # `github`, with ReleaseConcerns.waiting, since no later run finishes the
@@ -429,9 +449,9 @@ module Cutter
     # or published by this run, closes the release's issue, or
     # ReleaseConcerns::APP's. Returns what the desk settles on, or 0 when the
     # run goes on to the record step.
-    def release: (_GitHub github, _Packages packages) -> Integer
+    def release: (_GitHub github) -> Integer
 
-    @env: _Env
+    @env: StepEnv
     @step: Step
     @desk: Issues::_Desk
     @err: IO | StringIO
@@ -522,7 +542,7 @@ module Cutter
     # in a run for a branch files nothing and returns 1.
     def run: (_GitHub github) -> Integer
 
-    @env: _Env
+    @env: StepEnv
     @err: IO | StringIO
     @step: Step
     @desk: Issues::_Desk
@@ -531,7 +551,6 @@ module Cutter
     private def proceed: (_GitHub github) -> Integer
     private def preview_for: (_GitHub github) -> Integer
     private def release_for: (_GitHub github) -> Integer
-    private def packages: () -> _Packages
     private def pass: (String message) -> Integer
     private def stop: (String message) -> Integer
   end

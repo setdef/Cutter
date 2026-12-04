@@ -14,8 +14,8 @@ module Cutter
       @err = err
     end
 
-    def release(github, packages)
-      settle(ReleaseInputs.of_tag(@env, github, packages), github)
+    def release(github)
+      settle(ReleaseInputs.of_tag(@env, github), github)
     rescue GitHub::Error
       waiting($ERROR_INFO)
     end

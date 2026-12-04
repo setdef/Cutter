@@ -6,8 +6,6 @@ require_relative "strays"
 
 module Cutter
   class Packages
-    def self.from(env) = read(env.fetch("CUTTER_PACKAGES"), env.fetch("CUTTER_CHANGELOG"))
-
     def self.read(text, changelog)
       lines = text.lines.map(&:strip).reject(&:empty?)
       lines.empty? ? SoleProject.new(changelog) : new(lines.map { PackageLine.read(it) }, changelog)

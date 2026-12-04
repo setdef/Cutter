@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
+require_relative "caller_workflow"
 require_relative "carrier"
 require_relative "own_line"
-require_relative "packages"
+require_relative "input_settings"
 require_relative "published_release"
 
 module Cutter
@@ -20,12 +21,10 @@ module Cutter
 
     private
 
-    def packages = Packages.from(@env)
+    def packages = InputSettings.new(@env).packages
 
     def carriers(github, clones)
-      # A workflow's ref is its repository, its path, and the run's ref, such
-      # as `acme/invoice/.github/workflows/ci.yml@refs/heads/trunk`.
-      workflow = File.basename(@env.fetch("CUTTER_WORKFLOW_REF")[/\A[^@]*/].to_s)
+      workflow = CallerWorkflow.file(@env)
       ->(project) { Carrier.new(github, clones, workflow, project.changelog) }
     end
   end

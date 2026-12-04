@@ -2,32 +2,31 @@
 
 require_relative "branch_records"
 require_relative "caller_command"
+require_relative "caller_workflow"
 require_relative "checkouts"
+require_relative "input_settings"
 require_relative "new_changes"
 require_relative "recorded_release"
 require_relative "release_branch"
 require_relative "release_record"
+require_relative "step_env"
 
 module Cutter
   class RecordInputs
     def initialize(env, log, date)
-      @env = env
+      @env = StepEnv.new(env, InputSettings.new(env))
       @log = log
       @date = date
       @branch = nil
     end
 
-    def tag = released.tag
+    def tag = tagged.tag
 
-    def workflow
-      # A workflow's ref is its repository, its path, and the run's ref, such
-      # as `acme/invoice/.github/workflows/ci.yml@refs/tags/v0.4.0`.
-      File.basename(@env.fetch("CUTTER_WORKFLOW_REF").split("@").first.to_s)
-    end
+    def workflow = CallerWorkflow.file(@env)
 
     def checkouts(folder, credentials) = Checkouts.new(url: "#{repository_url}.git", folder:, credentials:, log: @log)
 
-    def command = CallerCommand.new(@env.fetch("CUTTER_RECORD_COMMAND"), @log)
+    def command = CallerCommand.new(@env.settings.record_command, @log)
 
     def problem(github) = branch(github).problem
 
@@ -36,11 +35,13 @@ module Cutter
       BranchRecords.new(record:, project:, log: @log).on(branch(github).name.to_s, checkouts, command)
     end
 
-    def tagged = released.tagged
+    def tagged = released.tagged(packages)
 
-    def project = released.project
+    def project = released.project(packages)
 
     private
+
+    def packages = @env.settings.packages
 
     def released = RecordedRelease.new(@env)
 

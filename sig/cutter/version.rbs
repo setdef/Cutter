@@ -3,9 +3,6 @@ module Cutter
   # version to build a commit with, before the build, in the same run as the
   # release job that publishes what the build made.
   class VersionCommand
-    # What the step says when standard input held no token.
-    TOKENLESS: String
-
     # Reads the step's variables from `env`, and writes its annotations to
     # `out`.
     def initialize: (_Env env, IO | StringIO out) -> void
@@ -25,15 +22,36 @@ module Cutter
     # summary, records nothing, and returns 1.
     def run: (_GitHub github) -> Integer
 
-    @env: _Env
+    @env: StepEnv
     @step: Step
-    @packages: _Packages
+
+    private def stop: (String message) -> Integer
+  end
+
+  # The tags a run of the version step names for the build, as BuildVersion
+  # writes them.
+  class VersionNames
+    # What the step says when standard input held no token.
+    TOKENLESS: String
+
+    # Reads the run and its settings from `env`, and writes what it names
+    # to `step`.
+    def initialize: (StepEnv env, Step step) -> void
+
+    # Names the tags a release of the commit would have, as BuildVersion
+    # does, and returns them. With `notice`, says it in the summary and
+    # names none. A run for a tag names that tag when its name is a
+    # version's, and asks `github` nothing. A run for trunk or a release
+    # branch names what a release of its commit would be called, and asks
+    # `github` for it. A failure of GitHub's, or a missing token, names
+    # nothing and writes a warning.
+    def tags: (String? notice, _GitHub github) -> Array[Tag]
+
+    @env: StepEnv
     @build: BuildVersion
 
-    private def named: (String? notice, _GitHub github) -> Array[Tag]
     private def tagged: () -> Array[Tag]
     private def previewed: (_GitHub github) -> Array[Tag]
-    private def stop: (String message) -> Integer
   end
 
   # What a run's build is told to build a commit with: the `commit`,
@@ -79,9 +97,10 @@ module Cutter
   # of the same run.
   class VersionRecord
     # Returns the record whose file is at the path `CUTTER_VERSION_RECORD`
-    # holds, for Cutter's commit in `CUTTER_WORKFLOW_SHA`, the changelog and
-    # packages inputs, and the commit the run is for, all from `env`.
-    def self.from: (_Env env) -> VersionRecord
+    # holds, for Cutter's commit in `CUTTER_WORKFLOW_SHA`, the commit the
+    # run is for, and the changelog and packages its settings give, all
+    # from `env`.
+    def self.from: (StepEnv env) -> VersionRecord
 
     # Keeps the file at `path`, with `facts`.
     def initialize: (String path, **String facts) -> void

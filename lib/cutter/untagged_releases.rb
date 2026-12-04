@@ -6,7 +6,7 @@ require_relative "untagged_release"
 module Cutter
   module UntaggedReleases
     def self.of(env, github, previews)
-      return NoUntaggedRelease.new unless env.fetch("CUTTER_RELEASE_WITHOUT_TAG") == "true"
+      return NoUntaggedRelease.new unless env.settings.release_without_tag?
 
       # One run's outputs and record step hold one release, so a run for a
       # branch releases its commit for one project alone.

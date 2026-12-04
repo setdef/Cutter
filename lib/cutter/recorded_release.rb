@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "packages"
 require_relative "tagged"
 
 module Cutter
@@ -14,15 +13,15 @@ module Cutter
       @env = env
     end
 
-    def project = Packages.from(@env).of_tag(name)
+    def name = named.first
 
-    def tag = project.tag(name)
+    def commit = named.last
 
-    def tagged = Tagged.new(tag, named.last)
+    def project(packages) = packages.of_tag(name)
+
+    def tagged(packages) = Tagged.new(project(packages).tag(name), commit)
 
     private
-
-    def name = named.first
 
     def named = (@env.fetch("GITHUB_REF_TYPE") == "tag" ? TAG_RUN : BRANCH_RUN).map { @env.fetch(it) }
   end

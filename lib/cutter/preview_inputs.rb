@@ -10,10 +10,9 @@ require_relative "untagged_releases"
 
 module Cutter
   class PreviewInputs
-    def initialize(env, github, packages)
+    def initialize(env, github)
       @env = env
       @github = github
-      @packages = packages
       @previews = nil
     end
 
@@ -48,6 +47,6 @@ module Cutter
 
     def taggable = TaggableCommit.new(@github, commit)
 
-    def projects = BranchProjects.new(@packages, @env.fetch("GITHUB_REF_NAME")).to_a
+    def projects = BranchProjects.new(@env.settings.packages, @env.fetch("GITHUB_REF_NAME")).to_a
   end
 end

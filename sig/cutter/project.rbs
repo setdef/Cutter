@@ -134,14 +134,74 @@ module Cutter
     def release_branches: () -> Array[String]
   end
 
+  # A project's settings, which Cutter's steps read: what the release and
+  # version workflows' `changelog`, `packages`, `record-command`, `title`,
+  # and `release-without-tag` inputs give.
+  interface _Settings
+    # Returns why the settings can't be used, or nil when they can.
+    def problem: () -> String?
+
+    # Returns the packages, or the repository's one project with its
+    # changelog.
+    def packages: () -> _Packages
+
+    # Returns the start of the title of a project's releases, or an empty
+    # string for the repository's name.
+    def title: () -> String
+
+    # Returns the shell command the record step runs, or an empty string
+    # for none.
+    def record_command: () -> String
+
+    # Returns true when a run for trunk or a release branch releases the
+    # commit it is for.
+    def release_without_tag?: () -> bool
+
+    # Returns the changelog and the packages, as the version workflow keeps
+    # them in its record, under the keys `changelog` and `packages`, so that
+    # the release job can tell whether both read the same.
+    def recorded: () -> Hash[Symbol, String]
+  end
+
+  # A project's settings as the step's inputs give them, in the variables
+  # `CUTTER_CHANGELOG`, `CUTTER_PACKAGES`, `CUTTER_TITLE`,
+  # `CUTTER_RECORD_COMMAND`, and `CUTTER_RELEASE_WITHOUT_TAG`. Each step's
+  # environment holds only the inputs it reads, so each variable is read
+  # only when its setting is asked for.
+  class InputSettings
+    # Reads the inputs from `env`.
+    def initialize: (_Env env) -> void
+
+    # Returns the packages input's problem, as Packages#problem gives it.
+    def problem: () -> String?
+
+    # Returns the packages input, with the changelog input, as Packages.read
+    # reads them.
+    def packages: () -> _Packages
+
+    # Returns the title input.
+    def title: () -> String
+
+    # Returns the record-command input.
+    def record_command: () -> String
+
+    # Returns true when the release-without-tag input is `true`.
+    def release_without_tag?: () -> bool
+
+    # Returns the changelog and packages inputs, as given.
+    def recorded: () -> Hash[Symbol, String]
+
+    @env: _Env
+    @packages: _Packages?
+
+    private def changelog: () -> String
+    private def packages_text: () -> String
+  end
+
   # The `packages` input of a repository of several packages: one line for
   # each, its tag prefix, spaces, and the path of its changelog, from the
   # repository's root, such as `ferro-url/ gems/url/CHANGELOG.md`.
   class Packages
-    # Returns the input that `env` gives in `CUTTER_PACKAGES`, with the
-    # `changelog` input in `CUTTER_CHANGELOG`, as #read reads it.
-    def self.from: (_Env env) -> _Packages
-
     # Reads `text`, the input. Blank lines and the spaces around a line don't
     # count. With no line left, returns the SoleProject whose changelog is
     # at `changelog`, and otherwise the packages of the lines.
