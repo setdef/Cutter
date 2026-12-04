@@ -210,24 +210,27 @@ module Cutter
 
     # Reaches the branch named `branch` of the repository at `url` with
     # `credentials`, and says on `log` before each fetch and push what it
-    # is about to do.
-    def initialize: (url: String, branch: String, credentials: Credentials, log: IO | StringIO) -> void
+    # is about to do. Reads the branch from `from`, the full name of a ref
+    # of the repository, the branch's own by default: a fetch takes that
+    # ref, and #fetch_lacking leaves out what it holds, while a push goes
+    # to the branch, which it creates when the repository lacks it.
+    def initialize: (url: String, branch: String, credentials: Credentials, log: IO | StringIO, ?from: String) -> void
 
     # The branch's name, such as `trunk`.
     attr_reader branch: String
 
-    # Fetches the branch's tip and each of `commits`, by its full SHA, with
-    # `git`, and of each the `depth` commits that end its history, the
-    # commit itself among them. Raises GitFailure, with `git fetch failed`,
-    # when git fails.
+    # Fetches the tip of the ref it reads and each of `commits`, by its
+    # full SHA, with `git`, and of each the `depth` commits that end its
+    # history, the commit itself among them. Raises GitFailure, with
+    # `git fetch failed`, when git fails.
     def fetch: (Git git, *String commits, ?depth: Integer) -> void
 
     # Fetches `released`, a ref of the remote such as `refs/tags/v1.1.0`,
-    # with `git`, and of its history only the commits the branch lacks: for
-    # a release line, trunk's commits since the line began. Each commit
-    # whose parent the branch holds has no parent in the fetched history.
-    # Raises GitFailure, with `git fetch failed`, when git fails, as it does
-    # when the branch holds every commit of `released`.
+    # with `git`, and of its history only the commits the ref it reads
+    # lacks: for a release line, trunk's commits since the line began. Each
+    # commit whose parent that ref holds has no parent in the fetched
+    # history. Raises GitFailure, with `git fetch failed`, when git fails,
+    # as it does when that ref holds every commit of `released`.
     def fetch_lacking: (Git git, String released) -> void
 
     # Fetches `released` again with `git`, one commit deeper, so that the
@@ -242,10 +245,9 @@ module Cutter
 
     @url: String
     @branch: String
+    @from: String
     @credentials: Credentials
     @log: IO | StringIO
-
-    private def ref: () -> String
   end
 
   # A file of a checkout, by its path from the checkout's root.

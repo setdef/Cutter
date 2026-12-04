@@ -56,6 +56,18 @@ class RemoteTest < Minitest::Test
     assert_equal "Cutter: git push https://github.com/acme/invoice.git HEAD:refs/heads/trunk\n", @log.string
   end
 
+  def test_reads_the_ref_it_is_given_and_pushes_to_its_branch
+    remote = Cutter::Remote.new(url: "https://github.com/acme/invoice.git", branch: "release/1.0",
+                                from: "refs/tags/v1.0.3", credentials: Cutter::Credentials.new("t", "https://github.com"),
+                                log: @log)
+    remote.fetch_lacking(@git, "refs/tags/v1.1.0")
+    remote.fetch(@git)
+    remote.push(@git)
+    refs = @git.commands.map { it.arguments.grep(%r{refs/(?:tags/v1\.0|heads)}) }
+
+    assert_equal [["--shallow-exclude=refs/tags/v1.0.3"], ["refs/tags/v1.0.3"], ["HEAD:refs/heads/release/1.0"]], refs
+  end
+
   def test_gives_a_fetch_a_limit_for_a_transfer_that_stalls
     @remote.fetch(@git)
 

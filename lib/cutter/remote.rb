@@ -9,9 +9,10 @@ module Cutter
     # for 60 seconds, so that no fetch or push waits in silence forever.
     LIMIT = %w[-c http.lowSpeedLimit=1000 -c http.lowSpeedTime=60].freeze
 
-    def initialize(url:, branch:, credentials:, log:)
+    def initialize(url:, branch:, credentials:, log:, from: "refs/heads/#{branch}")
       @url = url
       @branch = branch
+      @from = from
       @credentials = credentials
       @log = log
     end
@@ -20,14 +21,14 @@ module Cutter
     attr_reader :branch
 
     def fetch(git, *commits, depth: 1)
-      refs = [ref, *commits]
+      refs = [@from, *commits]
       @log.puts "Cutter: git fetch #{@url} #{refs.join(' ')}"
       @credentials.with { git.run(["fetch", "-q", "--depth=#{depth}", "--no-tags", @url, *refs], config: LIMIT + it) }
     end
 
     def fetch_lacking(git, released)
-      @log.puts "Cutter: git fetch #{@url} #{released}, leaving out what #{@branch} holds"
-      exclude = "--shallow-exclude=#{ref}"
+      @log.puts "Cutter: git fetch #{@url} #{released}, leaving out what #{@from} holds"
+      exclude = "--shallow-exclude=#{@from}"
       @credentials.with { git.run(["fetch", "-q", "--no-tags", exclude, @url, released], config: LIMIT + it) }
     end
 
@@ -37,14 +38,10 @@ module Cutter
     end
 
     def push(git, credentials = @credentials)
-      target = "HEAD:#{ref}"
+      target = "HEAD:refs/heads/#{@branch}"
       @log.puts "Cutter: git push #{@url} #{target}"
       out, pushed, err = credentials.with { git.try(["push", "--porcelain", @url, target], config: LIMIT + it) }
       PushAnswer.new(out, pushed, @branch, err)
     end
-
-    private
-
-    def ref = "refs/heads/#{@branch}"
   end
 end

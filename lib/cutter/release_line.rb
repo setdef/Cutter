@@ -20,6 +20,8 @@ module Cutter
 
     def short = @tip[0, 7].to_s
 
+    def ref = "refs/heads/#{@branch}"
+
     def below?(released) = @version.stable? && @version < released.line
 
     def to_s = @branch

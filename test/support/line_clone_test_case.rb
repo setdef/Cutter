@@ -5,6 +5,7 @@ require "stringio"
 require "tmpdir"
 require "cutter/credentials"
 require "cutter/line_clones"
+require "cutter/release_line"
 require "support/bare_trunk"
 require "support/git_itself"
 require "support/line_server"
@@ -54,6 +55,6 @@ class LineCloneTestCase < Minitest::Test
   def clone
     Cutter::LineClones.new(@root, url: trunk.url, log: StringIO.new,
                                   credentials: Cutter::Credentials.new("t", trunk.server_url))
-                      .of("release/1.0", "CHANGELOG.md")
+                      .of(Cutter::ReleaseLine.new("release/1.0", tip, Cutter::Version::STABLE), "CHANGELOG.md")
   end
 end
