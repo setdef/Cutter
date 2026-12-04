@@ -2,7 +2,6 @@
 
 require_relative "release_branch"
 require_relative "release_lines"
-require_relative "retired_line"
 require_relative "tagged"
 
 module Cutter
@@ -29,15 +28,11 @@ module Cutter
     def github = @carrier.github
 
     def lines(version, tips)
-      living = @judge.living(github, @project, version).map { |line, kinds| line.line(tips, kinds) }
-      [*living.map { onto(it) }, *retired(ReleaseLines.new(tips, @project).below(version), living)]
+      judged = @judge.judge(github, @project, version)
+      living = judged.living.map { |line, kinds| line.line(tips, kinds) }
+      [*living.map { onto(it) }, *judged.gone(ReleaseLines.new(tips, @project).below(version))]
     end
 
     def onto(line) = @carrier.onto(line, @released, line.verdict(github, @carrier.workflow))
-
-    def retired(lines, living)
-      kept = living.map(&:branch)
-      lines.reject { kept.include?(it.branch) }.map { RetiredLine.new(it) }
-    end
   end
 end

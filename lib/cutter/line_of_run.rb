@@ -17,15 +17,15 @@ module Cutter
       trunk = released&.version
       return [] unless released && trunk && @line.below?(trunk)
 
-      [carried(judge.living(github, @project, trunk), released, own)]
+      [carried(judge.judge(github, @project, trunk), released, own)]
     end
 
     private
 
     def github = @carrier.github
 
-    def carried(living, released, own)
-      kinds = living.find { |tagged, _| tagged.branch == @line.branch }&.last
+    def carried(judged, released, own)
+      kinds = judged.kinds_of(@line.branch)
       kinds ? LineRun.new(@carrier, own).outcome(@line.taking(kinds), released) : RetiredLine.new(@line)
     end
   end

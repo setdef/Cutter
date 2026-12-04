@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "judged_lines"
 require_relative "tagged_lines"
 
 module Cutter
@@ -9,6 +10,9 @@ module Cutter
       @now = now
     end
 
-    def living(github, project, released) = @backports.living(TaggedLines.new(github, project, released), @now)
+    def judge(github, project, released)
+      tagged = TaggedLines.new(github, project, released)
+      JudgedLines.new(@backports.living(tagged, @now))
+    end
   end
 end

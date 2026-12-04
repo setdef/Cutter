@@ -963,7 +963,6 @@ module Cutter
     private def github: () -> _Lines
     private def lines: (Version version, Hash[String, String] tips) -> Array[LineOutcome]
     private def onto: (ReleaseLine line) -> LineOutcome
-    private def retired: (Array[ReleaseLine] lines, Array[ReleaseLine] living) -> Array[RetiredLine]
   end
 
   # A run of a line's own CI, which carries onto that line what it lacks of
@@ -1011,7 +1010,7 @@ module Cutter
     @line: ReleaseLine
 
     private def github: () -> _Lines
-    private def carried: (Array[[TaggedLine, Array[Fix::kind]]] living, Tagged released, Integer own) -> LineOutcome
+    private def carried: (JudgedLines judged, Tagged released, Integer own) -> LineOutcome
   end
 
   # Which of a project's lines the backport policy keeps living at the time
@@ -1020,11 +1019,10 @@ module Cutter
     # Judges by `backports`, the project's policy, at the time `now`.
     def initialize: (Backports backports, Time now) -> void
 
-    # Returns each line of `project` below the minor version of `released`,
-    # trunk's newest release, that the policy keeps living, newest first,
-    # with the kinds of fix it takes, from the tags and releases `github`
-    # answers for.
-    def living: (_Lines github, Project project, Version released) -> Array[[TaggedLine, Array[Fix::kind]]]
+    # Returns which lines of `project` below the minor version of
+    # `released`, trunk's newest release, the policy keeps living, from the
+    # tags and releases `github` answers for.
+    def judge: (_Lines github, Project project, Version released) -> JudgedLines
 
     @backports: Backports
     @now: Time
@@ -1137,6 +1135,29 @@ module Cutter
     @lines: Array[TaggedLine]?
 
     private def lines: () -> Array[TaggedLine]
+  end
+
+  # The lines of a project below a version released from trunk that the
+  # backport policy keeps living.
+  class JudgedLines
+    # Each living line, newest first, with the kinds of fix it takes.
+    attr_reader living: Array[[TaggedLine, Array[Fix::kind]]]
+
+    # Judges the lines `living`.
+    def initialize: (Array[[TaggedLine, Array[Fix::kind]]] living) -> void
+
+    # Returns the kinds of fix that the policy keeps the line with the
+    # branch named `branch` living for, or nil when it keeps it living for
+    # neither kind.
+    def kinds_of: (String branch) -> Array[Fix::kind]?
+
+    # Returns a RetiredLine for each of `lines` that the policy keeps living
+    # for neither kind.
+    def gone: (Array[ReleaseLine] lines) -> Array[RetiredLine]
+
+    @living: Array[[TaggedLine, Array[Fix::kind]]]
+
+    private def living?: (ReleaseLine line) -> bool
   end
 
   # The rules a backport policy names living lines by.
