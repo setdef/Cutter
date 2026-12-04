@@ -40,8 +40,8 @@ module Cutter
     VARIABLES: Hash[String, String]
 
     # Runs git in `folder`, and writes what git writes on standard error to
-    # `log`.
-    def initialize: (String folder, IO | StringIO log) -> void
+    # `log`. Every command runs with `variables` added to VARIABLES.
+    def initialize: (String folder, IO | StringIO log, ?variables: Hash[String, String]) -> void
 
     # Runs `git`, with the settings `config` gives as `-c` options, and
     # `arguments`, a command and what follows it, each as one argument,
@@ -55,14 +55,15 @@ module Cutter
     # standard error.
     def try: (Array[String] arguments, ?config: Array[String], ?variables: Hash[String, String]) -> [String, bool, String]
 
-    # Runs git as #run does, with no settings and no added variables, and
-    # returns what it wrote on standard output and its Process::Status, whose
-    # exit status tells a command git can't read (129) from one that failed
-    # (128).
+    # Runs git as #run does, with no settings and no variables beyond those
+    # given to #initialize, and returns what it wrote on standard output and
+    # its Process::Status, whose exit status tells a command git can't read
+    # (129) from one that failed (128).
     def attempt: (Array[String] arguments) -> [String, Process::Status]
 
     @folder: String
     @log: IO | StringIO
+    @variables: Hash[String, String]
 
     private def command: (Array[String] settings, Array[String] words) -> Array[String]
     private def capture: (Array[String] line, Hash[String, String] variables) -> [String, String, Process::Status]

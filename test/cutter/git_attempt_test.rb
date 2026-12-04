@@ -30,6 +30,13 @@ class GitAttemptTest < Minitest::Test
     assert_equal 128, @git.attempt(%w[rev-parse --verify HEAD]).last.exitstatus
   end
 
+  def test_runs_every_command_with_the_variables_it_is_made_with
+    settings = { "GIT_CONFIG_COUNT" => "1", "GIT_CONFIG_KEY_0" => "cutter.test", "GIT_CONFIG_VALUE_0" => "set" }
+    git = Cutter::Git.new(@folder, StringIO.new, variables: settings)
+
+    assert_equal %W[set\n set\n], [git.attempt(%w[config cutter.test]).first, git.run(%w[config cutter.test])]
+  end
+
   def test_reports_what_git_wrote_on_standard_error_and_whether_it_passed
     out, passed, err = @git.try(%w[rev-parse --verify HEAD])
 

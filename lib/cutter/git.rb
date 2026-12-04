@@ -24,9 +24,10 @@ module Cutter
     # reads the push's answer in.
     VARIABLES = { "GIT_TERMINAL_PROMPT" => "0", "LC_ALL" => "C" }.freeze
 
-    def initialize(folder, log)
+    def initialize(folder, log, variables: {})
       @folder = folder
       @log = log
+      @variables = variables
     end
 
     def run(arguments, config: [], variables: {})
@@ -49,7 +50,7 @@ module Cutter
     def command(settings, words) = ["git", "-C", @folder, *settings, *words]
 
     def capture(line, variables)
-      out, err, status = Open3.capture3(VARIABLES.merge(variables), *line)
+      out, err, status = Open3.capture3(VARIABLES.merge(@variables, variables), *line)
       @log.write(err)
       [out, err, status]
     end
