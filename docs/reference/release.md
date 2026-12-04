@@ -225,13 +225,13 @@ Cutter can't use a file:
 - over 64 KiB, which it refuses before it parses it;
 - that isn't YAML, or holds no YAML document, as an empty file or one of comments alone, or more than one;
 - with an alias, or a tag, such as `!!str`: put a value in quotes to make it a string;
-- that gives a key twice in one mapping, has a merge key `<<`, or nests mappings and lists more than 16 deep;
-- with a value YAML reads as a date, a time, or a symbol, such as `2026-12-03` or `:invoice`, which no setting takes: put it in quotes;
+- that gives a key twice in one mapping, counting `~` and `null` as one key, has a key that is a list or a mapping, has a merge key `<<`, or nests mappings and lists more than 16 deep;
 - with a key that is no setting, a value of the wrong type, a changelog path that is empty or has an empty part, `.`, or `..`, a tag prefix the `packages` input would refuse, or two packages with one prefix.
 
 Cutter stops every run for such a file, a run for a branch it previews nothing on included, as it does for a `packages` input it can't read, and files no issue. The message gives the key's path, or a line and a column, and nothing else of the file, such as `Cutter can't use .config/cutter.yml at 4f2a9c1: packages[0].prefix has no letter or digit to title its releases with`.
 
-> **`yes` and `no`.** Cutter reads YAML as Ruby's Psych does, which takes `yes`, `no`, `on`, and `off` for `true` and `false`. `title: no` is then no string, and Cutter refuses it: write `title: "no"`.
+> [!NOTE]
+> Cutter reads the file as YAML 1.2 does, as the editors that check it against the schema do. So `yes`, `no`, `on`, `off`, `1:30`, and `2026-12-03` are strings, and `title: no` gives the title `no`, while `release-without-tag` takes only `true` or `false`, in lowercase, capitalized, or in capitals. Tools that follow YAML 1.1, such as Ruby's Psych, read `yes` and `on` as `true`, and Cutter refuses `release-without-tag: yes`. Not in v0.5.0 or earlier, which read the file as YAML 1.1: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87).
 
 Cutter publishes a JSON Schema of the file, `schema/cutter.schema.json`, JSON Schema draft 2020-12, beside its workflows, so that an editor completes and checks the file. Point your editor at the schema at the commit of Cutter you pin, whose raw address is `https://raw.githubusercontent.com/setdef/Cutter/`, that commit's full SHA, and `/schema/cutter.schema.json`. The schema can't say that two packages may not share a prefix, so only Cutter refuses that.
 

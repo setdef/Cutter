@@ -12,7 +12,13 @@ class SettingsYamlTest < Minitest::Test
   def test_loads_a_mapping
     loaded = problem("title: Invoice\nrelease-without-tag: false\n")
 
-    assert_equal [nil, { "title" => "Invoice", "release-without-tag" => false }], [loaded, @yaml.document]
+    assert_equal [nil, { "title" => "Invoice", "release-without-tag" => false }], [loaded, document]
+  end
+
+  def test_has_no_document_before_it_reads_the_text
+    @yaml = Cutter::SettingsYaml.new("title: Invoice\n")
+
+    assert_nil document
   end
 
   def test_refuses_a_file_over_64_kib_before_it_parses_it
@@ -30,12 +36,6 @@ class SettingsYamlTest < Minitest::Test
                  [problem(""), problem("# title: Invoice\n"), problem("title: A\n---\ntitle: B\n")]
   end
 
-  def test_refuses_a_date_or_a_symbol
-    message = "it has a value YAML reads as a date, a time, or a symbol, which no setting takes; put it in quotes"
-
-    assert_equal [message, message], [problem("title: 2026-12-03\n"), problem("title: :invoice\n")]
-  end
-
   def test_refuses_a_core_tag_its_value_doesnt_fit_without_quoting_the_value
     assert_equal ["it has a tag at line 1, column 8, and Cutter reads none",
                   "it has a tag at line 1, column 8, and Cutter reads none"],
@@ -45,4 +45,6 @@ class SettingsYamlTest < Minitest::Test
   private
 
   def problem(text) = (@yaml = Cutter::SettingsYaml.new(text)).problem
+
+  def document = @yaml&.document
 end
