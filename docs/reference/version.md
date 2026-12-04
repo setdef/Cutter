@@ -23,14 +23,14 @@ The job pins Cutter by commit, as [Pinning Cutter](README.md#pinning-cutter) say
 
 Give it the same `changelog` and `packages` inputs as the release workflow, or leave both out of both.
 
-Not in v0.4.8 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87). When your repository has [the settings file](release.md#the-settings-file), `.config/cutter.yml`, the job reads `changelog` and `packages` from it, as the release workflow does, and none of its inputs: give it none.
+When your repository has [the settings file](release.md#the-settings-file), `.config/cutter.yml`, the job reads `changelog` and `packages` from it, as the release workflow does, and none of its inputs: give it none.
 
 ## Inputs
 
 | Input | Type | Default | What it is |
 | - | - | - | - |
-| `changelog` | string | `CHANGELOG.md` | The path of your changelog, from the repository's root, as the release workflow's [`changelog`](release.md#inputs) input gives it. Not in v0.4.8 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87). Not read when [the settings file](release.md#the-settings-file) exists. |
-| `packages` | string | empty | The packages of a repository that holds several, one line each, as the release workflow's [`packages`](release.md#packages) input gives them. Not in v0.4.8 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87). Not read when [the settings file](release.md#the-settings-file) exists. |
+| `changelog` | string | `CHANGELOG.md` | The path of your changelog, from the repository's root, as the release workflow's [`changelog`](release.md#inputs) input gives it. Not read when [the settings file](release.md#the-settings-file) exists. |
+| `packages` | string | empty | The packages of a repository that holds several, one line each, as the release workflow's [`packages`](release.md#packages) input gives them. Not read when [the settings file](release.md#the-settings-file) exists. |
 
 ## Outputs
 
@@ -42,7 +42,7 @@ Not in v0.4.8 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/is
 
 | The run is for | `version` |
 | - | - |
-| A push of a tag named `v` plus a version, or a package's tag prefix, `v`, and a version | The tag's version. Not in v0.4.8 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87). The run asks GitHub for nothing but [the settings file](release.md#the-settings-file), whose packages say which package the tag is of. |
+| A push of a tag named `v` plus a version, or a package's tag prefix, `v`, and a version | The tag's version. The run asks GitHub for nothing but [the settings file](release.md#the-settings-file), whose packages say which package the tag is of. |
 | A push to, or `workflow_dispatch` on, `trunk` or a `release/X.Y` branch, or a package's release branch | The version the commit would release as, when the changelog lists something new and a tag of that version could be released from the commit. Otherwise empty, as the release workflow's [summary of a run on a branch](release.md#the-summary-of-a-run-on-a-branch) says why. With two or more packages in the `packages` input, empty. |
 | Any other branch, or a tag whose name isn't a version's | Empty. |
 
