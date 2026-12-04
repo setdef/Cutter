@@ -14,7 +14,7 @@ class ReleaseCommandSettingsTest < CommandTestCase
   end
 
   def test_takes_a_settings_default_for_a_key_the_file_leaves_out_and_not_the_input
-    hold("{}\n")
+    hold("changelog: CHANGELOG.md\n")
     run_with
 
     assert_equal ["invoice 0.4.0"], github.published.map(&:title)

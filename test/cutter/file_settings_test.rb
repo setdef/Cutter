@@ -38,6 +38,21 @@ class FileSettingsTest < Minitest::Test
                  @settings.recorded)
   end
 
+  def test_holds_the_release_settings_when_the_file_gives_any_of_the_five_keys
+    keys = { "changelog" => "CHANGELOG.md", "packages" => [], "record-command" => "", "title" => "",
+             "release-without-tag" => true }
+
+    answers = keys.map { Cutter::FileSettings.new([it].to_h).release? }
+
+    assert_equal [true] * 5, answers
+  end
+
+  def test_holds_none_of_the_release_settings_when_the_file_gives_only_the_build_cops
+    answers = [{}, { "build-cop" => {} }].map { Cutter::FileSettings.new(it).release? }
+
+    assert_equal [false, false], answers
+  end
+
   private
 
   def read(values) = @settings = Cutter::FileSettings.new(values)

@@ -13,9 +13,15 @@ module Cutter
     DEFAULTS = { "changelog" => "CHANGELOG.md", "record-command" => "", "title" => "", "release-without-tag" => true }
                .freeze
 
+    # The keys of the release and version workflows' settings.
+    RELEASE_KEYS = [*DEFAULTS.keys, "packages"].freeze
+
     def initialize(values)
+      @given = values
       @values = DEFAULTS.merge(values)
     end
+
+    def release? = @given.keys.intersect?(RELEASE_KEYS)
 
     def packages
       lines = pairs.map { |prefix, changelog| PackageLine.new(prefix, changelog) }

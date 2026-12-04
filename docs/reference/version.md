@@ -23,14 +23,14 @@ The job pins Cutter by commit, as [Pinning Cutter](README.md#pinning-cutter) say
 
 Give it the same `changelog` and `packages` inputs as the release workflow, or leave both out of both.
 
-When your repository has [the settings file](release.md#the-settings-file), `.config/cutter.yml`, the job reads `changelog` and `packages` from it, as the release workflow does, and none of its inputs: give it none.
+When your repository has [the settings file](release.md#the-settings-file), `.config/cutter.yml`, and the file holds at least one of the release workflow's five settings, the job reads `changelog` and `packages` from it, as the release workflow does, and none of its inputs: give it none. A file that holds none of the five, such as one that holds only a `build-cop` key, leaves the job on its inputs.
 
 ## Inputs
 
 | Input | Type | Default | What it is |
 | - | - | - | - |
-| `changelog` | string | `CHANGELOG.md` | The path of your changelog, from the repository's root, as the release workflow's [`changelog`](release.md#inputs) input gives it. Not read when [the settings file](release.md#the-settings-file) exists. |
-| `packages` | string | empty | The packages of a repository that holds several, one line each, as the release workflow's [`packages`](release.md#packages) input gives them. Not read when [the settings file](release.md#the-settings-file) exists. |
+| `changelog` | string | `CHANGELOG.md` | The path of your changelog, from the repository's root, as the release workflow's [`changelog`](release.md#inputs) input gives it. Not read when [the settings file](release.md#the-settings-file) holds any of the release workflow's five settings. |
+| `packages` | string | empty | The packages of a repository that holds several, one line each, as the release workflow's [`packages`](release.md#packages) input gives them. Not read when [the settings file](release.md#the-settings-file) holds any of the release workflow's five settings. |
 
 ## Outputs
 

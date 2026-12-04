@@ -190,7 +190,7 @@ Cut release/1.1 from 2b8c4d1, and started ci.yml there.
 
 The workflow takes one secret, `app-private-key`, which may be left out: the private key of the App whose ID `app-id` holds, as [A GitHub App](#a-github-app) describes.
 
-When your repository has the file `.config/cutter.yml`, the run reads `title`, `changelog`, `record-command`, `packages`, and `release-without-tag` from it, and none of those five inputs: [The settings file](#the-settings-file).
+When your repository has the file `.config/cutter.yml`, and the file holds at least one of `title`, `changelog`, `record-command`, `packages`, and `release-without-tag`, the run reads those five settings from it, and none of those five inputs: [The settings file](#the-settings-file).
 
 ### The settings file
 
@@ -210,15 +210,15 @@ packages:
 ```
 <!-- SPDX-SnippetEnd -->
 
-Each step of each run reads the file through GitHub's API, at the commit the run is for, before anything else it asks GitHub. When the commit has the file:
+Each step of each run reads the file through GitHub's API, at the commit the run is for, before anything else it asks GitHub. When the commit has the file, and the file holds at least one of the five keys:
 
 - Cutter takes all five settings from the file, and ignores those five inputs, whatever you give them. GitHub hands a called workflow an input's default when the caller gives none, so Cutter can't tell an input you gave from its default, and says nothing of one.
-- A key the file leaves out takes the default in [Inputs](#inputs), not the input's value. A file that holds only `{}` releases the repository as one project, with `CHANGELOG.md`, no record command, your repository's name as the title, and `release-without-tag` `true`.
+- A key the file leaves out takes the default in [Inputs](#inputs), not the input's value. A file that holds only `title: Invoice` releases the repository as one project, with `CHANGELOG.md`, no record command, the title `Invoice`, and `release-without-tag` `true`.
 - The version workflow's record holds the file's changelog and packages, so the release job compares what the two read as it compares their inputs.
 
-Without the file, the five inputs work as [Inputs](#inputs) says. `artifact`, `app-id`, `app-environment`, and the secret stay inputs, since GitHub reads them before any step runs.
+Without the file, or with a file that holds none of the five keys, such as one that holds only a `build-cop` key, the five inputs work as [Inputs](#inputs) says. Cutter can't tell an input you gave from its default for one key, but a file with none of the five keys says nothing of these workflows, so it takes the inputs then, and a project that moved only its build cop settings into the file keeps reading the `changelog` and `packages` it gave in `with:`. `artifact`, `app-id`, `app-environment`, and the secret stay inputs, since GitHub reads them before any step runs.
 
-The file may also hold the [build cop's](build-cop.md#the-settings-file) settings under a `build-cop` key. The release and version workflows read none of them, and refuse a `build-cop` key that the build cop couldn't use.
+The file may also hold the [build cop's](build-cop.md#the-settings-file) settings under a `build-cop` key. The release and version workflows read none of them, and refuse a `build-cop` key that the build cop couldn't use. A file that holds only that key leaves these workflows on their inputs.
 
 Cutter can't use a file:
 

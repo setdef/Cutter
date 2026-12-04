@@ -18,6 +18,13 @@ class VersionCommandSettingsTest < VersionTestCase
     assert_equal ["CHANGELOG.md", "invoice/ CHANGELOG.md"], record.values_at("changelog", "packages")
   end
 
+  def test_leaves_the_inputs_standing_for_a_file_that_holds_only_the_build_cops_settings
+    hold("build-cop:\n  days: 5\n")
+    run_with(TRUNK.merge("CUTTER_CHANGELOG" => "docs/CHANGELOG.md"))
+
+    assert_equal "docs/CHANGELOG.md", record.fetch("changelog")
+  end
+
   def test_names_a_tag_by_the_packages_of_the_settings_file
     hold(PACKAGES)
     run_with("GITHUB_REF_NAME" => "invoice/v0.4.0")

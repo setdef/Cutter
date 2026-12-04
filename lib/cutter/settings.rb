@@ -6,7 +6,14 @@ require_relative "unusable_settings"
 
 module Cutter
   module Settings
-    def self.read(env, github) = file(env, github) || inputs(env)
+    def self.read(env, github)
+      case (file = file(env, github))
+      when UnusableSettings then file
+      # A file with none of the release and version workflows' settings says
+      # nothing of them, so their inputs stand, as with no file.
+      else (file if file&.release?) || inputs(env)
+      end
+    end
 
     def self.file(env, github)
       # The commit the run is for, through the contents endpoint, as the
