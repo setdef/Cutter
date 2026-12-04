@@ -39,7 +39,8 @@ class BuildCopSettingsExecutableTest < Minitest::Test
     assert_includes GUARDING[3], "guards, release/\\*, began"
   end
 
-  def test_succeeds_with_nothing_to_do_for_the_branches_the_file_names
-    assert_equal [0, "action=none\ncommit=\nrun=\n"], GUARDING.values_at(0, 2)
+  def test_looks_into_no_branch_the_file_leaves_out
+    # Trunk's latest run failed, so a run that guarded trunk would ask for its jobs.
+    assert_empty GUARDING.last.grep(%r{/jobs})
   end
 end
