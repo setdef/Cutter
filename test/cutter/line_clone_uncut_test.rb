@@ -32,6 +32,6 @@ class LineCloneUncutTest < LineCarryTestCase
 
   def uncut
     tagged = Cutter::Tagged.new(Cutter::Tag.new("v1.0.0"), trunk.shas.last)
-    clones.of(Cutter::UncutLine.new("release/1.0", tagged, Cutter::Version::STABLE), "CHANGELOG.md")
+    clones.of(Cutter::UncutLine.new("release/1.0", tagged, Cutter::Version::STABLE, []), "CHANGELOG.md")
   end
 end

@@ -11,6 +11,6 @@ module Cutter
 
     def below(released) = @tips.filter_map { |branch, tip| line(branch, tip) }.select { it.below?(released) }
 
-    def line(branch, tip) = @project.line_version(branch)&.then { ReleaseLine.new(branch, tip, it) }
+    def line(branch, tip) = @project.line_version(branch)&.then { ReleaseLine.new(branch, tip, it, []) }
   end
 end

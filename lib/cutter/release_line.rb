@@ -1,11 +1,10 @@
 # frozen_string_literal: true
 
-require_relative "fix"
 require_relative "version"
 
 module Cutter
   class ReleaseLine
-    def initialize(branch, tip, version, kinds = Fix::KINDS.values)
+    def initialize(branch, tip, version, kinds)
       @branch = branch
       @tip = tip
       @version = version

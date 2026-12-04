@@ -388,8 +388,8 @@ module Cutter
   class ReleaseLine
     # Makes the line of the branch named `branch`, whose tip is the commit
     # `tip`, of the minor version whose first version is `version`, such as
-    # 1.0.0, which takes the fixes of `kinds`, every kind by default.
-    def initialize: (String branch, String tip, Version version, ?Array[Fix::kind] kinds) -> void
+    # 1.0.0, which takes the fixes of `kinds`.
+    def initialize: (String branch, String tip, Version version, Array[Fix::kind] kinds) -> void
 
     # The branch's name.
     attr_reader branch: String
@@ -446,9 +446,8 @@ module Cutter
   class UncutLine < ReleaseLine
     # Makes the line of the branch named `branch`, whose newest tag is
     # `tagged`, of the minor version whose first version is `version`,
-    # which takes the fixes of `kinds`, every kind by default. Its tip is
-    # the tag's commit.
-    def initialize: (String branch, Tagged tagged, Version version, ?Array[Fix::kind] kinds) -> void
+    # which takes the fixes of `kinds`. Its tip is the tag's commit.
+    def initialize: (String branch, Tagged tagged, Version version, Array[Fix::kind] kinds) -> void
 
     # Returns the full name of the newest tag's ref, such as
     # `refs/tags/v1.0.3`.

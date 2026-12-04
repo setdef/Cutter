@@ -10,8 +10,8 @@ class ReleaseLineTest < Minitest::Test
   FIXES = [CarrierFixtures.under("Fixed"), CarrierFixtures.under("Security"),
            CarrierFixtures.under("Fixed", "Security")].freeze
 
-  def test_takes_a_fix_of_any_kind_unless_told_which_kinds
-    line = Cutter::ReleaseLine.new("release/1.0", SHA, Cutter::Version::STABLE)
+  def test_takes_a_fix_of_each_kind_it_lives_for
+    line = Cutter::ReleaseLine.new("release/1.0", SHA, Cutter::Version::STABLE, Cutter::Fix::KINDS.values)
 
     assert_equal FIXES, line.taken(FIXES)
   end

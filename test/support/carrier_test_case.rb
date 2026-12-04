@@ -16,7 +16,7 @@ class CarrierTestCase < Minitest::Test
   include CarrierFixtures
 
   TIP = "a" * 40
-  LINE = Cutter::ReleaseLine.new("release/1.0", TIP, Cutter::Version.parse("1.0.0"))
+  LINE = Cutter::ReleaseLine.new("release/1.0", TIP, Cutter::Version.parse("1.0.0"), Cutter::Fix::KINDS.values)
   RELEASED = Cutter::Tagged.new(Cutter::Tag.new("v1.1.0"), "b" * 40)
 
   def initialize(name)

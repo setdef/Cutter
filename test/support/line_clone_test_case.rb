@@ -57,5 +57,5 @@ class LineCloneTestCase < Minitest::Test
                                   credentials: Cutter::Credentials.new("t", trunk.server_url))
   end
 
-  def clone = clones.of(Cutter::ReleaseLine.new("release/1.0", tip, Cutter::Version::STABLE), "CHANGELOG.md")
+  def clone = clones.of(Cutter::ReleaseLine.new("release/1.0", tip, Cutter::Version::STABLE, []), "CHANGELOG.md")
 end

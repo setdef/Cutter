@@ -1,11 +1,10 @@
 # frozen_string_literal: true
 
-require_relative "fix"
 require_relative "release_line"
 
 module Cutter
   class UncutLine < ReleaseLine
-    def initialize(branch, tagged, version, kinds = Fix::KINDS.values)
+    def initialize(branch, tagged, version, kinds)
       super(branch, tagged.commit, version, kinds)
       @tag = tagged.tag
     end

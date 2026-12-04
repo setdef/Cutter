@@ -24,7 +24,7 @@ module Cutter
     def branch = @env.fetch("GITHUB_REF_NAME")
 
     def onto(project, version)
-      line = ReleaseLine.new(branch, @env.fetch("GITHUB_SHA"), version)
+      line = ReleaseLine.new(branch, @env.fetch("GITHUB_SHA"), version, [])
       LineOfRun.new(@carriers.call(project), project, line).outcomes(@judge, Integer(@env.fetch("CUTTER_CHECK_RUN_ID")))
     end
   end
