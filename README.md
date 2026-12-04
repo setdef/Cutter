@@ -94,6 +94,7 @@ jobs:
 
   release:
     needs: [version, test, package]
+    if: ${{ !cancelled() }}
     uses: setdef/Cutter/.github/workflows/release.yml@fe388998396c33abd0a119be19157b8344fa49c3 # v0.6.2
     permissions:
       contents: write
@@ -113,7 +114,7 @@ When a run on trunk passes, and the changelog lists something new, its `release`
 Published the release v0.4.0 of 4f2a9c1e0b7d3a5c8f6e2d1b9a0c7e5f3d2b1a09.
 ```
 
-A tag you push, such as `v1.0.0`, starts a CI run for the tag, which releases it the same way.
+A tag you push, such as `v1.0.0`, starts a CI run for the tag, which releases it the same way. The `release` job has `if: ${{ !cancelled() }}`, so that it starts even when `test` or `package` failed, and Cutter stops that release, and for a tag files an issue, in place of GitHub skipping the job: [Calling it](docs/reference/release.md#calling-it).
 
 ## Compatibility
 

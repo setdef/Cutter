@@ -87,6 +87,7 @@ jobs:
 
   release:
     needs: [version, test, package]
+    if: ${{ !cancelled() }}
     uses: setdef/Cutter/.github/workflows/release.yml@fe388998396c33abd0a119be19157b8344fa49c3 # v0.6.2
     permissions:
       contents: write
@@ -124,12 +125,14 @@ SPDX-SnippetCopyrightText: 2026 setdef
   # Wrong: a run for invoice/v0.4.0 runs release-receipt too.
   release-invoice:
     needs: [version, test, package]
+    if: ${{ !cancelled() }}
     uses: setdef/Cutter/.github/workflows/release.yml@fe388998396c33abd0a119be19157b8344fa49c3 # v0.6.2
     with:
       artifact: release
       packages: invoice/ gems/invoice/CHANGELOG.md
   release-receipt:
     needs: [version, test, package]
+    if: ${{ !cancelled() }}
     uses: setdef/Cutter/.github/workflows/release.yml@fe388998396c33abd0a119be19157b8344fa49c3 # v0.6.2
     with:
       artifact: release

@@ -19,6 +19,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
   release:
     needs: [version, test, package]
+    if: ${{ !cancelled() }}
     uses: setdef/Cutter/.github/workflows/release.yml@fe388998396c33abd0a119be19157b8344fa49c3 # v0.6.2
     permissions:
       contents: write
@@ -32,6 +33,10 @@ SPDX-SnippetCopyrightText: 2026 setdef
 The job pins Cutter by commit, as [Pinning Cutter](README.md#pinning-cutter) says.
 
 With every other job that builds or tests in its `needs:`, the `release` job starts once they have ended, and [step 4](#what-a-run-does) checks that each of them passed. A job that needs `release`, such as one that publishes the release's files to a package registry, starts after `release` has ended, so it isn't one of the jobs checked.
+
+The line `if: ${{ !cancelled() }}` makes GitHub start the job when a job in its `needs:` failed or was skipped, which Cutter needs, since only a job that starts can check the run. Without the line, GitHub skips a job whose `needs:` holds a job that failed or was skipped, unless the job's `if:` says otherwise ([`jobs.<job_id>.needs`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idneeds)), so Cutter's check would never run. In a run for a tag, that leaves a tag that never released and no issue to tell you ([Issues for a person](#issues-for-a-person)). With the line, Cutter's check finds the job that didn't pass and stops the release: a run for a tag files its issue, and a run for a branch holds its release with a warning. The job succeeds in both cases, so it adds no red job to a run that is already red.
+
+`!cancelled()` is false in a run someone canceled, so a canceled run skips the job. `always()` is true in a canceled run too, and GitHub recommends `!cancelled()` for a job that should run whether or not the jobs before it succeeded ([Status check functions](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#status-check-functions)). A job's `if:` that starts with `!` goes in `${{ }}`, since YAML reserves `!` ([`jobs.<job_id>.if`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idif)), and a job that calls a reusable workflow may have an `if:` ([Supported keywords for jobs that call a reusable workflow](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#supported-keywords-for-jobs-that-call-a-reusable-workflow)). Cutter counts a skipped job as one that didn't pass, so a job in the `release` job's `needs:` that an `if:` of yours skips stops the release.
 
 The workflow that calls it runs for pushes to `trunk`, to `release/**`, and of `v*` tags, and for `workflow_dispatch`. With the [`packages`](#packages) input, it also runs for pushes to each package's release branches, which `*/release/*` matches for `invoice/`, and `*/*/release/*` for `gems/invoice/`, since `*` matches no slash in GitHub's filter. [Getting started](../getting-started.md) shows such a workflow in full. The calling workflow may run for other branches too, as when it runs on every branch, or on the `bisect/` branches that the [build cop](build-cop.md) makes: the release job then passes with a notice and does nothing, so it turns no such run red.
 
@@ -628,6 +633,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
   release:
     needs: [version, test, package]
+    if: ${{ !cancelled() }}
     uses: setdef/Cutter/.github/workflows/release.yml@fe388998396c33abd0a119be19157b8344fa49c3 # v0.6.2
     permissions:
       contents: write
@@ -654,6 +660,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
   release:
     needs: [version, test]
+    if: ${{ !cancelled() }}
     uses: setdef/Cutter/.github/workflows/release.yml@fe388998396c33abd0a119be19157b8344fa49c3 # v0.6.2
     permissions:
       contents: write
@@ -674,6 +681,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
   release:
     needs: [version, test, package]
+    if: ${{ !cancelled() }}
     uses: setdef/Cutter/.github/workflows/release.yml@fe388998396c33abd0a119be19157b8344fa49c3 # v0.6.2
     permissions:
       contents: write
@@ -718,6 +726,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
   release:
     needs: [version, test, package]
+    if: ${{ !cancelled() }}
     uses: setdef/Cutter/.github/workflows/release.yml@fe388998396c33abd0a119be19157b8344fa49c3 # v0.6.2
     permissions:
       contents: write

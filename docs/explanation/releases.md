@@ -22,7 +22,7 @@ Runs end out of order: a run for an older commit can end after a newer commit's 
 
 ## The release is what CI tested
 
-A release job that builds your project apart from the tests, on another runner, publishes something nobody tested: a dependency may have moved, or a tool on the runner may differ. Cutter runs in the `release` job of the CI run that tested the commit, once every job that job needs has passed, and publishes the files that run uploaded, and no others, with a `SHA256SUMS` file for them. The files carry the release's version, because your CI wrote it into them before it built and tested them, as the version job named it. Cutter checks that the version job named that version, with the same commit of Cutter and the same inputs, and releases nothing when it didn't.
+A release job that builds your project apart from the tests, on another runner, publishes something nobody tested: a dependency may have moved, or a tool on the runner may differ. Cutter runs in the `release` job of the CI run that tested the commit, once every job of the run has ended and passed, and publishes the files that run uploaded, and no others, with a `SHA256SUMS` file for them. The files carry the release's version, because your CI wrote it into them before it built and tested them, as the version job named it. Cutter checks that the version job named that version, with the same commit of Cutter and the same inputs, and releases nothing when it didn't.
 
 ## A tag never moves
 

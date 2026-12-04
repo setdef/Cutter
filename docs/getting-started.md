@@ -111,6 +111,7 @@ jobs:
 
   release:
     needs: [version, test, package]
+    if: ${{ !cancelled() }}
     uses: setdef/Cutter/.github/workflows/release.yml@fe388998396c33abd0a119be19157b8344fa49c3 # v0.6.2
     permissions:
       contents: write
@@ -126,10 +127,11 @@ jobs:
 
 The `version` and `release` jobs pin Cutter by the full commit SHA of its newest release's tag, with the tag in a comment, both at the same commit: [Pinning Cutter](reference/README.md#pinning-cutter).
 
-Four parts of this file matter to Cutter:
+Five parts of this file matter to Cutter:
 
 - **The `version` job** asks Cutter which version this run would release, from your changelog and your tags, and keeps its answer for the `release` job.
 - **The `sed` step in `package`** writes that version into the gem before it's built, so the gem your tests ran beside and the gem a release publishes both carry it. When the run releases nothing, the step is skipped, and the gem keeps the version it has.
+- **`if: ${{ !cancelled() }}` on `release`** makes GitHub start the job in a run where `test` or `package` failed. Without it, GitHub skips a job that needs a failed job, so Cutter would never check the run, and a tag whose tests failed would stay unreleased with no issue to tell you. With it, Cutter stops the release and, for a tag, files the issue: [Calling it](reference/release.md#calling-it).
 - **`tags: ["v*"]`** runs CI for each version tag you push, such as `v1.0.0`, which you push yourself, and that run releases the tag.
 - **`record-command`** runs after a release, on the branch the released commit is on, which is trunk for this release, and raises `VERSION` there to the released version, so that branch's version file catches up without a release commit. A release from a `release/X.Y` branch is recorded on that branch, with the command, and on trunk, without it: [The record commit](reference/release.md#the-record-commit).
 

@@ -130,6 +130,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 
   release:
     needs: [version, test, package, merge]
+    if: ${{ !cancelled() }}
     uses: setdef/Cutter/.github/workflows/release.yml@fe388998396c33abd0a119be19157b8344fa49c3 # v0.6.2
     permissions:
       contents: write
@@ -155,7 +156,7 @@ Check these when you adapt the example:
 - **Name every file apart.** With `separate-directories: false`, a file with the same path in two artifacts is overwritten, and with `true`, Cutter stops the release for two files with one name in different folders: [`artifact`](../reference/release.md#artifact). Put the platform in each file's name.
 - **Keep the pattern to the per-platform artifacts.** The merge matches `pattern` against the names of every artifact the run has, so the default, `*`, takes in any artifact another job uploaded too, the version workflow's `cutter-version` among them, and the release would publish its files. `release-*` takes in only the platforms' artifacts.
 - **The per-platform artifacts stay by default.** They remain in the run, and count toward your storage until their retention ends. Cutter downloads only the artifact you give as `artifact`, so leaving them does nothing to the release. Set `delete-merged: true` to delete them once merged.
-- **Put `merge` in the `release` job's `needs:`.** A failed platform job then keeps `merge` from running, and `release` doesn't start.
+- **Put `merge` in the `release` job's `needs:`.** A failed platform job then keeps `merge` from running, and `release` stops the release, since a job that GitHub skipped didn't pass ([step 4](../reference/release.md#what-a-run-does)).
 - **Where it works.** The merge reads only artifacts that `actions/upload-artifact` v4 or later made in the same run, and it isn't supported on GitHub Enterprise Server: [its README](https://github.com/actions/upload-artifact/blob/cf430e030ddbb5b0abf93d22962f4752f3646cd9/merge/README.md).
 
 ## Make the release job wait for every job
@@ -170,6 +171,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
   release:
     needs: [version, test, package]
+    if: ${{ !cancelled() }}
     uses: setdef/Cutter/.github/workflows/release.yml@fe388998396c33abd0a119be19157b8344fa49c3 # v0.6.2
 ```
 <!-- SPDX-SnippetEnd -->

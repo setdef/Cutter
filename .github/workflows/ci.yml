@@ -105,6 +105,9 @@ jobs:
   release:
     name: Release
     needs: [version, gate, windows-gate, package]
+    # A run whose gate failed still starts this job, so that Cutter's check of
+    # the run's jobs stops the release, and files its issue for a tag.
+    if: ${{ !cancelled() }}
     uses: ./.github/workflows/release.yml
     permissions:
       contents: write
