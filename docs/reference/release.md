@@ -20,7 +20,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@4d5f931382b1a71bfbd1e02165ff55fafdd6fcbc # v0.8.5
+    uses: setdef/Cutter/.github/workflows/release.yml@22b1afac04c89ddbdc1affbf59a49840dd1051ee # v0.9.0
     permissions:
       contents: write
       actions: write
@@ -682,7 +682,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@4d5f931382b1a71bfbd1e02165ff55fafdd6fcbc # v0.8.5
+    uses: setdef/Cutter/.github/workflows/release.yml@22b1afac04c89ddbdc1affbf59a49840dd1051ee # v0.9.0
     permissions:
       contents: write
       actions: write
@@ -709,7 +709,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@4d5f931382b1a71bfbd1e02165ff55fafdd6fcbc # v0.8.5
+    uses: setdef/Cutter/.github/workflows/release.yml@22b1afac04c89ddbdc1affbf59a49840dd1051ee # v0.9.0
     permissions:
       contents: write
       actions: write
@@ -730,7 +730,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@4d5f931382b1a71bfbd1e02165ff55fafdd6fcbc # v0.8.5
+    uses: setdef/Cutter/.github/workflows/release.yml@22b1afac04c89ddbdc1affbf59a49840dd1051ee # v0.9.0
     permissions:
       contents: write
       actions: write
@@ -775,7 +775,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@4d5f931382b1a71bfbd1e02165ff55fafdd6fcbc # v0.8.5
+    uses: setdef/Cutter/.github/workflows/release.yml@22b1afac04c89ddbdc1affbf59a49840dd1051ee # v0.9.0
     permissions:
       contents: write
       actions: write
