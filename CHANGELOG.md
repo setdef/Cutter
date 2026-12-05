@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-05
+
 ### Added
 
 - The kinds `Gemfile.lock`, `Cargo.lock`, `uv.lock`, and `package-lock.json` in `version-files`, for the lockfiles that state your package's own version, which Bundler, Cargo, and uv refuse to install from once the manifest's version moves without them. `Gemfile.lock`, `Cargo.lock`, and `uv.lock` take the `name` of your package, such as `{path: Cargo.lock, kind: Cargo.lock, name: invoice}`, and Cutter writes its lines alone: `Gemfile.lock`'s under `PATH` and `CHECKSUMS`, and `package-lock.json`'s first `"version"` and the one in its `""` entry: [Declarations](docs/reference/release.md#declarations).
@@ -401,7 +403,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/setdef/Cutter/releases/tag/v0.10.1
 [0.10.0]: https://github.com/setdef/Cutter/releases/tag/v0.10.0
 [0.9.3]: https://github.com/setdef/Cutter/releases/tag/v0.9.3
 [0.9.2]: https://github.com/setdef/Cutter/releases/tag/v0.9.2
