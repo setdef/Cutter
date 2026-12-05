@@ -19,8 +19,6 @@ module Cutter
 
       def summary = @guide.summary
 
-      def about = @guide.about
-
       def examples = @guide.examples
 
       def taking(options)
@@ -29,7 +27,7 @@ module Cutter
         options
       end
 
-      def page(manual) = manual.page(examples, about, @usage, @takes.summary)
+      def page(manual) = manual.page(@guide, @usage, @takes.summary)
 
       def name = @usage.split.first
 

@@ -53,9 +53,8 @@ module Cutter
       @repository: Repository
 
       private def put: (SettingsTarget target, Draft draft) -> Outcomes::Written
-      private def drafted: (SettingsTarget target) -> Draft
-      private def checked: (Draft draft, SettingsTarget target) -> String
-      private def usable: (String text, String name) -> String
+      private def drafted: () -> Draft
+      private def choice: () -> LayoutChoice
     end
 
     # What `cutter init` would write, from the repository's workflows that
@@ -64,10 +63,8 @@ module Cutter
     class Draft
       # Holds `calls`, the workflows' calls of Cutter; `choice`, which says
       # what the repository releases; and `pin`, the commit of Cutter whose
-      # schema the file names when the workflows pin no one commit; and
-      # `others`, the settings of the file it writes over that it doesn't
-      # write, which the file it writes keeps, after the rest.
-      def initialize: (WorkflowCalls calls, LayoutChoice choice, Pin pin, ?Hash[String, untyped] others) -> void
+      # schema the file names when the workflows pin no one commit.
+      def initialize: (WorkflowCalls calls, LayoutChoice choice, Pin pin) -> void
 
       # Returns the InputMoves of the workflows' inputs.
       def moves: () -> InputMoves
@@ -79,22 +76,22 @@ module Cutter
       # Returns the text of the settings file: the line that points editors
       # at the schema, and the settings in which the project differs from
       # the defaults: what it releases, unless the workflows say so, then
-      # the inputs that move, then the `others`. Raises as
-      # LayoutChoice#settings and LayoutChoice#settings_left_to do.
-      def text: () -> String
+      # the inputs that move, then `others`, the settings of the file it
+      # writes over that it doesn't write, which ReplacedSettings#others
+      # gives. Raises as LayoutChoice#settings and
+      # LayoutChoice#settings_left_to do.
+      def text: (?Hash[String, untyped] others) -> String
 
       # Returns why `cutter init` writes no file, InputMoves#blocker, when
-      # the file would hold no setting but the `others`, and no input can
-      # move, and otherwise nil. Raises as #text does.
+      # the file would hold no setting, and no input can move, and
+      # otherwise nil. Raises as #text does.
       def unwritten: () -> String?
 
       @calls: WorkflowCalls
       @choice: LayoutChoice
       @pin: Pin
-      @others: Hash[String, untyped]
       @written: Hash[String, untyped]?
 
-      private def values: () -> Hash[String, untyped]
       private def written: () -> Hash[String, untyped]
       private def layout: () -> Hash[String, untyped]
       private def schema: () -> String?
@@ -822,6 +819,27 @@ module Cutter
 
       # Returns `text` in double quotes, with what YAML needs escaped.
       def self.quoted: (String text) -> String
+    end
+
+    # The text `cutter init` writes to the settings file of a target, which
+    # the workflows' check must find usable.
+    class UsableText
+      # Holds `draft`, what `cutter init` would write, and `target`, the file
+      # it would write it to.
+      def initialize: (Draft draft, SettingsTarget target) -> void
+
+      # Returns the text for the file. Raises Unwritten when the draft holds
+      # no setting because the workflows' inputs can't move, and Refusal
+      # when Cutter's workflows couldn't use the text, with the problem they
+      # find.
+      def to_s: () -> String
+
+      @draft: Draft
+      @target: SettingsTarget
+      @text: String?
+
+      private def name: () -> String
+      private def text: () -> String
     end
 
     # The settings file `cutter init` writes over, which `--force` asks for.

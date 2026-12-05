@@ -9,10 +9,8 @@ require_relative "refusal"
 module Cutter
   module CommandLine
     class UsageError < Refusal
-      def self.unknown(word, kind, known, help = "cutter help")
-        guesses = DidYouMean::SpellChecker.new(dictionary: known).correct(word)
-        advice = guesses.empty? ? "run #{help} to see the #{kind}s" : "did you mean #{guesses.fetch(0)}?"
-        new("unknown #{kind} #{word}; #{advice}")
+      def self.unknown(word, kind, known)
+        new("unknown #{kind} #{word}; #{advice(word, known, "run cutter help to see the #{kind}s")}")
       end
 
       def self.foreign(command, word)
@@ -20,9 +18,14 @@ module Cutter
       end
 
       def self.format(command, word, formats)
-        return unknown(word, "format", formats, "cutter help #{command}") unless Formats::ALL.key?(word)
+        return new("#{command} writes #{OptionTable.list(formats)}, not #{word}") if Formats::ALL.key?(word)
 
-        new("#{command} writes #{OptionTable.list(formats)}, not #{word}")
+        new("unknown format #{word}; #{advice(word, formats, "run cutter help #{command} to see the formats")}")
+      end
+
+      def self.advice(word, known, otherwise)
+        guesses = DidYouMean::SpellChecker.new(dictionary: known).correct(word)
+        guesses.empty? ? otherwise : "did you mean #{guesses.fetch(0)}?"
       end
 
       def self.of(error, known)

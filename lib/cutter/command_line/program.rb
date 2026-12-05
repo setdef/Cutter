@@ -5,7 +5,7 @@ require_relative "console"
 require_relative "dispatch"
 require_relative "init"
 require_relative "lint"
-require_relative "manual"
+require_relative "links"
 require_relative "refusal"
 require_relative "words"
 
@@ -33,18 +33,22 @@ module Cutter
       private
 
       def answer(words, said)
-        # The text of a short answer waits in a buffer, so that a closed pipe
-        # shows here and not after the program is done.
-        Dispatch.new(@console, @commands).answer(words).tap { @console.out.flush }
-      rescue Errno::EPIPE
-        # The reader has stopped reading, so there is nothing left to say.
-        PIPE_CLOSED
+        written(words)
       rescue Refusal
         refused($ERROR_INFO, said)
       rescue Interrupt
         interrupted
       rescue StandardError
         unexpected($ERROR_INFO, said)
+      end
+
+      def written(words)
+        # The text of a short answer waits in a buffer, so that a closed pipe
+        # shows here and not after the program is done.
+        Dispatch.new(@console, @commands).answer(words).tap { @console.out.flush }
+      rescue Errno::EPIPE
+        # The reader has stopped reading, so there is nothing left to say.
+        PIPE_CLOSED
       end
 
       def refused(refusal, said) = refusal.tell(@console.err, prefix(said))
@@ -58,7 +62,7 @@ module Cutter
         name = error.class
         return refuse(said, "an unexpected #{name} stopped it; run it again with --debug") unless @console.debug?(said)
 
-        refuse(said, "an unexpected #{name} stopped it; report it, with this trace, on the Cutter forum, #{Manual::FORUM}",
+        refuse(said, "an unexpected #{name} stopped it; report it, with this trace, on the Cutter forum, #{Links::FORUM}",
                *[error].compact.map { it.full_message(highlight: false) })
       end
 

@@ -42,6 +42,7 @@ module Cutter
       @commands: Hash[String, _Command]
 
       private def answer: (Array[String] words, Words said) -> Integer
+      private def written: (Array[String] words) -> Integer
       private def refused: (untyped refusal, Words said) -> Integer
       private def prefix: (_Said said) -> String
       private def interrupted: () -> Integer
@@ -83,10 +84,6 @@ module Cutter
       # Returns what the command does, in a line short enough for the list
       # of commands.
       def summary: () -> String
-
-      # Returns what the command does, in full, each line ending with a
-      # newline.
-      def about: () -> String
 
       # Returns the command's help, as `manual` writes it with Manual#page.
       def page: (Manual manual) -> String
@@ -393,9 +390,13 @@ module Cutter
       # Returns the error for `word`, a `kind` of word, `command` or
       # `option`, that is none of `known`, which names the word in `known`
       # it is closest to, if one is close, and otherwise says where to see
-      # them: with `help` as the command to run, `cutter help` unless it is
-      # given.
-      def self.unknown: (String word, String kind, Array[String] known, ?String help) -> UsageError
+      # them.
+      def self.unknown: (String word, String kind, Array[String] known) -> UsageError
+
+      # Returns what to do about `word`, which is none of `known`: to try the
+      # word in `known` it is closest to, if one is close, and otherwise
+      # `otherwise`.
+      def self.advice: (String word, Array[String] known, String otherwise) -> String
 
       # Returns the error for OptionParser's `error`: for an option given no
       # value that needs one, one that says so; for a value given to an
@@ -441,6 +442,21 @@ module Cutter
       private def set?: (String name) -> bool
     end
 
+    # Where a person finds more than the help says.
+    module Links
+      # The Cutter forum, where to ask questions and report a problem with
+      # `cutter`.
+      FORUM: String
+
+      # The web version of the command line's documentation, whose section
+      # for each command is `#cutter-` and the command's name.
+      REFERENCE: String
+
+      # The lines of the help that say where to ask questions and report a
+      # problem: FORUM.
+      REPORT: String
+    end
+
     # The help text of `cutter`, and of each of its commands.
     class Manual
       # What `cutter` does, for the start of its help.
@@ -453,37 +469,32 @@ module Cutter
       # What each exit status means.
       STATUSES: String
 
-      # The Cutter forum, where to ask questions and report a problem with
-      # `cutter`.
-      FORUM: String
-
-      # The line of the help that says where to report a problem.
-      REPORT: String
-
       # Lists `topics` as the commands.
       def initialize: (Array[_Topic] topics) -> void
 
       # Returns the help `cutter --help` shows: what `cutter` does, its
       # usage, examples, commands, the options every command takes, by
-      # OptionTable::GLOBAL, and exit statuses, and where to report a
-      # problem.
+      # OptionTable::GLOBAL, and exit statuses, where to read the web
+      # reference, Links::REFERENCE, and where to report a problem,
+      # Links::REPORT.
       def full: () -> String
 
       # Returns the help `cutter` alone shows: what it does, its usage, the
       # first two EXAMPLES, its commands, and how to see the rest.
       def concise: () -> String
 
-      # Returns the help of a command: its `examples`, a command line and
-      # what it does for each, first; `about`, what it does; its usage,
-      # from `words`, its name and what follows it; its options, `lines`, as
-      # OptionTable.summary gives them; and the exit statuses.
-      def page: (Hash[String, String] examples, String about, String words, String lines) -> String
+      # Returns the help of a command: the examples of its `guide`, a
+      # command line and what it does for each, first; what it does; its
+      # usage, from `words`, its name and what follows it; its options,
+      # `lines`, as OptionTable.summary gives them; the exit statuses; and
+      # the link to the command's section of REFERENCE.
+      def page: (Guide guide, String words, String lines) -> String
 
       @topics: Array[_Topic]
 
-      private def listing: (String heading, Hash[String, String] rows) -> String
+      private def documentation: (String link) -> String
       private def usage: (String words) -> String
-      private def commands: () -> String
+      private def commands: () -> Table
       private def options: (String lines) -> String
     end
 
@@ -558,9 +569,6 @@ module Cutter
 
       # What the command does, in a line: the Guide's.
       def summary: () -> String
-
-      # What the command does, in full: the Guide's.
-      def about: () -> String
 
       # Each command line that runs the command, with what it does: the
       # Guide's.

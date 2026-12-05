@@ -7,11 +7,10 @@ require_relative "written_settings"
 module Cutter
   module CommandLine
     class Draft
-      def initialize(calls, choice, pin, others = {})
+      def initialize(calls, choice, pin)
         @calls = calls
         @choice = choice
         @pin = pin
-        @others = others
         @written = nil
       end
 
@@ -19,7 +18,7 @@ module Cutter
 
       def jobs = (JobLines.new(@pin) if @calls.none?)
 
-      def text = WrittenSettings.new(values, schema).text
+      def text(others = {}) = WrittenSettings.new(written.merge(others), schema).text
 
       def unwritten
         # A file of no setting would leave the workflows on their inputs, as
@@ -29,8 +28,6 @@ module Cutter
       end
 
       private
-
-      def values = written.merge(@others)
 
       def written = @written ||= layout.merge(moves.values)
 

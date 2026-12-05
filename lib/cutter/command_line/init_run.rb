@@ -1,14 +1,12 @@
 # frozen_string_literal: true
 
-require_relative "../settings_text"
-require_relative "../unusable_settings"
 require_relative "draft"
 require_relative "init_answer"
 require_relative "layout_choice"
 require_relative "outcomes"
-require_relative "replaced_settings"
 require_relative "repository"
 require_relative "target_choice"
+require_relative "usable_text"
 require_relative "usage_error"
 require_relative "workflow_calls"
 
@@ -32,36 +30,22 @@ module Cutter
 
       def answer
         target = TargetChoice.new(@options, @repository).target
-        draft = drafted(target)
+        draft = drafted
         InitAnswer.new(draft, put(target, draft)).write(@console.out, @options)
         0
       end
 
       private
 
-      def put(target, draft) = Outcomes.of(@options, target.name, checked(draft, target)).tap { it.put(target) }
-
-      def drafted(target)
-        Draft.new(WorkflowCalls.new(@repository.root), LayoutChoice.new(@options.answers, @repository, @console),
-                  @build.pin(@console.trace(@options)), ReplacedSettings.new(target).others)
+      def put(target, draft)
+        Outcomes.of(@options, target.name, UsableText.new(draft, target).to_s).tap { it.put(target) }
       end
 
-      def checked(draft, target)
-        name = target.name
-        reason = draft.unwritten
-        raise Unwritten, "wrote no #{name}: #{reason}" if reason
-
-        usable(draft.text, name)
+      def drafted
+        Draft.new(WorkflowCalls.new(@repository.root), choice, @build.pin(@console.trace(@options)))
       end
 
-      def usable(text, name)
-        # The workflows' own check, so that init never writes a file they
-        # would stop on.
-        case (settings = SettingsText.new(text).settings)
-        when UnusableSettings then raise Refusal, "can't write #{name}: #{settings.problem}"
-        else text
-        end
-      end
+      def choice = LayoutChoice.new(@options.answers, @repository, @console)
     end
   end
 end

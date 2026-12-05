@@ -15,12 +15,15 @@ require "cutter/command_line/program"
 class CommandLineCommandExamplesTest < CutterTestCase
   COMMANDS = [Cutter::CommandLine::Lint.new, Cutter::CommandLine::Init.new, Cutter::CommandLine::Help::TOPIC].freeze
 
-  def test_leads_the_help_of_each_command_with_its_examples
-    COMMANDS.each do |command|
-      out = StringIO.new
-      Cutter::CommandLine::Program.new({}, out, StringIO.new, StringIO.new).run(["help", command.name])
+  # The command line of each example of each command, under its command's name.
+  EXAMPLES = COMMANDS.to_h { [it.name, it.examples.keys] }.freeze
 
-      assert_match(/\AExamples:\n {2}cutter #{command.name}\b/, out.string, command.name)
+  def test_leads_the_help_of_each_command_with_its_examples
+    EXAMPLES.each_key do |name|
+      out = StringIO.new
+      Cutter::CommandLine::Program.new({}, out, StringIO.new, StringIO.new).run(["help", name])
+
+      assert_match(/\AExamples:\n {2}cutter #{name}\b/, out.string, name)
     end
   end
 
@@ -32,13 +35,13 @@ class CommandLineCommandExamplesTest < CutterTestCase
   end
 
   def test_gives_each_example_as_a_command_line_of_its_command
-    COMMANDS.each do |command|
-      assert_empty command.examples.keys.reject { it.start_with?("cutter #{command.name}") }, command.name
+    EXAMPLES.each do |name, lines|
+      assert_empty lines.reject { it.start_with?("cutter #{name}") }, name
     end
   end
 
   def test_gives_only_examples_that_cutter_takes
-    examples = [*COMMANDS.flat_map { it.examples.keys }, *Cutter::CommandLine::Manual::EXAMPLES.keys]
+    examples = [*EXAMPLES.values.flatten, *Cutter::CommandLine::Manual::EXAMPLES.keys]
 
     assert_empty(examples.select { refused?(it) })
   end
