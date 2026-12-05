@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.5] - 2026-12-05
+
 ### Fixed
 
 - An entry reworded after its release's tag, before the record commit moves it, counts as that release's: no later release lists it, and the record commit takes it out of `## [Unreleased]`, where 0.8.3 counted the reworded entry as new and released a version for it. When Cutter can't tell a new entry from one of the release's reworded or moved, such as an entry written right after a reworded one, it counts the entry as the release's and writes it in the run's summary, and in a warning when the run publishes the release or records it. Add such an entry again under `## [Unreleased]` if it is new.
@@ -343,7 +345,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.8.4...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.8.5...HEAD
+[0.8.5]: https://github.com/setdef/Cutter/releases/tag/v0.8.5
 [0.8.4]: https://github.com/setdef/Cutter/releases/tag/v0.8.4
 [0.8.3]: https://github.com/setdef/Cutter/releases/tag/v0.8.3
 [0.8.2]: https://github.com/setdef/Cutter/releases/tag/v0.8.2
