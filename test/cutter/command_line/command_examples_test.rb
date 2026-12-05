@@ -11,7 +11,6 @@ require "cutter/command_line/lint"
 require "cutter/command_line/manual"
 require "cutter/command_line/program"
 
-# clig.dev: lead with examples.
 class CommandLineCommandExamplesTest < CutterTestCase
   COMMANDS = [Cutter::CommandLine::Lint.new, Cutter::CommandLine::Init.new, Cutter::CommandLine::Help::TOPIC].freeze
 

@@ -4,7 +4,6 @@ require "test_helper"
 require "support/cutter_test_case"
 require "support/closed_pipe"
 
-# A reader that stops reading, as `head -1` does, is no error of cutter's.
 class CommandLineClosedPipeTest < CutterTestCase
   def test_ends_quietly_with_the_status_a_shell_gives_a_program_that_sigpipe_ended
     answering { raise Errno::EPIPE }

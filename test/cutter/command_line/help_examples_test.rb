@@ -3,7 +3,6 @@
 require "test_helper"
 require "support/cutter_test_case"
 
-# clig.dev: concise help has one or two example invocations.
 class CommandLineHelpExamplesTest < CutterTestCase
   def test_gives_two_examples_in_its_brief_help
     lines = cutter.last[/^Examples:\n((?: {2}.*\n)+)/, 1].lines

@@ -5,7 +5,6 @@ require "test_helper"
 require "support/cutter_test_case"
 require "cutter/command_line/program"
 
-# clig.dev: in help text, link to the web version of the documentation.
 class CommandLineCommandLinksTest < CutterTestCase
   REFERENCE = "https://github.com/setdef/Cutter/blob/trunk/docs/reference/cli.md"
 

@@ -2,7 +2,6 @@
 
 require "support/init_workflows_test_case"
 
-# A settings file that init --force writes over, which holds a backport policy.
 class InitReplacedTestCase < InitWorkflowsTestCase
   BACKPORTS = <<~YAML
     backports:

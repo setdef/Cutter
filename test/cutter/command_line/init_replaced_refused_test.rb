@@ -3,8 +3,6 @@
 require "test_helper"
 require "support/init_replaced_test_case"
 
-# init --force refuses a file Cutter can't use, since replacing it would drop
-# a setting that Cutter can't read.
 class InitReplacedRefusedTest < InitReplacedTestCase
   def test_refuses_a_file_cutter_cant_use
     add(SETTINGS => "title: 3\n")

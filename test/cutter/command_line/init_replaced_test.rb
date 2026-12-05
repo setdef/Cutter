@@ -3,7 +3,6 @@
 require "test_helper"
 require "support/init_replaced_test_case"
 
-# What init --force does with the file it writes over.
 class InitReplacedTest < InitReplacedTestCase
   def test_keeps_the_backport_policy_of_the_file_it_writes_over
     add(SETTINGS => BACKPORTS)

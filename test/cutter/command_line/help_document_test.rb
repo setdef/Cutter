@@ -3,7 +3,6 @@
 require "test_helper"
 require "support/cutter_test_case"
 
-# The help command writes no document, so a format is no option of it.
 class CommandLineHelpDocumentTest < CutterTestCase
   def test_refuses_a_format_for_the_help_command
     assert_equal [2, "", "cutter: help takes no --format; run cutter help help to see its options\n"],
