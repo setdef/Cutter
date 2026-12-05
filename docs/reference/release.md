@@ -226,7 +226,7 @@ From 1.0.0 on, each fix that releases from trunk reaches the people who use an o
 
 Not in v0.6.2 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87).
 
-The `backports` setting of [the settings file](#the-settings-file) says which lines live, for each kind of fix apart, since a project may carry security fixes further back than other fixes. With no `backports` setting, or no settings file, Cutter carries no fix: backports are your choice. This policy carries a fixed fix onto the newest line, and a security fix onto the newest line of each of the two newest major versions and onto every line released within the last year, and ends `release/1.0` after June 30, 2027:
+The `backports` setting of [the settings file](#the-settings-file) says which lines live, for each kind of fix apart, since a project may carry security fixes further back than other fixes. This policy carries a fixed fix onto the newest line, and a security fix onto the newest line of each of the two newest major versions and onto every line released within the last year, and ends `release/1.0` after June 30, 2027:
 
 <!--
 SPDX-SnippetBegin
@@ -247,8 +247,8 @@ backports:
 
 | Key | What it holds |
 | - | - |
-| `fixed` | The rules that name the lines a fixed fix goes to: a list of mappings, each of one rule. A line lives for the kind when any rule names it. Left out, or empty, carries fixed fixes nowhere. |
-| `security` | The same, for security fixes. |
+| `fixed` | The rules that name the lines a fixed fix goes to: a list of mappings, each of one rule. A line lives for the kind when any rule names it. Left out, takes the default, `[{newest-minors: 1}]`. Empty, `[]`, carries fixed fixes nowhere. |
+| `security` | The same, for security fixes. Left out, takes the default, `[{newest-majors: 2}]`. |
 | `end-of-life` | For each line, by its branch, such as `release/1.0` or `invoice/release/1.0`, the last day on which it takes a fix of either kind, written `YYYY-MM-DD` in quotes, in UTC. From the next day on, the line takes no fix, whatever the rules name. A branch of no line of your project caps nothing. |
 
 Each rule takes a whole number above 0 as its N:
@@ -260,6 +260,44 @@ Each rule takes a whole number above 0 as its N:
 | `released-within-days: N` | Each line whose first version, X.Y.0, GitHub published a release of within N days of the run. A line whose X.Y.0 has no published release, as when its run stopped, is named by no such rule. |
 
 Cutter works out which lines live from the policy and your tags in each run that carries, and stores nothing.
+
+#### The default policy
+
+Not in v0.9.3 or earlier: [setdef/Cutter#105](https://github.com/setdef/Cutter/issues/105).
+
+With no `backports` setting, or no settings file, Cutter follows the default policy: a fixed fix goes to the newest line, and a security fix to the newest line of each of the two newest major versions, with no end-of-life date. It is this policy:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+backports:
+  fixed:
+    - newest-minors: 1
+  security:
+    - newest-majors: 2
+```
+<!-- SPDX-SnippetEnd -->
+
+With trunk's newest release at 2.3.0, and lines 2.2, 2.1, 2.0, 1.4, and 1.3, a fixed fix goes to 2.2, and a security fix to 2.2 and 1.4. Older lines take fixes only where your own `backports` setting names them. A fix still reaches a line only where it applies and the line's CI passes, and a project below 1.0.0 has no line to carry onto.
+
+A `backports` setting that leaves out `fixed` or `security` gives that kind its default rules, so a file that holds only `end-of-life`, or only `security`, keeps the default for the kind it leaves out, and `end-of-life` caps the default rules as it caps yours. To carry a kind nowhere, give it an empty list. This turns carrying off:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+backports:
+  fixed: []
+  security: []
+```
+<!-- SPDX-SnippetEnd -->
+
+There is no other way to turn it off.
 
 ### When a line begins and ends
 

@@ -6,7 +6,7 @@ This applies from 1.0.0 on. Before 1.0.0, release the fix from trunk as the next
 
 ## Before you start
 
-- `.config/cutter.yml` keeps the version's line living for the fix's kind, as [Say which versions take fixes](#say-which-versions-take-fixes) shows. Without a backport policy, Cutter carries no fix. Not in v0.6.2 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87).
+- Your backport policy keeps the version's line living for the fix's kind. With no `backports` key in `.config/cutter.yml`, or no file, the default policy does, for the newest line below trunk's and, for a security fix, the newest line of each of the two newest major versions. A policy of your own, as [Say which versions take fixes](#say-which-versions-take-fixes) shows, replaces the default for each kind it names, and `.config/cutter.yml` holds it. Not in v0.6.2 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87). The default is not in v0.9.3 or earlier: [setdef/Cutter#105](https://github.com/setdef/Cutter/issues/105).
 - Your CI workflow runs on pushes to `release/**`, as [Getting started](../getting-started.md) shows.
 - The [build cop](build-cop.md) runs with `revert: true`, and its `branches` input holds `release/*`, as it does by default. It reverts a fix whose CI run fails on a release branch, which is how Cutter skips a fix that doesn't work there.
 - Where your release branches' workflow files differ from trunk's, as they do once trunk changes a workflow file, the release workflow has a [GitHub App](../reference/release.md#a-github-app). Without one, Cutter pushes nothing to such a branch, files an issue titled `` `release/1.0` needs a GitHub App, and fixes wait for it ``, and the branch's runs release nothing.
@@ -32,7 +32,7 @@ backports:
 ```
 <!-- SPDX-SnippetEnd -->
 
-With trunk at 1.2, both kinds go to 1.1 and 1.0. The rules, and how to end a version's line on a date, are in [The backport policy](../reference/release.md#the-backport-policy).
+With trunk at 1.2, both kinds go to 1.1 and 1.0. A kind you leave out takes the default, and an empty list, such as `fixed: []`, carries that kind nowhere. The rules, the default, and how to end a version's line on a date, are in [The backport policy](../reference/release.md#the-backport-policy).
 
 ## Fix the bug on trunk first
 

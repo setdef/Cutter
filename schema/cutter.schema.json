@@ -79,16 +79,16 @@
       }
     },
     "backports": {
-      "description": "Which release lines take carried fixes, from 1.0.0 on: for each kind of fix, rules that each name living lines, and an end-of-life date that caps both kinds. A kind with no rules is carried nowhere, and without this setting Cutter carries no fix.",
+      "description": "Which release lines take carried fixes, from 1.0.0 on: for each kind of fix, rules that each name living lines, and an end-of-life date that caps both kinds. A kind the mapping leaves out takes its default rules, newest-minors 1 for fixed and newest-majors 2 for security, and a kind given an empty list is carried nowhere. Without this setting Cutter follows the default policy.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "fixed": {
-          "description": "The rules that name the lines a fix that adds entries under ### Fixed goes to. A line lives for the kind when any rule names it.",
+          "description": "The rules that name the lines a fix that adds entries under ### Fixed goes to. A line lives for the kind when any rule names it. Left out, takes the default rules; an empty list carries the kind nowhere.",
           "$ref": "#/$defs/rules"
         },
         "security": {
-          "description": "The rules that name the lines a fix that adds entries under ### Security goes to. A line lives for the kind when any rule names it.",
+          "description": "The rules that name the lines a fix that adds entries under ### Security goes to. A line lives for the kind when any rule names it. Left out, takes the default rules; an empty list carries the kind nowhere.",
           "$ref": "#/$defs/rules"
         },
         "end-of-life": {
