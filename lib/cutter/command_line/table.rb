@@ -9,7 +9,7 @@ module Cutter
       end
 
       def to_s
-        width = @rows.map { |left, _| left.size }.max.to_i
+        width = @rows.keys.map(&:size).max.to_i
         "#{@heading}:\n#{@rows.map { |left, right| "  #{left.ljust(width)}  #{right}\n" }.join}"
       end
     end

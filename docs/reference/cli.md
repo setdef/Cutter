@@ -22,7 +22,7 @@ cutter COMMAND [OPTION...]
 - **Write each command and option in full.** `cutter` takes no abbreviation, so `cutter lint --form json` stops with `unknown option --form; did you mean --format?`, and exit status 2. An abbreviation would mean another option once a longer one starts the same way.
 - **A command refuses an option it doesn't take,** such as `cutter lint --force`, with exit status 2, so that no option you give passes in silence.
 - **`-h` or `--help` anywhere before `--`** shows the help of the command on the line, or of `cutter`, on standard output, and runs nothing, whatever else the line holds. `--version` shows the version, and runs nothing.
-- **`cutter` with no command** shows brief help on standard error, and exits with 2.
+- **`cutter` with no command** shows brief help on standard error, and exits with 2. It says what `cutter` does, gives two example command lines, lists the commands, and says to run `cutter --help` for every option.
 
 ## Options
 

@@ -443,8 +443,9 @@ module Cutter
       # What `cutter` does, for the start of its help.
       ABOUT: String
 
-      # The examples of `cutter`'s help.
-      EXAMPLES: String
+      # The examples of `cutter`'s help, each a command line and what it
+      # does. The first two are those of its brief help.
+      EXAMPLES: Hash[String, String]
 
       # What each exit status means.
       STATUSES: String
@@ -465,8 +466,8 @@ module Cutter
       # problem.
       def full: () -> String
 
-      # Returns the help `cutter` alone shows: what it does, its usage, its
-      # commands, and how to see the rest.
+      # Returns the help `cutter` alone shows: what it does, its usage, the
+      # first two EXAMPLES, its commands, and how to see the rest.
       def concise: () -> String
 
       # Returns the help of a command: `about`, what it does; its usage,
@@ -476,6 +477,7 @@ module Cutter
 
       @topics: Array[_Topic]
 
+      private def examples: (Hash[String, String] rows) -> String
       private def usage: (String words) -> String
       private def commands: () -> String
       private def options: (String lines) -> String
@@ -509,15 +511,15 @@ module Cutter
     # Rows of two columns under a heading, as the help sets them: the first
     # column as wide as its longest row, and two spaces before each column.
     class Table
-      # Holds `heading` and `rows`, each a pair of the left and right text.
-      def initialize: (String heading, Array[[String, String]] rows) -> void
+      # Holds `heading` and `rows`, the left text of each row and its right.
+      def initialize: (String heading, Hash[String, String] rows) -> void
 
       # Returns the heading, a colon, and a line for each row, each ending
       # with a newline.
       def to_s: () -> String
 
       @heading: String
-      @rows: Array[[String, String]]
+      @rows: Hash[String, String]
     end
 
     # What a command says of itself in its help.

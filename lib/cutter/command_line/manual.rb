@@ -12,15 +12,15 @@ module Cutter
         on your machine or in your CI, before a push.
       TEXT
 
-      EXAMPLES = <<~TEXT
-        Examples:
-          cutter init
-          cutter init --dry-run
-          cutter lint
-          cutter lint -C path/to/project
-          cutter lint --format github
-          cutter lint --config - < cutter.yml
-      TEXT
+      # The first two are the examples of the concise help.
+      EXAMPLES = {
+        "cutter lint" => "Check a project's settings and changelog",
+        "cutter init --dry-run" => "Show the settings it would write",
+        "cutter init" => "Write the settings file",
+        "cutter lint -C path/to/project" => "Check a project in another folder",
+        "cutter lint --format github" => "Annotate each problem in GitHub Actions",
+        "cutter lint --config - < cutter.yml" => "Check settings from standard input"
+      }.freeze
 
       STATUSES = <<~TEXT
         Exit status:
@@ -44,19 +44,24 @@ module Cutter
       end
 
       def full
-        [ABOUT, usage("COMMAND"), EXAMPLES, commands, options(OptionTable.summary(OptionTable::GLOBAL)), STATUSES,
-         REPORT].join("\n")
+        [ABOUT, usage("COMMAND"), examples(EXAMPLES), commands, options(OptionTable.summary(OptionTable::GLOBAL)),
+         STATUSES, REPORT].join("\n")
       end
 
-      def concise = [ABOUT, usage("COMMAND"), commands, "Run cutter --help for every option.\n"].join("\n")
+      def concise
+        [ABOUT, usage("COMMAND"), examples(EXAMPLES.first(2).to_h), commands, "Run cutter --help for every option.\n"]
+          .join("\n")
+      end
 
       def page(about, words, lines) = [about, usage(words), options(lines), STATUSES].join("\n")
 
       private
 
+      def examples(rows) = Table.new("Examples", rows).to_s
+
       def usage(words) = "Usage:\n  cutter #{words} [OPTION...]\n"
 
-      def commands = Table.new("Commands", @topics.map { [it.usage, it.summary] }).to_s
+      def commands = Table.new("Commands", @topics.to_h { [it.usage, it.summary] }).to_s
 
       def options(lines) = "Options:\n#{lines}"
     end
