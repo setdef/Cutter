@@ -10,8 +10,8 @@ module Cutter
         run = trial.running
         return new(failure, commits, trial) unless run
 
-        Clear.new(failure.branch, "#{failure.run} failed, and the build cop bisects the #{commits.size} commits it " \
-                                  "tested: it waits for #{run}, #{trial.place}.")
+        Clear.new(failure.branch, "#{failure.run} #{failure.red_jobs.outcome}, and the build cop bisects the " \
+                                  "#{commits.size} commits it tested: it waits for #{run}, #{trial.place}.")
       end
 
       def initialize(failure, commits, trial)
@@ -27,7 +27,7 @@ module Cutter
         tried = @trial.short
         said("It tested #{shorts.size} commits since the last passing run, from #{shorts.first} to #{shorts.last}, " \
              "and one of them broke #{failure.shown_branch}. To find it, the build cop pushes #{@trial.shown} and " \
-             "starts CI there, to judge #{tried} by the jobs that failed: #{failure.red_jobs}.")
+             "starts CI there, to judge #{tried} by #{failure.red_jobs.judging}.")
       end
 
       def take(hands) = hands.bisect(@trial)

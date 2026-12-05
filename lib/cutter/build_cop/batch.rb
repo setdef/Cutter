@@ -34,8 +34,8 @@ module Cutter
       def held_revert = standing.revert_among(@failure.later)
 
       def held(revert)
-        "#{@failure.run} failed, and #{@failure.shown_branch} holds #{revert.short}, which reverts a commit it " \
-          "tested, so the build cop leaves it alone."
+        "#{@failure.run} #{@failure.red_jobs.outcome}, and #{@failure.shown_branch} holds #{revert.short}, which " \
+          "reverts a commit it tested, so the build cop leaves it alone."
       end
 
       def by_size

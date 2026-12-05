@@ -16,7 +16,7 @@ module Cutter
       def commit = @blame.commit.sha
 
       def summary
-        said("It failed again, and #{@blame}, so the build cop reverts it, pushes the revert to " \
+        said("#{failure.red_jobs.again}, and #{@blame}, so the build cop reverts it, pushes the revert to " \
              "#{failure.shown_branch}, and starts CI there.")
       end
 
@@ -24,7 +24,7 @@ module Cutter
 
       class WithApp < Revert
         def summary
-          said("It failed again, and #{blame}, so the build cop reverts it and pushes the revert to " \
+          said("#{failure.red_jobs.again}, and #{blame}, so the build cop reverts it and pushes the revert to " \
                "#{failure.shown_branch} with the GitHub App's token, since it changes a workflow file. GitHub " \
                "starts CI there for the push.")
         end

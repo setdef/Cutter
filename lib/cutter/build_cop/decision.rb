@@ -26,7 +26,7 @@ module Cutter
       # @dynamic failure
       attr_reader :failure
 
-      def said(step) = "**#{failure.shown_branch}**: #{failure.run} failed. #{step}"
+      def said(step) = "**#{failure.shown_branch}**: #{failure.run} #{failure.red_jobs.outcome}. #{step}"
     end
   end
 end

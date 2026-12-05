@@ -28,7 +28,7 @@ module Cutter
 
       def finding
         "bisecting the #{@suspects.size} commits it tested since the last passing run found that #{@culprit.short} " \
-          "is the first that fails #{@failure.red_jobs}"
+          "is the first that #{@failure.red_jobs.first_to}"
       end
     end
   end

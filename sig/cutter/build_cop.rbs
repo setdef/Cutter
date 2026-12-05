@@ -395,9 +395,26 @@ module Cutter
       # Returns true when there is a red job, and none of them got a runner.
       def runnerless?: () -> bool
 
-      # Returns each job's name on one line, as RedJob#on_a_line gives it,
-      # after `- `, one to a line, as a list in a commit message.
-      def lines: () -> String
+      # Returns the word that the summary says of a run whose jobs these
+      # are: `failed`.
+      def outcome: () -> String
+
+      # Returns the start of the sentence that says the run's failed jobs
+      # failed again: `It failed again`.
+      def again: () -> String
+
+      # Returns what a bisection judges a commit by, as a noun phrase: the
+      # jobs that failed, named.
+      def judging: () -> String
+
+      # Returns what a commit is the first to do, after `the first that`:
+      # `fails`, and the jobs named.
+      def first_to: () -> String
+
+      # Returns the paragraph of a revert's message about the run at `url`:
+      # `Failed jobs, in URL:`, and each job's name on one line, as
+      # RedJob#on_a_line gives it, after `- `, one to a line.
+      def listed: (String url) -> String
 
       # Returns the name of each job that got a runner, and so ran and
       # failed.
@@ -419,6 +436,8 @@ module Cutter
       def to_s: () -> String
 
       @jobs: Array[RedJob]
+
+      private def lines: () -> String
     end
 
     # One commit of the caller's repository.

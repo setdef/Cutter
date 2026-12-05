@@ -19,9 +19,21 @@ module Cutter
 
       def none? = @jobs.empty?
 
-      def lines = @jobs.map { "- #{it.on_a_line}\n" }.join
+      def outcome = "failed"
+
+      def again = "It failed again"
+
+      def judging = "the jobs that failed: #{self}"
+
+      def first_to = "fails #{self}"
+
+      def listed(url) = "Failed jobs, in #{url}:\n\n#{lines}"
 
       def to_s = Series.new(@jobs.map(&:in_markdown)).to_s
+
+      private
+
+      def lines = @jobs.map { "- #{it.on_a_line}\n" }.join
     end
   end
 end

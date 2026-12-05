@@ -9,8 +9,8 @@ module Cutter
       end
 
       def to_s
-        "revert: #{@commit.subject}\n\nThis reverts commit #{@commit.sha}.\n\n" \
-          "Failed jobs, in #{@failure.run.url}:\n\n#{@failure.red_jobs.lines}"
+        jobs = @failure.red_jobs.listed(@failure.run.url)
+        "revert: #{@commit.subject}\n\nThis reverts commit #{@commit.sha}.\n\n#{jobs}"
       end
     end
   end
