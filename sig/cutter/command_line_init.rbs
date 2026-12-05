@@ -76,11 +76,10 @@ module Cutter
       # Returns the text of the settings file: the line that points editors
       # at the schema, and the settings in which the project differs from
       # the defaults: what it releases, unless the workflows say so, then
-      # the inputs that move, then `others`, the settings of the file it
-      # writes over that it doesn't write, which ReplacedSettings#others
-      # gives. Raises as LayoutChoice#settings and
-      # LayoutChoice#settings_left_to do.
-      def text: (?Hash[String, untyped] others) -> String
+      # the inputs that move, then what `replaced`, the file it writes over,
+      # keeps, as ReplacedSettings#kept gives it. Raises as
+      # LayoutChoice#settings and LayoutChoice#settings_left_to do.
+      def text: (ReplacedSettings replaced) -> String
 
       # Returns why `cutter init` writes no file, InputMoves#blocker, when
       # the file would hold no setting, and no input can move, and
@@ -842,17 +841,39 @@ module Cutter
       private def text: () -> String
     end
 
+    # The version files of each package of a settings file, which `cutter
+    # init --force` keeps.
+    class PackageFiles
+      # Gives `written`, the settings init writes, what `given`, the
+      # replaced file's settings that init doesn't write and its
+      # `packages`, keeps.
+      def initialize: (Hash[String, untyped] given, Hash[String, untyped] written) -> void
+
+      # Returns `written` with each entry of its `packages` given the
+      # `version-files` of the replaced file's entry of its prefix, when
+      # that has some, and then every setting of `given` but `packages`.
+      def to_h: () -> Hash[String, untyped]
+
+      @given: Hash[String, untyped]
+      @written: Hash[String, untyped]
+
+      private def kept: (Hash[String, untyped] entry) -> Hash[String, untyped]
+    end
+
     # The settings file `cutter init` writes over, which `--force` asks for.
     class ReplacedSettings
       # Reads the file `target` would write over.
       def initialize: (SettingsTarget target) -> void
 
-      # Returns the settings the file gives that `cutter init` doesn't write,
-      # which InputMoves::WRITTEN says, such as `backports`, each under its
-      # key, or none when the path is no file. Raises Refusal, as
+      # Returns `written`, the settings `cutter init` writes, with what the
+      # file keeps: each package's `version-files`, in the entry of
+      # `written`'s `packages` of the same prefix, and the settings the file
+      # gives that `cutter init` doesn't write, which InputMoves::WRITTEN
+      # says, such as `backports`, each under its key after them. Returns
+      # `written` when the path is no file. Raises Refusal, as
       # Refusal.replaced gives it, when the file is one Cutter can't use,
       # and as SettingsTarget#text does.
-      def others: () -> Hash[String, untyped]
+      def kept: (Hash[String, untyped] written) -> Hash[String, untyped]
 
       @target: SettingsTarget
     end

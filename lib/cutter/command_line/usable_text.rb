@@ -29,7 +29,7 @@ module Cutter
 
       def name = @target.name
 
-      def text = @text ||= @draft.text(ReplacedSettings.new(@target).others)
+      def text = @text ||= @draft.text(ReplacedSettings.new(@target))
     end
   end
 end

@@ -43,6 +43,18 @@ class InitReplacedTest < InitReplacedTestCase
     end
   end
 
+  def test_keeps_the_version_files_of_each_package_it_writes_and_of_no_other
+    add(SETTINGS => PACKAGE_FILES)
+    workflow("ci.yml", RELEASE.sub("    changelog: docs/CHANGELOG.md\n      record",
+                                   "    packages: |\n        invoice/ gems/invoice/CHANGELOG.md\n        " \
+                                   "receipt/ gems/receipt/CHANGELOG.md\n      record"))
+
+    assert_includes init("--force").last, "packages:\n  - prefix: \"invoice/\"\n    changelog: " \
+                                          "\"gems/invoice/CHANGELOG.md\"\n    version-files:\n      - path: " \
+                                          "\"lib/invoice/version.rb\"\n        kind: \"version.rb\"\n  - prefix: " \
+                                          "\"receipt/\"\n    changelog: \"gems/receipt/CHANGELOG.md\"\ntitle:"
+  end
+
   def test_asks_for_no_file_that_does_not_exist
     assert_equal [0, "#{SCHEMA}{}\n"], init("--force").values_at(0, 3)
   end

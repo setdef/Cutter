@@ -18,7 +18,7 @@ module Cutter
 
       def jobs = (JobLines.new(@pin) if @calls.none?)
 
-      def text(others = {}) = WrittenSettings.new(written.merge(others), schema).text
+      def text(replaced) = WrittenSettings.new(replaced.kept(written), schema).text
 
       def unwritten
         # A file of no setting would leave the workflows on their inputs, as
