@@ -12,10 +12,10 @@ module Cutter
     end
 
     def self.entry(entry)
-      new(entry.fetch("prefix"), entry.fetch("changelog"), VersionFile.list(entry["version-files"]))
+      new(entry.fetch("prefix"), entry.fetch("changelog"), entry["version-files"]&.then { VersionFile.list(it) })
     end
 
-    def initialize(prefix, changelog, version_files = [])
+    def initialize(prefix, changelog, version_files = nil)
       @prefix = prefix
       @changelog = changelog
       @version_files = version_files

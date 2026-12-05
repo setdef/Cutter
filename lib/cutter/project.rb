@@ -1,13 +1,16 @@
 # frozen_string_literal: true
 
 require_relative "declared_files"
+require_relative "found_files"
 require_relative "tag"
 
 module Cutter
   class Project
-    def initialize(changelog, version_files = [])
+    def initialize(changelog, version_files = nil)
       @changelog = changelog
-      @version_files = DeclaredFiles.new(version_files)
+      # A project that declares no files has those of the kinds Cutter
+      # ships found in its folder.
+      @version_files = version_files ? DeclaredFiles.new(version_files) : FoundFiles.new(folder)
     end
 
     # @dynamic changelog, version_files
@@ -33,5 +36,7 @@ module Cutter
     private
 
     def prefix = ""
+
+    def folder = ""
   end
 end

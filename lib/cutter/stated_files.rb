@@ -11,8 +11,7 @@ module Cutter
       @stated = nil
     end
 
-    # @dynamic files
-    attr_reader :files
+    def files = @files.to_a
 
     def other_than(version) = stated.reject { it.version == version }
 
@@ -28,7 +27,7 @@ module Cutter
 
     def stated
       # One request for each file, asked once.
-      @stated ||= @files.map { StatedFile.new(it, @github.file(it.path, @commit)) }
+      @stated ||= files.map { StatedFile.new(it, @github.file(it.path, @commit)) }
     end
   end
 

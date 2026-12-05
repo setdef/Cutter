@@ -20,6 +20,13 @@ module FakeRepository
     @held.files[[path, commit]]
   end
 
+  def tree(commit)
+    @requests << :tree
+    # Every file the test holds at the commit, unless GitHub cut the tree
+    # short.
+    @held.files.filter_map { |(path, at), text| path if at == commit && text } unless @held.truncated
+  end
+
   def on_branch?(commit, branch)
     @requests << :on_branch?
     histories.fetch(branch, []).include?(commit)

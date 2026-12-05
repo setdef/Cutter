@@ -51,6 +51,15 @@ module Cutter
         @connection.raw("#{@repository}/contents/#{RepositoryPath.new(path)}?#{query}").file_text
       end
 
+      def tree(commit)
+        # GitHub cuts a recursive listing short past 100,000 entries or
+        # 7 MB, and says so in `truncated`. A listing cut short would leave
+        # out files with no sign of which, so none is taken.
+        listing = get("git/trees/#{commit}?recursive=1").json
+        listing.fetch("tree").filter_map { it.fetch("path") if it.fetch("type") == "blob" } unless
+          listing.fetch("truncated")
+      end
+
       private
 
       # @dynamic connection, repository

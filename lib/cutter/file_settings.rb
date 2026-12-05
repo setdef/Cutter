@@ -40,7 +40,7 @@ module Cutter
 
     def release_without_tag? = @values.fetch("release-without-tag")
 
-    def version_files = VersionFile.list(@values["version-files"])
+    def version_files = @values["version-files"]&.then { VersionFile.list(it) }
 
     def backports = Backports.read(@values["backports"].to_h)
 

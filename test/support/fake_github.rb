@@ -18,13 +18,14 @@ class FakeGitHub
   # run's jobs and artifacts, where each tag points, the commits of trunk,
   # oldest first, the commits of each other branch by its name, each tag's
   # commit by its name, and each file's text by its path and commit, an
-  # error that the run's jobs raise, the IDs of each tag's drafts, and what
-  # FakeStable reads.
+  # error that the run's jobs raise, the IDs of each tag's drafts, what
+  # FakeStable reads, and whether GitHub cuts a commit's tree short.
   Held = Data.define(:jobs, :releases, :lightweight_tags, :artifacts, :tag_commits, :renames, :trunk, :branches, :tags,
-                     :files, :error, :drafts, :stable, :differing, :app)
+                     :files, :error, :drafts, :stable, :differing, :app, :truncated)
   # What GitHub holds unless a test says otherwise, besides the jobs.
   EMPTY = { releases: [], lightweight_tags: [], artifacts: [], tag_commits: {}, renames: {}, trunk: [], branches: {},
-            tags: {}, files: {}, error: nil, drafts: {}, stable: nil, differing: false, app: nil }.freeze
+            tags: {}, files: {}, error: nil, drafts: {}, stable: nil, differing: false, app: nil,
+            truncated: false }.freeze
   # The commit every tag points at, unless a test says otherwise: the one the
   # run built.
   COMMIT = StepEnvironment::SHA
