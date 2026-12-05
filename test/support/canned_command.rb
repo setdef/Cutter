@@ -7,7 +7,8 @@ class CannedCommand < Cutter::CommandLine::Topic
   def initialize(&answer)
     # A command of cutter's that answers what a test gives it, and records
     # the operands it ran with.
-    guide = Cutter::CommandLine::Guide.new("Answer what the test gives", "cutter boom answers what the test gives.\n")
+    guide = Cutter::CommandLine::Guide.new("Answer what the test gives", "cutter boom answers what the test gives.\n",
+                                           { "cutter boom" => "Answer what the test gives" })
     super("boom [THING...]", guide)
     @answer = answer
     @operands = []

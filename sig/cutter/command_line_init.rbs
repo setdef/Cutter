@@ -7,6 +7,9 @@ module Cutter
       # What `cutter init` does, for its help.
       ABOUT: String
 
+      # The examples of the help of `cutter init`.
+      EXAMPLES: Hash[String, String]
+
       # The formats `cutter init` writes its answer in: text and json.
       FORMATS: Array[String]
 

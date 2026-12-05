@@ -34,6 +34,13 @@ module Cutter
         writes nothing.
       TEXT
 
+      EXAMPLES = {
+        "cutter init --dry-run" => "Show the file it would write, and write nothing",
+        "cutter init" => "Write .config/cutter.yml",
+        "cutter init --changelog CHANGELOG.md" => "Answer for one project, and ask nothing",
+        "cutter init --force --dry-run" => "Show what --force would write"
+      }.freeze
+
       # The formats init writes its answer in.
       FORMATS = %w[text json].freeze
 
@@ -41,8 +48,8 @@ module Cutter
       OPTIONS = %i[force dry_run changelog package no_input].freeze
 
       def initialize(build = Build.new)
-        super("init", Guide.new("Write .config/cutter.yml for a project that has none", ABOUT), InitRun.for(build),
-              Takes.new(OPTIONS, FORMATS))
+        super("init", Guide.new("Write .config/cutter.yml for a project that has none", ABOUT, EXAMPLES),
+              InitRun.for(build), Takes.new(OPTIONS, FORMATS))
       end
     end
   end

@@ -21,13 +21,15 @@ module Cutter
 
       def about = @guide.about
 
+      def examples = @guide.examples
+
       def taking(options)
         refuse_options(options)
         refuse_format(options.format)
         options
       end
 
-      def page(manual) = manual.page(about, @usage, @takes.summary)
+      def page(manual) = manual.page(examples, about, @usage, @takes.summary)
 
       def name = @usage.split.first
 

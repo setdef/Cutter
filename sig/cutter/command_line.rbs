@@ -143,6 +143,9 @@ module Cutter
       # What the `help` command does, for its help.
       ABOUT: String
 
+      # The examples of the `help` command's help.
+      EXAMPLES: Hash[String, String]
+
       # The help of the `help` command, which takes none of
       # OptionTable::DOCUMENT, since it writes no document.
       TOPIC: Topic
@@ -470,14 +473,15 @@ module Cutter
       # first two EXAMPLES, its commands, and how to see the rest.
       def concise: () -> String
 
-      # Returns the help of a command: `about`, what it does; its usage,
+      # Returns the help of a command: its `examples`, a command line and
+      # what it does for each, first; `about`, what it does; its usage,
       # from `words`, its name and what follows it; its options, `lines`, as
       # OptionTable.summary gives them; and the exit statuses.
-      def page: (String about, String words, String lines) -> String
+      def page: (Hash[String, String] examples, String about, String words, String lines) -> String
 
       @topics: Array[_Topic]
 
-      private def examples: (Hash[String, String] rows) -> String
+      private def listing: (String heading, Hash[String, String] rows) -> String
       private def usage: (String words) -> String
       private def commands: () -> String
       private def options: (String lines) -> String
@@ -524,9 +528,10 @@ module Cutter
 
     # What a command says of itself in its help.
     class Guide
-      # Holds `summary`, what the command does in a line, and `about`, what
-      # it does in full, each line ending with a newline.
-      def initialize: (String summary, String about) -> void
+      # Holds `summary`, what the command does in a line; `about`, what it
+      # does in full, each line ending with a newline; and `examples`, each
+      # a command line that runs the command, with what it does.
+      def initialize: (String summary, String about, Hash[String, String] examples) -> void
 
       # What the command does, in a line.
       attr_reader summary: String
@@ -534,8 +539,12 @@ module Cutter
       # What the command does, in full.
       attr_reader about: String
 
+      # Each command line that runs the command, with what it does.
+      attr_reader examples: Hash[String, String]
+
       @summary: String
       @about: String
+      @examples: Hash[String, String]
     end
 
     # What the help says of one command.
@@ -552,6 +561,10 @@ module Cutter
 
       # What the command does, in full: the Guide's.
       def about: () -> String
+
+      # Each command line that runs the command, with what it does: the
+      # Guide's.
+      def examples: () -> Hash[String, String]
 
       # Returns `options`. Raises UsageError, naming the first option, for
       # an option the command doesn't take: one of none of Takes#keys.
@@ -604,6 +617,9 @@ module Cutter
     class Lint < Command
       # What `cutter lint` does, for its help.
       ABOUT: String
+
+      # The examples of the help of `cutter lint`.
+      EXAMPLES: Hash[String, String]
 
       # Holds the help of `cutter lint`.
       def initialize: () -> void

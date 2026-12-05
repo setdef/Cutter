@@ -23,8 +23,15 @@ module Cutter
         Actions job.
       TEXT
 
+      EXAMPLES = {
+        "cutter lint" => "Check this project's settings file and changelog",
+        "cutter lint -C path/to/project" => "Check a project in another folder",
+        "cutter lint --format github" => "Annotate each problem in GitHub Actions",
+        "cutter lint --config - < cutter.yml" => "Check settings from standard input"
+      }.freeze
+
       def initialize
-        super("lint [FILE...]", Guide.new("Check .config/cutter.yml and each changelog it lists", ABOUT),
+        super("lint [FILE...]", Guide.new("Check .config/cutter.yml and each changelog it lists", ABOUT, EXAMPLES),
               LintRun.method(:new))
       end
     end

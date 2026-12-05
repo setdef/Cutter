@@ -44,24 +44,26 @@ module Cutter
       end
 
       def full
-        [ABOUT, usage("COMMAND"), examples(EXAMPLES), commands, options(OptionTable.summary(OptionTable::GLOBAL)),
-         STATUSES, REPORT].join("\n")
+        [ABOUT, usage("COMMAND"), listing("Examples", EXAMPLES), commands,
+         options(OptionTable.summary(OptionTable::GLOBAL)), STATUSES, REPORT].join("\n")
       end
 
       def concise
-        [ABOUT, usage("COMMAND"), examples(EXAMPLES.first(2).to_h), commands, "Run cutter --help for every option.\n"]
-          .join("\n")
+        [ABOUT, usage("COMMAND"), listing("Examples", EXAMPLES.first(2).to_h), commands,
+         "Run cutter --help for every option.\n"].join("\n")
       end
 
-      def page(about, words, lines) = [about, usage(words), options(lines), STATUSES].join("\n")
+      def page(examples, about, words, lines)
+        [listing("Examples", examples), about, usage(words), options(lines), STATUSES].join("\n")
+      end
 
       private
 
-      def examples(rows) = Table.new("Examples", rows).to_s
+      def listing(heading, rows) = Table.new(heading, rows).to_s
 
       def usage(words) = "Usage:\n  cutter #{words} [OPTION...]\n"
 
-      def commands = Table.new("Commands", @topics.to_h { [it.usage, it.summary] }).to_s
+      def commands = listing("Commands", @topics.to_h { [it.usage, it.summary] })
 
       def options(lines) = "Options:\n#{lines}"
     end

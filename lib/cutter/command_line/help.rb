@@ -17,7 +17,12 @@ module Cutter
 
       # The help of cutter is text, so it takes no option that chooses the
       # format of a document.
-      TOPIC = Topic.new("help [COMMAND]", Guide.new("Show this help, or the help of COMMAND", ABOUT),
+      EXAMPLES = {
+        "cutter help" => "Show the help of cutter",
+        "cutter help lint" => "Show the help of lint"
+      }.freeze
+
+      TOPIC = Topic.new("help [COMMAND]", Guide.new("Show this help, or the help of COMMAND", ABOUT, EXAMPLES),
                         Takes.new([], %w[text], OptionTable::GLOBAL - OptionTable::DOCUMENT))
 
       def initialize(console, commands)
