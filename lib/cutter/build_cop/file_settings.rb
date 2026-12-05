@@ -16,7 +16,7 @@ module Cutter
         when UnusableSettings then file
         # No file, or a file with no `build-cop` mapping, says nothing of the
         # build cop, so its inputs stand.
-        else (file.build_cop if file&.build_cop?)
+        else file&.build_cop
         end
       end
 

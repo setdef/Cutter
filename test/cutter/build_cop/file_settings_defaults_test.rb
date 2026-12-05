@@ -26,7 +26,7 @@ class BuildCopFileSettingsDefaultsTest < Minitest::Test
   private
 
   def given
-    settings = Cutter::FileSettings.new({}).build_cop
+    settings = Cutter::FileSettings.new("build-cop" => {}).build_cop
     %i[branches per_push_workflow days].map { settings.public_send(it) }
   end
 end

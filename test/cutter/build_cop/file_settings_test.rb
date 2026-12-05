@@ -8,7 +8,7 @@ class BuildCopFileSettingsTest < Minitest::Test
 
   def initialize(name)
     super
-    @values = {}
+    @values = { "build-cop" => {} }
   end
 
   def test_gives_the_documented_default_of_each_input_for_a_key_the_file_leaves_out
@@ -36,7 +36,7 @@ class BuildCopFileSettingsTest < Minitest::Test
   end
 
   def test_gives_nothing_for_no_file_and_for_a_file_with_no_build_cop_mapping
-    answers = [nil, Cutter::FileSettings.new(@values)].map { Cutter::BuildCop::FileSettings.of(it) }
+    answers = [nil, Cutter::FileSettings.new({})].map { Cutter::BuildCop::FileSettings.of(it) }
 
     assert_equal [nil, nil], answers
   end

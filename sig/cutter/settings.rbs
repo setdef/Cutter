@@ -156,12 +156,10 @@ module Cutter
     # inputs.
     def release?: () -> bool
 
-    # Returns whether the file has a `build-cop` mapping, so that the build cop
-    # takes its settings from the file and not its inputs.
-    def build_cop?: () -> bool
-
-    # Returns the build cop's settings the file gives.
-    def build_cop: () -> BuildCop::FileSettings
+    # Returns the build cop's settings the file gives, so that the build cop
+    # takes its settings from the file and not its inputs, or nil when the
+    # file has no `build-cop` mapping.
+    def build_cop: () -> BuildCop::FileSettings?
 
     # Returns the changelog, and the packages as the `packages` input would
     # give them, one line each, its tag prefix, a space, and its changelog.

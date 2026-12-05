@@ -42,9 +42,7 @@ module Cutter
 
     def backports = Backports.read(@values["backports"].to_h)
 
-    def build_cop? = @values.key?("build-cop")
-
-    def build_cop = BuildCop::FileSettings.new(@values["build-cop"].to_h)
+    def build_cop = (BuildCop::FileSettings.new(@values["build-cop"].to_h) if @values.key?("build-cop"))
 
     def recorded = { changelog:, packages: pairs.map { it.join(" ") }.join("\n") }
 
