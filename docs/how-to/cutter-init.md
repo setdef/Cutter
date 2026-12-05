@@ -19,7 +19,7 @@ cutter init --dry-run
 ```text
 Would write .config/cutter.yml:
 
-  # yaml-language-server: $schema=https://raw.githubusercontent.com/setdef/Cutter/219c6b64e05f1504935ebea1940fed4e1c49606b/schema/cutter.schema.json
+  # yaml-language-server: $schema=https://raw.githubusercontent.com/setdef/Cutter/54e511b06427cc64f63611bb5d41a0a3515a20b1/schema/cutter.schema.json
   title: "Invoice"
   record-command: "sed -i \"s/VERSION = \\\".*\\\"/VERSION = \\\"$CUTTER_VERSION\\\"/\" lib/invoice/version.rb\n"
 

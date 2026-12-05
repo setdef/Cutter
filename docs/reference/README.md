@@ -34,7 +34,7 @@ The default bears on a job only until a `permissions:` key changes it. GitHub st
 
 ## Pinning Cutter
 
-Pin each `uses:` line that calls Cutter to the full 40-character SHA of a release's commit, and write the release's tag after it in a comment, as `setdef/Cutter/.github/workflows/build-cop.yml@22b1afac04c89ddbdc1affbf59a49840dd1051ee # v0.9.0` does. Anyone with push access to Cutter can move a tag, and nobody can move a commit. Every example pins Cutter's newest release this way.
+Pin each `uses:` line that calls Cutter to the full 40-character SHA of a release's commit, and write the release's tag after it in a comment, as `setdef/Cutter/.github/workflows/build-cop.yml@c2b9b978b4cd3da510609aecd5e51a70b2be5e45 # v0.9.0` does. Anyone with push access to Cutter can move a tag, and nobody can move a commit. Every example pins Cutter's newest release this way.
 
 To find the commit of a release, run `git rev-parse 'v0.9.0^{commit}'` in a clone of Cutter, or open the release's page on GitHub, which links the commit its tag is on. Cutter's tags are annotated, so `git rev-parse v0.9.0` prints the SHA of the tag itself, which isn't the commit's.
 
