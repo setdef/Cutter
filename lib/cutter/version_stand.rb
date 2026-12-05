@@ -15,6 +15,8 @@ module Cutter
 
     def versions = @stated.versions
 
+    def files = @stated.files
+
     def ahead? = !ahead.empty?
 
     def ahead_said(commit)

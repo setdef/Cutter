@@ -57,6 +57,9 @@ module Cutter
     # file, the first time a method asks.
     def initialize: (_Contents github, Array[VersionFile] files, String commit) -> void
 
+    # The files read.
+    attr_reader files: Array[VersionFile]
+
     # Returns each file, in the order of `files`, that doesn't state
     # `version`: one that states another, holds no line its declaration
     # describes, or isn't a file at the commit.
@@ -265,6 +268,9 @@ module Cutter
     # Returns the version each file states, or nil for one that states
     # none, in the order of the project's declarations.
     def versions: () -> Array[String?]
+
+    # Returns the files `stated` read, as StatedFiles#files gives them.
+    def files: () -> Array[VersionFile]
 
     # Returns true when a file states a version higher than the one `tag`
     # names.

@@ -11,6 +11,9 @@ module Cutter
       @stated = nil
     end
 
+    # @dynamic files
+    attr_reader :files
+
     def other_than(version) = stated.reject { it.version == version }
 
     def versions = stated.map(&:version)

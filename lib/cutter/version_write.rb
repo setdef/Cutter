@@ -30,7 +30,7 @@ module Cutter
     def to_s = @stand.to_s
 
     def write(checkout)
-      tip = TipFiles.new(checkout, @preview.project.version_files)
+      tip = TipFiles.new(checkout, @stand.files)
       # A later commit that changed the files has a run of its own, which
       # decides what they state, so an older run never writes back a lower
       # version, or one a person wrote.
