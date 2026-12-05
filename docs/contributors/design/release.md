@@ -587,6 +587,12 @@ The search and the rewrite work on bytes, so a file that isn't UTF-8 is read and
 
 A section ends at the next line that starts with the first character of the text it begins below. Below `[package]`, the search stops at the next line that starts with `[`, the next TOML table; below `## Install`, at the next line that starts with `#`. So a `Cargo.toml` whose `[package]` has `version.workspace = true` and no version line matches nothing, rather than a dependency's `version = "…"` further down, which a write would then raise. The first character is compared whole, not its first byte, so a section below `§ Install` doesn't end at a line that starts with another character of the same first byte in UTF-8.
 
+The text below is compared with each line after the spaces and tabs that start the line, and a section ends only at a line indented as the line it begins below. So below `"": {` in `package-lock.json`, which npm indents with spaces or tabs as `package.json` is indented (checked with npm 11.20.0, which wrote a lockfile indented with tabs for a `package.json` indented with tabs), the search stops at the next key of `packages`, such as `"node_modules/left-pad": {`, and never reaches that dependency's `"version"`, while the lines inside, indented further, are searched. For a line that starts unindented, as `[package]` and `## Install` do, the rule is the one before indentation counted. The options weighed:
+
+- **The text below after the line's indentation, and a section's end at a line of its indentation,** chosen. A JSON object's keys all start with `"`, so only the depth tells a sibling key from a key inside.
+- **The first character alone, with the line's indentation as part of the text below.** Lost: below `    "": {` the section ends at the next line, whose first character is a space, so nothing below an indented line could be found.
+- **A section that ends at the first line indented less than or as much as its own.** Lost: every line of a TOML file starts unindented, so the section below `[package]` would end at `name = "invoice"`.
+
 An empty text before the version means that the version starts its line, and an empty text after it that the version ends its line, so a file that holds only the version, as many a `VERSION` file does, can be declared with both empty. The options weighed:
 
 - **An empty text stands for the line's start or end,** chosen.

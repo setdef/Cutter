@@ -14,6 +14,11 @@ module Cutter
   end
 
   class ByteLine
+    # The spaces and tabs that start a line.
+    INDENTATION = /\A[ \t]*/
+
+    def self.unindented(text) = text.sub(INDENTATION, "")
+
     def initialize(line, start)
       @line = line
       @start = start
@@ -23,7 +28,11 @@ module Cutter
 
     def after = @start + @line.bytesize
 
+    def indentation = @line[INDENTATION].to_s
+
     def starts?(text) = @line.start_with?(text)
+
+    def unindented = ByteLine.unindented(@line)
 
     def place(around) = around.found(content)&.then { |at, size| [@start + at, size] }
   end

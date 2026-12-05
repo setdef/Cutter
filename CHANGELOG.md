@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- A version file's `below` text matches a line that starts with it after the spaces and tabs that indent the line, and the search below it ends at the next line indented as that one that starts with the text's first character, so `below: '"": {'` looks inside that object of a JSON file. Where 0.10.0 compared `below` with the line's very start, an indented line now matches too; a `below` that starts unindented ends where it did: [Declarations](docs/reference/release.md#declarations).
+
 ## [0.10.0] - 2026-12-05
 
 ### Changed

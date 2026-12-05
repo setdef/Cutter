@@ -152,7 +152,7 @@
             "pattern": "^[^\\r\\n]*$"
           },
           "below": {
-            "description": "The literal text a line starts with, after which Cutter looks for the version's line, up to the next line that starts with this text's first character.",
+            "description": "The literal text a line starts with, after the spaces and tabs that indent it, after which Cutter looks for the version's line, up to the next line, indented as that line is, that starts with this text's first character.",
             "type": "string",
             "pattern": "^[^\\r\\n]+$"
           }

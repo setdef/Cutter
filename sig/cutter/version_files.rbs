@@ -456,7 +456,8 @@ module Cutter
     # Finds the version between `before` and `after`. An empty `before`
     # means that the version starts its line, and an empty `after` that it
     # ends its line. With `below`, looks only at the lines after the first
-    # line that starts with `below`, up to the next line that starts with
+    # line that starts with `below`, after the spaces and tabs that start
+    # each, up to the next line as indented as that one that starts with
     # the first character of `below`, so that `[package]` stops at the next
     # line that starts with `[`.
     def initialize: (before: String, after: String, ?below: String?) -> void
@@ -491,6 +492,12 @@ module Cutter
 
   # One line of a text, as bytes.
   class ByteLine
+    # The spaces and tabs that start a line.
+    INDENTATION: Regexp
+
+    # Returns `text` without the spaces and tabs that start it.
+    def self.unindented: (String text) -> String
+
     # The line `line`, its ending included, which starts at byte `start` of
     # its text.
     def initialize: (String line, Integer start) -> void
@@ -501,8 +508,15 @@ module Cutter
     # Returns the byte of the text where the next line starts.
     def after: () -> Integer
 
+    # Returns the spaces and tabs that start the line.
+    def indentation: () -> String
+
     # Returns true when the line starts with the bytes of `text`.
     def starts?: (String text) -> bool
+
+    # Returns the line, its ending included, without the spaces and tabs
+    # that start it.
+    def unindented: () -> String
 
     # Returns where in the whole text `around` finds a version on this line,
     # as the byte it starts at and its length in bytes, or nil.
@@ -514,8 +528,9 @@ module Cutter
 
   # The lines of a file that a declaration looks in.
   class VersionSection
-    # The lines after the first line that starts with `below`, up to the
-    # next line that starts with the first character of `below`.
+    # The lines after the first line that starts with `below`, after the
+    # spaces and tabs that start each, up to the next line as indented as
+    # that one that starts with the first character of `below`.
     def initialize: (String below) -> void
 
     # Returns the lines of `lines` in the section, which may be none.
@@ -532,6 +547,8 @@ module Cutter
 
     @below: String
     @ending: String
+
+    private def within: (Array[ByteLine] lines, String boundary) -> Array[ByteLine]
   end
 
   # The literal texts before and after a version on one line.

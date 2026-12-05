@@ -160,7 +160,7 @@ Each entry of `version-files` has a `path`, from your repository's root, by the 
 | `kind` | One of the kinds in the table that follows, whose line Cutter knows. |
 | `before` | The text right before the version on its line, such as `VERSION = "`. Empty means the version starts its line. |
 | `after` | The text right after the version, such as `"`. Empty means the version ends its line. |
-| `below` | Optional: the text a line starts with, after which Cutter looks, such as `[package]`. Cutter looks up to the next line that starts with this text's first character, so below `[package]` it stops at the next TOML table, and below `## Install` at the next heading. |
+| `below` | Optional: the text a line starts with, after the spaces and tabs that indent it, after which Cutter looks, such as `[package]`. Cutter looks up to the next line, indented as that line is, that starts with this text's first character, so below `[package]` it stops at the next TOML table, below `## Install` at the next heading, and below `"": {` in a JSON file at the next key of the object that holds it. |
 
 Every text is literal, compared byte for byte, and never a regular expression. The version's line is the first line, below the `below` line when there is one, that holds `before`, then a version, then `after`. A version is a digit, then letters, digits, `.`, `+`, and `-`, up to 256 bytes. A declaration gives `before` and `after` both, with `below` or without, or a `kind` alone. No text may hold a line break, and `below` may not be empty.
 
