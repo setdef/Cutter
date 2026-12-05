@@ -61,7 +61,7 @@ Cutter writes the files, so nothing else should raise them:
 
 - Leave the files out of your `record-command`. The record step runs it on the branch as it stands after the release, where a later version commit may have written a higher version.
 - If you copied a job that compares a version file with the version workflow's output, from an earlier version of this guide, delete it, and take it out of the `needs:` of `release`. It fails the run of every commit whose files Cutter hasn't written yet.
-- You needn't raise the files with the changelog entry. A commit whose files state the version its changelog calls for releases with no version commit, and a passing run writes back a version that its changelog doesn't call for.
+- You needn't raise the files with the changelog entry. A commit whose files state the version its changelog calls for releases with no version commit, and a passing run writes a version that its changelog calls for over a lower one. It never writes over a higher one.
 
 ## What happens on trunk
 
@@ -77,7 +77,7 @@ Cutter pushes the version commit with the run's token, as it pushes the record c
 
 ## Release a version you tag yourself
 
-Cutter never picks 1.0.0, so a version commit never writes it. Write `1.0.0` into your version files in the commit you tag `v1.0.0`, and push the tag right away: a run for a commit that a tag of the project is on writes nothing, and a later passing run would write the version its changelog calls for back into the files ([Release 1.0.0](release-1.0.md)).
+Cutter never picks 1.0.0, so a version commit never writes it, and it never lowers a version you declared. Write `1.0.0` into your version files in the commit you tag `v1.0.0`, or in an earlier commit. A run for a commit whose files state a version higher than the one it previews writes nothing and releases nothing from that commit, whether or not the tag is pushed yet, and says so in a notice ([A version higher than the preview](../reference/release.md#a-version-higher-than-the-preview)). The order of your pushes doesn't matter ([Release 1.0.0](release-1.0.md)).
 
 A run for a tag whose tree doesn't state the tag's version in every listed file releases nothing, files the release's issue, and says what each file states:
 

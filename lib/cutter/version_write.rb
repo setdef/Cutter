@@ -19,6 +19,10 @@ module Cutter
 
     def needed? = @stand.needed?
 
+    def ahead? = @stand.ahead?
+
+    def ahead_said(commit) = @stand.ahead_said(commit)
+
     def held(commit)
       @stand.unwritable(commit[0, 7].to_s) || LaterTag.new(@preview.news, Tagged.new(@tag, commit)).problem
     end

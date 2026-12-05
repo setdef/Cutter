@@ -2,6 +2,7 @@
 
 require_relative "hold"
 require_relative "release_concerns"
+require_relative "version"
 
 module Cutter
   class VersionStand
@@ -14,17 +15,38 @@ module Cutter
 
     def versions = @stated.versions
 
-    def unwritable(short)
-      return if other.all?(&:version)
+    def ahead? = !ahead.empty?
 
-      message = "#{self}, so Cutter can't write #{version} into them, and releases nothing from #{short}: put the " \
-                "version-files setting right"
-      Hold.new(message, :warning, concerns: [ReleaseConcerns.release(@tag, message)])
+    def ahead_said(commit)
+      short = commit[0, 7]
+      "#{ahead.join(', ')}, higher than #{version}, which this run previews as #{@tag}, so Cutter writes nothing " \
+        "into the version files at #{short} and releases nothing from #{short} as #{@tag}: it never lowers a version"
     end
+
+    def unwritable(short) = no_line(short) || unreadable(short)
 
     def to_s = "#{@stated} don't all state #{version}: #{other.join(', ')}"
 
     private
+
+    def no_line(short)
+      return if other.all?(&:version)
+
+      stopped("#{self}, so Cutter can't write #{version} into them, and releases nothing from #{short}: put the " \
+              "version-files setting right")
+    end
+
+    def unreadable(short)
+      return if @stated.unreadable.empty?
+
+      stopped("#{self}, and Cutter can't tell whether a version that isn't three numbers is higher than #{version}, " \
+              "so it releases nothing from #{short}: write a version of three numbers, such as #{version}, into the " \
+              "files that state one")
+    end
+
+    def stopped(message) = Hold.new(message, :warning, concerns: [ReleaseConcerns.release(@tag, message)])
+
+    def ahead = @stated.ahead_of(Version.parse(version))
 
     def version = @tag.version.to_s
 

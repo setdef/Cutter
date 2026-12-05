@@ -128,9 +128,9 @@ version-files:
 
 ### The version commit
 
-A passing run for `trunk` or a release branch that would release a version, as [The summary of a run on a branch](#the-summary-of-a-run-on-a-branch) shows it, reads each declared file at its commit, through GitHub's API. When every file states that version, the run releases as [Releasing a commit with no tag pushed](#releasing-a-commit-with-no-tag-pushed) describes. When one states another, the run releases nothing and writes the version instead, in a commit on the branch's tip:
+A passing run for `trunk` or a release branch that would release a version, as [The summary of a run on a branch](#the-summary-of-a-run-on-a-branch) shows it, reads each declared file at its commit, through GitHub's API. When every file states that version, the run releases as [Releasing a commit with no tag pushed](#releasing-a-commit-with-no-tag-pushed) describes. When one states a lower version, the run releases nothing and writes the version instead, in a commit on the branch's tip. When one states a higher version, it writes nothing, as [A version higher than the preview](#a-version-higher-than-the-preview) describes.
 
-1. Nothing holds the commit back: each file holds the line its declaration describes, no tag of the project is on a later commit, or another on this one, and every other job of the run succeeded, as for a release.
+1. Nothing holds the commit back: each file holds the line its declaration describes and states a version of three numbers, such as `0.3.2`, no tag of the project is on a later commit, or another on this one, and every other job of the run succeeded, as for a release.
 2. Cutter fetches the branch's tip with git, writes the version into each file, and commits, as `github-actions[bot]`, with the message `chore: write v0.4.0 into the version files`. It writes nothing for a project whose files at the tip state another version than at the run's commit: a later commit changed them, and that commit's run decides.
 3. It pushes without force: with the run's token on your default branch, and elsewhere where the tip's workflow files are the default branch's, and otherwise with your [GitHub App](#a-github-app)'s token. Without an App there, it writes nothing, says so in a notice, and files an issue.
 4. After a push with the run's token, it starts your CI workflow on the branch with `workflow_dispatch`, since GitHub starts no workflow for that push. After a push with the App's token, GitHub starts the workflows that run on a push.
@@ -138,7 +138,13 @@ A passing run for `trunk` or a release branch that would release a version, as [
 
 The run of the version commit, or of any later commit, finds the files stating the version and releases it. So each new version costs one more CI run, and its release waits for that run. The version commit is written whether or not [`release-without-tag`](#release-without-tag) is `true`, and with two or more [packages](#packages) one commit writes every package's version, so a tag you push on it or after it states its version too.
 
-A file that you change by hand to state another version is written back by the next passing run. For a version Cutter never picks, such as 1.0.0, write it into the files in the commit you tag, and push the tag right away: a run for a commit that a tag of the project is on writes nothing ([Release 1.0.0](../how-to/release-1.0.md)).
+### A version higher than the preview
+
+Cutter never lowers a version that you declared. When a declared file states a version higher than the one the run previews for the project, the run writes nothing for that project and releases nothing from the commit as that version, and a notice lists each such file, what it states, and the version the run previews. It files no issue, since the files are ahead because you chose that. The versions are compared number by number, so `0.10.0` is higher than `0.4.0`. With two or more [packages](#packages), a package whose files are higher is left alone, and the version commit writes the others.
+
+So raising the files by hand is how you choose a version Cutter never picks, such as 1.0.0: write it into the files, in the commit you tag or an earlier one, and no run writes it back, whether or not the tag is pushed yet. Once the version the run previews is higher than the files state, as after you release 1.0.0 and a fix calls for 1.0.1, the next run writes it ([Release 1.0.0](../how-to/release-1.0.md)).
+
+A file that states a version that isn't three numbers, such as `1.0.0-rc.1`, can't be compared with the preview, so the run releases nothing and files the release's issue, as for a file with no line its declaration describes.
 
 ### A run for a tag you push
 
@@ -195,6 +201,8 @@ Leave the files you declare out of your [`record-command`](#record-command). The
 | - | - | - |
 | `the version files at 4f2a9c1 don't all state 0.4.0: lib/invoice/version.rb states 0.3.2, so Cutter releases nothing from 4f2a9c1: it wrote v0.4.0 into them in 9c8b7a6 on trunk, and started ci.yml there` | notice | Cutter pushed the version commit with the run's token. After a push with the App's token, the message ends `where the push starts your workflows`. |
 | `the version files at 4f2a9c1 don't all state 0.4.0: lib/invoice/version.rb has no line its declaration describes, so Cutter can't write 0.4.0 into them, and releases nothing from 4f2a9c1: put the version-files setting right` | warning | A declared file holds no line its declaration describes, or isn't a file at the commit. Cutter files the release's issue. |
+| `lib/invoice/version.rb states 1.0.0, higher than 0.4.0, which this run previews as v0.4.0, so Cutter writes nothing into the version files at 4f2a9c1 and releases nothing from 4f2a9c1 as v0.4.0: it never lowers a version` | notice | A declared file states a version higher than the one the run previews: [A version higher than the preview](#a-version-higher-than-the-preview). With several files, the message lists each such file before `higher than`, such as `lib/invoice/version.rb states 1.0.0, VERSION states 0.5.0, higher than 0.4.0`. Cutter files no issue. |
+| `the version files at 4f2a9c1 don't all state 0.4.0: lib/invoice/version.rb states 1.0.0-rc.1, and Cutter can't tell whether a version that isn't three numbers is higher than 0.4.0, so it releases nothing from 4f2a9c1: write a version of three numbers, such as 0.4.0, into the files that state one` | warning | A declared file states a version that isn't three numbers. Cutter files the release's issue. |
 | `…, and a later commit on trunk changed them, so Cutter releases nothing from 4f2a9c1: that commit's run decides` | notice | The files on the branch's tip state another version than at the run's commit. |
 | `…, and trunk moved under every try to write them, so Cutter releases nothing from 4f2a9c1: a later run writes them` | notice | Three pushes lost races. |
 | `…, and git push failed, so Cutter releases nothing from 4f2a9c1: a later run writes them` | warning | git failed to push, and GitHub gave no refusal. |

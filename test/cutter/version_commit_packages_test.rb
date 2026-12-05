@@ -1,31 +1,9 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require "support/billing_repository"
-require "support/version_commit_test_case"
+require "support/version_packages_test_case"
 
-class VersionCommitPackagesTest < VersionCommitTestCase
-  INVOICE_GEM = "gems/invoice/lib/invoice/version.rb"
-  RECEIPT_GEM = "gems/receipt/lib/receipt/version.rb"
-  PACKAGES = <<~YAML.freeze
-    packages:
-      - prefix: invoice/
-        changelog: #{BillingRepository::INVOICE}
-        version-files: [{path: #{INVOICE_GEM}, kind: version.rb}]
-      - prefix: receipt/
-        changelog: #{BillingRepository::RECEIPT}
-        version-files: [{path: #{RECEIPT_GEM}, kind: version.rb}]
-  YAML
-
-  def initialize(name)
-    super
-    held = BillingRepository::HELD
-    stated = { INVOICE_GEM => version("0.3.2"), RECEIPT_GEM => version("1.2.0") }
-    files = held.fetch(:files).merge([".config/cutter.yml", SHA] => PACKAGES, **stated.transform_keys { [it, SHA] })
-    @github = FakeGitHub.new(**held, tags: held.fetch(:tags).except("invoice/v0.4.0"), files:, jobs: PASSED)
-    tip(stated)
-  end
-
+class VersionCommitPackagesTest < VersionPackagesTestCase
   def test_writes_every_packages_version_in_one_commit
     run_untagged({}, record: { tags: [] })
     pushed = checkout.pushed.map { [it.message, it.files.values] }

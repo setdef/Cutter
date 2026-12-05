@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "version"
+
 module Cutter
   class StatedFiles
     def initialize(github, files, commit)
@@ -12,6 +14,10 @@ module Cutter
     def other_than(version) = stated.reject { it.version == version }
 
     def versions = stated.map(&:version)
+
+    def ahead_of(version) = stated.select { it.ahead_of?(version) }
+
+    def unreadable = stated.select(&:unreadable?)
 
     def to_s = "the version files at #{@commit[0, 7]}"
 
@@ -31,6 +37,14 @@ module Cutter
 
     def version = (text = @text) && @file.stated(text)
 
+    def ahead_of?(other)
+      # A file that states no readable version stands in for `other` itself,
+      # so it is ahead of none.
+      (reading || other) > other
+    end
+
+    def unreadable? = version ? !reading : false
+
     def to_s
       path = @file.path
       return "#{path} is not a file" unless @text
@@ -38,5 +52,9 @@ module Cutter
       stated = version
       stated ? "#{path} states #{stated}" : "#{path} has no line its declaration describes"
     end
+
+    private
+
+    def reading = (stated = version) && Version.read(stated)
   end
 end

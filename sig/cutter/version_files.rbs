@@ -51,6 +51,15 @@ module Cutter
     # none, in the order of `files`.
     def versions: () -> Array[String?]
 
+    # Returns each file, in the order of `files`, that states a version
+    # higher than `version`, by Semantic Versioning's precedence. A file
+    # that states none, or one that isn't three numbers, is in no such list.
+    def ahead_of: (Version version) -> Array[StatedFile]
+
+    # Returns each file, in the order of `files`, that states a version that
+    # isn't three numbers, such as `1.0.0-rc.1`, which Version.read can't read.
+    def unreadable: () -> Array[StatedFile]
+
     # Returns `the version files at` and the commit's first 7 characters.
     def to_s: () -> String
 
@@ -70,12 +79,21 @@ module Cutter
     # Returns the version the file states, or nil when it states none.
     def version: () -> String?
 
+    # Returns true when the file states a version of three numbers higher
+    # than `other`.
+    def ahead_of?: (Version other) -> bool
+
+    # Returns true when the file states a version that isn't three numbers.
+    def unreadable?: () -> bool
+
     # Returns what the file states, after its path: `states 0.3.2`, `has no
     # line its declaration describes`, or `is not a file`.
     def to_s: () -> String
 
     @file: VersionFile
     @text: String?
+
+    private def reading: () -> Version?
   end
 
   # The check that a tag's tree states the tag's version in every file its
@@ -135,21 +153,26 @@ module Cutter
     def initialize: (_Env env, _GitHub github, Array[VersionWrite] writes, _Checkouts checkouts) -> void
 
     # Holds the release, and returns why, as a Hold. A file that holds no
-    # line its declaration describes holds it with a warning and an issue,
-    # a tag on a later commit or another on this one with a notice, and a
-    # job of the run that didn't pass with a warning, before Cutter writes
-    # anything. Otherwise pushes the commit as VersionPush#hold says, and
-    # returns what it returns. Raises GitFailure when git fails to fetch, or for a git
-    # command but the push, and GitHub::Error when `github` fails before
-    # the push.
-    def release: (Step _step, IO | StringIO _err) -> Hold
+    # line its declaration describes, or states a version that isn't three
+    # numbers, holds it with a warning and an issue, a tag on a later commit
+    # or another on this one with a notice, and a job of the run that didn't
+    # pass with a warning, before Cutter writes anything. A project whose
+    # file states a version higher than the one the run previews gets a
+    # notice on `step` that lists the file, what it states, and that
+    # version, and nothing is written for it, nor released from the commit.
+    # For the other projects, if any, pushes the commit as VersionPush#hold
+    # says, and returns what it returns. Raises GitFailure when git fails to
+    # fetch, or for a git command but the push, and GitHub::Error when
+    # `github` fails before the push.
+    def release: (Step step, IO | StringIO _err) -> Hold
 
     @env: _Env
     @github: _GitHub
     @writes: Array[VersionWrite]
     @push: VersionPush
 
-    private def unpassed: () -> Hold?
+    private def settled: (Step step, [Array[VersionWrite], Array[VersionWrite]] split) -> Hold
+    private def unpassed: (Array[VersionWrite] behind) -> Hold?
     private def commit: () -> String
   end
 
@@ -186,6 +209,15 @@ module Cutter
     # commit.
     def needed?: () -> bool
 
+    # Returns true when a file states a version higher than the one `tag`
+    # names, which Cutter never lowers.
+    def ahead?: () -> bool
+
+    # Says which files state higher versions than `tag`'s, what each states,
+    # and that Cutter writes nothing for the run's `commit` and releases
+    # nothing from it as `tag`.
+    def ahead_said: (String commit) -> String
+
     # Returns why nothing is written for the run's `commit`, as
     # VersionStand#unwritable or LaterTag#problem says, or nil.
     def held: (String commit) -> Hold?
@@ -219,9 +251,19 @@ module Cutter
     # none, in the order of the project's declarations.
     def versions: () -> Array[String?]
 
-    # Returns a warning with an issue when a file states no version at the
-    # run's commit, whose first 7 characters are `short`: one that holds no
-    # line its declaration describes, or is no file. Returns nil otherwise.
+    # Returns true when a file states a version higher than the one `tag`
+    # names.
+    def ahead?: () -> bool
+
+    # Says which files state higher versions than `tag`'s, what each states,
+    # and that Cutter writes nothing for the run's `commit` and releases
+    # nothing from it as `tag`.
+    def ahead_said: (String commit) -> String
+
+    # Returns a warning with an issue when a file states no version it can
+    # compare at the run's commit, whose first 7 characters are `short`: one
+    # that holds no line its declaration describes, is no file, or states a
+    # version that isn't three numbers. Returns nil otherwise.
     def unwritable: (String short) -> Hold?
 
     # Returns what the files state at the run's commit, beside the version.
@@ -230,6 +272,10 @@ module Cutter
     @tag: Tag
     @stated: StatedFiles
 
+    private def no_line: (String short) -> Hold?
+    private def unreadable: (String short) -> Hold?
+    private def stopped: (String message) -> Hold
+    private def ahead: () -> Array[StatedFile]
     private def version: () -> String
     private def other: () -> Array[StatedFile]
   end

@@ -8,6 +8,10 @@ module Cutter
     # 1.0.0 each change raises the number one place lower than it would after.
     BEFORE_STABLE = { major: :minor, minor: :patch, patch: :patch }.freeze
 
+    THREE_NUMBERS = /\A\d+\.\d+\.\d+\z/
+
+    def self.read(text) = (parse(text) if THREE_NUMBERS.match?(text))
+
     def self.parse(text)
       numbers = text.split(".").map { Integer(it, 10) }
       new(numbers.fetch(0), numbers.fetch(1), numbers.fetch(2))
