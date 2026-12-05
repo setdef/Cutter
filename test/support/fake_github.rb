@@ -77,6 +77,11 @@ class FakeGitHub
     @requests << Started.new(workflow, branch)
   end
 
+  def app_credentials
+    # The App's token stands for itself, so a test can tell what used it.
+    :app
+  end
+
   def publish_release(tag:, page:, assets:)
     stored = assets.transform_keys { |name| stored_name(name) }
     last = yield(stored)

@@ -11,10 +11,23 @@ module Cutter
     PUSHED = :pushed
     WORKFLOWS = %r{\A\.github/workflows(?:/|\z)}
 
-    def initialize(checkout:, change:, message:)
+    module RunToken
+      def self.call(checkout) = checkout.push
+    end
+
+    class PushWith
+      def initialize(credentials)
+        @credentials = credentials
+      end
+
+      def call(checkout) = checkout.push_with(@credentials)
+    end
+
+    def initialize(checkout:, change:, message:, push: RunToken)
       @checkout = checkout
       @change = change
       @message = message
+      @push = push
     end
 
     def result
@@ -39,8 +52,8 @@ module Cutter
       workflow = @checkout.stage.find { WORKFLOWS.match?(it) }
       return "#{@change.source} changed #{workflow}, which the run's token can't push" if workflow
 
-      @checkout.commit(@message)
-      @checkout.push.problem || PUSHED
+      @checkout.commit(@message.to_s)
+      @push.call(@checkout).problem || PUSHED
     end
   end
 end

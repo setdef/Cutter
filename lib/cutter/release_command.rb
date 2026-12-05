@@ -2,6 +2,7 @@
 
 require "English"
 require_relative "branch_run"
+require_relative "git"
 require_relative "github/error"
 require_relative "issues"
 require_relative "logged_step"
@@ -17,20 +18,22 @@ module Cutter
       @desk = Issues.desk(env, tracker, @step)
     end
 
-    def run(github)
+    def run(github, checkouts)
       # Nothing is asked of GitHub until the run is one Cutter looks at, and
       # nothing without a token, the settings file included.
       reason = Trigger.new(@env).refusal || github.problem
-      reason ? stop(reason) : proceed(github)
-    rescue GitHub::Error
+      reason ? stop(reason) : proceed(github, checkouts)
+    rescue GitHub::Error, GitFailure
       stop("#{$ERROR_INFO}; run the release job again")
     end
 
     private
 
-    def proceed(github)
-      kind = @env.fetch("GITHUB_REF_TYPE") == "tag" ? TagRun : BranchRun
-      kind.new(@env, @step, @desk, @err).release(github)
+    def proceed(github, checkouts)
+      # Only a run for a branch writes a version commit.
+      return TagRun.new(@env, @step, @desk, @err).release(github) if @env.fetch("GITHUB_REF_TYPE") == "tag"
+
+      BranchRun.new(@env, @step, @desk, @err).release(github, checkouts)
     end
 
     def stop(message)

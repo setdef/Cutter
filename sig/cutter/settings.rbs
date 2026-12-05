@@ -205,8 +205,13 @@ module Cutter
     # Returns why `document`, a loaded settings file, can't be used, as a
     # KeyProblem that names the path of the key whose value is wrong, such as
     # `packages[0].prefix has no letter or digit to title its releases
-    # with`, and nothing else of the file. Returns nil when it can be used.
+    # with`, and nothing else of the file, or that it gives the version
+    # files of one project beside packages. Returns nil when it can be used.
     def self.problem: (untyped document) -> KeyProblem?
+
+    # Returns why `document`, a loaded settings file, gives the version
+    # files of one project beside packages it lists, or nil.
+    def self.beside_packages: (untyped document) -> KeyProblem?
   end
 
   # The rules of the settings' values, each of which returns why a value at
@@ -406,6 +411,48 @@ module Cutter
     # The rule of the mapping: `fixed` and `security`, each a list of
     # rules, and `end-of-life`, and no other key.
     BACKPORTS: MappingRule
+  end
+
+  # The rule of the settings file's `version-files`, a list of
+  # declarations, at the top level for a repository of one project and in
+  # each entry of `packages`.
+  module VersionFilesSetting
+    # The keys of a declaration's own line, in place of a kind.
+    OWN: Array[String]
+
+    # Returns why `value`, at `path`, is no kind of VersionFile::KINDS, or
+    # nil.
+    def self.kind: (untyped value, KeyPath path) -> KeyProblem?
+
+    # Returns why `value`, at `path`, is no text of one line, or nil.
+    def self.text: (untyped value, KeyPath path) -> KeyProblem?
+
+    # Returns why `value`, at `path`, is no text of one line with something
+    # in it, or nil.
+    def self.below: (untyped value, KeyPath path) -> KeyProblem?
+
+    # The rule of one declaration's keys and their values: a `path`, and a
+    # `kind`, `before`, `after`, and `below`, and no other key.
+    DECLARATION: MappingRule
+
+    # Returns why `value`, at `path`, is no declaration: its keys or values
+    # break DECLARATION, as .shape says, or nil.
+    def self.declaration: (untyped value, KeyPath path) -> KeyProblem?
+
+    # Returns why `declaration`, at `path`, gives neither a kind alone nor
+    # its own `before` and `after`, or nil.
+    def self.shape: (Hash[String, untyped] declaration, KeyPath path) -> KeyProblem?
+
+    # Returns why `declaration` gives a kind beside its own line, or nil.
+    def self.mixed: (Hash[String, untyped] declaration, KeyPath path) -> KeyProblem?
+
+    # Returns why `declaration` gives no kind and lacks `before` or
+    # `after`, or nil.
+    def self.lacking: (Hash[String, untyped] declaration, KeyPath path) -> KeyProblem?
+
+    # The rule of the list.
+    VERSION_FILES: ListRule
+
   end
 
   # The rule of one rule of a backport policy: a mapping of one key, each

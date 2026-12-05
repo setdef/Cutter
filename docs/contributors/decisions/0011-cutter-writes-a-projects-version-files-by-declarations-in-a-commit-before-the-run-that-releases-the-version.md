@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-04
 deciders: "The maintainer accepted the requirement that [setdef/Cutter#98](https://github.com/setdef/Cutter/issues/98) records: Cutter keeps the files that state a project's version in step with the version it releases, with no person and no `record-command`, and a project adds a kind of version file that Cutter doesn't know without a change to Cutter. #98 replaces the question in [#90](https://github.com/setdef/Cutter/issues/90). The project's architect, an AI agent, chose the version commit and the declarations, and set the options below, and decided that a declaration is a line pattern, never a key in a structured format, and that a run for a pushed tag whose declared files don't state its version releases nothing. No other weighing is recorded."
 ---

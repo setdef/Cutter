@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
 require_relative "branch_projects"
+require_relative "branch_release"
 require_relative "latest_release"
 require_relative "new_changes"
 require_relative "preview"
 require_relative "previews"
 require_relative "taggable_commit"
-require_relative "untagged_releases"
 
 module Cutter
   class PreviewInputs
@@ -26,9 +26,9 @@ module Cutter
 
     def unfinished = previews.lazy.filter_map { LatestRelease.new(@github, it.project, it.news).unfinished }.first
 
-    def report(step, err)
+    def report(step, err, checkouts)
       preview.report(step)
-      held = UntaggedReleases.of(@env, @github, previews).release(step, err)
+      held = BranchRelease.new(@env, @github, previews, checkouts).release(step, err)
       held.tell(step) { finish(step) }
       held
     end

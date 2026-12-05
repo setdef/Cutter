@@ -1,6 +1,10 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+require "tmpdir"
+require_relative "../lib/cutter/caller_repository"
+require_relative "../lib/cutter/checkouts"
+require_relative "../lib/cutter/credentials"
 require_relative "../lib/cutter/github/app"
 require_relative "../lib/cutter/github/app_token"
 require_relative "../lib/cutter/github/installation"
@@ -23,4 +27,11 @@ app_token = Cutter::GitHub::AppToken.new(app, Cutter::GitHub::Installation.new(a
 connection = Cutter::GitHub::Connection.new(api, token, $stderr)
 github = Cutter::GitHub::RecordClient.new(connection, repository, ENV.fetch("GITHUB_RUN_ID"), app_token)
 issues = Cutter::GitHub::IssueTracker.new(connection, repository)
-exit Cutter::ReleaseCommand.new(ENV, $stdout, $stderr, issues).run(github)
+credentials = Cutter::Credentials.new(token, ENV.fetch("GITHUB_SERVER_URL"))
+command = Cutter::ReleaseCommand.new(ENV, $stdout, $stderr, issues)
+# git runs only for a version commit, in a folder of its own, and runs none
+# of the caller's code.
+exit(Dir.mktmpdir("cutter-release") do |folder|
+  url = "#{Cutter::CallerRepository.url(ENV)}.git"
+  command.run(github, Cutter::Checkouts.new(url:, folder:, credentials:, log: $stderr))
+end)

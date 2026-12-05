@@ -11,6 +11,8 @@ module Cutter
 
     def write(text) = @checkout.write(@path, text)
 
+    def rewrite = write(yield(read.to_s))
+
     def branch = @checkout.branch
 
     def to_s = "#{@path} at #{@checkout.tip[0, 7]} on #{branch}"

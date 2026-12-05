@@ -11,6 +11,8 @@ module Cutter
 
     def other_than(version) = stated.reject { it.version == version }
 
+    def versions = stated.map(&:version)
+
     def to_s = "the version files at #{@commit[0, 7]}"
 
     private

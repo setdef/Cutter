@@ -1,0 +1,30 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "support/command_test_case"
+
+class VersionFilesTagTest < CommandTestCase
+  SETTINGS = "version-files:\n  - {path: lib/invoice/version.rb, kind: version.rb}\n"
+
+  def test_releases_a_tag_whose_tree_states_its_version
+    declare("0.4.0")
+
+    assert_equal [0, ["v0.4.0"]], [run_with, github.published.map(&:tag)]
+  end
+
+  def test_stops_a_tag_whose_tree_states_another_version_and_says_what_it_states
+    declare("0.3.2")
+
+    assert_equal [1, [], "the version files at 4f2a9c1 don't all state 0.4.0: lib/invoice/version.rb states 0.3.2; " \
+                         "tag the next version on a commit whose version files state it\n"],
+                 [run_with, github.published, summary]
+  end
+
+  private
+
+  def declare(version)
+    files = InvoiceRepository::HELD.fetch(:files).merge([".config/cutter.yml", SHA] => SETTINGS,
+                                                        ["lib/invoice/version.rb", SHA] => %(VERSION = "#{version}"\n))
+    @github = FakeGitHub.new(**InvoiceRepository::HELD, files:, jobs: PASSED)
+  end
+end

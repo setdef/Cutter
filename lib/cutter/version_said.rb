@@ -1,0 +1,35 @@
+# frozen_string_literal: true
+
+require_relative "caller_workflow"
+require_relative "hold"
+require_relative "release_concerns"
+
+module Cutter
+  class VersionSaid
+    def initialize(writes, env)
+      @writes = writes
+      @env = env
+    end
+
+    def to_s = @writes.join("; ")
+
+    def nothing = "Cutter releases nothing from #{@env.fetch('GITHUB_SHA')[0, 7]}"
+
+    def branch = @env.fetch("GITHUB_REF_NAME")
+
+    def workflow = CallerWorkflow.file(@env)
+
+    def tags = @writes.map(&:tag).join(", ")
+
+    def wrote(commit) = "#{self}, so #{nothing}: it wrote #{tags} into them in #{commit} on #{branch}"
+
+    def left(why, level, next_step) = Hold.new("#{self}, and #{why}, so #{nothing}: #{next_step}", level)
+
+    def stopped(problem)
+      # No later run gets past what GitHub refused, or a file that is gone,
+      # by itself, so a person hears of it.
+      message = "#{self}, and #{problem}, so #{nothing}"
+      Hold.new(message, :warning, concerns: @writes.map { ReleaseConcerns.release(it.tag, message) })
+    end
+  end
+end

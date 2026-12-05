@@ -15,19 +15,21 @@ module Cutter
       @err = err
     end
 
-    def release(github)
+    def release(github, checkouts)
       settings = Settings.read(@env, github)
       case settings
       when UnusableSettings then stop(settings.problem)
-      else preview(settings, github)
+      else preview(settings, github, checkouts)
       end
     end
 
     private
 
-    def preview(settings, github)
+    def preview(settings, github, checkouts)
       notice = Trigger.new(@env).notice(settings.packages)
-      notice ? pass(notice) : PreviewInputs.new(StepEnv.new(@env, settings), github).report(@step, @err).settle(@desk)
+      return pass(notice) if notice
+
+      PreviewInputs.new(StepEnv.new(@env, settings), github).report(@step, @err, checkouts).settle(@desk)
     end
 
     def pass(message)

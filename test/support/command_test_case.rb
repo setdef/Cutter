@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "stringio"
+require "support/fake_checkout"
 require "support/fake_github"
 require "support/log_lines"
 require "support/invoice_repository"
@@ -9,6 +10,8 @@ require "support/fake_tracker"
 
 class CommandTestCase < Minitest::Test
   SHA = StepEnvironment::SHA
+  # The checkouts of a branch's tip that a version commit is made on.
+  NO_CHECKOUTS = ->(_branch) { FakeCheckout.new({}) }
   PASSED = [Cutter::Job.new(1, "test", "success"), Cutter::Job.new(9, "release / release", nil)].freeze
 
   def initialize(name)
@@ -23,9 +26,9 @@ class CommandTestCase < Minitest::Test
 
   attr_reader :github, :out, :err
 
-  def run_with(overrides = {})
+  def run_with(overrides = {}, checkouts = NO_CHECKOUTS)
     StepEnvironment.open(overrides) do |env|
-      status = Cutter::ReleaseCommand.new(env, @out, @err, tracker).run(@github)
+      status = Cutter::ReleaseCommand.new(env, @out, @err, tracker).run(@github, checkouts)
       @files = { output: File.read(env["GITHUB_OUTPUT"]), summary: File.read(env["GITHUB_STEP_SUMMARY"]) }
       status
     end

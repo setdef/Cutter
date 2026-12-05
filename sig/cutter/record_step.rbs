@@ -445,6 +445,10 @@ module Cutter
 
     # Pushes the commit to the branch, never forcing, and returns the answer.
     def push: () -> PushAnswer
+
+    # Pushes HEAD to the branch, as #push does, with `credentials` in place
+    # of the run's token.
+    def push_with: (_Credentials credentials) -> PushAnswer
   end
 
   # What the record step says when a run of the release job again would
@@ -503,6 +507,12 @@ module Cutter
     @checkout: _Checkout
   end
 
+  # What pushes a checkout's commit, with one token or another.
+  interface _Push
+    # Pushes `checkout`'s HEAD to its branch, and returns git's answer.
+    def call: (_Checkout checkout) -> PushAnswer
+  end
+
   # What a commit on a branch's tip changes there, as BranchCommit asks it.
   interface _Change
     # Changes the checkout's files, and returns nil to commit and push what
@@ -544,9 +554,27 @@ module Cutter
     # under it, which the run's token can't change.
     WORKFLOWS: Regexp
 
+    # Pushes a checkout with the run's token.
+    module RunToken
+      # Pushes `checkout` as Checkout#push does.
+      def self.call: (_Checkout checkout) -> PushAnswer
+    end
+
+    # Pushes a checkout with credentials other than the run's token.
+    class PushWith
+      # Pushes with `credentials`, such as a GitHub App's token.
+      def initialize: (_Credentials credentials) -> void
+
+      # Pushes `checkout` as Checkout#push_with does.
+      def call: (_Checkout checkout) -> PushAnswer
+
+      @credentials: _Credentials
+    end
+
     # Tries a commit on the branch of `checkout`, with the changes `change`
-    # makes and the message `message`.
-    def initialize: (checkout: _Checkout, change: _Change, message: String) -> void
+    # makes and the message `message` gives when the commit is made, pushed
+    # by `push`, RunToken by default.
+    def initialize: (checkout: _Checkout, change: _Change, message: _ToS, ?push: _Push) -> void
 
     # Fetches the branch's tip, then has the change write its files, and
     # commits and pushes what changed. Returns PUSHED when the push landed,
@@ -561,7 +589,8 @@ module Cutter
 
     @checkout: _Checkout
     @change: _Change
-    @message: String
+    @message: _ToS
+    @push: _Push
 
     private def fetch: () -> void
     private def commit_and_push: () -> (String | Symbol)
@@ -626,6 +655,10 @@ module Cutter
 
     # Writes `text` to the file.
     def write: (String text) -> void
+
+    # Writes what the block returns for the file's text, or for an empty
+    # text when there is no file.
+    def rewrite: () { (String text) -> String } -> void
 
     # Returns the name of the branch.
     def branch: () -> String

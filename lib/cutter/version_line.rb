@@ -14,7 +14,10 @@ module Cutter
 
     def stated(text) = place(text)&.version
 
-    def written(text, version) = place(text)&.written(version)
+    def written(text, version)
+      found = place(text)
+      found ? found.written(version) : text
+    end
 
     private
 

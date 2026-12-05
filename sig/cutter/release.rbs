@@ -85,6 +85,10 @@ module Cutter
     # refuses, as it does for a workflow without that trigger.
     def start_workflow: (String workflow, String branch) -> void
 
+    # Returns the App's token, minted when git first asks for it, as
+    # credentials for git.
+    def app_credentials: () -> _Credentials
+
     # Publishes a release of the existing tag named `tag`, with the title
     # and notes of `page`, and with each file of `assets`, which maps the name each file is sent
     # under to its path. Gives GitHub no target commit, so GitHub releases the

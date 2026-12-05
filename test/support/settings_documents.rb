@@ -2,6 +2,7 @@
 
 require_relative "backports_documents"
 require_relative "plain_value_documents"
+require_relative "version_files_documents"
 
 module SettingsDocuments
   # Settings files that Cutter's check and the published JSON Schema both
@@ -38,7 +39,8 @@ module SettingsDocuments
     "title: Invoice\nbuild-cop: {days: 3}\n",
     "changelog: CHANGELOG.md\npackages: []\nrecord-command: \"\"\ntitle: \"\"\nrelease-without-tag: true\n",
     *BackportsDocuments::USABLE,
-    *PlainValueDocuments::USABLE
+    *PlainValueDocuments::USABLE,
+    *VersionFilesDocuments::USABLE
   ].freeze
 
   UNUSABLE = [
@@ -99,6 +101,7 @@ module SettingsDocuments
     "build-cop: {days: .inf}\n",
     "build-cop: {days: .nan}\n",
     *BackportsDocuments::UNUSABLE,
-    *PlainValueDocuments::UNUSABLE
+    *PlainValueDocuments::UNUSABLE,
+    *VersionFilesDocuments::UNUSABLE
   ].freeze
 end

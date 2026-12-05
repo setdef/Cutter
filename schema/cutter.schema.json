@@ -32,6 +32,10 @@
             "description": "The path of the package's changelog, from the repository's root.",
             "type": "string",
             "pattern": "^(?!\\.\\.?(?:/|$))[^/]+(?:/(?!\\.\\.?(?:/|$))[^/]+)*$"
+          },
+          "version-files": {
+            "description": "The files that state the package's version, which Cutter keeps in step with the version it releases.",
+            "$ref": "#/$defs/versionFiles"
           }
         }
       }
@@ -105,9 +109,66 @@
       "description": "Whether a run for trunk or a release branch releases the commit it is for, with no tag pushed.",
       "type": "boolean",
       "default": true
+    },
+    "version-files": {
+      "description": "The files that state the version of a repository of one project, which Cutter keeps in step with the version it releases. A repository with packages gives each package's in its entry instead.",
+      "$ref": "#/$defs/versionFiles"
     }
   },
+  "if": {
+    "required": ["packages"],
+    "properties": { "packages": { "minItems": 1 } }
+  },
+  "then": {
+    "not": { "required": ["version-files"] }
+  },
   "$defs": {
+    "versionFiles": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "description": "A file that states the version: its path, and either a kind Cutter knows or the literal text around the version on its line.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path"],
+        "properties": {
+          "path": {
+            "description": "The path of the file, from the repository's root.",
+            "type": "string",
+            "pattern": "^(?!\\.\\.?(?:/|$))[^/]+(?:/(?!\\.\\.?(?:/|$))[^/]+)*$"
+          },
+          "kind": {
+            "description": "A kind of file whose line Cutter knows.",
+            "enum": ["version.rb", "gemspec", "package.json", "Cargo.toml", "pyproject.toml"]
+          },
+          "before": {
+            "description": "The literal text right before the version on its line. Empty means the version starts the line.",
+            "type": "string",
+            "pattern": "^[^\\r\\n]*$"
+          },
+          "after": {
+            "description": "The literal text right after the version on its line. Empty means the version ends the line.",
+            "type": "string",
+            "pattern": "^[^\\r\\n]*$"
+          },
+          "below": {
+            "description": "The literal text a line starts with, after which Cutter looks for the version's line, up to the next line that starts with this text's first character.",
+            "type": "string",
+            "pattern": "^[^\\r\\n]+$"
+          }
+        },
+        "oneOf": [
+          {
+            "required": ["kind"],
+            "not": { "anyOf": [{ "required": ["before"] }, { "required": ["after"] }, { "required": ["below"] }] }
+          },
+          {
+            "required": ["before", "after"],
+            "not": { "required": ["kind"] }
+          }
+        ]
+      }
+    },
     "rules": {
       "type": "array",
       "default": [],

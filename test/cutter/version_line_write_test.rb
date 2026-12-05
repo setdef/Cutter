@@ -29,7 +29,7 @@ class VersionLineWriteTest < Minitest::Test
     assert_equal "0.5.0\n", Cutter::VersionLine.new(before: "", after: "").written("0.4.0\n", "0.5.0")
   end
 
-  def test_writes_nothing_without_a_line
-    assert_nil GEM.written("module Invoice\nend\n", "0.4.0")
+  def test_leaves_a_text_without_a_line_as_it_is
+    assert_equal "module Invoice\nend\n", GEM.written("module Invoice\nend\n", "0.4.0")
   end
 end

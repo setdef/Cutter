@@ -29,7 +29,7 @@ module Cutter
 
     # Returns `text` with `version` in place of the version it states, as
     # VersionLine#written writes it.
-    def written: (String text, String version) -> String?
+    def written: (String text, String version) -> String
 
     @path: String
     @line: VersionLine
@@ -46,6 +46,10 @@ module Cutter
     # `version`: one that states another, holds no line its declaration
     # describes, or isn't a file at the commit.
     def other_than: (String version) -> Array[StatedFile]
+
+    # Returns the version each file states, or nil for one that states
+    # none, in the order of `files`.
+    def versions: () -> Array[String?]
 
     # Returns `the version files at` and the commit's first 7 characters.
     def to_s: () -> String
@@ -89,6 +93,279 @@ module Cutter
     @version: String
   end
 
+  # What a run for a branch releases: a version commit when a project's
+  # version files don't state the version its commit would release, and
+  # otherwise what UntaggedReleases.of gives.
+  class BranchRelease
+    # Chooses for `previews`, the run's in `env`, through `github`, with a
+    # version commit made on a checkout `checkouts` makes.
+    def initialize: (StepEnv env, _GitHub github, Array[Preview] previews, _Checkouts checkouts) -> void
+
+    # Releases, or writes the version commit, as the chosen release's
+    # #release does, and returns its Hold.
+    def release: (Step step, IO | StringIO err) -> Hold
+
+    @env: StepEnv
+    @github: _GitHub
+    @previews: Array[Preview]
+    @checkouts: _Checkouts
+
+    private def chosen: () -> (VersionCommit | NoUntaggedRelease | UntaggedRelease)
+  end
+
+  # The versions that a run for a branch writes into its projects' files.
+  module VersionWrites
+    # Returns the write of each project of `previews` whose `commit` a tag
+    # could release and whose version files there don't state the version,
+    # as VersionWrite#needed? says, reading the files through `github`.
+    def self.needed: (_Contents github, Array[Preview] previews, String commit) -> Array[VersionWrite]
+
+    # Returns the write of the version `preview` shows, when a tag of it
+    # could release `commit`, with the files read there, or nil when no tag
+    # could.
+    def self.of: (_Contents github, Preview preview, String commit) -> VersionWrite?
+  end
+
+  # The commit a run for a branch writes before it releases a version that
+  # its project's version files don't state: the version written into each
+  # file, on the branch's tip, pushed without force.
+  class VersionCommit
+    # The commit that writes `writes` on the run's branch, the run's in
+    # `env`, on a checkout `checkouts` makes, asking `github`.
+    def initialize: (_Env env, _GitHub github, Array[VersionWrite] writes, _Checkouts checkouts) -> void
+
+    # Holds the release, and returns why, as a Hold. A file that holds no
+    # line its declaration describes holds it with a warning and an issue,
+    # a tag on a later commit or another on this one with a notice, and a
+    # job of the run that didn't pass with a warning, before Cutter writes
+    # anything. Otherwise pushes the commit, with the token VersionToken
+    # gives, trying again on the branch's new tip after a lost race, up to
+    # CommitTries::TRIES times, and returns what VersionLanding#hold says
+    # of it. Raises GitFailure when git fails to fetch, or for a git
+    # command but the push, and GitHub::Error when `github` fails before
+    # the push.
+    def release: (Step _step, IO | StringIO _err) -> Hold
+
+    @env: _Env
+    @github: _GitHub
+    @writes: Array[VersionWrite]
+    @checkouts: _Checkouts
+
+    private def unpassed: () -> Hold?
+    private def push: (VersionToken token) -> Hold
+    private def tried: (VersionToken token, _Checkout checkout) -> Hold
+    private def commit: () -> String
+  end
+
+  # One project's version, to write into the files it declares.
+  class VersionWrite
+    # Writes the version of `tag` into the version files of the project of
+    # `preview`, which `stated` read at the run's commit.
+    def initialize: (Preview preview, Tag tag, StatedFiles stated) -> void
+
+    # The tag of the version written.
+    attr_reader tag: Tag
+
+    # Returns true when a file doesn't state the version at the run's
+    # commit.
+    def needed?: () -> bool
+
+    # Returns why nothing is written for the run's `commit`, as #unwritable
+    # or LaterTag#problem says, or nil.
+    def held: (String commit) -> Hold?
+
+    # Returns a warning with an issue when a file states no version at the
+    # run's commit, whose first 7 characters are `short`: one that holds no
+    # line its declaration describes, or is no file. Returns nil otherwise.
+    def unwritable: (String short) -> Hold?
+
+    # Returns what the files state at the run's commit, beside the version.
+    def to_s: () -> String
+
+    # Writes the version into each file in `checkout`, every other byte as
+    # it was, and returns itself. Writes nothing and returns nil when a file
+    # at the checkout's tip states another version than at the run's
+    # commit, since a later commit changed it, and that commit's run
+    # decides. Raises Unwritable, and writes nothing, when a file is no
+    # file at the tip.
+    def write: (_Checkout checkout) -> VersionWrite?
+
+    @preview: Preview
+    @tag: Tag
+    @stated: StatedFiles
+
+    private def files: () -> Array[VersionFile]
+    private def version: () -> String
+    private def other: () -> Array[StatedFile]
+  end
+
+  # Raised when a version file can't be written at the branch's tip.
+  class Unwritable < StandardError
+  end
+
+  # A project's version files at a branch's tip, in a checkout.
+  class TipFiles
+    # Reads `files` in `checkout`.
+    def initialize: (_Checkout checkout, Array[VersionFile] files) -> void
+
+    # Returns the version each file states, or nil for one that states
+    # none, in the order of the files. Raises Unwritable, whose message
+    # begins with the file's path, the tip, and the branch, when a file is
+    # no file there.
+    def versions: () -> Array[String?]
+
+    # Writes `version` into each file, every other byte as it was, reading
+    # each again as it is written.
+    def write: (String version) -> void
+
+    @files: Array[TipFile]
+  end
+
+  # One version file at a branch's tip.
+  class TipFile
+    # The file `file`, at `place` in the checkout.
+    def initialize: (VersionFile file, BranchFile place) -> void
+
+    # Returns why the file can't be written, or nil.
+    def problem: () -> String?
+
+    # Returns the version the file states, or nil.
+    def version: () -> String?
+
+    # Writes `version` into the file, every other byte as it was, as
+    # VersionFile#written writes it.
+    def write: (String version) -> void
+
+    @file: VersionFile
+    @place: BranchFile
+  end
+
+  # What a version commit changes: the version written into the files of
+  # each project that needs it.
+  class VersionChange
+    # What #write returns when a later commit changed the files of every
+    # project.
+    UNCHANGED: Symbol
+
+    # Writes `writes` in `checkout`.
+    def initialize: (_Checkout checkout, Array[VersionWrite] writes) -> void
+
+    # Writes each project's version, as VersionWrite#write does, and returns
+    # nil when one was written, UNCHANGED when none was, and the message of
+    # Unwritable when a file can't be written.
+    def write: () -> (String | Symbol | nil)
+
+    # Commits and pushes the change with `push`, as CommitTries#result does,
+    # and returns what it returns.
+    def tried: (_Push push) -> (String | Symbol)
+
+    # Returns `the version-files setting`.
+    def source: () -> String
+
+    # Returns the commit's message, which names the tags of the versions
+    # the last #write wrote.
+    def to_s: () -> String
+
+    # Returns the tags of the versions the last #write wrote, joined by
+    # commas.
+    def tags: () -> String
+
+    @checkout: _Checkout
+    @writes: Array[VersionWrite]
+    @written: Array[VersionWrite]
+  end
+
+  # Which token pushes a version commit on the run's branch.
+  class VersionToken
+    # Asks `github` about `branch`, the run's.
+    def initialize: (_GitHub github, RunBranch branch) -> void
+
+    # Returns true when the push needs the App's token: the branch isn't
+    # the default branch, and its tip's workflow files differ from the
+    # default branch's. Asks GitHub once, and not for the default branch.
+    def app?: () -> bool
+
+    # Returns nil when the token #push gives can push. Otherwise returns a
+    # Hold: a warning with the App's problem, or, without an App, Hold.app.
+    def problem: () -> Hold?
+
+    # Returns what pushes a checkout: the App's credentials when #app? is
+    # true, and BranchCommit::RunToken otherwise.
+    def push: () -> _Push
+
+    @github: _GitHub
+    @branch: RunBranch
+    @app: Array[bool]?
+
+    private def refused: () -> String
+  end
+
+  # What a run says of its version commit.
+  class VersionSaid
+    # Says it of `writes`, for the run in `env`.
+    def initialize: (Array[VersionWrite] writes, _Env env) -> void
+
+    # Returns what each project's files state, as VersionWrite#to_s says,
+    # joined by semicolons.
+    def to_s: () -> String
+
+    # Returns `Cutter releases nothing from` and the commit's first 7
+    # characters.
+    def nothing: () -> String
+
+    # Returns the run's branch.
+    def branch: () -> String
+
+    # Returns the file name of the caller's workflow, such as `ci.yml`.
+    def workflow: () -> String
+
+    # Returns the tags of the versions, joined by commas.
+    def tags: () -> String
+
+    # Returns what the run says once it wrote the versions in `commit`.
+    def wrote: (String commit) -> String
+
+    # Returns a Hold at `level` that says the commit wasn't written for
+    # `why`, and what comes next, `next_step`.
+    def left: (String why, Symbol level, String next_step) -> Hold
+
+    # Returns a warning that says `problem` stopped the commit, with an
+    # issue for each version's release.
+    def stopped: (String problem) -> Hold
+
+    @writes: Array[VersionWrite]
+    @env: _Env
+  end
+
+  # What a run says of a version commit once its tries end.
+  class VersionLanding
+    # What comes next after a stop that a later run may not meet again.
+    LATER: String
+
+    # Says it through `said`, starting the caller's workflow through
+    # `github`.
+    def initialize: (_GitHub github, VersionSaid said) -> void
+
+    # Returns a Hold for the result of the tries, as BranchCommit#result
+    # gives it, on `checkout`, pushed by `token`: a notice once the commit
+    # landed, which says where, and that the run started the caller's
+    # workflow there, after a push with the run's token, or that GitHub
+    # starts the workflows that run on a push, after one with the App's;
+    # a warning when the workflow didn't start; a notice when a later
+    # commit changed every project's files, or every try lost a race; a
+    # warning when git failed to push and GitHub gave no refusal; and for
+    # any other problem, VersionSaid#stopped.
+    def hold: ((String | Symbol) result, _Checkout checkout, VersionToken token) -> Hold
+
+    @github: _GitHub
+    @said: VersionSaid
+
+    private def left: (String | Symbol result) -> Hold?
+    private def reasons: () -> Hash[String | Symbol, [String, Symbol, String]]
+    private def landed: (String commit, VersionToken token) -> Hold
+    private def started: (String wrote, String commit) -> Hold
+  end
+
   # The line of a file that states a version, as a declaration describes
   # it: the literal text before and after the version on its line, and,
   # optionally, the literal text that starts the line the search begins
@@ -111,8 +388,8 @@ module Cutter
 
     # Returns `text` with the version that #stated finds replaced by
     # `version`, and every other byte as it was, in the encoding of `text`.
-    # Returns nil when #stated finds nil.
-    def written: (String text, String version) -> String?
+    # Returns `text` as it is when #stated finds nil.
+    def written: (String text, String version) -> String
 
     @around: VersionAround
     @section: VersionSection | VersionSection::Whole

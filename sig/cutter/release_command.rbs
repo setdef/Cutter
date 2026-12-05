@@ -163,15 +163,19 @@ module Cutter
     # order.
     def previews: () -> Array[Preview]
 
-    # Writes #preview's report to `step`. Then, when the settings release
-    # without a tag, and the run previews one project whose commit a tag
-    # could release, releases it as UntaggedRelease#release does, writing
-    # what drafts it deletes to `err`.
+    # Writes #preview's report to `step`. Then, when a project whose commit
+    # a tag could release declares version files that don't state the
+    # version, writes the version into them in a commit on the branch's tip,
+    # through a checkout `checkouts` makes, as VersionCommit#release does,
+    # and releases nothing. Otherwise, when the settings release without a
+    # tag, and the run previews one project whose commit a tag could
+    # release, releases it as UntaggedRelease#release does, writing what
+    # drafts it deletes to `err`.
     # Otherwise, or when something holds that release, says what, and writes
     # the release that #unfinished finds, as Unfinished#report does, or,
     # when there is none, sets the `published` and `record` outputs to
     # `false`.
-    def report: (Step step, IO | StringIO err) -> Hold
+    def report: (Step step, IO | StringIO err, _Checkouts checkouts) -> Hold
 
     # Returns the first release, of the projects #preview shows, in the same
     # order, whose record or move of `stable` didn't finish, as
@@ -574,21 +578,23 @@ module Cutter
     # `github` has no token; a run whose settings have a problem, such as a
     # packages input that Packages can't read or a settings file Cutter can't
     # use, even for a branch it previews nothing on, which files no issue;
-    # and a GitHub::Error from `github` in a run for a branch, whose message
-    # it writes followed by `run the release job again`. An error of any
-    # other kind it raises. With issues on, a check
+    # and a GitHub::Error from `github`, or a GitFailure from git, in a run
+    # for a branch, whose message it writes followed by `run the release job
+    # again`. An error of any other kind it raises. A run for a branch that
+    # writes a version commit does so through a checkout `checkouts` makes,
+    # as PreviewInputs#report says. With issues on, a check
     # that stops the release files an issue, and so does a GitHub::Error in
     # a run for a tag, and the run returns 0, as TagRun#release says, and so
     # does a run for a branch whose commit a Hold.app holds. A GitHub::Error
     # in a run for a branch files nothing and returns 1.
-    def run: (_GitHub github) -> Integer
+    def run: (_GitHub github, _Checkouts checkouts) -> Integer
 
     @env: _Env
     @err: IO | StringIO
     @step: Step
     @desk: Issues::_Desk
 
-    private def proceed: (_GitHub github) -> Integer
+    private def proceed: (_GitHub github, _Checkouts checkouts) -> Integer
     private def stop: (String message) -> Integer
   end
 
@@ -601,17 +607,18 @@ module Cutter
     # Reads the settings through `github`, as Settings.read does, and stops
     # with their problem, filing nothing, when they have one. Otherwise
     # passes with Trigger#notice for a branch Cutter previews nothing on, or
-    # previews the commit and releases it, as PreviewInputs#report does, and
-    # returns what the desk settles on. Raises GitHub::Error when `github`
-    # fails.
-    def release: (_GitHub github) -> Integer
+    # previews the commit and releases it, or writes its version files on a
+    # checkout `checkouts` makes, as PreviewInputs#report does, and returns
+    # what the desk settles on. Raises GitHub::Error when `github` fails,
+    # and GitFailure when git does.
+    def release: (_GitHub github, _Checkouts checkouts) -> Integer
 
     @env: _Env
     @step: Step
     @desk: Issues::_Desk
     @err: IO | StringIO
 
-    private def preview: (_Settings settings, _GitHub github) -> Integer
+    private def preview: (_Settings settings, _GitHub github, _Checkouts checkouts) -> Integer
     private def pass: (String message) -> Integer
     private def stop: (String message) -> Integer
   end

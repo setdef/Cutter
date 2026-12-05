@@ -3,7 +3,9 @@
 require "cutter/push_answer"
 
 class FakeCheckout
-  Pushed = Data.define(:message, :files)
+  # A push that landed: the commit's message and files, and what pushed it,
+  # :run for the run's token.
+  Pushed = Data.define(:message, :files, :credentials)
   # The branch as the server has it: its name, the files at its tip, and
   # git's answers to the pushes still to come, each a refusal.
   Branch = Struct.new(:name, :files, :answers)
@@ -41,11 +43,13 @@ class FakeCheckout
 
   def commit(message) = @events << message
 
-  def push
+  def push = push_with(:run)
+
+  def push_with(credentials)
     answer = @branch.answers.shift
     return lose(answer) if answer
 
-    @events << Pushed.new(@events.last, @files)
+    @events << Pushed.new(@events.last, @files, credentials)
     @branch.files = @files
     Cutter::PushAnswer.new("", true, branch)
   end
