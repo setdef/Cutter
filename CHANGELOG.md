@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A commit that only rewords an entry under `### Fixed` or `### Security` in `## [Unreleased]` is no fix for the carry step, where 0.9.0 counted the reworded entry as added, so from 1.0.0 on it would have cherry-picked the commit onto your release lines. An entry added in the same stretch of lines as a reworded one counts as reworded too, as for a release, so Cutter doesn't carry that fix, and you cherry-pick it with `git cherry-pick -x`.
 - `cutter init --force` keeps the settings it doesn't write, such as `backports`, where 0.9.0 wrote a file without them, and refuses a settings file Cutter can't use, with exit status 2, where 0.9.0 wrote over it.
 - `cutter` ends quietly, with exit status 141, when the program reading its output stops reading, as in `cutter lint | head -1`, where 0.9.0 reported an unexpected error and told you to report a problem.
 - `cutter help --format` and `cutter help --json` are refused, since `help` writes no document, where 0.9.0 took them and ignored them.

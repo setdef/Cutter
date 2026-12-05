@@ -25,7 +25,7 @@ module Cutter
     def first_parent(commit) = @git.run(["cat-file", "commit", commit]).scan(PARENT).flatten.first(1)
 
     def fix(commit)
-      added = changes([commit]).since(changes(parents.fetch(commit)))
+      added = changes([commit]).against(changes(parents.fetch(commit))).fresh
       Fix.new(commit, added) if added.fix?
     end
 

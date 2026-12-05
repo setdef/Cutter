@@ -197,7 +197,12 @@ module Cutter
     # oldest first, and at each one's first parent.
     def initialize: (Git git, String changelog, Array[String] commits) -> void
 
-    # Returns the fixes among the commits, in their order.
+    # Returns the fixes among the commits, in their order. A commit is a fix
+    # when each entry it adds is a fix's. An entry that rewords one of the
+    # commit's first parent's counts as no added one, as for
+    # EntryMatch#fresh, and so does an entry added in a block of changes
+    # that holds fewer removed entries than added ones, since nothing tells
+    # which of them is new.
     def to_a: () -> Array[Fix]
 
     @git: Git

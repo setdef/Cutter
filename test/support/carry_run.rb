@@ -12,6 +12,7 @@ CarryRun = Data.define(:status, :output, :summary, :message)
 class CarryRun
   EXE = File.expand_path("../../exe/carry", __dir__)
   HEAD = "# Changelog\n\n## [Unreleased]\n\n"
+  RECORDED = "## [1.0.0] - 2026-11-02\n\n### Added\n\n- Sums.\n"
 
   # A run of trunk that released 1.1.0, with a fix, after release/1.0 began
   # at 1.0.0. A run gives the same result each time, so it happens once for
@@ -42,8 +43,9 @@ class CarryRun
       line = release("v1.0.0", { "CHANGELOG.md" => "#{HEAD}### Added\n\n- Sums.\n", "lib/total.rb" => "round = :up\n" },
                      "feat: sum")
       @server.cut("release/1.0", line)
-      release("v1.1.0", { "CHANGELOG.md" => "#{HEAD}### Fixed\n\n- Rounds.\n", "lib/total.rb" => "round = :even\n" },
-              "fix: round half to even")
+      @trunk.push({ "CHANGELOG.md" => "#{HEAD}#{RECORDED}" }, "chore: record v1.0.0 in the changelog")
+      release("v1.1.0", { "CHANGELOG.md" => "#{HEAD}### Fixed\n\n- Rounds.\n\n#{RECORDED}",
+                          "lib/total.rb" => "round = :even\n" }, "fix: round half to even")
     end
 
     def release(tag, files, message)
