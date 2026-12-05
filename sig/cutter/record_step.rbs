@@ -461,25 +461,21 @@ module Cutter
   # The record commit of one release, made on a branch as it stands, and
   # made again when another push wins the race to the branch.
   class Recording
-    # How many times the record commit is made and pushed before the record
-    # stops.
-    TRIES: Integer
-
     # Makes the record of `record` in the changelog at `path` of
     # `checkout`, with the changes `command` makes, and says on `log` when
     # the branch already records the release.
     def initialize: (checkout: _Checkout, path: String, record: ReleaseRecord, command: RecordCommand, log: IO | StringIO) -> void
 
-    # Tries up to TRIES times, each from the branch as it stands then, as
-    # RecordAttempt does, until one is not a lost race. Makes no commit when
-    # the changelog has a `## [X.Y.Z]` heading for the release's version
-    # already, with or without a date. Returns nil once a push lands or
-    # the branch already records the release, or why the record stopped: the
-    # changelog is no file, is not UTF-8, or has no `## [Unreleased]`
-    # heading, the command failed or changed the folder `.github/workflows`
-    # or a file under it, GitHub refused the push for a reason other than
-    # another push, or every try lost the race, which RecordAgain's advice
-    # follows.
+    # Tries up to CommitTries::TRIES times, each from the branch as it
+    # stands then, as BranchCommit does, until one is not a lost race. Makes
+    # no commit when the changelog has a `## [X.Y.Z]` heading for the
+    # release's version already, with or without a date. Returns nil once a
+    # push lands or the branch already records the release, or why the
+    # record stopped: the changelog is no file, is not UTF-8, or has no
+    # `## [Unreleased]` heading, the command failed or changed the folder
+    # `.github/workflows` or a file under it, GitHub refused the push for a
+    # reason other than another push, or every try lost the race, which
+    # RecordAgain's advice follows.
     def problem: () -> String?
 
     # Returns true when #problem found nil because a push landed, and false
@@ -501,18 +497,46 @@ module Cutter
     # commit once #pushed? is true.
     def commit: () -> String
 
-    @attempt: RecordAttempt
+    @changelog: BranchChangelog
+    @tries: CommitTries
     @tag: String
     @checkout: _Checkout
-    @result: String | Symbol | nil
-
-    private def tries: () -> Enumerable[String | Symbol]
   end
 
-  # One try at the record commit: the branch as it stands, the record
-  # written in its changelog, the caller's command run, and the commit
-  # pushed.
-  class RecordAttempt
+  # What a commit on a branch's tip changes there, as BranchCommit asks it.
+  interface _Change
+    # Changes the checkout's files, and returns nil to commit and push what
+    # changed. Returns, and commits nothing, a Symbol when there is nothing
+    # to change, or why the commit stops.
+    def write: () -> (String | Symbol | nil)
+
+    # Returns what changed the files, as a message names it, such as `the
+    # record-command`.
+    def source: () -> String
+  end
+
+  # What the record commit changes: the record in the changelog, and what
+  # the caller's command changes.
+  class RecordChange
+    # Writes the record in `changelog`, and runs `command` in `folder`.
+    def initialize: (changelog: BranchChangelog, command: RecordCommand, folder: String) -> void
+
+    # Writes the record, as BranchChangelog#write does, and returns what it
+    # returns unless that is nil. Then runs the command, and returns why it
+    # failed, or nil.
+    def write: () -> (String | Symbol | nil)
+
+    # Returns `the record-command`.
+    def source: () -> String
+
+    @changelog: BranchChangelog
+    @command: RecordCommand
+    @folder: String
+  end
+
+  # One try at a commit on a branch: the branch as it stands, its files
+  # changed, and the commit pushed.
+  class BranchCommit
     # What #result returns when the push landed.
     PUSHED: Symbol
 
@@ -520,33 +544,45 @@ module Cutter
     # under it, which the run's token can't change.
     WORKFLOWS: Regexp
 
-    # Tries to record `record` in `changelog` of `checkout`, with the
-    # changes `command` makes.
-    def initialize: (checkout: _Checkout, changelog: BranchChangelog, command: RecordCommand, record: ReleaseRecord) -> void
+    # Tries a commit on the branch of `checkout`, with the changes `change`
+    # makes and the message `message`.
+    def initialize: (checkout: _Checkout, change: _Change, message: String) -> void
 
-    # Fetches the branch's tip, then writes the record in its changelog, runs
-    # the command, and commits and pushes what changed. Returns PUSHED when
-    # the push landed, BranchChangelog::RECORDED when the branch's changelog
-    # has a heading for the release already, PushAnswer::RACED when another
-    # push came first, and otherwise why the record stops, as
-    # Recording#problem gives it. Raises GitFailure when git fails, and when
-    # the fetch fails, with RecordAgain's advice, and FetchDenied when GitHub
-    # refused the fetch for want of access, as FetchAnswer#denied says, which
-    # no later run records.
+    # Fetches the branch's tip, then has the change write its files, and
+    # commits and pushes what changed. Returns PUSHED when the push landed,
+    # what the change returns when it returns something, PushAnswer::RACED
+    # when another push came first, and otherwise why the commit stops: the
+    # change touched the folder `.github/workflows` or a file under it, or
+    # GitHub refused the push for a reason other than another push. Raises
+    # Unfetched when the fetch fails, FetchDenied when GitHub refused the
+    # fetch for want of access, as FetchAnswer#denied says, and GitFailure
+    # when git fails otherwise.
     def result: () -> (String | Symbol)
 
-    # Returns what the last try said of the entries it took out of
-    # `## [Unreleased]` though they may be new, as BranchChangelog#doubt
-    # does.
-    def doubt: () -> Array[String]
-
     @checkout: _Checkout
-    @changelog: BranchChangelog
-    @command: RecordCommand
-    @record: ReleaseRecord
+    @change: _Change
+    @message: String
 
     private def fetch: () -> void
     private def commit_and_push: () -> (String | Symbol)
+  end
+
+  # A commit on a branch, tried again while another push wins each race.
+  class CommitTries
+    # How many times the commit is made and pushed before it stops.
+    TRIES: Integer
+
+    # Tries `commit`.
+    def initialize: (BranchCommit commit) -> void
+
+    # Returns the result of the first try that lost no race, or
+    # PushAnswer::RACED when every one of TRIES tries lost one.
+    def result: () -> (String | Symbol)
+
+    # Returns what #result last returned, or nil before it ran.
+    attr_reader last: String | Symbol | nil
+
+    @commit: BranchCommit
   end
 
   # The changelog in a checkout of a branch, which the record is written in.

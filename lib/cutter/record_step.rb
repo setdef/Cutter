@@ -4,6 +4,7 @@ require "English"
 require_relative "git"
 require_relative "github/error"
 require_relative "issues/tally"
+require_relative "record_again"
 require_relative "record_inputs"
 require_relative "record_report"
 require_relative "release_recording"
@@ -44,7 +45,7 @@ module Cutter
       @report.unrecorded(GitHub::Error.caught)
     end
 
-    def later(error) = stop(error.to_s)
+    def later(error) = stop(RecordAgain.to(error.to_s))
 
     def failed(error) = @report.left(error.to_s)
 
