@@ -41,7 +41,7 @@ module Cutter
 
       def full
         [ABOUT, usage("COMMAND"), Table.new("Examples", EXAMPLES), commands,
-         options(OptionTable.summary(OptionTable::GLOBAL)), STATUSES, Links::REPORT].join("\n")
+         options(OptionTable.summary(OptionTable::GLOBAL)), STATUSES, documentation(Links::REFERENCE), Links::REPORT].join("\n")
       end
 
       def concise
@@ -50,10 +50,13 @@ module Cutter
       end
 
       def page(guide, words, lines)
-        [Table.new("Examples", guide.examples), guide.about, usage(words), options(lines), STATUSES].join("\n")
+        [Table.new("Examples", guide.examples), guide.about, usage(words), options(lines), STATUSES,
+         documentation("#{Links::REFERENCE}#cutter-#{words.split.first}")].join("\n")
       end
 
       private
+
+      def documentation(link) = "Documentation:\n  #{link}\n"
 
       def usage(words) = "Usage:\n  cutter #{words} [OPTION...]\n"
 
