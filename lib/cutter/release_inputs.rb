@@ -33,7 +33,7 @@ module Cutter
     def commit = @env.fetch("GITHUB_SHA")
 
     def publication(tag)
-      tree = TaggedFiles.new(@github, @project.version_files, Tagged.new(tag, commit))
+      tree = TaggedFiles.new(@project.version_files.at(@github, commit, @news), tag)
       Publication.new(RecordedTag.new(@github, tag, trunk, stable(tag)), artifact, tree)
     end
 

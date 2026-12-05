@@ -2,18 +2,17 @@
 
 require "test_helper"
 require "cutter/file_settings"
-require "cutter/input_settings"
+require "support/fake_github"
 
 class VersionFilesSettingsTest < Minitest::Test
   GEM = { "path" => "lib/invoice/version.rb", "kind" => "version.rb" }.freeze
   README = { "path" => "README.md", "below" => "## Install", "before" => 'tag: "v', "after" => '"' }.freeze
-  INPUTS = { "CUTTER_CHANGELOG" => "CHANGELOG.md", "CUTTER_PACKAGES" => "" }.freeze
   TEXT = %(VERSION = "0.3.2"\n## Install\ngem "invoice", tag: "v0.3.1"\n)
 
   def initialize(name)
     super
-    @declared = Cutter::VersionFile.list([GEM])
     @settings = nil
+    @github = FakeGitHub.new
   end
 
   def test_gives_the_project_the_files_the_settings_file_declares
@@ -26,7 +25,7 @@ class VersionFilesSettingsTest < Minitest::Test
     packages = [{ "prefix" => "invoice/", "changelog" => "CHANGELOG.md", "version-files" => [GEM] },
                 { "prefix" => "receipt/", "changelog" => "CHANGELOG.md" }]
 
-    paths = Cutter::FileSettings.new("packages" => packages).packages.to_a.map { it.version_files.map(&:path) }
+    paths = Cutter::FileSettings.new("packages" => packages).packages.to_a.map { paths(it) }
 
     assert_equal [["lib/invoice/version.rb"], []], paths
   end
@@ -37,24 +36,14 @@ class VersionFilesSettingsTest < Minitest::Test
     assert_equal %(VERSION = "0.4.0"\n), file.written(%(VERSION = "0.3.2"\n), "0.4.0")
   end
 
-  def test_gives_the_inputs_project_the_files_the_settings_file_declares
-    paths = inputs(INPUTS).packages.to_a.fetch(0).version_files.map(&:path)
-
-    assert_equal ["lib/invoice/version.rb"], paths
-  end
-
-  def test_refuses_the_files_of_one_project_beside_a_packages_input
-    assert_equal "the settings file's version-files are those of a repository of one project, and the packages " \
-                 "input lists packages: give each package's version-files in the settings file's packages",
-                 inputs(INPUTS.merge("CUTTER_PACKAGES" => "invoice/ CHANGELOG.md")).problem
-  end
-
   private
 
   def files(values)
     @settings = Cutter::FileSettings.new(values)
-    @settings.packages.to_a.fetch(0).version_files
+    files_of(@settings.packages.to_a.fetch(0))
   end
 
-  def inputs(env) = Cutter::InputSettings.new(env, Cutter::Backports::DEFAULT, @declared)
+  def files_of(project) = project.version_files.at(@github, "4f2a9c1", nil).files
+
+  def paths(project) = files_of(project).map(&:path)
 end

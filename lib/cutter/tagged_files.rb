@@ -1,12 +1,10 @@
 # frozen_string_literal: true
 
-require_relative "stated_files"
-
 module Cutter
   class TaggedFiles
-    def initialize(github, files, tagged)
-      @files = StatedFiles.new(github, files, tagged.commit)
-      @version = tagged.version.to_s
+    def initialize(files, tag)
+      @files = files
+      @version = tag.version.to_s
     end
 
     def problem

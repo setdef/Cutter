@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "stated_files"
 require_relative "version_write"
 
 module Cutter
@@ -9,7 +8,7 @@ module Cutter
 
     def self.of(github, preview, commit)
       tag = preview.releasable
-      tag && VersionWrite.new(preview, tag, StatedFiles.new(github, preview.project.version_files, commit))
+      tag && VersionWrite.new(preview, tag, preview.project.version_files.at(github, commit, preview.news))
     end
   end
 end

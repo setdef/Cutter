@@ -114,11 +114,32 @@ module Cutter
     private def reading: () -> Version?
   end
 
+  # What a release knows of the release before its commit, which tells
+  # which files state the project's version there.
+  interface _Before
+    # Returns the version of the highest tag before the commit, or nil when
+    # there is none.
+    def previous_version: () -> Version?
+  end
+
+  # The files a project declares, the same at every commit.
+  class DeclaredFiles
+    # The files `files`, in the order the settings file declares them.
+    def initialize: (Array[VersionFile] files) -> void
+
+    # Returns the files, to read at `commit` through `github`. Asks nothing
+    # of `_news`, or of GitHub until the StatedFiles is asked.
+    def at: (_Contents github, String commit, _Before _news) -> StatedFiles
+
+    @files: Array[VersionFile]
+  end
+
   # The check that a tag's tree states the tag's version in every file its
-  # project declares.
+  # project keeps.
   class TaggedFiles
-    # Checks the files `files` at the commit of `tagged`, through `github`.
-    def initialize: (_Contents github, Array[VersionFile] files, Tagged tagged) -> void
+    # Checks `files`, read at the tagged commit, against the version of
+    # `tag`.
+    def initialize: (StatedFiles files, Tag tag) -> void
 
     # Returns nil when every file states the tag's version, as a project
     # that declares none does. Otherwise returns why the tag can't be

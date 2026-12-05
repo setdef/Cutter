@@ -47,7 +47,7 @@ class ReleaseTestCase < Minitest::Test
     stable = Cutter::StableBranch.new(@github, Cutter::Tagged.new(named, COMMIT), Cutter::Project.new("CHANGELOG.md"))
     Cutter::Publication.new(Cutter::RecordedTag.new(@github, named, trunk, stable),
                             Cutter::Artifact.new("release", folder, @github),
-                            Cutter::TaggedFiles.new(@github, [], Cutter::Tagged.new(named, COMMIT)))
+                            Cutter::TaggedFiles.new(Cutter::StatedFiles.new(@github, [], COMMIT), named))
   end
 
   def news
