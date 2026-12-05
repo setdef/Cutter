@@ -2,6 +2,7 @@
 
 require_relative "package"
 require_relative "tag_prefix"
+require_relative "version_file"
 
 module Cutter
   class PackageLine
@@ -10,9 +11,14 @@ module Cutter
       new(prefix.to_s, changelog)
     end
 
-    def initialize(prefix, changelog)
+    def self.entry(entry)
+      new(entry.fetch("prefix"), entry.fetch("changelog"), VersionFile.list(entry["version-files"]))
+    end
+
+    def initialize(prefix, changelog, version_files = [])
       @prefix = prefix
       @changelog = changelog
+      @version_files = version_files
     end
 
     # @dynamic prefix
@@ -25,6 +31,6 @@ module Cutter
       TagPrefix.new(@prefix).problem&.then { "the packages input's tag prefix #{@prefix} #{it}" }
     end
 
-    def package = Package.new(@prefix, @changelog.to_s)
+    def package = Package.new(@prefix, @changelog.to_s, @version_files)
   end
 end

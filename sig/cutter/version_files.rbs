@@ -1,4 +1,40 @@
 module Cutter
+  # A file that states a project's version, as a settings file declares it:
+  # its path, from the repository's root, and the line that states the
+  # version.
+  class VersionFile
+    # The kinds of file Cutter knows, by name, each as a declaration's
+    # `before`, `after`, and `below` would give its line: `version.rb`,
+    # `gemspec`, `package.json`, `Cargo.toml`, and `pyproject.toml`.
+    KINDS: Hash[String, Hash[String, String]]
+
+    # Reads `declarations`, a settings file's `version-files` list that
+    # SettingsCheck finds no problem in, or nil for none, as declared reads
+    # each.
+    def self.list: (Array[Hash[String, untyped]]? declarations) -> Array[VersionFile]
+
+    # Reads `declaration`: its `path`, and either the `kind` of KINDS whose
+    # line it takes, or its own `before`, `after`, and optional `below`.
+    def self.declared: (Hash[String, untyped] declaration) -> VersionFile
+
+    # The file at `path` whose version stands on `line`.
+    def initialize: (String path, VersionLine line) -> void
+
+    # The file's path, from the repository's root.
+    attr_reader path: String
+
+    # Returns the version that `text`, the file's contents, states, as
+    # VersionLine#stated finds it.
+    def stated: (String text) -> String?
+
+    # Returns `text` with `version` in place of the version it states, as
+    # VersionLine#written writes it.
+    def written: (String text, String version) -> String?
+
+    @path: String
+    @line: VersionLine
+  end
+
   # The line of a file that states a version, as a declaration describes
   # it: the literal text before and after the version on its line, and,
   # optionally, the literal text that starts the line the search begins

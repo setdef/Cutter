@@ -4,12 +4,17 @@ module Cutter
   # repository, each with its own tags and changelog.
   class Project
     # Makes the project whose changelog is at `changelog`, from the
-    # repository's root.
-    def initialize: (String changelog) -> void
+    # repository's root, and whose version files are `version_files`, none
+    # by default.
+    def initialize: (String changelog, ?Array[VersionFile] version_files) -> void
 
     # The path of the changelog, from the repository's root, such as
     # `CHANGELOG.md`.
     attr_reader changelog: String
+
+    # The files that state the project's version, as the settings file
+    # declares them, in its order.
+    attr_reader version_files: Array[VersionFile]
 
     # Returns the tag named `name`, read as a tag of this project.
     def tag: (String name) -> Tag
@@ -40,6 +45,7 @@ module Cutter
     def line_version: (String branch) -> Version?
 
     @changelog: String
+    @version_files: Array[VersionFile]
 
     private def prefix: () -> String
   end
@@ -50,8 +56,9 @@ module Cutter
   # package's tags say nothing of them.
   class Package < Project
     # Makes the package whose tags start with `prefix`, such as `ferro-url/`,
-    # and whose changelog is at `changelog`.
-    def initialize: (String prefix, String changelog) -> void
+    # whose changelog is at `changelog`, and whose version files are
+    # `version_files`, none by default.
+    def initialize: (String prefix, String changelog, ?Array[VersionFile] version_files) -> void
 
     # The start of the name of each of the package's tags, such as
     # `ferro-url/`.
@@ -171,20 +178,27 @@ module Cutter
   # environment holds only the inputs it reads, so each variable is read
   # only when its setting is asked for.
   class InputSettings
+    # What #problem returns for version files of one project beside a
+    # `packages` input that lists packages.
+    BESIDE_PACKAGES: String
+
     # Reads the inputs from `env`, beside `backports`, the policy of a
     # settings file that holds none of the inputs' settings, and by
-    # default the policy that carries no fix.
-    def initialize: (_Env env, ?Backports backports) -> void
+    # default the policy that carries no fix, and `version_files`, the
+    # files that state the one project's version in such a file, none by
+    # default.
+    def initialize: (_Env env, ?Backports backports, ?Array[VersionFile] version_files) -> void
 
     # The backport policy, which no input gives.
     attr_reader backports: Backports
 
     # Returns the packages input's problem, as Packages#problem gives it,
-    # which Settings.inputs gives as UnusableSettings.
+    # or BESIDE_PACKAGES for version files beside a packages input that
+    # lists packages, which Settings.inputs gives as UnusableSettings.
     def problem: () -> String?
 
-    # Returns the packages input, with the changelog input, as Packages.read
-    # reads them.
+    # Returns the packages input, with the changelog input and the version
+    # files, as Packages.read reads them.
     def packages: () -> _Packages
 
     # Returns the title input.
@@ -201,6 +215,7 @@ module Cutter
 
     @env: _Env
     @backports: Backports
+    @version_files: Array[VersionFile]
     @packages: _Packages?
 
     private def changelog: () -> String
@@ -213,8 +228,9 @@ module Cutter
   class Packages
     # Reads `text`, the input. Blank lines and the spaces around a line don't
     # count. With no line left, returns the SoleProject whose changelog is
-    # at `changelog`, and otherwise the packages of the lines.
-    def self.read: (String text, String changelog) -> _Packages
+    # at `changelog` and whose version files are `version_files`, and
+    # otherwise the packages of the lines, which have none.
+    def self.read: (String text, String changelog, ?Array[VersionFile] version_files) -> _Packages
 
     # Holds the packages of `lines`, in a repository whose `changelog` input
     # names `changelog`.
@@ -251,8 +267,9 @@ module Cutter
   # A repository's one project, as a run releases it when the `packages`
   # input names no package.
   class SoleProject
-    # Holds the project whose changelog is at `changelog`.
-    def initialize: (String changelog) -> void
+    # Holds the project whose changelog is at `changelog`, and whose version
+    # files are `version_files`, none by default.
+    def initialize: (String changelog, ?Array[VersionFile] version_files) -> void
 
     # Returns nil: there is no input to read.
     def problem: () -> nil
@@ -280,9 +297,15 @@ module Cutter
     # spaces that follow the word, the changelog's path.
     def self.read: (String text) -> PackageLine
 
-    # Holds the package whose tag prefix is `prefix` and whose changelog is
-    # at `changelog`, or that has no changelog when `changelog` is nil.
-    def initialize: (String prefix, String? changelog) -> void
+    # Reads `entry`, an entry of a settings file's `packages` that
+    # SettingsCheck finds no problem in: its `prefix`, its `changelog`, and
+    # its `version-files`, as VersionFile.list reads them.
+    def self.entry: (Hash[String, untyped] entry) -> PackageLine
+
+    # Holds the package whose tag prefix is `prefix`, whose changelog is at
+    # `changelog`, or that has no changelog when `changelog` is nil, and
+    # whose version files are `version_files`, none by default.
+    def initialize: (String prefix, String? changelog, ?Array[VersionFile] version_files) -> void
 
     # The package's tag prefix, the line's first word.
     attr_reader prefix: String
@@ -298,6 +321,7 @@ module Cutter
 
     @prefix: String
     @changelog: String?
+    @version_files: Array[VersionFile]
   end
 
   # The path of a file from a repository's root, such as a changelog's, by

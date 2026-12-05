@@ -27,9 +27,10 @@ module Cutter
 
     # Returns the step's inputs in `env`, as InputSettings reads them, with
     # `backports`, the settings file's policy, which carries no fix by
-    # default, or UnusableSettings with InputSettings#problem when it has
-    # one.
-    def self.inputs: (_Env env, ?Backports backports) -> (InputSettings | UnusableSettings)
+    # default, and `version_files`, the settings file's version files of
+    # one project, none by default, or UnusableSettings with
+    # InputSettings#problem when it has one.
+    def self.inputs: (_Env env, ?Backports backports, ?Array[VersionFile] version_files) -> (InputSettings | UnusableSettings)
   end
 
   # What Settings.read asks of GitHub.
@@ -104,10 +105,15 @@ module Cutter
     # problem in, with the DEFAULTS for the keys it lacks.
     def initialize: (Hash[String, untyped] values) -> void
 
-    # Returns the packages the file lists, each with its tag prefix and
-    # changelog, or, when it lists none, the repository's one project with
-    # the changelog it gives.
+    # Returns the packages the file lists, each with its tag prefix,
+    # changelog, and version files, or, when it lists none, the
+    # repository's one project with the changelog and version files it
+    # gives.
     def packages: () -> _Packages
+
+    # Returns the version files of the repository's one project that the
+    # file's `version-files` declares, as VersionFile.list reads them.
+    def version_files: () -> Array[VersionFile]
 
     # Returns the title the file gives.
     def title: () -> String
@@ -142,6 +148,7 @@ module Cutter
     @values: Hash[String, untyped]
 
     private def changelog: () -> String
+    private def entries: () -> Array[Hash[String, untyped]]
     private def pairs: () -> Array[[String, String]]
   end
 

@@ -4,12 +4,13 @@ require_relative "tag"
 
 module Cutter
   class Project
-    def initialize(changelog)
+    def initialize(changelog, version_files = [])
       @changelog = changelog
+      @version_files = version_files
     end
 
-    # @dynamic changelog
-    attr_reader :changelog
+    # @dynamic changelog, version_files
+    attr_reader :changelog, :version_files
 
     def tag(name) = Tag.new(name, prefix)
 

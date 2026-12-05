@@ -5,6 +5,7 @@ require_relative "build_cop/file_settings"
 require_relative "package_line"
 require_relative "packages"
 require_relative "sole_project"
+require_relative "version_file"
 
 module Cutter
   class FileSettings
@@ -25,8 +26,8 @@ module Cutter
     def release? = @given.keys.intersect?(RELEASE_KEYS)
 
     def packages
-      lines = pairs.map { |prefix, changelog| PackageLine.new(prefix, changelog) }
-      lines.empty? ? SoleProject.new(changelog) : Packages.new(lines, changelog)
+      lines = entries.map { PackageLine.entry(it) }
+      lines.empty? ? SoleProject.new(changelog, version_files) : Packages.new(lines, changelog)
     end
 
     def title = @values.fetch("title")
@@ -34,6 +35,8 @@ module Cutter
     def record_command = @values.fetch("record-command")
 
     def release_without_tag? = @values.fetch("release-without-tag")
+
+    def version_files = VersionFile.list(@values["version-files"])
 
     def backports = Backports.read(@values["backports"].to_h)
 
@@ -47,6 +50,8 @@ module Cutter
 
     def changelog = @values.fetch("changelog")
 
-    def pairs = @values["packages"].to_a.map { [it.fetch("prefix"), it.fetch("changelog")] }
+    def entries = @values["packages"].to_a
+
+    def pairs = entries.map { [it.fetch("prefix"), it.fetch("changelog")] }
   end
 end

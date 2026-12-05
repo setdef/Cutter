@@ -4,8 +4,8 @@ require_relative "project"
 
 module Cutter
   class SoleProject
-    def initialize(changelog)
-      @project = Project.new(changelog)
+    def initialize(changelog, version_files = [])
+      @project = Project.new(changelog, version_files)
     end
 
     def problem = nil

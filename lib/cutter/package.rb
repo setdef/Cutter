@@ -7,8 +7,8 @@ require_relative "version"
 
 module Cutter
   class Package < Project
-    def initialize(prefix, changelog)
-      super(changelog)
+    def initialize(prefix, changelog, version_files = [])
+      super(changelog, version_files)
       @prefix = prefix
     end
 

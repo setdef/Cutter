@@ -5,18 +5,26 @@ require_relative "packages"
 
 module Cutter
   class InputSettings
-    def initialize(env, backports = Backports::NONE)
+    # A repository of several packages declares each package's version
+    # files in the settings file's packages, so the files of one project
+    # can't be told whose they are.
+    BESIDE_PACKAGES = "the settings file's version-files are those of a repository of one project, and the " \
+                      "packages input lists packages: give each package's version-files in the settings file's " \
+                      "packages"
+
+    def initialize(env, backports = Backports::NONE, version_files = [])
       @env = env
       @backports = backports
+      @version_files = version_files
       @packages = nil
     end
 
     # @dynamic backports
     attr_reader :backports
 
-    def problem = packages.problem
+    def problem = packages.problem || (BESIDE_PACKAGES unless @version_files.empty? || packages_text.strip.empty?)
 
-    def packages = @packages ||= Packages.read(packages_text, changelog)
+    def packages = @packages ||= Packages.read(packages_text, changelog, @version_files)
 
     def title = @env.fetch("CUTTER_TITLE")
 
