@@ -170,14 +170,9 @@ module Cutter
     # commit.
     def needed?: () -> bool
 
-    # Returns why nothing is written for the run's `commit`, as #unwritable
-    # or LaterTag#problem says, or nil.
+    # Returns why nothing is written for the run's `commit`, as
+    # VersionStand#unwritable or LaterTag#problem says, or nil.
     def held: (String commit) -> Hold?
-
-    # Returns a warning with an issue when a file states no version at the
-    # run's commit, whose first 7 characters are `short`: one that holds no
-    # line its declaration describes, or is no file. Returns nil otherwise.
-    def unwritable: (String short) -> Hold?
 
     # Returns what the files state at the run's commit, beside the version.
     def to_s: () -> String
@@ -192,9 +187,33 @@ module Cutter
 
     @preview: Preview
     @tag: Tag
+    @stand: VersionStand
+  end
+
+  # Where a project's declared files stand against the version a run
+  # previews for it, as `stated` read them at the run's commit.
+  class VersionStand
+    # Compares `stated` with the version of `tag`.
+    def initialize: (Tag tag, StatedFiles stated) -> void
+
+    # Returns true when a file doesn't state the version.
+    def needed?: () -> bool
+
+    # Returns the version each file states, or nil for one that states
+    # none, in the order of the project's declarations.
+    def versions: () -> Array[String?]
+
+    # Returns a warning with an issue when a file states no version at the
+    # run's commit, whose first 7 characters are `short`: one that holds no
+    # line its declaration describes, or is no file. Returns nil otherwise.
+    def unwritable: (String short) -> Hold?
+
+    # Returns what the files state at the run's commit, beside the version.
+    def to_s: () -> String
+
+    @tag: Tag
     @stated: StatedFiles
 
-    private def files: () -> Array[VersionFile]
     private def version: () -> String
     private def other: () -> Array[StatedFile]
   end
