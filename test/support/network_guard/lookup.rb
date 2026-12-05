@@ -56,10 +56,17 @@ module NetworkGuard
     end
   end
 
+  # The classes that have the deprecated lookup, chosen before the guard is
+  # prepended. Ruby 4.1 removed it, and a guard for a method a Ruby lacks would
+  # make that Ruby's classes seem to have it.
+  DEPRECATED_LOOKUP_CLASSES = [Socket, TCPSocket].select do |lookup_class|
+    lookup_class.respond_to?(:gethostbyname)
+  end.freeze
+
   # Socket.getaddrinfo and Addrinfo.getaddrinfo are separate methods in C,
   # and so are the others, so each is guarded where it is defined.
-  Socket.singleton_class.prepend(GuardedGetaddrinfo, GuardedGethostbyname)
+  Socket.singleton_class.prepend(GuardedGetaddrinfo)
   Addrinfo.singleton_class.prepend(GuardedGetaddrinfo, GuardedAddrinfoClass)
-  TCPSocket.singleton_class.prepend(GuardedGethostbyname)
+  DEPRECATED_LOOKUP_CLASSES.each { |lookup_class| lookup_class.singleton_class.prepend(GuardedGethostbyname) }
   IPSocket.singleton_class.prepend(GuardedIPSocketClass)
 end

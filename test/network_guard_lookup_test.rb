@@ -30,7 +30,9 @@ class NetworkGuardLookupTest < Minitest::Test
     # The deprecated lookups are called by name, because calling them is the
     # point, and they warn, which the test helper makes an error.
     without_warnings do
-      [Socket, TCPSocket].each { |lookup| refute_empty lookup.public_send(DEPRECATED_LOOKUP, "localhost") }
+      NetworkGuard::DEPRECATED_LOOKUP_CLASSES.each do |lookup|
+        refute_empty lookup.public_send(DEPRECATED_LOOKUP, "localhost")
+      end
     end
   end
 
