@@ -26,7 +26,7 @@ The release's page lists the files and the notes from your changelog. Several co
 
 The record commit's own run releases nothing, since its changelog lists nothing new.
 
-When `.config/cutter.yml` lists your `version-files`, and one states a lower version than the one the run would release, that run writes the version into the files in a commit on trunk, `chore: write v0.4.0 into the version files`, and releases nothing. The run of that commit releases the version, from a tree that states it: [Keep the version files of a project installed from its tag in step](check-version-file.md).
+When `.config/cutter.yml` lists your `version-files`, or lists none and Cutter finds them, and one states a lower version than the one the run would release, that run writes the version into the files in a commit on trunk, `chore: write v0.4.0 into the version files`, and releases nothing. The run of that commit releases the version, from a tree that states it: [Keep the version files of a project installed from its tag in step](check-version-file.md).
 
 ## When a run releases nothing
 

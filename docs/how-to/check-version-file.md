@@ -2,7 +2,7 @@
 
 Not in v0.9.1 or earlier: [setdef/Cutter#98](https://github.com/setdef/Cutter/issues/98).
 
-In this guide, you list the files that state your project's version in `.config/cutter.yml`, so that Cutter writes each new version into them before it releases, and the tree of each tag states the version it is tagged as. You need it when people install your project straight from its git tag.
+In this guide, you check which files that state your project's version Cutter finds, or list them in `.config/cutter.yml`, so that Cutter writes each new version into them before it releases, and the tree of each tag states the version it is tagged as. You need it when people install your project straight from its git tag.
 
 You need a CI workflow with a `release` job that calls Cutter's release workflow, and a `version` job that calls Cutter's version workflow, as [Publish what your CI builds](publish-ci-artifacts.md#write-the-version-into-your-project) shows. The examples use a gem, `invoice`, whose `lib/invoice/version.rb` has `VERSION = "0.4.0"`.
 
@@ -10,7 +10,22 @@ You need a CI workflow with a `release` job that calls Cutter's release workflow
 
 Some projects are installed from a tag with no build between the tag and the installer: a gem that its users install with `gem "invoice", github: "acme/invoice", tag: "v0.4.0"` in their Gemfile, a Go module, or a Swift package. The installer reads the tagged tree as it is.
 
-A tag can point only at a commit that exists, so a tagged tree states its version only when the version was written in a commit before the tag. With your version files listed, a passing run for trunk that would release a version they don't state writes it into them in a separate commit, and releases nothing. The run of that commit releases the version, from a tree that states it.
+A tag can point only at a commit that exists, so a tagged tree states its version only when the version was written in a commit before the tag. With your version files found or listed, a passing run for trunk that would release a version they don't state writes it into them in a separate commit, and releases nothing. The run of that commit releases the version, from a tree that states it.
+
+## Let Cutter find your files
+
+Not in v0.10.0 or earlier: [setdef/Cutter#106](https://github.com/setdef/Cutter/issues/106).
+
+With no `version-files` in `.config/cutter.yml`, or no settings file, Cutter finds the files itself, in each run that would release a version. It takes each `version.rb`, gemspec, `package.json`, `Cargo.toml`, and `pyproject.toml` in your repository that states the version of your last release, `0.4.0`, and the lines of the lockfile that locks it, `Gemfile.lock`, `Cargo.lock`, `uv.lock`, or `package-lock.json`, that state it too. For `invoice`, it finds `lib/invoice/version.rb`, and the gem's two lines in `Gemfile.lock`, when `invoice.gemspec` stands beside it. A file that states another version, such as a test fixture's `package.json`, is left alone. The rules, and when Cutter finds nothing: [Files Cutter finds](../reference/release.md#files-cutter-finds).
+
+To see what it found, read the notice of the run that writes the version, which names each file ([What happens on trunk](#what-happens-on-trunk)). List your files yourself, which replaces what Cutter finds, when:
+
+- a file of another kind states the version, such as a README's install line;
+- your project has had no release yet, and you want its first version written;
+- you raise a version by hand past the one Cutter would pick, such as `1.0.0` ([Release a version you tag yourself](#release-a-version-you-tag-yourself));
+- your repository holds more than 100 files of the kinds Cutter reads.
+
+To keep Cutter from finding files at all, give an empty list: `version-files: []`.
 
 ## List your version files
 
@@ -77,7 +92,7 @@ Cutter pushes the version commit with the run's token, as it pushes the record c
 
 ## Release a version you tag yourself
 
-Cutter never picks 1.0.0, so a version commit never writes it, and it never lowers a version you declared. Write `1.0.0` into your version files in the commit you tag `v1.0.0`, or in an earlier commit. A run for a commit whose files state a version higher than the one it previews writes nothing and releases nothing from that commit, whether or not the tag is pushed yet, and says so in a notice ([A version higher than the preview](../reference/release.md#a-version-higher-than-the-preview)). The order of your pushes doesn't matter ([Release 1.0.0](release-1.0.md)).
+Cutter never picks 1.0.0, so a version commit never writes it, and it never lowers a version you declared. It finds only files that state the last release, so a file you raised to `1.0.0` without listing it isn't found: list your files first, or write `1.0.0` in the commit you tag and push the commit and its tag together. Write `1.0.0` into your version files in the commit you tag `v1.0.0`, or in an earlier commit. A run for a commit whose files state a version higher than the one it previews writes nothing and releases nothing from that commit, whether or not the tag is pushed yet, and says so in a notice ([A version higher than the preview](../reference/release.md#a-version-higher-than-the-preview)). The order of your pushes doesn't matter ([Release 1.0.0](release-1.0.md)).
 
 A run for a tag whose tree doesn't state the tag's version in every listed file releases nothing, files the release's issue, and says what each file states:
 

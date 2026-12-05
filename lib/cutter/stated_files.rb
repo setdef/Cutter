@@ -17,6 +17,8 @@ module Cutter
 
     def versions = stated.map(&:version)
 
+    def stating(version) = stated.select { it.version == version }.map(&:file)
+
     def ahead_of(version) = stated.select { it.ahead_of?(version) }
 
     def unreadable = stated.select(&:unreadable?)
@@ -36,6 +38,9 @@ module Cutter
       @file = file
       @text = text
     end
+
+    # @dynamic file
+    attr_reader :file
 
     def version = (text = @text) && @file.stated(text)
 

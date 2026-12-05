@@ -28,9 +28,9 @@ module Cutter
     # Returns the step's inputs in `env`, as InputSettings reads them, with
     # `backports`, the settings file's policy, the default policy by
     # default, and `version_files`, the settings file's version files of
-    # one project, none by default, or UnusableSettings with
-    # InputSettings#problem when it has one.
-    def self.inputs: (_Env env, ?Backports backports, ?Array[VersionFile] version_files) -> (InputSettings | UnusableSettings)
+    # one project, or nil when it declares none, as by default, or
+    # UnusableSettings with InputSettings#problem when it has one.
+    def self.inputs: (_Env env, ?Backports backports, ?Array[VersionFile]? version_files) -> (InputSettings | UnusableSettings)
   end
 
   # What Settings.read asks of GitHub.
@@ -131,8 +131,9 @@ module Cutter
     def packages: () -> _Packages
 
     # Returns the version files of the repository's one project that the
-    # file's `version-files` declares, as VersionFile.list reads them.
-    def version_files: () -> Array[VersionFile]
+    # file's `version-files` declares, as VersionFile.list reads them, or
+    # nil when the file has no `version-files`.
+    def version_files: () -> Array[VersionFile]?
 
     # Returns the title the file gives.
     def title: () -> String

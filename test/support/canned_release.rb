@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "uri"
+require "support/canned_files"
 require "support/invoice_repository"
 
 class CannedRelease
@@ -62,9 +63,7 @@ class CannedRelease
 
   def tags_and_changelogs(held = InvoiceRepository::HELD)
     @stand_in.on("GET #{REPO}/tags?per_page=100", held.fetch(:tags).map { |name, sha| { name:, commit: { sha: } } })
-    held.fetch(:files).each do |(path, sha), text|
-      @stand_in.raw("GET #{REPO}/contents/#{path}?ref=#{sha}", text)
-    end
+    CannedFiles.new(@stand_in, REPO).hold(held.fetch(:files))
   end
 
   def publishing(*names, stored: {})

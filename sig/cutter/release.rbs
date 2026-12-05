@@ -47,6 +47,10 @@ module Cutter
     # the commit `commit`, or nil when there is no such file there.
     def file: (String path, String commit) -> String?
 
+    # Returns the path of every file in the tree of the commit `commit`,
+    # from the repository's root, or nil when GitHub cut the tree short.
+    def tree: (String commit) -> Array[String]?
+
     # Deletes each draft release of the tag named `tag`, which an earlier
     # run left unpublished, and returns the IDs of the drafts it deleted.
     def discard_drafts: (String tag) -> Array[Integer]

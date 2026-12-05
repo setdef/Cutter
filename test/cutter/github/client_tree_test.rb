@@ -21,14 +21,15 @@ class GitHubClientTreeTest < ClientTestCase
   end
 
   def test_lists_nothing_of_a_tree_github_cut_short
-    tree([{ path: "Cargo.toml", type: "blob" }], truncated: true)
+    tree([{ path: "Cargo.toml", type: "blob" }], "truncated" => true)
 
     assert_nil client.tree(TAGGED)
   end
 
   private
 
-  def tree(entries, truncated: false)
-    stand_in.on("GET #{REPO}/git/trees/#{TAGGED}?recursive=1", { sha: TAGGED, tree: entries, truncated: })
+  def tree(entries, listing = {})
+    stand_in.on("GET #{REPO}/git/trees/#{TAGGED}?recursive=1",
+                { "sha" => TAGGED, "tree" => entries, "truncated" => false }.merge(listing))
   end
 end

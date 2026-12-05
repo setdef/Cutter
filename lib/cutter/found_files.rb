@@ -16,7 +16,7 @@ module Cutter
       # tag's tree, after the choice of a version commit, asks nothing more.
       @at.fetch(commit) do
         read = ReadTexts.new(github)
-        @at[commit] = StatedFiles.new(read, Discovery.new(read, commit, news, @folder), commit)
+        @at[commit] = StatedFiles.new(read, FoundList.new(Discovery.new(read, commit, news, @folder)), commit)
       end
     end
   end

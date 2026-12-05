@@ -128,11 +128,11 @@ module Cutter
     # Returns the files at `commit`, read through `github`, for a project
     # whose release before the commit `news` knows. Asks nothing until the
     # StatedFiles is asked.
-    def at: (_Files github, String commit, _Before news) -> StatedFiles
+    def at: (_Tree github, String commit, _Before news) -> StatedFiles
   end
 
   # What Cutter reads of a repository to find its version files.
-  interface _Files
+  interface _Tree
     include _Contents
 
     # Returns the path of every file in the tree of the commit `commit`,
@@ -170,118 +170,137 @@ module Cutter
     # release before it that `news` knows, each read once. Asks again for
     # no commit it was asked about before. Asks nothing until the
     # StatedFiles is asked.
-    def at: (_Files github, String commit, _Before news) -> StatedFiles
+    def at: (_Tree github, String commit, _Before news) -> StatedFiles
 
     @folder: String
     @at: Hash[String, StatedFiles]
   end
 
-  # The answers of `_Files`, with each file read once.
+  # The answers of `_Tree`, with each file read once.
   class ReadTexts
     # Answers through `github`.
-    def initialize: (_Files github) -> void
+    def initialize: (_Tree github) -> void
 
-    # Returns the commit's tree, as `_Files#tree` gives it.
+    # Returns the commit's tree, as `_Tree#tree` gives it.
     def tree: (String commit) -> Array[String]?
 
     # Returns the file's text, as `_Contents#file` gives it, asking GitHub
     # only the first time for each path and commit.
     def file: (String path, String commit) -> String?
 
-    @github: _Files
+    @github: _Tree
     @texts: Hash[[String, String], String?]
   end
 
   # How Cutter finds a project's version files when it declares none.
   class Discovery
-    # The file names of the manifests Cutter looks for, each with the rule
-    # that finds the lockfile that locks it: `version.rb`, `package.json`,
-    # `Cargo.toml`, and `pyproject.toml`. A gemspec is found by its
-    # extension, GEMSPEC, and takes GemLock.
-    MANIFESTS: Hash[String, _LockRule]
-
-    # The extension of a gemspec's file name.
-    GEMSPEC: String
-
     # The most manifests Cutter reads at a commit. With more, it finds
     # nothing.
     MOST: Integer
 
     # Finds the files at `commit` under `folder`, through `github`, for the
     # release before the commit that `news` knows.
-    def initialize: (_Files github, String commit, _Before news, String folder) -> void
+    def initialize: (_Tree github, String commit, _Before news, String folder) -> void
 
     # Returns the files found, once: nothing when `news` knows no release
     # before the commit, when GitHub cut the tree short, or when the tree
-    # holds more than MOST manifests under `folder`. Otherwise each
-    # manifest under `folder` that states the release's version on every
-    # line its kind describes, and each line of the lockfile that locks it
+    # holds more than MOST manifests under `folder`. Otherwise the files of
+    # each manifest under `folder`, as FoundManifest finds them, that state
+    # the release's version on every line their kind describes, and each
+    # line of the lockfile that locks one, as FoundManifest#locks gives it,
     # that states the version too. Asks for the tree once and reads each
     # file once.
     def to_a: () -> Array[VersionFile]
 
-    @github: _Files
+    @github: _Tree
     @commit: String
     @news: _Before
     @folder: String
-    @found: Array[VersionFile]?
+    @to_a: Array[VersionFile]?
 
     private def found: () -> Array[VersionFile]
     private def stating: (FoundTree tree, String version) -> Array[VersionFile]
-    private def kept: (String path, String version) -> [String, String]?
+    private def kept: (FoundManifest manifest, String version) -> [FoundManifest, String]?
     private def states?: (VersionFile file, String version) -> bool
-    private def files: (String path) -> Array[VersionFile]
-    private def kind: (String path) -> String
-    private def rule: (String path) -> _LockRule
+    private def read: (String path) -> String?
   end
 
-  # How Cutter finds the lockfile that locks a manifest it found.
-  interface _LockRule
+  # A manifest in a commit's tree, of a kind Cutter ships, which states a
+  # project's version, and whose lockfile Cutter finds with it.
+  class FoundManifest
+    # The extension of a gemspec's file name.
+    GEMSPEC: String
+
+    # Makes the manifest at a path, by its file name: `version.rb`,
+    # `package.json`, `Cargo.toml`, and `pyproject.toml`. A gemspec is found
+    # by its extension, GEMSPEC.
+    MANIFESTS: Hash[String, ^(String path) -> FoundManifest]
+
+    # Returns true when a file named `name` is a manifest Cutter finds.
+    def self.named?: (String name) -> bool
+
+    # Returns the manifest at `path`, whose file name .named? takes.
+    def self.at: (String path) -> FoundManifest
+
+    # The manifest at `path`, of the kind of VersionFile::KINDS `kind`.
+    def initialize: (String path, String kind) -> void
+
+    # The manifest's path, from the repository's root.
+    attr_reader path: String
+
+    # Returns the manifest's files, one for each line of its kind.
+    def files: () -> Array[VersionFile]
+
+    # Returns true when `text`, the manifest's, states `version` on every
+    # line of its kind.
+    def states?: (String text, String version) -> bool
+
     # Returns the declaration of each lockfile in `tree` that locks the
-    # manifest at `path`, whose text is `text`: a Hash of its `path`, its
-    # `kind`, and the `name` of the package for a kind that takes one.
-    def locks: (String path, String text, FoundTree tree) -> Array[Hash[String, String]]
+    # manifest, whose text is `text`: a Hash of its `path`, its `kind`,
+    # and the `name` of the package for a kind that takes one.
+    def locks: (String text, FoundTree tree) -> Array[Hash[String, String]]
+
+    @path: String
+    @kind: String
   end
 
-  # The lockfile beside a manifest, which names no package, as npm's
-  # `package-lock.json` beside `package.json`.
-  class LockBeside
-    # The lockfile named `lockfile`, of the kind of that name.
-    def initialize: (String lockfile) -> void
+  # A `package.json`, whose package npm locks in the package-lock.json
+  # beside it.
+  class NpmManifest < FoundManifest
+    # The lockfile's name and kind.
+    LOCKFILE: String
 
-    # Returns the lockfile beside `path`, or none.
-    def locks: (String path, String _text, FoundTree tree) -> Array[Hash[String, String]]
-
-    @lockfile: String
+    # Returns the package-lock.json beside the manifest, or none.
+    def locks: (String _text, FoundTree tree) -> Array[Hash[String, String]]
   end
 
-  # The lockfile at or above a manifest, nearest first, which names the
-  # package by the name the manifest gives, as Cargo's and uv's do.
-  class LockAbove
-    # The lockfile named `lockfile`, of the kind of that name, for a
-    # manifest that gives the name as `name = "…"` below the line `below`.
-    def initialize: (String lockfile, String below) -> void
+  # A `Cargo.toml` or `pyproject.toml`, whose package Cargo or uv locks in
+  # the nearest lockfile at or above it, by the name the manifest gives.
+  class WorkspaceManifest < FoundManifest
+    # The manifest at `path`, of the kind `kind`, locked in a lockfile
+    # named `lockfile`, of the kind of that name, by the name the manifest
+    # gives as `name = "…"` below the line `below`.
+    def initialize: (String path, String kind, String lockfile, String below) -> void
 
-    # Returns the nearest lockfile at or above `path`, within the tree,
-    # with the name `text` gives, or none when either is missing.
-    def locks: (String path, String text, FoundTree tree) -> Array[Hash[String, String]]
+    # Returns the nearest lockfile at or above the manifest, within the
+    # tree, with the name `text` gives, or none when either is missing.
+    def locks: (String text, FoundTree tree) -> Array[Hash[String, String]]
 
     @lockfile: String
     @name: VersionLine
   end
 
-  # The Gemfile.lock beside a gem's gemspec.
-  class GemLock
-    # The lockfile's name.
+  # A gem's gemspec, or its `lib/NAME/version.rb`, each `-` of the name a
+  # folder, whose gem Bundler locks in the Gemfile.lock beside the gemspec.
+  class GemManifest < FoundManifest
+    # The lockfile's name and kind.
     LOCKFILE: String
 
-    # Returns the Gemfile.lock of the gem whose version file is at `path`:
-    # `NAME.gemspec` itself, or `lib/NAME/version.rb`, each `-` of the name
-    # a folder, beside which a `NAME.gemspec` stands. Returns none when the
-    # tree has no such gemspec, or no Gemfile.lock beside it.
-    def locks: (String path, String _text, FoundTree tree) -> Array[Hash[String, String]]
+    # Returns the Gemfile.lock beside the gem's `NAME.gemspec`, with the
+    # gem's name, or none when the tree has no such gemspec or lockfile.
+    def locks: (String _text, FoundTree tree) -> Array[Hash[String, String]]
 
-    private def gem_of: (String path) -> [String, String]
+    private def gem: () -> [String, String]
   end
 
   # The paths of a commit's tree under a project's folder.
@@ -298,6 +317,10 @@ module Cutter
 
     # Returns the path of `name` in the folder of `path`, or nil.
     def beside: (String path, String name) -> String?
+
+    # Returns the path of `lockfile` in `folder` when the folder holds the
+    # gemspec of the gem named `name`, or nil.
+    def gem_lock: (String folder, String name, String lockfile) -> String?
 
     # Returns the path of `name` in the folder of `path` or the nearest
     # folder above it that holds one, no higher than the project's folder,

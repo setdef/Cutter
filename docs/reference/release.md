@@ -108,7 +108,7 @@ A run that holds its release then finishes an older release, as [Finishing a rel
 
 Not in v0.9.1 or earlier: [setdef/Cutter#98](https://github.com/setdef/Cutter/issues/98).
 
-Cutter keeps the files that state your project's version, such as a gem's `version.rb` or a crate's `Cargo.toml`, in step with the version it releases, so that the tree of each tag states the version it is tagged as. You list the files in [the settings file](#the-settings-file), under `version-files`. Cutter runs none of your code to read or write them: each file's entry, its declaration, says where the version stands on one line, and Cutter rewrites the version there and leaves every other byte of the file as it was, line endings included.
+Cutter keeps the files that state your project's version, such as a gem's `version.rb` or a crate's `Cargo.toml`, in step with the version it releases, so that the tree of each tag states the version it is tagged as. You list the files in [the settings file](#the-settings-file), under `version-files`, or list none and let Cutter find them: [Files Cutter finds](#files-cutter-finds). Cutter runs none of your code to read or write them: each file's entry, its declaration, says where the version stands on one line, and Cutter rewrites the version there and leaves every other byte of the file as it was, line endings included.
 
 <!--
 SPDX-SnippetBegin
@@ -125,6 +125,42 @@ version-files:
     after: '"'
 ```
 <!-- SPDX-SnippetEnd -->
+
+### Files Cutter finds
+
+Not in v0.10.0 or earlier: [setdef/Cutter#106](https://github.com/setdef/Cutter/issues/106).
+
+When you list no `version-files`, for your project or in a package's entry of `packages`, Cutter finds the files itself, at the commit of each run that would release a version, and in the tagged tree of each run for a tag you push:
+
+1. It asks GitHub for the path of every file at the commit, in one request.
+2. It reads each file named `version.rb`, `package.json`, `Cargo.toml`, or `pyproject.toml`, or ending in `.gemspec`, wherever it is in your repository. For a package, it reads only those under the folder of the package's changelog.
+3. It takes a file only when the file states the version of your project's release before the commit, the highest tag before it, on every line its kind describes in [Declarations](#declarations). A test fixture, an example project, or a vendored package that states another version is left alone, and so is a file that keeps a placeholder, such as `0.0.0`.
+4. For each file it takes, it adds the lines of the lockfile that locks it, each when it states that version too: `package-lock.json` beside `package.json`; the `Cargo.lock` or `uv.lock` beside `Cargo.toml` or `pyproject.toml`, or in the nearest folder above it within the repository, or within the package's folder, by the name the manifest gives below `[package]` or `[project]`; and `Gemfile.lock` beside `NAME.gemspec`, when Cutter took that gemspec or `lib/NAME/version.rb` beside it, with a `/` for each `-` of the name, as `bundle gem` lays out a gem.
+
+The files it takes are your version files at that commit, and everything else in this section treats them as files you listed: the version commit writes them, the run for a tag checks them, and the run's messages name them.
+
+It finds nothing, and the run releases as it would with no version files:
+
+- before your project's first release, since there is no version to compare a file with;
+- when GitHub cuts the list short, as it does for a tree of over 100,000 files or 7 MB;
+- when your project holds more than 100 files of those names, such as a repository of example projects.
+
+To keep Cutter from finding files, list your own, which replaces what it finds, or give an empty list:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+version-files: []
+```
+<!-- SPDX-SnippetEnd -->
+
+List your files yourself for a kind Cutter doesn't find, such as the install line of a README, for a file whose version you raise by hand, and to have the first release's version written.
+
+> [!WARNING]
+> Cutter finds only files that state the release before, so it doesn't find a file you raised by hand past the version the run previews. A run for a commit whose file states `1.0.0` releases the previewed version, such as `0.5.0`, from a tree that states `1.0.0`, unless the commit has a tag already. List the file, and Cutter never lowers it and releases nothing from that commit ([A version higher than the preview](#a-version-higher-than-the-preview)), or write `1.0.0` in the commit you tag, and push both at once, as [Release 1.0.0](../how-to/release-1.0.md) does.
 
 ### The version commit
 
@@ -148,7 +184,7 @@ A file that states a version that isn't three numbers, such as `1.0.0-rc.1`, can
 
 ### A run for a tag you push
 
-A run for a tag reads each declared file in the tagged tree, after it checks the tag's version against the changelog, and releases nothing when one doesn't state the tag's version. It stops with a message that lists each such file and what it states, and files the release's issue, as for any stop of a run for a tag: [Why a run stops](#why-a-run-stops). A tag's version is used up once it is pushed, so write the next version into the files, and release that one.
+A run for a tag reads each declared file in the tagged tree, after it checks the tag's version against the changelog, and releases nothing when one doesn't state the tag's version. With no `version-files`, it reads the files Cutter finds in the tagged tree, which are those that still state the release before the tag, so it releases nothing when it finds any. Not in v0.10.0 or earlier: [setdef/Cutter#106](https://github.com/setdef/Cutter/issues/106). It stops with a message that lists each such file and what it states, and files the release's issue, as for any stop of a run for a tag: [Why a run stops](#why-a-run-stops). A tag's version is used up once it is pushed, so write the next version into the files, and release that one.
 
 ### Declarations
 
@@ -425,7 +461,7 @@ Without the file, or with a file that holds none of the five keys, such as one t
 
 The file may also hold the [build cop's](build-cop.md#the-settings-file) settings under a `build-cop` key. The release and version workflows read none of them, and refuse a `build-cop` key that the build cop couldn't use. A file that holds only that key leaves these workflows on their inputs.
 
-The file also lists the files that state your project's version, under a `version-files` key, which no input gives, and which is read whichever of the file and the inputs gives the other settings: [Version files](#version-files). Not in v0.9.1 or earlier: [setdef/Cutter#98](https://github.com/setdef/Cutter/issues/98).
+The file also lists the files that state your project's version, under a `version-files` key, which no input gives, and which is read whichever of the file and the inputs gives the other settings: [Version files](#version-files). Not in v0.9.1 or earlier: [setdef/Cutter#98](https://github.com/setdef/Cutter/issues/98). Without the key, or without the file, Cutter finds the files: [Files Cutter finds](#files-cutter-finds). Not in v0.10.0 or earlier: [setdef/Cutter#106](https://github.com/setdef/Cutter/issues/106).
 
 The file also holds the [backport policy](#the-backport-policy), under a `backports` key, which no input gives. The release job's carry step reads it whichever of the file and the inputs gives the other settings, so a file that holds only a `backports` key gives the policy and leaves the five settings to the inputs. Not in v0.6.2 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87).
 
@@ -849,6 +885,8 @@ Each message gives what Cutter found and what to do. With issues, a message for 
 ## Cost
 
 A run on a branch that Cutter previews nothing on makes none. A run on any other branch makes a few GitHub API requests, and a few more for each package of the `packages` input. For a version whose tag exists on no other commit, that includes one request to ask whether the commit is on trunk, and one more for a patch release from 1.0.0 on whose commit isn't. It also reads trunk's changelog, and from 1.0.0 on asks where `stable` points, and a run that [finishes a release](#finishing-a-release-on-a-later-run) makes what a record step makes. A release makes a few dozen, one download of the artifact, and one upload of each of its files. GitHub allows a run's token 1,000 API requests per hour in a repository, shared with your other workflows' runs.
+
+A run that would release a version for a project that lists no `version-files` lists the commit's files, one request, and reads each file of the kinds Cutter finds, one request each, up to 100, once for the run. A run that releases nothing, or whose project lists its files, asks neither. Not in v0.10.0 or earlier: [setdef/Cutter#106](https://github.com/setdef/Cutter/issues/106).
 
 A run that carries fixes reads the settings file, one request, and asks for your tags and each line's branches, one request each for each hundred, and for each living line with a branch the CI run on its tip, and for each living line whether it lacks anything of the release, one request each. A `released-within-days` rule costs one request for each line whose first version has a tag. A line that lacks commits costs one more request for the commits on the line, a fetch of trunk's commits since the line began, and one push. A run that published nothing from trunk and is no run of a line carries nothing and asks nothing.
 

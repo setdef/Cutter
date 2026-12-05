@@ -1,18 +1,12 @@
 # frozen_string_literal: true
 
-require "set"
-require_relative "found_locks"
+require_relative "found_manifests"
 require_relative "found_tree"
+require_relative "stated_files"
 require_relative "version_file"
 
 module Cutter
   class Discovery
-    # The manifests Cutter looks for, by file name, each with the rule that
-    # finds the lockfile that locks it.
-    MANIFESTS = { "version.rb" => GemLock.new, "package.json" => LockBeside.new("package-lock.json"),
-                  "Cargo.toml" => LockAbove.new("Cargo.lock", "[package]"),
-                  "pyproject.toml" => LockAbove.new("uv.lock", "[project]") }.freeze
-    GEMSPEC = ".gemspec"
     # The most manifests a run reads, a request each, so that a repository
     # of many, such as one that keeps example projects, costs no more.
     MOST = 100
@@ -22,39 +16,35 @@ module Cutter
       @commit = commit
       @news = news
       @folder = folder
-      @found = nil
     end
 
-    def to_a = @found ||= found
+    def found
+      version = @news.previous_version
+      return [] unless version
+
+      paths = @github.tree(@commit)
+      paths ? stating(FoundTree.new(paths, @folder), version.to_s) : []
+    end
 
     private
 
-    def found
-      version = @news.previous_version&.to_s
-      paths = version && @github.tree(@commit)
-      paths ? stating(FoundTree.new(paths, @folder), version) : []
-    end
-
     def stating(tree, version)
-      manifests = tree.named { MANIFESTS.key?(it) || it.end_with?(GEMSPEC) }
-      return [] if manifests.size > MOST
+      paths = tree.named { FoundManifests.named?(it) }
+      return [] if paths.size > MOST
 
-      kept = manifests.filter_map { kept(it, version) }
-      locks = kept.flat_map { |path, text| rule(path).locks(path, text, tree) }.uniq
-      [*kept.flat_map { |path, _text| files(path) }, *VersionFile.list(locks).select { states?(it, version) }]
+      kept = paths.filter_map { FoundManifests.at(it).kept(@github, @commit, version) }
+      [*kept.flat_map(&:files), *locked(kept.flat_map { it.locks(tree) }.uniq, version)]
     end
 
-    def kept(path, version)
-      text = @github.file(path, @commit)
-      [path, text] if text && files(path).all? { it.stated(text) == version }
+    def locked(locks, version) = StatedFiles.new(@github, VersionFile.list(locks), @commit).stating(version)
+  end
+
+  class FoundList
+    def initialize(discovery)
+      @discovery = discovery
+      @to_a = nil
     end
 
-    def states?(file, version) = @github.file(file.path, @commit)&.then { file.stated(it) == version }
-
-    def files(path) = VersionFile.declared("path" => path, "kind" => kind(path))
-
-    def kind(path) = path.end_with?(GEMSPEC) ? "gemspec" : File.basename(path)
-
-    def rule(path) = MANIFESTS.fetch(File.basename(path)) { GemLock.new }
+    def to_a = @to_a ||= @discovery.found
   end
 end

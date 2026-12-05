@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** A project or package with no `version-files` in `.config/cutter.yml`, or no settings file, has its version files found, where 0.10.0 kept none: in a run that would release a version, Cutter takes each `version.rb`, gemspec, `package.json`, `Cargo.toml`, and `pyproject.toml` in the repository, or for a package under its changelog's folder, that states the version of the release before, with the lines of the lockfile that locks it, and writes the new version into them in a version commit before it releases. A run for a tag you push releases nothing when such a file in the tagged tree still states the release before. A file that states another version, and every file of a project with no release yet, is left alone. To keep 0.10.0's behavior, give `version-files: []`; to choose the files, list them: [Files Cutter finds](docs/reference/release.md#files-cutter-finds).
 - A version file's `below` text matches a line that starts with it after the spaces and tabs that indent the line, and the search below it ends at the next line indented as that one that starts with the text's first character, so `below: '"": {'` looks inside that object of a JSON file. Where 0.10.0 compared `below` with the line's very start, an indented line now matches too; a `below` that starts unindented ends where it did: [Declarations](docs/reference/release.md#declarations).
 
 ## [0.10.0] - 2026-12-05

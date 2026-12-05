@@ -13,6 +13,8 @@ module Cutter
 
     def beside(path, name) = at(File.dirname(path), name)
 
+    def gem_lock(folder, name, lockfile) = (at(folder, lockfile) if at(folder, "#{name}.gemspec"))
+
     def above(path, name)
       # The nearest lockfile at or above the manifest, as Cargo and uv lock
       # a workspace's members in its root's, and no further up than the

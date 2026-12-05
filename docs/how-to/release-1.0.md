@@ -44,7 +44,7 @@ GitHub refuses the push, and the last command deletes the tag from your clone. I
 
 ## Release 1.0.0
 
-1. Make a commit whose changelog's `## [Unreleased]` section lists something the last release didn't, such as that the public interface is stable from here on. Cutter takes the release notes from it. If your settings file lists version files, write `1.0.0` into them in the same commit: Cutter never lowers a declared version, so the push order doesn't matter ([Release a version you tag yourself](check-version-file.md#release-a-version-you-tag-yourself)).
+1. Make a commit whose changelog's `## [Unreleased]` section lists something the last release didn't, such as that the public interface is stable from here on. Cutter takes the release notes from it. If your settings file lists version files, write `1.0.0` into them in the same commit: Cutter never lowers a declared version, so the push order doesn't matter ([Release a version you tag yourself](check-version-file.md#release-a-version-you-tag-yourself)). If it lists none, and Cutter finds your version files, write `1.0.0` into them in the same commit too, and push the commit with its tag as step 2 does: Cutter doesn't find a file that states `1.0.0`, and the tag on the commit is what keeps trunk's run from releasing it as another version ([Files Cutter finds](../reference/release.md#files-cutter-finds)).
 2. As an admin, tag that commit, and push the commit and the tag in one push, so that the tag is on the commit before its run for trunk ends:
 
    <!--

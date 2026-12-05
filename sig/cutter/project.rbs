@@ -48,7 +48,8 @@ module Cutter
     @changelog: String
     @version_files: _VersionFiles
 
-    # The folder whose files Cutter finds: the whole repository.
+    # The folder whose files Cutter finds, from the repository's root,
+    # ending in `/`: the whole repository, as the empty string.
     private def folder: () -> String
 
     private def prefix: () -> String
@@ -61,8 +62,9 @@ module Cutter
   class Package < Project
     # Makes the package whose tags start with `prefix`, such as `ferro-url/`,
     # whose changelog is at `changelog`, and whose version files are
-    # `version_files`, none by default.
-    def initialize: (String prefix, String changelog, ?Array[VersionFile] version_files) -> void
+    # `version_files`, or those Cutter finds under its changelog's folder
+    # when that is nil, as it is by default.
+    def initialize: (String prefix, String changelog, ?Array[VersionFile]? version_files) -> void
 
     # The start of the name of each of the package's tags, such as
     # `ferro-url/`.
@@ -193,9 +195,9 @@ module Cutter
     # Reads the inputs from `env`, beside `backports`, the policy of a
     # settings file that holds none of the inputs' settings, and by
     # default the default policy, and `version_files`, the
-    # files that state the one project's version in such a file, none by
-    # default.
-    def initialize: (_Env env, ?Backports backports, ?Array[VersionFile] version_files) -> void
+    # files that state the one project's version in such a file, or nil
+    # when it declares none, as by default.
+    def initialize: (_Env env, ?Backports backports, ?Array[VersionFile]? version_files) -> void
 
     # The backport policy, which no input gives.
     attr_reader backports: Backports
@@ -232,7 +234,7 @@ module Cutter
 
     @env: _Env
     @backports: Backports
-    @version_files: Array[VersionFile]
+    @version_files: Array[VersionFile]?
     @packages: _Packages?
 
     private def changelog: () -> String
@@ -245,9 +247,10 @@ module Cutter
   class Packages
     # Reads `text`, the input. Blank lines and the spaces around a line don't
     # count. With no line left, returns the SoleProject whose changelog is
-    # at `changelog` and whose version files are `version_files`, and
-    # otherwise the packages of the lines, which have none.
-    def self.read: (String text, String changelog, ?Array[VersionFile] version_files) -> _Packages
+    # at `changelog` and whose version files are `version_files`, or those
+    # Cutter finds when that is nil, and otherwise the packages of the
+    # lines, whose files Cutter finds.
+    def self.read: (String text, String changelog, ?Array[VersionFile]? version_files) -> _Packages
 
     # Holds the packages of `lines`, in a repository whose `changelog` input
     # names `changelog`.
@@ -285,8 +288,9 @@ module Cutter
   # input names no package.
   class SoleProject
     # Holds the project whose changelog is at `changelog`, and whose version
-    # files are `version_files`, none by default.
-    def initialize: (String changelog, ?Array[VersionFile] version_files) -> void
+    # files are `version_files`, or those Cutter finds when that is nil, as
+    # it is by default.
+    def initialize: (String changelog, ?Array[VersionFile]? version_files) -> void
 
     # Returns nil: there is no input to read.
     def problem: () -> nil
@@ -321,8 +325,9 @@ module Cutter
 
     # Holds the package whose tag prefix is `prefix`, whose changelog is at
     # `changelog`, or that has no changelog when `changelog` is nil, and
-    # whose version files are `version_files`, none by default.
-    def initialize: (String prefix, String? changelog, ?Array[VersionFile] version_files) -> void
+    # whose version files are `version_files`, or those Cutter finds when
+    # that is nil, as it is by default.
+    def initialize: (String prefix, String? changelog, ?Array[VersionFile]? version_files) -> void
 
     # The package's tag prefix, the line's first word.
     attr_reader prefix: String
@@ -338,7 +343,7 @@ module Cutter
 
     @prefix: String
     @changelog: String?
-    @version_files: Array[VersionFile]
+    @version_files: Array[VersionFile]?
   end
 
   # The path of a file from a repository's root, such as a changelog's, by

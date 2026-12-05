@@ -161,6 +161,10 @@ module Cutter
       # `..` part. One request.
       def file: (String path, String commit) -> String?
 
+      # Returns the path of every file in the tree of the commit `commit`,
+      # as TreeListing#paths does.
+      def tree: (String commit) -> Array[String]?
+
       @connection: Connection
       @repository: String
       @refs: Tags
@@ -749,6 +753,22 @@ module Cutter
 
     # A path of a file in a repository, as it goes in a URL of GitHub's
     # contents API.
+    # The list of a commit's files, through the trees endpoint.
+    class TreeListing
+      # Lists the trees of `repository`, as `repos/owner/name`, through
+      # `connection`.
+      def initialize: (Connection connection, String repository) -> void
+
+      # Returns the path of every file in the tree of the commit `commit`,
+      # from the repository's root, in one request for the whole tree.
+      # Returns nil when GitHub cut the listing short, as it does past
+      # 100,000 entries or 7 MB. Raises Error when the request fails.
+      def paths: (String commit) -> Array[String]?
+
+      @connection: Connection
+      @repository: String
+    end
+
     class RepositoryPath
       # Takes `path`, from the repository's root, with `/` between its
       # parts. Raises Error when a part is empty, `.`, or `..`, since a URL
