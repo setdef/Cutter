@@ -138,10 +138,8 @@ module Cutter
     # line its declaration describes holds it with a warning and an issue,
     # a tag on a later commit or another on this one with a notice, and a
     # job of the run that didn't pass with a warning, before Cutter writes
-    # anything. Otherwise pushes the commit, with the token VersionToken
-    # gives, trying again on the branch's new tip after a lost race, up to
-    # CommitTries::TRIES times, and returns what VersionLanding#hold says
-    # of it. Raises GitFailure when git fails to fetch, or for a git
+    # anything. Otherwise pushes the commit as VersionPush#hold says, and
+    # returns what it returns. Raises GitFailure when git fails to fetch, or for a git
     # command but the push, and GitHub::Error when `github` fails before
     # the push.
     def release: (Step _step, IO | StringIO _err) -> Hold
@@ -149,12 +147,30 @@ module Cutter
     @env: _Env
     @github: _GitHub
     @writes: Array[VersionWrite]
-    @checkouts: _Checkouts
+    @push: VersionPush
 
     private def unpassed: () -> Hold?
-    private def push: (VersionToken token) -> Hold
-    private def tried: (VersionToken token, _Checkout checkout) -> Hold
     private def commit: () -> String
+  end
+
+  # The push of a version commit: the version written into each file of
+  # `writes`, on the run's branch, without force.
+  class VersionPush
+    # Pushes on the run's branch, the run's in `env`, on a checkout
+    # `checkouts` makes, asking `github`.
+    def initialize: (_Env env, _GitHub github, _Checkouts checkouts) -> void
+
+    # Pushes the commit that writes `writes`, with the token VersionToken
+    # gives, trying again on the branch's new tip after a lost race, up to
+    # CommitTries::TRIES times, and returns what VersionLanding#hold says of
+    # it, or the hold of a token that VersionToken#problem says is missing.
+    def hold: (Array[VersionWrite] writes) -> Hold
+
+    @env: _Env
+    @github: _GitHub
+    @checkouts: _Checkouts
+
+    private def tried: (Array[VersionWrite] writes, VersionToken token, _Checkout checkout) -> Hold
   end
 
   # One project's version, to write into the files it declares.
