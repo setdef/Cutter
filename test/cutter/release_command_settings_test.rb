@@ -40,5 +40,4 @@ class ReleaseCommandSettingsTest < CommandTestCase
     assert_equal [1, "::error::#{UNUSABLE}\n"],
                  [run_with("GITHUB_REF_TYPE" => "branch", "GITHUB_REF_NAME" => "feature/csv"), annotations]
   end
-
 end
