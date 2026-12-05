@@ -76,6 +76,7 @@ It asks git one question and GitHub none, and runs no command the settings give,
 - **The changelogs git tracks,** from `git ls-files -z`, so that a vendored gem's changelog in an ignored folder counts for nothing, and a path keeps every character it holds. A path that isn't UTF-8 can't be a setting, and is left out.
 - **The prefixes of the repository's tags,** each name that ends in `v` and a version with a prefix the `packages` input would take.
 - **Each workflow in `.github/workflows`,** `.yml` and `.yaml` alike, since GitHub runs both, read as the settings file is read, by Psych's `safe_load`. A job whose `uses:` holds the path of one of Cutter's three workflows, with the owner's and the repository's names in any case, as GitHub reads them, gives the inputs the settings file replaces. A file that `safe_load` refuses counts for nothing, unless its text holds the path of one of Cutter's workflows; then `init` stops, since it would otherwise write a file beside inputs it never read. A workflow that is a symbolic link, or is in a folder that is one, stops it before it reads anything: the link could take the read outside the repository, to a file that never ends, and skipping it could leave inputs unread.
+- **The settings file it writes over,** only with `--force`, and only for the settings `init` doesn't write: the keys outside `InputMoves::WRITTEN`, `backports` today. The file is read as the workflows read it, so a file Cutter can't use stops `init` before it writes.
 - **An answer from a person,** only when it needs one, only when standard input is a terminal, and never with `--no-input`.
 
 It asks git for the root, the files, and the tags, and in a checkout of Cutter for the commit `exe/cutter` runs from. It asks GitHub nothing.
@@ -99,6 +100,17 @@ A repository whose workflows call the release or version workflow says what it r
 - **The YAML text by hand, from a fixed layout,** never with `Psych.dump`. Psych follows YAML 1.1, and the editors that check the file against the schema follow YAML 1.2: with Ruby 4.0.9 and Psych 5.5.0, `Psych.dump` writes the strings `0o17` and `1e3` plain, which Psych reads back as strings and YAML 1.2 reads as the numbers 15 and 1000.0, so an editor would flag a title it was given. Every string is quoted as JSON quotes it, which YAML 1.1 and 1.2 read as the same string, with the characters escaped that JSON leaves as they are but YAML can't hold in a quoted string, or a reader of YAML 1.1 takes for a line break: DEL, the C1 controls, U+2028, U+2029, U+FEFF, U+FFFE, and U+FFFF. `WrittenSettingsTest` holds that the text reads back to the settings it meant, for a table of values and 200 random strings.
 - **A first line that points editors at the schema,** at the commit every job that calls Cutter pins, when they pin one full SHA, since the schema should be the one of the Cutter that reads the file; otherwise at the build's commit; with neither, no line.
 - **Nothing the workflows would stop on.** Before it writes, `init` reads the text back with the workflows' check, and refuses a file they couldn't use.
+
+### The file `--force` writes over
+
+`init` builds the release settings and the build cop's from the workflows and the repository, so it writes over those keys of an old file, and keeps the rest of the old file's settings: `backports`, which no input gives, so that nothing could rebuild it. Cutter reads the release settings all from the file or all from the inputs, so a release setting kept from an old file could put a project's release on a file that holds only what `init` kept, and leave its workflows' inputs unread. `backports` is read whichever of the two holds the other settings, so keeping it changes no group. The options weighed:
+
+- **Keep the settings `init` doesn't write, and refuse an old file Cutter can't use,** chosen. A file Cutter can't use could hold a `backports` policy with a typo, and writing over it would drop the policy where its owner would find no trace; deleting the file is the deliberate way to start again.
+- **Keep every setting of the old file.** Lost: a release setting kept from the old file takes the project's release off the workflows' inputs, as above, and `init` would have to choose between the file's value and the workflow's for every key it writes.
+- **Keep nothing,** as `--force` did. Lost: a person's `backports` policy, which nothing else holds, is gone with no warning.
+- **Write over a file Cutter can't use, and keep nothing of it.** Lost, as above: the policy in it would go without a word.
+
+`--dry-run` with `--force` reads the old file too, so that it shows what `--force` would write, and refuses what `--force` would.
 
 ### The inputs that move
 
@@ -157,7 +169,7 @@ The options weighed:
 - **Line endings on Windows.** Ruby on Windows writes a text-mode file with a carriage return before each line feed. `init` writes in binary mode, and the tests' repositories write their files with `File.binwrite`, so a test that compares a file's bytes compares what `init` or the test meant. A test fixture written with `File.write` fails there.
 - **Renaming on Windows.** `--force` renames the new file over the old one. Run `init`'s file tests on Windows when you change how it writes or renames.
 - **A check, then a rename.** `init` checks that the settings file is absent, then writes, so a file that another program makes between the two is replaced. A hard link would refuse to replace it, but not every file system takes one.
-- **`--force` forgets the file it replaces.** `init` reads the workflows' inputs and the repository, never the file it writes over, so settings a person moved into the file by hand, and then deleted from the workflows, are lost. `--dry-run` shows what the new file would hold.
+- **`--force` forgets the settings of the file it replaces that `init` writes.** `init` reads those from the workflows' inputs and the repository, so settings a person moved into the file by hand, and then deleted from the workflows, are lost. It keeps the settings it doesn't write. `--dry-run` shows what the new file would hold.
 - **A workflow whose pin of Cutter predates the settings file.** Cutter reads the release settings from the file from 0.4.9 on, and the build cop's from 0.5.0 on. Before 0.6.2, a file with none of the release settings put the release on its inputs' defaults, and before 0.5.1, a file with no `build-cop` key did the same to the build cop. `init` can't learn a pin's version without asking GitHub, so it can't warn a project pinned before those versions, which loses the moved settings once it deletes the inputs. The user documentation says to pin 0.6.2 or later first.
 - **The two stamped lines.** The build replaces `VERSION = "unreleased"` and `COMMIT = nil` in the copy's `lib/cutter/command_line/dispatch.rb` as whole lines, and stops when either is missing or there twice. Rename or move either constant and change `tasks/app_source.rb` with it; `AppSourceTest` runs the stamped copy's `cutter`, so it fails first.
 - **The build's bundle inside the repository.** On a runner, setup-ruby installs Fledge's bundle in `build/vendor/bundle`. On your computer, install it with `BUNDLE_PATH` outside the repository, as for Cutter's bundle: RuboCop and `reuse lint` read gems in any folder inside it. Lock `build/Gemfile` on Ruby 4.1, whose Bundler writes the lockfile.
@@ -169,7 +181,7 @@ The options weighed:
 ## What it doesn't do
 
 - `init` writes no workflow file, and no file but the settings file and the folders on its path.
-- `init` reads no settings file it writes over, and moves no input but those the settings file replaces.
+- `init` reads no settings file it writes over without `--force`, and from one with `--force` keeps only the settings it doesn't write. It moves no input but those the settings file replaces.
 - It asks GitHub nothing, and needs no token.
 - It runs nothing the settings give.
 - It installs nothing. Cutter's releases hold the app's archives, and how a person installs a downloaded archive, with any tool, is that tool's business ([setdef/Cutter#95](https://github.com/setdef/Cutter/issues/95)). `cutter --version` shows `unreleased` in a checkout, and `init` pins the commit the checkout has checked out.

@@ -351,6 +351,11 @@ module Cutter
       # exists`, with `name` as Printable.name gives it.
       def self.unwritable: (String name, untyped error) -> Refusal
 
+      # Returns the refusal for the file named `name`, which `cutter init`
+      # would write over, that Cutter can't use for `problem`, in Cutter's
+      # words for it, and which says to fix the file or delete it.
+      def self.replaced: (String name, String problem) -> Refusal
+
       # Returns the exit status `cutter` ends with after it writes the
       # message: 2, for a command line it couldn't answer.
       def status: () -> Integer

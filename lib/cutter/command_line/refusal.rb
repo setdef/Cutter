@@ -9,6 +9,11 @@ module Cutter
 
       def self.unwritable(name, error) = new("can't write #{Printable.name(name)}: #{error.class.new.message}")
 
+      def self.replaced(name, problem)
+        new("can't write #{Printable.name(name)} over a file Cutter can't use: #{problem}; " \
+            "fix the file, or delete it, then run cutter init again")
+      end
+
       def status = 2
 
       def tell(err, prefix)

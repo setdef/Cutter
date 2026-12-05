@@ -176,7 +176,7 @@ Writes `.config/cutter.yml` at the root of the git repository, or the file you g
 
 | Option | What it does |
 | - | - |
-| `--force` | Writes over a settings file that exists. |
+| `--force` | Writes over a settings file that exists, and keeps each setting of it that `cutter init` doesn't write, such as `backports`. Refuses, with exit status 2, a file Cutter can't use. |
 | `-n`, `--dry-run` | Shows the file it would write, and the rest of its answer, and writes nothing. |
 | `--changelog PATH` | Answers that the repository releases one project, with the changelog at PATH, from the repository's root. |
 | `--package PREFIX=CHANGELOG` | Answers that the repository releases packages apart, one with the tag prefix PREFIX and the changelog at CHANGELOG. Give one for each package. |
@@ -189,7 +189,7 @@ It takes no operand: `cutter init extra` stops with exit status 2.
 - **Each `.yml` and `.yaml` file in `.github/workflows`,** and in each, the jobs whose `uses:` holds the path of one of Cutter's three workflows, `setdef/Cutter/.github/workflows/release.yml`, `version.yml`, or `build-cop.yml`, at any ref, with the owner's and the repository's names in any case. From each such job, it takes the inputs the settings file replaces: the release and version workflows' `changelog`, `packages`, `record-command`, `title`, and `release-without-tag`, and the build cop's `branches`, `per-push-workflow`, and `days`.
 - **Each `CHANGELOG.md` that git tracks,** and the repository's tags, to learn what the repository releases, when no workflow says.
 
-It never reads the settings file it would write over.
+It reads the settings file it would write over only with `--force`, for the settings it doesn't write, such as `backports`, which no input gives.
 
 ### What the repository releases
 
@@ -218,7 +218,7 @@ It asks again after an answer that is no choice's number. `--changelog` or `--pa
 - each setting whose value differs from the default of the input it replaces, every string in double quotes; and
 - `{}`, when no setting differs.
 
-When the file exists, `cutter init` writes nothing, and exits with 1, unless you give `--force`. Before it writes, it checks the file by the workflows' rules, and refuses, with exit status 2, a file they couldn't use, such as one with `--changelog ../CHANGELOG.md`. It stops with exit status 2, and writes nothing, when `.config` is a symbolic link, and at a workflow that is one, or is in a folder that is one, since the link could take the read or the write outside the repository.
+When the file exists, `cutter init` writes nothing, and exits with 1, unless you give `--force`. With `--force`, `cutter init` reads the file first, and keeps every setting of it that `cutter init` doesn't write, which is every one but the release settings and the build cop's: `backports` today. The new file holds those after the settings `cutter init` writes, each string in double quotes. A file Cutter can't use stops it, with exit status 2, since replacing it would drop a setting that Cutter can't read: fix the file, or delete it, and run `cutter init` again. Before it writes, it checks the file by the workflows' rules, and refuses, with exit status 2, a file they couldn't use, such as one with `--changelog ../CHANGELOG.md`. It stops with exit status 2, and writes nothing, when `.config` is a symbolic link, and at a workflow that is one, or is in a folder that is one, since the link could take the read or the write outside the repository.
 
 **The inputs that move.** Cutter reads the release and version workflows' settings all from the file or all from their inputs, and the build cop's the same way, as [The settings file](release.md#the-settings-file) says. So when one input of a group can't move, every input of that group stays on the workflows, and `cutter init` lists them to keep, with the reason by the one that can't. An input can't move when its value is an expression, `${{ ... }}`, which GitHub works out only in a run, when its value is of the wrong type, or when it is a `packages` input Cutter can't read. The other group still moves. When no group can move, and the file would hold nothing else, `cutter init` writes no file, and exits with 1, with the reason.
 
@@ -305,7 +305,7 @@ Shows the help of `cutter`, or of COMMAND, on standard output, and exits with 0.
 | - | - |
 | 0 | No problem. For `cutter init`, the file written, or shown with `--dry-run`. |
 | 1 | `cutter lint` found a problem in a file it checked. `cutter init` wrote nothing, since the settings file exists and you gave no `--force`, or since no input could move and the file would hold no setting. |
-| 2 | `cutter` couldn't answer: a mistyped command or option, an option or format the command doesn't take, no git repository, a file it can't read or write, a question it can't ask, settings `cutter init` would write that Cutter's workflows couldn't use, or an unexpected error. |
+| 2 | `cutter` couldn't answer: a mistyped command or option, an option or format the command doesn't take, no git repository, a file it can't read or write, a question it can't ask, settings `cutter init` would write that Cutter's workflows couldn't use, a settings file `cutter init --force` would write over that Cutter can't use, or an unexpected error. |
 | 130 | Interrupted, with `Interrupted` on standard error. |
 | 141 | The program that reads `cutter`'s standard output stopped reading, as `head -1` does, and `cutter` stopped, with no message. |
 
@@ -439,6 +439,6 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ## Limits
 
 - **`cutter lint` checks by the rules of the release it came from.** A `cutter` newer than the release your workflows pin can pass a setting that those workflows refuse, such as a key they don't read. Use the `cutter` of the release you pin: [Get the command line](../how-to/get-cutter.md).
-- **`--force` forgets the file it writes over.** `cutter init` reads your workflows, never the settings file, so a setting you put in the file by hand, and then deleted from your workflows, is gone from the file it writes. Run it with `--dry-run` first, and compare.
+- **`--force` forgets the release settings and the build cop's of the file it writes over.** `cutter init` builds those from your workflows and your repository, so a setting you put in the file by hand, and then deleted from your workflows, is gone from the file it writes. It keeps `backports`, and any other setting it doesn't write. Run it with `--dry-run` first, and compare.
 - **Workflows pinned before v0.6.2 read the file in other ways.** Cutter reads the release settings from the file from v0.4.9 on, and the build cop's from v0.5.0 on, and before v0.6.2 a file with none of the release settings put the release and version workflows on their inputs' defaults. `cutter init` can't learn which release a pin is without asking GitHub, so it can't warn you. Pin v0.6.2 or later before you delete the inputs it lists.
 - **A file another program makes at the path while `cutter init` runs is replaced.** `cutter init` checks that the path is free, and then renames its file over it.

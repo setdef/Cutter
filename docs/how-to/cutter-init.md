@@ -70,7 +70,7 @@ Next, delete those inputs, run cutter lint to check .config/cutter.yml, then com
 When `.config/cutter.yml` exists, `cutter init` writes nothing, and exits with 1: run `cutter lint` to check the file you have.
 
 > [!WARNING]
-> **`--force` writes over the file, and keeps nothing of it.** `cutter init` builds the file from your workflows' inputs and your repository, never from the file it replaces, so a setting you put in the file by hand, and deleted from your workflows, is gone from the new file. Compare with `cutter init --dry-run` before you give `--force`.
+> **`--force` writes over the file, and keeps only the settings `cutter init` doesn't write.** `cutter init` builds the release settings and the build cop's from your workflows' inputs and your repository, so one you put in the file by hand, and deleted from your workflows, is gone from the new file. It keeps `backports`, which no input gives. A file Cutter can't use stops it, with exit status 2: fix the file, or delete it. Compare with `cutter init --dry-run` before you give `--force`.
 
 ## 4. Change your workflows
 

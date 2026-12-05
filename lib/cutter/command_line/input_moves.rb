@@ -10,6 +10,10 @@ module Cutter
       # The order of the settings in the file, as the reference lists them.
       ORDER = %w[changelog packages title record-command release-without-tag].freeze
 
+      # The keys of the settings init writes: the release settings, then the
+      # build cop's under its own key.
+      WRITTEN = [*ORDER, "build-cop"].freeze
+
       # The value of each setting a file leaves out.
       DEFAULTS = FileSettings::DEFAULTS.merge("packages" => Array.new(0)).freeze
 

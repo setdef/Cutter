@@ -6,6 +6,7 @@ require_relative "draft"
 require_relative "init_answer"
 require_relative "layout_choice"
 require_relative "outcomes"
+require_relative "replaced_settings"
 require_relative "repository"
 require_relative "target_choice"
 require_relative "usage_error"
@@ -31,7 +32,7 @@ module Cutter
 
       def answer
         target = TargetChoice.new(@options, @repository).target
-        draft = drafted
+        draft = drafted(target)
         InitAnswer.new(draft, put(target, draft)).write(@console.out, @options)
         0
       end
@@ -40,9 +41,9 @@ module Cutter
 
       def put(target, draft) = Outcomes.of(@options, target.name, checked(draft, target)).tap { it.put(target) }
 
-      def drafted
+      def drafted(target)
         Draft.new(WorkflowCalls.new(@repository.root), LayoutChoice.new(@options.answers, @repository, @console),
-                  @build.pin(@console.trace(@options)))
+                  @build.pin(@console.trace(@options)), ReplacedSettings.new(target).others)
       end
 
       def checked(draft, target)

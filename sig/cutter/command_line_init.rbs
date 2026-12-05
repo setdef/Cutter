@@ -50,7 +50,7 @@ module Cutter
       @repository: Repository
 
       private def put: (SettingsTarget target, Draft draft) -> Outcomes::Written
-      private def drafted: () -> Draft
+      private def drafted: (SettingsTarget target) -> Draft
       private def checked: (Draft draft, SettingsTarget target) -> String
       private def usable: (String text, String name) -> String
     end
@@ -61,8 +61,10 @@ module Cutter
     class Draft
       # Holds `calls`, the workflows' calls of Cutter; `choice`, which says
       # what the repository releases; and `pin`, the commit of Cutter whose
-      # schema the file names when the workflows pin no one commit.
-      def initialize: (WorkflowCalls calls, LayoutChoice choice, Pin pin) -> void
+      # schema the file names when the workflows pin no one commit; and
+      # `others`, the settings of the file it writes over that it doesn't
+      # write, which the file it writes keeps, after the rest.
+      def initialize: (WorkflowCalls calls, LayoutChoice choice, Pin pin, ?Hash[String, untyped] others) -> void
 
       # Returns the InputMoves of the workflows' inputs.
       def moves: () -> InputMoves
@@ -74,21 +76,23 @@ module Cutter
       # Returns the text of the settings file: the line that points editors
       # at the schema, and the settings in which the project differs from
       # the defaults: what it releases, unless the workflows say so, then
-      # the inputs that move. Raises as LayoutChoice#settings and
-      # LayoutChoice#settings_left_to do.
+      # the inputs that move, then the `others`. Raises as
+      # LayoutChoice#settings and LayoutChoice#settings_left_to do.
       def text: () -> String
 
       # Returns why `cutter init` writes no file, InputMoves#blocker, when
-      # the file would hold no setting and no input can move, and otherwise
-      # nil. Raises as #text does.
+      # the file would hold no setting but the `others`, and no input can
+      # move, and otherwise nil. Raises as #text does.
       def unwritten: () -> String?
 
       @calls: WorkflowCalls
       @choice: LayoutChoice
       @pin: Pin
-      @values: Hash[String, untyped]?
+      @others: Hash[String, untyped]
+      @written: Hash[String, untyped]?
 
       private def values: () -> Hash[String, untyped]
+      private def written: () -> Hash[String, untyped]
       private def layout: () -> Hash[String, untyped]
       private def schema: () -> String?
     end
@@ -365,6 +369,9 @@ module Cutter
     class InputMoves
       # The release settings, in the order the file holds them.
       ORDER: Array[String]
+
+      # The key of each setting `cutter init` writes: ORDER, then `build-cop`.
+      WRITTEN: Array[String]
 
       # The value of each release setting a file leaves out.
       DEFAULTS: Hash[String, untyped]
@@ -814,6 +821,21 @@ module Cutter
       def self.quoted: (String text) -> String
     end
 
+    # The settings file `cutter init` writes over, which `--force` asks for.
+    class ReplacedSettings
+      # Reads the file `target` would write over.
+      def initialize: (SettingsTarget target) -> void
+
+      # Returns the settings the file gives that `cutter init` doesn't write,
+      # which InputMoves::WRITTEN says, such as `backports`, each under its
+      # key, or none when the path is no file. Raises Refusal, as
+      # Refusal.replaced gives it, when the file is one Cutter can't use,
+      # and as SettingsTarget#text does.
+      def others: () -> Hash[String, untyped]
+
+      @target: SettingsTarget
+    end
+
     # The text `cutter init` writes in a settings file.
     class WrittenSettings
       # Holds `values`, the settings in the order to write them, and
@@ -864,6 +886,12 @@ module Cutter
       # Returns whether something is at the path: a file, a folder, or a
       # symbolic link, even one that points nowhere.
       def taken?: () -> bool
+
+      # Returns the text of the file at the path, read as the workflows
+      # read a file of the caller's, or nil when the path is no file.
+      # Raises Refusal, as Refusal.unreadable gives it, when the system
+      # refuses.
+      def text: () -> String?
 
       # Writes `text` to a new file in the same folder, making the folder
       # when it is missing, and renames it over the path, so that the file

@@ -128,6 +128,10 @@ module Cutter
     # carries no fix when the file has none.
     def backports: () -> Backports
 
+    # Returns the settings the file gives under a key that is none of
+    # `keys`, each under its key.
+    def beyond: (Array[String] keys) -> Hash[String, untyped]
+
     # Returns whether the file holds at least one of RELEASE_KEYS, so that the
     # release and version workflows take their settings from it and not their
     # inputs.

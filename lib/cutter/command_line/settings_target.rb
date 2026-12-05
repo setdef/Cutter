@@ -2,6 +2,7 @@
 
 require "English"
 require "fileutils"
+require_relative "disk_file"
 require_relative "refusal"
 
 module Cutter
@@ -19,6 +20,8 @@ module Cutter
         # A symbolic link that points nowhere is a file someone made too.
         File.exist?(@path) || File.symlink?(@path)
       end
+
+      def text = (DiskFile.new(@path, @name).text if File.file?(@path))
 
       def write(text)
         folder = File.dirname(@path)

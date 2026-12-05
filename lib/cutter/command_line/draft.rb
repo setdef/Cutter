@@ -7,11 +7,12 @@ require_relative "written_settings"
 module Cutter
   module CommandLine
     class Draft
-      def initialize(calls, choice, pin)
+      def initialize(calls, choice, pin, others = {})
         @calls = calls
         @choice = choice
         @pin = pin
-        @values = nil
+        @others = others
+        @written = nil
       end
 
       def moves = @calls.moves
@@ -24,12 +25,14 @@ module Cutter
         # A file of no setting would leave the workflows on their inputs, as
         # no file does, so init writes none when something couldn't move.
         moves = self.moves
-        moves.blocker if values.empty? && moves.deleted.empty?
+        moves.blocker if written.empty? && moves.deleted.empty?
       end
 
       private
 
-      def values = @values ||= layout.merge(moves.values)
+      def values = written.merge(@others)
+
+      def written = @written ||= layout.merge(moves.values)
 
       def layout
         answering = @calls.answering
