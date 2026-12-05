@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-12-05
+
 ### Deprecated
 
 - The `changelog`, `packages`, `record-command`, `title`, and `release-without-tag` inputs of the release workflow, and the `changelog` and `packages` inputs of the version workflow, are deprecated, and a later major version will remove them. Give those settings once, in `.config/cutter.yml`, which both workflows read; `cutter init` writes the file from your workflows' inputs. A run whose inputs give any of them a value other than its default says so in a notice and in the run's summary, once. The input is read as before: [Deprecated settings](docs/reference/release.md#deprecated-settings).
@@ -385,7 +387,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.9.2...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.9.3...HEAD
+[0.9.3]: https://github.com/setdef/Cutter/releases/tag/v0.9.3
 [0.9.2]: https://github.com/setdef/Cutter/releases/tag/v0.9.2
 [0.9.1]: https://github.com/setdef/Cutter/releases/tag/v0.9.1
 [0.9.0]: https://github.com/setdef/Cutter/releases/tag/v0.9.0
