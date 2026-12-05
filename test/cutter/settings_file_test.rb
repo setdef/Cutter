@@ -34,7 +34,7 @@ class SettingsFileTest < Minitest::Test
   def test_says_why_cutter_cant_load_a_file
     read("")
 
-    assert_equal "Cutter can't use .config/cutter.yml at 4f2a9c1: it holds no YAML document", settings.problem
+    assert_equal "Cutter can't use .config/cutter.yml at 4f2a9c1: it is not a mapping", settings.problem
   end
 
   private

@@ -17,8 +17,8 @@ module Cutter
       LINKED = "is a symbolic link, or is in a folder that is one, and cutter init reads no workflow through one"
 
       def self.parsed(text)
-        # The reader Cutter reads settings with, by YAML 1.2's core schema,
-        # since a workflow is the caller's YAML too.
+        # The reader Cutter reads settings with, since a workflow is the
+        # caller's YAML too.
         yaml = SettingsYaml.new(text)
         problem = yaml.problem
         [problem, problem ? {} : jobs(yaml.document)]

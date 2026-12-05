@@ -6,8 +6,8 @@ require_relative "plain_value_documents"
 module SettingsDocuments
   # Settings files that Cutter's check and the published JSON Schema both
   # judge, each as YAML text, with whether a project can use it. Every file
-  # here is YAML, and the two judge the value it has under YAML 1.2's core
-  # schema, which Cutter and the editors that check the file both follow.
+  # here is YAML that Psych's `safe_load` reads, and the two judge the value
+  # it gives.
   #
   # Tag prefixes the packages input refuses.
   BAD_PREFIXES = ["ferro?url/", "ferró/", "../", "a//b/", "/a/", ".a/", "-/", "_/", "@/", "--/", "-/_/", "@-", "a/\n",
@@ -34,7 +34,6 @@ module SettingsDocuments
     "build-cop:\n  branches: []\n  per-push-workflow: \"\"\n  days: 400\n",
     "build-cop: {days: 1}\n",
     "build-cop: {days: 1.0e+2}\n",
-    "build-cop: {days: 1e2}\n",
     "build-cop: {branches: [\"release/[0-9].*\"]}\n",
     "title: Invoice\nbuild-cop: {days: 3}\n",
     "changelog: CHANGELOG.md\npackages: []\nrecord-command: \"\"\ntitle: \"\"\nrelease-without-tag: true\n",

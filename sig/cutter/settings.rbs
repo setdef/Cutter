@@ -145,8 +145,8 @@ module Cutter
     private def pairs: () -> Array[[String, String]]
   end
 
-  # A settings file's YAML, read by the rules of YAML 1.2's core schema, from
-  # the tree Psych parses, with what no settings file has use for refused.
+  # A settings file's YAML, read as Psych's `safe_load` reads it, with its
+  # defaults and no rule of Cutter's beside them.
   class SettingsYaml
     # The most bytes of a file Cutter reads, 64 KiB.
     LIMIT: Integer
@@ -157,188 +157,22 @@ module Cutter
     # Returns why Cutter can't read the text, or nil, having read it: it is
     # over LIMIT bytes, which Cutter finds before it parses anything; it
     # isn't YAML, which says where libyaml stopped, in libyaml's words; or
-    # it has YamlTree#problem. No problem quotes the text.
+    # Psych refuses it, in Psych's words, as for an alias, a class that
+    # `safe_load` doesn't permit, such as the Date of an unquoted date, or
+    # nesting too deep for it. A text of several documents reads as its
+    # first, and a text of none as nil. Quotes the text only where Psych's
+    # words do.
     def problem: () -> String?
 
-    # Returns the value of the text's document, as YamlTree#document gives
-    # it, once #problem has returned nil, and nil before.
+    # Returns the value of the text's document, as Psych gives it, once
+    # #problem has returned nil, and nil before.
     def document: () -> untyped
 
     @text: String
-    @tree: YamlTree?
-  end
-
-  # The tree of a YAML stream, as Psych parses it, and the value of its
-  # document, by the rules of YAML 1.2's core schema.
-  class YamlTree
-    # Reads the documents of `stream`.
-    def initialize: (Psych::Nodes::Stream stream) -> void
-
-    # Returns why the stream can't be a settings file: it holds no document,
-    # or several, or a node of its document has YamlNode#problem. Returns
-    # nil when none does. Walks the tree a level at a time, with no
-    # recursion, so that a deep tree can't run out of stack.
-    def problem: () -> String?
-
-    # The value of the stream's document once #problem has returned nil, and
-    # nil before: a Hash for a mapping, an Array for a list, and for a
-    # scalar what YamlValue.of gives. A document declared `%YAML 1.1` is read
-    # as YAML 1.2, as YAML 1.2.2 says, in section 6.8.1.
-    attr_reader document: untyped
-
-    @documents: Array[YamlNode]
-    @level: Array[YamlNode]
     @document: untyped
 
-    private def walk: () -> String?
-    private def scan: () -> String?
-  end
-
-  # A node of a YAML tree, at its depth, with its value.
-  class YamlNode
-    # The deepest a node may be, its document at 0.
-    DEPTH: Integer
-
-    # Holds `node`, `depth` levels below its document.
-    def initialize: (Psych::Nodes::Node node, Integer depth) -> void
-
-    # Returns why the node can't be in a settings file, saying where it
-    # starts: it is an alias; it has a tag, one of YAML's core tags
-    # included; it is deeper than DEPTH; or it is a mapping whose YamlKeys
-    # have a problem. Returns nil when none holds.
-    def problem: () -> String?
-
-    # Returns the node's children, one level deeper.
-    def children: () -> Array[YamlNode]
-
-    # Puts the values of the node's children in its value, by YamlValue.fill.
-    def fill: () -> void
-
-    # Returns where the node starts, such as `at line 2, column 8`, counted
-    # from 1.
-    def place: () -> String
-
-    # Returns true when the node is a scalar.
-    def scalar?: () -> bool
-
-    # Returns true when the node is a list or a mapping.
-    def collection?: () -> bool
-
-    # The node's value, as YamlValue.of gives it, with its children's values
-    # in it once #fill has run.
-    attr_reader value: untyped
-
-    @node: Psych::Nodes::Node
-    @depth: Integer
-    @value: untyped
-    @children: Array[YamlNode]?
-
-    private def own: () -> String?
-    private def keys: () -> String?
-  end
-
-  # The keys of a YAML mapping.
-  class YamlKeys
-    # Holds `keys`, in order.
-    def initialize: (Array[YamlNode] keys) -> void
-
-    # Returns where a key that is a list or a mapping starts, as `it has a
-    # key at line 2, column 3 that is a list or a mapping, and Cutter reads
-    # none`; or else where a merge key, a key whose value is `<<`, starts,
-    # as `it has a merge key << at line 2, column 1, and Cutter reads
-    # none`; or else where the second of two scalar keys with one value
-    # starts, as `it gives the key at line 2, column 1 twice`, which holds
-    # for `~` and `null`, or `b` and `'b'`. Returns nil when none holds.
-    def problem: () -> String?
-
-    @keys: Array[YamlNode]
-
-    private def collection: () -> String?
-    private def merge: () -> String?
-    private def twice: () -> String?
-  end
-
-  # The value of each node of a YAML tree, by the rules of YAML 1.2's core
-  # schema.
-  module YamlValue
-    # Returns the value `node` starts as: for a scalar, what .scalar gives;
-    # an empty Array for a list; an empty Hash for a mapping; and nil for an
-    # alias.
-    def self.of: (Psych::Nodes::Node node) -> untyped
-
-    # Returns the value of `node`: for a plain scalar, what CoreSchema.plain
-    # gives for its text, and for a quoted or block scalar, its text.
-    def self.scalar: (Psych::Nodes::Scalar node) -> untyped
-
-    # Puts `values`, the values of a node's children, in `value`, the
-    # node's: each in turn in an Array, and in a Hash each key with the
-    # value after it. Does nothing to any other value.
-    def self.fill: (untyped value, Array[untyped] values) -> void
-  end
-
-  # The tag resolution of YAML 1.2.2's core schema, in its section 10.3.2,
-  # which an editor that reads YAML 1.2 follows.
-  module CoreSchema
-    # The value of each text that plain reads as a word rather than as
-    # digits: the spellings of null, of true and false, of infinity with a
-    # sign or none, and of not a number.
-    WORDS: Hash[String, bool | Float | nil]
-
-    # The base of a decimal integer, and of a fraction's digits and exponent.
-    DECIMAL: Radix
-
-    # The base of an integer written as `0o` and octal digits.
-    OCTAL: Radix
-
-    # The base of an integer written as `0x` and hexadecimal digits, in either
-    # case.
-    HEXADECIMAL: Radix
-
-    # A base of integers, with the prefix written before their digits.
-    class Radix
-      # A base of `base`, written as `prefix` and characters of `digits`.
-      def initialize: (String prefix, Integer base, String digits) -> void
-
-      # Whether `text` is one or more digits of the base, and nothing else.
-      def numeral?: (String text) -> bool
-
-      # Returns the Integer that `text` writes as the prefix and digits of the
-      # base, or nil when `text` is written otherwise.
-      def integer: (String text) -> Integer?
-
-      @prefix: String
-      @base: Integer
-      @digits: String
-    end
-
-    # A plain scalar's text, read as a number.
-    class Numeral
-      # Reads `text`.
-      def initialize: (String text) -> void
-
-      # Returns the Integer or Float the text writes, or nil when it writes
-      # no number.
-      def value: () -> (Integer | Float | nil)
-
-      # Whether the text is decimal digits after a sign or none.
-      def integer?: () -> bool
-
-      private def decimal: () -> (Integer | Float | nil)
-      private def fraction?: () -> bool
-
-      @text: String
-      @magnitude: String
-    end
-
-    # Returns the value of a plain scalar whose text is `text`: nil for
-    # `null`, `Null`, `NULL`, `~`, or no text; true or false for `true`,
-    # `True`, `TRUE`, and the same of `false`; an Integer for a decimal,
-    # `0o` and octal digits, or `0x` and hexadecimal digits; a Float for a
-    # decimal with a fraction or an exponent, `.inf` with a sign or none,
-    # or `.nan`, each of the last two in three spellings; and otherwise
-    # `text` itself. So `yes`, `on`, `1:30`, and `2026-12-03` are strings,
-    # which YAML 1.1 read otherwise.
-    def self.plain: (String text) -> untyped
+    private def oversized: () -> String?
+    private def read: () -> String?
   end
 
   # The check of a settings file's value, by the rules of the inputs its

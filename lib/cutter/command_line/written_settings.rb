@@ -16,7 +16,7 @@ module Cutter
 
       def body
         # A file with no setting is an empty mapping, since Cutter refuses a
-        # file that holds no YAML document.
+        # file whose document is no mapping, as an empty file's is.
         @values.empty? ? ["{}"] : YamlLines.mapping(@values, "")
       end
     end

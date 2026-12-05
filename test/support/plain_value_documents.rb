@@ -1,18 +1,19 @@
 # frozen_string_literal: true
 
 module PlainValueDocuments
-  # Settings files whose plain values YAML 1.1 read otherwise than YAML
-  # 1.2's core schema does, for SettingsDocuments to take in.
+  # Settings files with plain values that YAML 1.1, which Psych follows, and
+  # YAML 1.2, which an editor follows, read differently, for
+  # SettingsDocuments to take in. Cutter's check and the schema both judge
+  # the value Psych gives, so they agree on each.
   #
-  # Plain values, by what YAML 1.2's core schema resolves them to, where
-  # YAML 1.1 read many of them otherwise: `yes` as true, `1:30` as 5400,
-  # `2026-12-03` as a date, and `0o17` and `1e3` as strings.
+  # Plain values, by what Psych reads them as: `yes` as true, `1:30` as 5400,
+  # and `0o17` and `1e3` as strings. A plain date or symbol is no value of
+  # Psych's: its `safe_load` refuses the class.
   PLAIN = {
-    string: %w[yes no on off y n Yes NO On OFF tRue fAlse nUll 1:30 -1:30 1:30.5 0b101 1_000 0O17 0X1A 2026-12-03
-               2026-12-03T10:00:00Z :invoice = nan inf],
-    other: ["~", "null", "Null", "NULL", "", "true", "False", "TRUE", "017", "0o17", "0x1A", "-19", "1e3", "1E3",
-            "+12e03", "-2E+05", ".5", "1.", ".inf", "-.Inf", "+.INF", ".nan", ".NaN"],
-    boolean: %w[true True TRUE false False FALSE]
+    string: %w[y n 0O17 0X1A = nan inf 0o17 1e3 1E3 +12e03 -2E+05],
+    other: ["~", "null", "Null", "NULL", "nUll", "", "1:30", "-1:30", "1:30.5", "0b101", "1_000", "017", "0x1A", "-19",
+            ".5", "1.", ".inf", "-.Inf", "+.INF", ".nan", ".NaN"],
+    boolean: %w[true True TRUE false False FALSE yes no on off Yes NO On OFF tRue fAlse]
   }.freeze
 
   def self.rows(usable, settings)
@@ -26,18 +27,21 @@ module PlainValueDocuments
   FILES = {
     **rows(true, "title" => :string, "release-without-tag" => :boolean),
     **rows(false, "title" => :other, "release-without-tag" => :string),
-    "changelog: no\nrecord-command: on\n" => true,
-    "packages: [{prefix: on, changelog: no}]\n" => true,
-    "%YAML 1.1\n---\ntitle: yes\n" => true,
-    "build-cop: {days: 0o17}\n" => true,
+    **rows(false, "title" => :boolean),
+    "changelog: 0o17\nrecord-command: 1e3\n" => true,
+    "packages: [{prefix: 1e3, changelog: 0o17}]\n" => true,
+    "%YAML 1.1\n---\nrelease-without-tag: yes\n" => true,
     "build-cop: {days: 0x10}\n" => true,
-    "build-cop: {branches: [yes, on], per-push-workflow: no}\n" => true,
-    "changelog: 0o17\n" => false,
-    "packages: [{prefix: 1e3, changelog: CHANGELOG.md}]\n" => false,
+    "build-cop: {days: 0b101}\n" => true,
+    "build-cop: {branches: [1e3, 0o17], per-push-workflow: 0O17}\n" => true,
+    "changelog: 017\n" => false,
+    "packages: [{prefix: 1_000, changelog: CHANGELOG.md}]\n" => false,
     "yes: x\n" => false,
     "on: [push]\n" => false,
+    "build-cop: {days: 1e2}\n" => false,
     "build-cop: {days: 1:30}\n" => false,
-    "build-cop: {days: yes}\n" => false
+    "build-cop: {days: yes}\n" => false,
+    "build-cop: {branches: [yes, on], per-push-workflow: no}\n" => false
   }.freeze
 
   USABLE = FILES.select { |_, usable| usable }.keys.freeze

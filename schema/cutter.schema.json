@@ -88,7 +88,7 @@
           "$ref": "#/$defs/rules"
         },
         "end-of-life": {
-          "description": "The last day, in UTC, on which each line takes a fix of either kind, written YYYY-MM-DD, by the line's branch, such as release/1.0 or invoice/release/1.0.",
+          "description": "The last day, in UTC, on which each line takes a fix of either kind, written YYYY-MM-DD in quotes, by the line's branch, such as release/1.0 or invoice/release/1.0.",
           "type": "object",
           "default": {},
           "propertyNames": {

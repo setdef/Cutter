@@ -34,9 +34,9 @@ module Cutter
       def self.scalar(value) = value.is_a?(String) ? quoted(value) : value.to_s
 
       def self.quoted(text)
-        # YAML 1.2 reads a JSON string as the same string, and Cutter reads
-        # the file as YAML 1.2. Quoting every string keeps a value such as
-        # `yes` or `1:30` the string it is in every reader.
+        # YAML 1.1 and 1.2 both read a JSON string as the same string.
+        # Quoting every string keeps a value such as `yes` or `1:30` the
+        # string it is in every reader, Psych and an editor alike.
         JSON.generate(text).gsub(RAW) { format("\\u%04x", it.ord) }
       end
     end

@@ -124,7 +124,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
 backports:
   end-of-life:
-    release/1.0: 2027-06-30
+    release/1.0: "2027-06-30"
 ```
 <!-- SPDX-SnippetEnd -->
 

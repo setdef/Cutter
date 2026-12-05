@@ -31,15 +31,11 @@ class SettingsYamlTest < Minitest::Test
                  problem("title: [secret\n")
   end
 
-  def test_refuses_a_file_with_no_document_or_several
-    assert_equal ["it holds no YAML document", "it holds no YAML document", "it holds more than one YAML document"],
-                 [problem(""), problem("# title: Invoice\n"), problem("title: A\n---\ntitle: B\n")]
-  end
+  def test_reads_a_text_with_no_document_as_nothing
+    empty = [problem(""), document]
+    comments = [problem("# title: Invoice\n"), document]
 
-  def test_refuses_a_core_tag_its_value_doesnt_fit_without_quoting_the_value
-    assert_equal ["it has a tag at line 1, column 8, and Cutter reads none",
-                  "it has a tag at line 1, column 8, and Cutter reads none"],
-                 [problem("title: !!float secret\n"), problem("title: !!str {secret: 1}\n")]
+    assert_equal [[nil, nil]] * 2, [empty, comments]
   end
 
   private

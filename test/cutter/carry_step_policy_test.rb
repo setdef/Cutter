@@ -59,7 +59,7 @@ class CarryStepPolicyTest < CarryStepTestCase
   end
 
   def test_carries_nothing_onto_a_line_past_its_end_of_life
-    hold(settings: "#{POLICY}  end-of-life:\n    release/1.0: 2026-12-03\n")
+    hold(settings: "#{POLICY}  end-of-life:\n    release/1.0: \"2026-12-03\"\n")
 
     assert_equal [0, RETIRED], published
   end

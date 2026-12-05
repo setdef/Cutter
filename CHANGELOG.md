@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** Cutter reads `.config/cutter.yml` as Ruby's YAML reader, Psych, does, which follows YAML 1.1, where 0.8.5 read it as YAML 1.2. A plain `yes`, `on`, or `1:30` reads as `true`, `true`, or 5400, and `0o17` or `1e3` as a string, so `release-without-tag: yes` is `true`, and `title: no` is `false`, which `title` refuses. Put such a value in quotes to give an editor that checks the file against its schema, which follows YAML 1.2, and Cutter the same string. A tag, a merge key `<<`, which merges, a key given twice, whose last value wins, as YAML parsers read it, nesting more than 16 deep, and several documents, of which Cutter reads the first, no longer stop a run. A value Psych's `safe_load` refuses stops a run with Psych's words: an alias, and a plain date such as `2027-06-30` or symbol such as `:invoice`, which 0.8.5 read as a string, so write each date in `end-of-life` in quotes. An empty file, or one of comments alone, is refused as a file that is no mapping, where 0.8.5 said it holds no YAML document.
+
 ## [0.8.5] - 2026-12-05
 
 ### Fixed

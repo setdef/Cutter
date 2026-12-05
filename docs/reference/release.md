@@ -133,7 +133,7 @@ backports:
     - newest-majors: 2
     - released-within-days: 365
   end-of-life:
-    release/1.0: 2027-06-30
+    release/1.0: "2027-06-30"
 ```
 <!-- SPDX-SnippetEnd -->
 
@@ -141,7 +141,7 @@ backports:
 | - | - |
 | `fixed` | The rules that name the lines a fixed fix goes to: a list of mappings, each of one rule. A line lives for the kind when any rule names it. Left out, or empty, carries fixed fixes nowhere. |
 | `security` | The same, for security fixes. |
-| `end-of-life` | For each line, by its branch, such as `release/1.0` or `invoice/release/1.0`, the last day on which it takes a fix of either kind, written `YYYY-MM-DD`, in UTC. From the next day on, the line takes no fix, whatever the rules name. A branch of no line of your project caps nothing. |
+| `end-of-life` | For each line, by its branch, such as `release/1.0` or `invoice/release/1.0`, the last day on which it takes a fix of either kind, written `YYYY-MM-DD` in quotes, in UTC. From the next day on, the line takes no fix, whatever the rules name. A branch of no line of your project caps nothing. |
 
 Each rule takes a whole number above 0 as its N:
 
@@ -275,16 +275,15 @@ The file also holds the [backport policy](#the-backport-policy), under a `backpo
 Cutter can't use a file:
 
 - over 64 KiB, which it refuses before it parses it;
-- that isn't YAML, or holds no YAML document, as an empty file or one of comments alone, or more than one;
-- with an alias, or a tag, such as `!!str`: put a value in quotes to make it a string;
-- that gives a key twice in one mapping, counting `~` and `null` as one key, has a key that is a list or a mapping, has a merge key `<<`, or nests mappings and lists more than 16 deep;
-- with a key that is no setting, a value of the wrong type, a changelog path that is empty or has an empty part, `.`, or `..`, a tag prefix the `packages` input would refuse, or two packages with one prefix;
+- that isn't YAML, such as one with a syntax error;
+- that Ruby's YAML reader, Psych, refuses when it loads it safely: an alias, a value it would make an object of, such as the date `2027-06-30` or the symbol `:invoice` (put the value in quotes to make it a string), or nesting too deep for it;
+- whose document is no mapping, as an empty file's is, or with a key that is no setting, a value of the wrong type, a changelog path that is empty or has an empty part, `.`, or `..`, a tag prefix the `packages` input would refuse, or two packages with one prefix;
 - with a backport rule that is no mapping of exactly one of `newest-minors`, `newest-majors`, and `released-within-days`, a rule's N that is no whole number above 0, an `end-of-life` key that is no line's branch, such as `release/1.0` or `invoice/release/1.0`, with a minor version from 1.0 on, or an end-of-life date that is no real day written `YYYY-MM-DD`.
 
-Cutter stops every run for such a file, a run for a branch it previews nothing on included, as it does for a `packages` input it can't read, and files no issue. The message gives the key's path, or a line and a column, and nothing else of the file, such as `Cutter can't use .config/cutter.yml at 4f2a9c1: packages[0].prefix has no letter or digit to title its releases with`. A key longer than 64 characters, which no setting has, is named by its first 64, in quotes and followed by `...`.
+Cutter stops every run for such a file, a run for a branch it previews nothing on included, as it does for a `packages` input it can't read, and files no issue. The message gives the key's path, or Psych's words for what it found, with a line and a column for a syntax error, such as `Cutter can't use .config/cutter.yml at 4f2a9c1: packages[0].prefix has no letter or digit to title its releases with`. A key longer than 64 characters, which no setting has, is named by its first 64, in quotes and followed by `...`.
 
 > [!NOTE]
-> Cutter reads the file as YAML 1.2 does, as the editors that check it against the schema do. So `yes`, `no`, `on`, `off`, `1:30`, and `2026-12-03` are strings, and `title: no` gives the title `no`, while `release-without-tag` takes only `true` or `false`, in lowercase, capitalized, or in capitals. Tools that follow YAML 1.1, such as Ruby's Psych, read `yes` and `on` as `true`, and Cutter refuses `release-without-tag: yes`. Not in v0.5.1 or earlier, which read the file as YAML 1.1: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87).
+> Cutter reads the file as Psych reads YAML, which follows YAML 1.1, and an editor that checks it against the schema follows YAML 1.2, so the two read some plain values differently, such as `yes`, `no`, `on`, `off`, and `1:30` (`true`, `false`, and 5400 in YAML 1.1, strings in YAML 1.2) and `0o17` and `1e3` (strings in YAML 1.1, numbers in YAML 1.2): put such a value in quotes to give both the same string. Cutter takes what Psych gives, so a file with several documents gives its first, a key given twice gives its last value, and a merge key `<<` merges.
 
 Cutter publishes a JSON Schema of the file, `schema/cutter.schema.json`, JSON Schema draft 2020-12, beside its workflows, so that an editor completes and checks the file. Point your editor at the schema at the commit of Cutter you pin, whose raw address is `https://raw.githubusercontent.com/setdef/Cutter/`, that commit's full SHA, and `/schema/cutter.schema.json`. The schema can't say that two packages may not share a prefix, so only Cutter refuses that.
 

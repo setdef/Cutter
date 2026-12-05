@@ -175,8 +175,8 @@ module Cutter
       def initialize: (String root, String name) -> void
 
       # Returns a CutterCall for each job that calls one of Cutter's
-      # workflows, in order. A file that it can't read as YAML by Cutter's
-      # rules has none, unless its text names Cutter's workflows; then it
+      # workflows, in order. A file that SettingsYaml can't read as YAML
+      # has none, unless its text names Cutter's workflows; then it
       # raises Refusal. Raises Refusal too when it can't read the file, and,
       # with LINKED, when the file or a folder on its path is a symbolic
       # link, before it reads anything.
@@ -806,7 +806,7 @@ module Cutter
       # Returns the lines of one mapping in a list, at `indent`.
       def self.item: (Hash[String, untyped] values, String indent) -> Array[String]
 
-      # Returns `value` as YAML 1.2 reads it back: a string in double
+      # Returns `value` as YAML reads it back: a string in double
       # quotes, and a boolean or a number as it is.
       def self.scalar: (untyped value) -> String
 
