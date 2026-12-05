@@ -44,7 +44,11 @@ class PinsLandingTestCase < CheckoutTestCase
 
   def out = @out ||= StringIO.new
 
-  def step = Cutter::Step.new({ "GITHUB_STEP_SUMMARY" => File::NULL }, out)
+  def step = Cutter::Step.new({ "GITHUB_STEP_SUMMARY" => summary_file }, out)
+
+  def summary_file = File.join(File.dirname(folder), "summary.md")
+
+  def summary = File.read(summary_file)
 
   def land(text, landing_checkout = checkout)
     trunk.push("README.md" => text)

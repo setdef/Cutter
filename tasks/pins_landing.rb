@@ -18,7 +18,7 @@ class PinsLanding
   def land(version, commit)
     settle(RaisedPins.new(@checkout, version, commit).tried)
   rescue Cutter::GitFailure
-    stop($ERROR_INFO.to_s)
+    unpushed($ERROR_INFO.to_s)
   end
 
   private
@@ -27,8 +27,9 @@ class PinsLanding
     case result
     when RaisedPins::UNCHANGED then pass("No pin needs raising")
     when Cutter::BranchCommit::PUSHED then started
-    when Cutter::PushAnswer::RACED then stop("#{@checkout.branch} moved under every try to raise the pins")
-    else stop(result.to_s)
+    when Cutter::PushAnswer::RACED then unpushed("#{@checkout.branch} moved under every try to raise the pins")
+    when Cutter::PushAnswer::FAILED then unpushed("git push failed")
+    else unpushed(result.to_s)
     end
   end
 
@@ -48,8 +49,11 @@ class PinsLanding
     0
   end
 
-  def stop(message)
-    @step.error(message)
-    1
+  def unpushed(reason)
+    # This is the run that published the release, so a failure here would turn
+    # it red, and the build cop would judge the release's commits for it.
+    message = "#{reason}; the next release's job raises the pins"
+    @step.note(message, message)
+    0
   end
 end

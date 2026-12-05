@@ -10,9 +10,10 @@ class PinsLanding
   # Raises the pins to the release of `version` at `commit`, as
   # RaisedPins#tried does, and starts the workflow when that pushed a
   # commit. Returns 0 when every pin was already raised or the commit was
-  # pushed, even when the workflow didn't start, which it warns of, and 1
-  # when git failed, trunk moved under every try, or GitHub refused the
-  # push.
+  # pushed, even when the workflow didn't start, which it warns of. Returns
+  # 0 too, with a warning and a line of the summary, when git failed, trunk
+  # moved under every try, or GitHub refused the push, since the next
+  # release's job raises the pins. Any other error is raised.
   def land: (String version, String commit) -> Integer
 
   @checkout: Cutter::_Checkout
@@ -23,5 +24,5 @@ class PinsLanding
   private def settle: (String | Symbol result) -> Integer
   private def started: () -> Integer
   private def pass: (String message) -> Integer
-  private def stop: (String message) -> Integer
+  private def unpushed: (String reason) -> Integer
 end
