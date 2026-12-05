@@ -26,7 +26,7 @@ module Cutter
     def self.file: (_Env env, _Contents github) -> (FileSettings | UnusableSettings)?
 
     # Returns the step's inputs in `env`, as InputSettings reads them, with
-    # `backports`, the settings file's policy, which carries no fix by
+    # `backports`, the settings file's policy, the default policy by
     # default, and `version_files`, the settings file's version files of
     # one project, none by default, or UnusableSettings with
     # InputSettings#problem when it has one.
@@ -146,8 +146,8 @@ module Cutter
     # Returns false: the file gives the settings, and no input is read.
     def inputs_given?: () -> bool
 
-    # Returns the backport policy the file's `backports` mapping gives, which
-    # carries no fix when the file has none.
+    # Returns the backport policy the file's `backports` mapping gives,
+    # which is the default policy for each kind of fix the file leaves out.
     def backports: () -> Backports
 
     # Returns the settings the file gives under a key that is none of

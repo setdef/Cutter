@@ -18,7 +18,7 @@ module Cutter
     DEFAULTS = { "CUTTER_CHANGELOG" => "CHANGELOG.md", "CUTTER_PACKAGES" => "", "CUTTER_TITLE" => "",
                  "CUTTER_RECORD_COMMAND" => "", "CUTTER_RELEASE_WITHOUT_TAG" => "true" }.freeze
 
-    def initialize(env, backports = Backports::NONE, version_files = [])
+    def initialize(env, backports = Backports::DEFAULT, version_files = [])
       @env = env
       @backports = backports
       @version_files = version_files

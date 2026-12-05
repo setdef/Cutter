@@ -4,8 +4,27 @@ require "test_helper"
 require "support/backports_test_case"
 
 class BackportsTest < BackportsTestCase
-  def test_carries_nothing_without_a_policy
-    assert_empty Cutter::Backports::NONE.living(lines, NOW)
+  def test_follows_the_default_policy_without_a_mapping
+    assert_equal [["release/3.0", %i[fixed security]], ["release/2.2", [:security]]], living({})
+  end
+
+  def test_follows_the_default_policy_as_the_policy_of_a_project_with_no_file
+    named = Cutter::Backports::DEFAULT.living(lines, NOW).map { |line, kinds| [line.branch, kinds] }
+
+    assert_equal living({}), named
+  end
+
+  def test_gives_a_kind_the_mapping_leaves_out_its_default_rules
+    assert_equal [["release/3.0", [:security]], ["release/2.2", [:security]]], living({ "fixed" => [] })
+  end
+
+  def test_gives_a_kind_the_mapping_leaves_out_its_default_rules_beside_the_other_kinds_own
+    assert_equal [["release/3.0", [:fixed]], ["release/2.2", [:fixed]]],
+                 living({ "security" => [], "fixed" => [{ "newest-minors" => 2 }] })
+  end
+
+  def test_caps_the_default_rules_by_the_end_of_life_dates
+    assert_equal [["release/3.0", %i[fixed security]]], living({ "end-of-life" => { "release/2.2" => "2026-12-03" } })
   end
 
   def test_carries_a_kind_with_no_rules_nowhere
@@ -14,7 +33,7 @@ class BackportsTest < BackportsTestCase
 
   def test_names_the_newest_minors_below_trunks
     assert_equal [["release/3.0", [:fixed]], ["release/2.2", [:fixed]]],
-                 living({ "fixed" => [{ "newest-minors" => 2 }] })
+                 living({ "fixed" => [{ "newest-minors" => 2 }], "security" => [] })
   end
 
   def test_names_the_newest_minor_of_each_of_the_newest_majors_below_trunks_minor

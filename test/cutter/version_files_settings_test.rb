@@ -56,5 +56,5 @@ class VersionFilesSettingsTest < Minitest::Test
     @settings.packages.to_a.fetch(0).version_files
   end
 
-  def inputs(env) = Cutter::InputSettings.new(env, Cutter::Backports::NONE, @declared)
+  def inputs(env) = Cutter::InputSettings.new(env, Cutter::Backports::DEFAULT, @declared)
 end

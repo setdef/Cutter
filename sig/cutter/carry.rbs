@@ -1259,16 +1259,22 @@ module Cutter
   class Backports
     # Returns the policy that `values`, the `backports` mapping of a
     # settings file that SettingsCheck found no problem in, gives. A kind
-    # with no rules is carried nowhere.
+    # the mapping leaves out takes its default rules, and a kind given no
+    # rules is carried nowhere.
     def self.read: (Hash[String, untyped] values) -> Backports
 
     # Holds `kinds`, the rules of each kind of fix, and `ends`, the
     # end-of-life dates.
     def initialize: (Array[KindRules] kinds, EndsOfLife ends) -> void
 
-    # The policy of a project with none: every kind of fix is carried
-    # nowhere.
-    NONE: Backports
+    # The rules of each kind a mapping leaves out, by the kind's key: fixes
+    # go to the newest line, and security fixes to the newest line of each
+    # of the two newest major versions.
+    DEFAULT_RULES: Hash[String, Array[Hash[String, Integer]]]
+
+    # The policy of a project with none, the default: DEFAULT_RULES for each
+    # kind, and no end-of-life date.
+    DEFAULT: Backports
 
     # Returns each line of `lines` that lives at the time `now`, newest
     # first, with the kinds of fix it takes: those of whose rules any names

@@ -150,8 +150,8 @@ module Cutter
     # changelog.
     def packages: () -> _Packages
 
-    # Returns the backport policy, which carries no fix when the settings
-    # file has none.
+    # Returns the backport policy, which is the default policy when the
+    # settings file has none.
     def backports: () -> Backports
 
     # Returns the start of the title of a project's releases, or an empty
@@ -188,7 +188,7 @@ module Cutter
 
     # Reads the inputs from `env`, beside `backports`, the policy of a
     # settings file that holds none of the inputs' settings, and by
-    # default the policy that carries no fix, and `version_files`, the
+    # default the default policy, and `version_files`, the
     # files that state the one project's version in such a file, none by
     # default.
     def initialize: (_Env env, ?Backports backports, ?Array[VersionFile] version_files) -> void

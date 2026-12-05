@@ -6,9 +6,15 @@ require_relative "kind_rules"
 
 module Cutter
   class Backports
+    # The rules of each kind a mapping leaves out, by the kind's key.
+    DEFAULT_RULES = { "fixed" => [{ "newest-minors" => 1 }], "security" => [{ "newest-majors" => 2 }] }.freeze
+
     def self.read(values)
       # The settings file's keys for the kinds are the kinds' headings.
-      kinds = Fix::KINDS.map { |heading, kind| KindRules.new(kind, values[heading.downcase].to_a) }
+      kinds = Fix::KINDS.map do |heading, kind|
+        key = heading.downcase
+        KindRules.new(kind, values.fetch(key) { DEFAULT_RULES.fetch(key) })
+      end
       new(kinds, EndsOfLife.new(values["end-of-life"].to_h))
     end
 
@@ -17,7 +23,7 @@ module Cutter
       @ends = ends
     end
 
-    NONE = new([], EndsOfLife.new({})).freeze
+    DEFAULT = read({}).freeze
 
     def living(tagged, now)
       lines = tagged.to_a
