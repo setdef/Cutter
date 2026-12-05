@@ -35,8 +35,6 @@ class CommandTestCase < Minitest::Test
     end
   end
 
-  # Holds the settings file `text` in the repository, at the commit the run
-  # is for.
   def hold(text)
     files = InvoiceRepository::HELD.fetch(:files).merge([".config/cutter.yml", SHA] => text)
     @github = FakeGitHub.new(**InvoiceRepository::HELD, files:, jobs: PASSED)
@@ -44,9 +42,6 @@ class CommandTestCase < Minitest::Test
 
   def tracker = @tracker ||= FakeTracker.new
 
-  # A run says first that the inputs are deprecated, as LogLines explains.
-  # ReleaseCommandDeprecationTest reads that notice, with #whole_annotations
-  # and #whole_summary; the other tests read what follows it.
   def annotations = LogLines.annotations(out.string)
 
   def summary = whole_summary.delete_prefix("#{Cutter::Deprecations::INPUTS}\n")

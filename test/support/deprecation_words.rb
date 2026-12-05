@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-# The words of the two notices of a run that gives a deprecated setting, as
-# the reference gives them.
 module DeprecationWords
+  # The words of the two notices of a run that gives a deprecated setting, as
+  # the reference gives them.
   DOCS = "https://github.com/setdef/Cutter/blob/trunk/docs/reference/release.md"
   INPUTS = "The changelog, packages, record-command, title, and release-without-tag inputs are deprecated, and a " \
            "later major version of Cutter will remove them. `cutter init` moves them into .config/cutter.yml, " \
