@@ -531,8 +531,17 @@ module Cutter
     # its lines, each as #problem words it: no `## [Unreleased]` heading,
     # which is then the only one, and each `###` heading that isn't one of
     # Keep a Changelog's, or entry that comes before the first. Returns an
-    # empty Array when Cutter can read it.
+    # empty Array when Cutter can read it. The message of each of
+    # #located_problems.
     def problems: () -> Array[String]
+
+    # Returns every reason Cutter can't read the changelog, as #problems
+    # gives them, each with the line it is about: the line of the `###`
+    # heading, or of the first entry that comes before the first heading,
+    # counted from 1 in the lines of the text, those a comment or a code
+    # block hides included. The problem of no `## [Unreleased]` heading is of
+    # no line.
+    def located_problems: () -> Array[LinedProblem]
 
     # Returns the entries under `## [Unreleased]`, under the headings Cutter
     # reads, even when #problem finds a problem. Lists none when there is no
@@ -544,9 +553,47 @@ module Cutter
     def released?: (_ToS version) -> bool
 
     @lines: Array[String]
-    @section: Array[String]?
+    @section: ReadSection?
 
     private def groups: () -> Array[ChangeGroup]
+  end
+
+  # The part of a changelog's lines that its reader reads under `##
+  # [Unreleased]`: the lines after the heading, up to the end of the
+  # section, that no comment or code block hides.
+  class ReadSection
+    # Holds `lines`, the lines of the whole changelog, `first`, the place of
+    # the first line after the heading, counted from 0, and `ending`,
+    # which matches the line that ends the section.
+    def initialize: (Array[String] lines, Integer first, Regexp ending) -> void
+
+    # Returns the lines it reads as groups, each at its places in the
+    # lines: those before the first `###` heading, then those under each
+    # heading.
+    def groups: () -> Array[ChangeGroup]
+
+    @lines: Array[String]
+    @first: Integer
+    @ending: Regexp
+
+    private def places: () -> Array[Integer]
+    private def heading?: (Integer place) -> bool
+    private def lines_at: (Array[Integer] places) -> Array[String]
+  end
+
+  # A reason Cutter can't read a changelog, with the line it is about.
+  class LinedProblem
+    # Holds `message`, the problem as words that follow the changelog's
+    # name, and `line`, the line it is about, counted from 1, or nil when it
+    # is about no line.
+    def initialize: (String message, ?Integer? line) -> void
+
+    # The problem, as words that follow the changelog's name.
+    attr_reader message: String
+
+    # The line the problem is about, counted from 1, or nil when it is about
+    # no line.
+    attr_reader line: Integer?
   end
 
   # The lines of a changelog's `## [Unreleased]` section under one `###`
@@ -555,22 +602,26 @@ module Cutter
     # Matches a `###` heading, and captures its name.
     HEADING: Regexp
 
-    # Reads `lines`, the first of which is the heading, if there is one.
-    def initialize: (Array[String] lines) -> void
+    # Reads `lines`, the first of which is the heading, if there is one,
+    # which stand at `places` in the changelog's lines, each counted from 0.
+    def initialize: (Array[String] lines, Array[Integer] places) -> void
 
     # Returns why Cutter can't read the lines: the heading isn't one of Keep
-    # a Changelog's, or entries come before any heading. Returns nil when it
-    # can.
-    def problem: () -> String?
+    # a Changelog's, or entries come before any heading, with the line of
+    # the heading or of the first entry. Returns nil when it can.
+    def problem: () -> LinedProblem?
 
     # Returns the entries under the heading, or none when the heading isn't
     # one Cutter reads or there is no heading.
     def entries: () -> Array[Entry]
 
+    @lines: Array[String]
+    @places: Array[Integer]
     @name: String?
     @items: Array[ListItem]
 
-    private def heading_problem: () -> String?
+    private def heading_problem: () -> LinedProblem?
+    private def line: (Integer at) -> Integer
   end
 
   # A list item at the start of a line of a changelog, with the lines after

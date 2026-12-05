@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-require_relative "change_group"
 require_relative "changes"
-require_relative "visible_lines"
+require_relative "lined_problem"
+require_relative "read_section"
 
 module Cutter
   class Changelog
@@ -17,15 +17,17 @@ module Cutter
     def initialize(text)
       @lines = text.delete_prefix(BYTE_ORDER_MARK).lines(chomp: true)
       start = @lines.index { UNRELEASED.match?(it) }
-      @section = start && VisibleLines.new(@lines.drop(start + 1)).take_while { !SECTION_END.match?(it) }
+      @section = start && ReadSection.new(@lines, start + 1, SECTION_END)
     end
 
     def released?(version) = @lines.any? { it.match?(/\A## \[#{Regexp.escape(version.to_s)}\](?:\s|\z)/) }
 
     def problem = problems.first
 
-    def problems
-      return ["has no ## [Unreleased] heading"] unless @section
+    def problems = located_problems.map(&:message)
+
+    def located_problems
+      return [LinedProblem.new("has no ## [Unreleased] heading")] unless @section
 
       groups.filter_map(&:problem)
     end
@@ -34,6 +36,6 @@ module Cutter
 
     private
 
-    def groups = (@section || []).slice_before(ChangeGroup::HEADING).map { ChangeGroup.new(it) }
+    def groups = Array(@section&.groups)
   end
 end

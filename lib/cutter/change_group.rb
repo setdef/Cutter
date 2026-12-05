@@ -1,13 +1,16 @@
 # frozen_string_literal: true
 
 require_relative "entry"
+require_relative "lined_problem"
 require_relative "list_item"
 
 module Cutter
   class ChangeGroup
     HEADING = /\A### +(?<name>.*?)\s*\z/
 
-    def initialize(lines)
+    def initialize(lines, places)
+      @lines = lines
+      @places = places
       @name = HEADING.match(lines.first.to_s)&.[](:name)
       @items = ListItem.split(lines).select(&:item?)
     end
@@ -15,7 +18,8 @@ module Cutter
     def problem
       return heading_problem if @name
 
-      "lists an entry under ## [Unreleased] before its first ### heading" unless @items.empty?
+      first = @lines.index { ListItem::START.match?(it) }
+      LinedProblem.new("lists an entry under ## [Unreleased] before its first ### heading", line(first)) if first
     end
 
     def entries
@@ -30,8 +34,10 @@ module Cutter
     def heading_problem
       return if Entry::HEADINGS.key?(@name)
 
-      "has ### #{@name} under ## [Unreleased], where Cutter reads only " \
-        "#{Entry::HEADINGS.keys.map { "### #{it}" }.join(', ')}"
+      LinedProblem.new("has ### #{@name} under ## [Unreleased], where Cutter reads only " \
+                       "#{Entry::HEADINGS.keys.map { "### #{it}" }.join(', ')}", line(0))
     end
+
+    def line(at) = @places.fetch(at) + 1
   end
 end
