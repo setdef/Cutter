@@ -7,10 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-05
+
 ### Added
 
 - `version-files` in `.config/cutter.yml` lists the files that state your project's version, at the top level for one project and in each entry of `packages` for a package, each by a `kind` Cutter knows (`version.rb`, `gemspec`, `package.json`, `Cargo.toml`, `pyproject.toml`) or by the literal text before and after the version on its line, with an optional line to look below. A passing run for trunk or a release branch that would release a version these files don't state writes it into them in a commit of its own, `chore: write v0.4.0 into the version files`, and releases nothing, and the run of that commit releases the version, so the tree of each tag states the version it is tagged as. Cutter changes no other byte of the files, and runs none of your code to write them: [Version files](docs/reference/release.md#version-files).
-
 - `cutter init --force` keeps the `version-files` of each package it writes, from the replaced file's entry with the same `prefix`, beside the top-level `version-files` it keeps as it keeps `backports`.
 
 ### Changed
@@ -379,7 +380,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.9.1...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.9.2...HEAD
+[0.9.2]: https://github.com/setdef/Cutter/releases/tag/v0.9.2
 [0.9.1]: https://github.com/setdef/Cutter/releases/tag/v0.9.1
 [0.9.0]: https://github.com/setdef/Cutter/releases/tag/v0.9.0
 [0.8.5]: https://github.com/setdef/Cutter/releases/tag/v0.8.5
