@@ -436,9 +436,6 @@ module Cutter
   # declarations, at the top level for a repository of one project and in
   # each entry of `packages`.
   module VersionFilesSetting
-    # The keys of a declaration's own line, in place of a kind.
-    OWN: Array[String]
-
     # Returns why `value`, at `path`, is no kind of VersionFile::KINDS, or
     # nil.
     def self.kind: (untyped value, KeyPath path) -> KeyProblem?
@@ -448,30 +445,50 @@ module Cutter
 
     # Returns why `value`, at `path`, is no text of one line with something
     # in it, or nil.
-    def self.below: (untyped value, KeyPath path) -> KeyProblem?
+    def self.filled: (untyped value, KeyPath path) -> KeyProblem?
 
     # The rule of one declaration's keys and their values: a `path`, and a
-    # `kind`, `before`, `after`, and `below`, and no other key.
+    # `kind`, `name`, `before`, `after`, and `below`, and no other key.
     DECLARATION: MappingRule
 
     # Returns why `value`, at `path`, is no declaration: its keys or values
-    # break DECLARATION, as .shape says, or nil.
+    # break DECLARATION, or DeclarationShape#problem says why, or nil.
     def self.declaration: (untyped value, KeyPath path) -> KeyProblem?
-
-    # Returns why `declaration`, at `path`, gives neither a kind alone nor
-    # its own `before` and `after`, or nil.
-    def self.shape: (Hash[String, untyped] declaration, KeyPath path) -> KeyProblem?
-
-    # Returns why `declaration` gives a kind beside its own line, or nil.
-    def self.mixed: (Hash[String, untyped] declaration, KeyPath path) -> KeyProblem?
-
-    # Returns why `declaration` gives no kind and lacks `before` or
-    # `after`, or nil.
-    def self.lacking: (Hash[String, untyped] declaration, KeyPath path) -> KeyProblem?
 
     # The rule of the list.
     VERSION_FILES: ListRule
+  end
 
+  # Whether a declaration of a version file gives its line one way: a kind
+  # alone, with a `name` where the kind's lines name the package, or its own
+  # `before` and `after`, with `below` or without.
+  class DeclarationShape
+    # The keys of a declaration's own line, in place of a kind.
+    OWN: Array[String]
+
+    # The kinds of VersionFile::KINDS whose lines name the package, as
+    # VersionKind#named? says.
+    NAMED: Array[String]
+
+    # The shape of `declaration`, at `path`, whose keys and values
+    # VersionFilesSetting::DECLARATION finds no problem in.
+    def initialize: (Hash[String, untyped] declaration, KeyPath path) -> void
+
+    # Returns why the declaration gives a kind beside its own line, gives
+    # no kind and lacks `before` or `after`, gives a kind of NAMED without
+    # a `name`, or a `name` without such a kind. Returns nil otherwise.
+    def problem: () -> KeyProblem?
+
+    @declaration: Hash[String, untyped]
+    @path: KeyPath
+
+    private def mixed: () -> KeyProblem?
+    private def lacking: () -> KeyProblem?
+    private def unnamed: () -> KeyProblem?
+    private def misnamed: () -> KeyProblem?
+    private def kind: () -> String?
+    private def named?: () -> bool
+    private def given?: (String key) -> bool
   end
 
   # The rule of one rule of a backport policy: a mapping of one key, each

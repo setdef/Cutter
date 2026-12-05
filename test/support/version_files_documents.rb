@@ -10,6 +10,10 @@ module VersionFilesDocuments
         - {path: package.json, kind: package.json}
         - {path: Cargo.toml, kind: Cargo.toml}
         - {path: pyproject.toml, kind: pyproject.toml}
+        - {path: Gemfile.lock, kind: Gemfile.lock, name: invoice}
+        - {path: Cargo.lock, kind: Cargo.lock, name: invoice}
+        - {path: uv.lock, kind: uv.lock, name: Invoice_Tools}
+        - {path: package-lock.json, kind: package-lock.json}
     YAML
     "version-files:\n  - {path: VERSION, before: \"\", after: \"\"}\n",
     "version-files:\n  - {path: README.md, below: \"## Install\", before: 'tag: \"v', after: '\"'}\n",
@@ -35,6 +39,12 @@ module VersionFilesDocuments
     "version-files: [{path: VERSION, kind: version.rb, before: v}]\n",
     "version-files: [{path: VERSION, kind: version.rb, below: \"#\"}]\n",
     "version-files: [{path: VERSION}]\n",
+    "version-files: [{path: Cargo.lock, kind: Cargo.lock}]\n",
+    "version-files: [{path: Cargo.lock, kind: Cargo.lock, name: \"\"}]\n",
+    "version-files: [{path: Cargo.lock, kind: Cargo.lock, name: \"a\\nb\"}]\n",
+    "version-files: [{path: Cargo.lock, kind: Cargo.lock, name: 1}]\n",
+    "version-files: [{path: package-lock.json, kind: package-lock.json, name: invoice}]\n",
+    "version-files: [{path: VERSION, before: v, after: \"\", name: invoice}]\n",
     "version-files: [{path: VERSION, before: v}]\n",
     "version-files: [{path: VERSION, after: v}]\n",
     "version-files: [{path: VERSION, before: 1, after: v}]\n",

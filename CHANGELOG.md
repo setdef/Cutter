@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The kinds `Gemfile.lock`, `Cargo.lock`, `uv.lock`, and `package-lock.json` in `version-files`, for the lockfiles that state your package's own version, which Bundler, Cargo, and uv refuse to install from once the manifest's version moves without them. `Gemfile.lock`, `Cargo.lock`, and `uv.lock` take the `name` of your package, such as `{path: Cargo.lock, kind: Cargo.lock, name: invoice}`, and Cutter writes its lines alone: `Gemfile.lock`'s under `PATH` and `CHECKSUMS`, and `package-lock.json`'s first `"version"` and the one in its `""` entry: [Declarations](docs/reference/release.md#declarations).
+
 ### Changed
 
 - A version file's `below` text matches a line that starts with it after the spaces and tabs that indent the line, and the search below it ends at the next line indented as that one that starts with the text's first character, so `below: '"": {'` looks inside that object of a JSON file. Where 0.10.0 compared `below` with the line's very start, an indented line now matches too; a `below` that starts unindented ends where it did: [Declarations](docs/reference/release.md#declarations).

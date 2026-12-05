@@ -3,19 +3,34 @@ module Cutter
   # its path, from the repository's root, and the line that states the
   # version.
   class VersionFile
-    # The kinds of file Cutter knows, by name, each as a declaration's
-    # `before`, `after`, and `below` would give its line: `version.rb`,
-    # `gemspec`, `package.json`, `Cargo.toml`, and `pyproject.toml`.
-    KINDS: Hash[String, Hash[String, String]]
+    # The line of `version.rb`, `VERSION = "0.4.0"`.
+    VERSION_RB: Hash[String, String]
+
+    # The line of a JSON file's `"version": "0.4.0"`.
+    QUOTED: Hash[String, String]
+
+    # The line of a TOML file's `version = "0.4.0"`.
+    TOML: Hash[String, String]
+
+    # The line of a locked package's `version = "0.4.0"`, below the line
+    # `name = "{name}"` that names it.
+    LOCKED: Hash[String, String]
+
+    # The kinds of file Cutter knows, by name: `version.rb`, `gemspec`,
+    # `package.json`, `Cargo.toml`, `pyproject.toml`, `Gemfile.lock`,
+    # `Cargo.lock`, `uv.lock`, and `package-lock.json`.
+    KINDS: Hash[String, VersionKind]
 
     # Reads `declarations`, a settings file's `version-files` list that
     # SettingsCheck finds no problem in, or nil for none, as declared reads
-    # each.
+    # each, one VersionFile for each line.
     def self.list: (Array[Hash[String, untyped]]? declarations) -> Array[VersionFile]
 
     # Reads `declaration`: its `path`, and either the `kind` of KINDS whose
-    # line it takes, or its own `before`, `after`, and optional `below`.
-    def self.declared: (Hash[String, untyped] declaration) -> VersionFile
+    # lines it takes, with the `name` of the package for a kind whose lines
+    # name it, or its own `before`, `after`, and optional `below`. Returns
+    # one VersionFile for each line, in the kind's order.
+    def self.declared: (Hash[String, untyped] declaration) -> Array[VersionFile]
 
     # The file at `path` whose version stands on `line`.
     def initialize: (String path, VersionLine line) -> void
@@ -447,12 +462,62 @@ module Cutter
     private def started: (String wrote, String commit) -> Hold
   end
 
+  # A kind of version file Cutter ships: the lines of a file that state
+  # the version, each as a declaration's `before`, `after`, and `below`
+  # would give it.
+  class VersionKind
+    # The text that stands for the package's name in the lines of a
+    # NamedKind.
+    NAME: String
+
+    # The kind whose lines are `lines`, each a Hash of `before`, `after`,
+    # and optionally `below`.
+    def initialize: (*Hash[String, String] lines) -> void
+
+    # Returns false: the kind's lines don't name the package.
+    def named?: () -> bool
+
+    # Returns the kind's lines, whatever `_name` is.
+    def lines: (?String? _name) -> Array[VersionLine]
+
+    @lines: Array[Hash[String, String]]
+
+    private def lines_of: (String name) -> Array[VersionLine]
+  end
+
+  # A kind of lockfile whose lines name the package they state the version
+  # of, so a declaration gives the package's name.
+  class NamedKind < VersionKind
+    # Gives a name as it is.
+    AS_GIVEN: ^(String name) -> String
+
+    # Gives a name as PEP 503 normalizes it, as uv writes it: lowercase,
+    # with each run of `-`, `_`, and `.` as one `-`.
+    NORMALIZED: ^(String name) -> String
+
+    # The kind whose lines are `lines`, with the name in the form `form`
+    # gives it in place of NAME.
+    def initialize: (^(String name) -> String form, *Hash[String, String] lines) -> void
+
+    # Returns true.
+    def named?: () -> bool
+
+    # Returns the kind's lines for the package named `name`.
+    def lines: (?String? name) -> Array[VersionLine]
+
+    @form: ^(String name) -> String
+  end
+
   # The line of a file that states a version, as a declaration describes
   # it: the literal text before and after the version on its line, and,
   # optionally, the literal text that starts the line the search begins
   # below. Every text is compared byte for byte, and a file that isn't
   # UTF-8 is read and written as it is.
   class VersionLine
+    # Returns the line that `texts`, a declaration's or a kind's, describe
+    # by its `before`, `after`, and optional `below`.
+    def self.declared: (Hash[String, untyped] texts) -> VersionLine
+
     # Finds the version between `before` and `after`. An empty `before`
     # means that the version starts its line, and an empty `after` that it
     # ends its line. With `below`, looks only at the lines after the first

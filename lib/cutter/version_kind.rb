@@ -1,0 +1,41 @@
+# frozen_string_literal: true
+
+require_relative "version_line"
+
+module Cutter
+  class VersionKind
+    # The text that stands for the package's name in a kind's lines.
+    NAME = "{name}"
+
+    def initialize(*lines)
+      @lines = lines
+    end
+
+    def named? = false
+
+    def lines(_name = nil) = lines_of("")
+
+    private
+
+    def lines_of(name)
+      @lines.map { |line| VersionLine.declared(line.transform_values { it.gsub(NAME, name) }) }
+    end
+  end
+
+  class NamedKind < VersionKind
+    # A name as the lockfile writes it.
+    AS_GIVEN = ->(name) { name }
+    # uv writes a project's name as PEP 503 normalizes it: lowercase, with
+    # each run of `-`, `_`, and `.` as one `-` (checked with uv 0.13.8).
+    NORMALIZED = ->(name) { name.gsub(/[-_.]+/, "-").downcase }
+
+    def initialize(form, *lines)
+      super(*lines)
+      @form = form
+    end
+
+    def named? = true
+
+    def lines(name = nil) = lines_of(@form.call(name.to_s))
+  end
+end

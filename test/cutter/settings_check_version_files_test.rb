@@ -19,7 +19,8 @@ class SettingsCheckVersionFilesTest < Minitest::Test
 
   def test_names_a_kind_cutter_does_not_know
     assert_equal "version-files[0].kind is not a kind Cutter knows: version.rb, gemspec, package.json, Cargo.toml, " \
-                 "or pyproject.toml", problem(GEM.merge("kind" => "setup.py"))
+                 "pyproject.toml, Gemfile.lock, Cargo.lock, uv.lock, or package-lock.json",
+                 problem(GEM.merge("kind" => "setup.py"))
   end
 
   def test_refuses_a_kind_beside_a_line_of_its_own
@@ -56,7 +57,8 @@ class SettingsCheckVersionFilesTest < Minitest::Test
     packages = [{ "prefix" => "a/", "changelog" => "a.md", "version-files" => [GEM.merge("kind" => "x")] }]
 
     assert_equal "packages[0].version-files[0].kind is not a kind Cutter knows: version.rb, gemspec, package.json, " \
-                 "Cargo.toml, or pyproject.toml", Cutter::SettingsCheck.problem("packages" => packages).to_s
+                 "Cargo.toml, pyproject.toml, Gemfile.lock, Cargo.lock, uv.lock, or package-lock.json",
+                 Cutter::SettingsCheck.problem("packages" => packages).to_s
   end
 
   private

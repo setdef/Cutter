@@ -158,11 +158,12 @@ Each entry of `version-files` has a `path`, from your repository's root, by the 
 | - | - |
 | `path` | The file's path, such as `lib/invoice/version.rb`. Cutter writes no file through a symbolic link. |
 | `kind` | One of the kinds in the table that follows, whose line Cutter knows. |
+| `name` | For the kinds `Gemfile.lock`, `Cargo.lock`, and `uv.lock` alone, which state the versions of many packages, and only for them: the name of your package, as its gemspec, `Cargo.toml`, or `pyproject.toml` gives it, such as `invoice`. |
 | `before` | The text right before the version on its line, such as `VERSION = "`. Empty means the version starts its line. |
 | `after` | The text right after the version, such as `"`. Empty means the version ends its line. |
 | `below` | Optional: the text a line starts with, after the spaces and tabs that indent it, after which Cutter looks, such as `[package]`. Cutter looks up to the next line, indented as that line is, that starts with this text's first character, so below `[package]` it stops at the next TOML table, below `## Install` at the next heading, and below `"": {` in a JSON file at the next key of the object that holds it. |
 
-Every text is literal, compared byte for byte, and never a regular expression. The version's line is the first line, below the `below` line when there is one, that holds `before`, then a version, then `after`. A version is a digit, then letters, digits, `.`, `+`, and `-`, up to 256 bytes. A declaration gives `before` and `after` both, with `below` or without, or a `kind` alone. No text may hold a line break, and `below` may not be empty.
+Every text is literal, compared byte for byte, and never a regular expression. The version's line is the first line, below the `below` line when there is one, that holds `before`, then a version, then `after`. A version is a digit, then letters, digits, `.`, `+`, and `-`, up to 256 bytes. A declaration gives `before` and `after` both, with `below` or without, or a `kind` alone, with a `name` where the kind takes one. No text may hold a line break, and `below` and `name` may not be empty.
 
 | `kind` | The line Cutter finds |
 | - | - |
@@ -171,8 +172,16 @@ Every text is literal, compared byte for byte, and never a regular expression. T
 | `package.json` | `"version": "0.4.0"`. |
 | `Cargo.toml` | `version = "0.4.0"`, below `[package]`. A `Cargo.toml` whose `[package]` has `version.workspace = true` matches nothing: declare the workspace's root, below `[workspace.package]`. |
 | `pyproject.toml` | `version = "0.4.0"`, below `[project]`. |
+| `Gemfile.lock` | Two lines: `    invoice (0.4.0)`, your gem's line under `PATH`, and `  invoice (0.4.0)` under `CHECKSUMS`, for the `name` `invoice`. A `Gemfile.lock` with no `CHECKSUMS` section has no line for the second: declare its `PATH` line yourself, with `before: "    invoice ("` and `after: ")"`. |
+| `Cargo.lock` | `version = "0.4.0"`, below `name = "invoice"`, for the `name` `invoice`. |
+| `uv.lock` | `version = "0.4.0"`, below `name = "invoice-tools"`, for the `name` `Invoice_Tools` or `invoice-tools`: uv writes a project's name in lowercase, with `-` for each run of `-`, `_`, and `.`, and Cutter writes the `name` so before it looks for it. |
+| `package-lock.json` | Two lines: `"version": "0.4.0"`, the first in the file, and `"version": "0.4.0"` below `"": {`, your package's entry in `packages`, however the file is indented. It takes no `name`. |
 
-Each kind is a declaration Cutter ships, so a kind it lacks is one you write yourself, as the `README.md` entry in the example does. A file that states the version on several lines, such as `package-lock.json`, needs one declaration for each line that a `before`, an `after`, and a `below` can tell apart; one that states it across several lines, or on a line no such texts tell apart, can't be declared.
+Not in v0.10.0 or earlier: the kinds `Gemfile.lock`, `Cargo.lock`, `uv.lock`, and `package-lock.json`, and `name`: [setdef/Cutter#106](https://github.com/setdef/Cutter/issues/106).
+
+Bundler, Cargo, and uv refuse a locked install whose lockfile states another version of your package than its manifest: `BUNDLE_FROZEN=true bundle install`, `cargo build --locked`, and `uv sync --locked` fail. npm's `npm ci` passes, and `npm install` writes both lines again. So declare a lockfile beside the manifest it locks, and Cutter writes both in one version commit.
+
+Each kind is a declaration Cutter ships, or two for a kind of two lines, so a kind it lacks is one you write yourself, as the `README.md` entry in the example does. A file that states the version on several lines needs one declaration for each line that a `before`, an `after`, and a `below` can tell apart; one that states it across several lines, or on a line no such texts tell apart, can't be declared.
 
 A repository of one project gives `version-files` at the top level of the file. A repository of several packages gives each package's in its entry of `packages`, and the top-level key beside packages is refused:
 

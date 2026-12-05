@@ -7,6 +7,8 @@ require_relative "version_section"
 
 module Cutter
   class VersionLine
+    def self.declared(texts) = new(before: texts.fetch("before"), after: texts.fetch("after"), below: texts["below"])
+
     def initialize(before:, after:, below: nil)
       @around = VersionAround.new(before, after)
       @section = below ? VersionSection.new(below) : VersionSection::WHOLE

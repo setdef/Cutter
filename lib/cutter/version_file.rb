@@ -1,24 +1,40 @@
 # frozen_string_literal: true
 
+require_relative "version_kind"
 require_relative "version_line"
 
 module Cutter
   class VersionFile
-    # The kinds Cutter ships, each in the form a project declares a file:
-    # the line as the common tool for the kind writes it.
-    KINDS = { "version.rb" => { "before" => 'VERSION = "', "after" => '"' },
-              "gemspec" => { "before" => ".version = '", "after" => "'" },
-              "package.json" => { "before" => '"version": "', "after" => '"' },
-              "Cargo.toml" => { "below" => "[package]", "before" => 'version = "', "after" => '"' },
-              "pyproject.toml" => { "below" => "[project]", "before" => 'version = "', "after" => '"' } }.freeze
+    VERSION_RB = { "before" => 'VERSION = "', "after" => '"' }.freeze
+    QUOTED = { "before" => '"version": "', "after" => '"' }.freeze
+    TOML = { "before" => 'version = "', "after" => '"' }.freeze
+    # A locked package's line, below the line that names it.
+    LOCKED = TOML.merge("below" => %(name = "#{VersionKind::NAME}")).freeze
 
-    def self.list(declarations) = declarations.to_a.map { declared(it) }
+    # The kinds Cutter ships, each in the form a project declares a file:
+    # the lines as the common tool for the kind writes them.
+    KINDS = { "version.rb" => VersionKind.new(VERSION_RB),
+              "gemspec" => VersionKind.new({ "before" => ".version = '", "after" => "'" }),
+              "package.json" => VersionKind.new(QUOTED),
+              "Cargo.toml" => VersionKind.new(TOML.merge("below" => "[package]")),
+              "pyproject.toml" => VersionKind.new(TOML.merge("below" => "[project]")),
+              # The gem's line under PATH, and under CHECKSUMS.
+              "Gemfile.lock" => NamedKind.new(NamedKind::AS_GIVEN,
+                                              { "before" => "    #{VersionKind::NAME} (", "after" => ")" },
+                                              { "below" => "CHECKSUMS", "before" => "  #{VersionKind::NAME} (",
+                                                "after" => ")" }),
+              "Cargo.lock" => NamedKind.new(NamedKind::AS_GIVEN, LOCKED),
+              "uv.lock" => NamedKind.new(NamedKind::NORMALIZED, LOCKED),
+              # The package's own version, which npm writes first, and its
+              # entry in packages.
+              "package-lock.json" => VersionKind.new(QUOTED, QUOTED.merge("below" => '"": {')) }.freeze
+
+    def self.list(declarations) = declarations.to_a.flat_map { declared(it) }
 
     def self.declared(declaration)
       kind = declaration["kind"]
-      line = kind ? KINDS.fetch(kind) : declaration
-      new(declaration.fetch("path"),
-          VersionLine.new(before: line.fetch("before"), after: line.fetch("after"), below: line["below"]))
+      lines = kind ? KINDS.fetch(kind).lines(declaration["name"]) : [VersionLine.declared(declaration)]
+      lines.map { new(declaration.fetch("path"), it) }
     end
 
     def initialize(path, line)

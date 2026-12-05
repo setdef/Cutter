@@ -139,7 +139,12 @@
           },
           "kind": {
             "description": "A kind of file whose line Cutter knows.",
-            "enum": ["version.rb", "gemspec", "package.json", "Cargo.toml", "pyproject.toml"]
+            "enum": ["version.rb", "gemspec", "package.json", "Cargo.toml", "pyproject.toml", "Gemfile.lock", "Cargo.lock", "uv.lock", "package-lock.json"]
+          },
+          "name": {
+            "description": "The name of the package a lockfile locks, for a kind whose lines name it: Gemfile.lock, Cargo.lock, or uv.lock.",
+            "type": "string",
+            "pattern": "^[^\\r\\n]+$"
           },
           "before": {
             "description": "The literal text right before the version on its line. Empty means the version starts the line.",
@@ -166,7 +171,13 @@
             "required": ["before", "after"],
             "not": { "required": ["kind"] }
           }
-        ]
+        ],
+        "if": {
+          "required": ["kind"],
+          "properties": { "kind": { "enum": ["Gemfile.lock", "Cargo.lock", "uv.lock"] } }
+        },
+        "then": { "required": ["name"] },
+        "else": { "not": { "required": ["name"] } }
       }
     },
     "rules": {
