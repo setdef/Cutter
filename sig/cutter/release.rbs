@@ -567,13 +567,13 @@ module Cutter
   # How a tag's files get to GitHub: published and recorded already, or
   # still to publish from the CI run's artifact.
   class Publication
-    # Makes the publication that `recorded` checks and that `artifact`
-    # holds the files of.
-    def initialize: (RecordedTag recorded, _Files artifact) -> void
+    # Makes the publication that `recorded` checks, that `artifact` holds
+    # the files of, and whose tagged tree `tree` checks.
+    def initialize: (RecordedTag recorded, _Files artifact, TaggedFiles tree) -> void
 
-    # Returns why the artifact can't be published, unless GitHub has
-    # published the release already, which needs no artifact. Returns nil
-    # when the tag can be released or recorded.
+    # Returns why the tagged tree, then the artifact, can't be published,
+    # unless GitHub has published the release already, which needs neither.
+    # Returns nil when the tag can be released or recorded.
     def problem: () -> String?
 
     # Returns true when GitHub has a published release of the tag, which a
@@ -599,6 +599,7 @@ module Cutter
 
     @recorded: RecordedTag
     @artifact: _Files
+    @tree: TaggedFiles
   end
 
   # The checks that stand between a CI run for a tag and the release of that

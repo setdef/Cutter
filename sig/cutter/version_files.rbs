@@ -35,6 +35,60 @@ module Cutter
     @line: VersionLine
   end
 
+  # The files that state a project's version, at one commit, read through
+  # the contents endpoint.
+  class StatedFiles
+    # Reads `files` at `commit` through `github`, one request for each
+    # file, the first time a method asks.
+    def initialize: (_Contents github, Array[VersionFile] files, String commit) -> void
+
+    # Returns each file, in the order of `files`, that doesn't state
+    # `version`: one that states another, holds no line its declaration
+    # describes, or isn't a file at the commit.
+    def other_than: (String version) -> Array[StatedFile]
+
+    # Returns `the version files at` and the commit's first 7 characters.
+    def to_s: () -> String
+
+    @github: _Contents
+    @files: Array[VersionFile]
+    @commit: String
+    @stated: Array[StatedFile]?
+
+    private def stated: () -> Array[StatedFile]
+  end
+
+  # What one version file states.
+  class StatedFile
+    # The file `file`, whose text is `text`, or nil when it is no file.
+    def initialize: (VersionFile file, String? text) -> void
+
+    # Returns the version the file states, or nil when it states none.
+    def version: () -> String?
+
+    # Returns what the file states, after its path: `states 0.3.2`, `has no
+    # line its declaration describes`, or `is not a file`.
+    def to_s: () -> String
+
+    @file: VersionFile
+    @text: String?
+  end
+
+  # The check that a tag's tree states the tag's version in every file its
+  # project declares.
+  class TaggedFiles
+    # Checks the files `files` at the commit of `tagged`, through `github`.
+    def initialize: (_Contents github, Array[VersionFile] files, Tagged tagged) -> void
+
+    # Returns nil when every file states the tag's version, as a project
+    # that declares none does. Otherwise returns why the tag can't be
+    # released, which names each file that doesn't and what it states.
+    def problem: () -> String?
+
+    @files: StatedFiles
+    @version: String
+  end
+
   # The line of a file that states a version, as a declaration describes
   # it: the literal text before and after the version on its line, and,
   # optionally, the literal text that starts the line the search begins

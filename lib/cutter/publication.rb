@@ -2,12 +2,13 @@
 
 module Cutter
   class Publication
-    def initialize(recorded, artifact)
+    def initialize(recorded, artifact, tree)
       @recorded = recorded
       @artifact = artifact
+      @tree = tree
     end
 
-    def problem = (@artifact.problem unless published?)
+    def problem = (@tree.problem || @artifact.problem unless published?)
 
     def published? = @recorded.published?
 

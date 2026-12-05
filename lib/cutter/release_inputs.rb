@@ -9,6 +9,7 @@ require_relative "recorded_tag"
 require_relative "release"
 require_relative "stable_branch"
 require_relative "tagged"
+require_relative "tagged_files"
 
 module Cutter
   class ReleaseInputs
@@ -31,7 +32,10 @@ module Cutter
 
     def commit = @env.fetch("GITHUB_SHA")
 
-    def publication(tag) = Publication.new(RecordedTag.new(@github, tag, trunk, stable(tag)), artifact)
+    def publication(tag)
+      tree = TaggedFiles.new(@github, @project.version_files, Tagged.new(tag, commit))
+      Publication.new(RecordedTag.new(@github, tag, trunk, stable(tag)), artifact, tree)
+    end
 
     def stable(tag) = StableBranch.new(@github, Tagged.new(tag, commit), @project)
 
