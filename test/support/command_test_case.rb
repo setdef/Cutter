@@ -34,6 +34,13 @@ class CommandTestCase < Minitest::Test
     end
   end
 
+  # Holds the settings file `text` in the repository, at the commit the run
+  # is for.
+  def hold(text)
+    files = InvoiceRepository::HELD.fetch(:files).merge([".config/cutter.yml", SHA] => text)
+    @github = FakeGitHub.new(**InvoiceRepository::HELD, files:, jobs: PASSED)
+  end
+
   def tracker = @tracker ||= FakeTracker.new
 
   def annotations = LogLines.annotations(out.string)

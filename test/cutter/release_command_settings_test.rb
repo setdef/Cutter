@@ -41,10 +41,4 @@ class ReleaseCommandSettingsTest < CommandTestCase
                  [run_with("GITHUB_REF_TYPE" => "branch", "GITHUB_REF_NAME" => "feature/csv"), annotations]
   end
 
-  private
-
-  def hold(text)
-    files = InvoiceRepository::HELD.fetch(:files).merge([".config/cutter.yml", SHA] => text)
-    @github = FakeGitHub.new(**InvoiceRepository::HELD, files:, jobs: PASSED)
-  end
 end
