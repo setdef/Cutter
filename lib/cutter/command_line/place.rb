@@ -5,6 +5,8 @@ module Cutter
     class Place
       def self.start_of(line) = line ? new(line, 1) : new
 
+      def self.of_node(node) = node ? new(node.start_line + 1, node.start_column + 1) : new
+
       def initialize(line = nil, column = nil)
         @line = line
         @column = column

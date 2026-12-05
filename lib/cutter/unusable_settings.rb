@@ -2,14 +2,16 @@
 
 module Cutter
   class UnusableSettings
-    def initialize(problem, path = nil)
+    def initialize(problem, path = nil, line = nil, column = nil)
       @problem = problem
       @path = path
+      @line = line
+      @column = column
     end
 
-    # @dynamic problem, path
-    attr_reader :problem, :path
+    # @dynamic problem, path, line, column
+    attr_reader :problem, :path, :line, :column
 
-    def within(lead) = UnusableSettings.new("#{lead}#{@problem}", @path)
+    def within(lead) = UnusableSettings.new("#{lead}#{@problem}", @path, @line, @column)
   end
 end

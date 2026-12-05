@@ -96,7 +96,9 @@ On a terminal, `cutter lint` writes each file with a problem in bold, and the la
 A place is a line and a column, each an integer counted from 1. `cutter lint` gives one where the file it read has it:
 
 - **In a changelog,** the line of the `###` heading Cutter doesn't read, or of the first entry that comes before the first heading, at column 1, where the reader finds a heading and an entry. Lines are counted in the file as it is, so a line that a comment or a code block hides counts.
-- **Nowhere else.** A problem about a whole file, such as `does not exist` or `has no ## [Unreleased] heading`, has no place, and neither has a problem in the settings file.
+- **In the settings file, for a file that isn't YAML,** the line and column where the YAML reader stopped, which its message also gives, as `at line 2 column 3`.
+- **In the settings file, for any other problem,** the place of the key the problem names: its key for a problem about a value, and the item for a problem about an item of a list. Where a key is given twice, the last, whose value Cutter reads.
+- **Nowhere else.** A problem about a whole file, such as `does not exist`, `has no ## [Unreleased] heading`, or `it is not a mapping`, has no place.
 
 The text gives `FILE:LINE:COLUMN:` as compilers and linters do, so an editor or a CI log's page can go to the problem.
 
@@ -139,7 +141,7 @@ printf 'title: 3\n' | cutter lint --config -
 <!-- SPDX-SnippetEnd -->
 
 ```text
-(standard input): title is not a string
+(standard input):1:1: title is not a string
 1 problem in 1 file.
 ```
 
@@ -440,7 +442,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 - It asks GitHub nothing, uses no network, and needs no token.
 - It runs nothing your settings give, such as the `record-command`.
 - `cutter init` writes no workflow, and no file but the settings file and the folders on its path. It moves no input but those the settings file replaces.
-- It gives no line or column for a problem about a whole file, or a problem in the settings file.
+- It gives no line or column for a problem about a whole file.
 - It installs nothing, and updates nothing, itself included.
 
 ## Limits

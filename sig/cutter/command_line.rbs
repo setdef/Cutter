@@ -776,6 +776,10 @@ module Cutter
       # `cutter lint` found no problem.
       def files: () -> Array[String]
 
+      # Returns the text the settings are read from, read once, as
+      # SettingsText reads it, or an empty String when there is none.
+      def text: () -> String
+
       # Returns the settings, as SettingsText#settings gives them. Raises
       # Refusal when it can't read them.
       def settings: () -> (FileSettings | UnusableSettings)
@@ -812,6 +816,7 @@ module Cutter
 
         @name: String
         @folder: String
+        @text: String?
       end
 
       # Settings on standard input.
@@ -822,6 +827,7 @@ module Cutter
         def initialize: (IO | StringIO input) -> void
 
         @input: IO | StringIO
+        @text: String?
       end
 
       # No settings file, which the workflows read as their inputs'
@@ -874,6 +880,51 @@ module Cutter
       # The path of each changelog the settings list, from the root of the
       # repository.
       attr_reader changelogs: Array[String]
+
+      # Returns where the problem of unusable `settings` is in the text of
+      # `source`: the line and column libyaml gives for text that isn't
+      # YAML, and otherwise the place of the key path the problem names, by
+      # YamlPlaces, which is none for a problem about the whole file.
+      def self.place: (UnusableSettings settings, _SettingsSource source) -> Place
+    end
+
+    # Finds where a key path is in a YAML text, from Psych's parse tree,
+    # which it reads for places alone: Cutter's settings come from
+    # `safe_load`.
+    class YamlPlaces
+      # Reads `text`, which `safe_load` has read.
+      def initialize: (String text) -> void
+
+      # Returns the place, counted from 1, of the key path `steps`, as
+      # KeyPath#steps gives it: the key's own place when the last step is a
+      # key, and the item's when it is an index. Where a key is given twice,
+      # it is the last, as `safe_load` reads it. Returns no place for no
+      # steps, and for steps the text has no node for.
+      def at: (Array[String | Integer] steps) -> Place
+
+      @text: String
+
+      private def document: () -> Psych::Nodes::Node?
+    end
+
+    # The nodes of Psych's parse tree that a key path goes through.
+    module YamlNodes
+      # Returns the node that `steps`, as KeyPath#steps gives them, lead to
+      # from `node`: the key's own node when the last step is a key, and the
+      # item's when it is an index. Returns nil for no steps, and for steps
+      # the nodes have none for.
+      def self.find: (Psych::Nodes::Node? node, Array[String | Integer] steps) -> Psych::Nodes::Node?
+
+      # Returns the key's node and value node of the step `step` into
+      # `node`, when it is a mapping and the step a key: the last of that
+      # key, as `safe_load` reads a key given twice. For a sequence and an
+      # index, returns nil and the item's node. Returns nil for any other
+      # step.
+      def self.child: (Psych::Nodes::Node? node, String | Integer step) -> Array[Psych::Nodes::Node?]?
+
+      # Returns the last pair of a key node and its value node in `mapping`
+      # whose key is the scalar `name`, or nil.
+      def self.pair: (Psych::Nodes::Mapping mapping, String | Integer name) -> Array[Psych::Nodes::Node]?
     end
 
     # The problems `cutter lint` finds in one changelog.
@@ -923,6 +974,10 @@ module Cutter
       # Returns the place at the start of `line`, which is its column 1, or
       # no place when `line` is nil.
       def self.start_of: (Integer? line) -> Place
+
+      # Returns the place where the parse tree's `node` starts, counted from
+      # 1, or no place when `node` is nil.
+      def self.of_node: (Psych::Nodes::Node? node) -> Place
 
       # Holds `line` and `column`, each counted from 1, or nil when the
       # place has none. A place with a column has a line.

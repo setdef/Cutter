@@ -13,7 +13,7 @@ class LintColorTest < LintTestCase
     add(SETTINGS => "title: 3\n")
     on_terminal(:out, :err)
 
-    assert_equal "#{BOLD}.config/cutter.yml:#{RESET} title is not a string\n#{RED}1 problem in 1 file.#{RESET}\n",
+    assert_equal "#{BOLD}.config/cutter.yml:1:1:#{RESET} title is not a string\n#{RED}1 problem in 1 file.#{RESET}\n",
                  lint[1]
   end
 

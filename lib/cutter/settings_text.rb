@@ -13,7 +13,7 @@ module Cutter
 
     def settings
       problem = @yaml.problem
-      problem ? UnusableSettings.new(problem) : checked(@yaml.document)
+      problem ? UnusableSettings.new(problem, nil, @yaml.line, @yaml.column) : checked(@yaml.document)
     end
 
     private

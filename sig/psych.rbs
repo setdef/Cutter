@@ -1,0 +1,51 @@
+# Ruby's YAML reader, of which Cutter declares only what it reads for the
+# places of a key path.
+module Psych
+  # Returns the parse tree of the YAML `text`, one Nodes::Stream, which
+  # holds a Nodes::Document for each document, without making Ruby values
+  # of any of it.
+  def self.parse_stream: (String text) -> Nodes::Stream
+
+  # The nodes of the parse tree that Psych.parse_stream gives.
+  module Nodes
+    # A node of the parse tree.
+    class Node
+      # The nodes under this one: the pairs of a mapping, key then value,
+      # the items of a sequence, or the root of a document.
+      def children: () -> Array[Node]
+
+      # The line where the node starts, counted from 0.
+      def start_line: () -> Integer
+
+      # The column where the node starts, counted from 0.
+      def start_column: () -> Integer
+    end
+
+    # A parsed text, which holds a document for each YAML document in it.
+    class Stream < Node
+      # Returns the documents of the text.
+      def children: () -> Array[Document]
+    end
+
+    # A YAML document, which holds its root node.
+    class Document < Node
+      # Returns the node the document holds, or nil for a document of
+      # nothing.
+      def root: () -> Node?
+    end
+
+    # A mapping, whose children are the keys and values, in turn.
+    class Mapping < Node
+    end
+
+    # A sequence, whose children are its items.
+    class Sequence < Node
+    end
+
+    # A scalar, such as a plain or quoted key.
+    class Scalar < Node
+      # The text of the scalar, without its quotes.
+      def value: () -> String
+    end
+  end
+end

@@ -35,6 +35,7 @@ module Cutter
         def initialize(name, folder)
           @name = name
           @folder = folder
+          @text = nil
         end
 
         # @dynamic name
@@ -42,19 +43,24 @@ module Cutter
 
         def files = [@name]
 
-        def settings = SettingsText.new(DiskFile.new(File.expand_path(@name, @folder), @name).text).settings
+        def text = @text ||= DiskFile.new(File.expand_path(@name, @folder), @name).text
+
+        def settings = SettingsText.new(text).settings
       end
 
       class Piped
         def initialize(input)
           @input = input
+          @text = nil
         end
 
         def name = "(standard input)"
 
         def files = [name]
 
-        def settings = SettingsText.new(GitHub::RawText.new(@input.read.to_s).to_s).settings
+        def text = @text ||= GitHub::RawText.new(@input.read.to_s).to_s
+
+        def settings = SettingsText.new(text).settings
       end
 
       class None
@@ -70,6 +76,8 @@ module Cutter
         def name = SettingsFile::PATH
 
         def files = []
+
+        def text = ""
       end
     end
   end

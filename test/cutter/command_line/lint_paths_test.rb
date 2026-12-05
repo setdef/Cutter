@@ -8,7 +8,7 @@ class LintPathsTest < LintTestCase
   def test_reads_the_settings_at_the_root_of_the_repository_from_a_folder_in_it
     add(SETTINGS => "title: 3\n", "gems/invoice/invoice.gemspec" => "")
 
-    assert_equal ".config/cutter.yml: title is not a string\n1 problem in 1 file.\n", lint_in("gems/invoice")[1]
+    assert_equal ".config/cutter.yml:1:1: title is not a string\n1 problem in 1 file.\n", lint_in("gems/invoice")[1]
   end
 
   def test_checks_the_changelogs_from_the_root_of_the_repository

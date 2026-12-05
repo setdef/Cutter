@@ -9,7 +9,7 @@ class LintGitHubTest < LintTestCase
   def test_writes_each_problem_as_an_error_annotation_on_its_file
     add(SETTINGS => "title: 3\n")
 
-    assert_equal [1, "::error file=.config/cutter.yml::title is not a string\n1 problem in 1 file.\n", ""],
+    assert_equal [1, "::error file=.config/cutter.yml,line=1,col=1::title is not a string\n1 problem in 1 file.\n", ""],
                  lint("--format", "github")
   end
 

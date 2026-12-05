@@ -42,9 +42,10 @@ module Cutter
 
   # Settings Cutter can't use, which answer no setting, only why.
   class UnusableSettings
-    # Holds `problem`, why Cutter can't use the settings, and `path`, the
-    # key path of the value that has the problem, when there is one.
-    def initialize: (String problem, ?KeyPath? path) -> void
+    # Holds `problem`, why Cutter can't use the settings, `path`, the key
+    # path of the value that has the problem, when there is one, and the
+    # `line` and `column` where the text isn't YAML, when libyaml says so.
+    def initialize: (String problem, ?KeyPath? path, ?Integer? line, ?Integer? column) -> void
 
     # Why Cutter can't use the settings, such as `Cutter can't use
     # .config/cutter.yml at 4f2a9c1: title is not a string`.
@@ -54,12 +55,20 @@ module Cutter
     # about the whole file, or the file isn't YAML Psych can read.
     attr_reader path: KeyPath?
 
+    # The line where the text isn't YAML, counted from 1, or nil.
+    attr_reader line: Integer?
+
+    # The column where the text isn't YAML, counted from 1, or nil.
+    attr_reader column: Integer?
+
     # Returns settings Cutter can't use for the same problem and path, with
     # `lead` before the problem's words.
     def within: (String lead) -> UnusableSettings
 
     @problem: String
     @path: KeyPath?
+    @line: Integer?
+    @column: Integer?
   end
 
   # A settings file, as its text reads at a commit.
@@ -189,8 +198,17 @@ module Cutter
     # #problem has returned nil, and nil before.
     def document: () -> untyped
 
+    # Returns the line where libyaml says the text isn't YAML, counted from
+    # 1, once #problem has returned that problem, and otherwise nil.
+    def line: () -> Integer?
+
+    # Returns the column where libyaml says the text isn't YAML, counted
+    # from 1, once #problem has returned that problem, and otherwise nil.
+    def column: () -> Integer?
+
     @text: String
     @document: untyped
+    @syntax: untyped
 
     private def oversized: () -> String?
     private def read: () -> String?

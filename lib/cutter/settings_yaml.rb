@@ -12,12 +12,17 @@ module Cutter
     def initialize(text)
       @text = text
       @document = nil
+      @syntax = nil
     end
 
     def problem = oversized || read
 
     # @dynamic document
     attr_reader :document
+
+    def line = @syntax&.line
+
+    def column = @syntax&.column
 
     private
 
@@ -29,7 +34,8 @@ module Cutter
     rescue Psych::SyntaxError
       # Psych's message gives libyaml's words for what it found, and where,
       # never the file's text, after the name of a file it wasn't given.
-      "it is not YAML: #{$ERROR_INFO.to_s.delete_prefix('(<unknown>): ')}"
+      @syntax = $ERROR_INFO
+      "it is not YAML: #{@syntax.to_s.delete_prefix('(<unknown>): ')}"
     rescue StandardError, SystemStackError
       # What safe_load refuses by default, such as an alias or a class it
       # doesn't permit. It also raises an ArgumentError, or another error,

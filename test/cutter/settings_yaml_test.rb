@@ -31,6 +31,24 @@ class SettingsYamlTest < Minitest::Test
                  problem("title: [secret\n")
   end
 
+  def test_gives_the_line_and_column_of_libyaml
+    problem("title: x\n b: 2\n")
+
+    assert_equal [2, 3], [@yaml.line, @yaml.column]
+  end
+
+  def test_gives_no_line_or_column_for_a_text_that_is_yaml
+    problem("title: x\n")
+
+    assert_equal [nil, nil], [@yaml.line, @yaml.column]
+  end
+
+  def test_gives_no_line_or_column_for_a_text_that_psych_refuses_for_another_reason
+    problem("a: &x 1\nb: *x\n")
+
+    assert_equal [nil, nil], [@yaml.line, @yaml.column]
+  end
+
   def test_reads_a_text_with_no_document_as_nothing
     empty = [problem(""), document]
     comments = [problem("# title: Invoice\n"), document]
