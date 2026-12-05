@@ -11,6 +11,8 @@ on:
           has .config/cutter.yml at the run's commit, and the file holds at least one of title, changelog,
           record-command, packages, and release-without-tag, Cutter reads this setting from that file, or takes its
           default when the file leaves it out, and doesn't read this input.
+          Deprecated: give this setting in .config/cutter.yml instead, and a later major version of Cutter
+          will remove this input.
         required: false
         type: string
         default: CHANGELOG.md
@@ -22,6 +24,8 @@ on:
           commit, and the file holds at least one of title, changelog, record-command, packages, and
           release-without-tag, Cutter reads this setting from that file, or takes its default when the file leaves it
           out, and doesn't read this input.
+          Deprecated: give this setting in .config/cutter.yml instead, and a later major version of Cutter
+          will remove this input.
         required: false
         type: string
         default: ""

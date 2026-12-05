@@ -9,13 +9,14 @@ class ReleaseCommandLogTest < CommandTestCase
   def test_logs_the_summary_line_of_a_run_for_a_branch
     run_with(BRANCH)
 
-    assert_equal summary, out.string
+    assert_equal "#{LogLines::INPUTS_NOTICE}#{whole_summary}", out.string
   end
 
   def test_logs_the_summary_line_of_a_run_for_a_tag
     run_with
 
-    assert_equal "Published the release v0.4.0 of #{SHA}.\n", out.string
+    assert_equal "#{LogLines::INPUTS_NOTICE}#{Cutter::Deprecations::INPUTS}\n" \
+                 "Published the release v0.4.0 of #{SHA}.\n", out.string
   end
 
   def test_logs_the_notice_of_a_branch_it_previews_nothing_on

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "English"
+require_relative "deprecations"
 require_relative "github/error"
 require_relative "release_concerns"
 require_relative "release_inputs"
@@ -22,7 +23,7 @@ module Cutter
       settings = Settings.read(@env, github)
       case settings
       when UnusableSettings then stop.refused(settings.problem)
-      else settle(ReleaseInputs.of_tag(StepEnv.new(@env, settings), github), github)
+      else settle(settings, github)
       end
     rescue GitHub::Error
       stop.waiting($ERROR_INFO)
@@ -30,7 +31,12 @@ module Cutter
 
     private
 
-    def settle(candidate, github)
+    def settle(settings, github)
+      Deprecations.new(settings).announce(@step)
+      judge(ReleaseInputs.of_tag(StepEnv.new(@env, settings), github), github)
+    end
+
+    def judge(candidate, github)
       problem = candidate.problem(github, Integer(@env.fetch("CUTTER_CHECK_RUN_ID")))
       return stop.held(problem) if problem
 

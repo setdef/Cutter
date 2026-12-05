@@ -21,16 +21,16 @@ SPDX-SnippetCopyrightText: 2026 setdef
 
 The job pins Cutter by commit, as [Pinning Cutter](README.md#pinning-cutter) says.
 
-Give it the same `changelog` and `packages` inputs as the release workflow, or leave both out of both.
+Keep `changelog` and `packages` in [the settings file](release.md#the-settings-file), `.config/cutter.yml`, which this job and the release job both read, and give this job no inputs. When the file holds at least one of the release workflow's five settings, the job reads `changelog` and `packages` from it, as the release workflow does, and none of its inputs. A file that holds none of the five, such as one that holds only a `build-cop` key, leaves the job on its inputs, and then you give it the same `changelog` and `packages` inputs as the release workflow, or leave both out of both.
 
-When your repository has [the settings file](release.md#the-settings-file), `.config/cutter.yml`, and the file holds at least one of the release workflow's five settings, the job reads `changelog` and `packages` from it, as the release workflow does, and none of its inputs: give it none. A file that holds none of the five, such as one that holds only a `build-cop` key, leaves the job on its inputs.
+The `changelog` and `packages` inputs are deprecated, and a later major version of Cutter will remove them: [Deprecated settings](release.md#deprecated-settings). This workflow writes no notice of it. The release workflow's release step does, once for the run, when the settings come from inputs.
 
 ## Inputs
 
 | Input | Type | Default | What it is |
 | - | - | - | - |
-| `changelog` | string | `CHANGELOG.md` | The path of your changelog, from the repository's root, as the release workflow's [`changelog`](release.md#inputs) input gives it. Not read when [the settings file](release.md#the-settings-file) holds any of the release workflow's five settings. |
-| `packages` | string | empty | The packages of a repository that holds several, one line each, as the release workflow's [`packages`](release.md#packages) input gives them. Not read when [the settings file](release.md#the-settings-file) holds any of the release workflow's five settings. |
+| `changelog` | string | `CHANGELOG.md` | The path of your changelog, from the repository's root, as the release workflow's [`changelog`](release.md#inputs) input gives it. Not read when [the settings file](release.md#the-settings-file) holds any of the release workflow's five settings. Deprecated: give `changelog` in the settings file instead. |
+| `packages` | string | empty | The packages of a repository that holds several, one line each, as the release workflow's [`packages`](release.md#packages) input gives them. Not read when [the settings file](release.md#the-settings-file) holds any of the release workflow's five settings. Deprecated: give `packages` in the settings file instead. |
 
 ## Outputs
 

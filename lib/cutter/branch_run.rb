@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "deprecations"
 require_relative "preview_inputs"
 require_relative "settings"
 require_relative "step_env"
@@ -26,6 +27,7 @@ module Cutter
     private
 
     def preview(settings, github, checkouts)
+      Deprecations.new(settings).announce(@step)
       notice = Trigger.new(@env).notice(settings.packages)
       return pass(notice) if notice
 

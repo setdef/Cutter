@@ -463,7 +463,8 @@ module Cutter
     @desk: Issues::_Desk
     @err: IO | StringIO
 
-    private def settle: (Release candidate, _GitHub github) -> Integer
+    private def settle: (_Settings settings, _GitHub github) -> Integer
+    private def judge: (Release candidate, _GitHub github) -> Integer
     private def publish: (Release candidate, _GitHub github) -> Integer
     private def record: (Release candidate) -> Integer
     private def finished: (String done) -> Integer

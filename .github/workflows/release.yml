@@ -22,6 +22,8 @@ on:
           invoice/v0.4.0. When the repository has .config/cutter.yml at the run's commit, and the file holds at least
           one of title, changelog, record-command, packages, and release-without-tag, Cutter reads this setting from
           that file, or takes its default when the file leaves it out, and doesn't read this input.
+          Deprecated: give this setting in .config/cutter.yml instead, and a later major version of Cutter
+          will remove this input.
         required: false
         type: string
         default: ""
@@ -33,6 +35,8 @@ on:
           the repository has .config/cutter.yml at the run's commit, and the file holds at least one of title,
           changelog, record-command, packages, and release-without-tag, Cutter reads this setting from that file, or
           takes its default when the file leaves it out, and doesn't read this input.
+          Deprecated: give this setting in .config/cutter.yml instead, and a later major version of Cutter
+          will remove this input.
         required: false
         type: string
         default: CHANGELOG.md
@@ -52,6 +56,8 @@ on:
           commit, and the file holds at least one of title, changelog, record-command, packages, and
           release-without-tag, Cutter reads this setting from that file, or takes its default when the file leaves it
           out, and doesn't read this input.
+          Deprecated: version-files in .config/cutter.yml keeps your version files in step before the tag, and
+          a later major version of Cutter will remove this input.
         required: false
         type: string
         default: ""
@@ -70,6 +76,8 @@ on:
           .config/cutter.yml at the run's commit, and the file holds at least one of title, changelog, record-command,
           packages, and release-without-tag, Cutter reads this setting from that file, or takes its default when the
           file leaves it out, and doesn't read this input.
+          Deprecated: give this setting in .config/cutter.yml instead, and a later major version of Cutter
+          will remove this input.
         required: false
         type: string
         default: ""
@@ -84,6 +92,8 @@ on:
           releases through its run either way. When the repository has .config/cutter.yml at the run's commit, and the
           file holds at least one of title, changelog, record-command, packages, and release-without-tag, Cutter reads
           this setting from that file, or takes its default when the file leaves it out, and doesn't read this input.
+          Deprecated: give this setting in .config/cutter.yml instead, and a later major version of Cutter
+          will remove this input.
         required: false
         type: boolean
         default: true
@@ -242,6 +252,7 @@ jobs:
           CUTTER_TITLE: ${{ inputs.title }}
           CUTTER_CHANGELOG: ${{ inputs.changelog }}
           CUTTER_PACKAGES: ${{ inputs.packages }}
+          CUTTER_RECORD_COMMAND: ${{ inputs.record-command }}
           CUTTER_CHECK_RUN_ID: ${{ job.check_run_id }}
           CUTTER_RELEASE_WITHOUT_TAG: ${{ inputs.release-without-tag }}
           CUTTER_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}

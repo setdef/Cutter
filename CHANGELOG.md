@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Deprecated
+
+- The `changelog`, `packages`, `record-command`, `title`, and `release-without-tag` inputs of the release workflow, and the `changelog` and `packages` inputs of the version workflow, are deprecated, and a later major version will remove them. Give those settings once, in `.config/cutter.yml`, which both workflows read; `cutter init` writes the file from your workflows' inputs. A run whose inputs give any of them a value other than its default says so in a notice and in the run's summary, once. The input is read as before: [Deprecated settings](docs/reference/release.md#deprecated-settings).
+- `record-command`, as an input and as a key of `.config/cutter.yml`, is deprecated, and a later major version will remove it. `version-files` keeps your project's version files in step before the tag, with no command to run. A run with a record command says so in a notice and in the run's summary, once: [Version files](docs/reference/release.md#version-files).
+
 ## [0.9.2] - 2026-12-05
 
 ### Added

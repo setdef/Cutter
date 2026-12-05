@@ -2,7 +2,9 @@
 
 In this guide, you run `cutter init` in your repository. It writes `.config/cutter.yml`, the settings file Cutter's workflows read, so that you give no setting twice, and tells you which inputs to delete from your workflows, or, for a project new to Cutter, which jobs to add. It changes no workflow itself: you make each change it lists, check the result, and push.
 
-You need `cutter` on your `PATH`, from the release of Cutter your workflows pin, or that you mean to pin: [Get the command line](get-cutter.md). Run each command in a clone of your repository. The examples use the gem `invoice`, whose `.github/workflows/ci.yml` is the one [Getting started](../getting-started.md#2-add-the-ci-workflow) shows, with `title` and `record-command` in the release job's `with:`.
+The `changelog`, `packages`, `record-command`, `title`, and `release-without-tag` inputs are deprecated, and a later major version of Cutter will remove them, so a run that gives one says so in a notice: [Deprecated settings](../reference/release.md#deprecated-settings). `record-command` is deprecated wherever you give it, in the file too: `version-files` keeps your version files in step before the tag, so list them in the file and delete the command: [Keep the version files of a project installed from its tag in step](check-version-file.md).
+
+You need `cutter` on your `PATH`, from the release of Cutter your workflows pin, or that you mean to pin: [Get the command line](get-cutter.md). Run each command in a clone of your repository. The examples use the gem `invoice`, whose `.github/workflows/ci.yml` is the one [Getting started](../getting-started.md#3-add-the-ci-workflow) shows, written before the settings file existed: it has `title` and `record-command` in the release job's `with:`.
 
 ## 1. See what it would write
 
@@ -79,7 +81,7 @@ Delete each input that `cutter init` listed to delete, and keep each one it list
 > [!WARNING]
 > **Pin Cutter v0.6.2 or later first.** Before v0.6.2, Cutter's workflows read the file in ways that can drop the settings you delete from `with:`, or ignore the inputs you keep, with no warning. `cutter init` can't learn which release a pin is, since it asks GitHub nothing: [Pinning Cutter](../reference/README.md#pinning-cutter).
 
-For a project whose workflows call none of Cutter's, `cutter init` shows the version job and the release job instead, pinned at the commit of the `cutter` you ran, with `if: ${{ !cancelled() }}` on the release job. Add them under `jobs:` in your CI workflow, and put every job that builds or tests in the release job's `needs:`. [Getting started](../getting-started.md#2-add-the-ci-workflow) shows a whole CI workflow around them: the triggers, the concurrency group, and a build that writes the version Cutter names.
+For a project whose workflows call none of Cutter's, `cutter init` shows the version job and the release job instead, pinned at the commit of the `cutter` you ran, with `if: ${{ !cancelled() }}` on the release job. Add them under `jobs:` in your CI workflow, and put every job that builds or tests in the release job's `needs:`. [Getting started](../getting-started.md#3-add-the-ci-workflow) shows a whole CI workflow around them: the triggers, the concurrency group, and a build that writes the version Cutter names.
 
 ## 5. Check, commit, and push
 

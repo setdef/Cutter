@@ -166,6 +166,10 @@ module Cutter
     # commit it is for.
     def release_without_tag?: () -> bool
 
+    # Returns true when the settings come from the step's inputs and the
+    # caller gave any of them a value other than its default.
+    def inputs_given?: () -> bool
+
     # Returns the changelog and the packages, as the version workflow keeps
     # them in its record, under the keys `changelog` and `packages`, so that
     # the release job can tell whether both read the same.
@@ -210,8 +214,17 @@ module Cutter
     # Returns true when the release-without-tag input is `true`.
     def release_without_tag?: () -> bool
 
+    # Returns true when an input holds a value other than its default: a
+    # value Cutter can't tell from the default, which GitHub gives a called
+    # workflow when the caller gives none, reads as not given.
+    def inputs_given?: () -> bool
+
     # Returns the changelog and packages inputs, as given.
     def recorded: () -> Hash[Symbol, String]
+
+    # What each input's variable holds when the caller gave the input no
+    # value, which reads as not given.
+    DEFAULTS: Hash[String, String]
 
     @env: _Env
     @backports: Backports

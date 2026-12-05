@@ -54,7 +54,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```
 <!-- SPDX-SnippetEnd -->
 
-The version goes in `env:`, so that nothing from the output is pasted into the script's text. Write it in the same job that builds and tests the files, so the files your tests checked carry the version. The change stays in the runner's checkout: nothing pushes it to a branch. After the release, Cutter's `record-command` raises the version on the branch the commit is on, which is trunk or, for a commit on a `release/X.Y` branch, that branch. Cutter runs no `record-command` on trunk for a release from a release branch, so trunk's version file stays as it is: [The release workflow's `record-command`](../reference/release.md#record-command).
+The version goes in `env:`, so that nothing from the output is pasted into the script's text. Write it in the same job that builds and tests the files, so the files your tests checked carry the version. The change stays in the runner's checkout: nothing pushes it to a branch. To keep the version file on the branch in step with each release, list it under `version-files` in `.config/cutter.yml`, and Cutter writes the version into it in a commit before the tag, with no command of yours: [Keep the version files of a project installed from its tag in step](check-version-file.md). Cutter's `record-command`, which raised the version after the release, is deprecated: [Deprecated settings](../reference/release.md#deprecated-settings).
 
 When `version` is empty, the run releases nothing, so leave the version as it is: those builds are tested and never published.
 

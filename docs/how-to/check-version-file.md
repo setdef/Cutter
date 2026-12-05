@@ -59,7 +59,7 @@ A repository of several packages gives each package's files in its entry of `pac
 
 Cutter writes the files, so nothing else should raise them:
 
-- Leave the files out of your `record-command`. The record step runs it on the branch as it stands after the release, where a later version commit may have written a higher version.
+- Leave the files out of your `record-command`, and delete a `record-command` that only raises them. `record-command` is deprecated, and a later major version of Cutter will remove it: `version-files` keeps your version files in step before the tag, with no command to run ([Deprecated settings](../reference/release.md#deprecated-settings)). The record step runs the command on the branch as it stands after the release, where a later version commit may have written a higher version.
 - If you copied a job that compares a version file with the version workflow's output, from an earlier version of this guide, delete it, and take it out of the `needs:` of `release`. It fails the run of every commit whose files Cutter hasn't written yet.
 - You needn't raise the files with the changelog entry. A commit whose files state the version its changelog calls for releases with no version commit, and a passing run writes a version that its changelog calls for over a lower one. It never writes over a higher one.
 

@@ -23,6 +23,8 @@ module Cutter
       @values = DEFAULTS.merge(values)
     end
 
+    def inputs_given? = false
+
     def beyond(keys) = @given.except(*keys)
 
     def release? = @given.keys.intersect?(RELEASE_KEYS)

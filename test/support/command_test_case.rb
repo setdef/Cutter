@@ -5,6 +5,7 @@ require "support/fake_checkout"
 require "support/fake_github"
 require "support/log_lines"
 require "support/invoice_repository"
+require "cutter/deprecations"
 require "cutter/release_command"
 require "support/fake_tracker"
 
@@ -43,9 +44,16 @@ class CommandTestCase < Minitest::Test
 
   def tracker = @tracker ||= FakeTracker.new
 
+  # A run says first that the inputs are deprecated, as LogLines explains.
+  # ReleaseCommandDeprecationTest reads that notice, with #whole_annotations
+  # and #whole_summary; the other tests read what follows it.
   def annotations = LogLines.annotations(out.string)
 
-  def outputs = @files.fetch(:output)
+  def summary = whole_summary.delete_prefix("#{Cutter::Deprecations::INPUTS}\n")
 
-  def summary = @files.fetch(:summary)
+  def whole_annotations = LogLines.whole(out.string)
+
+  def whole_summary = @files.fetch(:summary)
+
+  def outputs = @files.fetch(:output)
 end

@@ -143,6 +143,9 @@ module Cutter
     # Returns the value of `release-without-tag`.
     def release_without_tag?: () -> bool
 
+    # Returns false: the file gives the settings, and no input is read.
+    def inputs_given?: () -> bool
+
     # Returns the backport policy the file's `backports` mapping gives, which
     # carries no fix when the file has none.
     def backports: () -> Backports

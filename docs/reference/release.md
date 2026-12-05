@@ -338,17 +338,17 @@ release/1.0 takes no fix, since the backport policy keeps it living for neither 
 | Input | Type | Default | What it is |
 | - | - | - | - |
 | `artifact` | string | empty | The name of the artifact that the calling run uploads with the files a release publishes. Empty publishes no files, and no `SHA256SUMS`: [`artifact`](#artifact). |
-| `title` | string | your repository's name | The start of each release's title. The release of `v0.4.0` is titled `TITLE 0.4.0`. A package's release is titled with its tag prefix instead: [`packages`](#packages). |
-| `changelog` | string | `CHANGELOG.md` | The path of your changelog, from the repository's root. With the `packages` input, each package's line gives its changelog instead. |
-| `record-command` | string | empty | A shell command that the record step runs after it dates the changelog, to raise the version in your version files. Empty runs no command. |
-| `packages` | string | empty | The packages of a repository that holds several, each released apart from the others, one line each: [`packages`](#packages). Empty releases the repository as one project. |
-| `release-without-tag` | boolean | `true` | Whether a run for `trunk` or a release branch releases the commit it is for: [`release-without-tag`](#release-without-tag). |
+| `title` | string | your repository's name | The start of each release's title. The release of `v0.4.0` is titled `TITLE 0.4.0`. A package's release is titled with its tag prefix instead: [`packages`](#packages). Deprecated: give `title` in [the settings file](#the-settings-file) instead. |
+| `changelog` | string | `CHANGELOG.md` | The path of your changelog, from the repository's root. With the `packages` input, each package's line gives its changelog instead. Deprecated: give `changelog` in [the settings file](#the-settings-file) instead. |
+| `record-command` | string | empty | A shell command that the record step runs after it dates the changelog, to raise the version in your version files. Empty runs no command. Deprecated: [`version-files`](#version-files) keeps your version files in step before the tag. |
+| `packages` | string | empty | The packages of a repository that holds several, each released apart from the others, one line each: [`packages`](#packages). Empty releases the repository as one project. Deprecated: give `packages` in [the settings file](#the-settings-file) instead. |
+| `release-without-tag` | boolean | `true` | Whether a run for `trunk` or a release branch releases the commit it is for: [`release-without-tag`](#release-without-tag). Deprecated: give `release-without-tag` in [the settings file](#the-settings-file) instead. |
 | `app-id` | string | empty | The ID, or client ID, of the GitHub App that tags a commit, or moves `stable`, when the run's token can't, as [A GitHub App](#a-github-app) describes. Empty means no App. |
 | `app-environment` | string | empty | The name of the environment of your repository that holds the `app-private-key` secret, which the release job names, as [A GitHub App](#a-github-app) describes. Empty means none. |
 
 The workflow takes one secret, `app-private-key`, which may be left out: the private key of the App whose ID `app-id` holds, as [A GitHub App](#a-github-app) describes.
 
-When your repository has the file `.config/cutter.yml`, and the file holds at least one of `title`, `changelog`, `record-command`, `packages`, and `release-without-tag`, the run reads those five settings from it, and none of those five inputs: [The settings file](#the-settings-file).
+When your repository has the file `.config/cutter.yml`, and the file holds at least one of `title`, `changelog`, `record-command`, `packages`, and `release-without-tag`, the run reads those five settings from it, and none of those five inputs: [The settings file](#the-settings-file). The five inputs, and `record-command` wherever it is given, are deprecated: [Deprecated settings](#deprecated-settings).
 
 ### The settings file
 
@@ -398,6 +398,28 @@ Cutter stops every run for such a file, a run for a branch it previews nothing o
 
 Cutter publishes a JSON Schema of the file, `schema/cutter.schema.json`, JSON Schema draft 2020-12, beside its workflows, so that an editor completes and checks the file. Point your editor at the schema at the commit of Cutter you pin, whose raw address is `https://raw.githubusercontent.com/setdef/Cutter/`, that commit's full SHA, and `/schema/cutter.schema.json`. The schema can't say that two packages may not share a prefix, so only Cutter refuses that.
 
+### Deprecated settings
+
+Not in v0.9.2 or earlier: [setdef/Cutter#104](https://github.com/setdef/Cutter/issues/104).
+
+A later major version of Cutter will remove two ways to configure the release and version workflows. Until then, both work as they did, and a run says so in a notice.
+
+| Deprecated | Replaced by |
+| - | - |
+| The `changelog`, `packages`, `record-command`, `title`, and `release-without-tag` inputs of the release workflow, and the `changelog` and `packages` inputs of the [version workflow](version.md) | The key of the same name in [the settings file](#the-settings-file), which both workflows read, so you give each setting once. `cutter init` writes the file from your workflows' inputs, and lists the inputs to delete: [Set up a project with `cutter init`](../how-to/cutter-init.md). |
+| `record-command`, as an input or as a key of the settings file | `version-files` in the settings file, which writes your project's version into the files that state it, in a commit before the tag, with no command to run: [Version files](#version-files). |
+
+The release step writes the notices, in a run for a tag and in a run for a branch alike, once it has read the settings, and writes them to the summary and to the log, as [The log of a run](#the-log-of-a-run) says. The version, record, and carry steps write none, so a run says each once, whatever workflows it calls.
+
+| Message | Kind | Cause |
+| - | - | - |
+| ``The changelog, packages, record-command, title, and release-without-tag inputs are deprecated, and a later major version of Cutter will remove them. `cutter init` moves them into .config/cutter.yml, which the release and version workflows both read: https://github.com/setdef/Cutter/blob/trunk/docs/reference/release.md#the-settings-file`` | notice | The settings come from the inputs, and you gave at least one of the five a value other than its default. |
+| `record-command is deprecated, and a later major version of Cutter will remove it. version-files in .config/cutter.yml keeps your version files in step before the tag: https://github.com/setdef/Cutter/blob/trunk/docs/reference/release.md#version-files` | notice | The record command isn't empty, whether it comes from the input or from the settings file. |
+
+GitHub hands a called workflow an input's default when the caller gives none, so Cutter can't tell an input you gave from its default, and a default says nothing: `release-without-tag: true`, `changelog: CHANGELOG.md`, and an empty `title`, `packages`, or `record-command` give no notice. When the settings file holds any of the five keys, Cutter ignores the inputs and gives no notice of them. A run that gives both notices writes the first of the two above, then the second.
+
+The notices change nothing else. A run with a deprecated setting releases what it released before, and neither notice is a warning or a failure.
+
 ### `artifact`
 
 With the input left out, or empty, a release publishes its notes and no files, and writes no `SHA256SUMS`, since a file of the checksums of no files would list nothing. The release job downloads no artifact, so your CI workflow needs no job that uploads one, and no step of Cutter checks for one. Leave it out for a project that people install straight from its git tag, which builds nothing to publish: GitHub attaches the tagged tree to every release as its source code archives. Every other step goes as it does with an artifact.
@@ -409,6 +431,8 @@ With an artifact named, every file in the artifact is published under its file n
 The calling run uploads the artifact with [`actions/upload-artifact`](https://github.com/actions/upload-artifact), in a job the `release` job needs. That job builds your project with the version the [version workflow](version.md) names, which on a tag run is the tag's: [Publish what your CI builds](../how-to/publish-ci-artifacts.md).
 
 ### `record-command`
+
+Deprecated: a later major version of Cutter will remove `record-command`, as an input and as a key of the settings file. [`version-files`](#version-files) keeps your version files in step before the tag, with no command, and a run that has a record command says so in a notice: [Deprecated settings](#deprecated-settings).
 
 The command runs with `bash`, in a checkout of the branch the release is recorded on, with these variables set:
 
@@ -443,6 +467,8 @@ The command runs on the record step's runner. It's your code, in your repository
 
 ### `release-without-tag`
 
+Deprecated as an input: give `release-without-tag` in [the settings file](#the-settings-file). The key takes `true` or `false` as the input does.
+
 With `true`, the default, a run for `trunk` or a release branch releases the commit it is for when its changelog lists something new, as [Releasing a commit with no tag pushed](#releasing-a-commit-with-no-tag-pushed) describes. With `false`, such a run only previews, and you release by pushing a tag, as before. A tag you push releases through the run for that tag either way.
 
 <!--
@@ -458,6 +484,8 @@ SPDX-SnippetCopyrightText: 2026 setdef
 <!-- SPDX-SnippetEnd -->
 
 ### `packages`
+
+Deprecated as an input: give `packages` in [the settings file](#the-settings-file), as a list of mappings with the keys `prefix` and `changelog`, and each package's `version-files` beside them. The lines below are the input's form.
 
 Each line gives one package: its tag prefix, one or more spaces, and the path of its changelog from the repository's root. Blank lines, and spaces at the start and end of a line, don't count. A tag prefix holds letters, digits, `.`, `_`, `-`, and `@`, in parts between slashes, none of which starts with a period, such as `invoice/`, `invoice-`, or `gems/invoice/`, and at least one of them is a letter or a digit, since each of the package's releases is titled with its prefix. A changelog's path may hold spaces.
 
@@ -783,7 +811,25 @@ One release runs at a time in each repository: a run for a second tag waits for 
 
 ### Release a Ruby gem
 
-The `package` job builds the gem with the version the `version` job names and uploads it as `release`, and the release raises the version in the version file and lockfile on the branch the released commit is on:
+The settings file gives the title and lists the version file and the lockfile, so that each release's tree states its version:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+title: Invoice
+version-files:
+  - path: lib/invoice/version.rb
+    kind: version.rb
+  - path: Gemfile.lock
+    before: "    invoice ("
+    after: ")"
+```
+<!-- SPDX-SnippetEnd -->
+
+The `package` job builds the gem with the version the `version` job names and uploads it as `release`:
 
 <!--
 SPDX-SnippetBegin
@@ -801,10 +847,6 @@ SPDX-SnippetCopyrightText: 2026 setdef
       issues: write
     with:
       artifact: release
-      title: Invoice
-      record-command: |
-        sed -i "s/VERSION = \".*\"/VERSION = \"$CUTTER_VERSION\"/" lib/invoice/version.rb
-        sed -i "s/^    invoice ([^)]*)/    invoice ($CUTTER_VERSION)/" Gemfile.lock
 ```
 <!-- SPDX-SnippetEnd -->
 
@@ -846,7 +888,29 @@ SPDX-SnippetCopyrightText: 2026 setdef
 
 ### Release one package of several
 
-A repository holds two gems, `invoice` and `receipt`, each in `gems/` with its changelog and its version file. A tag such as `invoice/v0.4.0` releases `invoice` alone, and the record raises the version in its version file:
+A repository holds two gems, `invoice` and `receipt`, each in `gems/` with its changelog and its version file. A tag such as `invoice/v0.4.0` releases `invoice` alone. The settings file lists the packages, each with its version file:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+packages:
+  - prefix: invoice/
+    changelog: gems/invoice/CHANGELOG.md
+    version-files:
+      - path: gems/invoice/lib/invoice/version.rb
+        kind: version.rb
+  - prefix: receipt/
+    changelog: gems/receipt/CHANGELOG.md
+    version-files:
+      - path: gems/receipt/lib/receipt/version.rb
+        kind: version.rb
+```
+<!-- SPDX-SnippetEnd -->
+
+The job:
 
 <!--
 SPDX-SnippetBegin
@@ -864,18 +928,24 @@ SPDX-SnippetCopyrightText: 2026 setdef
       issues: write
     with:
       artifact: release
-      packages: |
-        invoice/ gems/invoice/CHANGELOG.md
-        receipt/ gems/receipt/CHANGELOG.md
-      record-command: |
-        gem="${CUTTER_TAG_PREFIX%/}"
-        sed -i "s/VERSION = \".*\"/VERSION = \"$CUTTER_VERSION\"/" "gems/$gem/lib/$gem/version.rb"
 ```
 <!-- SPDX-SnippetEnd -->
 
 ### Use another changelog
 
-Your changelog is `docs/CHANGELOG.md`, and your artifact is `dist`:
+Your changelog is `docs/CHANGELOG.md`, and your artifact is `dist`. The settings file gives the changelog:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+changelog: docs/CHANGELOG.md
+```
+<!-- SPDX-SnippetEnd -->
+
+The job gives the artifact:
 
 <!--
 SPDX-SnippetBegin
@@ -885,7 +955,6 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
     with:
       artifact: dist
-      changelog: docs/CHANGELOG.md
 ```
 <!-- SPDX-SnippetEnd -->
 

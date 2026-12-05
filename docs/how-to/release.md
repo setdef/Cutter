@@ -26,6 +26,8 @@ The release's page lists the files and the notes from your changelog. Several co
 
 The record commit's own run releases nothing, since its changelog lists nothing new.
 
+When `.config/cutter.yml` lists your `version-files`, and one states a lower version than the one the run would release, that run writes the version into the files in a commit on trunk, `chore: write v0.4.0 into the version files`, and releases nothing. The run of that commit releases the version, from a tree that states it: [Keep the version files of a project installed from its tag in step](check-version-file.md).
+
 ## When a run releases nothing
 
 A run for trunk that passes releases nothing in these cases, and says why in its summary, and the job still succeeds:
@@ -36,11 +38,11 @@ A run for trunk that passes releases nothing in these cases, and says why in its
 
 A run that holds its release back leaves the entries under `## [Unreleased]`, so the next run that passes releases them with whatever lands meanwhile.
 
-When the release is published and Cutter can't push the record commit, as when another push wins the race three times, the `release` job succeeds and writes a warning that says why. You don't have to run it again: the next run of your CI workflow on trunk pushes the record commit, as [Finishing a release on a later run](../reference/release.md#finishing-a-release-on-a-later-run) describes. A warning that repeats on each run for trunk, such as for a `record-command` that fails, has a cause that only you can put right.
+When the release is published and Cutter can't push the record commit, as when another push wins the race three times, the `release` job succeeds and writes a warning that says why. You don't have to run it again: the next run of your CI workflow on trunk pushes the record commit, as [Finishing a release on a later run](../reference/release.md#finishing-a-release-on-a-later-run) describes. A warning that repeats on each run for trunk has a cause that only you can put right.
 
 ## Release by pushing a tag
 
-You push a tag yourself for 1.0.0, which Cutter never picks ([Release 1.0.0](release-1.0.md)), and for every release when your `release` job sets [`release-without-tag`](../reference/release.md#release-without-tag) to `false`. The run for the tag releases its commit as described here.
+You push a tag yourself for 1.0.0, which Cutter never picks ([Release 1.0.0](release-1.0.md)), and for every release when `.config/cutter.yml` sets [`release-without-tag`](../reference/release.md#release-without-tag) to `false`. The run for the tag releases its commit as described here.
 
 ### Pick the commit
 
@@ -102,7 +104,7 @@ That last push is a direct push by `github-actions[bot]`. If trunk has a branch 
 
 The release's page lists the files and the notes from your changelog. If the run stops instead, its `release` job gives the reason: [Why a run stops](../reference/release.md#why-a-run-stops).
 
-When the release is published and Cutter can't push the record commit, as when another push wins the race three times, the `release` job succeeds and writes a warning that says why. You don't have to run it again: the next run of your CI workflow on trunk pushes the record commit, as [Finishing a release on a later run](../reference/release.md#finishing-a-release-on-a-later-run) describes. A warning that repeats on each run for trunk, such as for a `record-command` that fails, has a cause that only you can put right.
+When the release is published and Cutter can't push the record commit, as when another push wins the race three times, the `release` job succeeds and writes a warning that says why. You don't have to run it again: the next run of your CI workflow on trunk pushes the record commit, as [Finishing a release on a later run](../reference/release.md#finishing-a-release-on-a-later-run) describes. A warning that repeats on each run for trunk has a cause that only you can put right.
 
 ### When the version is wrong
 

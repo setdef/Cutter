@@ -12,6 +12,12 @@ module Cutter
                       "packages input lists packages: give each package's version-files in the settings file's " \
                       "packages"
 
+    # What each input's variable holds when the caller gave the input no
+    # value: GitHub hands a called workflow the input's default then, so a
+    # default reads as not given.
+    DEFAULTS = { "CUTTER_CHANGELOG" => "CHANGELOG.md", "CUTTER_PACKAGES" => "", "CUTTER_TITLE" => "",
+                 "CUTTER_RECORD_COMMAND" => "", "CUTTER_RELEASE_WITHOUT_TAG" => "true" }.freeze
+
     def initialize(env, backports = Backports::NONE, version_files = [])
       @env = env
       @backports = backports
@@ -31,6 +37,8 @@ module Cutter
     def record_command = @env.fetch("CUTTER_RECORD_COMMAND")
 
     def release_without_tag? = @env.fetch("CUTTER_RELEASE_WITHOUT_TAG") == "true"
+
+    def inputs_given? = DEFAULTS.any? { |name, default| @env.fetch(name) != default }
 
     def recorded = { changelog:, packages: packages_text }
 
