@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "option_table"
+require_relative "table"
 
 module Cutter
   module CommandLine
@@ -55,11 +56,7 @@ module Cutter
 
       def usage(words) = "Usage:\n  cutter #{words} [OPTION...]\n"
 
-      def commands
-        rows = @topics.to_h { [it.usage, it.summary] }
-        width = rows.keys.map(&:size).max.to_i
-        "Commands:\n#{rows.map { |usage, summary| "  #{usage.ljust(width)}  #{summary}\n" }.join}"
-      end
+      def commands = Table.new("Commands", @topics.map { [it.usage, it.summary] }).to_s
 
       def options(lines) = "Options:\n#{lines}"
     end

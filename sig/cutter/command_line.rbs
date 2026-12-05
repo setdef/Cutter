@@ -506,6 +506,20 @@ module Cutter
       @shared: Array[Symbol]
     end
 
+    # Rows of two columns under a heading, as the help sets them: the first
+    # column as wide as its longest row, and two spaces before each column.
+    class Table
+      # Holds `heading` and `rows`, each a pair of the left and right text.
+      def initialize: (String heading, Array[[String, String]] rows) -> void
+
+      # Returns the heading, a colon, and a line for each row, each ending
+      # with a newline.
+      def to_s: () -> String
+
+      @heading: String
+      @rows: Array[[String, String]]
+    end
+
     # What a command says of itself in its help.
     class Guide
       # Holds `summary`, what the command does in a line, and `about`, what
