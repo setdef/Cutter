@@ -1,0 +1,132 @@
+module Cutter
+  # The line of a file that states a version, as a declaration describes
+  # it: the literal text before and after the version on its line, and,
+  # optionally, the literal text that starts the line the search begins
+  # below. Every text is compared byte for byte, and a file that isn't
+  # UTF-8 is read and written as it is.
+  class VersionLine
+    # Finds the version between `before` and `after`. An empty `before`
+    # means that the version starts its line, and an empty `after` that it
+    # ends its line. With `below`, looks only at the lines after the first
+    # line that starts with `below`, up to the next line that starts with
+    # the first character of `below`, so that `[package]` stops at the next
+    # line that starts with `[`.
+    def initialize: (before: String, after: String, ?below: String?) -> void
+
+    # Returns the version on the first line in the section that holds
+    # `before`, then a version, then `after`, or nil when no line does. A
+    # version is a digit, then letters, digits, `.`, `+`, and `-`, up to
+    # VersionAround::LONGEST bytes, and holds nothing of the line's ending.
+    def stated: (String text) -> String?
+
+    # Returns `text` with the version that #stated finds replaced by
+    # `version`, and every other byte as it was, in the encoding of `text`.
+    # Returns nil when #stated finds nil.
+    def written: (String text, String version) -> String?
+
+    @around: VersionAround
+    @section: VersionSection | VersionSection::Whole
+
+    private def place: (String text) -> VersionPlace?
+  end
+
+  # The lines of a text, as bytes, each with where it starts.
+  class ByteLines
+    # Splits `text` at each line feed, as bytes.
+    def initialize: (String text) -> void
+
+    # Returns each line, with its ending, in order.
+    def to_a: () -> Array[ByteLine]
+
+    @bytes: String
+  end
+
+  # One line of a text, as bytes.
+  class ByteLine
+    # The line `line`, its ending included, which starts at byte `start` of
+    # its text.
+    def initialize: (String line, Integer start) -> void
+
+    # Returns the line without its ending.
+    def content: () -> String
+
+    # Returns the byte of the text where the next line starts.
+    def after: () -> Integer
+
+    # Returns true when the line starts with the bytes of `text`.
+    def starts?: (String text) -> bool
+
+    # Returns where in the whole text `around` finds a version on this line,
+    # as the byte it starts at and its length in bytes, or nil.
+    def place: (VersionAround around) -> [Integer, Integer]?
+
+    @line: String
+    @start: Integer
+  end
+
+  # The lines of a file that a declaration looks in.
+  class VersionSection
+    # The lines after the first line that starts with `below`, up to the
+    # next line that starts with the first character of `below`.
+    def initialize: (String below) -> void
+
+    # Returns the lines of `lines` in the section, which may be none.
+    def lines: (Array[ByteLine] lines) -> Array[ByteLine]
+
+    # Every line of a file, for a declaration with no line to look below.
+    class Whole
+      # Returns `lines`.
+      def lines: (Array[ByteLine] lines) -> Array[ByteLine]
+    end
+
+    # The section of every line.
+    WHOLE: Whole
+
+    @below: String
+    @ending: String
+  end
+
+  # The literal texts before and after a version on one line.
+  class VersionAround
+    # What a version is: a digit, then letters, digits, `.`, `+`, and `-`.
+    VERSION: Regexp
+
+    # The most bytes a version may have.
+    LONGEST: Integer
+
+    # The texts `before` and `after` the version, compared as bytes.
+    def initialize: (String before, String after) -> void
+
+    # Returns where on `content`, a line without its ending, the first
+    # version between the two texts is: the byte it starts at, and its
+    # length in bytes. Returns nil when the line holds none. The time it
+    # takes grows with the line's length times the times the text before
+    # stands on it, and never with the line's length alone past LONGEST.
+    def found: (String content) -> [Integer, Integer]?
+
+    @before: String
+    @after: String
+
+    private def length: (String content, Integer start) -> Integer?
+    private def starts: (String content) -> Enumerator[Integer, untyped]
+  end
+
+  # Where a version stands in a text.
+  class VersionPlace
+    # The version in `text` that starts at byte `at` and is `size` bytes
+    # long.
+    def initialize: (String text, Integer at, Integer size) -> void
+
+    # Returns the version, as UTF-8.
+    def version: () -> String
+
+    # Returns the text with `version` in place of the version, every other
+    # byte as it was, in the text's encoding.
+    def written: (String version) -> String
+
+    @bytes: String
+    @encoding: Encoding
+    @at: Integer
+    @size: Integer
+  end
+end

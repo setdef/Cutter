@@ -1,0 +1,26 @@
+# frozen_string_literal: true
+
+require_relative "byte_lines"
+require_relative "version_around"
+require_relative "version_place"
+require_relative "version_section"
+
+module Cutter
+  class VersionLine
+    def initialize(before:, after:, below: nil)
+      @around = VersionAround.new(before, after)
+      @section = below ? VersionSection.new(below) : VersionSection::WHOLE
+    end
+
+    def stated(text) = place(text)&.version
+
+    def written(text, version) = place(text)&.written(version)
+
+    private
+
+    def place(text)
+      found = @section.lines(ByteLines.new(text).to_a).lazy.filter_map { it.place(@around) }.first
+      found&.then { |at, size| VersionPlace.new(text, at, size) }
+    end
+  end
+end
