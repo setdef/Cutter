@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-05
+
 ### Added
 
 - The help of `cutter` and of each command starts with example command lines, and ends with a link to the command's section of the reference. The brief help, shown when you give no command, gives two examples.
@@ -365,7 +367,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/setdef/Cutter/releases/tag/v0.9.1
 [0.9.0]: https://github.com/setdef/Cutter/releases/tag/v0.9.0
 [0.8.5]: https://github.com/setdef/Cutter/releases/tag/v0.8.5
 [0.8.4]: https://github.com/setdef/Cutter/releases/tag/v0.8.4
