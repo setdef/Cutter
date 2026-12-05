@@ -15,8 +15,7 @@ class FoundFilesTest < Minitest::Test
 
   def initialize(name)
     super
-    @files = {}
-    @truncated = false
+    @github = FakeGitHub.new
   end
 
   def test_finds_a_file_of_a_kind_that_states_the_release_before_wherever_it_is
@@ -39,8 +38,7 @@ class FoundFilesTest < Minitest::Test
   end
 
   def test_finds_nothing_in_a_tree_github_cut_short
-    hold("lib/invoice/version.rb" => ruby("0.3.2"))
-    @truncated = true
+    cut_short("lib/invoice/version.rb" => ruby("0.3.2"))
 
     assert_empty found
   end
@@ -114,12 +112,13 @@ class FoundFilesTest < Minitest::Test
 
   private
 
-  def hold(files)
-    @files = files
-  end
+  def hold(files) = @github = fake(files)
+
+  def cut_short(files) = @github = fake(files, truncated: true)
+
+  def fake(files, **state) = FakeGitHub.new(files: files.to_h { |path, text| [[path, COMMIT], text] }, **state)
 
   def found(project = Cutter::Project.new("CHANGELOG.md"), before: RELEASED)
-    @github = FakeGitHub.new(files: @files.to_h { |path, text| [[path, COMMIT], text] }, truncated: @truncated)
     project.version_files.at(@github, COMMIT, before).files.map(&:path)
   end
 

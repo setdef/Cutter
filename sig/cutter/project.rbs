@@ -4,17 +4,18 @@ module Cutter
   # repository, each with its own tags and changelog.
   class Project
     # Makes the project whose changelog is at `changelog`, from the
-    # repository's root, and whose version files are `version_files`, none
-    # by default.
-    def initialize: (String changelog, ?Array[VersionFile] version_files) -> void
+    # repository's root, and whose version files are `version_files`, or
+    # those Cutter finds when that is nil, as it is by default.
+    def initialize: (String changelog, ?Array[VersionFile]? version_files) -> void
 
     # The path of the changelog, from the repository's root, such as
     # `CHANGELOG.md`.
     attr_reader changelog: String
 
-    # The files that state the project's version, as the settings file
-    # declares them, in its order, at whatever commit they are read.
-    attr_reader version_files: DeclaredFiles
+    # The files that state the project's version: those the settings file
+    # declares, in its order, or, for a project that declares none, those
+    # FoundFiles finds in the project's folder.
+    attr_reader version_files: _VersionFiles
 
     # Returns the tag named `name`, read as a tag of this project.
     def tag: (String name) -> Tag
@@ -45,7 +46,10 @@ module Cutter
     def line_version: (String branch) -> Version?
 
     @changelog: String
-    @version_files: DeclaredFiles
+    @version_files: _VersionFiles
+
+    # The folder whose files Cutter finds: the whole repository.
+    private def folder: () -> String
 
     private def prefix: () -> String
   end
