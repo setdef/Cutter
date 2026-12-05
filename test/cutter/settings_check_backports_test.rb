@@ -22,7 +22,7 @@ class SettingsCheckBackportsTest < Minitest::Test
   end
 
   def test_refuses_a_policy_that_is_no_mapping
-    assert_equal "backports is not a mapping", @check.problem({ "backports" => [] })
+    assert_equal "backports is not a mapping", @check.problem({ "backports" => [] })&.to_s
   end
 
   def test_names_a_key_that_is_no_setting_of_the_policy
@@ -58,5 +58,5 @@ class SettingsCheckBackportsTest < Minitest::Test
 
   private
 
-  def problem(policy) = @check.problem({ "backports" => policy })
+  def problem(policy) = @check.problem({ "backports" => policy })&.to_s
 end

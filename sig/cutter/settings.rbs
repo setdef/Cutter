@@ -42,14 +42,24 @@ module Cutter
 
   # Settings Cutter can't use, which answer no setting, only why.
   class UnusableSettings
-    # Holds `problem`, why Cutter can't use the settings.
-    def initialize: (String problem) -> void
+    # Holds `problem`, why Cutter can't use the settings, and `path`, the
+    # key path of the value that has the problem, when there is one.
+    def initialize: (String problem, ?KeyPath? path) -> void
 
     # Why Cutter can't use the settings, such as `Cutter can't use
     # .config/cutter.yml at 4f2a9c1: title is not a string`.
     attr_reader problem: String
 
+    # The key path of the value the problem is about, or nil when it is
+    # about the whole file, or the file isn't YAML Psych can read.
+    attr_reader path: KeyPath?
+
+    # Returns settings Cutter can't use for the same problem and path, with
+    # `lead` before the problem's words.
+    def within: (String lead) -> UnusableSettings
+
     @problem: String
+    @path: KeyPath?
   end
 
   # A settings file, as its text reads at a commit.
@@ -192,33 +202,33 @@ module Cutter
     # The rule of the file's mapping of settings.
     SETTINGS: MappingRule
 
-    # Returns why `document`, a loaded settings file, can't be used, naming
-    # the path of the key whose value is wrong, such as `packages[0].prefix
-    # has no letter or digit to title its releases with`, and nothing else
-    # of the file. Returns nil when it can be used.
-    def self.problem: (untyped document) -> String?
+    # Returns why `document`, a loaded settings file, can't be used, as a
+    # KeyProblem that names the path of the key whose value is wrong, such as
+    # `packages[0].prefix has no letter or digit to title its releases
+    # with`, and nothing else of the file. Returns nil when it can be used.
+    def self.problem: (untyped document) -> KeyProblem?
   end
 
   # The rules of the settings' values, each of which returns why a value at
-  # a path can't be used, or nil when it can.
+  # a path can't be used, as a KeyProblem, or nil when it can.
   module SettingRules
     # A string.
-    def self.string: (untyped value, KeyPath path) -> String?
+    def self.string: (untyped value, KeyPath path) -> KeyProblem?
 
     # `true` or `false`.
-    def self.boolean: (untyped value, KeyPath path) -> String?
+    def self.boolean: (untyped value, KeyPath path) -> KeyProblem?
 
     # A path of a file, by FilePath.file?, that isn't empty.
-    def self.path: (untyped value, KeyPath path) -> String?
+    def self.path: (untyped value, KeyPath path) -> KeyProblem?
 
     # A tag prefix with no TagPrefix#problem.
-    def self.prefix: (untyped value, KeyPath path) -> String?
+    def self.prefix: (untyped value, KeyPath path) -> KeyProblem?
   end
 
   # A rule of a value at a path.
   interface _SettingRule
     # Returns why `value`, at `path`, can't be used, or nil when it can.
-    def call: (untyped value, KeyPath path) -> String?
+    def call: (untyped value, KeyPath path) -> KeyProblem?
   end
 
   # The rule of a mapping: the rule of each key it may have, and the keys
@@ -231,20 +241,20 @@ module Cutter
 
     # Returns why `value`, at `path`, can't be used: it isn't a mapping, or
     # CheckedMapping#problem says why. Returns nil when it can.
-    def call: (untyped value, KeyPath path) -> String?
+    def call: (untyped value, KeyPath path) -> KeyProblem?
 
     # Returns true when `key` has a rule.
     def known?: (String key) -> bool
 
     # Returns what is wrong with a key at `path` that has no rule.
-    def stranger: (KeyPath path) -> String
+    def stranger: (KeyPath path) -> KeyProblem
 
     # Returns the first key the mapping must have that `value` lacks, or nil.
     def absent: (Hash[untyped, untyped] value) -> String?
 
     # Returns why `value`, at `path`, the value of `key`, can't be used, by
     # the key's rule.
-    def check: (String key, untyped value, KeyPath path) -> String?
+    def check: (String key, untyped value, KeyPath path) -> KeyProblem?
 
     @rules: Hash[String, _SettingRule]
     @stranger: String
@@ -259,15 +269,15 @@ module Cutter
     # Returns why the mapping can't be used: a key isn't a string, a key has
     # no rule, a key the rule needs is missing, or a value breaks its key's
     # rule. Returns nil when it can.
-    def problem: () -> String?
+    def problem: () -> KeyProblem?
 
     @values: Hash[untyped, untyped]
     @path: KeyPath
     @rule: MappingRule
 
-    private def strange: () -> String?
-    private def missing: () -> String?
-    private def each: () -> String?
+    private def strange: () -> KeyProblem?
+    private def missing: () -> KeyProblem?
+    private def each: () -> KeyProblem?
   end
 
   # The rule of a list: the rule of each of its items.
@@ -278,7 +288,7 @@ module Cutter
     # Returns why `value`, at `path`, can't be used: it isn't a list, or its
     # first item that breaks the rule, named by its index. Returns nil when
     # it can.
-    def call: (untyped value, KeyPath path) -> String?
+    def call: (untyped value, KeyPath path) -> KeyProblem?
 
     @item: _SettingRule
   end
@@ -290,7 +300,7 @@ module Cutter
 
     # Returns why the first item that breaks the rule can't be used, named by
     # its index. Returns nil when every item can.
-    def problem: () -> String?
+    def problem: () -> KeyProblem?
 
     @items: Array[untyped]
     @path: KeyPath
@@ -301,7 +311,7 @@ module Cutter
   module PackagesRule
     # Returns why `value`, at `path`, can't be used: it isn't a list, or
     # PackageList#problem says why. Returns nil when it can.
-    def self.call: (untyped value, KeyPath path) -> String?
+    def self.call: (untyped value, KeyPath path) -> KeyProblem?
   end
 
   # The list of the `packages` setting.
@@ -315,18 +325,36 @@ module Cutter
     # Returns why the list can't be used: a package breaks PACKAGE, or two
     # packages have one tag prefix, which JSON Schema can't express, so the
     # published schema leaves it out. Returns nil when it can.
-    def problem: () -> String?
+    def problem: () -> KeyProblem?
 
     @packages: Array[untyped]
     @path: KeyPath
 
-    private def each: () -> String?
-    private def twice: () -> String?
+    private def each: () -> KeyProblem?
+    private def twice: () -> KeyProblem?
     private def prefix: (Integer at) -> KeyPath
   end
 
+  # What is wrong with the value at a path of a settings file: the path, and
+  # the words that follow it in a message.
+  class KeyProblem
+    # Holds `path`, the key path of the value, and `words`, which follow the
+    # path in the message, such as `is not a string`.
+    def initialize: (KeyPath path, String words) -> void
+
+    # The key path of the value that has the problem.
+    attr_reader path: KeyPath
+
+    # Returns the message: the path as KeyPath#to_s gives it, then the
+    # words, such as `title is not a string`.
+    def to_s: () -> String
+
+    @words: String
+  end
+
   # The path of a key in a settings file, as a message names it, such as
-  # `packages[0].prefix`.
+  # `packages[0].prefix`, and as a list of the keys and indexes it goes
+  # through.
   class KeyPath
     # Matches a key that reads plainly in a path.
     PLAIN: Regexp
@@ -334,9 +362,15 @@ module Cutter
     # The most characters of a key a path names, 64.
     LONGEST: Integer
 
-    # Holds `parts`, each already written as it reads in the path. With no
-    # parts, it is the file's top level.
-    def initialize: (?Array[String] parts) -> void
+    # Holds `parts`, each already written as it reads in the path, and
+    # `steps`, the key or index each part stands for, whole. With no parts,
+    # it is the file's top level.
+    def initialize: (?Array[String] parts, ?Array[String | Integer] steps) -> void
+
+    # The key or index each part of the path stands for, from the top
+    # level: a key as a String, whole where the message cuts it, and a
+    # list's index as an Integer from 0. Empty for the top level.
+    attr_reader steps: Array[String | Integer]
 
     # Returns how the key `name` reads in a path: `.name` for a key of
     # letters, digits, `_`, and `-`, and otherwise quoted, with its control
@@ -351,6 +385,10 @@ module Cutter
 
     # Returns the path of the item at `at` in the list at this path.
     def index: (Integer at) -> KeyPath
+
+    # Returns the problem of the value at this path, which the message gives
+    # as the path and then `words`.
+    def problem: (String words) -> KeyProblem
 
     # Returns the path as a message names it, or `it` for the top level.
     def to_s: () -> String
@@ -375,7 +413,7 @@ module Cutter
   module BackportRuleCheck
     # Returns why `value`, at `path`, is no whole number above 0, an
     # Integer or a Float with no fraction, or nil.
-    def self.count: (untyped value, KeyPath path) -> String?
+    def self.count: (untyped value, KeyPath path) -> KeyProblem?
 
     # The rule of the rule's keys and their counts.
     KEYS: MappingRule
@@ -383,11 +421,11 @@ module Cutter
     # Returns why `value`, at `path`, is no rule of the policy: no
     # mapping, a key that is no rule, a count that is none, or no key or
     # several. Returns nil for a rule.
-    def self.call: (untyped value, KeyPath path) -> String?
+    def self.call: (untyped value, KeyPath path) -> KeyProblem?
 
     # Returns why a mapping of `size` keys, at `path`, gives no one rule,
     # or nil when it gives one.
-    def self.several: (Integer size, KeyPath path) -> String?
+    def self.several: (Integer size, KeyPath path) -> KeyProblem?
   end
 
   # The rule of a backport policy's `end-of-life` mapping.
@@ -401,11 +439,11 @@ module Cutter
 
     # Returns why `value`, at `path`, is no mapping of each line's branch
     # to a date written YYYY-MM-DD, or nil when it is one.
-    def self.call: (untyped value, KeyPath path) -> String?
+    def self.call: (untyped value, KeyPath path) -> KeyProblem?
 
     # Returns why `branch`, given `date` at `path`, is no line's branch,
     # or `date` no real date written YYYY-MM-DD, or nil.
-    def self.line_end: (String branch, untyped date, KeyPath path) -> String?
+    def self.line_end: (String branch, untyped date, KeyPath path) -> KeyProblem?
 
     # Returns true when `name` is a line's branch, with a tag prefix that
     # TagPrefix finds no problem in, or none.

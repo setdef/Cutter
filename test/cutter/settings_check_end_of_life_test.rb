@@ -38,5 +38,5 @@ class SettingsCheckEndOfLifeTest < Minitest::Test
 
   private
 
-  def problem(ends) = @check.problem({ "backports" => { "end-of-life" => ends } })
+  def problem(ends) = @check.problem({ "backports" => { "end-of-life" => ends } })&.to_s
 end

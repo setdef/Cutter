@@ -24,7 +24,8 @@ module Cutter
       # the published schema leaves this rule to Cutter's own check.
       prefixes = @packages.map { it.fetch("prefix") }
       again = prefixes.each_index.find { prefixes.index(prefixes.fetch(it)) != it }
-      "#{prefix(again)} gives the same tag prefix as #{prefix(prefixes.index(prefixes.fetch(again)).to_i)}" if again
+      prefix(again).problem("gives the same tag prefix as #{prefix(prefixes.index(prefixes.fetch(again)).to_i)}") if
+        again
     end
 
     def prefix(at) = @path.index(at).key("prefix")

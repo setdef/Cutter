@@ -8,6 +8,10 @@ module Cutter
       @item = item
     end
 
-    def call(value, path) = value.is_a?(Array) ? CheckedList.new(value, path, @item).problem : "#{path} is not a list"
+    def call(value, path)
+      return path.problem("is not a list") unless value.is_a?(Array)
+
+      CheckedList.new(value, path, @item).problem
+    end
   end
 end

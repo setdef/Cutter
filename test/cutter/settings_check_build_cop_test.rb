@@ -21,7 +21,7 @@ class SettingsCheckBuildCopTest < Minitest::Test
   end
 
   def test_refuses_a_build_cop_that_is_no_mapping
-    assert_equal "build-cop is not a mapping", @check.problem({ "build-cop" => ["trunk"] })
+    assert_equal "build-cop is not a mapping", @check.problem({ "build-cop" => ["trunk"] })&.to_s
   end
 
   def test_names_a_key_that_is_no_setting_of_the_build_cop
@@ -53,5 +53,5 @@ class SettingsCheckBuildCopTest < Minitest::Test
 
   private
 
-  def problem(build_cop) = @check.problem({ "build-cop" => build_cop })
+  def problem(build_cop) = @check.problem({ "build-cop" => build_cop })&.to_s
 end

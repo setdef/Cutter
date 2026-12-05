@@ -13,13 +13,13 @@ module Cutter
 
       def self.pattern(value, path)
         SettingRules.string(value, path) ||
-          ("#{path} is not a branch name or pattern with no space" if value.empty? || SPACE.match?(value))
+          (path.problem("is not a branch name or pattern with no space") if value.empty? || SPACE.match?(value))
       end
 
       def self.days(value, path)
         return if value.is_a?(Numeric) && Days.usable?(value)
 
-        "#{path} is not a number above 0 and at most #{Days::MOST}"
+        path.problem("is not a number above 0 and at most #{Days::MOST}")
       end
 
       BUILD_COP = MappingRule.new({ "branches" => ListRule.new(method(:pattern)),

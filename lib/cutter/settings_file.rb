@@ -14,7 +14,7 @@ module Cutter
 
     def settings
       case (read = @text.settings)
-      when UnusableSettings then UnusableSettings.new("Cutter can't use #{PATH} at #{@commit[0, 7]}: #{read.problem}")
+      when UnusableSettings then read.within("Cutter can't use #{PATH} at #{@commit[0, 7]}: ")
       else read
       end
     end

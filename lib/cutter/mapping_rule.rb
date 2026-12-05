@@ -11,12 +11,12 @@ module Cutter
     end
 
     def call(value, path)
-      value.is_a?(Hash) ? CheckedMapping.new(value, path, self).problem : "#{path} is not a mapping"
+      value.is_a?(Hash) ? CheckedMapping.new(value, path, self).problem : path.problem("is not a mapping")
     end
 
     def known?(key) = @rules.key?(key)
 
-    def stranger(path) = "#{path} #{@stranger}"
+    def stranger(path) = path.problem(@stranger)
 
     def absent(value) = @required.find { !value.key?(it) }
 

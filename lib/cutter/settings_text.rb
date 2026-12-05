@@ -19,7 +19,7 @@ module Cutter
     private
 
     def checked(document)
-      SettingsCheck.problem(document)&.then { UnusableSettings.new(it) } || FileSettings.new(document)
+      SettingsCheck.problem(document)&.then { UnusableSettings.new(it.to_s, it.path) } || FileSettings.new(document)
     end
   end
 end

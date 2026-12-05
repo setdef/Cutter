@@ -50,5 +50,5 @@ class SettingsCheckPackagesTest < Minitest::Test
 
   private
 
-  def problem(*packages) = Cutter::SettingsCheck::SETTINGS.call({ "packages" => packages }, @top)
+  def problem(*packages) = Cutter::SettingsCheck::SETTINGS.call({ "packages" => packages }, @top)&.to_s
 end

@@ -28,7 +28,13 @@ class SettingsFileTest < Minitest::Test
 
     given = settings.class
 
-    assert_equal [Cutter::UnusableSettings, [:problem]], [given, given.public_instance_methods(false)]
+    assert_equal [Cutter::UnusableSettings, %i[path problem within]], [given, given.public_instance_methods(false).sort]
+  end
+
+  def test_keeps_the_path_of_the_key_with_the_problem
+    read("packages:\n  - prefix: 3\n    changelog: CHANGELOG.md\n")
+
+    assert_equal ["packages", 0, "prefix"], settings.path.steps
   end
 
   def test_says_why_cutter_cant_load_a_file

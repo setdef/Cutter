@@ -12,17 +12,17 @@ module Cutter
     DATE = /\A(\d{4})-(\d{2})-(\d{2})\z/
 
     def self.call(value, path)
-      return "#{path} is not a mapping" unless value.is_a?(Hash)
-      return "#{path} has a key that is not a string" unless value.keys.all?(String)
+      return path.problem("is not a mapping") unless value.is_a?(Hash)
+      return path.problem("has a key that is not a string") unless value.keys.all?(String)
 
       value.lazy.filter_map { |branch, date| line_end(branch, date, path.key(branch)) }.first
     end
 
     def self.line_end(branch, date, path)
-      return "#{path} is not the branch of a release line, such as release/1.0 or invoice/release/1.0" unless
+      return path.problem("is not the branch of a release line, such as release/1.0 or invoice/release/1.0") unless
         branch?(branch)
 
-      "#{path} is not a date written YYYY-MM-DD" unless date?(date)
+      path.problem("is not a date written YYYY-MM-DD") unless date?(date)
     end
 
     def self.branch?(name)

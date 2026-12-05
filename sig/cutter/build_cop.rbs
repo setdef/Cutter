@@ -1589,11 +1589,11 @@ module Cutter
       # Returns why `value`, at `path`, isn't one pattern of the `branches`
       # input: it isn't a string, it is empty, or it has a space, a tab, or a
       # line break. Returns nil when it is.
-      def self.pattern: (untyped value, KeyPath path) -> String?
+      def self.pattern: (untyped value, KeyPath path) -> KeyProblem?
 
       # Returns why `value`, at `path`, isn't a number of days the `days` input
       # reads: a number above 0 and at most Days::MOST. Returns nil when it is.
-      def self.days: (untyped value, KeyPath path) -> String?
+      def self.days: (untyped value, KeyPath path) -> KeyProblem?
     end
 
     # How many days back the build cop reads CI runs, whether the `days` input

@@ -60,5 +60,5 @@ class SettingsCheckTest < Minitest::Test
 
   private
 
-  def problem(document) = Cutter::SettingsCheck::SETTINGS.call(document, @top)
+  def problem(document) = Cutter::SettingsCheck::SETTINGS.call(document, @top)&.to_s
 end
