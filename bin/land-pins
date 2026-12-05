@@ -1,0 +1,31 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Cutter's own step after a release: raises the pins in Cutter's pages to the
+# release's version and commit on trunk's tip, and starts CI there. The
+# release workflow offers no step after a release, and what only Cutter needs
+# stays in Cutter's repository, so ci.yml runs this in a job that reads the
+# release job's outputs.
+require "tmpdir"
+require_relative "../lib/cutter/caller_workflow"
+require_relative "../lib/cutter/checkouts"
+require_relative "../lib/cutter/credentials"
+require_relative "../lib/cutter/github/connection"
+require_relative "../lib/cutter/github/repository"
+require_relative "../lib/cutter/step"
+require_relative "../tasks/pins_landing"
+
+# The token arrives on standard input, never in the environment, which every
+# process this one starts would inherit, git among them.
+token = $stdin.read.to_s.strip
+server = ENV.fetch("GITHUB_SERVER_URL")
+repository = ENV.fetch("GITHUB_REPOSITORY")
+connection = Cutter::GitHub::Connection.new(ENV.fetch("GITHUB_API_URL"), token, $stderr)
+github = Cutter::GitHub::Repository.new(connection, repository)
+credentials = Cutter::Credentials.new(token, server)
+exit(Dir.mktmpdir("cutter-pins") do |folder|
+  checkouts = Cutter::Checkouts.new(url: "#{server}/#{repository}.git", folder:, credentials:, log: $stderr)
+  landing = PinsLanding.new(checkout: checkouts.call(ENV.fetch("CUTTER_DEFAULT_BRANCH")), github:,
+                            workflow: Cutter::CallerWorkflow.file(ENV), step: Cutter::Step.new(ENV, $stdout))
+  landing.land(ENV.fetch("RELEASE_VERSION"), ENV.fetch("RELEASE_COMMIT"))
+end)

@@ -1,0 +1,29 @@
+# The change that raises the pins of Cutter in a checkout of Cutter's trunk to
+# a release that its own run just made, and the commit that pushes it.
+class RaisedPins
+  # What #write returns when no pin is lower than the release.
+  UNCHANGED: Symbol
+
+  # Raises the pins in `checkout` to the release of `version` at `commit`, its
+  # full SHA.
+  def initialize: (Cutter::_Checkout checkout, String version, String commit) -> void
+
+  # Raises the pins, as ExamplePins#raise_to does, and returns nil when it
+  # raised one and UNCHANGED when none was lower than the release.
+  def write: () -> Symbol?
+
+  # Fetches the branch's tip, raises the pins on it, and commits and pushes
+  # them, trying again from the new tip when another push came first, as
+  # CommitTries#result does. Returns what it returns.
+  def tried: () -> (String | Symbol)
+
+  # Returns `the pins`.
+  def source: () -> String
+
+  # Returns the commit's message, which names the release's version.
+  def to_s: () -> String
+
+  @checkout: Cutter::_Checkout
+  @version: String
+  @commit: String
+end

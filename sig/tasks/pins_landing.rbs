@@ -1,0 +1,27 @@
+# Cutter's own step after a release: the raised pins of its pages on trunk's
+# tip, and the start of CI there.
+class PinsLanding
+  # Raises the pins on the branch of `checkout`, and starts the workflow
+  # `workflow`, a file name such as `ci.yml`, on that branch through
+  # `github`, since a push with a run's token starts no workflow. Reports in
+  # `step`.
+  def initialize: (checkout: Cutter::_Checkout, github: Cutter::GitHub::Repository, workflow: String, step: Cutter::Step) -> void
+
+  # Raises the pins to the release of `version` at `commit`, as
+  # RaisedPins#tried does, and starts the workflow when that pushed a
+  # commit. Returns 0 when every pin was already raised or the commit was
+  # pushed, even when the workflow didn't start, which it warns of, and 1
+  # when git failed, trunk moved under every try, or GitHub refused the
+  # push.
+  def land: (String version, String commit) -> Integer
+
+  @checkout: Cutter::_Checkout
+  @github: Cutter::GitHub::Repository
+  @workflow: String
+  @step: Cutter::Step
+
+  private def settle: (String | Symbol result) -> Integer
+  private def started: () -> Integer
+  private def pass: (String message) -> Integer
+  private def stop: (String message) -> Integer
+end

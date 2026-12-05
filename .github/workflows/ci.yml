@@ -238,3 +238,40 @@ jobs:
       # The record commit raises the pins that the pages' examples give to the
       # release's commit, so that nobody raises them by hand.
       record-command: ruby bin/raise-pins
+
+  # The release workflow gives its outputs to a later job of the caller, so
+  # that what only exists after a release, such as the commit it released,
+  # reaches the caller's files without the release job running the caller's
+  # code. Cutter's pages pin an earlier release than the one they describe, so
+  # each release raises them to itself.
+  pins:
+    name: Raise the pins
+    needs: release
+    if: ${{ needs.release.outputs.published == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # contents: write pushes the commit to trunk, and actions: write starts
+    # CI on it, since a push with the run's token starts no workflow.
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # setup-ruby reads the Ruby version from mise.toml.
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          bundler: none
+      - name: Raise the pins
+        env:
+          CUTTER_GITHUB_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ needs.release.outputs.version }}
+          RELEASE_COMMIT: ${{ needs.release.outputs.commit }}
+          CUTTER_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          CUTTER_WORKFLOW_REF: ${{ github.workflow_ref }}
+        # The token goes in on standard input; `env -u` leaves it out of the
+        # environment of the Ruby process, which passes it to no child.
+        run: >-
+          printf '%s\n' "$CUTTER_GITHUB_TOKEN" |
+          env -u CUTTER_GITHUB_TOKEN ruby bin/land-pins
