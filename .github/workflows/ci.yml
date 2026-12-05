@@ -75,6 +75,28 @@ jobs:
       - run: bundle install
       - run: bundle exec rake
 
+  # The cutter apps run Cutter's code on the Ruby that builds them, which is
+  # newer than the Ruby that the gates run. The tests here are the same on
+  # every system, so one Linux job shows what they show on any.
+  ruby-4-1-tests:
+    name: Tests on Ruby 4.1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      BUNDLE_FROZEN: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # setup-ruby reads the Ruby version from build/mise.toml, the pin that
+      # the app jobs build with, and leaves the bundle to the step below,
+      # because Cutter's bundle is not Fledge's.
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          working-directory: build
+      - run: bundle install
+      - run: bundle exec rake test
+
   package:
     name: Package
     needs: version
@@ -109,7 +131,7 @@ jobs:
   # cutter init pins.
   app:
     name: App (${{ matrix.platform }})
-    needs: [version, gate, windows-gate]
+    needs: [version, gate, windows-gate, ruby-4-1-tests]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
@@ -202,7 +224,7 @@ jobs:
 
   release:
     name: Release
-    needs: [version, gate, windows-gate, release-files]
+    needs: [version, gate, windows-gate, ruby-4-1-tests, release-files]
     # A run whose gate failed still starts this job, so that Cutter's check of
     # the run's jobs stops the release, and files its issue for a tag.
     if: ${{ !cancelled() }}
