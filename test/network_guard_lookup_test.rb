@@ -5,6 +5,14 @@ require "test_helper"
 class NetworkGuardLookupTest < Minitest::Test
   DEPRECATED_LOOKUP = :gethostbyname
 
+  class OwnLookup
+    def self.gethostbyname(host) = [host]
+
+    # Guarded as the real classes are, so that the guard runs on a Ruby that
+    # has removed the real lookup.
+    singleton_class.prepend(NetworkGuard::GuardedGethostbyname)
+  end
+
   def test_resolves_localhost
     assert_resolves "localhost"
   end
@@ -34,6 +42,11 @@ class NetworkGuardLookupTest < Minitest::Test
         refute_empty lookup.public_send(DEPRECATED_LOOKUP, "localhost")
       end
     end
+  end
+
+  def test_guards_a_deprecated_lookup_of_its_own
+    assert_equal ["localhost"], OwnLookup.public_send(DEPRECATED_LOOKUP, "localhost")
+    assert_raises(NetworkGuard::Refused) { OwnLookup.public_send(DEPRECATED_LOOKUP, "example.invalid") }
   end
 
   def test_leaves_an_address_that_needs_no_lookup_to_the_connection_guards
