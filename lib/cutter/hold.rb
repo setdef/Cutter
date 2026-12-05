@@ -6,7 +6,9 @@ module Cutter
   class Hold
     def self.notice(message) = new(message, :notice)
 
-    def self.app(message) = new(message, :notice, concerns: [ReleaseConcerns.app(message)])
+    def self.app(message, tried = ReleaseConcerns::TAGGING)
+      new(message, :notice, concerns: [ReleaseConcerns.app(message, tried)])
+    end
 
     def self.warning(message) = new(message, :warning)
 

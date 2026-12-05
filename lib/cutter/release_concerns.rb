@@ -10,6 +10,13 @@ module Cutter
     STABLE = "release stable"
     APP = "release app"
     REFERENCE = "https://github.com/setdef/Cutter/blob/trunk/docs/reference/release.md"
+    # What a run tried when it needs the App: a tag, or a version commit's
+    # push, which the run's token is refused for the same reason.
+    TAGGING = "A run for a branch tried to tag its commit and release it, and GitHub refuses the run's token a tag " \
+              "at a commit whose workflow files differ from those on the default branch."
+    WRITING = "A run for a branch tried to push a version commit, which writes the version it would release into " \
+              "the files that the version-files setting declares, and GitHub refuses the run's token a push to a " \
+              "branch whose workflow files differ from those on the default branch."
 
     def self.key(tag) = "release #{tag}"
 
@@ -50,12 +57,10 @@ module Cutter
       )
     end
 
-    def self.app(message)
+    def self.app(message, tried = TAGGING)
       Issues::Concern.new(
         key: APP, title: "Cutter can't release a commit whose workflow files differ from the default branch's",
-        happened: [message],
-        tried: "A run for a branch tried to tag its commit and release it, and GitHub refuses the run's token a tag " \
-               "at a commit whose workflow files differ from those on the default branch.",
+        happened: [message], tried:,
         todo: "Give the release workflow a GitHub App with the `app-id` input and the `app-private-key` secret, as " \
               "[A GitHub App](#{REFERENCE}#a-github-app) says. Once `stable` is your default branch, every commit " \
               "after a change to a workflow file differs from it, so no run releases without one. Cutter closes " \

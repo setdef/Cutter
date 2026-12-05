@@ -409,8 +409,9 @@ module Cutter
 
     # Returns a hold that gives `message` as a notice, and files
     # ReleaseConcerns.app with it: the run can't tag its commit for want of
-    # a GitHub App.
-    def self.app: (String message) -> Hold
+    # a GitHub App, or can't push a version commit, as `tried` says: the
+    # default is ReleaseConcerns::TAGGING.
+    def self.app: (String message, ?String tried) -> Hold
 
     # Holds `message`, given at `level`: `:notice`, `:warning`, `:summary`,
     # `:released`, for a run that released its commit or finished a

@@ -1064,6 +1064,13 @@ module Cutter
     # The address of the release workflow's reference, which an issue links.
     REFERENCE: String
 
+    # What the issue of a run for a branch that can't tag its commit for want
+    # of a GitHub App says Cutter tried.
+    TAGGING: String
+
+    # What that issue says when the run couldn't push a version commit.
+    WRITING: String
+
     # Returns the key of the problem of the release of `tag`.
     def self.key: (Tag | String tag) -> String
 
@@ -1086,7 +1093,8 @@ module Cutter
     def self.stable: (String message) -> Issues::Concern
 
     # Returns the concern of a run for a branch that can't tag its commit
-    # for want of a GitHub App, with `message` as what happened.
-    def self.app: (String message) -> Issues::Concern
+    # for want of a GitHub App, with `message` as what happened and `tried`
+    # as what Cutter tried: TAGGING, or WRITING for a version commit.
+    def self.app: (String message, ?String tried) -> Issues::Concern
   end
 end

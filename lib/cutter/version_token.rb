@@ -2,6 +2,7 @@
 
 require_relative "branch_commit"
 require_relative "hold"
+require_relative "release_concerns"
 
 module Cutter
   class VersionToken
@@ -25,7 +26,7 @@ module Cutter
       missing = @github.app_problem
       return Hold.warning(missing) if missing
 
-      Hold.app(refused) unless @github.app?
+      Hold.app(refused, ReleaseConcerns::WRITING) unless @github.app?
     end
 
     def push = app? ? BranchCommit::PushWith.new(@github.app_credentials) : BranchCommit::RunToken
