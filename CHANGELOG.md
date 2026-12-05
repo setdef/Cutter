@@ -7,13 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-
-- Each release publishes Cutter's command line, `cutter`, as an archive for Linux on x86-64 and on ARM64, macOS on Apple silicon, and Windows on x64, each with the Ruby it runs on, so it needs no Ruby installed. `cutter lint` checks `.config/cutter.yml`, and each changelog it lists, by the rules Cutter's workflows apply to them, before you push. `cutter init` writes `.config/cutter.yml` from the inputs your workflows give Cutter's, and lists the inputs to delete, or the jobs to add. [Get the command line](docs/how-to/get-cutter.md) shows how to download and check it, and [The command line](docs/reference/cli.md) gives every command, option, exit status, and JSON document.
-
 ### Fixed
 
 - An entry reworded after its release's tag, before the record commit moves it, counts as that release's: no later release lists it, and the record commit takes it out of `## [Unreleased]`, where 0.8.3 counted the reworded entry as new and released a version for it. When Cutter can't tell a new entry from one of the release's reworded or moved, such as an entry written right after a reworded one, it counts the entry as the release's and writes it in the run's summary, and in a warning when the run publishes the release or records it. Add such an entry again under `## [Unreleased]` if it is new.
+
+## [0.8.4] - 2026-12-05
+
+### Added
+
+- Each release publishes Cutter's command line, `cutter`, as an archive for Linux on x86-64 and on ARM64, macOS on Apple silicon, and Windows on x64, each with the Ruby it runs on, so it needs no Ruby installed. `cutter lint` checks `.config/cutter.yml`, and each changelog it lists, by the rules Cutter's workflows apply to them, before you push. `cutter init` writes `.config/cutter.yml` from the inputs your workflows give Cutter's, and lists the inputs to delete, or the jobs to add. [Get the command line](docs/how-to/get-cutter.md) shows how to download and check it, and [The command line](docs/reference/cli.md) gives every command, option, exit status, and JSON document.
 
 ## [0.8.3] - 2026-12-04
 
@@ -341,7 +343,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.8.3...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.8.4...HEAD
+[0.8.4]: https://github.com/setdef/Cutter/releases/tag/v0.8.4
 [0.8.3]: https://github.com/setdef/Cutter/releases/tag/v0.8.3
 [0.8.2]: https://github.com/setdef/Cutter/releases/tag/v0.8.2
 [0.8.1]: https://github.com/setdef/Cutter/releases/tag/v0.8.1
