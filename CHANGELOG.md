@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The help of `cutter` and of each command starts with example command lines, and ends with a link to the command's section of the reference. The brief help, shown when you give no command, gives two examples.
+
+### Fixed
+
+- `cutter init --force` keeps the settings it doesn't write, such as `backports`, where 0.9.0 wrote a file without them, and refuses a settings file Cutter can't use, with exit status 2, where 0.9.0 wrote over it.
+- `cutter` ends quietly, with exit status 141, when the program reading its output stops reading, as in `cutter lint | head -1`, where 0.9.0 reported an unexpected error and told you to report a problem.
+- `cutter help --format` and `cutter help --json` are refused, since `help` writes no document, where 0.9.0 took them and ignored them.
+- A word that is no format, as in `cutter lint --format yaml`, is refused with a pointer to the help of that command, `cutter help lint`, which lists the formats it writes, where 0.9.0 pointed to `cutter help`, which can't say which formats a command writes.
+- The help of `cutter` and the message of an unexpected error send you to the Cutter forum to ask a question or report a problem, where 0.9.0 named GitHub Issues, which only the project's collaborators can open.
+
 ## [0.9.0] - 2026-12-05
 
 ### Changed
