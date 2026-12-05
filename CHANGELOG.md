@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-05
+
 ### Changed
 
 - **Breaking:** From 1.0.0 on, a project with no `backports` mapping in `.config/cutter.yml`, or no settings file, gets fixes carried onto its older release lines by a default policy, where 0.7.0 through 0.9.3 carried none: a fixed fix goes to the newest line, and a security fix to the newest line of each of the two newest major versions. A `backports` mapping that leaves out `fixed` or `security` gives that kind its default rules, and `end-of-life` caps the default rules too. To carry a kind nowhere, give it an empty list: `backports: {fixed: [], security: []}` turns carrying off. Nothing changes below 1.0.0: [The default policy](docs/reference/release.md#the-default-policy).
@@ -391,7 +393,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.9.3...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/setdef/Cutter/releases/tag/v0.10.0
 [0.9.3]: https://github.com/setdef/Cutter/releases/tag/v0.9.3
 [0.9.2]: https://github.com/setdef/Cutter/releases/tag/v0.9.2
 [0.9.1]: https://github.com/setdef/Cutter/releases/tag/v0.9.1
