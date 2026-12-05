@@ -17,6 +17,9 @@ module Cutter
 
       def failing
         return false if @run.passed?
+        # CI that can't start is red, whichever jobs the branch's run failed.
+        return true unless red.started?
+        return false unless @jobs.started?
 
         # A job that failed on the branch and again in a rerun on the trial
         # says the commit fails as the branch did.
@@ -47,7 +50,7 @@ module Cutter
         false if stranded.none?
       end
 
-      def red = @red ||= RedJobs.new(@run.red_jobs(@github))
+      def red = @red ||= RedJobs.of(@run.red_jobs(@github))
 
       def stranded = red.stranded(@jobs.ran)
 

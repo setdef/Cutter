@@ -5,6 +5,8 @@ require_relative "../series"
 module Cutter
   module BuildCop
     class RedJobs
+      def self.of(jobs) = jobs.empty? ? NeverStarted.new : new(jobs)
+
       def initialize(jobs)
         @jobs = jobs
       end
@@ -18,6 +20,8 @@ module Cutter
       def stranded(names) = RedJobs.new(@jobs.select { it.runnerless? && names.include?(it.to_s) })
 
       def none? = @jobs.empty?
+
+      def started? = true
 
       def outcome = "failed"
 
@@ -37,3 +41,6 @@ module Cutter
     end
   end
 end
+
+# NeverStarted is a RedJobs, which makes one, so only this file requires it.
+require_relative "never_started"

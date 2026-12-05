@@ -389,8 +389,16 @@ module Cutter
 
     # The red jobs of one CI run, in GitHub's order.
     class RedJobs
+      # Returns a NeverStarted when `jobs` is empty, and otherwise the red jobs
+      # `jobs`.
+      def self.of: (Array[RedJob] jobs) -> RedJobs
+
       # Holds `jobs`.
       def initialize: (Array[RedJob] jobs) -> void
+
+      # Returns true when the run these jobs are of started, so that it had
+      # jobs: here, true.
+      def started?: () -> bool
 
       # Returns true when there is a red job, and none of them got a runner.
       def runnerless?: () -> bool
@@ -438,6 +446,33 @@ module Cutter
       @jobs: Array[RedJob]
 
       private def lines: () -> String
+    end
+
+    # The red jobs of a run that never started: it has none, since GitHub
+    # couldn't start its workflow, as when a `uses:` line names a reusable
+    # workflow at a commit that doesn't resolve. It says so in the summary.
+    class NeverStarted < RedJobs
+      # Holds no job.
+      def initialize: () -> void
+
+      # Returns false.
+      def started?: () -> bool
+
+      # Returns `never started`.
+      def outcome: () -> String
+
+      # Returns `It has no jobs to run again`.
+      def again: () -> String
+
+      # Returns `whether CI starts there`.
+      def judging: () -> String
+
+      # Returns `leaves CI unable to start`.
+      def first_to: () -> String
+
+      # Returns the paragraph of a revert's message about the run at `url`:
+      # `CI never started, in URL.`
+      def listed: (String url) -> String
     end
 
     # One commit of the caller's repository.
@@ -674,7 +709,8 @@ module Cutter
 
       # Returns a Clear that waits, when the run's latest attempt is a rerun
       # that hasn't ended; nil, when an attempt after the first failed or
-      # timed out, so the run's commits judge it; a Rerun, when the run has
+      # timed out, or the run never started and has no jobs to run again, so
+      # the run's commits judge it; a Rerun, when the run has
       # fewer than ATTEMPTS attempts; and otherwise a Report, which reverts
       # nothing. A rerun that was canceled didn't run the jobs, so it counts
       # as none.
@@ -1032,11 +1068,14 @@ module Cutter
       # `github` for the run's red jobs.
       def initialize: (Trial trial, SettledRun run, _GitHub github, RedJobs jobs) -> void
 
-      # Returns true when an attempt of the run after the first failed a job
-      # that ran, named among `jobs`; false when the run passed, or no job
-      # named among `jobs` failed or never got a runner in it; and nil when
-      # the run failed and none of its attempts after the first has, or a
-      # job named among `jobs` never got a runner in it.
+      # Returns true when the run never started, since CI that can't start is
+      # red, and false when it did and `jobs` is of a run that never started,
+      # since it left CI able to start. Otherwise, returns true when an
+      # attempt of the run after the first failed a job that ran, named among
+      # `jobs`; false when the run passed, or no job named among `jobs` failed
+      # or never got a runner in it; and nil when the run failed and none of
+      # its attempts after the first has, or a job named among `jobs` never
+      # got a runner in it.
       def failing: () -> bool?
 
       # Returns the first 7 characters of the trial's commit's SHA.

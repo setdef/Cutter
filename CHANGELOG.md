@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `cutter help --format` and `cutter help --json` are refused, since `help` writes no document, where 0.9.0 took them and ignored them.
 - A word that is no format, as in `cutter lint --format yaml`, is refused with a pointer to the help of that command, `cutter help lint`, which lists the formats it writes, where 0.9.0 pointed to `cutter help`, which can't say which formats a command writes.
 - The help of `cutter` and the message of an unexpected error send you to the Cutter forum to ask a question or report a problem, where 0.9.0 named GitHub Issues, which only the project's collaborators can open.
+- The build cop no longer reads a CI run that never started as a fault of its setup. When GitHub can't start a workflow, as when a `uses:` line names a reusable workflow at a commit that doesn't resolve, the run ends `failure` with no jobs. The build cop asks GitHub to run none of its failed jobs again, which GitHub refused, so it files no `The build cop's setup stops every run` issue for it. It treats the run as a failed run of its commit, and reverts a commit that leaves CI unable to start, as it reverts any commit that fails, and its summary says the run never started.
 
 ## [0.9.0] - 2026-12-05
 

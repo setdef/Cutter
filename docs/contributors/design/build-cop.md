@@ -34,7 +34,7 @@ A run decides one next step for each guarded branch, in the order of the referen
 A chain of objects, each of which decides one part, makes the decision. A `Guard` holds a branch's runs of each workflow it follows, and decides for [the per-push workflow](#a-per-push-workflow) first. For the CI workflow, the parts go:
 
 1. **The run that counts.** The branch's newest run that passed or failed, as [Which runs count](#which-runs-count) says. A green branch, or one with no counted run, gets a `Clear`, which does nothing.
-2. **Whether the failure stands.** A failed run gets its failed jobs run again before any commit is blamed, and a run whose red jobs never got a runner blames none ([Reruns](#reruns), [A job that never got a runner](#a-job-that-never-got-a-runner)).
+2. **Whether the failure stands.** A failed run gets its failed jobs run again before any commit is blamed, a run whose red jobs never got a runner blames none, and a run that never started is judged by its commits at once ([Reruns](#reruns), [A job that never got a runner](#a-job-that-never-got-a-runner), [A run that never started](#a-run-that-never-started)).
 3. **The batch.** The commits the run tested since the newest earlier run that passed. Its suspects are those commits less each commit that a later commit of the batch reverts, and that revert. Reverts pair off oldest first, so a revert of a revert, and a second revert of a commit, stay suspects: the first puts the commit's change back, and the second reverts what the first undid. A commit on the branch after the run that reverts a suspect makes the step a `Clear`. No suspect makes it a `Report`, one makes it the culprit, and several are [bisected](#bisecting).
 4. **The culprit.** A commit the build cop never reverts, as the reference's [What it never reverts](../../reference/build-cop.md#what-it-never-reverts) lists, gets a `Report`. Any other is reverted in a clone of the branch, and the step is a `Revert`, a `Revert::WithApp` for a revert that changes a workflow file, or a `Report` that lists the files the revert conflicts in.
 
@@ -69,6 +69,7 @@ A failure blames a commit only once an attempt after the first has failed: a rer
 | The same, with 3 attempts | A `Report`: the build cop leaves the run to a person. |
 | An attempt after the first failed or timed out | The run is judged by its commits. |
 | An attempt after the first passed | The branch is green, and the build cop leaves it alone. |
+| The run never started, so it has no jobs | The run is judged by its commits, with no rerun ([A run that never started](#a-run-that-never-started)). |
 
 The 3 is the first attempt and two reruns, the bound [setdef/Cutter#30](https://github.com/setdef/Cutter/issues/30) sets, and `Reruns::ATTEMPTS` is the one place that holds it. A run waits on its latest attempt whatever its earlier attempts were, so a build cop run that starts while a rerun is queued or in progress judges nothing, and a flaky failure never gets a good commit reverted before its rerun ends.
 
@@ -92,6 +93,28 @@ GitHub cancels a job that no hosted runner took in time, and the job ran none of
 A run whose every red job never got a runner blames no commit. Its failed jobs run again until the run has 3 attempts, and then the step is a `Report` that reverts nothing. `Reruns` decides the first rerun, as for every failed run, and `Runnerless` the second, which a rerun that also got no runner needs. A run with any job that ran and failed is judged by its commits, as any other.
 
 A job that GitHub skipped because a job it needs never got a runner is `skipped`, which is no red job, so a run's red jobs are then the jobs that never got a runner alone. No fact on record tells such a skipped job apart from any other skipped job, and none is needed.
+
+## A run that never started
+
+When GitHub can't start a workflow, the run ends `failure` and has no jobs ([The facts it rests on](#the-facts-it-rests-on)). The build cop judges such a run from its jobs alone: `Failure#red_jobs` is a `NeverStarted`, a `RedJobs` of no job that says so in each place the summary names the jobs. Such a run is no flaky failure, since no job ran, and it has no failed jobs to run again, so `Reruns` hands it to its commits at once, as it does a run whose attempt after the first failed. From there it is any red run: a commit that leaves CI unable to start, most often one that broke a workflow file, is red, and a branch with such a commit stays red until the build cop reverts it, or a person does. It is no setup fault, so it files no `build-cop setup` issue. A revert of a workflow file still needs the GitHub App, and without one the step is a report, as for any commit that changes a workflow file.
+
+The summary, and the revert's message, say that the run never started wherever they would say it failed or name its failed jobs. `NeverStarted` holds the words, so no decision asks which kind of run it has.
+
+A bisection judges a trial's run the same way. A trial whose run never started fails its commit, with no rerun, since CI that can't start is red whichever commit it is. When the run on the branch never started, it holds no job to compare by, so a trial whose CI started passes, whichever of its jobs failed: the commit left CI able to start, which is the failure that was found. A bisection by this rule finds the first commit at which CI can't start.
+
+The red jobs of a run are none when the attempt had no job that failed, so a failed run whose jobs all passed or were skipped reads as never started. The build cop treats the two alike because GitHub's answers give it no way to tell them apart without a second request, and no such run is on record.
+
+### The options weighed
+
+Each is judged against the requirement, that a run that never started not be read as a fault of the build cop's setup ([setdef/Cutter#103](https://github.com/setdef/Cutter/issues/103)), against [ADR 0004](../decisions/0004-the-build-cop-keeps-no-state-between-runs-and-decides-each-branchs-next-step-from-githubs-answers-alone.md), which has the build cop decide from GitHub's answers alone, and against [ADR 0005](../decisions/0005-the-build-cop-uses-a-github-apps-token-only-where-github-refuses-the-runs-token.md), which has it use the App's token only where GitHub refuses the run's.
+
+- **A run with no jobs judged by its commits, with no rerun,** chosen. A commit that leaves CI unable to start leaves the branch as red as a failing test, so it is reverted as any red run's commit is, and a branch left unreverted would block every later commit's CI. It follows ADR 0004, since the jobs are in GitHub's answer, and asks GitHub for no rerun to refuse, which ADR 0005 leaves alone.
+- **A rerun anyway, and the 403 read as a setup fault,** lost: it is the bug. GitHub refuses to run again the jobs of a run that has none, in every run, so the build cop filed the `build-cop setup` issue and told the project to install the App, add `workflow_dispatch`, or grant `actions: write`, though its setup was right, and the commit that broke the workflow stayed.
+- **The run skipped as no verdict,** lost: it would count as neither passed nor failed, as a canceled run does, so its commits would fall into the next run's batch. A commit that breaks a workflow file leaves no later run with jobs until someone fixes it, so the commit would stay on trunk unreverted.
+- **A `Report` with no revert for such a run** lost: the reports leave the branch red for a person, though the cause is what a revert puts right.
+- **A `NeverStarted` that is a kind of `RedJobs`,** chosen. Everything else about its jobs, none that ran, none that never got a runner, none shared with another run's, is what `RedJobs` of an empty list answers, so it overrides only what it says. **A test of the jobs' emptiness in each decision** lost: several places would ask the same question and word the answer.
+- **A trial that never started fails its commit,** chosen. **A trial rerun like any other** lost to the same 403. **A trial that never started counted as no verdict, so the bisection waits** lost: it would wait forever, since GitHub never runs such a run.
+
 
 ## Bisecting
 
@@ -445,6 +468,7 @@ These come from setdef repositories' runs and GitHub's and git's documentation a
 
 ### Runs, attempts, and jobs
 
+- A run that GitHub couldn't start, as when a `uses:` line names a reusable workflow at a commit that doesn't resolve, ends with the conclusion `failure` and no jobs. GitHub's list of jobs of setdef/CrossLint's run 47464510592, for a push to trunk of `.github/workflows/ci.yml`, with `run_attempt` 1 and `status` `completed`, gave `total_count` 0, with and without `attempts/1`, as `gh api` read it for [setdef/Cutter#103](https://github.com/setdef/Cutter/issues/103). [setdef/CrossLint#100](https://github.com/setdef/CrossLint/issues/100) records that GitHub answered 403 to the build cop's `POST /repos/setdef/CrossLint/actions/runs/47464510592/rerun-failed-jobs` for that run, which GitHub's REST docs for that endpoint, read on the same day, list no 403 for, only 201. Not checked: whether GitHub answers any other status to a run that never started, or that the 403 is the same for every such run.
 - GitHub's endpoint for one attempt of a run, and its list of that attempt's jobs, give the conclusion and the jobs of that attempt, as of 2026-12-02 on setdef/Cutter's run 46805418096. That run had attempt 1 ended `failure` and attempt 2 ended `cancelled`, a rerun that a newer push canceled while it waited in its concurrency group before any job started, so its latest attempt listed no jobs, and the run's conclusion said `cancelled`. So the build cop finds the attempt that judges a run, and reads that attempt's jobs.
 - GitHub's list of a workflow's runs takes `created` as `>=` and a date-time in UTC, percent-encoded, and gives each run's `head_branch`, `head_sha`, `run_attempt`, `conclusion`, `created_at`, and `html_url`; the compare endpoint lists its commits oldest first, with each one's message and parents, in pages its `Link` header lists; and a commit's endpoint lists its `files`. Each was read on setdef/Cutter's runs and commits on 2026-11-28.
 - A job that no hosted runner took in time has the conclusion `cancelled`, no steps, an empty `runner_name`, and a `runner_id` of 0, and its check run carries the annotation "The job was not acquired by Runner of type hosted even after multiple attempts". This is how GitHub's API gave job 140032344398, `Build (arm64-darwin)`, of attempt 1 of setdef/Fledge's run 45854906499, read through the jobs and check-run annotations endpoints on 2026-11-28 ([setdef/Cutter#30](https://github.com/setdef/Cutter/issues/30)). So the build cop judges such a job from the job object alone.

@@ -43,7 +43,7 @@ class BisectTestCase < BuildCopTestCase
     # rerun of its failed jobs has failed.
     id = 10 + @bisects.size
     @red[id] = jobs
-    hold(jobs: { 2 => [TEST], **@red })
+    hold_jobs(@red)
     tried(commit, attempted(id, commit, Cutter::BuildCop::Attempt.new(*attempt)))
   end
 

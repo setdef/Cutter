@@ -16,6 +16,8 @@ The build cop judges a run it starts on a `bisect/` branch the same way, so a fl
 
 A job that never got a runner, because GitHub's hosted runners ran out, ran none of the commit's code, so the build cop never reverts a commit for it. It runs the failed jobs again, up to two times, and when the jobs still got no runner, it reports the run and leaves it to a person.
 
+A run that never started, because GitHub couldn't start the workflow, has no jobs, so a rerun has nothing to run again and flakiness can't explain it. A commit that leaves CI unable to start, most often by breaking a workflow file, is as red as one that fails a test, so the build cop reverts it at once, and says in its summary that the run never started.
+
 A flaky test that fails twice in a row still gets a commit reverted. Fix such a test, or set it aside with the reason written down, as soon as you know about it.
 
 ## Finding the commit in a batch
