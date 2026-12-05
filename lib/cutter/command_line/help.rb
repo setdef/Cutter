@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "guide"
 require_relative "manual"
 require_relative "option_table"
 require_relative "takes"
@@ -16,7 +17,7 @@ module Cutter
 
       # The help of cutter is text, so it takes no option that chooses the
       # format of a document.
-      TOPIC = Topic.new("help [COMMAND]", "Show this help, or the help of COMMAND", ABOUT,
+      TOPIC = Topic.new("help [COMMAND]", Guide.new("Show this help, or the help of COMMAND", ABOUT),
                         Takes.new([], %w[text], OptionTable::GLOBAL - OptionTable::DOCUMENT))
 
       def initialize(console, commands)

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "command"
+require_relative "guide"
 require_relative "lint_run"
 
 module Cutter
@@ -23,7 +24,8 @@ module Cutter
       TEXT
 
       def initialize
-        super("lint [FILE...]", "Check .config/cutter.yml and each changelog it lists", ABOUT, LintRun.method(:new))
+        super("lint [FILE...]", Guide.new("Check .config/cutter.yml and each changelog it lists", ABOUT),
+              LintRun.method(:new))
       end
     end
   end

@@ -506,21 +506,36 @@ module Cutter
       @shared: Array[Symbol]
     end
 
-    # What the help says of one command.
-    class Topic
-      # Holds the command's `usage`, its name and what follows it; its
-      # `summary`, a short line; `about`, what it does in full; and what it
-      # `takes`.
-      def initialize: (String usage, String summary, String about, ?Takes takes) -> void
-
-      # The command's name and what follows it, such as `help [COMMAND]`.
-      attr_reader usage: String
+    # What a command says of itself in its help.
+    class Guide
+      # Holds `summary`, what the command does in a line, and `about`, what
+      # it does in full, each line ending with a newline.
+      def initialize: (String summary, String about) -> void
 
       # What the command does, in a line.
       attr_reader summary: String
 
       # What the command does, in full.
       attr_reader about: String
+
+      @summary: String
+      @about: String
+    end
+
+    # What the help says of one command.
+    class Topic
+      # Holds the command's `usage`, its name and what follows it; its
+      # `guide`; and what it `takes`.
+      def initialize: (String usage, Guide guide, ?Takes takes) -> void
+
+      # The command's name and what follows it, such as `help [COMMAND]`.
+      attr_reader usage: String
+
+      # What the command does, in a line: the Guide's.
+      def summary: () -> String
+
+      # What the command does, in full: the Guide's.
+      def about: () -> String
 
       # Returns `options`. Raises UsageError, naming the first option, for
       # an option the command doesn't take: one of none of Takes#keys.
@@ -533,6 +548,7 @@ module Cutter
       # Returns the first word of #usage.
       def name: () -> String
 
+      @guide: Guide
       @takes: Takes
 
       private def refuse_options: (Options options) -> void
@@ -543,7 +559,7 @@ module Cutter
     class Command < Topic
       # Holds the command's help and what it `takes`, as Topic#new does, and
       # `runner`, which makes a run of the command for each command line.
-      def initialize: (String usage, String summary, String about, _Runner runner, ?Takes takes) -> void
+      def initialize: (String usage, Guide guide, _Runner runner, ?Takes takes) -> void
 
       # Runs the command with `operands` and `options`, writing to `console`,
       # as the runner's run answers, and returns the exit status.

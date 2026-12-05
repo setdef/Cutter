@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "guide"
 require_relative "option_table"
 require_relative "takes"
 require_relative "usage_error"
@@ -7,15 +8,18 @@ require_relative "usage_error"
 module Cutter
   module CommandLine
     class Topic
-      def initialize(usage, summary, about, takes = Takes.new)
+      def initialize(usage, guide, takes = Takes.new)
         @usage = usage
-        @summary = summary
-        @about = about
+        @guide = guide
         @takes = takes
       end
 
-      # @dynamic usage, summary, about
-      attr_reader :usage, :summary, :about
+      # @dynamic usage
+      attr_reader :usage
+
+      def summary = @guide.summary
+
+      def about = @guide.about
 
       def taking(options)
         refuse_options(options)
@@ -23,7 +27,7 @@ module Cutter
         options
       end
 
-      def page(manual) = manual.page(@about, @usage, @takes.summary)
+      def page(manual) = manual.page(about, @usage, @takes.summary)
 
       def name = @usage.split.first
 

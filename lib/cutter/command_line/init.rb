@@ -2,6 +2,7 @@
 
 require_relative "build"
 require_relative "command"
+require_relative "guide"
 require_relative "init_run"
 require_relative "takes"
 
@@ -40,8 +41,8 @@ module Cutter
       OPTIONS = %i[force dry_run changelog package no_input].freeze
 
       def initialize(build = Build.new)
-        super("init", "Write .config/cutter.yml for a project that has none", ABOUT,
-              InitRun.for(build), Takes.new(OPTIONS, FORMATS))
+        super("init", Guide.new("Write .config/cutter.yml for a project that has none", ABOUT), InitRun.for(build),
+              Takes.new(OPTIONS, FORMATS))
       end
     end
   end
