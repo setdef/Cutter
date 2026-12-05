@@ -120,11 +120,6 @@ module Cutter
     # Yields each entry, in order.
     def each: () { (Entry entry) -> void } -> void
 
-    # Returns the entries left after taking away, one for one, the entries
-    # of `earlier` with the same text. Two entries of one text and one in
-    # `earlier` leave one.
-    def since: (Changes earlier) -> Changes
-
     # Returns how these entries, listed after a release, match `released`,
     # the entries the release listed.
     def against: (Changes released) -> EntryMatch
