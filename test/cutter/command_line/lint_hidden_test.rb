@@ -19,7 +19,7 @@ class LintHiddenTest < LintTestCase
   def test_escapes_a_control_character_in_a_problem
     add("CHANGELOG.md" => "# Changelog\n\n## [Unreleased]\n\n### \e[2JAdded\n\n- Reads CSV.\n")
 
-    assert_match(/\ACHANGELOG.md: has ### \\e\[2JAdded under/, lint[1])
+    assert_match(/\ACHANGELOG.md:5:1: has ### \\e\[2JAdded under/, lint[1])
   end
 
   def test_quotes_a_file_it_cant_read_whose_name_holds_a_control_character

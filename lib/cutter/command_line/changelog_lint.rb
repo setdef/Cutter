@@ -5,6 +5,7 @@ require_relative "../checkout_file"
 require_relative "../github/raw_text"
 require_relative "disk_file"
 require_relative "finding"
+require_relative "place"
 
 module Cutter
   module CommandLine
@@ -16,21 +17,26 @@ module Cutter
         @path = path
       end
 
-      def findings = problems.map { Finding.new(@path, it) }
+      def findings
+        problem = @file.problem
+        problem ? [Finding.new(@path, problem)] : read
+      end
 
       private
 
-      def problems
-        problem = @file.problem
-        problem ? [problem] : read
-      end
-
       def read
         bytes = DiskFile.new(@file.place.to_s, @path).bytes
+        found = located(bytes)
+        bytes.dup.force_encoding(Encoding::UTF_8).valid_encoding? ? found : [Finding.new(@path, NOT_UTF8), *found]
+      end
+
+      def located(bytes)
         # The release step reads a changelog with each byte that isn't UTF-8
         # replaced, and the record step writes none that isn't UTF-8.
-        problems = Changelog.new(GitHub::RawText.new(bytes).to_s).problems
-        bytes.dup.force_encoding(Encoding::UTF_8).valid_encoding? ? problems : [NOT_UTF8, *problems]
+        problems = Changelog.new(GitHub::RawText.new(bytes).to_s).located_problems
+        # The reader finds a heading and an entry at the start of a line, so
+        # a problem with a line is at its column 1.
+        problems.map { Finding.new(@path, it.message, Place.start_of(it.line)) }
       end
     end
   end

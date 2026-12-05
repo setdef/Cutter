@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - A run for a tag you push releases nothing when a file that `version-files` lists doesn't state the tag's version in the tagged tree, and files the release's issue with a message that names each such file and what it states. Without `version-files`, nothing changes.
+- `cutter lint` gives the line and column of a problem in a changelog: in text as `FILE:LINE:COLUMN: message`, in JSON as the integers `line` and `column`, where 0.9.1 gave `null`, and in `--format github` as the `line` and `col` of the error annotation. A problem about a whole file has none.
 
 ## [0.9.1] - 2026-12-05
 

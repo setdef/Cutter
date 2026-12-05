@@ -69,10 +69,10 @@ It refuses, with exit status 2, a folder in no git repository, a FILE or `--conf
 
 ### What `cutter lint` writes
 
-**Text,** the default: each problem as `FILE: message`, then a line that counts the problems and the files they are in. With no problem, a line that lists the files it read. `-q` leaves out that last line, so a check that passes writes nothing:
+**Text,** the default: each problem as `FILE:LINE:COLUMN: message` when it has a place, `FILE:LINE: message` when it has a line alone, and `FILE: message` when it has neither ([A problem's place](#a-problems-place)), then a line that counts the problems and the files they are in. With no problem, a line that lists the files it read. `-q` leaves out that last line, so a check that passes writes nothing:
 
 ```text
-CHANGELOG.md: has ### Improved under ## [Unreleased], where Cutter reads only ### Added, ### Changed, ### Deprecated, ### Removed, ### Fixed, ### Security
+CHANGELOG.md:10:1: has ### Improved under ## [Unreleased], where Cutter reads only ### Added, ### Changed, ### Deprecated, ### Removed, ### Fixed, ### Security
 1 problem in 1 file.
 ```
 
@@ -84,14 +84,21 @@ On a terminal, `cutter lint` writes each file with a problem in bold, and the la
 
 **JSON,** with `--format json` or `--json`: one document, which [JSON documents](#json-documents) describes, even with `-q`.
 
-**GitHub,** with `--format github`: each problem as a workflow command that makes an error annotation in a GitHub Actions job, `::error file=FILE::message`, then the line that counts them, unless `-q`:
+**GitHub,** with `--format github`: each problem as a workflow command that makes an error annotation in a GitHub Actions job, `::error file=FILE,line=LINE,col=COLUMN::message`, leaving out the properties the problem's place lacks, then the line that counts them, unless `-q`:
 
 ```text
-::error file=CHANGELOG.md::has ### Improved under ## [Unreleased], where Cutter reads only ### Added, ### Changed, ### Deprecated, ### Removed, ### Fixed, ### Security
+::error file=CHANGELOG.md,line=10,col=1::has ### Improved under ## [Unreleased], where Cutter reads only ### Added, ### Changed, ### Deprecated, ### Removed, ### Fixed, ### Security
 1 problem in 1 file.
 ```
 
-No format gives a problem's line or column apart from its message. A message from the YAML reader gives its place inside the sentence, such as `at line 2 column 1`.
+#### A problem's place
+
+A place is a line and a column, each an integer counted from 1. `cutter lint` gives one where the file it read has it:
+
+- **In a changelog,** the line of the `###` heading Cutter doesn't read, or of the first entry that comes before the first heading, at column 1, where the reader finds a heading and an entry. Lines are counted in the file as it is, so a line that a comment or a code block hides counts.
+- **Nowhere else.** A problem about a whole file, such as `does not exist` or `has no ## [Unreleased] heading`, has no place, and neither has a problem in the settings file.
+
+The text gives `FILE:LINE:COLUMN:` as compilers and linters do, so an editor or a CI log's page can go to the problem.
 
 ### Examples
 
@@ -357,8 +364,8 @@ SPDX-SnippetCopyrightText: 2026 setdef
   "problems": [
     {
       "file": "CHANGELOG.md",
-      "line": null,
-      "column": null,
+      "line": 10,
+      "column": 1,
       "message": "has ### Improved under ## [Unreleased], where Cutter reads only ### Added, ### Changed, ### Deprecated, ### Removed, ### Fixed, ### Security"
     }
   ]
@@ -371,7 +378,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 | `files` | The name of each file `cutter lint` read: the settings files, then the changelogs. |
 | `problems` | Each problem, in the order the text gives them: an empty list when there is none. |
 | `problems[].file` | The name of the file the problem is in. |
-| `problems[].line`, `problems[].column` | `null`. `cutter lint` gives a problem's place only in its message. |
+| `problems[].line`, `problems[].column` | The problem's place, each an integer counted from 1, or `null` when the problem has none: [A problem's place](#a-problems-place). |
 | `problems[].message` | The problem, in the words the text gives after `FILE: `. |
 
 `cutter lint` writes the document with exit status 0 or 1.
@@ -433,7 +440,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 - It asks GitHub nothing, uses no network, and needs no token.
 - It runs nothing your settings give, such as the `record-command`.
 - `cutter init` writes no workflow, and no file but the settings file and the folders on its path. It moves no input but those the settings file replaces.
-- It gives no line or column for a problem apart from its message.
+- It gives no line or column for a problem about a whole file, or a problem in the settings file.
 - It installs nothing, and updates nothing, itself included.
 
 ## Limits

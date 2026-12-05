@@ -15,7 +15,8 @@ module Cutter
         settings file, it checks CHANGELOG.md, as the workflows do with their
         inputs' defaults.
 
-        It writes each problem on a line of standard output, FILE: message,
+        It writes each problem on a line of standard output, as
+        FILE:LINE:COLUMN: message, or FILE: message when it has no place,
         then a line that counts them, and exits with 1. With no problem, it
         writes a line that names the files it checked. With --format json, it
         writes one JSON document of the files and the problems instead, and

@@ -886,14 +886,16 @@ module Cutter
 
       # Returns each problem: CheckoutFile#problem, when there is one, and
       # otherwise that it isn't UTF-8, which the record step refuses, and
-      # Changelog#problems for its text as the release step reads it.
+      # Changelog#located_problems for its text as the release step reads it.
+      # A problem of a line is at that line, and at column 1, where the
+      # reader finds a heading and an entry; one of no line has no place.
       def findings: () -> Array[Finding]
 
       @file: CheckoutFile
       @path: String
 
-      private def problems: () -> Array[String]
-      private def read: () -> Array[String]
+      private def read: () -> Array[Finding]
+      private def located: (String bytes) -> Array[Finding]
     end
 
     # Text from a repository, as `cutter` writes it for a person to read,
@@ -915,10 +917,39 @@ module Cutter
       def self.text: (String text) -> String
     end
 
+    # Where in a file a problem is: a line, and a column, which a file may
+    # give, or may not.
+    class Place
+      # Returns the place at the start of `line`, which is its column 1, or
+      # no place when `line` is nil.
+      def self.start_of: (Integer? line) -> Place
+
+      # Holds `line` and `column`, each counted from 1, or nil when the
+      # place has none. A place with a column has a line.
+      def initialize: (?Integer? line, ?Integer? column) -> void
+
+      # Returns the place for a JSON document: `line` and `column`, each an
+      # Integer or nil.
+      def to_h: () -> Hash[Symbol, Integer?]
+
+      # Returns what follows a file's name in a line of text: `:LINE:COLUMN`,
+      # `:LINE` for a place with a line alone, and an empty String for none.
+      def text: () -> String
+
+      # Returns what follows the file's name in the properties of GitHub's
+      # error annotation: `,line=LINE,col=COLUMN`, `,line=LINE` for a place
+      # with a line alone, and an empty String for none.
+      def annotation: () -> String
+
+      @line: Integer?
+      @column: Integer?
+    end
+
     # A problem `cutter lint` found in a file.
     class Finding
-      # Holds `message`, which follows `file`, the file's name.
-      def initialize: (String file, String message) -> void
+      # Holds `message`, which follows `file`, the file's name, and `place`,
+      # where in the file the problem is, which is none by default.
+      def initialize: (String file, String message, ?Place place) -> void
 
       # The name of the file the problem is in.
       attr_reader file: String
@@ -931,19 +962,24 @@ module Cutter
       # these too, a colon and a comma, in the value of a property.
       PROPERTY_ESCAPES: Hash[String, String]
 
-      # Returns the file's name and the message, as `FILE: message`, with
-      # `FILE:` bold in `palette`, the name as Printable.name gives it, and
-      # the message as Printable.text does.
+      # Returns the file's name, its place, and the message, as
+      # `FILE:LINE:COLUMN: message`, `FILE:LINE: message` for a place with a
+      # line alone, and `FILE: message` for none, with the name and place
+      # bold in `palette`, the name as Printable.name gives it, and the
+      # message as Printable.text does.
       def line: (Palette palette) -> String
 
       # Returns the problem for a JSON document: `file`, `line` and
-      # `column`, which are nil, and `message`.
-      def to_h: () -> Hash[Symbol, String?]
+      # `column`, each an Integer from 1 or nil, and `message`.
+      def to_h: () -> Hash[Symbol, String | Integer | nil]
 
       # Returns the problem as GitHub's workflow command for an error
-      # annotation on the file, `::error file=FILE::message`, with what
-      # GitHub decodes in each escaped.
+      # annotation on the file, `::error file=FILE,line=LINE,col=COLUMN::message`,
+      # with the properties its place lacks left out, and what GitHub decodes
+      # in each escaped.
       def annotation: () -> String
+
+      @place: Place
     end
 
     # What `cutter lint` found.

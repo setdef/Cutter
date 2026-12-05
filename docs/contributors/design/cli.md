@@ -66,7 +66,8 @@ It asks git one question and GitHub none, and runs no command the settings give,
 
 ## What `lint` writes, and why
 
-- **No line or column.** Neither the settings check nor the changelog reader keeps a problem's place apart from its words, and the YAML reader gives a place inside a sentence, `at line 3 column 5`, which `lint` writes as it is. JSON still has `line` and `column`, as `null`, and every key is always there, so a script reads the document without asking which keys exist, and a number there later needs no change to its parser.
+- **A place beside the words.** A problem is its words, as the workflows print them, and a place travels beside them as data: a line, and a column, which a problem may lack. The text is `FILE:LINE:COLUMN: message`, `FILE:LINE: message`, or `FILE: message`; JSON has `line` and `column` as integers counted from 1, or `null`, with every key always there; GitHub's annotation gives `line` and `col`, and leaves out what the problem lacks. Compilers and linters write the place first in that form, so editors and CI logs link it, and it puts what a person needs to find the problem where the eye starts, as clig.dev and bettercli.org ask of an error. Words that held the place would make every reader parse a sentence.
+- **A changelog's problem is at column 1.** The reader finds a `###` heading and an entry by patterns anchored at the start of a line, so the column is known, not guessed. A problem about the whole file has no line. The reader keeps each line's place in the file, hidden lines included, so a line number is the one an editor shows.
 - **In GitHub's format, `lint` escapes** what GitHub's runner decodes in a message, and in a property's value the colon and the comma too, so that a name from the repository can't end the property or start a command. The line that sums up goes through the code that pauses the runner's commands, since it holds names of files from the repository.
 - **Color as clig.dev and no-color.org say,** with `FORCE_COLOR` as force-color.org says, judged for each stream apart, so standard error keeps its color while standard output goes to a pipe. JSON and GitHub's log get none, since a reader there parses the text.
 - **Answers on standard output,** and refusals, traces, questions, and git commands on standard error. There are no log levels, no pager, and no spinner.
@@ -185,4 +186,4 @@ The options weighed:
 - It asks GitHub nothing, and needs no token.
 - It runs nothing the settings give.
 - It installs nothing. Cutter's releases hold the app's archives, and how a person installs a downloaded archive, with any tool, is that tool's business ([setdef/Cutter#95](https://github.com/setdef/Cutter/issues/95)). `cutter --version` shows `unreleased` in a checkout, and `init` pins the commit the checkout has checked out.
-- It gives no line or column for a problem.
+- It gives no line or column for a problem about a whole file, or a problem in the settings file.

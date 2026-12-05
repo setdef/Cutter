@@ -17,14 +17,14 @@ class LintChangelogTest < LintTestCase
   def test_reports_a_heading_keep_a_changelog_lacks
     add("CHANGELOG.md" => "## [Unreleased]\n\n### Breaking\n\n- Rounds.\n")
 
-    assert_equal "CHANGELOG.md: has ### Breaking #{READ_ONLY}\n1 problem in 1 file.\n", lint[1]
+    assert_equal "CHANGELOG.md:3:1: has ### Breaking #{READ_ONLY}\n1 problem in 1 file.\n", lint[1]
   end
 
   def test_reports_every_problem_of_a_changelog
     add("CHANGELOG.md" => "## [Unreleased]\n\n- Rounds.\n\n### Breaking\n\n- Totals.\n")
 
-    assert_equal "CHANGELOG.md: lists an entry under ## [Unreleased] before its first ### heading\n" \
-                 "CHANGELOG.md: has ### Breaking #{READ_ONLY}\n2 problems in 1 file.\n", lint[1]
+    assert_equal "CHANGELOG.md:3:1: lists an entry under ## [Unreleased] before its first ### heading\n" \
+                 "CHANGELOG.md:5:1: has ### Breaking #{READ_ONLY}\n2 problems in 1 file.\n", lint[1]
   end
 
   def test_reports_a_changelog_in_another_encoding
