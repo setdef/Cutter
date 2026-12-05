@@ -470,7 +470,7 @@ The calling run uploads the artifact with [`actions/upload-artifact`](https://gi
 
 ### `record-command`
 
-Deprecated: a later major version of Cutter will remove `record-command`, as an input and as a key of the settings file. [`version-files`](#version-files) keeps your version files in step before the tag, with no command, and a run that has a record command says so in a notice: [Deprecated settings](#deprecated-settings).
+Deprecated: a later major version of Cutter will remove `record-command`, as an input and as a key of the settings file. [`version-files`](#version-files) keeps your version files in step before the tag, with no command, and a run that has a record command says so in a notice: [Deprecated settings](#deprecated-settings). A value that exists only after a release, such as the released commit, is in the `release` job's [outputs](#outputs), which a later job of yours reads as `needs.release.outputs.commit`: [Use the release's outputs in a later job](#use-the-releases-outputs-in-a-later-job).
 
 The command runs with `bash`, in a checkout of the branch the release is recorded on, with these variables set:
 
