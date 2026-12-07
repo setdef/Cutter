@@ -9,6 +9,7 @@ require_relative "../lib/cutter/github/installation"
 require_relative "../lib/cutter/github/issue_tracker"
 require_relative "../lib/cutter/issues"
 require_relative "../lib/cutter/github/record_client"
+require_relative "../lib/cutter/recorded_release"
 require_relative "../lib/cutter/record_step"
 require_relative "../lib/cutter/step"
 
@@ -29,8 +30,13 @@ app_token = Cutter::GitHub::AppToken.new(app, Cutter::GitHub::Installation.new(a
 connection = Cutter::GitHub::Connection.new(api, token, $stderr)
 github = Cutter::GitHub::RecordClient.new(connection, repository, ENV.fetch("GITHUB_RUN_ID"), app_token)
 credentials = Cutter::Credentials.new(token, server)
-inputs = Cutter::RecordInputs.new(ENV, $stderr, Time.now)
 desk = Cutter::Issues.desk(ENV, Cutter::GitHub::IssueTracker.new(connection, repository), step_out)
-step = Cutter::RecordStep.new(inputs, step_out, desk)
-commands = inputs.commands
-exit(Dir.mktmpdir("cutter-record") { |folder| step.run(github, inputs.checkouts(folder, credentials), commands) })
+# Each release is recorded on its own, so that one that stops leaves the
+# others recorded.
+statuses = Cutter::RecordedRelease.each(ENV.to_h).map do |env|
+  inputs = Cutter::RecordInputs.new(env, $stderr, Time.now)
+  step = Cutter::RecordStep.new(inputs, step_out, desk)
+  commands = inputs.commands
+  Dir.mktmpdir("cutter-record") { |folder| step.run(github, inputs.checkouts(folder, credentials), commands) }
+end
+exit statuses.max.to_i

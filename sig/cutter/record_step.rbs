@@ -797,6 +797,13 @@ module Cutter
     # step's `record-tag` and `record-commit` outputs set.
     BRANCH_RUN: Array[String]
 
+    # Returns the variables of each release that the step's variables `env`
+    # hand the record step: `env` itself in a run for a tag, and in a run
+    # for a branch, `env` with `CUTTER_RECORD_TAG` set to each of the tags
+    # its value holds, separated by spaces, as the release step's
+    # `record-tag` output gives one for each package it released.
+    def self.each: (Hash[String, String] env) -> Array[Hash[String, String]]
+
     # Reads the release from `env` when asked.
     def initialize: (_Env env) -> void
 

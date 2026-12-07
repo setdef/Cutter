@@ -10,6 +10,14 @@ module Cutter
     TAG_RUN = %w[GITHUB_REF_NAME GITHUB_SHA].freeze
     BRANCH_RUN = %w[CUTTER_RECORD_TAG CUTTER_RECORD_COMMIT].freeze
 
+    def self.each(env)
+      # A run for a branch that released several packages hands every tag to
+      # the record step, which records each release on its own.
+      return [env] if env.fetch("GITHUB_REF_TYPE") == "tag"
+
+      env.fetch("CUTTER_RECORD_TAG").split.map { env.merge("CUTTER_RECORD_TAG" => it) }
+    end
+
     def initialize(env)
       @env = env
     end
