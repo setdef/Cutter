@@ -157,8 +157,9 @@ module Cutter
     private def refusal: () -> String?
   end
 
-  # git's answer to a fetch, as it wrote it on standard error.
-  class FetchAnswer
+  # The status that says GitHub refuses the token, as git words it on
+  # standard error.
+  class DeniedStatus
     # Matches what git says when GitHub answers a request that sent a token
     # with 401.
     UNAUTHORIZED: Regexp
@@ -173,6 +174,21 @@ module Cutter
     # no other line says which status.
     FAILED: Regexp
 
+    # Reads `err`, what git wrote on standard error.
+    def initialize: (String err) -> void
+
+    # Returns 401, 403, or 404 when git failed because GitHub answered a
+    # request with it, which says the token may not use the repository and
+    # which every run gets; otherwise nil: a 5xx, a 408, a 429, a timeout, a
+    # network failure, or a failure git gave no status for. Reads no line a
+    # remote wrote.
+    def code: () -> Integer?
+
+    @err: String
+  end
+
+  # git's answer to a fetch, as it wrote it on standard error.
+  class FetchAnswer
     # Gives what the block gives. When the block, a fetch of the branch named
     # `branch`, raises a GitFailure that #denied says GitHub refused for want
     # of access, raises a FetchDenied with #denied's message instead. Lets
@@ -198,8 +214,6 @@ module Cutter
 
     @err: String
     @branch: String
-
-    private def status: () -> Integer?
   end
 
   # A branch of the caller's repository on GitHub, which a checkout fetches
