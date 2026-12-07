@@ -4,6 +4,7 @@ require "test_helper"
 require "support/artifact_folder"
 require "support/fake_github"
 require "cutter/artifact"
+require "cutter/folder"
 
 class ArtifactTest < Minitest::Test
   def initialize(name)
@@ -60,7 +61,7 @@ class ArtifactTest < Minitest::Test
     end
   end
 
-  def artifact(folder) = Cutter::Artifact.new("release", folder, @github)
+  def artifact(folder) = Cutter::Artifact.new("release", Cutter::Folder.new(folder), @github)
 
   def problem(files) = ArtifactFolder.open(files) { |folder| artifact(folder).problem }
 end

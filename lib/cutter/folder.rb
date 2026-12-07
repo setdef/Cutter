@@ -13,7 +13,9 @@ module Cutter
 
     def paths = @paths ||= entries.select { |entry| File.file?(File.join(@path, entry)) }
 
-    def assets = paths.to_h { |path| [File.basename(path), File.join(@path, path)] }.sort.to_h
+    def assets = paths.to_h { |path| [File.basename(path), path_of(path)] }.sort.to_h
+
+    def path_of(entry) = File.join(@path, entry)
 
     private
 

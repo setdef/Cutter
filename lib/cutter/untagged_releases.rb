@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "no_untagged_release"
+require_relative "untagged_packages"
 require_relative "untagged_release"
 
 module Cutter
@@ -8,9 +9,9 @@ module Cutter
     def self.of(env, github, previews)
       return NoUntaggedRelease.new unless env.settings.release_without_tag?
 
-      # One run's outputs and record step hold one release, so a run for a
-      # branch releases its commit for one project alone.
-      previews.one? ? of_one(env, github, previews.fetch(0)) : NoUntaggedRelease.several(previews)
+      # A run for trunk previews each package of several, and releases each
+      # one whose changelog calls for a version.
+      previews.one? ? of_one(env, github, previews.fetch(0)) : UntaggedPackages.new(env, github, previews)
     end
 
     def self.of_one(env, github, preview)

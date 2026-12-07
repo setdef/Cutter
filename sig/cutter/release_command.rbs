@@ -116,8 +116,9 @@ module Cutter
     # that has none, with StepEnv#title. Takes the project's changelog, at
     # the commit and at trunk's tip, which says whether GitHub's release is
     # recorded, and the artifact the inputs name, or no files when the
-    # `artifact` input is empty.
-    def release: (Tag tag) -> Release
+    # `artifact` input is empty, whose files `share` gives the project:
+    # every file, by default, as WholeArtifact gives them.
+    def release: (Tag tag, ?_Share share) -> Release
 
     @env: StepEnv
     @github: _GitHub
@@ -125,11 +126,44 @@ module Cutter
     @news: NewChanges
 
     private def commit: () -> String
-    private def publication: (Tag tag) -> Publication
+    private def publication: (Tag tag, _Share share) -> Publication
     private def stable: (Tag tag) -> StableBranch
     private def trunk: () -> ChangelogFile
     private def title: () -> String
-    private def artifact: () -> _Files
+    private def artifact: (_Share share) -> _Files
+  end
+
+  # Which files of the run's artifact a release takes.
+  interface _Share
+    # Returns the files of the artifact named `name`, in `folder`, that the
+    # release of `project` publishes.
+    def of: (String name, Folder folder, Project project) -> _Files
+  end
+
+  # Every file of the artifact, for a run that releases one project.
+  class WholeArtifact
+    # Asks `github` whether the run uploaded the artifact.
+    def initialize: (_GitHub github) -> void
+
+    # Returns the Artifact of `name` and `folder`, whatever the project.
+    def of: (String name, Folder folder, Project _project) -> Artifact
+
+    @github: _GitHub
+  end
+
+  # The artifact of a run for trunk that releases several packages at once,
+  # which they share.
+  class SharedArtifact
+    # Shares the artifact among `packages`, and asks `github` whether the
+    # run uploaded it.
+    def initialize: (_Packages packages, _GitHub github) -> void
+
+    # Returns `project`'s files of the artifact, as PackageArtifact reads
+    # them.
+    def of: (String name, Folder folder, Project project) -> PackageArtifact
+
+    @packages: _Packages
+    @github: _GitHub
   end
 
   # The projects a run for a branch previews.
@@ -170,12 +204,13 @@ module Cutter
     # and releases nothing. Otherwise, when the settings release without a
     # tag, and the run previews one project whose commit a tag could
     # release, releases it as UntaggedRelease#release does, writing what
-    # drafts it deletes to `err`.
+    # drafts it deletes to `err`, and when it previews several packages,
+    # releases each as UntaggedPackages#release does.
     # Otherwise, or when something holds that release, says what, and writes
     # the release that #unfinished finds, as Unfinished#report does, or,
     # when there is none, sets the `published` and `record` outputs to
     # `false`.
-    def report: (Step step, IO | StringIO err, _Checkouts checkouts) -> Hold
+    def report: (Step step, IO | StringIO err, _Checkouts checkouts) -> _Held
 
     # Returns the first release, of the projects #preview shows, in the same
     # order, whose record or move of `stable` didn't finish, as
@@ -197,11 +232,12 @@ module Cutter
   module UntaggedReleases
     # Returns the release of the commit the run is for, as the one preview
     # of `previews` names its tag, when the settings of `env` release
-    # without a tag, and a tag of a version can release the commit.
-    # Otherwise returns a NoUntaggedRelease, and for two or more previews,
-    # since one run's outputs and record step hold one release, the one
-    # NoUntaggedRelease.several returns.
-    def self.of: (StepEnv env, _GitHub github, Array[Preview] previews) -> (UntaggedRelease | NoUntaggedRelease)
+    # without a tag, and a tag of a version can release the commit. For two
+    # or more previews, as of the packages a run for trunk previews, returns
+    # UntaggedPackages, which releases each. Otherwise returns a
+    # NoUntaggedRelease.
+    def self.of: (StepEnv env, _GitHub github, Array[Preview] previews) ->
+      (UntaggedRelease | UntaggedPackages | NoUntaggedRelease)
 
     # Returns the release of `preview`'s commit, when it names a tag, and
     # otherwise a NoUntaggedRelease that holds nothing.
@@ -225,8 +261,9 @@ module Cutter
     # either told `report` that GitHub published the release already and
     # the run goes on to record it, or tagged the commit, as CommitTag#make
     # does, published the release as Release#publish does, writing to
-    # `err`, and told `report` it published it.
-    def release_to: (_ReleaseReport report, IO | StringIO err) -> Hold
+    # `err`, and told `report` it published it. The release takes the files
+    # of the artifact that `share` gives it, as ReleaseInputs#release does.
+    def release_to: (_ReleaseReport report, IO | StringIO err, ?_Share share) -> Hold
 
     @env: StepEnv
     @github: _GitHub
@@ -409,18 +446,82 @@ module Cutter
     # A hold that says nothing.
     QUIET: Hold
 
-    # Returns a NoUntaggedRelease for a run that previews several packages,
-    # whose hold, when any of `previews` names a tag, is a notice that says
-    # to push the first such tag, and otherwise QUIET.
-    def self.several: (Array[Preview] previews) -> NoUntaggedRelease
-
-    # Holds `hold`, QUIET by default.
-    def initialize: (?Hold hold) -> void
-
-    # Returns the hold, having released nothing.
+    # Returns QUIET, having released nothing.
     def release: (Step step, IO | StringIO err) -> Hold
+  end
 
-    @hold: Hold
+  # The holds of a run for trunk that releases each package of several on
+  # its own: each package's release, or what held it back.
+  class Holds
+    # Holds each of `holds` that says something none before it said.
+    def initialize: (Array[Hold] holds) -> void
+
+    # Tells `step` each hold, as Hold#tell does, and then, when no package
+    # was released, yields once, for what the run does when it releases
+    # nothing.
+    def tell: (Step step) { () -> void } -> void
+
+    # Hands `desk` the concerns of every hold, one for each title, and the
+    # keys each clears, and returns what it returns.
+    def settle: (Issues::_Desk desk) -> Integer
+
+    @holds: Array[Hold]
+  end
+
+  # A run for trunk's release of each package of several whose changelog
+  # calls for a version, each as UntaggedRelease releases it, from the files
+  # of the one artifact under the package's tag prefix.
+  class UntaggedPackages
+    # Releases what `previews` say, with the run and the settings in `env`,
+    # through `github`.
+    def initialize: (StepEnv env, _GitHub github, Array[Preview] previews) -> void
+
+    # Releases each package that a preview names a tag for, as
+    # UntaggedRelease#release_to does, with a SharedArtifact, writes what
+    # PackageReleases#write writes to `step`, and returns the holds of all.
+    def release: (Step step, IO | StringIO err) -> Holds
+
+    @env: StepEnv
+    @github: _GitHub
+    @previews: Array[Preview]
+
+    private def released: (PackageReleases report, IO | StringIO err) -> Array[Hold]
+  end
+
+  # The report of a run that releases several packages: it gathers each
+  # release, and writes one set of outputs for them all.
+  class PackageReleases
+    # Gathers nothing yet.
+    def initialize: () -> void
+
+    # Gathers the release of `tagged`, which the run published.
+    def published: (Tagged tagged) -> void
+
+    # Gathers the release of `tagged`, which GitHub published already, and
+    # `why` the run goes on to record it.
+    def unfinished: (Tagged tagged, String why) -> void
+
+    # When it gathered any release, says each in the summary, as
+    # Tagged#said or Unfinished#said, and sets `published`, true when the
+    # run published any; `record` true; `releases`, as Tagged.releases
+    # gives those it published; `record-tag`, the tags of every release it
+    # gathered, separated by spaces; and `record-commit`, the full SHA
+    # `commit`. Writes nothing otherwise.
+    def write: (Step step, String commit) -> void
+
+    @published: Array[Tagged]
+    @recorded: Array[Tagged | Unfinished]
+  end
+
+  # What a run for a branch did with what it could release: a Hold, or the
+  # Holds of several packages.
+  interface _Held
+    # Tells `step` what held the release, and yields when the run released
+    # nothing.
+    def tell: (Step step) { () -> void } -> void
+
+    # Hands `desk` the issues to file and close, and returns its status.
+    def settle: (Issues::_Desk desk) -> Integer
   end
 
   # Why a run for a branch releases nothing that it could release, and how
@@ -461,6 +562,19 @@ module Cutter
     # Hands `desk` the hold's concerns and keys found gone, with 0, and
     # returns what it settles on.
     def settle: (Issues::_Desk desk) -> Integer
+
+    # The issues a person hears of.
+    attr_reader concerns: Array[Issues::Concern]
+
+    # The keys of the issues the hold finds gone.
+    attr_reader cleared: Array[String]
+
+    # Returns true when the hold is RELEASED's kind: a release went out.
+    def released?: () -> bool
+
+    # Returns the level and the message, which are the same for two holds
+    # that say the same.
+    def said: () -> [Symbol, String]
 
     @message: String
     @level: Symbol

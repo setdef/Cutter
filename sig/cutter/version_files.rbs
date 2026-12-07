@@ -420,14 +420,14 @@ module Cutter
 
     # Releases, or writes the version commit, as the chosen release's
     # #release does, and returns its Hold.
-    def release: (Step step, IO | StringIO err) -> Hold
+    def release: (Step step, IO | StringIO err) -> _Held
 
     @env: StepEnv
     @github: _GitHub
     @previews: Array[Preview]
     @checkouts: _Checkouts
 
-    private def chosen: () -> (VersionCommit | NoUntaggedRelease | UntaggedRelease)
+    private def chosen: () -> (VersionCommit | NoUntaggedRelease | UntaggedRelease | UntaggedPackages)
   end
 
   # The versions that a run for a branch writes into its projects' files.

@@ -4,11 +4,12 @@ require "test_helper"
 require "support/artifact_folder"
 require "support/fake_github"
 require "cutter/artifact"
+require "cutter/folder"
 
 class ArtifactNamesTest < Minitest::Test
   class Listed < Cutter::Artifact
     def initialize(name, folder, github, listed)
-      super(name, folder, github)
+      super(name, Cutter::Folder.new(folder), github)
       # One file under a name that some systems' files can't have, so that a
       # test of the name runs on every system.
       @listed = { listed => File.join(folder, "invoice.gem") }

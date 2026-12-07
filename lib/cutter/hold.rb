@@ -35,6 +35,13 @@ module Cutter
 
     def settle(desk) = desk.settle(@concerns, @cleared, 0)
 
+    # @dynamic concerns, cleared
+    attr_reader :concerns, :cleared
+
+    def released? = @level == :released
+
+    def said = [@level, @message]
+
     # What a run that releases its commit, or finishes a release, holds: a
     # release went out, so a run for a branch needs no App for one.
     RELEASED = new("", :released, cleared: [ReleaseConcerns::APP])

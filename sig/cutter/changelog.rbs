@@ -692,18 +692,24 @@ module Cutter
     # record step.
     def handed: () -> { :"record-tag" => Tag, :"record-commit" => String }
 
+    # Returns the `releases` output of a run that published each release of
+    # `published`: a JSON object that maps each tag's prefix to its #entry
+    # object, such as
+    # `{"invoice/":{"tag":"invoice/v0.4.0","version":"0.4.0","commit":"4f2a9c1..."}}`.
+    def self.releases: (Array[Tagged] published) -> String
+
     # Returns the outputs of a run that published the tag's release: the
     # commit, the version, and the tag, `published` and `record` true, and
-    # `releases`, a JSON object that maps the tag's prefix to an object of
-    # the tag, the version, and the commit, such as
-    # `{"invoice/":{"tag":"invoice/v0.4.0","version":"0.4.0","commit":"4f2a9c1..."}}`.
+    # `releases`, as Tagged.releases gives it for this release alone.
     def published: () -> Hash[Symbol, untyped]
 
-    # Returns the tag and the commit as a release's summary names them, such
-    # as `v0.4.0 of 4f2a9c1e0b7d3a5c8f6e2d1b9a0c7e5f3d2b1a09`.
-    def to_s: () -> String
+    # Returns what the summary says of the published release, such as
+    # `Published the release v0.4.0 of 4f2a9c1e0b7d3a5c8f6e2d1b9a0c7e5f3d2b1a09.`
+    def said: () -> String
 
-    private def releases: () -> String
+    # Returns the tag's prefix, and an object of the tag, the version, and
+    # the commit, as the `releases` output gives them.
+    def entry: () -> [String, { tag: String, version: String, commit: String }]
   end
 
   # The releases before a commit: the tags of one project, `v` plus a

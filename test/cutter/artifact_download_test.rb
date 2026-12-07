@@ -4,6 +4,7 @@ require "test_helper"
 require "support/artifact_folder"
 require "support/fake_github"
 require "cutter/artifact"
+require "cutter/folder"
 
 class ArtifactDownloadTest < Minitest::Test
   def initialize(name)
@@ -42,5 +43,5 @@ class ArtifactDownloadTest < Minitest::Test
 
   private
 
-  def problem(folder) = Cutter::Artifact.new("release", folder, @github).problem
+  def problem(folder) = Cutter::Artifact.new("release", Cutter::Folder.new(folder), @github).problem
 end

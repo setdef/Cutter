@@ -3,7 +3,9 @@
 require "support/artifact_folder"
 require "support/fake_github"
 require "support/invoice_repository"
+require "cutter/artifact"
 require "cutter/changelog_file"
+require "cutter/folder"
 require "cutter/history"
 require "cutter/new_changes"
 require "cutter/project"
@@ -46,7 +48,7 @@ class ReleaseTestCase < Minitest::Test
     named = Cutter::Tag.new(tag)
     stable = Cutter::StableBranch.new(@github, Cutter::Tagged.new(named, COMMIT), Cutter::Project.new("CHANGELOG.md"))
     Cutter::Publication.new(Cutter::RecordedTag.new(@github, named, trunk, stable),
-                            Cutter::Artifact.new("release", folder, @github),
+                            Cutter::Artifact.new("release", Cutter::Folder.new(folder), @github),
                             Cutter::TaggedFiles.new(Cutter::StatedFiles.read(@github, [], COMMIT), named))
   end
 

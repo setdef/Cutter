@@ -1,13 +1,12 @@
 # frozen_string_literal: true
 
 require_relative "checksums"
-require_relative "folder"
 
 module Cutter
   class Artifact
-    def initialize(name, folder, github)
+    def initialize(name, files, github)
       @name = name
-      @files = Folder.new(folder)
+      @files = files
       @github = github
     end
 

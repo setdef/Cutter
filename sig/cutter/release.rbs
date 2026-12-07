@@ -408,10 +408,18 @@ module Cutter
     # what #go_on says.
     def report: (Step step) -> void
 
+    # Returns the release's tag.
+    def tag: () -> Tag
+
+    # Returns what the summary says of the release, such as `GitHub has
+    # published v0.4.0 of 4f2a9c1..., and trunk's changelog has no ## [0.4.0]
+    # heading yet, so Cutter records the release.`
+    def said: () -> String
+
     @tagged: Tagged
     @why: String
 
-    private def finish: (Step step, Hash[Symbol, untyped] outputs) -> void
+    private def finish: (Step step, Hash[Symbol, untyped] outputs) -> String
   end
 
   # The newest release of a project that GitHub has published before a
@@ -450,10 +458,10 @@ module Cutter
   # downloaded to. Every file in the folder, at any depth and dotfiles
   # included, is published under its file name.
   class Artifact
-    # Reads the artifact named `name`, downloaded to `folder`. The folder may
-    # be missing, when the download failed or the run uploaded no such
-    # artifact, which `github` says.
-    def initialize: (String name, String folder, _GitHub github) -> void
+    # Reads `files` of the artifact named `name`. Its folder may be missing,
+    # when the download failed or the run uploaded no such artifact, which
+    # `github` says.
+    def initialize: (String name, _Listing files, _GitHub github) -> void
 
     # Returns why the artifact can't be published: it holds a symbolic link
     # (to a file, to a folder, or to nothing), which could point outside its
@@ -469,7 +477,7 @@ module Cutter
     def assets: () -> Hash[String, String]
 
     @name: String
-    @files: Folder
+    @files: _Listing
     @github: _GitHub
 
     private def paths: () -> Array[String]
@@ -511,11 +519,90 @@ module Cutter
     # the names.
     def assets: () -> Hash[String, String]
 
+    # Returns the full path of `entry`, a path inside the folder.
+    def path_of: (String entry) -> String
+
     @path: String
     @entries: Array[String]?
     @paths: Array[String]?
 
     private def entries: () -> Array[String]
+  end
+
+  # What a release's artifact holds: a Folder, or one package's files of it.
+  interface _Listing
+    # Returns the path, inside the folder, of the first symbolic link, or
+    # nil when there is none.
+    def symlink: () -> String?
+
+    # Returns the path, inside the folder, of each file, in order.
+    def paths: () -> Array[String]
+
+    # Returns each file's full path, keyed by its file name, in the order of
+    # the names.
+    def assets: () -> Hash[String, String]
+  end
+
+  # One package's files of an artifact that several packages' releases of
+  # one run share: those whose path in the artifact starts with the
+  # package's tag prefix, and with no other package's that is longer.
+  class PackageFiles
+    # The files of `folder` that `packages` gives to the package whose tag
+    # prefix is `prefix`, as _Packages#of_tag gives a tag to it.
+    def initialize: (Folder folder, _Packages packages, String prefix) -> void
+
+    # The package's tag prefix.
+    attr_reader prefix: String
+
+    # As Folder#symlink, for the whole artifact.
+    def symlink: () -> String?
+
+    # Returns the path, inside the folder, of each of the package's files.
+    def paths: () -> Array[String]
+
+    # Returns the full path of each of the package's files, keyed by its file
+    # name, in the order of the names.
+    def assets: () -> Hash[String, String]
+
+    # Returns the path of the first file of the artifact that no package's
+    # tag prefix starts, or nil when every file is a package's.
+    def stray: () -> String?
+
+    # Returns true when the artifact holds any file, any package's or none.
+    def any?: () -> bool
+
+    @folder: Folder
+    @packages: _Packages
+    @prefix: String
+
+    private def claimant: (String path) -> String
+  end
+
+  # One package's share of an artifact that several packages' releases of
+  # one run share.
+  class PackageArtifact
+    # Reads `files`, of the artifact named `name`, whose upload `github`
+    # tells of.
+    def initialize: (String name, PackageFiles files, _GitHub github) -> void
+
+    # Returns why the package's files can't be published: the artifact holds
+    # a file under no package's tag prefix, such as `the artifact release
+    # holds README.txt, which is under no package's tag prefix: put each
+    # package's files in a folder of the artifact named by its tag prefix`;
+    # it holds files and none of them the package's, such as `the artifact
+    # release holds no file under invoice/`; or as Artifact#problem says of
+    # the package's files. Returns nil when they can be.
+    def problem: () -> String?
+
+    # Returns the package's files, as Artifact#assets gives them.
+    def assets: () -> Hash[String, String]
+
+    @name: String
+    @files: PackageFiles
+    @artifact: Artifact
+
+    private def stray_problem: () -> String?
+    private def unclaimed_problem: () -> String?
   end
 
   # The contents of a `SHA256SUMS` file for a release's files.

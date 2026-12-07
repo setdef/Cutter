@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require_relative "artifact"
 require_relative "changelog_file"
+require_relative "folder"
 require_relative "new_changes"
 require_relative "no_artifact"
 require_relative "publication"
@@ -10,6 +10,7 @@ require_relative "release"
 require_relative "stable_branch"
 require_relative "tagged"
 require_relative "tagged_files"
+require_relative "whole_artifact"
 
 module Cutter
   class ReleaseInputs
@@ -26,15 +27,17 @@ module Cutter
       @news = news
     end
 
-    def release(tag) = Release.new(tagged: Tagged.new(tag, commit), title:, news: @news, publication: publication(tag))
+    def release(tag, share = WholeArtifact.new(@github))
+      Release.new(tagged: Tagged.new(tag, commit), title:, news: @news, publication: publication(tag, share))
+    end
 
     private
 
     def commit = @env.fetch("GITHUB_SHA")
 
-    def publication(tag)
+    def publication(tag, share)
       tree = TaggedFiles.new(@project.files_at(@github, @news), tag)
-      Publication.new(RecordedTag.new(@github, tag, trunk, stable(tag)), artifact, tree)
+      Publication.new(RecordedTag.new(@github, tag, trunk, stable(tag)), artifact(share), tree)
     end
 
     def stable(tag) = StableBranch.new(@github, Tagged.new(tag, commit), @project)
@@ -43,9 +46,9 @@ module Cutter
 
     def title = @project.name || @env.title
 
-    def artifact
+    def artifact(share)
       name = @env.fetch("CUTTER_ARTIFACT")
-      name.empty? ? NoArtifact.new : Artifact.new(name, @env.fetch("CUTTER_ARTIFACT_PATH"), @github)
+      name.empty? ? NoArtifact.new : share.of(name, Folder.new(@env.fetch("CUTTER_ARTIFACT_PATH")), @project)
     end
   end
 end

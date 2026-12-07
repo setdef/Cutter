@@ -19,7 +19,7 @@ module Cutter
 
     def publish(tagged)
       output(tagged.published)
-      summarize("Published the release #{tagged}.")
+      summarize(tagged.said)
     end
 
     def stop(message) = conclude("error", message)

@@ -7,6 +7,7 @@ require_relative "run_branch"
 require_relative "sole_release"
 require_relative "tagged"
 require_relative "untagged_hold"
+require_relative "whole_artifact"
 
 module Cutter
   class UntaggedRelease
@@ -19,8 +20,8 @@ module Cutter
 
     def release(step, err) = release_to(SoleRelease.new(step), err)
 
-    def release_to(report, err)
-      candidate = ReleaseInputs.new(@env, @github, @preview.project, @preview.news).release(@tagging.tagged.tag)
+    def release_to(report, err, share = WholeArtifact.new(@github))
+      candidate = ReleaseInputs.new(@env, @github, @preview.project, @preview.news).release(tagged.tag, share)
       held = UntaggedHold.new(@env, @github, @tagging).problem(candidate.publication)
       return held if held
 
