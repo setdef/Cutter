@@ -10,9 +10,12 @@ class FoundFilesTestCase < Minitest::Test
   include LockfileTexts
 
   COMMIT = "4f2a9c1#{'0' * 33}".freeze
-  Before = Data.define(:commit, :previous_version)
+  # The commit the project released 0.3.2 from, tagged v0.3.2.
+  TAGGED = "3a1b2c0#{'0' * 33}".freeze
+  Before = Data.define(:commit, :previous)
+  Release = Data.define(:version, :commit)
   # The project released 0.3.2 before the commit.
-  RELEASED = Before.new(COMMIT, Cutter::Version.parse("0.3.2"))
+  RELEASED = Before.new(COMMIT, Release.new(Cutter::Version.parse("0.3.2"), TAGGED))
 
   def initialize(name)
     super

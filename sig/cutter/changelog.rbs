@@ -897,9 +897,9 @@ module Cutter
     # SinceRelease#described says it.
     def described: () -> String
 
-    # Returns the version of the highest tag before the commit, whether or
-    # not GitHub has a release for it, or nil when there is none.
-    def previous_version: () -> Version?
+    # Returns the highest tag before the commit, whether or not GitHub has a
+    # release for it, or nil when there is none.
+    def previous: () -> Tagged?
 
     # Returns the full SHA of the commit whose changelog this is.
     def commit: () -> String

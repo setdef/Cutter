@@ -126,9 +126,17 @@ module Cutter
     # Returns the full SHA of the commit.
     def commit: () -> String
 
-    # Returns the version of the highest tag before the commit, or nil when
-    # there is none.
-    def previous_version: () -> Version?
+    # Returns the highest tag before the commit, or nil when there is none.
+    def previous: () -> _Release?
+  end
+
+  # A release of a project: its version, and the commit it was tagged on.
+  interface _Release
+    # Returns the version.
+    def version: () -> Version?
+
+    # Returns the full SHA of the tagged commit.
+    def commit: () -> String
   end
 
   # The files that state a project's version, at whichever commit a run

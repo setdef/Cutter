@@ -9,7 +9,7 @@ class VersionFilesSettingsTest < Minitest::Test
   README = { "path" => "README.md", "below" => "## Install", "before" => 'tag: "v', "after" => '"' }.freeze
   TEXT = %(VERSION = "0.3.2"\n## Install\ngem "invoice", tag: "v0.3.1"\n)
   # The project has no release before the commit, so Cutter finds nothing.
-  NO_RELEASE = Data.define(:commit, :previous_version).new("4f2a9c1", nil)
+  NO_RELEASE = Data.define(:commit, :previous).new("4f2a9c1", nil)
 
   def initialize(name)
     super

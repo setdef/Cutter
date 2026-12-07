@@ -29,7 +29,7 @@ module Cutter
 
     def release_link = "[#{version}]: #{@url}/releases/tag/#{@tag}"
 
-    def command(caller) = RecordCommand.of(caller, @tag.version, @news.previous_version)
+    def command(caller) = RecordCommand.of(caller, @tag.version, @news.previous&.version)
 
     def copy = CopiedRecord.new(tag: @tag, date: @date, news: @news, repository_url: @url)
 

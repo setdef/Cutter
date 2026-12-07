@@ -11,7 +11,7 @@ module Cutter
     end
 
     def stated
-      version = @news.previous_version
+      version = @news.previous&.version
       return [] unless version
 
       commit = CommitDiscovery.new(@github, @news.commit, @folder)

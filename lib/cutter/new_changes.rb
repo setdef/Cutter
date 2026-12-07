@@ -28,7 +28,7 @@ module Cutter
 
     def described = since.described
 
-    def previous_version = @history.latest&.version
+    def previous = @history.latest
 
     def commit = @history.commit
 

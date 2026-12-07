@@ -8,7 +8,7 @@ class VersionFilesInputSettingsTest < Minitest::Test
   GEM = { "path" => "lib/invoice/version.rb", "kind" => "version.rb" }.freeze
   INPUTS = { "CUTTER_CHANGELOG" => "CHANGELOG.md", "CUTTER_PACKAGES" => "" }.freeze
   # The project has no release before the commit, so Cutter finds nothing.
-  NO_RELEASE = Data.define(:commit, :previous_version).new("4f2a9c1", nil)
+  NO_RELEASE = Data.define(:commit, :previous).new("4f2a9c1", nil)
 
   def initialize(name)
     super

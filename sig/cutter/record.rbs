@@ -10,9 +10,9 @@ module Cutter
     # Returns the entries among them that are new since the release before.
     def changes: () -> Changes
 
-    # Returns the version of the highest tag before the tagged commit, or
-    # nil when there is none.
-    def previous_version: () -> Version?
+    # Returns the highest tag before the tagged commit, or nil when there is
+    # none.
+    def previous: () -> Tagged?
   end
 
   # A release to write into a changelog: its version, the day it was
