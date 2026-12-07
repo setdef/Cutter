@@ -48,5 +48,7 @@ module Cutter
     def stated(text) = @line.stated(text)
 
     def written(text, version) = @line.written(text, version)
+
+    def key = [@path, *@line.key]
   end
 end

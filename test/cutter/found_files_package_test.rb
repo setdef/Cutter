@@ -23,7 +23,7 @@ class FoundFilesPackageTest < FoundFilesTestCase
     project = Cutter::Project.new("CHANGELOG.md")
     2.times { project.files_at(github, RELEASED).versions }
 
-    assert_equal %i[tree file file], github.requests
+    assert_equal %i[tree tree file file], github.requests
   end
 
   def test_writes_the_version_into_a_file_it_found

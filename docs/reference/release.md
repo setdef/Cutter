@@ -159,7 +159,7 @@ version-files:
 
 Not in v0.10.1 or earlier: [setdef/Cutter#106](https://github.com/setdef/Cutter/issues/106).
 
-When the settings file has no `version-files` for a project, or there is no settings file, Cutter finds the project's version files in the commit's tree, through GitHub's API, each time a run would write or check them. It looks at the files of the kinds in [Declarations](#declarations), by their names:
+When the settings file has no `version-files` for a project, or there is no settings file, Cutter finds the project's version files in the tree of the run's commit and in that of the release before it, through GitHub's API, each time a run would write or check them. It looks at the files of the kinds in [Declarations](#declarations), by their names:
 
 | File | Its lockfile |
 | - | - |
@@ -169,7 +169,9 @@ When the settings file has no `version-files` for a project, or there is no sett
 | `Cargo.toml` | `Cargo.lock` in its folder or the nearest folder above it, for the `name` below `[package]`. |
 | `pyproject.toml` | `uv.lock` in its folder or the nearest folder above it, for the `name` below `[project]`. |
 
-A file counts only when, at the run's commit, every line its kind describes states the version of the project's release before that commit, and a lockfile's line counts only when it states that version too. So Cutter leaves alone a test fixture, an example, or a vendored package that states another version, and a file that keeps a placeholder version because your build stamps the version in. Before your project's first release, Cutter finds nothing; list your files meanwhile if you want them kept.
+A file counts when every line its kind describes states the version of the project's release before the run's commit, in the tree that release's tag points at or at the run's commit, and a lockfile's line counts when it states that version there too. Cutter then reads each such file at the run's commit, as it reads a file you list, and leaves out one that is gone from the commit, or whose line it no longer finds there. So Cutter leaves alone a test fixture, an example, or a vendored package that states another version, and a file that keeps a placeholder version because your build stamps the version in. Before your project's first release, Cutter finds nothing; list your files meanwhile if you want them kept.
+
+A file you raise by hand above the release before, such as to `1.0.0`, stays found, since it stated that release's version in its tree, and a run treats it as a file you list that states a higher version: it writes nothing, and releases nothing from the commit as the version it previews ([A version higher than the preview](#a-version-higher-than-the-preview)). Not in v0.10.2 or earlier, which looked at the run's commit alone: [setdef/Cutter#118](https://github.com/setdef/Cutter/issues/118). A release whose tagged tree doesn't state its version, as one tagged before Cutter wrote your version files, gives Cutter nothing to find there, so a file you raise before your next release isn't found: push the tag with the commit that raises it, as [Release 1.0.0](../how-to/release-1.0.md) does, or list your files.
 
 In a repository of several [packages](#packages), Cutter finds each package's files under the folder of its changelog alone, so no package takes another's. A lockfile above that folder still counts for a package whose manifest it locks, as a Cargo or uv workspace keeps one lockfile at its root.
 
@@ -186,9 +188,6 @@ version-files: []
 <!-- SPDX-SnippetEnd -->
 
 Cutter finds nothing in a tree that GitHub lists only in part, past 100,000 entries or 7 MB, or in a project's folder that holds more than 100 files of these names: list your files there.
-
-> [!WARNING]
-> A file that you raise by hand to a version above the release before, such as `1.0.0`, is no longer found, so a run for trunk on that commit releases the version it previews from a tree that states `1.0.0`. Push the tag with the commit that raises the files, as [Release 1.0.0](../how-to/release-1.0.md) does, so that the run for trunk releases nothing, or list your files, which Cutter compares with the version it previews: [A version higher than the preview](#a-version-higher-than-the-preview).
 
 ### The version commit
 

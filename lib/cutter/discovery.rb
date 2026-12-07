@@ -11,11 +11,23 @@ module Cutter
     end
 
     def stated
-      version = @news.previous&.version
-      return [] unless version
-
-      commit = CommitDiscovery.new(@github, @news.commit, @folder)
-      commit.stated(commit.stating(version.to_s))
+      before = @news.previous
+      version = before&.version
+      before && version ? found(before.commit, version.to_s) : []
     end
+
+    private
+
+    def found(tagged, version)
+      commit = discovery(@news.commit)
+      # A file that stated the release before in that release's tree stays
+      # found once a person raises it by hand, and one that states it at the
+      # commit alone is found too: a manifest added since that release, or
+      # one of a release tagged before Cutter wrote its version.
+      files = [discovery(tagged), commit].flat_map { it.stating(version) }.uniq(&:key)
+      commit.stated(files).select(&:version)
+    end
+
+    def discovery(commit) = CommitDiscovery.new(@github, commit, @folder)
   end
 end

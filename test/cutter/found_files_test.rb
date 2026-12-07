@@ -37,6 +37,6 @@ class FoundFilesTest < FoundFilesTestCase
   def test_finds_nothing_among_more_manifests_than_it_reads
     hold((0..Cutter::FoundManifests::MOST).to_h { ["examples/#{it}/package.json", json("0.3.2")] })
 
-    assert_equal [[], [:tree]], [found, github.requests]
+    assert_equal [[], %i[tree tree]], [found, github.requests]
   end
 end

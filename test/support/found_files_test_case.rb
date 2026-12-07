@@ -26,9 +26,14 @@ class FoundFilesTestCase < Minitest::Test
 
   attr_reader :github
 
-  def hold(files) = @github = FakeGitHub.new(files: files.transform_keys { [it, COMMIT] })
+  def hold(files, tagged = {})
+    # `files` at the commit, and `tagged` in the tree of v0.3.2.
+    @github = FakeGitHub.new(files: files.transform_keys { [it, COMMIT] }.merge(tagged.transform_keys { [it, TAGGED] }))
+  end
 
   def found(project = Cutter::Project.new("CHANGELOG.md"), before: RELEASED) = files(project, before).map(&:path)
+
+  def stated(project = Cutter::Project.new("CHANGELOG.md")) = project.files_at(@github, RELEASED).versions
 
   def files(project = Cutter::Project.new("CHANGELOG.md"), before = RELEASED) = project.files_at(@github, before).files
 

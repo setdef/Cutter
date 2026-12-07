@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A version you write by hand into the version files Cutter finds, such as `1.0.0`, keeps them found, as files that stated your last release's version in the tree of its tag: a passing run for trunk writes nothing and releases nothing from that commit as the version it previews, and says so in a notice, as for files you list. 0.10.2 no longer found such a file, so the run released the previewed version from a tree that states `1.0.0`. A run for a tag checks those files too: [Files Cutter finds](docs/reference/release.md#files-cutter-finds).
+
 ## [0.10.2] - 2026-12-07
 
 ### Added

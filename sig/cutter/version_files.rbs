@@ -46,6 +46,10 @@ module Cutter
     # VersionLine#written writes it.
     def written: (String text, String version) -> String
 
+    # Returns the path and VersionLine#key, which are the same for two
+    # VersionFile objects of one line of one file, as two finds of it give.
+    def key: () -> Array[String | Regexp | nil]
+
     @path: String
     @line: VersionLine
   end
@@ -211,15 +215,20 @@ module Cutter
     def initialize: (_Tree github, _Before news, String folder) -> void
 
     # Returns, with its text at the commit, each file that
-    # CommitDiscovery#stating finds there stating the version of the release
-    # before. Returns none, and asks nothing, when there is no release
-    # before, as before a project's first release. Asks for the tree once,
-    # and reads each file once.
+    # CommitDiscovery#stating finds stating the version of the release
+    # before, in the tree of that release's tagged commit or in the
+    # commit's, once each, and that states a version at the commit, whichever
+    # it states. Returns none, and asks nothing, when there is no release
+    # before, as before a project's first release. Asks for each of the two
+    # trees once, and reads each file once at each commit.
     def stated: () -> Array[StatedFile]
 
     @github: _Tree
     @news: _Before
     @folder: String
+
+    private def found: (String tagged, String version) -> Array[StatedFile]
+    private def discovery: (String commit) -> CommitDiscovery
   end
 
   # A project's version files in the tree of one commit.
@@ -818,6 +827,10 @@ module Cutter
     # line that starts with `[`. With `value`, finds in place of a version
     # a text that `value` matches whole, such as a package's name.
     def initialize: (before: String, after: String, ?below: String?, ?value: Regexp) -> void
+
+    # The texts and the pattern the line was made with, the same for two
+    # lines a kind or a declaration describes alike.
+    attr_reader key: [String, String, String?, Regexp]
 
     # Returns the version on the first line in the section that holds
     # `before`, then a version, then `after`, or nil when no line does. A

@@ -10,9 +10,13 @@ module Cutter
     def self.declared(texts) = new(before: texts.fetch("before"), after: texts.fetch("after"), below: texts["below"])
 
     def initialize(before:, after:, below: nil, value: VersionAround::VERSION)
+      @key = [before, after, below, value]
       @around = VersionAround.new(before, after, value)
       @section = below ? VersionSection.new(below) : VersionSection::WHOLE
     end
+
+    # @dynamic key
+    attr_reader :key
 
     def stated(text) = place(text)&.version
 
