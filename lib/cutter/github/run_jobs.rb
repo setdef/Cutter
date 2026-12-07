@@ -8,6 +8,12 @@ module Cutter
       # The conclusions of a job that leave its run green.
       PASSED = %w[success skipped neutral].freeze
 
+      # GitHub's default page size, not the 100 that its lists of lighter
+      # objects take. A job object holds each of its steps, and GitHub answered
+      # 502 after 11 seconds to a page of 100 jobs of a 107-job run, and 200
+      # after 5 seconds to a page of 30 (setdef/Cutter#126).
+      PAGE_SIZE = 30
+
       def self.runner?(job)
         # GitHub cancels a job that no runner took, and it has no steps and no
         # runner's name.
@@ -29,7 +35,7 @@ module Cutter
 
       private
 
-      def listing = "jobs?filter=latest&per_page=100"
+      def listing = "jobs?filter=latest&per_page=#{PAGE_SIZE}"
     end
   end
 end

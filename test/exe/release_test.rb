@@ -9,7 +9,7 @@ class ReleaseExecutableTest < Minitest::Test
   REPO = CannedRelease::REPO
   PUBLISHING = ["POST #{REPO}/releases", "POST /uploads/5?name=invoice-0.4.0.gem", "POST /uploads/5?name=SHA256SUMS",
                 "PATCH #{REPO}/releases/5"].freeze
-  JOBS = %r{^Cutter: GET http://127\.0\.0\.1:\d+#{REPO}/actions/runs/7/jobs\?filter=latest&per_page=100$}
+  JOBS = %r{^Cutter: GET http://127\.0\.0\.1:\d+#{REPO}/actions/runs/7/jobs\?filter=latest&per_page=30$}
 
   def test_succeeds_for_an_annotated_tag_whose_run_passed
     assert_equal 0, ReleaseRun.of("tag").status

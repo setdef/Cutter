@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A CI run with many jobs releases. Where GitHub answered 502 to Cutter's list of the run's jobs, so that the release job stopped with `GitHub answered 502 to GET /repos/OWNER/REPOSITORY/actions/runs/RUN/jobs?filter=latest&per_page=100` and running it again met the same answer, Cutter now asks for 30 jobs in a page, GitHub's default, and follows the pages. The build cop's list of an attempt's jobs asks the same way.
+
 ## [0.10.3] - 2026-12-07
 
 ### Added

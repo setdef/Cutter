@@ -5,7 +5,7 @@ require "cutter/build_cop/red_jobs"
 require "support/client_test_case"
 
 class GitHubClientSkippedRedJobsTest < ClientTestCase
-  JOBS = "GET #{REPO}/actions/runs/12/attempts/1/jobs?per_page=100".freeze
+  JOBS = "GET #{REPO}/actions/runs/12/attempts/1/jobs?per_page=30".freeze
   NO_RUNNER = { id: 1, name: "build (macos)", conclusion: "cancelled", steps: [], runner_name: "" }.freeze
   SKIPPED = { id: 2, name: "package (macos)", conclusion: "skipped", steps: [], runner_name: "" }.freeze
 

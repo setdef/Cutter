@@ -12,7 +12,7 @@ module Cutter
 
       private
 
-      def listing = "attempts/#{@attempt}/jobs?per_page=100"
+      def listing = "attempts/#{@attempt}/jobs?per_page=#{PAGE_SIZE}"
     end
   end
 end

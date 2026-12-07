@@ -8,7 +8,7 @@ class CannedRelease
   # The answers are shaped like those GitHub's REST API documents, cut to the
   # fields Cutter reads.
   REPO = "/repos/acme/invoice"
-  JOBS = "GET #{REPO}/actions/runs/7/jobs?filter=latest&per_page=100".freeze
+  JOBS = "GET #{REPO}/actions/runs/7/jobs?filter=latest&per_page=30".freeze
   UPLOADS = "/uploads/5"
 
   def initialize(stand_in)

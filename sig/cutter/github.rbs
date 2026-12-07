@@ -185,7 +185,7 @@ module Cutter
       def initialize: (Connection connection, String repository, String run_id) -> void
 
       # Returns every job of the run on its latest attempt, following
-      # GitHub's pages of 100 jobs. One request for each page.
+      # GitHub's pages of 30 jobs. One request for each page.
       def jobs: () -> Array[Job]
 
       # Returns true when the run uploaded an artifact named `name`, by
@@ -418,7 +418,7 @@ module Cutter
 
       # Returns the jobs of the attempt numbered `attempt` of the run `run`
       # that didn't pass, as RunJobs#red reads them. One request for each
-      # page of 100 jobs.
+      # page of 30 jobs.
       def red_jobs: (Integer run, Integer attempt) -> Array[BuildCop::RedJob]
 
       # Returns the commits in the history of `head`, a commit or a branch,
@@ -640,6 +640,9 @@ module Cutter
       # `skipped`, and `neutral`.
       PASSED: Array[String]
 
+      # How many jobs Cutter asks GitHub for in each page of a run's jobs.
+      PAGE_SIZE: Integer
+
       # Returns false when `json`, one of GitHub's job objects, describes a
       # job that never got a runner: one GitHub canceled with no steps and
       # no runner's name.
@@ -649,7 +652,7 @@ module Cutter
       # API path is `repository`, such as `repos/acme/invoice`.
       def initialize: (Connection connection, String repository, Integer | String run) -> void
 
-      # Returns GitHub's job objects, following its pages of 100 jobs. One
+      # Returns GitHub's job objects, following its pages of 30 jobs. One
       # request for each page.
       def all: () -> Array[Hash[String, untyped]]
 
