@@ -38,7 +38,7 @@ Confidence: GitHub's [contexts docs](https://docs.github.com/en/actions/referenc
 
 ### Confirmation
 
-The tests in `test/exe/` run `exe/release` and `exe/record` in a child Ruby process ([`test/support/release_run.rb`](../../../test/support/release_run.rb) and [`test/support/record_run.rb`](../../../test/support/record_run.rb)). [`test/support/child_ruby.rb`](../../../test/support/child_ruby.rb) starts it with `--disable-gems` and Bundler's variables cleared, so the child loads Ruby's standard library and no installed gem, wherever the gems are installed. The tests fail when a script requires a gem. `test/child_ruby_test.rb` checks that the child can't load a gem from Ruby's default gem folder, or from a folder that `GEM_HOME` names. Nothing automated checks that `release.yml` checks Cutter out at `job.workflow_sha` from `job.workflow_repository`.
+The tests in `test/exe/` run `exe/release`, `exe/record`, and `exe/rubygems` in a child Ruby process ([`test/support/release_run.rb`](../../../test/support/release_run.rb), [`test/support/record_run.rb`](../../../test/support/record_run.rb), and [`test/support/rubygems_run.rb`](../../../test/support/rubygems_run.rb)). [`test/support/child_ruby.rb`](../../../test/support/child_ruby.rb) starts it with `--disable-gems` and Bundler's variables cleared, so the child loads Ruby's standard library and no installed gem, wherever the gems are installed. The tests fail when a script requires a gem. `test/child_ruby_test.rb` checks that the child can't load a gem from Ruby's default gem folder, or from a folder that `GEM_HOME` names. Nothing automated checks that `release.yml` checks Cutter out at `job.workflow_sha` from `job.workflow_repository`.
 
 ## More Information
 
