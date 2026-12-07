@@ -26,7 +26,7 @@ version-files:
 ```
 <!-- SPDX-SnippetEnd -->
 
-With `kind: version.rb`, Cutter finds the line `VERSION = "0.4.0"`, as `bundle gem` writes it. Cutter knows `version.rb`, `gemspec`, `package.json`, `Cargo.toml`, and `pyproject.toml`: [Declarations](../reference/release.md#declarations). A gemspec that reads `VERSION` from `version.rb`, as `bundle gem` writes it, needs no entry.
+With `kind: version.rb`, Cutter finds the line `VERSION = "0.4.0"`, as `bundle gem` writes it. Cutter knows the kinds that [Declarations](../reference/release.md#declarations) lists, such as `gemspec`, `package.json`, `Cargo.toml`, `pyproject.toml`, and the lockfiles `Gemfile.lock`, `Cargo.lock`, `uv.lock`, and `package-lock.json`. A gemspec that reads `VERSION` from `version.rb`, as `bundle gem` writes it, needs no entry.
 
 For a file of another kind, give the literal text before and after the version on its line, and, where another line could match first, the text that starts the line to look below. This entry finds the tag in the install line of a README:
 
