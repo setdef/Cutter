@@ -10,6 +10,8 @@ Some projects are installed from a tag with no build between the tag and the ins
 
 A tag can point only at a commit that exists, so a tagged tree states its version only when the version was written in a commit before the tag. With your version files listed, a passing run for trunk that would release a version they don't state writes it into them in a separate commit, and releases nothing. The run of that commit releases the version, from a tree that states it.
 
+In the version commit, Cutter changes the version on the lines you declare, and nothing else. Cutter doesn't run a generator, and doesn't commit anything the run built, such as a checksums file. A file you keep in step with the version in another way stays as you last committed it: [The version commit](../reference/release.md#the-version-commit).
+
 ## List your version files
 
 Add `version-files` to `.config/cutter.yml`, at your repository's root, with an entry for each file that states the version:

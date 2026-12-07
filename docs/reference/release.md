@@ -70,6 +70,8 @@ Cutter doesn't check who pushed a tag. GitHub lets only the accounts that your [
 
 A run for `trunk` or a `release/X.Y` branch whose summary says `4f2a9c1 would release as v0.4.0` releases that commit itself, once every other job of the run has passed, from the files that run built and tested. Nobody pushes a tag, and no second CI run tests the commit. With the [`packages`](#packages) input, a run for one package's release branch, such as `invoice/release/1.0`, releases that package the same way. Cutter never picks 1.0.0 or a prerelease, so such a run never makes either: `v1.0.0` is a tag you push, as [Release 1.0.0](../how-to/release-1.0.md) says.
 
+While [`release-without-tag`](#release-without-tag) is `true`, you can't mark a commit as one not to release, in an input, a setting, or the commit's message: Cutter releases each commit on trunk or a release branch whose run passes and whose changelog lists something new. To hold changes back, land them without changelog entries, or behind a flag that is off, until they are ready. To choose each release yourself, set `release-without-tag` to `false`, and push a tag on each commit you release. A run that holds its release, for any cause this section lists, doesn't hold back the commit's changes: Cutter releases them with the next commit it releases.
+
 The run goes through these steps in order. A step that holds the release back writes why, as a notice or a warning and in the summary, publishes nothing, and the job succeeds, since nobody asked for this release. First, when a file that states the version, as [Version files](#version-files) lists them, states another, the run writes the version into the files in a commit, and releases nothing: the run of that commit releases it.
 
 1. Your CI workflow has a job that calls [the version workflow](version.md), at the same commit of Cutter as the release workflow and with the same `changelog` and `packages` inputs, and that job named the version this run would release. Your build jobs built with its `version` output, so the files carry that version.
@@ -135,6 +137,8 @@ A passing run for `trunk` or a release branch that would release a version, as [
 5. When another push lands first, it starts again from the branch's new tip, up to three tries in all.
 
 The run of the version commit, or of any later commit, finds the files stating the version and releases it. So each new version costs one more CI run, and its release waits for that run. The version commit is written whether or not [`release-without-tag`](#release-without-tag) is `true`, and with two or more [packages](#packages) one commit writes every package's version, so a tag you push on it or after it states its version too.
+
+In the version commit, Cutter changes the version on each declared line, and nothing else. Cutter doesn't run a generator or any other command of yours to make it, and doesn't put anything the run built into it, such as a package or a `SHA256SUMS` file. A file you keep in step with the version in another way, such as one a generator writes from it, stays as you last committed it.
 
 ### A version higher than the preview
 
@@ -460,6 +464,8 @@ The notices change nothing else. A run with a deprecated setting releases what i
 With the input left out, or empty, a release publishes its notes and no files, and writes no `SHA256SUMS`, since a file of the checksums of no files would list nothing. The release job downloads no artifact, so your CI workflow needs no job that uploads one, and no step of Cutter checks for one. Leave it out for a project that people install straight from its git tag, which builds nothing to publish: GitHub attaches the tagged tree to every release as its source code archives. Every other step goes as it does with an artifact.
 
 Naming an artifact that this run didn't upload, or that holds no file, still stops the run, since naming an artifact and uploading nothing is a mistake: `this run uploaded no artifact named release`. To publish no files, leave the input out.
+
+Neither is a way to mark a commit as one not to release. With the input left out, a passing run for a branch releases its commit with its notes alone. When you name an artifact and a run for a branch uploads none, the run holds its release with a warning, as it does when another job fails, and Cutter releases the commit's changes with the next commit it releases: [Releasing a commit with no tag pushed](#releasing-a-commit-with-no-tag-pushed).
 
 With an artifact named, every file in the artifact is published under its file name, whether it sits at the artifact's top level or in a folder. Two files with one name in different folders stop the run, and so does a name with a newline or a backslash. A file named `SHA256SUMS` in the artifact stops the run too, since Cutter writes that one. So does a symbolic link, since it could point outside the artifact's folder: upload the file itself.
 
