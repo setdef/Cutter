@@ -1,6 +1,6 @@
 # The release workflow's design
 
-This page is for the people who change Cutter's release and version workflows. Two decisions hold them up: by [ADR 0012](../decisions/0012-a-release-runs-in-the-ci-run-that-tested-its-commit-with-an-apps-token-only-where-github-refuses-the-runs-token.md), a release happens in the caller's CI run that tested its commit, with the run's token, and with a GitHub App's token only where GitHub refuses the run's; by [ADR 0002](../decisions/0002-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md), Cutter's Ruby uses the standard library alone. Many GitHub facts below are shared with the build cop and listed in [its design](build-cop.md#the-facts-it-rests-on).
+This page is for the people who change Cutter's release and version workflows. Two decisions hold them up: by [ADR 0014](../decisions/0014-a-release-runs-in-the-ci-run-that-tested-its-commit-with-an-apps-token-only-where-github-refuses-the-runs-token.md), a release happens in the caller's CI run that tested its commit, with the run's token, and with a GitHub App's token only where GitHub refuses the run's; by [ADR 0002](../decisions/0002-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md), Cutter's Ruby uses the standard library alone. Many GitHub facts below are shared with the build cop and listed in [its design](build-cop.md#the-facts-it-rests-on).
 
 ## GitHub behind a port
 
@@ -72,7 +72,7 @@ A run releases a project's commit only when no tag of the project sits on a late
 
 ### Making the tag
 
-Which token Cutter makes the tag object with, and which its reference, is in `GitHub::NewTag`'s comments, by the rule of ADR 0012. GitHub starts the caller's workflows for a tag that the App's token made, so a second CI run follows; [The checks](#the-checks) says why it ends with a notice.
+Which token Cutter makes the tag object with, and which its reference, is in `GitHub::NewTag`'s comments, by the rule of ADR 0014. GitHub starts the caller's workflows for a tag that the App's token made, so a second CI run follows; [The checks](#the-checks) says why it ends with a notice.
 
 ## Several packages, and which jobs count
 
@@ -108,7 +108,7 @@ Until a release is published, the release job reads the caller's repository only
 
 The release is created as a draft of the existing tag with no target commit, its files and `SHA256SUMS` are uploaded, and then it is published.
 
-- **No target commit,** because GitHub refuses one from the run's token when the commit's workflow files differ from the default branch's, the problem behind ADR 0012.
+- **No target commit,** because GitHub refuses one from the run's token when the commit's workflow files differ from the default branch's, the problem behind ADR 0014.
 - **A draft,** so nobody sees a release without its files, and because GitHub still takes files on a draft in a repository whose releases it keeps immutable.
 - **`SHA256SUMS` last,** because GitHub may store a file under another name than it was sent, and only its answer to each upload gives the stored name.
 
