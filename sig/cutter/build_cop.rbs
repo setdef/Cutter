@@ -497,21 +497,6 @@ module Cutter
       # `version`.
       RECORD: Regexp
 
-      # Matches the form of a tag, such as `v0.4.0`, or, for a package of
-      # several, `ferro-url/v0.3.0`.
-      TAG: Regexp
-
-      # Matches the subject of the commit with which Cutter's release
-      # workflow writes versions into a project's version files, such as
-      # `chore: write v0.4.0 into the version files`, or, for packages, with
-      # each tag after a comma and a space, such as `chore: write invoice/v0.4.0,
-      # receipt/v1.3.0 into the version files`.
-      VERSION: Regexp
-
-      # The reason the build cop gives for each of RECORD and VERSION, which
-      # it never reverts.
-      KEPT: Hash[Regexp, String]
-
       # The commit's full SHA.
       attr_reader sha: String
 
