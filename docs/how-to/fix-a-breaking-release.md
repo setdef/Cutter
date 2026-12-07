@@ -125,7 +125,7 @@ With [`release-without-tag`](../reference/release.md#release-without-tag) set to
 
 ## A package of several
 
-For a package of a repository of several [packages](../reference/release.md#packages), follow the same steps with the package's changelog and tags: `invoice/v0.4.2`, then `invoice/v0.5.0`. Cutter releases each package apart from the others, so another package's releases go on as before.
+For a package of a repository of several [packages](../reference/release.md#packages), follow the same steps with the package's changelog and tags: `invoice/v0.4.2`, then `invoice/v0.5.0`. A run for trunk releases none of the packages, so push `invoice/v0.5.0` too, on a commit after the change lands again. Cutter releases each package apart from the others, so another package's releases go on as before.
 
 ## What this guide doesn't cover
 

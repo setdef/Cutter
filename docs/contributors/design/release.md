@@ -82,7 +82,7 @@ That rule is exact only while a run has one release job. So a repository of seve
 
 ### Releasing several packages from one run
 
-One run for trunk releases each package whose changelog calls for a version ([setdef/Cutter#116](https://github.com/setdef/Cutter/issues/116)), each through the checks of one project's release, so one package's hold holds back no other. Each release tells a report what it did instead of writing the step's outputs, and one report writes them for all: the `commit`, `version`, and `tag` outputs hold one release, so they stay the preview's, and the JSON outputs `versions` and `releases`, keyed by tag prefix, hold each. An array lost to the object: a caller indexes an object by a prefix in an `if:` or an `env:`, and GitHub's expressions can't find an item of an array by a field.
+One run for trunk releases each package whose changelog calls for a version ([setdef/Cutter#116](https://github.com/setdef/Cutter/issues/116)) while the toggle `untagged_packages` is on ([Behavior behind a toggle](#behavior-behind-a-toggle)), each through the checks of one project's release, so one package's hold holds back no other. Each release tells a report what it did instead of writing the step's outputs, and one report writes them for all: the `commit`, `version`, and `tag` outputs hold one release, so they stay the preview's, and the JSON outputs `versions` and `releases`, keyed by tag prefix, hold each. An array lost to the object: a caller indexes an object by a prefix in an `if:` or an `env:`, and GitHub's expressions can't find an item of an array by a field.
 
 The packages share the run's one artifact, and a file goes to the package whose tag prefix, the longest, its path starts with, the rule that gives a tag its package. The ways that lost:
 
@@ -169,7 +169,7 @@ A project that declares no version files has them found ([setdef/Cutter#106](htt
 
 ## Behavior behind a toggle
 
-0.10.2 released, in a patch, behavior that changed what callers relied on, so a 0.10 patch restores what 0.10.1 did, and a minor release brings the behavior back as breaking, as [Fix a release that broke compatibility](../../how-to/fix-a-breaking-release.md) shows ([setdef/Cutter#119](https://github.com/setdef/Cutter/issues/119)). The code stays on trunk, behind a toggle of `Toggles` that is off, and the commit that brings the behavior back deletes the toggle and the branch that asks it.
+0.10.2 released, in a patch, behavior that changed what callers relied on, so a 0.10 patch restores what 0.10.1 did, and a minor release brings the behavior back as breaking, as [Fix a release that broke compatibility](../../how-to/fix-a-breaking-release.md) shows ([setdef/Cutter#119](https://github.com/setdef/Cutter/issues/119)). The code stays on trunk, behind a toggle of `Toggles` that is off, and the commit that brings the behavior back deletes the toggle and the `if` that asks it.
 
 - **A toggle is no input or setting.** A caller who could turn it on would rely on it, and a minor release would have to keep it as one more contract. A toggle has no value a caller can give.
 - **One switch, asked where the behavior branches.** Handing the choice down lost: the settings reader makes `UndeclaredFiles`, and every step and the command line read settings, so each would carry a value only tests change. Tests turn a toggle on for a block or a test class, and the behavior has tests with it on and with it off.

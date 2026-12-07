@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - For a project whose `.config/cutter.yml` has no `version-files` key, or that has no settings file, Cutter leaves the files that state its version alone again, as 0.10.1 did: a passing run for trunk releases its commit without a version commit before it, and a run for a tag doesn't read them. 0.10.2 found such files, wrote the version into them in a commit of its own while it released nothing from the run's commit, and stopped a run for a tag whose found files stated another version, which broke projects that relied on 0.10.1. To have Cutter keep your files in step, list them: [Version files](docs/reference/release.md#version-files).
+- In a repository of two or more packages, you release each package by pushing its tag again, as with 0.10.1: a passing run for trunk releases none of them, and says in a notice which tag to push, such as `invoice/v0.4.0`. 0.10.2 released each package whose changelog listed something new, with no tag pushed, which broke callers that push each package's tag, and held every package back when a file of the artifact sat under no package's tag prefix: [Release one package of several](docs/how-to/release-packages.md).
 
 ## [0.10.2] - 2026-12-07
 

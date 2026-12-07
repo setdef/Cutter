@@ -51,4 +51,13 @@ class ReleaseCommandUntaggedHoldTest < UntaggedTestCase
 
     assert_equal "", annotations
   end
+
+  def test_releases_no_package_of_several_from_a_run_for_trunk_and_says_how_to
+    @github = FakeGitHub.new(**BillingRepository::HELD, jobs: PASSED)
+    run_untagged({ "CUTTER_PACKAGES" => BillingRepository::PACKAGES })
+
+    assert_released_nothing_and_notes("a run for trunk releases no package while the packages input lists two or " \
+                                      "more, since its outputs and its record step hold one release: push the " \
+                                      "tag of the package you release, such as invoice/v0.4.0")
+  end
 end
