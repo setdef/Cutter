@@ -23,7 +23,7 @@ class RubyGemsHostRefusalTest < RubyGemsHostTestCase
   end
 
   def test_reads_bytes_that_are_no_utf_eight
-    refuse("bad \xFF byte")
+    refuse("bad #{[0xFF].pack('C')} byte")
 
     assert_equal "RubyGems.org answered 403 to #{PUSH}: bad � byte", refusal
   end
