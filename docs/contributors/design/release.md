@@ -8,43 +8,59 @@ The deciding code in `lib/cutter/` reaches GitHub only through a port shaped by 
 
 The adapters' tests run against a WEBrick server on the loopback address, not WebMock. WebMock patches `Net::HTTP` in the process, so the adapter's sockets, timeouts, and headers would never run in a test.
 
-Each script reads its inputs from environment variables that the step's `env:` sets, never from `${{ }}` in a `run:` script, where GitHub pastes the caller's text in before the shell parses the line. The token and the App's key come on standard input, as CONTRIBUTING.md's Security section requires of a secret.
+Each script reads its inputs from environment variables that GitHub sets from the step's `env:`, never from `${{ }}` in a `run:` script, where GitHub pastes the caller's text in before the shell parses the line. The token and the App's key come on standard input, as CONTRIBUTING.md's Security section requires of a secret.
 
 ## The checks
 
 A release passes a list of checks, asked lazily, so Cutter asks GitHub nothing more after the first one that fails. The order matters beyond saving requests: a check may rely on what an earlier one proved, as the check that the tag still points at the run's commit relies on the tag being annotated.
 
-Whether the release is already finished is asked right after the tag's name. A tag that a run for a branch makes with the App's token starts a second CI run, whose jobs may flake; asking later would turn that run red for work already done.
+Whether the release is already finished is asked right after the tag's name. GitHub starts a second CI run for a tag that a run for a branch makes with the App's token, and that run's jobs may flake; asking later would turn that run red for work already done.
 
 The release step stops on a `GitHub::Error` or a failed git command, and lets any other error fail the step with its backtrace. No message holds the body of GitHub's answer, which could echo the token.
 
 ## The release before a tagged commit
 
-The version and the notes each compare the tagged commit with the release before it, and they count that release differently. For the version, it is the highest earlier tag, released or not: a tag never moves, so once a run for `v0.4.0` stops, `0.4.0` is used up. For the notes, it is the highest earlier tag that GitHub has published, so the entries of a stopped release don't vanish from the next one's notes.
+For the version and for the notes, Cutter compares the tagged commit with the release before it, and counts that release differently. For the version, it is the highest earlier tag, released or not: a tag never moves, so once a run for `v0.4.0` stops, `0.4.0` is used up. For the notes, it is the highest earlier tag that GitHub has published, so the entries of a stopped release don't vanish from the next one's notes.
 
 ## What a release listed
 
-What a release listed is the entries under `## [Unreleased]` at its tagged commit. No release's notes are stored anywhere: the tags, the releases, and the changelog's history hold everything, and a `## [X.Y.Z]` heading, which only the record commit writes, is the one sign that a release is recorded. Before that heading exists, `## [Unreleased]` still holds what the earlier release listed, so only the difference is new; after it, every entry is.
+What a release listed is the entries under `## [Unreleased]` at its tagged commit. No release's notes are stored anywhere: the tags, the releases, and the changelog's history hold everything, and a `## [X.Y.Z]` heading, which only the record step writes, is the one sign that a release is recorded. Before that heading exists, `## [Unreleased]` still holds what the earlier release listed, so only the difference is new; after it, every entry is.
 
-An entry reworded between the tagged commit and the record commit keeps its identity ([setdef/Cutter#99](https://github.com/setdef/Cutter/issues/99)), so a run in between doesn't release a version for reworded words alone. Where the rule can't tell a reworded entry from a new one, it counts the entry as released and says so. A bogus version can't be taken back once people install it, while a missed entry costs a person one line of the changelog.
+An entry reworded between the tagged commit and the record commit keeps its identity ([setdef/Cutter#99](https://github.com/setdef/Cutter/issues/99)), so a run in between doesn't release a version for reworded words alone. Where Cutter can't tell a reworded entry from a new one, it counts the entry as released and says so. A bogus version can't be taken back once people install it, while a missed entry costs a person one line of the changelog.
 
-The rule diffs the two listings in Cutter's Ruby, because Ruby 4.0's standard library has no diff and ADR 0002 rules out a gem. GitHub's compare patch lost: it lists at most 300 changed files, and the record step would have to fetch and diff again with git, where two diffs could disagree. Comparing similar words lost: a measure of similarity guesses where a diff shows a place, and a wrong guess releases the bogus version the rule exists to prevent.
+Cutter diffs the two listings in its Ruby, because Ruby 4.0's standard library has no diff and ADR 0002 rules out a gem. GitHub's compare patch lost: it lists at most 300 changed files, and the record step would have to fetch and diff again with git, where two diffs could disagree. Comparing similar words lost: a measure of similarity guesses where a diff shows a place, and a wrong guess means the bogus version the rule exists to prevent.
+
+## The changelog reader and writer
+
+Cutter reads a changelog with a reader written for it, since it needs one section of one format, and ADR 0002 rules out a Markdown gem. The reader skips a paragraph instead of refusing it, since Keep a Changelog's example has one under a release's heading. It refuses a `###` heading that isn't one of Keep a Changelog's six. Reading the entries under such a heading as a patch lost: Cutter would give a wrong version in silence, such as a patch for a `### Breaking` entry.
+
+The record step finds the entries to take out of `## [Unreleased]` with the reader's code, so the two agree on which lines are entries, and edits the lines in place, so every line it doesn't take out stays as it was. Rebuilding the section from its entries lost: it would drop the paragraphs, comments, and link definitions that the reader skips.
 
 ## A run for a branch
 
-A run for `trunk` or a release branch asks the same objects a run for a tag asks, so the two can't disagree about a version, and previews it. Nobody asked for that release, so a changelog it can't read is a warning, and it shows a version only when a tag of it could pass the branch rule and doesn't exist yet. A branch Cutter releases nothing from passes with a notice ([setdef/Cutter#55](https://github.com/setdef/Cutter/issues/55)): the build cop's `bisect/` trials and a caller's feature branches run the release job too, and a red release job there sent the build cop rerunning a failure no commit caused.
+A run for `trunk` or a release branch asks the same objects a run for a tag asks, so the two can't disagree about a version, and previews it. Nobody asked for that release, so a changelog it can't read is a warning, and it shows a version only when a tag of it could pass the branch rule and doesn't exist yet. A branch Cutter releases nothing from passes with a notice ([setdef/Cutter#55](https://github.com/setdef/Cutter/issues/55)): CI runs the release job on the build cop's `bisect/` trials and a caller's feature branches too, and a red release job there sent the build cop rerunning a failure no commit caused.
 
 ### Finishing a release on a later run
 
 A published release stays published whatever its record step does, and that step can stop. The next run for its branch finishes the newest release published before its commit ([setdef/Cutter#56](https://github.com/setdef/Cutter/issues/56)). The caller's CI runs on every push there, so the work finishes at the next push with no person. Leaving it to the next tag lost, since that may be months away; leaving it to the build cop lost, since it would need the release's inputs too, given twice in two workflows that drift.
 
+## The summary's lines in the log
+
+A caller with several packages reads each package's line of the summary to give its tag task the version, so that the tag and Cutter's computation can't disagree ([setdef/Cutter#74](https://github.com/setdef/Cutter/issues/74)). GitHub shows the summary only on the run's page, so the release step writes each line to the log too, through `LoggedStep`. The record and carry steps write to the summary alone: their lines are no part of that promise, and a second source of lines would give a script lines to tell apart. The other ways lost:
+
+- **A job output that maps each tag prefix to its version.** GitHub gives a job's outputs only inside the run, and its REST API's job holds none.
+- **A notice annotation for each line.** GitHub's docs say it allows a step 10 warning and 10 error annotations, and say nothing of a limit on notices, so a repository of many packages could lose lines to a limit no doc gives.
+- **A file uploaded as an artifact.** A script would need the artifacts as well as the log, and a caller's merge of artifacts with a pattern of `*` would take the file.
+
+A line can hold a name from the caller's repository that the runner would read as a workflow command, so `RunnerLog` pauses the runner's commands around it. Escaping the line, or putting a character before `::`, lost: the log would hold other words than the summary, for a script to decode, and the runner trims whitespace before it looks for `::`. Refusing to write such a line lost: the line is the preview, and a script with no line for a package can't tell why.
+
 ## Releasing a commit with no tag pushed
 
-A passing run for `trunk` or a release branch has built and tested the commit it previews, so it tags and releases that commit itself when the changelog calls for a version ([setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54)). 1.0.0 stays a person's tag, since the version rules never pick it.
+A passing run for `trunk` or a release branch has built and tested the commit it previews, so it tags and releases that commit itself when the changelog calls for a version ([setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54)). 1.0.0 stays a person's tag, since Cutter's version rules never pick it.
 
 ### How the build learns the version
 
-The caller's build writes the version into what it builds, before the release job, in the same run. A second reusable workflow, `version.yml`, runs early and outputs it, by the same rules the preview uses. It keeps a record of what it said, which the release job reads, so a pin of another Cutter commit, other inputs, or a tag pushed between the two jobs holds the release instead of publishing files of another version. The alternatives lost:
+The caller's build writes the version into what it builds, before the release job, in the same run. A second reusable workflow, `version.yml`, runs early and outputs it, by the same rules the preview uses. It keeps a record of what it said, which the release job reads, so the release job holds the release, instead of publishing files of another version, when the two jobs ran other commits of Cutter or had other inputs, or a tag was pushed between them. The alternatives lost:
 
 - **A composite action in the caller's build job** would change that job's Ruby and run once per matrix job.
 - **The caller's build reading the changelog** would copy the version rules into every caller.
@@ -56,31 +72,37 @@ A run releases its commit only when the run previews one project, since one run'
 
 ### Making the tag
 
-Cutter makes the tag object with the run's token, then its reference: with the run's token where the commit's workflow files are the default branch's, and with the App's token where they differ, since GitHub refuses the run's token only the reference there ([setdef/Cutter#15](https://github.com/setdef/Cutter/issues/15)). Without an App, the release waits for a later commit whose workflow files match. GitHub starts the caller's workflows for a tag the App's token made, so a second CI run follows, finds the release finished, and ends with a notice.
+Which token Cutter makes the tag object with, and which its reference, is in `GitHub::NewTag`'s comments, by the rule of ADR 0012. GitHub starts the caller's workflows for a tag that the App's token made, so a second CI run follows; [The checks](#the-checks) says why it ends with a notice.
 
 ## Several packages, and which jobs count
 
-The jobs check leaves out exactly one job, the one whose ID is the release job's `job.check_run_id`. A rule by name fails, since GitHub names a called job `release / release` and a caller's job may carry that name. A job that runs beside the release job is still in progress, so it stops the release; that is why the reference says every other job goes in the release job's `needs:`.
+The jobs check leaves out exactly one job, the one whose ID is the release job's `job.check_run_id`. A rule by name fails, since GitHub names a called job `release / release` and a caller's job may carry that name. A job that runs beside the release job is still in progress, so the jobs check stops the release; that is why the reference says every other job goes in the release job's `needs:`.
 
 That rule is exact only while a run has one release job. So a repository of several packages calls the release workflow from one job, with every package in its `packages` input. A job for each package lost: each would see the others' jobs, a skipped one counts as failed, and no job could stop a tag whose prefix no package has.
 
 ## The settings file
 
-A project keeps the settings the two workflows share in `.config/cutter.yml`, so no input is given twice in step ([setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87)). GitHub hands a called workflow an input's default when the caller gave none, so Cutter can't tell a given input from a default and can't report a conflict. Instead, a file that holds any of the five release keys gives all five, and the inputs are deprecated ([setdef/Cutter#104](https://github.com/setdef/Cutter/issues/104)). A file with none of them leaves the workflows on their inputs, so a project that moved only its build cop settings keeps reading what it read before.
+A project keeps the settings the two workflows share in `.config/cutter.yml`, so no input is given twice in step ([setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87)). GitHub hands a called workflow an input's default when the caller gave none, so Cutter can't tell a given input from a default and can't report a conflict. Instead, Cutter reads all five release keys from a file that holds any of them, and the inputs are deprecated ([setdef/Cutter#104](https://github.com/setdef/Cutter/issues/104)). With a file that holds none of them, the workflows read their inputs, so a project that moved only its build cop settings keeps reading what it read before.
 
-Cutter reads the file as Psych's `safe_load` reads YAML, and doesn't add rules of its own to YAML. A YAML 1.2 reader written for Cutter lost to "Reuse before you build", and refusing YAML that Psych accepts would make Cutter's opinion a rule to write, test, and document. The cost is that a plain value reads as YAML 1.1 reads it, which an editor's YAML 1.2 may not; the reference says to quote such a value. `schema/cutter.schema.json` publishes the same rules for editors, and one table of files holds the schema and Cutter's check to agree.
+Cutter reads the file as Psych's `safe_load` reads YAML, and doesn't add rules to what YAML allows. A YAML 1.2 reader written for Cutter lost to "Reuse before you build", and refusing YAML that Psych accepts would make Cutter's opinion a rule to write, test, and document. The cost is that a plain value reads as YAML 1.1 reads it, which an editor's YAML 1.2 may not; the reference says to quote such a value. Cutter publishes the same rules for editors in `schema/cutter.schema.json`, and the tests run one table of files through the schema and Cutter's check, so the two agree.
 
 ## The caller's repository, through the API until the record
 
-Until a release is published, the release job reads the caller's repository only through GitHub's API: tags, history, the changelog, the settings file, and the declared version files. It runs none of the caller's code, so nothing the caller committed runs with the token while the checks decide. The one checkout before then writes a version commit, in which git writes the declared lines and Cutter runs nothing of the caller's. The record step, after publishing, runs the caller's `record-command`, which the reference documents as the caller's code.
+Until a release is published, the release job reads the caller's repository only through GitHub's API: tags, history, the changelog, the settings file, and the declared version files. It runs none of the caller's code, so nothing the caller committed runs with the token while the checks decide. The one checkout before then is for a version commit, whose declared lines Cutter writes with git, running nothing of the caller's. The record step, after publishing, runs the caller's `record-command`, which the reference documents as the caller's code.
 
 ## Publishing through a draft
 
 The release is created as a draft of the existing tag with no target commit, its files and `SHA256SUMS` are uploaded, and then it is published.
 
-- **No target commit,** because GitHub refuses one from the run's token when the commit's workflow files differ from the default branch's, the problem ADR 0012 solves.
-- **A draft,** so nobody sees a release without its files, and because a repository whose releases GitHub keeps immutable still takes files on a draft.
+- **No target commit,** because GitHub refuses one from the run's token when the commit's workflow files differ from the default branch's, the problem behind ADR 0012.
+- **A draft,** so nobody sees a release without its files, and because GitHub still takes files on a draft in a repository whose releases it keeps immutable.
 - **`SHA256SUMS` last,** because GitHub may store a file under another name than it was sent, and only its answer to each upload gives the stored name.
+
+## A release with no files
+
+A project that people install from its tag builds nothing to publish, and GitHub attaches the tagged tree to every release as its source archives ([setdef/Cutter#62](https://github.com/setdef/Cutter/issues/62)). So the `artifact` input may be empty, and the release then has its notes alone. A second input, such as `files: false`, lost: it would be a second way to say there is nothing to publish. A named artifact with no file in it still stops the run. Reading it as no files lost: for a build that failed to make its files, with an upload step set to `if-no-files-found: ignore`, Cutter would publish a release with no files and no warning.
+
+The download step doesn't run for an empty input. `actions/download-artifact` downloads every artifact of the run when it isn't given a name, and nothing would read what it downloaded.
 
 ## One release at a time
 
@@ -90,58 +112,64 @@ Every run that may release waits in one concurrency group, `cutter-release`. Wit
 
 After the release is published, the record step writes the record commit on the branch the tagged commit is on: the dated section in the changelog, and what the `record-command` changes. It is a step, not a job, because the jobs check is exact only while `release.yml` has one job.
 
-It commits with git from a fresh checkout of the branch's tip on each try, since the `record-command` needs a working tree anyway; the Git Data API lost for that reason. The token reaches git through a store helper's file, deleted as soon as each fetch or push returns, so it is on no command line and in no `.git/config`.
+It commits with git from a fresh checkout of the branch's tip on each try, since the `record-command` needs a working tree anyway; the Git Data API lost for that reason.
 
 A tag on `release/X.Y` is recorded on the release branch first, then on trunk. Trunk's heading is the sign that a release is recorded, so when the release branch's record stops, a rerun records both.
 
 A record that stops warns, adds a line to the summary, and succeeds, and a later run records the release. A red run reaches nobody who doesn't open it, and the next run for the branch finishes the work anyway.
 
+When GitHub doesn't start the caller's workflow on a record commit, the step warns and succeeds too, and the branch's next run tests the commit with those pushed after it. Failing the step lost: it leaves to a person work the next run does anyway. Starting the workflow from a later run of Cutter lost: that run would have to find a record commit with no run among the branch's runs, and a run started on a branch tests its tip, not the record commit, once anyone has pushed after it.
+
 ## Moving `stable`
 
-From 1.0.0 on, `stable` follows the highest release. The highest release needn't descend from the one `stable` points at, as after a fix released from `release/1.0`, so the move forces the branch, through GitHub's API. It is the one ref update Cutter forces.
+From 1.0.0 on, `stable` follows the highest release. The highest release needn't descend from the one `stable` points at, as after a fix released from `release/1.0`, so Cutter forces the branch, through GitHub's API. It is the one ref update Cutter forces.
 
-GitHub refuses the run's token a ref at a commit whose workflow files differ from the default branch's, so the run's token moves `stable` where the released commit's `.github/workflows` tree is the default branch's, and the App's token otherwise ([setdef/Cutter#44](https://github.com/setdef/Cutter/issues/44)). Comparing the trees of the two `.github` listings takes two requests and no checkout. Trying the run's token first lost: GitHub's 403 doesn't say why, so the App's token would follow any refusal. #15 didn't settle whether GitHub counts a workflow file that only the default branch has; Cutter counts it, so it may use the App where the run's token would have done, and never the other way round.
+`StableMove` takes the App's token only where the released commit's `.github/workflows` tree differs from the default branch's ([setdef/Cutter#44](https://github.com/setdef/Cutter/issues/44)), and Cutter compares the trees in the two `.github` listings without a checkout. Trying the run's token first lost: GitHub's 403 doesn't say why, so the App's token would follow any refusal. #15 didn't settle whether GitHub counts a workflow file that only the default branch has; Cutter counts it, so it may use the App where the run's token would have done, and never the other way round.
 
 ## Issues for a person
 
 A run for a tag files the release's issue for any GitHub error that stops it, even one that may clear ([setdef/Cutter#67](https://github.com/setdef/Cutter/issues/67)): no later run finishes a tag's release, so the tag waits for a person to run the job again. The record step is the other way round: a later run records a published release, so it files only when a later run would get the same answer. ([The design of Cutter's issues](issues.md) has how issues are found and closed.)
 
-A run for a branch that can't tag for want of an App files the `release app` issue only off the default branch ([setdef/Cutter#78](https://github.com/setdef/Cutter/issues/78)). On the default branch the next commit has the default branch's workflow files, so its run releases the held changes, and filing then closing an issue at each such commit would notify whoever watches the repository.
+A run for a branch that can't tag for want of an App files the `release app` issue only off the default branch ([setdef/Cutter#78](https://github.com/setdef/Cutter/issues/78)). On the default branch, `DifferingWorkflows` holds the release with a notice: filing then closing an issue at each such commit would notify whoever watches the repository.
 
 ## Version files
 
 By [ADR 0011](../decisions/0011-cutter-writes-a-projects-version-files-by-declarations-in-a-commit-before-the-run-that-releases-the-version.md), a passing run for a branch whose declared version files don't state the version it previews writes a version commit and releases nothing, and a run for a tag whose tagged tree states another version stops.
 
-- **A declaration is literal text** around the version, not a regular expression. A caller's expression would run on the caller's file in Cutter's process, and one that backtracks would hold the run; literal text can't backtrack.
+- **A declaration is literal text** around the version, not a regular expression. Cutter would run a caller's expression on the caller's file in its process, and one that backtracks would hold the run; literal text can't backtrack.
 - **A section ends at a line indented as the line it starts below,** so below `"": {` in `package-lock.json` the search stops at the next key, and never reaches a dependency's `"version"`.
-- **Lockfiles have kinds of their own.** Bundler, Cargo, and uv refuse a locked install once the manifest's version moves without the lockfile's line, so Cutter writes those lines too ([setdef/Cutter#106](https://github.com/setdef/Cutter/issues/106)).
+- **Cutter ships kinds for lockfiles.** Bundler, Cargo, and uv refuse a locked install once the manifest's version moves without the lockfile's line, so Cutter writes those lines too ([setdef/Cutter#106](https://github.com/setdef/Cutter/issues/106)).
 - **The release step writes the version commit,** since it decides the hold, and nothing after it needs to know. The record step lost: it would need an output only Cutter reads, and would run for a release that isn't published.
 - **A higher version that a person wrote wins.** Cutter never lowers a declared version, so a person who raises the files to `1.0.0` doesn't have to push the tag before the next run.
 - **The tagged tree is checked as part of the publication,** since GitHub attaches that tree to every release as its source archives.
 
 ## Pages that run ahead of the releases
 
-The examples in Cutter's own pages pin a release of Cutter by its commit, which exists only after the release. So a job of Cutter's own CI, `pins`, runs after the release job, takes the release's `version` and `commit` from its outputs, and raises the pins. A hook that Cutter supports after a release lost: only Cutter needs it, and it would add to the contract every caller relies on. The job never fails for a push it can't make, since a red job in the release's run would send the build cop after the commit just released.
+The examples in Cutter's pages pin a release of Cutter by its commit, which exists only after the release. So a job of Cutter's CI, `pins`, runs after the release job, takes the release's `version` and `commit` from its outputs, and raises the pins. A hook that Cutter supports after a release lost: only Cutter needs it, and it would add to the contract every caller relies on. The job never fails for a push it can't make, since a red job in the release's run would make the build cop go after the commit just released.
 
 ## Carrying fixes to release lines
 
 From 1.0.0 on, Cutter cherry-picks each fix released from trunk onto every release line the project's backport policy keeps living ([setdef/Cutter#59](https://github.com/setdef/Cutter/issues/59), [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87)). This departs from common trunk-based practice, where one owner approves each cherry-pick: the policy is the project's standing answer, and the line's CI and the build cop's revert stand in for the approval, after [the Tao of Cutter](../../../CONTRIBUTING.md#the-tao-of-cutter).
 
-- **The line's own CI tests a carried fix, and the build cop reverts it on red.** The reverted cherry-pick keeps its `(cherry picked from commit SHA)` line, so the line no longer lacks that fix, with no state. Trial branches lost: each fix would cost two CI runs, and the record of a skip would vanish with the run.
+- **The line's CI tests a carried fix, and the build cop reverts it on red.** The reverted cherry-pick keeps its `(cherry picked from commit SHA)` line, so the line no longer lacks that fix, with no state. Trial branches lost: each fix would cost two CI runs, and the record of a skip would vanish with the run.
 - **git finds what a line lacks,** fetching trunk's release with `--shallow-exclude` of what the line holds, which gives the exact set whatever merges trunk has. GitHub's API lost on cost: telling a fix needs the changelog at each commit and its parent.
-- **A commit is a fix when every entry it adds is under `### Fixed` or `### Security`.** Where the reworded-entry rule can't tell, the carry counts the entry as reworded, so a fix it misses costs a person one `git cherry-pick -x`, where a wrong carry would release a patch for a change nobody made.
+- **A commit is a fix when every entry it adds is under `### Fixed` or `### Security`.** Where Cutter can't tell by the reworded-entry rule, the carry step counts the entry as reworded, so a fix it misses costs a person one `git cherry-pick -x`, where a wrong carry would release a patch for a change nobody made.
 - **A line's branch is cut by the push of its first fix,** from its newest tag, as trunk-based practice cuts a branch only when a release needs one.
-- **The run's token pushes** where the line's tip has the default branch's workflow files and no carried fix changes one, and the App's token otherwise.
+- **Cutter pushes with the run's token** where the line's tip has the default branch's workflow files and no carried fix changes one, and with the App's token otherwise.
 
 ## Traps
 
 - **A second job in `release.yml`,** or a caller that calls it from two jobs, breaks the jobs check, which leaves out only the job that asks.
 - **A changelog renamed or moved between releases** reads as having no earlier entries, so every entry counts as new.
-- **A build that ignores `version`** publishes files of another version under the release's name; Cutter can't look inside them.
-- **A merge of artifacts with a pattern of `*`** takes the version job's `cutter-version` record too, and publishes it.
+- **A build that ignores `version`.** Cutter publishes its files of another version under the release's name, and can't look inside them.
+- **A caller's merge of artifacts with a pattern of `*`** takes the version job's `cutter-version` record too, and Cutter publishes it.
 - **A run for a branch finishes one release,** the newest published before its commit, so an older unrecorded release waits for a person.
-- **A trunk whose rules require signed commits** refuses the record commit, which git makes unsigned.
+- **A trunk whose rules require signed commits.** GitHub refuses the record commit there, since git makes it unsigned.
 - **The version files and the `record-command`.** The record step runs the command on the branch as it stands after the release, where a later version commit may be, and a command that raises the declared files writes the older version back until the next passing run.
-- **A release branch whose workflow files differ from the default branch's** holds every release of its runs without an App.
+- **A release branch whose workflow files differ from the default branch's.** Without an App, Cutter holds the release of every run for it.
 - **A fetch answered 403 for a rate limit** reads as a refusal in the record and carry steps, as in [the build cop](build-cop.md#traps).
 - **What the tests can't show.** The stand-in for GitHub's API answers what each test tells it to, so these rest on GitHub alone: a draft published with no target commit while trunk changes a workflow file; any push, tag, or `stable` move with the App's token, and the workflows GitHub then starts; the run's token pushing a record commit, version commit, or carried fixes to a release branch; a tag ruleset that keeps `v1.0.0` from both tokens; and the release job getting the version job's record in a rerun's later attempt.
+
+## What it doesn't do
+
+- It doesn't retry a request. A run stops at the first failure, and running the job again starts over from the first check, as [The checks](#the-checks) says.
