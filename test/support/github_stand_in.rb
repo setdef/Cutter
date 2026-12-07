@@ -2,6 +2,7 @@
 
 require "json"
 require "webrick"
+require "support/github_stand_in/answers"
 require "support/github_stand_in/exchange"
 
 class GitHubStandIn
@@ -30,7 +31,7 @@ class GitHubStandIn
   attr_reader :requests
 
   def initialize
-    @answers = {}
+    @answers = Answers.new
     @requests = []
     @server = WEBrick::HTTPServer.new(BindAddress: "127.0.0.1", Port: 0, Logger: WEBrick::Log.new(File::NULL),
                                       AccessLog: [])
@@ -73,9 +74,6 @@ class GitHubStandIn
   def answer(request, response)
     recorded = Request.from(request)
     @requests << recorded
-    line = recorded.line
-    # A line that ends with `?` answers any query on its path, for a request
-    # whose query a test can't know, such as one with the time it was made.
-    @answers.fetch(line) { @answers.fetch(line.sub(/\?.*\z/, "?"), NOT_FOUND) }.write(response)
+    @answers.for(recorded.line).write(response)
   end
 end
