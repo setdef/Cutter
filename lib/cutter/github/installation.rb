@@ -21,6 +21,8 @@ module Cutter
       def mint
         signed = connection(@app.signed)
         id = installation_id(signed)
+        # Without `repositories`, GitHub gives a token for every repository
+        # the installation reaches.
         body = { repositories: [@repository.split("/").last], permissions: PERMISSIONS }
         # GitHub refuses an App that isn't installed on the repository, or a
         # key it doesn't know, the same way in every run.

@@ -1,6 +1,6 @@
 # The design of Cutter's issues
 
-This page is for the people who change how Cutter files issues. When a run of the build cop or the release workflow leaves work that no later run does by itself, Cutter files an issue in the calling repository, so that a person hears of it without opening the run ([setdef/Cutter#60](https://github.com/setdef/Cutter/issues/60)). Which runs file which issues is in [the build cop's design](build-cop.md#issues-for-a-person) and [the release workflow's](release.md#issues-for-a-person).
+This page is for the people who change how Cutter files issues. When a run of the build cop or the release workflow leaves work that no later run does by itself, Cutter files an issue in the calling repository, so that a person hears of it without opening the run ([setdef/Cutter#60](https://github.com/setdef/Cutter/issues/60)). Which runs file which issues is in [the build cop's design](build-cop.md#failing-or-filing-an-issue) and [the release workflow's](release.md#issues-for-a-person).
 
 ## One desk for both workflows
 

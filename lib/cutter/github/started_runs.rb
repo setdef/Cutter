@@ -8,7 +8,8 @@ module Cutter
       # GitHub names the run's token as the actor of each run it started with
       # workflow_dispatch. A run whose actor it is sends no workflow_run event
       # when it ends, even after a rerun; a run the token only ran again keeps
-      # the actor of its push, and sends one.
+      # the actor of its push, and sends one. GitHub answers a dispatch with
+      # 204 and no run's ID, so the watch finds the runs by this actor.
       TOKEN = "github-actions[bot]"
 
       def self.started?(json) = json.fetch("status") != "completed" && json.dig("actor", "login") == TOKEN
