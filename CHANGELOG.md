@@ -7,14 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.3] - 2026-12-07
+
 ### Added
 
 - The RubyGems.org workflow, `rubygems.yml`, which a job after your `release` job calls with the `releases` output: for each release after your gem's 1.0.0 that the run published, it pushes each `.gem` file of the GitHub release to RubyGems.org with trusted publishing, so you store no RubyGems.org key. A release it can't push gets an issue, and the job succeeds. Callers that don't call it see no change: [The RubyGems.org workflow](docs/reference/rubygems.md), [Push your gem to RubyGems.org](docs/how-to/push-gems.md).
 
-### Changed
+### Fixed
 
-- **Breaking:** Cutter finds your version files when `.config/cutter.yml` lists no `version-files`, or there is no settings file, where 0.10.3 left alone each file you don't list: each `version.rb`, gemspec, `package.json`, `Cargo.toml`, and `pyproject.toml` that states the version of your last release, and the lines of `Gemfile.lock`, `package-lock.json`, `Cargo.lock`, and `uv.lock` that lock them, in your repository or, for a package, under its changelog's folder. The version commit writes them, so a passing run for trunk whose found files state a lower version releases nothing and writes the version into them in a commit of its own first, and a run for a tag stops when one of them states another version than the tag's. Files that state another version, such as test fixtures, stay as they are. To choose the files yourself, list them in `version-files`, and give `version-files: []` to keep none: [Files Cutter finds](docs/reference/release.md#files-cutter-finds).
-- **Breaking:** In a repository of two or more packages, a passing run for trunk releases each package whose changelog lists something new, with no tag pushed, where 0.10.3 released none and said to push each package's tag. If you push each package's tag yourself, set `release-without-tag: false` in `.config/cutter.yml`, so that a run for trunk releases nothing. Otherwise, lay your artifact out by tag prefix: each package's release publishes the files in the artifact's folder named by its tag prefix, such as `invoice/`, and a file under no package's prefix holds every package back with a warning. The `releases` output holds each release, the record step records each in a commit of its own, and a package that something holds back holds back no other: [Several packages from one run](docs/reference/release.md#several-packages-from-one-run).
+- For a project whose `.config/cutter.yml` has no `version-files` key, or that has no settings file, Cutter leaves the files that state its version alone again, as 0.10.1 did: a passing run for trunk releases its commit without a version commit before it, and a run for a tag doesn't read them. 0.10.2 found such files, wrote the version into them in a commit of its own while it released nothing from the run's commit, and stopped a run for a tag whose found files stated another version, which broke projects that relied on 0.10.1. To have Cutter keep your files in step, list them: [Version files](docs/reference/release.md#version-files).
+- In a repository of two or more packages, you release each package by pushing its tag again, as with 0.10.1: a passing run for trunk releases none of them, and says in a notice which tag to push, such as `invoice/v0.4.0`. 0.10.2 released each package whose changelog listed something new, with no tag pushed, which broke callers that push each package's tag, and held every package back when a file of the artifact sat under no package's tag prefix: [Release one package of several](docs/how-to/release-packages.md).
 
 ## [0.10.2] - 2026-12-07
 
@@ -429,7 +431,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.2...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.3...HEAD
+[0.10.3]: https://github.com/setdef/Cutter/releases/tag/v0.10.3
 [0.10.2]: https://github.com/setdef/Cutter/releases/tag/v0.10.2
 [0.10.1]: https://github.com/setdef/Cutter/releases/tag/v0.10.1
 [0.10.0]: https://github.com/setdef/Cutter/releases/tag/v0.10.0
