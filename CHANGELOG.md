@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The version workflow's `versions` output, a JSON object that maps the tag prefix of each package the run names a version for to that version, such as `{"invoice/":"0.4.0","receipt/":"1.3.0"}`, so that in a repository of several packages each package's build reads its own version, as `fromJSON(needs.version.outputs.versions)['invoice/']`, where `version` is empty: [Versions of several packages](docs/reference/version.md#versions-of-several-packages).
 - The release workflow's `releases` output, a JSON object that maps the tag prefix of each release the run published to its `tag`, `version`, and `commit`, or `{}` when it published none, so that a later job reads a package's release as `fromJSON(needs.release.outputs.releases)['invoice/'].version`: [Outputs](docs/reference/release.md#outputs).
+- Cutter finds your version files when `.config/cutter.yml` lists no `version-files`: each `version.rb`, gemspec, `package.json`, `Cargo.toml`, and `pyproject.toml` that states the version of your last release, and the lines of `Gemfile.lock`, `package-lock.json`, `Cargo.lock`, and `uv.lock` that lock them, in your repository or, for a package, under its changelog's folder. The version commit writes them, and a run for a tag checks them, as for files you list. Files that state another version, such as test fixtures, stay as they are, and `version-files: []` keeps no file: [Files Cutter finds](docs/reference/release.md#files-cutter-finds).
 
 ### Fixed
 

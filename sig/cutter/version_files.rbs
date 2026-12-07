@@ -139,7 +139,7 @@ module Cutter
     # whose folder, from the repository's root, is `folder`, or the empty
     # string for the whole repository. Asks GitHub nothing until the
     # StatedFiles is asked.
-    def at: (_Contents github, _Before news, String folder) -> StatedFiles
+    def at: (_Tree github, _Before news, String folder) -> StatedFiles
 
     # Returns true when the settings declare no file for the project, by an
     # empty list or by none.
@@ -159,7 +159,7 @@ module Cutter
 
     # Returns the files, to read at the commit of `news` through `github`,
     # wherever they are. Asks GitHub nothing until the StatedFiles is asked.
-    def at: (_Contents github, _Before news, String _folder) -> StatedFiles
+    def at: (_Tree github, _Before news, String _folder) -> StatedFiles
 
     # Returns true when the project declares an empty list.
     def none?: () -> bool
@@ -168,19 +168,211 @@ module Cutter
   end
 
   # The files of a project whose settings say nothing of its version
-  # files.
+  # files, which Cutter finds in its folder.
   class UndeclaredFiles
-    # Holds no file.
+    # Has found nothing yet.
     def initialize: () -> void
 
-    # Returns no file, at the commit of `news`, through `github`. Asks
-    # GitHub nothing.
-    def at: (_Contents github, _Before news, String _folder) -> StatedFiles
+    # Returns the files Discovery finds at the commit of `news` under
+    # `folder`, through `github`, that state the version of the release
+    # before that commit, which `news` knows, each with the text read to
+    # find it. Finds once for each commit and folder, and asks GitHub
+    # nothing until the StatedFiles is asked.
+    def at: (_Tree github, _Before news, String folder) -> StatedFiles
 
     # Returns true.
     def none?: () -> bool
 
-    @files: Array[VersionFile]
+    @found: Hash[[String, String], StatedFiles]
+  end
+
+  # What Cutter reads of a repository to find a project's version files.
+  interface _Tree
+    include _Contents
+
+    # Returns the path, from the repository's root, of every file in the
+    # tree of the commit `commit`, or nil when GitHub cuts the listing short.
+    def tree: (String commit) -> Array[String]?
+  end
+
+  # How Cutter finds the version files of a project that declares none, at
+  # one commit.
+  class Discovery
+    # Finds the files at `commit` under `folder`, a path from the
+    # repository's root, or the empty string for the whole repository,
+    # through `github`.
+    def initialize: (_Tree github, String commit, String folder) -> void
+
+    # Returns, with its text, each file of a manifest that FoundManifests
+    # finds under the folder whose every line states `version`, then each
+    # line of the lockfile that locks such a manifest, as
+    # FoundManifest#lock gives it, that states `version`. Returns none, and
+    # asks nothing, when `version` is nil, as before a project's first
+    # release; and none when GitHub cuts the tree short, or the folder holds
+    # more than FoundManifests::MOST manifests. Asks for the tree once, and
+    # reads each file once.
+    def stating: (Version? version) -> Array[StatedFile]
+
+    @github: _Tree
+    @commit: String
+    @folder: String
+    @texts: CommitTexts
+
+    private def found: (FoundTree tree, String version) -> Array[StatedFile]
+    private def states?: (Array[VersionFile] files, String version) -> bool
+    private def locks: (Array[_FoundManifest] manifests, FoundTree tree) -> Array[VersionFile]
+    private def matching: (Array[VersionFile] files, String version) -> Array[StatedFile]
+  end
+
+  # The texts of files at one commit, each read once.
+  class CommitTexts
+    # Reads files at `commit` through `github`.
+    def initialize: (_Contents github, String commit) -> void
+
+    # Returns what each of `files` states at the commit, in their order.
+    def stated: (Array[VersionFile] files) -> Array[StatedFile]
+
+    # Returns the text of the file at `path` at the commit, or nil when it
+    # is no file there, asking GitHub only the first time for each path.
+    def []: (String path) -> String?
+
+    @github: _Contents
+    @commit: String
+    @texts: Hash[String, String?]
+  end
+
+  # The paths of a commit's tree, for a project whose folder is given.
+  class FoundTree
+    # The paths `paths`, of a project whose folder, from the repository's
+    # root, is `folder`, or the empty string for the whole repository.
+    def initialize: (Array[String] paths, String folder) -> void
+
+    # Returns each path under the project's folder.
+    def under: () -> Array[String]
+
+    # Returns the path of the file `name` in `folder`, or nil when the tree
+    # holds no such file.
+    def at: (String folder, String name) -> String?
+
+    # Returns the path of the file `name` in the folder of `path`, or nil.
+    def beside: (String path, String name) -> String?
+
+    # Returns the path of the file `name` in the folder of `path` or the
+    # nearest folder above it that holds one, up to the repository's root,
+    # or nil.
+    def above: (String path, String name) -> String?
+
+    # Returns the folder of `path`, or the empty string for the
+    # repository's root.
+    def self.parent: (String path) -> String
+
+    # Returns the path of `name` in `folder`.
+    def self.join: (String folder, String name) -> String
+
+    @paths: Set[String]
+    @folder: String
+  end
+
+  # A manifest that Cutter finds, of a kind of VersionFile::KINDS.
+  interface _FoundManifest
+    # The manifest's path, from the repository's root.
+    def path: () -> String
+
+    # Returns the manifest's files, one for each line of its kind.
+    def files: () -> Array[VersionFile]
+
+    # Returns the declaration of the lockfile in `tree` that locks the
+    # package of the manifest, whose text is `text`: its `path`, its
+    # `kind`, and, for a kind that takes one, the package's `name`. Returns
+    # nil when there is none.
+    def lock: (String text, FoundTree tree) -> Hash[String, String]?
+  end
+
+  # The manifests that Cutter finds.
+  module FoundManifests
+    # The manifest of each file name: `version.rb`, `package.json`,
+    # `Cargo.toml`, and `pyproject.toml`.
+    BY_NAME: Hash[String, ^(String path) -> _FoundManifest]
+
+    # The most manifests Cutter reads at a commit.
+    MOST: Integer
+
+    # Returns the manifest of each path under the project's folder in
+    # `tree` whose file name is one of BY_NAME's, or ends in
+    # GemManifest::GEMSPEC, or none when there are more than MOST.
+    def self.in: (FoundTree tree) -> Array[_FoundManifest]
+
+    # Returns the manifest at `path`, or nil when its name is no manifest's.
+    def self.at: (String path) -> _FoundManifest?
+  end
+
+  # A manifest at a path, of a kind of VersionFile::KINDS.
+  class FoundManifest
+    # The manifest at `path`, of the kind `kind`.
+    def initialize: (String path, String kind) -> void
+
+    # The manifest's path, from the repository's root.
+    attr_reader path: String
+
+    # Returns the manifest's files, one for each line of its kind.
+    def files: () -> Array[VersionFile]
+
+    @path: String
+    @kind: String
+  end
+
+  # A `package.json`, which npm locks in the `package-lock.json` beside it.
+  class NpmManifest < FoundManifest
+    # The lockfile's name and kind.
+    LOCKFILE: String
+
+    # The `package.json` at `path`.
+    def initialize: (String path) -> void
+
+    # Returns the `package-lock.json` beside the manifest, or nil.
+    def lock: (String _text, FoundTree tree) -> Hash[String, String]?
+  end
+
+  # A `Cargo.toml` or `pyproject.toml`, which Cargo or uv locks in the
+  # nearest lockfile at or above it, as a workspace keeps one at its root.
+  class WorkspaceManifest < FoundManifest
+    # What a package's name may be: a letter or digit, then letters,
+    # digits, `.`, `_`, and `-`.
+    NAME: Regexp
+
+    # The manifest at `path`, of the kind `kind`, locked in a file named
+    # `lockfile`, of the kind of that name, by the name the manifest gives
+    # as `name = "…"` below the line `below`.
+    def initialize: (String path, String kind, String lockfile, String below) -> void
+
+    # Returns the nearest lockfile at or above the manifest, with the name
+    # that `text` gives, or nil when either is missing.
+    def lock: (String text, FoundTree tree) -> Hash[String, String]?
+
+    @lockfile: String
+    @name: VersionLine
+  end
+
+  # A gem's gemspec, or its `lib/NAME/version.rb`, which Bundler locks in
+  # the `Gemfile.lock` at the gem's root.
+  class GemManifest < FoundManifest
+    # The lockfile's name and kind.
+    LOCKFILE: String
+
+    # Where `bundle gem` puts a gem's version file.
+    VERSION_RB: Regexp
+
+    # The extension of a gemspec's file name.
+    GEMSPEC: String
+
+    # Returns the `Gemfile.lock` at the gem's root, with the gem's name, or
+    # nil when there is none, or the manifest is a `version.rb` outside a
+    # gem's `lib`.
+    def lock: (String _text, FoundTree tree) -> Hash[String, String]?
+
+    private def gemspec?: () -> bool
+    private def root: () -> String?
+    private def name: () -> String
   end
 
   # The check that a tag's tree states the tag's version in every file its
@@ -224,12 +416,12 @@ module Cutter
     # Returns the write of each project of `previews` whose commit a tag
     # could release and whose version files there don't state the version,
     # as VersionWrite#needed? says, reading the files through `github`.
-    def self.needed: (_Contents github, Array[Preview] previews) -> Array[VersionWrite]
+    def self.needed: (_Tree github, Array[Preview] previews) -> Array[VersionWrite]
 
     # Returns the write of the version `preview` shows, when a tag of it
     # could release the commit its news is of, with the files read there,
     # or nil when no tag could.
-    def self.of: (_Contents github, Preview preview) -> VersionWrite?
+    def self.of: (_Tree github, Preview preview) -> VersionWrite?
   end
 
   # The commit a run for a branch writes before it releases a version that

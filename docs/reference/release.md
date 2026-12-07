@@ -108,7 +108,7 @@ A run that holds its release then finishes an older release, as [Finishing a rel
 
 ## Version files
 
-Cutter keeps the files that state your project's version, such as a gem's `version.rb` or a crate's `Cargo.toml`, in step with the version it releases, so that the tree of each tag states the version it is tagged as. You list the files in [the settings file](#the-settings-file), under `version-files`. Cutter runs none of your code to read or write them: each file's entry, its declaration, says where the version stands on one line, and Cutter rewrites the version there and leaves every other byte of the file as it was, line endings included.
+Cutter keeps the files that state your project's version, such as a gem's `version.rb` or a crate's `Cargo.toml`, in step with the version it releases, so that the tree of each tag states the version it is tagged as. When you list no files, Cutter finds them: [Files Cutter finds](#files-cutter-finds). To choose them yourself, list them in [the settings file](#the-settings-file), under `version-files`. Cutter runs none of your code to read or write them: each file's entry, its declaration, says where the version stands on one line, and Cutter rewrites the version there and leaves every other byte of the file as it was, line endings included.
 
 <!--
 SPDX-SnippetBegin
@@ -126,9 +126,44 @@ version-files:
 ```
 <!-- SPDX-SnippetEnd -->
 
+### Files Cutter finds
+
+Not in v0.10.1 or earlier: [setdef/Cutter#106](https://github.com/setdef/Cutter/issues/106).
+
+When the settings file has no `version-files` for a project, or there is no settings file, Cutter finds the project's version files in the commit's tree, through GitHub's API, each time a run would write or check them. It looks at the files of the kinds in [Declarations](#declarations), by their names:
+
+| File | Its lockfile |
+| - | - |
+| `version.rb` | `Gemfile.lock` at the gem's root, for a `version.rb` at `lib/NAME/version.rb` below that root, with each `/` after `lib/` a `-` of the gem's name, as `bundle gem` lays a gem out. |
+| A file whose name ends in `.gemspec` | `Gemfile.lock` beside it, for the gem named as the file is. |
+| `package.json` | `package-lock.json` beside it. |
+| `Cargo.toml` | `Cargo.lock` in its folder or the nearest folder above it, for the `name` below `[package]`. |
+| `pyproject.toml` | `uv.lock` in its folder or the nearest folder above it, for the `name` below `[project]`. |
+
+A file counts only when, at the run's commit, every line its kind describes states the version of the project's release before that commit, and a lockfile's line counts only when it states that version too. So Cutter leaves alone a test fixture, an example, or a vendored package that states another version, and a file that keeps a placeholder version because your build stamps the version in. Before your project's first release, Cutter finds nothing; list your files meanwhile if you want them kept.
+
+In a repository of several [packages](#packages), Cutter finds each package's files under the folder of its changelog alone, so no package takes another's. A lockfile above that folder still counts for a package whose manifest it locks, as a Cargo or uv workspace keeps one lockfile at its root.
+
+What you list replaces what Cutter finds, and an empty list keeps no file:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+version-files: []
+```
+<!-- SPDX-SnippetEnd -->
+
+Cutter finds nothing in a tree that GitHub lists only in part, past 100,000 entries or 7 MB, or in a project's folder that holds more than 100 files of these names: list your files there.
+
+> [!WARNING]
+> A file that you raise by hand to a version above the release before, such as `1.0.0`, is no longer found, so a run for trunk on that commit releases the version it previews from a tree that states `1.0.0`. Push the tag with the commit that raises the files, as [Release 1.0.0](../how-to/release-1.0.md) does, so that the run for trunk releases nothing, or list your files, which Cutter compares with the version it previews: [A version higher than the preview](#a-version-higher-than-the-preview).
+
 ### The version commit
 
-A passing run for `trunk` or a release branch that would release a version, as [The summary of a run on a branch](#the-summary-of-a-run-on-a-branch) shows it, reads each declared file at its commit, through GitHub's API. When every file states that version, the run releases as [Releasing a commit with no tag pushed](#releasing-a-commit-with-no-tag-pushed) describes. When one states a lower version, the run releases nothing and writes the version instead, in a commit on the branch's tip. When one states a higher version, it writes nothing, as [A version higher than the preview](#a-version-higher-than-the-preview) describes.
+A passing run for `trunk` or a release branch that would release a version, as [The summary of a run on a branch](#the-summary-of-a-run-on-a-branch) shows it, reads each version file at its commit, declared or found, through GitHub's API. When every file states that version, the run releases as [Releasing a commit with no tag pushed](#releasing-a-commit-with-no-tag-pushed) describes. When one states a lower version, the run releases nothing and writes the version instead, in a commit on the branch's tip. When one states a higher version, it writes nothing, as [A version higher than the preview](#a-version-higher-than-the-preview) describes.
 
 1. Nothing holds the commit back: each file holds the line its declaration describes and states a version of three numbers, such as `0.3.2`, no tag of the project is on a later commit, or another on this one, and every other job of the run succeeded, as for a release.
 2. Cutter fetches the branch's tip with git, writes the version into each file, and commits, as `github-actions[bot]`, with the message `chore: write v0.4.0 into the version files`. It writes nothing for a project whose files at the tip state another version than at the run's commit: a later commit changed them, and that commit's run decides.
@@ -150,7 +185,7 @@ A file that states a version that isn't three numbers, such as `1.0.0-rc.1`, can
 
 ### A run for a tag you push
 
-A run for a tag reads each declared file in the tagged tree, after it checks the tag's version against the changelog, and releases nothing when one doesn't state the tag's version. It stops with a message that lists each such file and what it states, and files the release's issue, as for any stop of a run for a tag: [Why a run stops](#why-a-run-stops). A tag's version is used up once it is pushed, so write the next version into the files, and release that one.
+A run for a tag reads each version file in the tagged tree, declared or found, after it checks the tag's version against the changelog, and releases nothing when one doesn't state the tag's version. It stops with a message that lists each such file and what it states, and files the release's issue, as for any stop of a run for a tag: [Why a run stops](#why-a-run-stops). A tag's version is used up once it is pushed, so write the next version into the files, and release that one.
 
 ### Declarations
 

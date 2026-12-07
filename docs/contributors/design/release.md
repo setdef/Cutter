@@ -88,7 +88,7 @@ Cutter reads the file as Psych's `safe_load` reads YAML, and doesn't add rules t
 
 ## The caller's repository, through the API until the record
 
-Until a release is published, the release job reads the caller's repository only through GitHub's API: tags, history, the changelog, the settings file, and the declared version files. It runs none of the caller's code, so nothing the caller committed runs with the token while the checks decide. The one checkout before then is for a version commit, whose declared lines Cutter writes with git, running nothing of the caller's. The record step, after publishing, runs the caller's `record-command`, which the reference documents as the caller's code.
+Until a release is published, the release job reads the caller's repository only through GitHub's API: tags, history, the changelog, the settings file, the commit's tree, and the version files, declared or found. It runs none of the caller's code, so nothing the caller committed runs with the token while the checks decide. The one checkout before then is for a version commit, whose declared lines Cutter writes with git, running nothing of the caller's. The record step, after publishing, runs the caller's `record-command`, which the reference documents as the caller's code.
 
 ## Publishing through a draft
 
@@ -143,6 +143,14 @@ By [ADR 0011](../decisions/0011-cutter-writes-a-projects-version-files-by-declar
 - **A higher version that a person wrote wins.** Cutter never lowers a declared version, so a person who raises the files to `1.0.0` doesn't have to push the tag before the next run.
 - **The tagged tree is checked as part of the publication,** since GitHub attaches that tree to every release as its source archives.
 
+A project that declares no version files has them found ([setdef/Cutter#106](https://github.com/setdef/Cutter/issues/106)), and the version commit and the tag's check then use what was found as they use declarations. `UndeclaredFiles` stands for a settings file with no `version-files`, apart from an empty list, which keeps none, as an empty list of rules turns a kind of fix off in `backports`.
+
+- **A found file counts only when it states the version of the release before the commit,** read at the commit. Fixtures, examples, and vendored packages state other versions, and a project that stamps its version into each build keeps a placeholder, so Cutter leaves all of them alone without a list of folders to skip. Before a project's first release, nothing is found and nothing is asked.
+- **The trees endpoint lists the commit's files,** one request for the whole tree. The contents endpoint lost: a request for each folder. A fetch with git lost to the rule that the release job reads the caller's repository through the API until a version commit. A listing GitHub cut short, past 100,000 entries or 7 MB, finds nothing, since it leaves files out with no sign of which.
+- **At most 100 manifests are read,** a request each, and a tree with more finds nothing, so a repository of many example projects can't spend the run's requests.
+- **A package's manifests are found under its changelog's folder alone,** so no package takes another's. Its lockfile may be above that folder: a Cargo or uv workspace keeps one lockfile at its root, and raising a member's `Cargo.toml` without it makes `cargo build --locked` refuse the tree, which writing a lockfile with its manifest exists to prevent. The lockfile counts when its line for the manifest's package name, which `WorkspaceManifest` reads with a `VersionLine` for a name, states the release before.
+- **A found file's text is the text it was found by,** handed to `StatedFiles` with it, so each file is read once.
+
 ## Pages that run ahead of the releases
 
 The examples in Cutter's pages pin a release of Cutter by its commit, which exists only after the release. So a job of Cutter's CI, `pins`, runs after the release job, takes the release's `version` and `commit` from its outputs, and raises the pins. A hook that Cutter supports after a release lost: only Cutter needs it, and it would add to the contract every caller relies on. The job never fails for a push it can't make, since a red job in the release's run would make the build cop go after the commit just released.
@@ -166,9 +174,10 @@ From 1.0.0 on, Cutter cherry-picks each fix released from trunk onto every relea
 - **A run for a branch finishes one release,** the newest published before its commit, so an older unrecorded release waits for a person.
 - **A trunk whose rules require signed commits.** GitHub refuses the record commit there, since git makes it unsigned.
 - **The version files and the `record-command`.** The record step runs the command on the branch as it stands after the release, where a later version commit may be, and a command that raises the declared files writes the older version back until the next passing run.
+- **A version written by hand into files Cutter finds.** A found file counts only while it states the release before, so files a person raised to `1.0.0` are found by no run, and a run for trunk on that commit would release the version it previews from a tree that states `1.0.0`. The reference tells such a project to push the tag with the commit, which holds the run for trunk, or to declare its files, which Cutter compares with the preview.
 - **A release branch whose workflow files differ from the default branch's.** Without an App, Cutter holds the release of every run for it.
 - **A fetch answered 403 for a rate limit** reads as a refusal in the record and carry steps, as in [the build cop](build-cop.md#traps).
-- **What the tests can't show.** The stand-in for GitHub's API answers what each test tells it to, so these rest on GitHub alone: a draft published with no target commit while trunk changes a workflow file; any push, tag, or `stable` move with the App's token, and the workflows GitHub then starts; the run's token pushing a record commit, version commit, or carried fixes to a release branch; a tag ruleset that keeps `v1.0.0` from both tokens; and the release job getting the version job's record in a rerun's later attempt.
+- **What the tests can't show.** The stand-in for GitHub's API answers what each test tells it to, so these rest on GitHub alone: a draft published with no target commit while trunk changes a workflow file; any push, tag, or `stable` move with the App's token, and the workflows GitHub then starts; the run's token pushing a record commit, version commit, or carried fixes to a release branch; a tag ruleset that keeps `v1.0.0` from both tokens; the trees endpoint's answer to the run's token in a private repository, which was checked in a public one alone; and the release job getting the version job's record in a rerun's later attempt.
 
 ## What it doesn't do
 

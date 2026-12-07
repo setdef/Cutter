@@ -20,10 +20,18 @@ class VersionFilesTagTest < CommandTestCase
                  [run_with, github.published, summary]
   end
 
+  def test_stops_a_tag_whose_tree_states_the_release_before_in_a_file_it_finds
+    declare("0.3.2", settings: "title: Invoice\n")
+
+    assert_equal [1, "the version files at 4f2a9c1 don't all state 0.4.0: lib/invoice/version.rb states 0.3.2; " \
+                     "tag the next version on a commit whose version files state it\n"],
+                 [run_with, summary]
+  end
+
   private
 
-  def declare(version)
-    files = InvoiceRepository::HELD.fetch(:files).merge([".config/cutter.yml", SHA] => SETTINGS,
+  def declare(version, settings: SETTINGS)
+    files = InvoiceRepository::HELD.fetch(:files).merge([".config/cutter.yml", SHA] => settings,
                                                         ["lib/invoice/version.rb", SHA] => %(VERSION = "#{version}"\n))
     @github = FakeGitHub.new(**InvoiceRepository::HELD, files:, jobs: PASSED)
   end

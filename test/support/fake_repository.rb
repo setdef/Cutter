@@ -20,6 +20,11 @@ module FakeRepository
     @held.files[[path, commit]]
   end
 
+  def tree(commit)
+    @requests << :tree
+    @held.files.keys.group_by(&:last).fetch(commit, []).map(&:first)
+  end
+
   def on_branch?(commit, branch)
     @requests << :on_branch?
     histories.fetch(branch, []).include?(commit)

@@ -16,7 +16,7 @@ module Cutter
     # `news`, to read through `github`, as its version files give them for
     # the project's folder, for the release before that commit that `news`
     # knows.
-    def files_at: (_Contents github, _Before news) -> StatedFiles
+    def files_at: (_Tree github, _Before news) -> StatedFiles
 
     # Returns the tag named `name`, read as a tag of this project.
     def tag: (String name) -> Tag
@@ -51,8 +51,8 @@ module Cutter
 
     private def prefix: () -> String
 
-    # The project's folder, from the repository's root: the whole
-    # repository, as the empty string.
+    # The project's folder, in which Cutter finds its version files when it
+    # declares none: the whole repository, as the empty string.
     private def folder: () -> String
   end
 
@@ -92,6 +92,10 @@ module Cutter
     def variables: () -> Hash[String, String]
 
     @prefix: String
+
+    # The folder of the package's changelog, or the empty string for the
+    # repository's root.
+    private def folder: () -> String
   end
 
   # The tags that start with no package's tag prefix, in a repository of

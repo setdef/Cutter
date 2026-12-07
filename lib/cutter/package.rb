@@ -25,5 +25,14 @@ module Cutter
     def name = TagPrefix.new(@prefix).title
 
     def variables = super.merge("CUTTER_TAG_PREFIX" => @prefix)
+
+    private
+
+    def folder
+      # A package's files are found under its changelog's folder alone, so
+      # that no package takes another's.
+      parent = File.dirname(changelog)
+      parent == "." ? "" : parent
+    end
   end
 end
