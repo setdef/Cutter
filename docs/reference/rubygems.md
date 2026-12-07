@@ -1,7 +1,5 @@
 # The RubyGems.org workflow
 
-Not in v0.10.2 or earlier: [setdef/Cutter#52](https://github.com/setdef/Cutter/issues/52).
-
 `setdef/Cutter/.github/workflows/rubygems.yml` is a reusable workflow. A job of your CI workflow that runs after the `release` job calls it with `uses:`. For each release that the run published, from the release after your gem's 1.0.0 on, it pushes each `.gem` file of the GitHub release to RubyGems.org with [trusted publishing](https://guides.rubygems.org/trusted-publishing/): RubyGems.org gives the job a key for its GitHub Actions token, and you store no RubyGems.org key anywhere. A person pushes the gem's 1.0.0, and the steps for that are in [Push your gem to RubyGems.org](../how-to/push-gems.md).
 
 ## Calling it

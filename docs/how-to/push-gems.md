@@ -1,7 +1,5 @@
 # Push your gem to RubyGems.org
 
-Not in v0.10.2 or earlier: [setdef/Cutter#52](https://github.com/setdef/Cutter/issues/52).
-
 In this guide, you push your gem's 1.0.0 to RubyGems.org yourself, and then set up your repository and RubyGems.org so that Cutter pushes each release after it, with no RubyGems.org key stored anywhere. Cutter pushes the `.gem` files of each GitHub release it publishes, with [trusted publishing](https://guides.rubygems.org/trusted-publishing/).
 
 You need a gem that Cutter releases, whose build puts its `.gem` file in the artifact the release publishes ([Publish what your CI builds](publish-ci-artifacts.md)), an account on RubyGems.org, and the release of 1.0.0 from [Release 1.0.0](release-1.0.md).
