@@ -489,14 +489,6 @@ module Cutter
       # which it never reverts, whatever the subject.
       MAY_REVERT: String
 
-      # Matches the subject of the commit with which Cutter's release
-      # workflow records a release in the changelog, such as `chore: record
-      # v0.4.0 in the changelog`, or, for a package of several, with its tag
-      # prefix before the `v`, such as `chore: record ferro-url/v0.3.0 in the
-      # changelog`. Captures the release's version, such as `0.3.0`, as
-      # `version`.
-      RECORD: Regexp
-
       # The commit's full SHA.
       attr_reader sha: String
 
@@ -527,8 +519,8 @@ module Cutter
       def names?: (Commit other) -> bool
 
       # Returns why the build cop never reverts the commit, or nil: it is a
-      # merge commit, a revert by its subject, the commit that records a
-      # release in the changelog, or its message has a line `This reverts
+      # merge commit, a revert by its subject, a commit Cutter wrote (see
+      # CutterCommit#refusal), or its message has a line `This reverts
       # commit SHA.`, which makes it a possible revert whatever the subject
       # and whichever commit the line names. It asks git nothing.
       def refusal: () -> String?

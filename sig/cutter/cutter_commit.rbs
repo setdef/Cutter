@@ -1,0 +1,36 @@
+module Cutter
+  # A commit that Cutter's release workflow writes, known by its subject.
+  # Cutter defines each subject here, once, for the code that writes it and
+  # for the code that recognizes it, such as the build cop.
+  class CutterCommit
+    # Matches the subject of the commit with which Cutter's release
+    # workflow records a release in the changelog, such as `chore: record
+    # v0.4.0 in the changelog`, or, for a package of several, with its tag
+    # prefix before the `v`, such as `chore: record ferro-url/v0.3.0 in the
+    # changelog`. Captures the release's version, such as `0.3.0`, as
+    # `version`.
+    RECORD: Regexp
+
+    # Returns the commit that records the release of `tag`, such as `v0.4.0`
+    # or `ferro-url/v0.3.0`, in the changelog.
+    def self.record: (String tag) -> CutterCommit
+
+    # Reads the commit whose subject is `subject`, whether Cutter wrote it
+    # or not.
+    def initialize: (String subject) -> void
+
+    # Returns the subject.
+    def to_s: () -> String
+
+    # Returns why the build cop never reverts the commit, or nil when
+    # Cutter didn't write it: it is the commit that records a release in
+    # the changelog.
+    def refusal: () -> String?
+
+    # Returns the version of the release the commit records, such as
+    # `0.4.0`, or nil when it isn't a record commit.
+    def recorded_version: () -> String?
+
+    @subject: String
+  end
+end

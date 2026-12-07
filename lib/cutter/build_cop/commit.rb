@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "../cutter_commit"
+
 module Cutter
   module BuildCop
     class Commit
@@ -10,10 +12,6 @@ module Cutter
       REVERTED = /^This reverts commit (\h{40})\b/
       # Why a commit with that line is never reverted, whatever its subject.
       MAY_REVERT = "it may be a revert, since its message has a line `This reverts commit SHA.`"
-      # The subject of the commit with which Cutter's release workflow records
-      # a release in the changelog: of a project's tag, or of a package's,
-      # whose tag prefix comes before the `v`.
-      RECORD = %r{\Achore: record [\w.@/-]*v(?<version>\d+\.\d+\.\d+) in the changelog\z}
 
       # @dynamic sha, message
       attr_reader :sha, :message
@@ -38,9 +36,7 @@ module Cutter
         return "it is a merge commit" if @parents.size > 1
         return "it is a revert" if REVERT.match?(subject)
 
-        return "it is the commit that records a release in the changelog" if RECORD.match?(subject)
-
-        MAY_REVERT if named.any?
+        CutterCommit.new(subject).refusal || (MAY_REVERT if named.any?)
       end
     end
   end

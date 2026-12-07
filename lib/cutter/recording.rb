@@ -3,6 +3,7 @@
 require_relative "branch_changelog"
 require_relative "branch_commit"
 require_relative "commit_tries"
+require_relative "cutter_commit"
 require_relative "push_answer"
 require_relative "record_again"
 require_relative "record_change"
@@ -13,7 +14,7 @@ module Cutter
       @changelog = BranchChangelog.new(checkout:, path:, record:, log:)
       change = RecordChange.new(changelog: @changelog, command:, folder: checkout.folder)
       @tag = record.tag
-      message = "chore: record #{@tag} in the changelog"
+      message = CutterCommit.record(@tag).to_s
       @tries = CommitTries.new(BranchCommit.new(checkout:, change:, message:))
       @checkout = checkout
     end
