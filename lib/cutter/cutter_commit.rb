@@ -6,8 +6,16 @@ module Cutter
     # a release in the changelog: of a project's tag, or of a package's,
     # whose tag prefix comes before the `v`.
     RECORD = %r{\Achore: record [\w.@/-]*v(?<version>\d+\.\d+\.\d+) in the changelog\z}
+    # A tag: a package's has its tag prefix before the `v`.
+    TAG = %r{[\w.@/-]*v\d+\.\d+\.\d+}
+    # The subject of the commit with which Cutter's release workflow writes
+    # the versions it releases into a project's version files: one tag, or
+    # the tags of several packages, each after a comma and a space.
+    VERSION = /\Achore: write #{TAG}(?:, #{TAG})* into the version files\z/
 
     def self.record(tag) = new("chore: record #{tag} in the changelog")
+
+    def self.version(tags) = new("chore: write #{tags.join(', ')} into the version files")
 
     def initialize(subject)
       @subject = subject
@@ -18,6 +26,9 @@ module Cutter
     def refusal
       case @subject
       when RECORD then "it is the commit that records a release in the changelog"
+      when VERSION
+        "it is the commit that writes a version into the version files, and a person puts the cause " \
+        "right, in the version-files declarations or in what the version broke"
       end
     end
 

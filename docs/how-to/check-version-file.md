@@ -75,6 +75,8 @@ The run of `9c8b7a6` finds the file stating `0.5.0`, and releases `v0.5.0` from 
 
 Cutter pushes the version commit with the run's token, as it pushes the record commit, so a rule on trunk has to let `github-actions[bot]` push: [Let Cutter push to trunk](../reference/README.md#let-cutter-push-to-trunk). On a release branch whose workflow files differ from your default branch's, it needs a [GitHub App](../reference/release.md#a-github-app).
 
+The build cop never reverts a version commit, even when it turns trunk red, since the next passing run would write it again. It reports the commit instead, and you put the cause right, in the declarations or in what the version broke: [What it never reverts](../reference/build-cop.md#what-it-never-reverts).
+
 ## Release a version you tag yourself
 
 Cutter never picks 1.0.0, so a version commit never writes it, and it never lowers a version you declared. Write `1.0.0` into your version files in the commit you tag `v1.0.0`, or in an earlier commit. A run for a commit whose files state a version higher than the one it previews writes nothing and releases nothing from that commit, whether or not the tag is pushed yet, and says so in a notice ([A version higher than the preview](../reference/release.md#a-version-higher-than-the-preview)). The order of your pushes doesn't matter ([Release 1.0.0](release-1.0.md)).

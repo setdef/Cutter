@@ -427,10 +427,6 @@ module Cutter
     # the last #write wrote.
     def to_s: () -> String
 
-    # Returns the tags of the versions the last #write wrote, joined by
-    # commas.
-    def tags: () -> String
-
     @checkout: _Checkout
     @writes: Array[VersionWrite]
     @written: Array[VersionWrite]

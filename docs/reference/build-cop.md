@@ -165,6 +165,7 @@ Your build cop workflow needs `workflow_dispatch:` in its `on:` for the watch. W
 
 - A commit that is itself a revert: one whose subject starts with `Revert "`, or with `revert:` or `revert(SCOPE):`, with or without a `!` before the colon.
 - A record commit from Cutter's release workflow, `chore: record vX.Y.Z in the changelog`, or, for a package of several, with the package's tag prefix before the `v`, as in `chore: record invoice/v0.4.0 in the changelog`.
+- A version commit from Cutter's release workflow, `chore: write vX.Y.Z into the version files`, or, for packages, the tags of each, as in `chore: write invoice/v0.4.0, receipt/v1.3.0 into the version files`. Reverting it brings it back: the next passing run finds that the declared files don't state the version it previews, and writes the commit again. The report says a person puts the cause right, in the `version-files` declarations or in what the version broke, such as a lockfile that a locked install refuses.
 - A commit whose message has the line `This reverts commit SHA.`, for any commit, whatever its subject. It may be a revert with a subject that a person rewrote, and reverting it would bring back the change it reverted. The line alone decides: the build cop asks git nothing and fetches nothing, and it reports the commit as a possible revert, even when the line only mentions the commit.
 - A merge commit.
 - A commit whose revert doesn't apply cleanly to the branch as it stands.

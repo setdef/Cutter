@@ -3,6 +3,7 @@
 require "English"
 require_relative "branch_commit"
 require_relative "commit_tries"
+require_relative "cutter_commit"
 require_relative "version_write"
 
 module Cutter
@@ -27,8 +28,6 @@ module Cutter
 
     def source = "the version-files setting"
 
-    def to_s = "chore: write #{tags} into the version files"
-
-    def tags = @written.map(&:tag).join(", ")
+    def to_s = CutterCommit.version(@written.map(&:tag)).to_s
   end
 end
