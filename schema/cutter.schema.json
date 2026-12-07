@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Cutter's settings",
-  "description": "A project's settings for Cutter's workflows, in .config/cutter.yml at the repository's root. When the file exists, Cutter takes these settings from it alone and ignores the workflows' inputs of the same names. Cutter also refuses a file in which two packages have one tag prefix, which this schema can't express.",
+  "description": "A project's settings for Cutter's workflows, in .config/cutter.yml at the repository's root. When the file holds changelog, packages, record-command, title, or release-without-tag, the release and version workflows take those five settings from it alone and ignore their inputs of the same names; a file with none of them leaves those workflows on their inputs. The build cop does the same for a build-cop key. Cutter also refuses a file in which two packages have one tag prefix, which this schema can't express.",
   "type": "object",
   "additionalProperties": false,
   "properties": {

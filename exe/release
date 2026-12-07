@@ -21,7 +21,8 @@ token = first.to_s.strip
 api = ENV.fetch("GITHUB_API_URL")
 repository = ENV.fetch("GITHUB_REPOSITORY")
 app = Cutter::GitHub::App.new(ENV.fetch("CUTTER_APP_ID"), pem.to_s, Time, reader: "the release step")
-# The App's token is minted only if a tag that a run for a branch makes needs it.
+# The App's token is minted only if a tag that a run for a branch makes, or a
+# version commit's push, needs it.
 app_token = Cutter::GitHub::AppToken.new(app, Cutter::GitHub::Installation.new(app, api, repository, $stderr),
                                          ENV.fetch("GITHUB_SERVER_URL"), Cutter::Step.new(ENV, $stdout))
 connection = Cutter::GitHub::Connection.new(api, token, $stderr)

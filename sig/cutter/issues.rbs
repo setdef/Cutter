@@ -33,9 +33,10 @@ module Cutter
       # left for a person, or updates the open one for its problem, and
       # closes the open issue for each problem in `cleared`, by its key, as
       # Marker takes it, which the run found gone. Returns the run's exit
-      # status: `status`, the one it would have without issues, when no
-      # issue was filed or kept open for each concern, and otherwise 0, so
-      # that the run need not fail for them.
+      # status. A desk that files issues returns 0 when each concern has an
+      # issue that a person can read, or when there was nothing to file, so
+      # that the run need not fail for them, and 1 when it couldn't file one.
+      # NOBODY returns `status`, the one the run would have without issues.
       def settle: (Array[Concern] concerns, Array[String] cleared, Integer status) -> Integer
     end
 
