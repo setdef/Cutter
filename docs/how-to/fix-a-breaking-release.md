@@ -52,20 +52,24 @@ The guide describes a repository's one project, released from trunk with no tag 
 
    With an option instead of a revert, commit the option, off unless a user turns it on, with the same entry, and push that.
 
-4. Wait until Cutter has released `v0.4.2`. The summary of the run that releases it says `Published the release v0.4.2 of`, and the commit. When your project lists [version files](../reference/release.md#version-files), the first passing run writes the version into them in a separate commit, and that commit's run releases `v0.4.2`.
+4. Tag the revert's commit with the patch's version, and push the tag:
 
-> [!WARNING]
-> Don't push the change again until `v0.4.2` is released. A passing run releases what the changelog lists at the commit it tested. When the change lands again before a run on the revert passes, the changelog at the next passing run's commit lists both entries, and Cutter releases `0.5.0` alone: `0.4.2` never exists, and projects that depend on `~> 0.4.0` stay on the broken `0.4.1`.
+   ```sh
+   git tag -a v0.4.2 -m "v0.4.2"
+   git push origin v0.4.2
+   ```
+
+   The tag's own CI run releases `v0.4.2`, whatever happens to the runs for trunk. Without the tag, the change you land next could reach trunk before a run on the revert passes, and the next passing run would release `0.5.0` alone, with no `0.4.2` for projects that depend on `~> 0.4.0`. When your project lists [version files](../reference/release.md#version-files), write `0.4.2` into them in the revert's commit, since Cutter doesn't release a tag whose tree states another version.
 
 ## Release the change as breaking
 
-1. Once `v0.4.2` is released, revert the revert, such as `9b03b55`:
+1. Right after you push the tag, revert the revert, such as `9b03b55`:
 
    ```sh
    git revert 9b03b55
    ```
 
-   git stops on `CHANGELOG.md` again, since Cutter moved the `### Fixed` entry when it recorded `0.4.2`. Keep the changelog as trunk has it:
+   If Cutter has recorded `0.4.2` by then, git stops on `CHANGELOG.md` again, since Cutter moved the `### Fixed` entry. Keep the changelog as trunk has it:
 
    ```sh
    git checkout --ours CHANGELOG.md
@@ -95,7 +99,7 @@ The guide describes a repository's one project, released from trunk with no tag 
 
    With an option, turn it on for everyone in this commit, with the same entry.
 
-Cutter releases the change as `0.5.0`. From 1.0.0 on, Cutter raises the major version for a breaking entry, so a fix of `1.4.1` would release `1.4.2` and then `2.0.0`: [How Cutter picks a version](../explanation/versions.md).
+Cutter counts the tag `v0.4.2` as the release before this commit, whether or not its run has published it yet, so it releases the change as `0.5.0`. From 1.0.0 on, Cutter raises the major version for a breaking entry, so a fix of `1.4.1` would release `1.4.2` and then `2.0.0`: [How Cutter picks a version](../explanation/versions.md).
 
 ## Mark the broken release
 
@@ -117,11 +121,11 @@ Tell the people who depend on your project wherever they hear of your releases, 
 
 ## If you push tags yourself
 
-With [`release-without-tag`](../reference/release.md#release-without-tag) set to `false`, a run for trunk doesn't release, and you choose each release by its tag. Push `v0.4.2` on the revert's commit, wait for its run to publish it, then push `v0.5.0` on a commit after the change lands again. When your project lists [version files](../reference/release.md#version-files), write each version into them in the commit you tag, since Cutter doesn't release a tag whose tree states another version. You choose each tagged commit, so the warning about pushing the change again too soon doesn't apply.
+With [`release-without-tag`](../reference/release.md#release-without-tag) set to `false`, a run for trunk doesn't release, and you tag each release, as this guide does for `v0.4.2`. Push `v0.5.0` too, on a commit after the change lands again, with its version in your version files if you list any.
 
 ## A package of several
 
-For a package of a repository of several [packages](../reference/release.md#packages), follow the same steps with the package's changelog and tags: `invoice/v0.4.2`, then `invoice/v0.5.0`. Cutter releases each package apart from the others, so waiting for `invoice/v0.4.2` doesn't hold back another package.
+For a package of a repository of several [packages](../reference/release.md#packages), follow the same steps with the package's changelog and tags: `invoice/v0.4.2`, then `invoice/v0.5.0`. Cutter releases each package apart from the others, so another package's releases go on as before.
 
 ## What this guide doesn't cover
 
