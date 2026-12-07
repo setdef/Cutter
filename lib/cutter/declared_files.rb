@@ -1,13 +1,23 @@
 # frozen_string_literal: true
 
 require_relative "stated_files"
+require_relative "undeclared_files"
+require_relative "version_file"
 
 module Cutter
   class DeclaredFiles
+    def self.of(mapping)
+      # An empty list declares that the project keeps no file, which is
+      # another answer than a mapping that says nothing of its files.
+      mapping.key?("version-files") ? new(VersionFile.list(mapping["version-files"])) : UndeclaredFiles.new
+    end
+
     def initialize(files)
       @files = files
     end
 
     def at(github, commit, _news) = StatedFiles.new(github, @files, commit)
+
+    def none? = @files.empty?
   end
 end

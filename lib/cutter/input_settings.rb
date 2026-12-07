@@ -2,6 +2,7 @@
 
 require_relative "backports"
 require_relative "packages"
+require_relative "undeclared_files"
 
 module Cutter
   class InputSettings
@@ -18,7 +19,7 @@ module Cutter
     DEFAULTS = { "CUTTER_CHANGELOG" => "CHANGELOG.md", "CUTTER_PACKAGES" => "", "CUTTER_TITLE" => "",
                  "CUTTER_RECORD_COMMAND" => "", "CUTTER_RELEASE_WITHOUT_TAG" => "true" }.freeze
 
-    def initialize(env, backports = Backports::DEFAULT, version_files = [])
+    def initialize(env, backports = Backports::DEFAULT, version_files = UndeclaredFiles.new)
       @env = env
       @backports = backports
       @version_files = version_files
@@ -28,7 +29,7 @@ module Cutter
     # @dynamic backports
     attr_reader :backports
 
-    def problem = packages.problem || (BESIDE_PACKAGES unless @version_files.empty? || packages_text.strip.empty?)
+    def problem = packages.problem || (BESIDE_PACKAGES unless @version_files.none? || packages_text.strip.empty?)
 
     def packages = @packages ||= Packages.read(packages_text, changelog, @version_files)
 

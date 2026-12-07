@@ -4,8 +4,8 @@ require_relative "backports"
 require_relative "build_cop/file_settings"
 require_relative "package_line"
 require_relative "packages"
+require_relative "declared_files"
 require_relative "sole_project"
-require_relative "version_file"
 
 module Cutter
   class FileSettings
@@ -40,7 +40,7 @@ module Cutter
 
     def release_without_tag? = @values.fetch("release-without-tag")
 
-    def version_files = VersionFile.list(@values["version-files"])
+    def version_files = DeclaredFiles.of(@values)
 
     def backports = Backports.read(@values["backports"].to_h)
 

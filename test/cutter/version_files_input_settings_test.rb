@@ -10,7 +10,7 @@ class VersionFilesInputSettingsTest < Minitest::Test
 
   def initialize(name)
     super
-    @declared = Cutter::VersionFile.list([GEM])
+    @declared = Cutter::DeclaredFiles.new(Cutter::VersionFile.list([GEM]))
     @github = FakeGitHub.new
   end
 
@@ -24,6 +24,13 @@ class VersionFilesInputSettingsTest < Minitest::Test
     assert_equal "the settings file's version-files are those of a repository of one project, and the packages " \
                  "input lists packages: give each package's version-files in the settings file's packages",
                  inputs(INPUTS.merge("CUTTER_PACKAGES" => "invoice/ CHANGELOG.md")).problem
+  end
+
+  def test_takes_an_empty_list_beside_a_packages_input
+    settings = Cutter::InputSettings.new(INPUTS.merge("CUTTER_PACKAGES" => "invoice/ CHANGELOG.md"),
+                                         Cutter::Backports::DEFAULT, Cutter::DeclaredFiles.new([]))
+
+    assert_nil settings.problem
   end
 
   private

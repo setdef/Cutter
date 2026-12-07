@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
-require_relative "declared_files"
 require_relative "tag"
+require_relative "undeclared_files"
 
 module Cutter
   class Project
-    def initialize(changelog, version_files = [])
+    def initialize(changelog, version_files = UndeclaredFiles.new)
       @changelog = changelog
-      @version_files = DeclaredFiles.new(version_files)
+      @version_files = version_files
     end
 
     # @dynamic changelog, version_files

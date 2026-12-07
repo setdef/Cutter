@@ -1,10 +1,11 @@
 # frozen_string_literal: true
 
 require_relative "project"
+require_relative "undeclared_files"
 
 module Cutter
   class SoleProject
-    def initialize(changelog, version_files = [])
+    def initialize(changelog, version_files = UndeclaredFiles.new)
       @project = Project.new(changelog, version_files)
     end
 

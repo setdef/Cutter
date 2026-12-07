@@ -3,10 +3,11 @@
 require_relative "package_line"
 require_relative "sole_project"
 require_relative "strays"
+require_relative "undeclared_files"
 
 module Cutter
   class Packages
-    def self.read(text, changelog, version_files = [])
+    def self.read(text, changelog, version_files = UndeclaredFiles.new)
       lines = text.lines.map(&:strip).reject(&:empty?)
       lines.empty? ? SoleProject.new(changelog, version_files) : new(lines.map { PackageLine.read(it) }, changelog)
     end

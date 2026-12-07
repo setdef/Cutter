@@ -122,14 +122,52 @@ module Cutter
     def previous_version: () -> Version?
   end
 
+  # The files that state a project's version, at whichever commit a run
+  # asks about.
+  interface _VersionFiles
+    # Returns the files at `commit`, to read through `github`, for a
+    # project whose release before the commit `news` knows. Asks GitHub
+    # nothing until the StatedFiles is asked.
+    def at: (_Contents github, String commit, _Before news) -> StatedFiles
+
+    # Returns true when the settings declare no file for the project, by an
+    # empty list or by none.
+    def none?: () -> bool
+  end
+
   # The files a project declares, the same at every commit.
   class DeclaredFiles
+    # Returns the files that `mapping`, the settings file or an entry of its
+    # `packages`, declares under `version-files`, as VersionFile.list reads
+    # them, an empty list included, or UndeclaredFiles when it has no such
+    # key.
+    def self.of: (Hash[String, untyped] mapping) -> _VersionFiles
+
     # The files `files`, in the order the settings file declares them.
     def initialize: (Array[VersionFile] files) -> void
 
     # Returns the files, to read at `commit` through `github`. Asks nothing
     # of `_news`, or of GitHub until the StatedFiles is asked.
     def at: (_Contents github, String commit, _Before _news) -> StatedFiles
+
+    # Returns true when the project declares an empty list.
+    def none?: () -> bool
+
+    @files: Array[VersionFile]
+  end
+
+  # The files of a project whose settings say nothing of its version
+  # files.
+  class UndeclaredFiles
+    # Holds no file.
+    def initialize: () -> void
+
+    # Returns no file, at `commit`, through `github`. Asks nothing of
+    # `_news`, or of GitHub.
+    def at: (_Contents github, String commit, _Before _news) -> StatedFiles
+
+    # Returns true.
+    def none?: () -> bool
 
     @files: Array[VersionFile]
   end

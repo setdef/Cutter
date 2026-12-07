@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
+require_relative "declared_files"
 require_relative "package"
 require_relative "tag_prefix"
-require_relative "version_file"
+require_relative "undeclared_files"
 
 module Cutter
   class PackageLine
@@ -11,11 +12,9 @@ module Cutter
       new(prefix.to_s, changelog)
     end
 
-    def self.entry(entry)
-      new(entry.fetch("prefix"), entry.fetch("changelog"), VersionFile.list(entry["version-files"]))
-    end
+    def self.entry(entry) = new(entry.fetch("prefix"), entry.fetch("changelog"), DeclaredFiles.of(entry))
 
-    def initialize(prefix, changelog, version_files = [])
+    def initialize(prefix, changelog, version_files = UndeclaredFiles.new)
       @prefix = prefix
       @changelog = changelog
       @version_files = version_files

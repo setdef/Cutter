@@ -25,12 +25,18 @@ module Cutter
     # Raises Cutter::GitHub::Error when GitHub fails.
     def self.file: (_Env env, _Contents github) -> (FileSettings | UnusableSettings)?
 
+    # Returns the step's inputs in `env`, as .inputs reads them, beside the
+    # backport policy and the version files of `file`, a settings file that
+    # holds none of the release and version workflows' settings, or beside
+    # the defaults when there is no file.
+    def self.beside: (_Env env, FileSettings? file) -> (InputSettings | UnusableSettings)
+
     # Returns the step's inputs in `env`, as InputSettings reads them, with
     # `backports`, the settings file's policy, the default policy by
     # default, and `version_files`, the settings file's version files of
-    # one project, none by default, or UnusableSettings with
-    # InputSettings#problem when it has one.
-    def self.inputs: (_Env env, ?Backports backports, ?Array[VersionFile] version_files) -> (InputSettings | UnusableSettings)
+    # one project, by default those of a project that declares none, or
+    # UnusableSettings with InputSettings#problem when it has one.
+    def self.inputs: (_Env env, ?Backports backports, ?_VersionFiles version_files) -> (InputSettings | UnusableSettings)
   end
 
   # What Settings.read asks of GitHub.
@@ -131,8 +137,8 @@ module Cutter
     def packages: () -> _Packages
 
     # Returns the version files of the repository's one project that the
-    # file's `version-files` declares, as VersionFile.list reads them.
-    def version_files: () -> Array[VersionFile]
+    # file's `version-files` declares, as DeclaredFiles.of reads them.
+    def version_files: () -> _VersionFiles
 
     # Returns the title the file gives.
     def title: () -> String

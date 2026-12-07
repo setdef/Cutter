@@ -30,6 +30,16 @@ class VersionFilesSettingsTest < Minitest::Test
     assert_equal [["lib/invoice/version.rb"], []], paths
   end
 
+  def test_tells_an_empty_list_from_no_list
+    kept = [{ "version-files" => [] }, {}].map { Cutter::DeclaredFiles.of(it).class }
+
+    assert_equal [Cutter::DeclaredFiles, Cutter::UndeclaredFiles], kept
+  end
+
+  def test_gives_no_file_for_an_empty_list
+    assert_empty files("version-files" => [])
+  end
+
   def test_writes_a_version_into_a_kinds_line
     file = files("version-files" => [GEM]).fetch(0)
 
