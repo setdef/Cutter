@@ -217,14 +217,16 @@ module Cutter
     # through `github`.
     def initialize: (StepEnv env, _GitHub github, Preview preview, Tag tag) -> void
 
-    # Returns what holds the release back, as UntaggedHold#problem finds it,
-    # having written nothing. Otherwise returns nil, having either sent the
-    # run on to record a release that GitHub published already, as
-    # Unfinished#report writes to `step`, or tagged the commit, as
-    # CommitTag#make does, published the release as Release#publish does,
-    # writing to `err`, set the outputs as Step#publish does, and the
-    # `record-tag` and `record-commit` outputs to the tag and the commit.
+    # As #release_to, to a SoleRelease that writes to `step`.
     def release: (Step step, IO | StringIO err) -> Hold
+
+    # Returns what holds the release back, as UntaggedHold#problem finds it,
+    # having told `report` nothing. Otherwise returns Hold::RELEASED, having
+    # either told `report` that GitHub published the release already and
+    # the run goes on to record it, or tagged the commit, as CommitTag#make
+    # does, published the release as Release#publish does, writing to
+    # `err`, and told `report` it published it.
+    def release_to: (_ReleaseReport report, IO | StringIO err) -> Hold
 
     @env: StepEnv
     @github: _GitHub
@@ -232,9 +234,36 @@ module Cutter
     @tagging: CommitTag
 
     private def commit_tag: (Tag tag) -> CommitTag
-    private def deliver: (Step step, Release candidate, IO | StringIO err) -> void
+    private def deliver: (_ReleaseReport report, Release candidate, IO | StringIO err) -> void
     private def tagged: () -> Tagged
-    private def published: (Step step) -> void
+  end
+
+  # What a run for a branch tells of each release it published, or found
+  # published and goes on to record.
+  interface _ReleaseReport
+    # Says that the run published the release of `tagged`.
+    def published: (Tagged tagged) -> void
+
+    # Says that GitHub has published the release of `tagged` already, and
+    # `why` the run goes on to record it.
+    def unfinished: (Tagged tagged, String why) -> void
+  end
+
+  # The report of a run that releases one project's commit: its outputs and
+  # summary are that release's.
+  class SoleRelease
+    # Writes to `step`.
+    def initialize: (Step step) -> void
+
+    # Sets the outputs as Step#publish does, and the `record-tag` and
+    # `record-commit` outputs to the tag and the commit, which hand the
+    # release to the record step.
+    def published: (Tagged tagged) -> void
+
+    # Writes what Unfinished#report writes.
+    def unfinished: (Tagged tagged, String why) -> void
+
+    @step: Step
   end
 
   # What holds back the release of the commit that a run for a branch would

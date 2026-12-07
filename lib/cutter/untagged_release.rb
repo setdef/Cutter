@@ -4,8 +4,8 @@ require_relative "commit_tag"
 require_relative "differing_workflows"
 require_relative "release_inputs"
 require_relative "run_branch"
+require_relative "sole_release"
 require_relative "tagged"
-require_relative "unfinished"
 require_relative "untagged_hold"
 
 module Cutter
@@ -17,12 +17,14 @@ module Cutter
       @tagging = commit_tag(tag)
     end
 
-    def release(step, err)
+    def release(step, err) = release_to(SoleRelease.new(step), err)
+
+    def release_to(report, err)
       candidate = ReleaseInputs.new(@env, @github, @preview.project, @preview.news).release(@tagging.tagged.tag)
       held = UntaggedHold.new(@env, @github, @tagging).problem(candidate.publication)
       return held if held
 
-      deliver(step, candidate, err)
+      deliver(report, candidate, err)
       Hold::RELEASED
     end
 
@@ -34,22 +36,16 @@ module Cutter
       CommitTag.new(@github, Tagged.new(tag, commit), @preview.news, workflows)
     end
 
-    def deliver(step, candidate, err)
+    def deliver(report, candidate, err)
       publication = candidate.publication
       # A rerun of a run that published the release goes on to record it.
-      return Unfinished.new(tagged, publication.unfinished).report(step) if publication.published?
+      return report.unfinished(tagged, publication.unfinished) if publication.published?
 
       @tagging.make
       candidate.publish(@github, err)
-      published(step)
+      report.published(tagged)
     end
 
     def tagged = @tagging.tagged
-
-    def published(step)
-      step.publish(tagged)
-      # The record step takes a run for a branch's release from these.
-      step.output(tagged.handed)
-    end
   end
 end
