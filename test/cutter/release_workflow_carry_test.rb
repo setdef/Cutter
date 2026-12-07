@@ -23,8 +23,8 @@ class ReleaseWorkflowCarryTest < Minitest::Test
   end
 
   def test_hands_the_carry_step_what_the_release_step_published
-    assert_equal %w[published tag commit].map { "${{ steps.release.outputs.#{it} }}" },
-                 CARRY.fetch("env").values_at("CUTTER_PUBLISHED", "CUTTER_TAG", "CUTTER_COMMIT")
+    assert_equal %w[published releases].map { "${{ steps.release.outputs.#{it} }}" },
+                 CARRY.fetch("env").values_at("CUTTER_PUBLISHED", "CUTTER_RELEASES")
   end
 
   def test_files_an_issue_for_a_line_a_person_has_to_put_right

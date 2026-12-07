@@ -6,10 +6,9 @@ require_relative "tagged"
 
 module Cutter
   class PublishedRelease
-    def initialize(env, packages, judge, carriers)
-      name = env.fetch("CUTTER_TAG")
+    def initialize(name, commit, packages, judge, carriers)
       @project = packages.of_tag(name)
-      @released = Tagged.new(@project.tag(name), env.fetch("CUTTER_COMMIT"))
+      @released = Tagged.new(@project.tag(name), commit)
       @judge = judge
       @carrier = carriers.call(@project)
     end

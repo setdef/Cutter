@@ -955,13 +955,32 @@ module Cutter
     private def carriers: (_Lines github, _LineClones clones) -> ^(Project project) -> Carrier
   end
 
+  # The releases that this run published: one, or in a run for trunk, one
+  # for each package of several it released.
+  class PublishedReleases
+    # Reads the releases from `CUTTER_RELEASES` in `env`, the release step's
+    # `releases` output, and carries each as PublishedRelease does, with
+    # `packages`, `judge`, and `carriers`.
+    def initialize: (_Env env, _Packages packages, LineJudge judge, ^(Project project) -> Carrier carriers) -> void
+
+    # Returns what PublishedRelease#outcomes gives for each release, in the
+    # order the output lists them.
+    def outcomes: () -> Array[LineOutcome]
+
+    @released: Array[Hash[String, String]]
+    @packages: _Packages
+    @judge: LineJudge
+    @carriers: ^(Project project) -> Carrier
+  end
+
   # A release that this run published, which it carries onto every line
   # below it that the backport policy keeps living, from trunk alone.
   class PublishedRelease
-    # Reads the release's tag, `CUTTER_TAG`, and commit, `CUTTER_COMMIT`,
-    # from `env`, finds its project in `packages`, judges its lines with
+    # The release of the tag named `name`, on the commit whose full SHA is
+    # `commit`: finds its project in `packages`, judges its lines with
     # `judge`, and makes its carrier with `carriers`.
-    def initialize: (_Env env, _Packages packages, LineJudge judge, ^(Project project) -> Carrier carriers) -> void
+    def initialize: (String name, String commit, _Packages packages, LineJudge judge,
+                     ^(Project project) -> Carrier carriers) -> void
 
     # Returns, for a release whose commit is on trunk, what Carrier#onto
     # gives for each line of the project below it that the backport policy

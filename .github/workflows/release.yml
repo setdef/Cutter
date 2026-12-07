@@ -317,8 +317,9 @@ jobs:
           CUTTER_WORKFLOW_REF: ${{ github.workflow_ref }}
           CUTTER_CHECK_RUN_ID: ${{ job.check_run_id }}
           CUTTER_PUBLISHED: ${{ steps.release.outputs.published }}
-          CUTTER_TAG: ${{ steps.release.outputs.tag }}
-          CUTTER_COMMIT: ${{ steps.release.outputs.commit }}
+          # Every release the step published, one for each package of
+          # several that a run for trunk released.
+          CUTTER_RELEASES: ${{ steps.release.outputs.releases }}
           CUTTER_APP_ID: ${{ inputs.app-id }}
           CUTTER_APP_PRIVATE_KEY: ${{ secrets.app-private-key }}
           CUTTER_ISSUES: "true"

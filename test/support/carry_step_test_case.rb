@@ -8,6 +8,7 @@ require "cutter/step"
 require "support/carrier_fixtures"
 require "support/fake_line_clones"
 require "support/fake_lines"
+require "support/releases_output"
 require "support/step_environment"
 
 class CarryStepTestCase < Minitest::Test
@@ -44,7 +45,7 @@ class CarryStepTestCase < Minitest::Test
   def hold(**state) = @github = FakeLines.new(**HELD, **state)
 
   def published(tag = "v1.1.0", commit = V110)
-    carry("CUTTER_PUBLISHED" => "true", "CUTTER_TAG" => tag, "CUTTER_COMMIT" => commit)
+    carry("CUTTER_PUBLISHED" => "true", "CUTTER_RELEASES" => ReleasesOutput.of(tag, commit:))
   end
 
   def line_run(commit = "a" * 40)

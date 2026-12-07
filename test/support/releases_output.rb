@@ -12,12 +12,13 @@ module ReleasesOutput
       "#{line(tag, commit:)}"
   end
 
-  def self.line(*tags, commit: StepEnvironment::SHA)
+  def self.line(*tags, commit: StepEnvironment::SHA) = "releases=#{of(*tags, commit:)}\n"
+
+  def self.of(*tags, commit: StepEnvironment::SHA)
     # The releases output of a run that published each tag from the one commit.
-    releases = tags.to_h do |tag|
+    JSON.generate(tags.to_h do |tag|
       prefix, version = tag.split(VERSIONED)
       [prefix.to_s, { tag:, version:, commit: }]
-    end
-    "releases=#{JSON.generate(releases)}\n"
+    end)
   end
 end

@@ -5,6 +5,7 @@ require "support/carry_answers"
 require "support/child_ruby"
 require "support/github_stand_in"
 require "support/line_server"
+require "support/releases_output"
 require "support/step_environment"
 
 CarryRun = Data.define(:status, :output, :summary, :message)
@@ -62,7 +63,7 @@ class CarryRun
 
     def variables(released)
       { "GITHUB_API_URL" => @stand_in.url, "GITHUB_SERVER_URL" => @trunk.server_url, "CUTTER_APP_ID" => "",
-        "CUTTER_PUBLISHED" => "true", "CUTTER_TAG" => "v1.1.0", "CUTTER_COMMIT" => released,
+        "CUTTER_PUBLISHED" => "true", "CUTTER_RELEASES" => ReleasesOutput.of("v1.1.0", commit: released),
         "GITHUB_REF_TYPE" => "branch", "GITHUB_REF_NAME" => "trunk",
         "CUTTER_WORKFLOW_REF" => "acme/invoice/.github/workflows/ci.yml@refs/heads/trunk" }
     end
