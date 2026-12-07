@@ -1,7 +1,7 @@
 # A commit's change to the dated sections of a changelog. A dated section is
 # never edited, so any change to them is a problem, except the one change the
-# record of a release makes: the release's new section above the older
-# ones.
+# record of a release makes, the release's new section above the older
+# ones, and `[YANKED]` added to the end of a release's heading.
 class DatedEdit
   # What a commit that changes a dated section has to do instead.
   MESSAGE: String
@@ -13,7 +13,8 @@ class DatedEdit
 
   # Returns MESSAGE when the lines differ, or nil when they match. Returns
   # nil too when the commit records a release, and its lines are those
-  # before it with one section, headed for that release, added above them.
+  # before it with one section, headed for that release, added above them,
+  # or when the only change is YankedHeadings's.
   def problem: () -> String?
 
   @before: Array[String]

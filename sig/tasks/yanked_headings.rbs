@@ -1,0 +1,22 @@
+# A change to the dated sections of a changelog that only marks releases as
+# yanked, as Keep a Changelog writes it: `## [0.4.1] - 2026-11-30 [YANKED]`.
+class YankedHeadings
+  # The text Keep a Changelog adds to the end of a yanked release's heading.
+  MARK: String
+
+  # A release's dated heading, such as `## [0.4.1] - 2026-11-30`, with
+  # nothing after its date.
+  DATED: Regexp
+
+  # Compares `before` and `after`, the lines under the dated headings
+  # before and after a commit.
+  def initialize: (Array[String] before, Array[String] after) -> void
+
+  # Returns true when `after` has as many lines as `before`, and each line
+  # is the one before it, or a dated heading before it with MARK added to
+  # its end, and false otherwise.
+  def only?: () -> bool
+
+  @before: Array[String]
+  @after: Array[String]
+end

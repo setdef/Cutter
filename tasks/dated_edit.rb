@@ -1,10 +1,11 @@
 # frozen_string_literal: true
 
 require_relative "../lib/cutter/changelog"
+require_relative "yanked_headings"
 
 class DatedEdit
-  MESSAGE = "changes a dated section of CHANGELOG.md. A dated section is never edited: " \
-            "move the entry to `## [Unreleased]`."
+  MESSAGE = "changes a dated section of CHANGELOG.md. A dated section is never edited, except to add `[YANKED]` to " \
+            "the end of its heading: move the entry to `## [Unreleased]`."
 
   def initialize(before, after, recorded)
     @before = before
@@ -13,7 +14,7 @@ class DatedEdit
     @added = after.take([after.size - before.size, 0].max)
   end
 
-  def problem = (MESSAGE unless @before == @after || recording?)
+  def problem = (MESSAGE unless @before == @after || recording? || YankedHeadings.new(@before, @after).only?)
 
   private
 
