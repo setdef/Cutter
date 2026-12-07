@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.4] - 2026-12-07
+
 ### Fixed
 
 - A CI run with many jobs releases. Where GitHub answered 502 to Cutter's list of the run's jobs, so that the release job stopped with `GitHub answered 502 to GET /repos/OWNER/REPOSITORY/actions/runs/RUN/jobs?filter=latest&per_page=100` and running it again met the same answer, Cutter now asks for 30 jobs in a page, GitHub's default, and follows the pages. The build cop's list of an attempt's jobs asks the same way.
@@ -435,7 +437,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.3...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.4...HEAD
+[0.10.4]: https://github.com/setdef/Cutter/releases/tag/v0.10.4
 [0.10.3]: https://github.com/setdef/Cutter/releases/tag/v0.10.3
 [0.10.2]: https://github.com/setdef/Cutter/releases/tag/v0.10.2
 [0.10.1]: https://github.com/setdef/Cutter/releases/tag/v0.10.1
