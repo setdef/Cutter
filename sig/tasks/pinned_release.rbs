@@ -1,7 +1,8 @@
 # One release of Cutter, as the examples in the pages pin it: a version and the
 # full SHA of the commit its tag is on. It rewrites the pins and the version in
-# the commands that find a release's commit, and never to a version lower than
-# the one already written.
+# the commands that find a release's commit, and drops the sentences that name
+# only releases below it. It writes a pin or a version only above the one
+# already written.
 class PinnedRelease
   # Matches a commit: 40 lowercase hexadecimal digits.
   COMMIT: Regexp
@@ -13,6 +14,9 @@ class PinnedRelease
   # A command that finds a release's commit, which holds its version.
   COMMAND: PinForm
 
+  # A sentence that says a part is not in the releases up to one.
+  NOTE: StaleNote
+
   # The full SHA of the release's commit.
   attr_reader commit: String
 
@@ -20,8 +24,10 @@ class PinnedRelease
   # Raises ArgumentError for a version or a commit that doesn't have its form.
   def initialize: (String version, String commit) -> void
 
-  # Returns `text` with each pin and each command raised to this release. A pin
-  # or command of this version or a higher one stays as it is.
+  # Returns `text` with each pin and each command raised to this release, and
+  # without each sentence that says a part is not in releases lower than this
+  # one. A pin, command, or sentence of this version or a higher one stays as it
+  # is.
   def raise_in: (String text) -> String
 
   # Whether this release's version is higher than the version in `version`.

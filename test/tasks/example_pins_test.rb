@@ -28,6 +28,13 @@ class ExamplePinsTest < Minitest::Test
     assert_equal %w[docs/a.md], raise_pins
   end
 
+  def test_drops_a_stale_note_from_a_page_with_no_pin
+    write("docs/a.md", "# A\n\nNot in v0.2.0 or earlier: [x#1](https://example.test/1).\n\nText.\n")
+
+    assert_equal %w[docs/a.md], raise_pins
+    assert_equal "# A\n\nText.\n", read("docs/a.md")
+  end
+
   def test_reads_no_file_outside_the_readme_and_docs
     write("CHANGELOG.md", pin)
     write("lib/a.md", pin)

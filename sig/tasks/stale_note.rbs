@@ -1,0 +1,24 @@
+# A sentence of the pages that says a part is missing from the releases before
+# one, such as `Not in v0.10.3 or earlier: [setdef/Cutter#52](URL).`, or, for
+# a part that two stretches of releases lack, `Not in v0.10.3, or in v0.10.1
+# or earlier: [setdef/Cutter#116](URL).` A release that has the part makes the
+# sentence stale.
+class StaleNote
+  # Matches the sentence: `Not in`, one or more versions, and a link.
+  SENTENCE: Regexp
+
+  # Matches a version, with its `v`.
+  VERSION: Regexp
+
+  # The places a sentence can stand in a page, each as a pattern that matches
+  # the sentence with the line breaks and spaces that go with it.
+  PLACES: Array[Regexp]
+
+  # Returns `text` without each sentence whose versions are all lower than
+  # `release`'s. A line holding only the sentence goes with its blank line
+  # after it, and a sentence in a paragraph goes with the space before it. A
+  # sentence that names `release`'s version or a higher one stays.
+  def drop_in: (String text, PinnedRelease release) -> String
+
+  private def drop_one: (String found, PinnedRelease release) -> String
+end

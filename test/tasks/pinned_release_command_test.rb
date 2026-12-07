@@ -22,10 +22,4 @@ class PinnedReleaseCommandTest < Minitest::Test
   def test_never_lowers_the_version_in_a_command
     assert_equal "`git rev-parse v0.10.0`\n", @release.raise_in("`git rev-parse v0.10.0`\n")
   end
-
-  def test_leaves_the_lines_that_name_a_release_without_a_part_alone
-    line = "Not in v0.2.0 or earlier: [setdef/Cutter#59](https://github.com/setdef/Cutter/issues/59).\n"
-
-    assert_equal line + raised, @release.raise_in(line + pin)
-  end
 end
