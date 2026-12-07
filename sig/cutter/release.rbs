@@ -226,10 +226,14 @@ module Cutter
     # Returns the tag's name.
     def to_s: () -> String
 
+    # Returns the start of the name before `v`: a package's tag prefix, such
+    # as `ferro-url/`, or the empty string for a tag of a repository's one
+    # project.
+    attr_reader prefix: String
+
     @name: String
     @prefix: String
 
-    private attr_reader prefix: String
     private def pattern: () -> Regexp
     private def form: () -> String
   end

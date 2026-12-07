@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "json"
 require_relative "step"
 
 module Cutter
@@ -34,14 +35,20 @@ module Cutter
 
     def one(tag)
       version = tag.version
-      @step.output(commit: @commit, version:, tag:)
+      @step.output(commit: @commit, version:, tag:, versions: versions([tag]))
       @step.summarize("Build #{short} with the version #{version}: it would release as #{tag}.")
       [tag]
     end
 
     def unnamed(tags)
-      @step.output(Step::UNNAMED)
+      @step.output(**Step::UNNAMED, versions: versions(tags))
       tags
+    end
+
+    def versions(tags)
+      # A build of one package of several looks its version up by the
+      # package's tag prefix, and a repository's one project has the empty one.
+      JSON.generate(tags.to_h { [it.prefix, it.version.to_s] })
     end
 
     def short = @commit[0, 7].to_s

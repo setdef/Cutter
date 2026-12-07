@@ -30,10 +30,10 @@ module Cutter
 
     def to_s = @name
 
-    private
-
     # @dynamic prefix
     attr_reader :prefix
+
+    private
 
     def pattern = /\A#{Regexp.escape(prefix)}#{VERSION}/
 

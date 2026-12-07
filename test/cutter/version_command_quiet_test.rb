@@ -7,7 +7,7 @@ require "support/version_test_case"
 require "cutter/github/error"
 
 class VersionCommandQuietTest < VersionTestCase
-  UNNAMED = "commit=\nversion=\ntag=\n"
+  UNNAMED = "commit=\nversion=\ntag=\nversions={}\n"
   LOST = "the build carries no new version, and this run releases none"
 
   class Failing < FakeGitHub

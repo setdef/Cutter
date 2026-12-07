@@ -34,7 +34,8 @@ class VersionExecutableTest < Minitest::Test
   RUN = GitHubStandIn.open { ran(it) }
 
   def test_names_the_version_a_push_to_trunk_would_release_as
-    assert_equal [0, "commit=#{StepEnvironment::SHA}\nversion=0.4.0\ntag=v0.4.0\n"], [RUN.status, RUN.outputs]
+    assert_equal [0, "commit=#{StepEnvironment::SHA}\nversion=0.4.0\ntag=v0.4.0\nversions={\"\":\"0.4.0\"}\n"],
+                 [RUN.status, RUN.outputs]
   end
 
   def test_records_the_tag_for_the_release_job

@@ -62,28 +62,31 @@ module Cutter
   end
 
   # What a run's build is told to build a commit with: the `commit`,
-  # `version`, and `tag` outputs of the version step, and a line of its
-  # summary.
+  # `version`, `tag`, and `versions` outputs of the version step, and a line
+  # of its summary.
   class BuildVersion
     # Writes to `step`, for the commit whose full SHA is `commit`.
     def initialize: (Step step, String commit) -> void
 
     # Names the one tag of `tags`, when it holds one: sets the outputs to
-    # the commit, the tag's version, and the tag, and says in the summary to
-    # build with that version, such as `Build 4f2a9c1 with the version
-    # 0.4.0: it would release as v0.4.0.` Otherwise, as #name_each does.
-    # Returns `tags`.
+    # the commit, the tag's version, and the tag, sets `versions` to a JSON
+    # object that maps the tag's prefix to its version, and says in the
+    # summary to build with that version, such as `Build 4f2a9c1 with the
+    # version 0.4.0: it would release as v0.4.0.` Otherwise, as #name_each
+    # does. Returns `tags`.
     def name: (Array[Tag] tags) -> Array[Tag]
 
     # Says in the summary what the commit would release as for each of
-    # `tags`, one line each, and sets the outputs to empty, since one output
-    # can't hold several packages' versions. With no tags, as #none does.
-    # Returns `tags`.
+    # `tags`, one line each, sets the `commit`, `version`, and `tag` outputs
+    # to empty, since one output can't hold several packages' versions, and
+    # sets `versions` to a JSON object that maps each tag's prefix to its
+    # version, such as `{"invoice/":"0.4.0","receipt/":"1.3.0"}`. With no
+    # tags, as #none does. Returns `tags`.
     def name_each: (Array[Tag] tags) -> Array[Tag]
 
-    # Sets the outputs to empty and writes `why` in the summary, by default
-    # that the commit would release no new version, so the build keeps the
-    # version it has. Returns no tags.
+    # Sets the outputs to empty, and `versions` to `{}`, and writes `why` in
+    # the summary, by default that the commit would release no new version,
+    # so the build keeps the version it has. Returns no tags.
     def none: (?String why) -> Array[Tag]
 
     # As #none, for a run that couldn't tell the version because of `why`,
@@ -96,6 +99,7 @@ module Cutter
 
     private def one: (Tag tag) -> Array[Tag]
     private def unnamed: (Array[Tag] tags) -> Array[Tag]
+    private def versions: (Array[Tag] tags) -> String
     private def short: () -> String
   end
 

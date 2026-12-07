@@ -39,16 +39,38 @@ The `changelog` and `packages` inputs are deprecated, and a later major version 
 | `version` | The version to build with, such as `0.4.0`, or empty. |
 | `tag` | The tag of that version, such as `v0.4.0` or `invoice/v0.4.0`, or empty. |
 | `commit` | The full SHA of the commit the run is for, or empty when `version` is. |
+| `versions` | A JSON object that maps the tag prefix of each package the run names a version for to that version, such as `{"invoice/":"0.4.0","receipt/":"1.3.0"}`, or `{}`: [Versions of several packages](#versions-of-several-packages). |
 
 | The run is for | `version` |
 | - | - |
 | A push of a tag named `v` plus a version, or a package's tag prefix, `v`, and a version | The tag's version. The run asks GitHub for nothing but [the settings file](release.md#the-settings-file), whose packages say which package the tag is of. |
-| A push to, or `workflow_dispatch` on, `trunk` or a `release/X.Y` branch, or a package's release branch | The version the commit would release as, when the changelog lists something new and a tag of that version could be released from the commit. Otherwise empty, as the release workflow's [summary of a run on a branch](release.md#the-summary-of-a-run-on-a-branch) says why. With two or more packages in the `packages` input, empty. |
+| A push to, or `workflow_dispatch` on, `trunk` or a `release/X.Y` branch, or a package's release branch | The version the commit would release as, when the changelog lists something new and a tag of that version could be released from the commit. Otherwise empty, as the release workflow's [summary of a run on a branch](release.md#the-summary-of-a-run-on-a-branch) says why. With two or more packages, empty, and `versions` holds each package's. |
 | Any other branch, or a tag whose name isn't a version's | Empty. |
 
-When `version` is empty, build with the version your project has. When GitHub answers a request with an error, the run writes a warning, sets every output to empty, and succeeds.
+When `version` is empty, build with the version your project has. When GitHub answers a request with an error, the run writes a warning, sets `versions` to `{}` and every other output to empty, and succeeds.
 
 The run writes one line to its summary, such as `Build 4f2a9c1 with the version 0.4.0: it would release as v0.4.0.`
+
+### Versions of several packages
+
+With two or more [packages](release.md#packages), a run for trunk names a version for each package whose changelog lists something new, and `version`, `tag`, and `commit` are empty, since each holds one version. The `versions` output holds them all, keyed by tag prefix. A build job reads its package's version with `fromJSON`:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+      - name: Build the invoice gem
+        env:
+          VERSION: ${{ fromJSON(needs.version.outputs.versions)['invoice/'] }}
+        run: bin/build-gem invoice "$VERSION"
+```
+<!-- SPDX-SnippetEnd -->
+
+GitHub evaluates a key the object doesn't hold to an empty string, so `VERSION` is empty for a package without a key, such as one whose changelog lists nothing new: build that package with the version it has, as for an empty `version`. The summary has one line for each package, such as `4f2a9c1 would release as invoice/v0.4.0.`
+
+In a run for a package's tag, or for its release branch, `versions` holds that package alone, and `version`, `tag`, and `commit` hold its version too. In a repository of one project, the one key is the empty string, as in `{"":"0.4.0"}`, and `version` holds the same version.
 
 A run for an event other than `push` and `workflow_dispatch`, a tag by any event but `push`, a `packages` input that Cutter can't read, or a [settings file](release.md#the-settings-file) it can't use, stops with the error that [the release workflow](release.md#why-a-run-stops) gives for it, and uploads no `cutter-version` artifact.
 

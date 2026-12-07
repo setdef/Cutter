@@ -8,7 +8,7 @@ class VersionCommandTest < VersionTestCase
   def test_names_the_version_a_trunk_commit_would_release_as
     run_with(TRUNK)
 
-    assert_equal [0, "commit=#{SHA}\nversion=0.4.0\ntag=v0.4.0\n"], [status, outputs]
+    assert_equal [0, "commit=#{SHA}\nversion=0.4.0\ntag=v0.4.0\nversions={\"\":\"0.4.0\"}\n"], [status, outputs]
   end
 
   def test_says_in_the_summary_which_version_to_build_with
@@ -33,19 +33,27 @@ class VersionCommandTest < VersionTestCase
   def test_names_a_tags_version_and_asks_github_only_for_the_settings_file
     run_with
 
-    assert_equal ["commit=#{SHA}\nversion=0.4.0\ntag=v0.4.0\n", [:file], ["v0.4.0"]], [outputs, github.requests, tags]
+    assert_equal ["commit=#{SHA}\nversion=0.4.0\ntag=v0.4.0\nversions={\"\":\"0.4.0\"}\n", [:file], ["v0.4.0"]],
+                 [outputs, github.requests, tags]
   end
 
   def test_names_no_version_for_a_tag_that_names_none
     run_with("GITHUB_REF_NAME" => "v0.4")
 
-    assert_equal ["commit=\nversion=\ntag=\n", []], [outputs, tags]
+    assert_equal ["commit=\nversion=\ntag=\nversions={}\n", []], [outputs, tags]
   end
 
-  def test_names_each_packages_tag_and_no_version_in_the_outputs
+  def test_names_each_packages_tag_and_its_version_by_tag_prefix
     run_for_packages
 
-    assert_equal ["commit=\nversion=\ntag=\n", %w[invoice/v0.4.0 receipt/v1.3.0]], [outputs, tags]
+    assert_equal ["commit=\nversion=\ntag=\nversions={\"invoice/\":\"0.4.0\",\"receipt/\":\"1.3.0\"}\n",
+                  %w[invoice/v0.4.0 receipt/v1.3.0]], [outputs, tags]
+  end
+
+  def test_names_a_package_tags_version_by_its_tag_prefix
+    run_with("GITHUB_REF_NAME" => "invoice/v0.4.0", "CUTTER_PACKAGES" => BillingRepository::PACKAGES)
+
+    assert_equal "commit=#{SHA}\nversion=0.4.0\ntag=invoice/v0.4.0\nversions={\"invoice/\":\"0.4.0\"}\n", outputs
   end
 
   def test_says_in_the_summary_what_each_package_would_release_as
