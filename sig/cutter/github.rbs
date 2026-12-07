@@ -806,6 +806,33 @@ module Cutter
       private def upload_file: (String name, String path) -> String
     end
 
+    # Requests to GitHub's API, each with the token and the headers that the
+    # API asks for.
+    class ApiRequests
+      include Concealed
+
+      # Makes requests for targets under `api_url`, such as
+      # `https://api.github.com`, with `token`.
+      def initialize: (String api_url, String token) -> void
+
+      # Returns a request of `kind`, such as Net::HTTP::Get, for `target`: a
+      # path under the API's URL, or a whole URL GitHub gave. It carries the
+      # token, the API's media type and version, and `headers` over them.
+      def make: (singleton(Net::HTTPRequest) kind, String target, ?Hash[String, String] headers) -> Net::HTTPRequest
+
+      # Returns `link`, a URL from GitHub's `Link` header, when its scheme,
+      # host, and port are the API's. Raises Error, naming the link's scheme,
+      # host, and port, when they are not.
+      def own: (String link) -> String
+
+      @base: URI::Generic
+      @token: String
+
+      private def uri: (String target) -> URI::Generic
+      private def refusal: (Origin named, Origin own) -> String
+      private def headers: () -> Hash[String, String]
+    end
+
     # The files of a commit's tree, through GitHub's trees endpoint.
     class TreeListing
       # Lists the trees of the repository whose API path is `repository`,
@@ -889,14 +916,12 @@ module Cutter
       # `application/octet-stream`, and returns GitHub's answer.
       def upload: (String target, String path) -> Response
 
-      @base: URI::Generic
+      @requests: ApiRequests
       @token: String
       @log: IO | StringIO
       @timeouts: Hash[Symbol, Numeric]
 
-      private def uri: (String target) -> URI::Generic
-      private def refusal: (Origin named, Origin own) -> String
-      private def headers: () -> Hash[String, String]
+      private def get: (String target, String accept) -> Net::HTTPRequest
       private def exchange: (Net::HTTPRequest request) -> Response
     end
 
