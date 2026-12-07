@@ -157,7 +157,7 @@ By [ADR 0013](../decisions/0013-cutter-writes-a-projects-version-files-declared-
 - **A higher version that a person wrote wins.** Cutter never lowers a declared version, so a person who raises the files to `1.0.0` doesn't have to push the tag before the next run.
 - **The tagged tree is checked as part of the publication,** since GitHub attaches that tree to every release as its source archives.
 
-A project that declares no version files has them found ([setdef/Cutter#106](https://github.com/setdef/Cutter/issues/106)), and the version commit and the tag's check then use what was found as they use declarations. `UndeclaredFiles` stands for a settings file with no `version-files`, apart from an empty list, which keeps none, as an empty list of rules turns a kind of fix off in `backports`.
+A project that declares no version files has them found ([setdef/Cutter#106](https://github.com/setdef/Cutter/issues/106)) while the toggle `found_version_files` is on ([Behavior behind a toggle](#behavior-behind-a-toggle)), and the version commit and the tag's check then use what was found as they use declarations. `UndeclaredFiles` stands for a settings file with no `version-files`, apart from an empty list, which keeps none, as an empty list of rules turns a kind of fix off in `backports`.
 
 - **A found file counts only when it states the version of the release before the commit,** in that release's tagged tree or at the commit, and is then read at the commit, as a declared file is. Fixtures, examples, and vendored packages state other versions, and a project that stamps its version into each build keeps a placeholder, so Cutter leaves all of them alone without a list of folders to skip. Before a project's first release, nothing is found and nothing is asked.
 - **The tagged tree keeps a file a person raised by hand** ([setdef/Cutter#118](https://github.com/setdef/Cutter/issues/118)), so a run compares it with the preview and holds, as for a declared file. Choosing at the commit alone lost: a file raised to `1.0.0` was found by no run, and a run for trunk released the previewed version from a tree that states `1.0.0`. Choosing in the tagged tree alone lost: a manifest added since the release, and every file of a project whose last tag was made before Cutter wrote its version, which states the version before that, would never be found.
@@ -166,6 +166,14 @@ A project that declares no version files has them found ([setdef/Cutter#106](htt
 - **At most 100 manifests are read,** a request each, and a tree with more finds nothing, so a repository of many example projects can't spend the run's requests.
 - **A package's manifests are found under its changelog's folder alone,** so no package takes another's. Its lockfile may be above that folder: a Cargo or uv workspace keeps one lockfile at its root, and raising a member's `Cargo.toml` without it makes `cargo build --locked` refuse the tree, which writing a lockfile with its manifest exists to prevent. The lockfile counts when its line for the manifest's package name, which `WorkspaceManifest` reads with a `VersionLine` for a name, states the release before.
 - **Each tree is listed once, and each file read once at each commit.** A file found in both trees is one `VersionFile`, by its path and its line's texts, so the version commit writes it once.
+
+## Behavior behind a toggle
+
+0.10.2 released, in a patch, behavior that changed what callers relied on, so a 0.10 patch restores what 0.10.1 did, and a minor release brings the behavior back as breaking, as [Fix a release that broke compatibility](../../how-to/fix-a-breaking-release.md) shows ([setdef/Cutter#119](https://github.com/setdef/Cutter/issues/119)). The code stays on trunk, behind a toggle of `Toggles` that is off, and the commit that brings the behavior back deletes the toggle and the branch that asks it.
+
+- **A toggle is no input or setting.** A caller who could turn it on would rely on it, and a minor release would have to keep it as one more contract. A toggle has no value a caller can give.
+- **One switch, asked where the behavior branches.** Handing the choice down lost: the settings reader makes `UndeclaredFiles`, and every step and the command line read settings, so each would carry a value only tests change. Tests turn a toggle on for a block or a test class, and the behavior has tests with it on and with it off.
+- **A revert lost to the toggle,** since the change and the work that followed it, such as [setdef/Cutter#118](https://github.com/setdef/Cutter/issues/118), would come back in a revert of the revert, against code that moved meanwhile.
 
 ## Pages that run ahead of the releases
 

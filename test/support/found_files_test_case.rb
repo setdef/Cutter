@@ -5,9 +5,11 @@ require "cutter/project"
 require "cutter/version"
 require "support/fake_github"
 require "support/lockfile_texts"
+require "support/toggled"
 
 class FoundFilesTestCase < Minitest::Test
   include LockfileTexts
+  include Toggled.on(:found_version_files)
 
   COMMIT = "4f2a9c1#{'0' * 33}".freeze
   # The commit the project released 0.3.2 from, tagged v0.3.2.

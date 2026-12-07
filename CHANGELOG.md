@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- A version you write by hand into the version files Cutter finds, such as `1.0.0`, keeps them found, as files that stated your last release's version in the tree of its tag: a passing run for trunk writes nothing and releases nothing from that commit as the version it previews, and says so in a notice, as for files you list. 0.10.2 no longer found such a file, so the run released the previewed version from a tree that states `1.0.0`. A run for a tag checks those files too: [Files Cutter finds](docs/reference/release.md#files-cutter-finds).
+- For a project whose `.config/cutter.yml` has no `version-files` key, or that has no settings file, Cutter leaves the files that state its version alone again, as 0.10.1 did: a passing run for trunk releases its commit without a version commit before it, and a run for a tag doesn't read them. 0.10.2 found such files, wrote the version into them in a commit of its own while it released nothing from the run's commit, and stopped a run for a tag whose found files stated another version, which broke projects that relied on 0.10.1. To have Cutter keep your files in step, list them: [Version files](docs/reference/release.md#version-files).
 
 ## [0.10.2] - 2026-12-07
 

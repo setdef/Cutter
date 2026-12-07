@@ -34,7 +34,7 @@
             "pattern": "^(?!\\.\\.?(?:/|$))[^/]+(?:/(?!\\.\\.?(?:/|$))[^/]+)*$"
           },
           "version-files": {
-            "description": "The files that state the package's version, which Cutter keeps in step with the version it releases. Without this key, Cutter finds them under the folder of the package's changelog; an empty list keeps none.",
+            "description": "The files that state the package's version, which Cutter keeps in step with the version it releases.",
             "$ref": "#/$defs/versionFiles"
           }
         }
@@ -111,7 +111,7 @@
       "default": true
     },
     "version-files": {
-      "description": "The files that state the version of a repository of one project, which Cutter keeps in step with the version it releases. Without this key, Cutter finds them; an empty list keeps none. A repository with packages gives each package's in its entry instead.",
+      "description": "The files that state the version of a repository of one project, which Cutter keeps in step with the version it releases. A repository with packages gives each package's in its entry instead.",
       "$ref": "#/$defs/versionFiles"
     }
   },
