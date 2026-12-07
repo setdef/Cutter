@@ -195,33 +195,52 @@ module Cutter
     def tree: (String commit) -> Array[String]?
   end
 
-  # How Cutter finds the version files of a project that declares none, at
-  # one commit.
+  # How Cutter finds the version files of a project that declares none.
   class Discovery
+    # Finds the files at the commit of `news`, whose release before it
+    # `news` knows, under `folder`, a path from the repository's root, or
+    # the empty string for the whole repository, through `github`.
+    def initialize: (_Tree github, _Before news, String folder) -> void
+
+    # Returns, with its text at the commit, each file that
+    # CommitDiscovery#stating finds there stating the version of the release
+    # before. Returns none, and asks nothing, when there is no release
+    # before, as before a project's first release. Asks for the tree once,
+    # and reads each file once.
+    def stated: () -> Array[StatedFile]
+
+    @github: _Tree
+    @news: _Before
+    @folder: String
+  end
+
+  # A project's version files in the tree of one commit.
+  class CommitDiscovery
     # Finds the files at `commit` under `folder`, a path from the
     # repository's root, or the empty string for the whole repository,
     # through `github`.
     def initialize: (_Tree github, String commit, String folder) -> void
 
-    # Returns, with its text, each file of a manifest that FoundManifests
-    # finds under the folder whose every line states `version`, then each
-    # line of the lockfile that locks such a manifest, as
-    # FoundManifest#lock gives it, that states `version`. Returns none, and
-    # asks nothing, when `version` is nil, as before a project's first
-    # release; and none when GitHub cuts the tree short, or the folder holds
-    # more than FoundManifests::MOST manifests. Asks for the tree once, and
-    # reads each file once.
-    def stating: (Version? version) -> Array[StatedFile]
+    # Returns each file of a manifest that FoundManifests finds under the
+    # folder whose every line states `version` at the commit, then each line
+    # of the lockfile that locks such a manifest, as FoundManifest#lock gives
+    # it, that states `version` there. Returns none when GitHub cuts the
+    # tree short, or the folder holds more than FoundManifests::MOST
+    # manifests. Asks for the tree each time, and reads each file once.
+    def stating: (String version) -> Array[VersionFile]
+
+    # Returns what each of `files` states at the commit, in their order,
+    # reading each file once.
+    def stated: (Array[VersionFile] files) -> Array[StatedFile]
 
     @github: _Tree
     @commit: String
     @folder: String
     @texts: CommitTexts
 
-    private def found: (FoundTree tree, String version) -> Array[StatedFile]
+    private def found: (FoundTree tree, String version) -> Array[VersionFile]
     private def states?: (Array[VersionFile] files, String version) -> bool
     private def locks: (Array[_FoundManifest] manifests, FoundTree tree) -> Array[VersionFile]
-    private def matching: (Array[VersionFile] files, String version) -> Array[StatedFile]
   end
 
   # The texts of files at one commit, each read once.

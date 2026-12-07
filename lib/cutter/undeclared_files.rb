@@ -14,9 +14,7 @@ module Cutter
       # tree, after the choice of a version commit, asks GitHub nothing more.
       commit = news.commit
       @found.fetch([commit, folder]) do
-        @found[[commit, folder]] = StatedFiles.new(commit) do
-          Discovery.new(github, commit, folder).stating(news.previous_version)
-        end
+        @found[[commit, folder]] = StatedFiles.new(commit) { Discovery.new(github, news, folder).stated }
       end
     end
 
