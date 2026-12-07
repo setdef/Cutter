@@ -68,7 +68,7 @@ The caller's build writes the version into what it builds, before the release jo
 
 ### What holds a release back
 
-A run releases its commit only when the run previews one project, since one run's outputs hold one release; when no tag of the project sits on a later commit, so an older run that ends late can't release below a newer tag; and when the version job's record, the run's other jobs, and the artifact all agree. A hold is a notice, a warning, or a line of the summary, and the job succeeds, since nobody asked for this release.
+A run releases a project's commit only when no tag of the project sits on a later commit, so an older run that ends late can't release below a newer tag; and when the version job's record, the run's other jobs, and the artifact all agree. A hold is a notice, a warning, or a line of the summary, and the job succeeds, since nobody asked for this release.
 
 ### Making the tag
 
@@ -79,6 +79,20 @@ Which token Cutter makes the tag object with, and which its reference, is in `Gi
 The jobs check leaves out exactly one job, the one whose ID is the release job's `job.check_run_id`. A rule by name fails, since GitHub names a called job `release / release` and a caller's job may carry that name. A job that runs beside the release job is still in progress, so the jobs check stops the release; that is why the reference says every other job goes in the release job's `needs:`.
 
 That rule is exact only while a run has one release job. So a repository of several packages calls the release workflow from one job, with every package in its `packages` input. A job for each package lost: each would see the others' jobs, a skipped one counts as failed, and no job could stop a tag whose prefix no package has.
+
+### Releasing several packages from one run
+
+One run for trunk releases each package whose changelog calls for a version ([setdef/Cutter#116](https://github.com/setdef/Cutter/issues/116)), each through the checks of one project's release, so one package's hold holds back no other. Each release tells a report what it did instead of writing the step's outputs, and one report writes them for all: the `commit`, `version`, and `tag` outputs hold one release, so they stay the preview's, and the JSON outputs `versions` and `releases`, keyed by tag prefix, hold each. An array lost to the object: a caller indexes an object by a prefix in an `if:` or an `env:`, and GitHub's expressions can't find an item of an array by a field.
+
+The packages share the run's one artifact, and a file goes to the package whose tag prefix, the longest, its path starts with, the rule that gives a tag its package. The ways that lost:
+
+- **An artifact for each package.** An artifact's name can't hold the `/` that most prefixes have, so each package would need a setting that maps its prefix to a name, and the download step, which runs before Cutter's Ruby, would have to fetch every artifact of the run.
+- **A pattern of file names in each package's settings.** It is a setting to write and keep right for each package, where the folder needs none.
+- **The folder rule for a run for a tag too.** Such a run releases one package, and callers' tag runs upload the package's files with no folder; the rule would hold all of them back.
+
+A file under no prefix holds back every package, since Cutter can't tell whose release it is, and a wrong guess publishes a file under another package's name.
+
+The record step records each release in a commit of its own, from the space-separated tags of `record-tag`, so one whose record stops leaves the others recorded, and each package's `record-command` runs alone. One commit for them all lost on both counts. Each record starts the caller's CI on trunk again.
 
 ## The settings file
 
@@ -170,7 +184,8 @@ From 1.0.0 on, Cutter cherry-picks each fix released from trunk onto every relea
 - **A second job in `release.yml`,** or a caller that calls it from two jobs, breaks the jobs check, which leaves out only the job that asks.
 - **A changelog renamed or moved between releases** reads as having no earlier entries, so every entry counts as new.
 - **A build that ignores `version`.** Cutter publishes its files of another version under the release's name, and can't look inside them.
-- **A caller's merge of artifacts with a pattern of `*`** takes the version job's `cutter-version` record too, and Cutter publishes it.
+- **A caller's merge of artifacts with a pattern of `*`** takes the version job's `cutter-version` record too, and Cutter publishes it. With several packages, a run for trunk finds it under no tag prefix, and holds every package back.
+- **A repository of several packages whose build uploads its files with no folder.** Its runs for tags release, and its runs for trunk hold every package back, since no file is under a prefix.
 - **A run for a branch finishes one release,** the newest published before its commit, so an older unrecorded release waits for a person.
 - **A trunk whose rules require signed commits.** GitHub refuses the record commit there, since git makes it unsigned.
 - **The version files and the `record-command`.** The record step runs the command on the branch as it stands after the release, where a later version commit may be, and a command that raises the declared files writes the older version back until the next passing run.
