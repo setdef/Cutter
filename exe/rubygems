@@ -1,0 +1,31 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require_relative "../lib/cutter/github/connection"
+require_relative "../lib/cutter/github/id_token"
+require_relative "../lib/cutter/github/issue_tracker"
+require_relative "../lib/cutter/github/published_files"
+require_relative "../lib/cutter/issues"
+require_relative "../lib/cutter/rubygems/host"
+require_relative "../lib/cutter/rubygems/trusted_publishing"
+require_relative "../lib/cutter/rubygems_step"
+require_relative "../lib/cutter/step"
+
+# The run's token arrives on the first line of standard input, and the token
+# that asks GitHub for the job's ID token on the second: never in the
+# environment, which every process this one starts would inherit.
+token, request_token = $stdin.read.to_s.split("\n", 2).map(&:strip)
+repository = ENV.fetch("GITHUB_REPOSITORY")
+step_out = Cutter::Step.new(ENV, $stdout)
+connection = Cutter::GitHub::Connection.new(ENV.fetch("GITHUB_API_URL"), token.to_s, $stderr)
+id_token = Cutter::GitHub::IdToken.new(ENV.fetch("ACTIONS_ID_TOKEN_REQUEST_URL", ""), request_token.to_s, $stderr)
+host = Cutter::RubyGems::Host.new(ENV.fetch("CUTTER_RUBYGEMS_URL"), $stderr)
+desk = Cutter::Issues.desk(ENV, Cutter::GitHub::IssueTracker.new(connection, repository), step_out)
+begin
+  step = Cutter::RubyGemsStep.new(ENV.fetch("CUTTER_RELEASES"), step_out, desk)
+rescue ArgumentError => e
+  step_out.error(e.message)
+  exit 1
+end
+exit step.run(Cutter::GitHub::PublishedFiles.new(connection, repository),
+              Cutter::RubyGems::TrustedPublishing.new(id_token, host, step_out))

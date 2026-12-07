@@ -1,0 +1,53 @@
+# frozen_string_literal: true
+
+require "json"
+require "stringio"
+require "cutter/rubygems_step"
+require "cutter/step"
+require "support/fake_registry"
+require "support/fake_release_files"
+require "support/step_environment"
+
+class RubyGemsStepTestCase < Minitest::Test
+  # A release's files as GitHub lists them, by name, with the bytes GitHub
+  # sends for each.
+  GEM = { "invoice-1.2.0.gem" => "gem bytes", "SHA256SUMS" => "sums" }.freeze
+
+  class Desk
+    # The titles of the concerns a step handed the desk, and the keys it
+    # cleared.
+    attr_reader :settled
+
+    def settle(concerns, cleared, status)
+      @settled = [concerns.map(&:title), cleared]
+      status
+    end
+  end
+
+  def initialize(name)
+    super
+    @desk = Desk.new
+    @out = StringIO.new
+    @summary = ""
+  end
+
+  private
+
+  attr_reader :desk, :out, :summary
+
+  def step = Cutter::Step.new({}, @out)
+
+  def run_step(github, registry, tags = ["v1.2.0"])
+    StepEnvironment.open do |env|
+      status = rubygems_step(tags, env).run(FakeReleaseFiles.new(github), registry)
+      @summary = File.read(env.fetch("GITHUB_STEP_SUMMARY"))
+      status
+    end
+  end
+
+  def rubygems_step(tags, env)
+    # The releases output maps each package's tag prefix to its release; any
+    # key serves here.
+    Cutter::RubyGemsStep.new(JSON.generate(tags.to_h { [it, { "tag" => it }] }), Cutter::Step.new(env, @out), @desk)
+  end
+end

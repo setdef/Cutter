@@ -871,6 +871,36 @@ module Cutter
       private def headers: () -> Hash[String, String]
     end
 
+    # The job's ID token, a JSON Web Token that GitHub Actions signs for
+    # the job, which says which workflow, repository, and environment it
+    # runs in.
+    class IdToken
+      include Concealed
+
+      # The message of the Error raised when the job has no token to ask
+      # with.
+      MISSING: String
+
+      # The seconds a request waits to connect, and for each read and write.
+      TIMEOUTS: Hash[Symbol, Integer]
+
+      # Asks for tokens at `url`, the job's `ACTIONS_ID_TOKEN_REQUEST_URL`,
+      # with `request_token`, its `ACTIONS_ID_TOKEN_REQUEST_TOKEN`, writing
+      # each request's method and URL to `log`.
+      def initialize: (String url, String request_token, IO | StringIO log, ?timeouts: Hash[Symbol, Numeric]) -> void
+
+      # Returns a token for `audience`, such as `rubygems.org`. Raises
+      # Error, with MISSING and asking nothing, when the URL or the request
+      # token is empty, as for a job not granted `id-token: write`, and as
+      # Response#json does when GitHub refuses.
+      def for: (String audience) -> String
+
+      @url: String
+      @request_token: String
+      @log: IO | StringIO
+      @timeouts: Hash[Symbol, Numeric]
+    end
+
     # The files of a release that GitHub has published.
     class PublishedFiles
       # Asks for the releases of the repository `repository`, such as

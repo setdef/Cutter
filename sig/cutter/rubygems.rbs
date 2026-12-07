@@ -1,0 +1,240 @@
+module Cutter
+  # The step of the RubyGems.org workflow, rubygems.yml: it pushes the gems
+  # of each release that the run published, from the release after 1.0.0
+  # on, to RubyGems.org, with trusted publishing.
+  class RubyGemsStep
+    # The page that describes the RubyGems.org workflow, which an issue
+    # links.
+    REFERENCE: String
+
+    # Pushes the releases in `releases`, the release workflow's `releases`
+    # output, writing what it did through `step`, and handing what it left
+    # undone to `desk`. Raises ArgumentError as ReleasesOutput does, or for
+    # a tag that Cutter releases no version by, as GemRelease.of does.
+    def initialize: (String releases, Step step, Issues::_Desk desk) -> void
+
+    # Pushes each release's gems, as GemRelease#push does, reading the
+    # releases' files through `files` and pushing through `registry`. Files
+    # an issue for each release with a problem, which it also writes as a
+    # warning, and closes the issue of each release with none. Returns the
+    # status that Issues::_Desk#settle gives: 0 unless an issue couldn't be
+    # filed.
+    def run: (_ReleaseFiles files, _Registry registry) -> Integer
+
+    @releases: Array[GemRelease]
+    @step: Step
+    @desk: Issues::_Desk
+
+    private def concern: (GemRelease release, Array[String] problems) -> Issues::Concern?
+  end
+
+  # The release workflow's `releases` output, as a later job gets it.
+  class ReleasesOutput
+    # The message of the ArgumentError for an output Cutter can't read.
+    UNREAD: String
+
+    # Whether a value of the output is a release with a tag.
+    TAGGED: ^(untyped release) -> bool
+
+    # Returns what `text` holds as JSON, with each key a symbol, or nil when
+    # it is no JSON.
+    def self.parsed: (String text) -> untyped
+
+    # Reads `text`. Raises ArgumentError, with UNREAD, unless it is a JSON
+    # object whose values are objects with a `tag` that is a string.
+    def initialize: (String text) -> void
+
+    # Returns the tag of each release, in the output's order.
+    def tags: () -> Array[String]
+
+    @releases: untyped
+  end
+
+  # The files of the releases GitHub published, as GitHub::PublishedFiles
+  # reads them.
+  interface _ReleaseFiles
+    # Returns the files of the published release of `tag`, or nil when
+    # GitHub has none.
+    def of: (String tag) -> Array[GitHub::ReleaseFile]?
+
+    # Returns the bytes of `file`.
+    def bytes: (GitHub::ReleaseFile file) -> String
+  end
+
+  # Where a gem is pushed: RubyGems::TrustedPublishing.
+  interface _Registry
+    # Pushes `bytes`, a gem, and returns the answer.
+    def push: (String bytes) -> _PushAnswer
+  end
+
+  # What a registry answered a push: RubyGems::PushAnswer.
+  interface _PushAnswer
+    # Returns true when the registry took the gem.
+    def pushed?: () -> bool
+
+    # Returns true when the registry has the gem's version already.
+    def taken?: () -> bool
+
+    # Returns the error that says why the registry refused the gem.
+    def refusal: () -> RubyGems::Refusal
+  end
+
+  # One release that the run published, whose gems go to RubyGems.org.
+  class GemRelease
+    # A tag that Cutter releases: a package's tag prefix, if any, `v`, and
+    # three numbers, which the pattern's one group holds.
+    TAG: Regexp
+
+    # Returns the release of `tag`, which writes through `step`. Raises
+    # ArgumentError when `tag` is no tag that Cutter releases.
+    def self.of: (String tag, Step step) -> GemRelease
+
+    # Holds `tag`, its `version`, and `step`.
+    def initialize: (String tag, Version version, Step step) -> void
+
+    # Returns the key of the release's issue, as Issues::Concern takes it.
+    def key: () -> String
+
+    # Returns the tag.
+    def to_s: () -> String
+
+    # Pushes each gem of the release, each file of it whose name ends in
+    # `.gem`, as GemFile#push does, through `files` and `registry`, and
+    # returns a problem for each one it couldn't push, or for the release:
+    # GitHub has no published release of the tag, the release has no gem,
+    # or GitHub failed a request. Pushes nothing, and writes a notice that
+    # says so, for a version of 1.0.0 or below, whose gems a person pushes.
+    def push: (_ReleaseFiles files, _Registry registry) -> Array[String]
+
+    @tag: String
+    @version: Version
+    @step: Step
+
+    private def skip: () -> Array[String]
+    private def pushed: (Array[GitHub::ReleaseFile] gems, _ReleaseFiles files, _Registry registry) -> Array[String]
+    private def gems: (_ReleaseFiles files) { (Array[GitHub::ReleaseFile] gems) -> Array[String] } -> Array[String]
+  end
+
+  # One gem of a release.
+  class GemFile
+    # Holds `file`, a gem of the release of `version`, which writes through
+    # `step`.
+    def initialize: (GitHub::ReleaseFile file, Version version, Step step) -> void
+
+    # Pushes the file's bytes, read through `files`, through `registry`.
+    # Writes a line of the summary when the registry takes the gem, and a
+    # notice when it has the version already, and returns nil for both.
+    # Returns a problem, and pushes nothing, when the file's name is no
+    # gem's of the version, as `gem build` names one, or when its bytes
+    # aren't the ones GitHub's digest gives. Returns a problem as well when
+    # the registry refuses the gem, or a request to GitHub or the registry
+    # fails.
+    def push: (_ReleaseFiles files, _Registry registry) -> String?
+
+    @file: GitHub::ReleaseFile
+    @version: Version
+    @step: Step
+
+    private def name: () -> String
+    private def named?: () -> bool
+    private def held: (String bytes) { (String bytes) -> String? } -> String?
+    private def answered: (_PushAnswer answer) -> String?
+  end
+
+  # RubyGems.org, the registry of Ruby's gems.
+  module RubyGems
+    # RubyGems.org's API, at one URL.
+    class Host
+      # The seconds a request waits to connect, and for each read and write.
+      TIMEOUTS: Hash[Symbol, Integer]
+
+      # The path that exchanges a GitHub Actions token for a key.
+      EXCHANGE: String
+
+      # The path that takes a gem.
+      PUSH: String
+
+      # Sends requests to `url`, such as `https://rubygems.org`, writing
+      # each request's method and URL, never a token or a key, to `log`.
+      def initialize: (String url, IO | StringIO log, ?timeouts: Hash[Symbol, Numeric]) -> void
+
+      # Exchanges `id_token`, a GitHub Actions token for the audience
+      # `rubygems.org`, for a key that pushes the gems whose trusted
+      # publishers the token matches, and returns the key. Raises Refusal,
+      # with the status alone, when RubyGems.org refuses the exchange, and
+      # GitHub::Error when the request fails on the network.
+      def key: (String id_token) -> String
+
+      # Pushes `bytes`, a gem, with `key`, and returns RubyGems.org's answer,
+      # whatever its status. Raises GitHub::Error when the request fails on
+      # the network.
+      def push: (String key, String bytes) -> PushAnswer
+
+      @base: URI::Generic
+      @log: IO | StringIO
+      @timeouts: Hash[Symbol, Numeric]
+
+      private def post: (String path, Hash[String, String] headers) -> Net::HTTP::Post
+      private def exchange: (Net::HTTPRequest request) -> Net::HTTPResponse
+    end
+
+    # RubyGems.org's answer to a push.
+    class PushAnswer
+      # The status with which RubyGems.org refuses a version it has already.
+      TAKEN: String
+
+      # The most characters of RubyGems.org's words that a message holds.
+      SAID: Integer
+
+      # Holds `answer`, RubyGems.org's answer to `request`.
+      def initialize: (Net::HTTPRequest request, Net::HTTPResponse answer) -> void
+
+      # Returns true when the status is a success.
+      def pushed?: () -> bool
+
+      # Returns true when RubyGems.org has the gem's version already.
+      def taken?: () -> bool
+
+      # Returns a Refusal that gives the status, the request's method and
+      # path, and the first line of RubyGems.org's answer, up to SAID
+      # characters, with each byte that isn't UTF-8 replaced.
+      def refusal: () -> Refusal
+
+      @request: Net::HTTPRequest
+      @answer: Net::HTTPResponse
+
+      private def said: () -> String
+    end
+
+    # RubyGems.org's refusal of a request.
+    class Refusal < StandardError
+      # Returns a Refusal whose message gives the status of `answer`, the
+      # method and path of `request`, and `said`, RubyGems.org's words,
+      # unless empty.
+      def self.answered: (Net::HTTPRequest request, Net::HTTPResponse answer, ?String said) -> Refusal
+    end
+
+    # Pushes with trusted publishing: with a key that RubyGems.org gives for
+    # a GitHub Actions token, never a stored one.
+    class TrustedPublishing
+      # The audience of the token: RubyGems.org.
+      AUDIENCE: String
+
+      # Asks `id_token` for a token, and `host` for a key, the first time it
+      # pushes, and masks both through `step`.
+      def initialize: (GitHub::IdToken id_token, Host host, Step step) -> void
+
+      # Pushes `bytes`, a gem, to `host` with the run's one key, and returns
+      # the answer. Raises as GitHub::IdToken#for and Host#key do.
+      def push: (String bytes) -> PushAnswer
+
+      @id_token: GitHub::IdToken
+      @host: Host
+      @step: Step
+      @key: String?
+
+      private def key: () -> String
+      private def masked: (String secret) -> String
+    end
+  end
+end
