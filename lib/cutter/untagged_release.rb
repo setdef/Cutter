@@ -47,7 +47,7 @@ module Cutter
     def tagged = @tagging.tagged
 
     def published(step)
-      step.publish(**tagged.outputs)
+      step.publish(tagged)
       # The record step takes a run for a branch's release from these.
       step.output(tagged.handed)
     end

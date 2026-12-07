@@ -169,6 +169,14 @@ on:
           its commit, when trunk's changelog has no heading for it or stable lags behind it, and the commit,
           version, and tag outputs still hold what the commit would release as.
         value: ${{ jobs.release.outputs.record }}
+      releases:
+        description: >-
+          A JSON object that maps the tag prefix of each release this run published to an object of its tag,
+          version, and commit, such as {"invoice/":{"tag":"invoice/v0.4.0","version":"0.4.0","commit":"4f2a9c1..."}},
+          so that a later job reads a package's release as fromJSON(needs.release.outputs.releases)['invoice/'].version.
+          A package with no release in the run has no key, which that expression reads as an empty string. In a
+          repository of one project, the key is the empty string. {} when the run published nothing.
+        value: ${{ jobs.release.outputs.releases }}
 
 permissions: {}
 
@@ -207,6 +215,8 @@ jobs:
       tag: ${{ steps.release.outputs.tag }}
       published: ${{ steps.release.outputs.published }}
       record: ${{ steps.release.outputs.record }}
+      # The release step sets this output only for a run that publishes.
+      releases: ${{ steps.release.outputs.releases || '{}' }}
     steps:
       - name: Check out Cutter at the commit the caller pinned
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "support/releases_output"
 require "support/package_command_test_case"
 
 class ReleaseCommandPackageTest < PackageCommandTestCase
   def test_sets_the_outputs_of_the_packages_release
     status = run_with
 
-    assert_equal [0, "commit=#{SHA}\nversion=0.4.0\ntag=invoice/v0.4.0\npublished=true\nrecord=true\n"],
-                 [status, outputs]
+    assert_equal [0, ReleasesOutput.published("invoice/v0.4.0")], [status, outputs]
   end
 
   def test_titles_the_release_with_the_packages_prefix

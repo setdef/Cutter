@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "support/releases_output"
 require "support/command_test_case"
 
 class ReleaseCommandNoArtifactTest < CommandTestCase
@@ -26,7 +27,7 @@ class ReleaseCommandNoArtifactTest < CommandTestCase
   def test_sets_the_outputs_of_what_it_published
     run_with(NOTHING_DOWNLOADED)
 
-    assert_equal "commit=#{SHA}\nversion=0.4.0\ntag=v0.4.0\npublished=true\nrecord=true\n", outputs
+    assert_equal ReleasesOutput.published("v0.4.0"), outputs
   end
 
   def test_asks_github_nothing_about_an_artifact

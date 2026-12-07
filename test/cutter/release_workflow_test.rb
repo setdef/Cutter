@@ -50,4 +50,9 @@ class ReleaseWorkflowTest < Minitest::Test
 
     assert_equal [["${{ inputs.app-id }}", "${{ secrets.app-private-key }}"]] * 2, keys
   end
+
+  def test_gives_its_caller_the_releases_and_an_empty_object_when_it_published_none
+    assert_equal ["${{ jobs.release.outputs.releases }}", "${{ steps.release.outputs.releases || '{}' }}"],
+                 [CALL.fetch("outputs").fetch("releases").fetch("value"), JOB.fetch("outputs").fetch("releases")]
+  end
 end

@@ -36,6 +36,6 @@ class ReleaseCommandRefusalTest < CommandTestCase
   def test_releases_for_a_push_of_a_tag
     status = run_with("GITHUB_EVENT_NAME" => "push")
 
-    assert_equal [0, "published=true\nrecord=true\n"], [status, outputs.lines.last(2).join]
+    assert_equal [0, "published=true\nrecord=true\n"], [status, outputs.lines[-3, 2].join]
   end
 end

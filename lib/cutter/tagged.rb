@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "json"
+
 module Cutter
   class Tagged
     # @dynamic tag, commit
@@ -15,5 +17,17 @@ module Cutter
     def outputs = { commit: @commit, version:, tag: @tag }
 
     def handed = { "record-tag": @tag, "record-commit": @commit }
+
+    def published = { **outputs, published: true, record: true, releases: }
+
+    def to_s = "#{@tag} of #{@commit}"
+
+    private
+
+    def releases
+      # A later job of a repository of several packages looks a package's
+      # release up by its tag prefix, as a build looks up its version.
+      JSON.generate({ @tag.prefix => { tag: @tag.to_s, version: version.to_s, commit: @commit } })
+    end
   end
 end

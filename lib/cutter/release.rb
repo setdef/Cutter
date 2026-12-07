@@ -26,7 +26,7 @@ module Cutter
     def published? = @publication.published?
 
     def announce(step)
-      step.publish(**@tagged.outputs)
+      step.publish(@tagged)
       @news.doubt.counted.each { step.note("#{it}.", it) }
     end
 

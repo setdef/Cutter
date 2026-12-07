@@ -17,9 +17,9 @@ module Cutter
 
     def summarize(text) = append("GITHUB_STEP_SUMMARY", "#{text}\n")
 
-    def publish(commit:, version:, tag:)
-      output(commit:, version:, tag:, published: true, record: true)
-      summarize("Published the release #{tag} of #{commit}.")
+    def publish(tagged)
+      output(tagged.published)
+      summarize("Published the release #{tagged}.")
     end
 
     def stop(message) = conclude("error", message)

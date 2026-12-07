@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "support/releases_output"
 require "support/command_test_case"
 
 class ReleaseCommandTest < CommandTestCase
@@ -11,7 +12,7 @@ class ReleaseCommandTest < CommandTestCase
   def test_sets_the_outputs_of_what_it_published
     run_with
 
-    assert_equal "commit=#{SHA}\nversion=0.4.0\ntag=v0.4.0\npublished=true\nrecord=true\n", outputs
+    assert_equal ReleasesOutput.published("v0.4.0"), outputs
   end
 
   def test_says_in_the_summary_what_it_published

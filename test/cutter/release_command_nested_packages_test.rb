@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "support/releases_output"
 require "support/command_test_case"
 
 class ReleaseCommandNestedPackagesTest < CommandTestCase
@@ -22,7 +23,7 @@ class ReleaseCommandNestedPackagesTest < CommandTestCase
   def test_follows_the_outer_package_release_before_it_alone
     run_with("GITHUB_REF_NAME" => "a/v0.1.1")
 
-    assert_equal "commit=#{SHA}\nversion=0.1.1\ntag=a/v0.1.1\npublished=true\nrecord=true\n", outputs
+    assert_equal ReleasesOutput.published("a/v0.1.1"), outputs
   end
 
   def test_leaves_the_inner_packages_version_out_of_the_outer_packages
@@ -34,7 +35,7 @@ class ReleaseCommandNestedPackagesTest < CommandTestCase
   def test_follows_the_inner_package_release_before_it_alone
     run_with("GITHUB_REF_NAME" => "a/b/v5.1.0")
 
-    assert_equal "commit=#{SHA}\nversion=5.1.0\ntag=a/b/v5.1.0\npublished=true\nrecord=true\n", outputs
+    assert_equal ReleasesOutput.published("a/b/v5.1.0"), outputs
   end
 
   def test_leaves_a_tag_that_only_looks_inner_to_the_outer_package

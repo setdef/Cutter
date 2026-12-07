@@ -50,9 +50,9 @@ module Cutter
     # as Markdown on the run's page.
     def summarize: (String text) -> void
 
-    # Sets the outputs of a release that was published, with `published` and
-    # `record` `true`, and says so in the summary.
-    def publish: (commit: String, version: Version?, tag: Tag) -> void
+    # Sets the outputs of the release of `tagged`, which was published, as
+    # Tagged#published gives them, and says so in the summary.
+    def publish: (Tagged tagged) -> void
 
     # Writes `message` as an error annotation and in the summary, and sets
     # the `published` and `record` outputs to `false`.
