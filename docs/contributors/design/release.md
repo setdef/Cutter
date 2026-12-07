@@ -148,7 +148,7 @@ A run for a branch that can't tag for want of an App files the `release app` iss
 
 ## Version files
 
-By [ADR 0011](../decisions/0011-cutter-writes-a-projects-version-files-by-declarations-in-a-commit-before-the-run-that-releases-the-version.md), a passing run for a branch whose declared version files don't state the version it previews writes a version commit and releases nothing, and a run for a tag whose tagged tree states another version stops.
+By [ADR 0013](../decisions/0013-cutter-writes-a-projects-version-files-declared-or-found-in-a-commit-before-the-run-that-releases-the-version.md), a passing run for a branch whose version files, declared or found, don't state the version it previews writes a version commit and releases nothing, and a run for a tag whose tagged tree states another version stops.
 
 - **A declaration is literal text** around the version, not a regular expression. Cutter would run a caller's expression on the caller's file in its process, and one that backtracks would hold the run; literal text can't backtrack.
 - **A section ends at a line indented as the line it starts below,** so below `"": {` in `package-lock.json` the search stops at the next key, and never reaches a dependency's `"version"`.
