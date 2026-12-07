@@ -53,12 +53,16 @@ module Cutter
   # The files that state a project's version, at one commit, read through
   # the contents endpoint.
   class StatedFiles
-    # Reads `files` at `commit` through `github`, one request for each
-    # file, the first time a method asks.
-    def initialize: (_Contents github, Array[VersionFile] files, String commit) -> void
+    # Returns the files `files`, read at `commit` through `github`, one
+    # request for each file, the first time a method asks.
+    def self.read: (_Contents github, Array[VersionFile] files, String commit) -> StatedFiles
 
-    # The files read.
-    attr_reader files: Array[VersionFile]
+    # The files at `commit` that `reading` gives, with their texts there, in
+    # its order. Calls `reading` once, the first time a method asks.
+    def initialize: (String commit) { () -> Array[StatedFile] } -> void
+
+    # Returns the files read.
+    def files: () -> Array[VersionFile]
 
     # Returns each file, in the order of `files`, that doesn't state
     # `version`: one that states another, holds no line its declaration
@@ -81,9 +85,8 @@ module Cutter
     # Returns `the version files at` and the commit's first 7 characters.
     def to_s: () -> String
 
-    @github: _Contents
-    @files: Array[VersionFile]
     @commit: String
+    @reading: ^() -> Array[StatedFile]
     @stated: Array[StatedFile]?
 
     private def stated: () -> Array[StatedFile]
@@ -93,6 +96,9 @@ module Cutter
   class StatedFile
     # The file `file`, whose text is `text`, or nil when it is no file.
     def initialize: (VersionFile file, String? text) -> void
+
+    # The file.
+    attr_reader file: VersionFile
 
     # Returns the version the file states, or nil when it states none.
     def version: () -> String?

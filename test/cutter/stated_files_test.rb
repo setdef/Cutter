@@ -46,6 +46,6 @@ class StatedFilesTest < Minitest::Test
 
   def stated(declared, gem, plain)
     @github = FakeGitHub.new(files: { ["lib/invoice/version.rb", COMMIT] => gem, ["VERSION", COMMIT] => plain })
-    Cutter::StatedFiles.new(@github, Cutter::VersionFile.list(declared), COMMIT)
+    Cutter::StatedFiles.read(@github, Cutter::VersionFile.list(declared), COMMIT)
   end
 end

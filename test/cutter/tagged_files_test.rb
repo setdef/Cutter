@@ -24,7 +24,7 @@ class TaggedFilesTest < Minitest::Test
   end
 
   def test_passes_a_project_that_declares_no_file
-    assert_nil Cutter::TaggedFiles.new(Cutter::StatedFiles.new(FakeGitHub.new, [], COMMIT), TAG).problem
+    assert_nil Cutter::TaggedFiles.new(Cutter::StatedFiles.read(FakeGitHub.new, [], COMMIT), TAG).problem
   end
 
   def test_names_each_file_that_states_another_version_and_what_it_states
@@ -44,6 +44,6 @@ class TaggedFilesTest < Minitest::Test
 
   def problem(gem, plain, declared: [GEM, PLAIN])
     @github = FakeGitHub.new(files: { ["lib/invoice/version.rb", COMMIT] => gem, ["VERSION", COMMIT] => plain })
-    Cutter::TaggedFiles.new(Cutter::StatedFiles.new(@github, Cutter::VersionFile.list(declared), COMMIT), TAG).problem
+    Cutter::TaggedFiles.new(Cutter::StatedFiles.read(@github, Cutter::VersionFile.list(declared), COMMIT), TAG).problem
   end
 end

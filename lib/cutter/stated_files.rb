@@ -1,18 +1,21 @@
 # frozen_string_literal: true
 
-require_relative "version"
+require_relative "stated_file"
 
 module Cutter
   class StatedFiles
-    def initialize(github, files, commit)
-      @github = github
-      @files = files
+    def self.read(github, files, commit)
+      # One request for each file, asked once.
+      new(commit) { files.map { StatedFile.new(it, github.file(it.path, commit)) } }
+    end
+
+    def initialize(commit, &reading)
       @commit = commit
+      @reading = reading
       @stated = nil
     end
 
-    # @dynamic files
-    attr_reader :files
+    def files = stated.map(&:file)
 
     def other_than(version) = stated.reject { it.version == version }
 
@@ -26,38 +29,6 @@ module Cutter
 
     private
 
-    def stated
-      # One request for each file, asked once.
-      @stated ||= @files.map { StatedFile.new(it, @github.file(it.path, @commit)) }
-    end
-  end
-
-  class StatedFile
-    def initialize(file, text)
-      @file = file
-      @text = text
-    end
-
-    def version = (text = @text) && @file.stated(text)
-
-    def ahead_of?(other)
-      # A file that states no readable version stands in for `other` itself,
-      # so it is ahead of none.
-      (reading || other) > other
-    end
-
-    def unreadable? = version ? !reading : false
-
-    def to_s
-      path = @file.path
-      return "#{path} is not a file" unless @text
-
-      stated = version
-      stated ? "#{path} states #{stated}" : "#{path} has no line its declaration describes"
-    end
-
-    private
-
-    def reading = (stated = version) && Version.read(stated)
+    def stated = @stated ||= @reading.call
   end
 end
