@@ -37,7 +37,9 @@ module Cutter
 
       def publish_release(tag:, page:, assets:, &)
         # A draft takes its assets before anyone can see it, and so does a
-        # repository whose releases GitHub keeps immutable once published.
+        # repository whose releases GitHub keeps immutable once published. No
+        # target_commitish: GitHub refuses one from the run's token at a commit
+        # whose workflow files differ from the default branch's.
         draft = call("POST", "releases", tag_name: tag, name: page.title, body: page.notes, draft: true)
         Draft.new(connection, repository, draft).release(assets, &)
       end
