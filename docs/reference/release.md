@@ -139,7 +139,7 @@ A run for a package's tag, or for a package's release branch, releases that pack
 
 ## Version files
 
-Cutter keeps the files that state your project's version, such as a gem's `version.rb` or a crate's `Cargo.toml`, in step with the version it releases, so that the tree of each tag states the version it is tagged as. List them in [the settings file](#the-settings-file), under `version-files`: Cutter leaves alone each file you don't list. Cutter runs none of your code to read or write them: each file's entry, its declaration, says where the version stands on one line, and Cutter rewrites the version there and leaves every other byte of the file as it was, line endings included.
+Cutter keeps the files that state your project's version, such as a gem's `version.rb` or a crate's `Cargo.toml`, in step with the version it releases, so that the tree of each tag states the version it is tagged as. When you list no files, Cutter finds them: [Files Cutter finds](#files-cutter-finds). To choose them yourself, list them in [the settings file](#the-settings-file), under `version-files`. Cutter runs none of your code to read or write them: each file's entry, its declaration, says where the version stands on one line, and Cutter rewrites the version there and leaves every other byte of the file as it was, line endings included.
 
 <!--
 SPDX-SnippetBegin
@@ -193,7 +193,7 @@ Cutter finds nothing in a tree that GitHub lists only in part, past 100,000 entr
 
 ### The version commit
 
-A passing run for `trunk` or a release branch that would release a version, as [The summary of a run on a branch](#the-summary-of-a-run-on-a-branch) shows it, reads each version file you list at its commit, through GitHub's API. When every file states that version, the run releases as [Releasing a commit with no tag pushed](#releasing-a-commit-with-no-tag-pushed) describes. When one states a lower version, the run releases nothing and writes the version instead, in a commit on the branch's tip. When one states a higher version, it writes nothing, as [A version higher than the preview](#a-version-higher-than-the-preview) describes.
+A passing run for `trunk` or a release branch that would release a version, as [The summary of a run on a branch](#the-summary-of-a-run-on-a-branch) shows it, reads each version file at its commit, declared or found, through GitHub's API. When every file states that version, the run releases as [Releasing a commit with no tag pushed](#releasing-a-commit-with-no-tag-pushed) describes. When one states a lower version, the run releases nothing and writes the version instead, in a commit on the branch's tip. When one states a higher version, it writes nothing, as [A version higher than the preview](#a-version-higher-than-the-preview) describes.
 
 1. Nothing holds the commit back: each file holds the line its declaration describes and states a version of three numbers, such as `0.3.2`, no tag of the project is on a later commit, or another on this one, and every other job of the run succeeded, as for a release.
 2. Cutter fetches the branch's tip with git, writes the version into each file, and commits, as `github-actions[bot]`, with the message `chore: write v0.4.0 into the version files`. It writes nothing for a project whose files at the tip state another version than at the run's commit: a later commit changed them, and that commit's run decides.
@@ -215,7 +215,7 @@ A file that states a version that isn't three numbers, such as `1.0.0-rc.1`, can
 
 ### A run for a tag you push
 
-A run for a tag reads each version file you list in the tagged tree, after it checks the tag's version against the changelog, and releases nothing when one doesn't state the tag's version. It stops with a message that lists each such file and what it states, and files the release's issue, as for any stop of a run for a tag: [Why a run stops](#why-a-run-stops). A tag's version is used up once it is pushed, so write the next version into the files, and release that one.
+A run for a tag reads each version file in the tagged tree, declared or found, after it checks the tag's version against the changelog, and releases nothing when one doesn't state the tag's version. It stops with a message that lists each such file and what it states, and files the release's issue, as for any stop of a run for a tag: [Why a run stops](#why-a-run-stops). A tag's version is used up once it is pushed, so write the next version into the files, and release that one.
 
 ### Declarations
 

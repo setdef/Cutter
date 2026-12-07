@@ -14,6 +14,8 @@ In the version commit, Cutter changes the version on the lines you declare, and 
 
 ## List your version files
 
+When you list none, Cutter finds the files of the kinds it ships that state the version of your last release, such as `lib/invoice/version.rb`, and their lockfiles: [Files Cutter finds](../reference/release.md#files-cutter-finds). List them when you want files it doesn't find, such as an install line in your README.
+
 Add `version-files` to `.config/cutter.yml`, at your repository's root, with an entry for each file that states the version:
 
 <!--

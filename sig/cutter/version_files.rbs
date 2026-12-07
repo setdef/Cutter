@@ -180,24 +180,20 @@ module Cutter
   end
 
   # The files of a project whose settings say nothing of its version
-  # files: none, or, with the toggle `found_version_files` on, the files
-  # Cutter finds in its folder.
+  # files, which Cutter finds in its folder.
   class UndeclaredFiles
     # Has found nothing yet.
     def initialize: () -> void
 
-    # Returns no file, at the commit of `news`, while the toggle
-    # `found_version_files` is off. With it on, returns the files Discovery
-    # finds at the commit of `news` under `folder`, through `github`, that
-    # state the version of the release before that commit, which `news`
-    # knows, each with the text read to find it. Finds once for each commit
-    # and folder, and asks GitHub nothing until the StatedFiles is asked.
+    # Returns the files Discovery finds at the commit of `news` under
+    # `folder`, through `github`, that state the version of the release
+    # before that commit, which `news` knows, each with the text read to
+    # find it. Finds once for each commit and folder, and asks GitHub
+    # nothing until the StatedFiles is asked.
     def at: (_Tree github, _Before news, String folder) -> StatedFiles
 
     # Returns true.
     def none?: () -> bool
-
-    private def found: (_Tree github, _Before news, String folder) -> StatedFiles
 
     @found: Hash[[String, String], StatedFiles]
   end
