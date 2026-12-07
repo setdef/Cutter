@@ -12,32 +12,33 @@ The step comes from a chain of objects, each deciding one part: which run counts
 
 ## Stateless
 
-Every run decides from GitHub's answers alone ([ADR 0004](../decisions/0004-the-build-cop-keeps-no-state-between-runs-and-decides-each-branchs-next-step-from-githubs-answers-alone.md)). So each step that spans runs leaves a sign in those answers that the next run reads:
+Every run decides from GitHub's answers alone ([ADR 0004](../decisions/0004-the-build-cop-keeps-no-state-between-runs-and-decides-each-branchs-next-step-from-githubs-answers-alone.md)). So for each step that spans runs, the build cop leaves a sign in those answers that the next run reads:
 
 - A run's attempts show whether its failed jobs ran again, and whether a rerun is still going.
-- The CI runs on `bisect/` branches show which commits a bisection tried, and how each did. GitHub keeps a run's `head_branch` after the branch is deleted, so the trials outlast their branches.
+- The CI runs on `bisect/` branches show which commits a bisection tried, and how each did. GitHub keeps a run's `head_branch` after the branch is deleted, so the trials' runs outlast their branches.
 - A commit on the branch that git finds undoes the culprit, with the line `This reverts commit SHA.`, shows that the branch is put right while CI on it runs.
 
 A new step that spans runs needs such a sign. Cutter's issues are never one: a run reads them only to update or close them.
 
 ## Reruns and runs with no verdict
 
-A failure blames a commit only after a rerun of its failed jobs fails too, so a flaky job never gets a good commit reverted. With no state, the build cop can't tell its rerun from a person's, so it waits for either. A rerun that waits in a caller's concurrency group can be canceled by a newer push and never run, which leaves the run's latest attempt with no verdict; the build cop then asks GitHub for the attempts before it, one request each, and only for such a run.
+The build cop blames a commit for a failure only after a rerun of its failed jobs fails too, so it never reverts a good commit for a flaky job. With no state, the build cop can't tell its rerun from a person's, so it waits for either. GitHub cancels a rerun that waits in a caller's concurrency group when a newer push queues behind it, and the rerun never runs, which leaves the run's latest attempt with no verdict; the build cop then asks GitHub for the attempts before it, one request each, and only for such a run.
 
-Two kinds of red run blame no commit through a rerun. A job that no hosted runner took ran none of the commit's code, so a run whose every red job is such a job is rerun up to the bound and then reported. A run that GitHub couldn't start has no jobs, and GitHub refuses to rerun it, so it is judged by its commits at once ([setdef/Cutter#103](https://github.com/setdef/Cutter/issues/103)): a commit that breaks a workflow file leaves CI unable to start, which is as red as a failing test, and no later run with jobs comes until someone reverts it.
+For two kinds of red run, the build cop doesn't blame a commit through a rerun. A job that no hosted runner took ran none of the commit's code, so a run whose every red job is such a job is rerun up to the bound and then reported. A run that GitHub couldn't start has no jobs, and GitHub refuses to rerun it, so it is judged by its commits at once ([setdef/Cutter#103](https://github.com/setdef/Cutter/issues/103)): a commit that breaks a workflow file leaves CI unable to start, which is as red as a failing test, and no later run with jobs comes until someone reverts it.
 
 ## Bisecting
 
-Each run of the build cop takes one step of a bisection, and learns the earlier steps from the CI runs on `bisect/` branches. A run that waited for each trial and searched to the end lost: it would hold the repository's one build cop concurrency group for as long as several CI runs, and nothing would wake it, since a CI run started with the run's token doesn't send a `workflow_run` event when it ends.
+Each run of the build cop takes one step of a bisection, and learns the earlier steps from the CI runs on `bisect/` branches. A run that waited for each trial and searched to the end lost: it would hold the repository's one build cop concurrency group for as long as several CI runs, and nothing would wake it, since GitHub doesn't send a `workflow_run` event when a CI run started with the run's token ends.
 
 - **The branches are made through GitHub's API for references,** one request each. Pushing them from the clone lost: it needs the commit fetched first, and GitHub refuses a branch at a commit with other workflow files either way.
-- **A trial fails only on the jobs that failed on the branch, by name.** Judging a trial by its run's conclusion lost: a job that fails at an older commit for another reason would blame the wrong commit.
-- **A trial's red run is rerun by the same rule as the branch's,** so a flaky job on a trial blames nothing.
+- **A trial fails only on the jobs that failed on the branch, by name.** Judging a trial by its run's conclusion lost: a job that fails at an older commit for another reason would make the build cop blame the wrong commit.
+- **A trial's red run is rerun by the same rule as the branch's,** so the build cop never blames a commit for a flaky job on a trial. A new run of the whole workflow lost: it would drop the jobs that passed, and the build cop would judge it as a first attempt again.
+- **The trials' branches are deleted once the bisection finds its commit.** Deleting each trial's branch once its CI run ends lost: a branch left while the bisection goes on shows a person reading the repository what the build cop is doing.
 - **The first suspect's parent is tried too,** since it last passed on the branch, perhaps long ago.
 
 ## A per-push workflow
 
-A caller may name a workflow that gives each push a run of its own, so a red run there shows its commit ([setdef/Cutter#37](https://github.com/setdef/Cutter/issues/37)). Its step comes first, and when that step acts on GitHub it is the branch's only step in the run. Both workflows' runs can blame one commit, and two reverts of it in one run would make the second push lose the race and fail the run. A step that pushes, reruns, or starts nothing can't lose that race, so the CI workflow's step follows a per-push `Clear` or `Report` in the same run.
+A caller may name a workflow that runs once for each push, so a red run there shows its commit ([setdef/Cutter#37](https://github.com/setdef/Cutter/issues/37)). Its step comes first, and when that step acts on GitHub it is the branch's only step in the run. The build cop can blame one commit for both workflows' red runs, and two reverts of it in one run would make the second push lose the race and fail the run. A step that pushes, reruns, or starts nothing can't lose that race, so the CI workflow's step follows a per-push `Clear` or `Report` in the same run.
 
 ## Telling a revert
 
@@ -46,41 +47,41 @@ A commit counts as a revert of a suspect only when its message has the line `Thi
 - **GitHub's patches lost:** GitHub leaves out the patch of a diff with binary data, lists at most 3,000 files of a commit, and Ruby's standard library can't read a unified diff.
 - **`git patch-id` lost:** a patch ID covers the lines around each change, so a revert made after a nearby change gets another ID.
 
-The judgment errs one way. A revert it misses makes the build cop try the culprit's revert again, which git finds empty or conflicting, so the run stops or reports until CI on the real revert ends. A false revert would leave a red branch alone. The judgment runs in a clone of its own, so it can't check out over a revert committed but not yet pushed.
+The judgment errs one way. A revert it misses makes the build cop try the culprit's revert again, which git finds empty or conflicting, so the run stops or reports until CI on the real revert ends. A false match would make the build cop leave a red branch alone. The judgment runs in a separate clone, so it can't check out over a revert committed but not yet pushed.
 
 ## Watching the runs it started
 
-GitHub doesn't send a `workflow_run` event when a run that the run's token started with `workflow_dispatch` ends, and its schedule runs late or not at all under load ([setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48)). So with `watch: true`, a second job waits for the runs the build cop started and then starts the caller's build cop workflow again. It is a separate job, in a group of its own that cancels the older watch, so a watch never holds the build cop's group. It keeps a run by its `actor`, `github-actions[bot]`: a push's run that the build cop reran keeps the pusher as its actor, and GitHub does send `workflow_run` when that rerun ends. A token that isn't the run's, such as the App's, would make GitHub send the event, and lost to ADR 0005: GitHub doesn't refuse the run's token a dispatch.
+GitHub doesn't send a `workflow_run` event when a run that the run's token started with `workflow_dispatch` ends, and GitHub runs scheduled workflows late or not at all under load ([setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48)). So with `watch: true`, a second job waits for the runs the build cop started and then starts the caller's build cop workflow again. It is a separate job, in a separate group, where GitHub cancels the older watch, so a watch never holds the build cop's group. It picks the runs to watch by their `actor`, `github-actions[bot]`: GitHub keeps the pusher as the actor of a push's run that the build cop reran, and GitHub does send `workflow_run` when that rerun ends. A token that isn't the run's, such as the App's, would make GitHub send the event, and lost to ADR 0005: GitHub doesn't refuse the run's token a dispatch.
 
 ## Failing, or filing an issue
 
 A run exists to carry on without a person, so it ends red, or with issues on files an issue and succeeds, only where a person has to act ([setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57), [setdef/Cutter#60](https://github.com/setdef/Cutter/issues/60)). Every other problem is decided again by the next run from GitHub's answers. Each problem says which it is, so the code that takes the steps never tests a problem's class:
 
-- **A `Later`** is a cause the next run may not meet: a lost race, a 5xx, a timeout, a failed `git fetch`. The run warns and succeeds.
-- **A `Refused`** is a cause every run meets until a person changes the caller's setup: GitHub refusing the App's installation, a workflow name, a start, a rerun, or a `bisect/` branch with a 4xx; git's fetch or push refused with 401, 403, or 404. Without that judgment, a token that may not push would leave the revert unpushed under green runs, with a warning nobody opens.
+- **A `Later`** is a cause the next run may not meet: a lost race, a 5xx, a timeout, a failed `git fetch`. The run warns and succeeds without retrying.
+- **A `Refused`** is a cause every run meets until a person changes the caller's setup: GitHub refusing the App's installation, a workflow name, a start, a rerun, or a `bisect/` branch with a 4xx; git's fetch or push refused with 401, 403, or 404. Without that judgment, a run whose token may not push would leave the revert unpushed under green runs, with a warning nobody opens.
 
-Only the requests whose refusal comes from the caller's setup ask for `GitHub::Rejected`. Any other 4xx can come from something that changed after the build cop read it, such as a run deleted after the list, and stays a `Later`; so does a 4xx to the read of the settings file. 408, 429, and a 403 that GitHub marks as a rate limit are never a refusal, since they clear with time.
+The adapters ask for `GitHub::Rejected` only on the requests whose refusal comes from the caller's setup. Any other 4xx can come from something that changed after the build cop read it, such as a run deleted after the list, and stays a `Later`; so does a 4xx to the read of the settings file. 408, 429, and a 403 that GitHub marks as a rate limit are never a refusal, since they clear with time.
 
-A branch keeps one issue while it stays red for a person, whatever the reason, and every refusal of the caller's setup shares the one key `build-cop setup`, since a person puts all of them right in the calling workflow ([the design of Cutter's issues](issues.md)). Only the `build-cop` job files for a settings file or `days` input it can't use; the watch reads the same input later and would file a second issue for one cause.
+A branch has one issue while it stays red for a person, whatever the reason, and every refusal of the caller's setup shares the one key `build-cop setup`, since a person puts all of them right in the calling workflow ([the design of Cutter's issues](issues.md)). Only the `build-cop` job files for a settings file or `days` input it can't use; the watch reads the same input later and would file a second issue for one cause.
 
 ## The GitHub App
 
-The App's token is minted the first time a push of a revert that changes a workflow file, or a `bisect/` branch of a batch that holds one, needs it, for the repository alone, with Contents and Workflows write. Every other request uses the run's token. The reasons are in [ADR 0005](../decisions/0005-the-build-cop-uses-a-github-apps-token-only-where-github-refuses-the-runs-token.md); the release workflow uses the same App and the same code.
+The build cop mints the App's token the first time it needs it, for a push of a revert that changes a workflow file or a `bisect/` branch of a batch that holds one, for the repository alone, with Contents and Workflows write. Every other request uses the run's token. The reasons are in [ADR 0005](../decisions/0005-the-build-cop-uses-a-github-apps-token-only-where-github-refuses-the-runs-token.md); the release workflow uses the same App and the same code.
 
-`GitHub::AppToken` writes `::add-mask::TOKEN` to standard output as soon as it mints the token. That is the one place Cutter writes a secret, and it doesn't break CONTRIBUTING.md's rule never to print one: GitHub's runner never echoes that command into the job's log, and shows the value as `***` from then on. Don't remove the mask as a breach of the rule.
+`Step#mask` writes `::add-mask::TOKEN` to standard output as soon as `GitHub::AppToken` mints the token. That is the one place Cutter writes a secret, and it doesn't break CONTRIBUTING.md's rule never to print one: GitHub's runner never echoes that command into the job's log, and shows the value as `***` from then on. Don't remove the mask as a breach of the rule.
 
-The key arrives on standard input after the token, as the token does. A caller may keep it in an environment named by `app-environment`, which only the `build-cop` job enters, with `deployment: false` so GitHub doesn't record a deployment. A job's environment can't depend on what its steps find, so the environment's protection rules apply to every run of the job, `revert: false` included.
+The key arrives on standard input after the token, as the token does. A caller may keep it in the environment whose name the `app-environment` input holds, which only the `build-cop` job enters, with `deployment: false` so GitHub doesn't record a deployment. A job's environment can't depend on what its steps find, so the environment's protection rules apply to every run of the job, `revert: false` included.
 
 ## The facts it rests on
 
 Facts about GitHub that more than one part of the build cop depends on. The probes and their runs are in the issues linked.
 
 - GitHub doesn't start a workflow for an event the run's token causes, except `workflow_dispatch` and `repository_dispatch`, and starts the workflows that run on a push for a push made with an App's installation token ([GITHUB_TOKEN](https://docs.github.com/en/actions/concepts/security/github_token), [Triggering a workflow](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow)). So the build cop starts the caller's workflows after a push with the run's token, and none after one with the App's.
-- A CI run that the run's token started with `workflow_dispatch` doesn't send a `workflow_run` event when it ends; a rerun of a push's run sends one, and keeps the pusher as the run's `actor` ([setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48)).
-- `workflow_dispatch` takes a branch or a tag, not a commit, and the run tests the branch's tip at the time. So a trial gets a branch of its own.
+- GitHub doesn't send a `workflow_run` event when a CI run that the run's token started with `workflow_dispatch` ends. It sends one when a rerun of a push's run ends, and keeps the pusher as that run's `actor` ([setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48)).
+- `workflow_dispatch` takes a branch or a tag, not a commit, and the run tests the branch's tip at the time. So each trial gets a branch.
 - GitHub refuses a push made with the run's token that changes a file in `.github/workflows/`, and a reference made with that token at a commit whose workflow files differ from the default branch's ([setdef/Cutter#8](https://github.com/setdef/Cutter/issues/8), [setdef/Cutter#15](https://github.com/setdef/Cutter/issues/15)).
 - GitHub's endpoint for one attempt of a run gives that attempt's conclusion and jobs, and its list of runs keeps a run's `head_branch` after the branch is deleted ([ADR 0004](../decisions/0004-the-build-cop-keeps-no-state-between-runs-and-decides-each-branchs-next-step-from-githubs-answers-alone.md)).
-- GitHub cancels a run waiting in a concurrency group when a newer one is queued, unless the group sets `queue: max`.
+- GitHub cancels a run waiting in a concurrency group when a newer one is queued, unless the group has `queue: max`.
 - GitHub runs a `schedule` or `workflow_run` workflow from the newest commit on the default branch, so the build cop reads its settings file there, and delays or drops scheduled runs under load.
 - GitHub answers a rate limit with 403 or 429, and marks a primary limit with `x-ratelimit-remaining` of 0 but a secondary one only at times ([Rate limits for the REST API](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)). A 403 with neither header can't be told from a refusal without reading the body, whose wording GitHub doesn't document.
 
@@ -88,12 +89,17 @@ Facts about GitHub that more than one part of the build cop depends on. The prob
 
 - **A name from the calling repository is the caller's text.** Wrap each name a summary line holds in `Verbatim`, so a branch or job name can't add Markdown.
 - **A fetch answered 403 for a rate limit.** git passes on the status and none of GitHub's headers, so the build cop reads such a fetch as a refusal until a later fetch gets past.
-- **A tag's run.** GitHub lists a tag's run under the tag's name as its `head_branch`, so a `branches` pattern that matches a tag guards it as a branch.
+- **A tag's run.** GitHub lists a tag's run under the tag's name as its `head_branch`, so the build cop guards a tag that a `branches` pattern matches as it guards a branch.
 - **A bisection on a release branch.** GitHub compares a new reference's workflow files with the default branch's, so a `bisect/` branch on a `release/X.Y` whose workflow files differ from trunk's is refused, run after run, until a person puts the branch right.
-- **A per-push workflow whose pushes share a group.** A newer push replaces the waiting run, the next run tests several commits, and the build cop leaves its red runs to the CI workflow.
-- **A push between a revert and the run it starts.** The started run tests the branch's tip, so the revert has no per-push run of its own.
-- **A trial's job names.** A trial is judged by the names of the jobs that failed on the branch, so a CI workflow that renamed jobs within the batch is judged by jobs a commit may lack.
+- **A per-push workflow whose pushes share a group.** GitHub replaces the waiting run with a newer push's, the next run tests several commits, and the build cop leaves its red runs to the CI workflow.
+- **A push between a revert and the run it starts.** The started run tests the branch's tip, so no per-push run tests the revert alone.
+- **A trial's job names.** A trial is judged by the names of the jobs that failed on the branch, so when a person renamed a CI workflow's jobs within the batch, the build cop judges a commit by jobs it may lack.
 - **A run created a moment before the watch lists.** GitHub may not list it yet; the next run of the build cop picks it up.
 - **Runs that other workflows started with their run's token** have the same `actor`, so the watch watches them too.
-- **A `bisect/` branch made with the App's token** starts every caller workflow that runs on a push to any branch.
-- **What the tests can't show.** The stand-in for GitHub's API answers what each test tells it to, so the `revert: true` paths rest on GitHub alone: that the run's token may rerun jobs, create and delete `bisect/` branches, and start workflows as GitHub's docs say; that a `workflow_run` job can call a reusable workflow; that the watch's group cancels an older watch; that GitHub mints and accepts the App's token as its docs say, for a revert of a workflow change and a `bisect/` branch whose workflow files differ, and starts the caller's workflows for that push; and that the runner hides the minted token after the mask.
+- **A `bisect/` branch made with the App's token.** GitHub starts every caller workflow that runs on a push to any branch for it.
+- **What the tests can't show.** The stand-in for GitHub's API answers what each test tells it to, so the `revert: true` paths rest on GitHub alone: that the run's token may rerun jobs, create and delete `bisect/` branches, and start workflows as GitHub's docs say; that a `workflow_run` job can call a reusable workflow; that GitHub cancels an older watch in the watch's group; that GitHub mints and accepts the App's token as its docs say, for a revert of a workflow change and a `bisect/` branch whose workflow files differ, and starts the caller's workflows for that push; and that the runner hides the minted token after the mask.
+
+## What it doesn't do
+
+- It runs none of the caller's code, and deletes only `bisect/` branches.
+- It leaves a batch's `bisect/` branches where they are when the bisection ends another way than by finding its commit, such as when a person puts the branch right meanwhile, or when the build cop reports a trial because a job of the branch's never got a runner in it.
