@@ -150,7 +150,7 @@ Commit all three files, and push them to trunk.
 The `release` job's `permissions:` give it `contents: write`, so that it can tag the commit and push the record commit. If trunk has a branch rule or a ruleset that stops a direct push, GitHub refuses that commit until the rule lets `github-actions[bot]` through: [Let Cutter push to trunk](reference/README.md#let-cutter-push-to-trunk). In this file, `test` and `package` get the workflow's `contents: read`, `version` gets the `contents: read` it lists, and `release` gets the two permissions it lists, whatever default your repository or organization sets for workflows: [Default workflow permissions](reference/README.md#default-workflow-permissions).
 
 > [!NOTE]
-> **A repository of several packages.** When your repository holds several gems, each with its changelog, version file, and tags, such as `gems/invoice/` and `gems/receipt/`, list each in `.config/cutter.yml` with its tag prefix, its changelog, and its version files, and push each release's tag with its prefix, such as `invoice/v0.1.0`, since a run for trunk releases no package of several:
+> **A repository of several packages.** When your repository holds several gems, each with its changelog, version file, and tags, such as `gems/invoice/` and `gems/receipt/`, list each in `.config/cutter.yml` with its tag prefix, its changelog, and its version files, and have the build put each gem's files in a folder of the artifact named by its tag prefix, such as `invoice/`. A run for trunk then releases each gem whose changelog lists something new, with tags such as `invoice/v0.1.0`:
 >
 > <!--
 > SPDX-SnippetBegin

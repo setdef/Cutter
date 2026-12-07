@@ -2,12 +2,9 @@
 
 require "support/artifact_folder"
 require "support/billing_repository"
-require "support/toggled"
 require "support/untagged_test_case"
 
 class UntaggedPackagesTestCase < UntaggedTestCase
-  include Toggled.on(:untagged_packages)
-
   # A run for trunk at 4f2a9c1 in a repository of two gems, each of whose
   # changelogs calls for a version, and whose build put each gem's file in
   # a folder named by its tag prefix.
@@ -16,17 +13,11 @@ class UntaggedPackagesTestCase < UntaggedTestCase
 
   def initialize(name)
     super
-    hold(BillingRepository::HELD.fetch(:files))
+    tags = BillingRepository::HELD.fetch(:tags).except("invoice/v0.4.0")
+    @github = FakeGitHub.new(**BillingRepository::HELD, tags:, jobs: PASSED)
   end
 
   private
-
-  def hold(files)
-    # The repository holds `files`, and no tag of the version trunk's
-    # commit would release.
-    tags = BillingRepository::HELD.fetch(:tags).except("invoice/v0.4.0")
-    @github = FakeGitHub.new(**BillingRepository::HELD, tags:, files:, jobs: PASSED)
-  end
 
   def run_packages(files = FILES)
     ArtifactFolder.open(files) do |folder|

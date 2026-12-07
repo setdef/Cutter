@@ -7,7 +7,9 @@ on:
         description: >-
           The name of the artifact that the calling run uploads with the files a release publishes. Cutter
           publishes every file in it under its file name, from any folder, with a SHA256SUMS file it writes for
-          them. A run for a tag stops when this run uploaded no artifact of that name, when the artifact holds no
+          them. A run for trunk that releases two or more packages publishes, in each package's release, the files
+          whose path in the artifact starts with that package's tag prefix, such as invoice/invoice-0.4.0.gem. A run
+          for a tag stops when this run uploaded no artifact of that name, when the artifact holds no
           file, when two of its files have one name, or when it holds a file named SHA256SUMS. Empty, the default,
           publishes no files: the release has its notes alone and no SHA256SUMS, as for a project that people
           install from its git tag.

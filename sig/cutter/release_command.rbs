@@ -234,16 +234,10 @@ module Cutter
     # of `previews` names its tag, when the settings of `env` release
     # without a tag, and a tag of a version can release the commit. For two
     # or more previews, as of the packages a run for trunk previews, returns
-    # what .of_several returns. Otherwise returns a NoUntaggedRelease.
+    # UntaggedPackages, which releases each. Otherwise returns a
+    # NoUntaggedRelease.
     def self.of: (StepEnv env, _GitHub github, Array[Preview] previews) ->
       (UntaggedRelease | UntaggedPackages | NoUntaggedRelease)
-
-    # Returns, for `previews`, the packages a run for trunk previews, a
-    # NoUntaggedRelease that says to push a package's tag while the toggle
-    # `untagged_packages` is off, as NoUntaggedRelease.several does, and with
-    # it on, UntaggedPackages, which releases each package that names a tag.
-    def self.of_several: (StepEnv env, _GitHub github, Array[Preview] previews) ->
-      (UntaggedPackages | NoUntaggedRelease)
 
     # Returns the release of `preview`'s commit, when it names a tag, and
     # otherwise a NoUntaggedRelease that holds nothing.
@@ -452,18 +446,8 @@ module Cutter
     # A hold that says nothing.
     QUIET: Hold
 
-    # Returns a NoUntaggedRelease for a run that previews several packages,
-    # whose hold, when any of `previews` names a tag, is a notice that says
-    # to push the first such tag, and otherwise QUIET.
-    def self.several: (Array[Preview] previews) -> NoUntaggedRelease
-
-    # Holds `hold`, QUIET by default.
-    def initialize: (?Hold hold) -> void
-
-    # Returns the hold, having released nothing.
+    # Returns QUIET, having released nothing.
     def release: (Step step, IO | StringIO err) -> Hold
-
-    @hold: Hold
   end
 
   # The holds of a run for trunk that releases each package of several on

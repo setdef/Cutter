@@ -34,7 +34,7 @@ packages:
 
 ## Write the CI workflow
 
-CI runs for each package's tags, and on a tag run it builds the gem whose prefix the tag starts with, with the tag's version. A run for a package's release branch builds that gem with the version the branch would release:
+CI builds every gem in each run, each in a folder of the `release` artifact named by its tag prefix, so that a run for trunk releases each gem whose changelog lists something new, from its own folder:
 
 <!--
 SPDX-SnippetBegin
@@ -87,23 +87,17 @@ jobs:
         with:
           persist-credentials: false
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
-      # When the run releases one gem, build it alone, with its version.
+      # Each gem goes in the folder of its tag prefix, such as release/invoice/.
       - name: Build the gems
-        env:
-          TAG: ${{ needs.version.outputs.tag }}
         run: |
-          gems="invoice receipt"
-          if [ -n "$TAG" ]; then
-            gems="${TAG%%/*}"
-            sed -i "s/VERSION = \".*\"/VERSION = \"${TAG#*/v}\"/" "gems/$gems/lib/$gems/version.rb"
-          fi
-          for gem in $gems; do
-            (cd "gems/$gem" && gem build "$gem.gemspec")
+          for gem in invoice receipt; do
+            mkdir -p "release/$gem"
+            (cd "gems/$gem" && gem build "$gem.gemspec" && mv "$gem"-*.gem "../../release/$gem/")
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release
-          path: gems/*/*.gem
+          path: release/
 
   release:
     needs: [version, test, package]
@@ -122,7 +116,7 @@ The `version` and `release` jobs pin Cutter at one commit, as [Pinning Cutter](.
 
 - **`tags: ["*/v*"]`** runs CI for a tag whose prefix is one name and a slash, such as `invoice/v0.4.0`. In GitHub's filter, `*` matches no slash, so a prefix of another form needs another pattern, such as `invoice-v*` for `invoice-`, or `*/*/v*` for `gems/invoice/`. CI doesn't run for a tag that no pattern matches, so no release job starts for it, and nothing is released.
 - **`"*/release/*"` in `branches`:** It runs CI for a push to a package's release branch, such as `invoice/release/1.0`. In GitHub's filter, `*` matches no slash, so a prefix of another form needs another pattern, such as `"*/*/release/*"` for `gems/invoice/`. Cutter's release job runs for such a branch for that package alone: [`packages`](../reference/release.md#packages).
-- **The build step** reads the gem from the version job's `tag` output, which holds one package's tag on a run for that tag or for that package's release branch: `${TAG%%/*}` is `invoice` for `invoice/v0.4.0`, and `${TAG#*/v}` is `0.4.0`. On a run for trunk the output is empty, since one output can't hold each package's release, and the step builds every gem, so each one is tested.
+- **The build step** puts each gem in the artifact's folder of its tag prefix, `release/invoice/` for `invoice/`, which tells Cutter whose release each file is in. Each gem's version file states the version it releases as, since Cutter writes it there first, so the step builds every gem as it stands. A build that writes the version itself reads each package's from the version job's `versions` output: [Versions of several packages](../reference/version.md#versions-of-several-packages).
 - **`packages` in `.config/cutter.yml`** gives Cutter each package, with its version files. A tag that starts with no package's prefix, such as `v0.4.0`, stops the run.
 
 ### Call Cutter from one job
@@ -157,40 +151,35 @@ Cutter releases a tag only when every other job of its run passed. In a run for 
 
 ## Release a package
 
-A run for trunk releases no package of several, since one run's outputs and record step hold one release, and says so in a notice. You release a package from trunk by pushing its tag:
+A passing run for trunk releases each package whose changelog lists something new, with no tag pushed, from the files that run built for it:
 
-1. On your repository's **Actions** tab, open the newest run of **CI** on `trunk` that passed. Its `release` job's summary has a line for each package:
+1. Land a change on trunk with an entry under `## [Unreleased]` in `gems/invoice/CHANGELOG.md`, and another in `gems/receipt/CHANGELOG.md`. The `release` job's summary has a line for each package:
 
    ```text
    4f2a9c1 would release as invoice/v0.4.0: gems/invoice/CHANGELOG.md lists 2 new entries under Unreleased, one of them under Added and one under Changed.
    4f2a9c1 would release as receipt/v1.3.0: gems/receipt/CHANGELOG.md lists 1 new entry under Unreleased, under Added.
    ```
 
-   A tag's tree has to state the tag's version in the package's version files, or the run for the tag releases nothing. When a version file states a lower version, the run for trunk writes the version of each package whose files state a lower one into them in one commit, `chore: write invoice/v0.4.0, receipt/v1.3.0 into the version files`, and the run of that commit has the lines above: tag that commit, or a later one. [Version files](../reference/release.md#version-files) gives the rules.
+   When a version file states a lower version, the run releases nothing and writes the version of each package whose files state a lower one into them in one commit, `chore: write invoice/v0.4.0, receipt/v1.3.0 into the version files`. The run of that commit has the lines above, and releases. [Version files](../reference/release.md#version-files) gives the rules.
 
-2. Tag the commit for the package you release, with an annotated tag, and push the tag:
+2. Once every other job of the run passes, the `release` job tags the commit `invoice/v0.4.0` and `receipt/v1.3.0`, and publishes the GitHub release of each, titled `invoice 0.4.0` and `receipt 1.3.0`, with the notes from each package's changelog and the files of its folder of the artifact:
 
-   <!--
-   SPDX-SnippetBegin
-   SPDX-License-Identifier: MIT-0
-   SPDX-SnippetCopyrightText: 2026 setdef
-   -->
-   ```zsh
-   git fetch origin
-   git tag -a invoice/v0.4.0 -m "invoice/v0.4.0" 4f2a9c1
-   git push origin invoice/v0.4.0
+   ```text
+   Published the release invoice/v0.4.0 of 4f2a9c1e0b7d3a5c8f6e2d1b9a0c7e5f3d2b1a09.
+   Published the release receipt/v1.3.0 of 4f2a9c1e0b7d3a5c8f6e2d1b9a0c7e5f3d2b1a09.
    ```
-   <!-- SPDX-SnippetEnd -->
 
-3. CI runs for the tag. When its other jobs pass, the `release` job publishes the GitHub release `invoice/v0.4.0`, titled `invoice 0.4.0`, with the notes from `gems/invoice/CHANGELOG.md`. Then it pushes `chore: record invoice/v0.4.0 in the changelog` to trunk, which dates the release in `gems/invoice/CHANGELOG.md` alone.
+3. The record step pushes `chore: record invoice/v0.4.0 in the changelog` to trunk, which dates the release in `gems/invoice/CHANGELOG.md` alone, and then `chore: record receipt/v1.3.0 in the changelog`.
 
-`receipt` releases the same way, from its line of the summary, whenever you choose: before `invoice`, after it, or not at all.
+Each package releases apart from the others: a package that something holds back, such as a later commit with a tag of that package, holds back no other, and releases with the next commit whose run releases it. A package whose changelog lists nothing new is left out of the run. The release job's `releases` output says which packages the run released: [Several packages from one run](../reference/release.md#several-packages-from-one-run).
+
+To choose each release yourself, set `release-without-tag: false` in `.config/cutter.yml`, and push a package's tag on a commit whose trunk run passed, such as `git tag -a invoice/v0.4.0 -m "invoice/v0.4.0" 4f2a9c1` and `git push origin invoice/v0.4.0`. CI runs for the tag, and its `release` job releases `invoice` alone.
 
 ## Release a fix for an older version of a package
 
 From 1.0.0 on, Cutter carries each fix of a package that releases from trunk onto the package's release branches that the backport policy keeps living, as it does for a repository of one project, with one policy for every package, each package's lines judged among its own tags: [Release a fix for an older version](patch-release.md) gives the reasons for each step. A package's release branch is named with its tag prefix and then `release/X.Y`, such as `invoice/release/1.0` for `invoice/` and `gems/invoice/release/1.0` for `gems/invoice/`. A tag of `invoice` on another package's branch, or on `release/1.0` with no prefix, stops the run.
 
-In this example, `invoice` released 1.1.0 from trunk, and the backport policy keeps its 1.0 line living. You fix a bug on trunk, with a test and an entry under `### Fixed` in `gems/invoice/CHANGELOG.md`, and push the tag `invoice/v1.1.1` on that commit once trunk's CI run for it passes, since a run for trunk releases no package of several. The tag's run publishes `invoice/v1.1.1`, and carries the fix onto `invoice/release/1.0`:
+In this example, `invoice` released 1.1.0 from trunk, and the backport policy keeps its 1.0 line living. You fix a bug on trunk, with a test and an entry under `### Fixed` in `gems/invoice/CHANGELOG.md`, and push it. Trunk's passing run for that commit publishes `invoice/v1.1.1`, and carries the fix onto `invoice/release/1.0`:
 
 ```text
 Cut invoice/release/1.0 from invoice/v1.0.1 with 7c1e5ab carried onto it in 3d9e0f2, and started ci.yml there.
@@ -216,7 +205,7 @@ The tag ruleset of [Release 1.0.0](release-1.0.md) targets exactly `v1.0.0`, whi
 ## What this guide doesn't cover
 
 - **`stable`.** From 1.0.0 on, Cutter moves `stable` for no package. A package's tag on a commit that is on neither trunk nor, for a patch from 1.0.0 on, the package's release branch stops the run.
-- **The outputs of a run for trunk.** With two or more packages, the release job's `commit`, `version`, and `tag` outputs are empty on a run for trunk, since one output can't hold each package's release. On a tag run they hold the released package's: [Outputs](../reference/release.md#outputs).
+- **The outputs of a run for trunk.** With two or more packages, the release job's `commit`, `version`, and `tag` outputs are empty on a run for trunk, since one output can't hold each package's release, and `releases` holds each release the run published. On a tag run they hold the released package's: [Outputs](../reference/release.md#outputs).
 - **The `title` and `changelog` settings.** With `packages` set, Cutter reads neither: each release is titled with its prefix without the slash, such as `invoice 0.4.0`, and each package's changelog is the one its entry gives.
 
 ## Related

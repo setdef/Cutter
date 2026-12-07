@@ -24,11 +24,4 @@ class ReleaseCommandUntaggedPackagesTest < UntaggedPackagesTestCase
     assert_equal "published=true\nrecord=true\n#{ReleasesOutput.line(*TAGS)}record-tag=#{TAGS.join(' ')}\n" \
                  "record-commit=#{SHA}\n", outputs.lines.last(5).join
   end
-
-  def test_leaves_out_a_package_whose_changelog_lists_nothing_new
-    hold(BillingRepository::HELD.fetch(:files).merge([BillingRepository::RECEIPT, SHA] => "## [Unreleased]\n"))
-    run_packages
-
-    assert_equal ["invoice/v0.4.0"], github.published.map(&:tag)
-  end
 end

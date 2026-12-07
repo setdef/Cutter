@@ -7,9 +7,7 @@ module Cutter
     # release turns it on as a breaking change.
     @on = {
       # setdef/Cutter#106 and setdef/Cutter#118.
-      found_version_files: false,
-      # setdef/Cutter#116.
-      untagged_packages: false
+      found_version_files: false
     }.freeze
 
     def self.on?(name) = @on.fetch(name)
