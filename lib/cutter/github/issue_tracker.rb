@@ -21,6 +21,8 @@ module Cutter
       end
 
       def file(title, body)
+        # GitHub drops the labels of a new issue in silence when the token
+        # lacks push access, and no later run finds an issue without LABEL.
         ListedIssue.new(@connection.request("POST", @path, body: { title:, body:, labels: [LABEL] }).json).open.to_s
       end
 

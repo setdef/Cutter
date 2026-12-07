@@ -14,6 +14,10 @@ module Cutter
         new("GitHub answered #{status} to #{request_line}", status:)
       end
 
+      # What GitHub answers a token that may not use the repository's issues,
+      # or a repository whose issues are turned off: 403, 404, or 410 to the
+      # request that files one, and 404 to the list. A 401 is a token GitHub
+      # doesn't accept.
       ACCESS = [401, 403, 404, 410].freeze
 
       def self.caught
