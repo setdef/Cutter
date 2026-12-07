@@ -20,7 +20,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@d99e399a547c9f2a275c406d52646c0d3a9241a7 # v0.10.3
+    uses: setdef/Cutter/.github/workflows/release.yml@d18468e4de9540fa0c3c67c99206486e75879760 # v0.10.4
     permissions:
       contents: write
       actions: write
@@ -109,8 +109,6 @@ A run that holds its release then finishes an older release, as [Finishing a rel
 
 ### Several packages from one run
 
-Not in v0.10.3, or in v0.10.1 or earlier: [setdef/Cutter#116](https://github.com/setdef/Cutter/issues/116).
-
 With two or more [packages](#packages), a passing run for trunk releases each package whose line of the summary names a version, all from the commit the run is for. Each package goes through the steps above apart from the others, so a step that holds one package back, such as a later commit with a tag of that package, holds back no other. A run that releases any package finishes no older release.
 
 Each package's release publishes the files of the artifact whose path starts with the package's tag prefix: for `invoice/`, the files in the artifact's folder `invoice/`, and for `gems/invoice/`, those in `gems/invoice/`. A file belongs to the package with the longest prefix its path starts with, as a tag does. Each file is published under its file name, as for one project, and the folders of packages that release nothing in the run are left out. A build that puts each package's files in a folder of `release/` named by its tag prefix, and uploads that folder, lays the artifact out so:
@@ -159,8 +157,6 @@ version-files:
 
 ### Files Cutter finds
 
-Not in v0.10.3, or in v0.10.1 or earlier: [setdef/Cutter#106](https://github.com/setdef/Cutter/issues/106).
-
 When the settings file has no `version-files` for a project, or there is no settings file, Cutter finds the project's version files in the tree of the run's commit and in that of the release before it, through GitHub's API, each time a run would write or check them. It looks at the files of the kinds in [Declarations](#declarations), by their names:
 
 | File | Its lockfile |
@@ -173,7 +169,7 @@ When the settings file has no `version-files` for a project, or there is no sett
 
 A file counts when every line its kind describes states the version of the project's release before the run's commit, in the tree that release's tag points at or at the run's commit, and a lockfile's line counts when it states that version there too. Cutter then reads each such file at the run's commit, as it reads a file you list, and leaves out one that is gone from the commit, or whose line it no longer finds there. So Cutter leaves alone a test fixture, an example, or a vendored package that states another version, and a file that keeps a placeholder version because your build stamps the version in. Before your project's first release, Cutter finds nothing; list your files meanwhile if you want them kept.
 
-A file you raise by hand above the release before, such as to `1.0.0`, stays found, since it stated that release's version in its tree, and a run treats it as a file you list that states a higher version: it writes nothing, and releases nothing from the commit as the version it previews ([A version higher than the preview](#a-version-higher-than-the-preview)). Not in v0.10.3 or earlier: [setdef/Cutter#118](https://github.com/setdef/Cutter/issues/118). A release whose tagged tree doesn't state its version, as one tagged before Cutter wrote your version files, gives Cutter nothing to find there, so a file you raise before your next release isn't found: push the tag with the commit that raises it, as [Release 1.0.0](../how-to/release-1.0.md) does, or list your files.
+A file you raise by hand above the release before, such as to `1.0.0`, stays found, since it stated that release's version in its tree, and a run treats it as a file you list that states a higher version: it writes nothing, and releases nothing from the commit as the version it previews ([A version higher than the preview](#a-version-higher-than-the-preview)). A release whose tagged tree doesn't state its version, as one tagged before Cutter wrote your version files, gives Cutter nothing to find there, so a file you raise before your next release isn't found: push the tag with the commit that raises it, as [Release 1.0.0](../how-to/release-1.0.md) does, or list your files.
 
 In a repository of several [packages](#packages), Cutter finds each package's files under the folder of its changelog alone, so no package takes another's. A lockfile above that folder still counts for a package whose manifest it locks, as a Cargo or uv workspace keeps one lockfile at its root.
 
@@ -947,7 +943,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@d99e399a547c9f2a275c406d52646c0d3a9241a7 # v0.10.3
+    uses: setdef/Cutter/.github/workflows/release.yml@d18468e4de9540fa0c3c67c99206486e75879760 # v0.10.4
     permissions:
       contents: write
       actions: write
@@ -985,7 +981,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@d99e399a547c9f2a275c406d52646c0d3a9241a7 # v0.10.3
+    uses: setdef/Cutter/.github/workflows/release.yml@d18468e4de9540fa0c3c67c99206486e75879760 # v0.10.4
     permissions:
       contents: write
       actions: write
@@ -1028,7 +1024,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@d99e399a547c9f2a275c406d52646c0d3a9241a7 # v0.10.3
+    uses: setdef/Cutter/.github/workflows/release.yml@d18468e4de9540fa0c3c67c99206486e75879760 # v0.10.4
     permissions:
       contents: write
       actions: write
@@ -1097,7 +1093,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@d99e399a547c9f2a275c406d52646c0d3a9241a7 # v0.10.3
+    uses: setdef/Cutter/.github/workflows/release.yml@d18468e4de9540fa0c3c67c99206486e75879760 # v0.10.4
     permissions:
       contents: write
       actions: write
