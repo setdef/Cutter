@@ -204,7 +204,7 @@ It reads the settings file it would write over only with `--force`, for the sett
 
 When a job calls the release or version workflow, its inputs say what the repository releases, and `cutter init` moves them; it then refuses `--changelog` and `--package`, with exit status 2, since either would change what the repository releases.
 
-Otherwise, a repository with one `CHANGELOG.md` or none, and no tag with a prefix, such as `invoice/v0.1.0`, releases one project, and `cutter init` asks nothing. With several changelogs, or tags with a prefix, it asks on a terminal whether the repository releases one project or packages apart, and proposes for each changelog in a folder the prefix of the tags whose prefix is the folder's path or name, or else the folder's name and `/`:
+Otherwise, a repository with one `CHANGELOG.md` or none, and no tag with a prefix, such as `invoice/v0.1.0`, releases one project, and `cutter init` asks nothing. With several changelogs, or tags with a prefix, it asks on a terminal whether the repository releases one project or packages apart, and proposes for each changelog in a folder the prefix of the tags whose prefix is the folder's path or name, or else the folder's name and `/`, except that when another changelog's folder has the same name, as `a/x` and `b/x` do, it proposes the folder's whole path and `/`:
 
 ```text
 The repository has 3 changelogs, and tags with the prefixes invoice/ and receipt-:
