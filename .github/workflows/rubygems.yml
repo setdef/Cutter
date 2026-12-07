@@ -1,0 +1,69 @@
+name: RubyGems.org
+
+on:
+  workflow_call:
+    inputs:
+      releases:
+        description: >-
+          The release workflow's releases output, as needs.release.outputs.releases gives it: a JSON object that
+          maps the tag prefix of each release the run published to its tag, version, and commit. For each release
+          whose version is above 1.0.0, Cutter pushes every file of the release GitHub published whose name ends in
+          .gem to RubyGems.org, with trusted publishing, and pushes nothing of 1.0.0 or a version before it, which
+          a person pushes. {} pushes nothing. A value that is no such object stops the run.
+        required: true
+        type: string
+      environment:
+        description: >-
+          The name of an environment of the calling repository for the job to name, with no deployment, so that
+          a trusted publisher on RubyGems.org that names the environment matches the job's token, and the
+          environment's rules for branches and tags decide which runs may push. GitHub creates an environment that
+          doesn't exist yet. A required reviewer or a wait timer holds each run of the job. Empty, the default,
+          means none.
+        required: false
+        type: string
+        default: ""
+
+permissions: {}
+
+jobs:
+  rubygems:
+    name: rubygems
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # id-token: write lets the job ask GitHub for the token that RubyGems.org
+    # takes in exchange for a key. issues: write lets it file, update, and
+    # close the issue of a release it can't push.
+    permissions:
+      contents: read
+      id-token: write
+      issues: write
+    environment:
+      name: ${{ inputs.environment }}
+      deployment: false
+    steps:
+      - name: Check out Cutter at the commit the caller pinned
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: cutter
+          persist-credentials: false
+      # setup-ruby reads the Ruby version from Cutter's mise.toml, so the one
+      # pin serves Cutter's development and its workflows.
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          working-directory: cutter
+          bundler: none
+      - name: Push to RubyGems.org
+        env:
+          CUTTER_GITHUB_TOKEN: ${{ github.token }}
+          CUTTER_RELEASES: ${{ inputs.releases }}
+          CUTTER_RUBYGEMS_URL: https://rubygems.org
+          CUTTER_ISSUES: "true"
+        # The run's token goes in on standard input, and the token that asks
+        # for the job's ID token, which the runner sets in every step's
+        # environment, on the line after it; `env -u` leaves both out of the
+        # environment of the Ruby process.
+        run: >-
+          printf '%s\n%s' "$CUTTER_GITHUB_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" |
+          env -u CUTTER_GITHUB_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_TOKEN ruby cutter/exe/rubygems

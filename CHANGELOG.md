@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The RubyGems.org workflow, `rubygems.yml`, which a job after your `release` job calls with the `releases` output: for each release after your gem's 1.0.0 that the run published, it pushes each `.gem` file of the GitHub release to RubyGems.org with trusted publishing, so you store no RubyGems.org key. A release it can't push gets an issue, and the job succeeds. Callers that don't call it see no change: [The RubyGems.org workflow](docs/reference/rubygems.md), [Push your gem to RubyGems.org](docs/how-to/push-gems.md).
+
 ### Fixed
 
 - A version you write by hand into the version files Cutter finds, such as `1.0.0`, keeps them found, as files that stated your last release's version in the tree of its tag: a passing run for trunk writes nothing and releases nothing from that commit as the version it previews, and says so in a notice, as for files you list. 0.10.2 no longer found such a file, so the run released the previewed version from a tree that states `1.0.0`. A run for a tag checks those files too: [Files Cutter finds](docs/reference/release.md#files-cutter-finds).

@@ -1,10 +1,11 @@
 # Reference
 
-Cutter has three reusable workflows. A job in your repository calls each one with `uses:`, pinned at a commit of Cutter. Each page gives a workflow's inputs, secrets, outputs, and permissions, what a run does, and every reason a run stops.
+Cutter has four reusable workflows. A job in your repository calls each one with `uses:`, pinned at a commit of Cutter. Each page gives a workflow's inputs, secrets, outputs, and permissions, what a run does, and every reason a run stops.
 
 - [The release workflow](release.md): `release.yml`, called by the job of your CI workflow that runs after every job that builds or tests, which shows on trunk the version each passing commit would release as, and releases what a tag's CI run built. On trunk it releases each passing commit whose changelog lists something new, with no tag pushed.
 - [The version workflow](version.md): `version.yml`, a job early in your CI workflow that tells your build which version to build with.
 - [The build cop](build-cop.md): `build-cop.yml`, which runs failed CI jobs again, finds the commit that turned a branch red, and reverts it.
+- [The RubyGems.org workflow](rubygems.md): `rubygems.yml`, a job after the `release` job, which pushes each gem that a release after your gem's 1.0.0 published to RubyGems.org, with trusted publishing.
 
 Cutter also has a command line, `cutter`, which you run on your computer or in your CI, and which the workflows don't need:
 

@@ -24,6 +24,8 @@ The token has limits that shape what Cutter does:
 | `actions: write` | reads the run's jobs, downloads its artifacts, starts your CI | reads CI runs, runs failed jobs again, starts your CI |
 | `issues: write` | lets the job file, update, and close the issues that say what a run left for a person. | the same, with `revert: true` |
 
+The RubyGems.org workflow's job needs `contents: read`, `id-token: write`, and `issues: write`, and nothing else: [Permissions](../reference/rubygems.md#permissions).
+
 The build cop with `revert: false` only reads, so that job needs `contents: read` and `actions: read`; raise both to `write`, and grant `issues: write`, when you set `revert: true`. Grant them on the job that calls Cutter, and keep `permissions:` empty, or read-only, at the top of the workflow, so your other jobs get none of them.
 
 ## A GitHub App
@@ -44,6 +46,14 @@ Within the build cop's job, Cutter keeps the key and the token it mints from the
 - To ask for the token, Cutter signs a JSON Web Token with the key, which GitHub takes as the App's for 5 minutes.
 - git gets the App's token as it gets the run's: from a file that only the runner's user can read, which Cutter deletes once the push returns. Neither token is ever on git's command line, in its environment, or in the clone's `.git/config`. The record step moves `stable`, and the release step makes a tag's reference, through GitHub's API, and git never gets the App's token there.
 - Cutter writes neither the key nor a token in the job's log, its summary, or its annotations. As soon as it mints a token, it writes the workflow command `::add-mask::` and the token to standard output, so that GitHub's runner hides the token in the rest of the job's log. The runner doesn't echo that command into the log: in [`src/Runner.Worker/ActionCommandManager.cs`](https://github.com/actions/runner/blob/main/src/Runner.Worker/ActionCommandManager.cs), `AddMaskCommandExtension` has `public bool OmitEcho => true;`, and the runner echoes a command's line only when `!extension.OmitEcho`. When GitHub refuses a request, Cutter writes the request and GitHub's status, and nothing of GitHub's answer.
+
+## RubyGems.org
+
+Cutter's [RubyGems.org workflow](../reference/rubygems.md) pushes your gem with [trusted publishing](https://guides.rubygems.org/trusted-publishing/), so you store no RubyGems.org key. Its job asks GitHub for a token that GitHub signs for that job, which says which repository, workflow, and environment the job runs in. RubyGems.org gives a key for the token when a trusted publisher of your gem matches it, and the key pushes only to the gems whose publishers match, for 15 minutes. Within the job, the run's token and the token that asks GitHub for the job's token reach Cutter's Ruby on standard input, and the key stays in Cutter's process: it is in no file, environment variable, or argument, and the runner hides it in the job's log.
+
+A trusted publisher for Cutter's workflow holds your repository and `setdef/Cutter/.github/workflows/rubygems.yml`, and RubyGems.org takes the token whichever commit of Cutter a job pins. So any workflow in your repository that calls Cutter's `rubygems.yml` can push your gem, from any branch or tag, as can anyone who may push such a workflow. Cutter's workflow pushes only the `.gem` files of a release that GitHub has published, after 1.0.0, so such a job pushes what your releases' pages list, and anyone who may publish a release on GitHub, or push a workflow that publishes one, can push a gem. To limit pushes to the runs you choose, keep the job in an environment whose rules allow only trunk, your release branches, and your version tags, and enter its name in the trusted publisher: [Let only some runs push](../how-to/push-gems.md#let-only-some-runs-push).
+
+RubyGems.org lets no one push a version twice, so a release once pushed can't be replaced, only yanked.
 
 ## Who may release
 
