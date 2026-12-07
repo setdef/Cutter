@@ -21,6 +21,12 @@ class VersionLineTest < Minitest::Test
     assert_equal "0.4.0", marked.stated(%(v0.3.0 # version\n0.4.0 # version\n))
   end
 
+  def test_takes_a_value_of_its_own_in_place_of_a_version
+    name = Cutter::VersionLine.new(below: "[package]", before: 'name = "', after: '"', value: /\A[a-z-]+\z/)
+
+    assert_equal "invoice-cli", name.stated(%([package]\nname = "invoice-cli"\nversion = "0.3.2"\n))
+  end
+
   def test_takes_a_line_only_with_a_version_between_the_texts
     assert_equal "0.3.2", GEM.stated(%(VERSION = "\#{MAJOR}"\nVERSION = ""\nVERSION = "0.3.2"\n))
   end

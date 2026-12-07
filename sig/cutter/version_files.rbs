@@ -591,8 +591,9 @@ module Cutter
     # line that starts with `below`, after the spaces and tabs that start
     # each, up to the next line as indented as that one that starts with
     # the first character of `below`, so that `[package]` stops at the next
-    # line that starts with `[`.
-    def initialize: (before: String, after: String, ?below: String?) -> void
+    # line that starts with `[`. With `value`, finds in place of a version
+    # a text that `value` matches whole, such as a package's name.
+    def initialize: (before: String, after: String, ?below: String?, ?value: Regexp) -> void
 
     # Returns the version on the first line in the section that holds
     # `before`, then a version, then `after`, or nil when no line does. A
@@ -691,8 +692,9 @@ module Cutter
     # The most bytes a version may have.
     LONGEST: Integer
 
-    # The texts `before` and `after` the version, compared as bytes.
-    def initialize: (String before, String after) -> void
+    # The texts `before` and `after` the version, compared as bytes, around
+    # a text that `value` matches whole, VERSION by default.
+    def initialize: (String before, String after, ?Regexp value) -> void
 
     # Returns where on `content`, a line without its ending, the first
     # version between the two texts is: the byte it starts at, and its
@@ -703,6 +705,7 @@ module Cutter
 
     @before: String
     @after: String
+    @value: Regexp
 
     private def length: (String content, Integer start) -> Integer?
     private def starts: (String content) -> Enumerator[Integer, untyped]

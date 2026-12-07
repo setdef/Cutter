@@ -10,9 +10,10 @@ module Cutter
     # a file from the caller's repository can't make it slow.
     LONGEST = 256
 
-    def initialize(before, after)
+    def initialize(before, after, value = VERSION)
       @before = before.b
       @after = after.b
+      @value = value
     end
 
     def found(content)
@@ -20,7 +21,7 @@ module Cutter
       # many times as the caller's file likes.
       starts(content).each do |start|
         size = length(content, start)
-        return [start, size] if size && size <= LONGEST && VERSION.match?(content.byteslice(start, size).to_s)
+        return [start, size] if size && size <= LONGEST && @value.match?(content.byteslice(start, size).to_s)
       end
       nil
     end
