@@ -1,0 +1,23 @@
+# frozen_string_literal: true
+
+require_relative "release_file"
+
+module Cutter
+  module GitHub
+    class PublishedFiles
+      def initialize(connection, repository)
+        @connection = connection
+        @repository = repository
+      end
+
+      def of(tag)
+        # GitHub answers this request for a published release alone, never a
+        # draft.
+        release = @connection.request("GET", "repos/#{@repository}/releases/tags/#{tag}").found_json
+        release&.fetch("assets")&.map { ReleaseFile.from(it) }
+      end
+
+      def bytes(file) = @connection.download(file.url)
+    end
+  end
+end

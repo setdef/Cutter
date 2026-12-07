@@ -4,6 +4,7 @@ require "json"
 require "net/http"
 require_relative "../concealed"
 require_relative "api_requests"
+require_relative "download"
 require_relative "exchange"
 
 module Cutter
@@ -42,6 +43,8 @@ module Cutter
           exchange(request)
         end
       end
+
+      def download(target) = Download.new(get(target, "application/octet-stream"), @timeouts, @log).bytes
 
       private
 

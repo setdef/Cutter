@@ -806,6 +806,44 @@ module Cutter
       private def upload_file: (String name, String path) -> String
     end
 
+    # The bytes of a release's file, through GitHub's API.
+    class Download
+      # Prepares to send `request`, as Exchange does with `timeouts` and
+      # `log`.
+      def initialize: (Net::HTTPRequest request, Hash[Symbol, Numeric] timeouts, IO | StringIO log) -> void
+
+      # Returns the answer's body. When the answer redirects, as GitHub's
+      # does to a link on another host, returns what SignedLink#bytes gives
+      # for that link. Raises Error for any other status, or as
+      # Exchange#answer does.
+      def bytes: () -> String
+
+      @request: Net::HTTPRequest
+      @timeouts: Hash[Symbol, Numeric]
+      @log: IO | StringIO
+    end
+
+    # A link that GitHub sends a release's file from, on another host, with
+    # a signature in its query that gives access to the file for a few
+    # minutes.
+    class SignedLink
+      # Reads the link from `location`, a redirection's `Location`.
+      def initialize: (String location) -> void
+
+      # Returns the bytes at the link, asked for without a token and with no
+      # header of GitHub's API, waiting no longer than `timeouts`, after
+      # writing the request to `log` as #to_s gives it. Raises Error, naming
+      # the request as #to_s does, for a status other than a success, a
+      # redirection included, or as Exchange#answer does.
+      def bytes: (Hash[Symbol, Numeric] timeouts, IO | StringIO log) -> String
+
+      # Returns `GET` and the link's scheme, host, port, and path, without
+      # its query.
+      def to_s: () -> String
+
+      @link: URI::Generic
+    end
+
     # Requests to GitHub's API, each with the token and the headers that the
     # API asks for.
     class ApiRequests
@@ -831,6 +869,56 @@ module Cutter
       private def uri: (String target) -> URI::Generic
       private def refusal: (Origin named, Origin own) -> String
       private def headers: () -> Hash[String, String]
+    end
+
+    # The files of a release that GitHub has published.
+    class PublishedFiles
+      # Asks for the releases of the repository `repository`, such as
+      # `acme/invoice`, through `connection`.
+      def initialize: (Connection connection, String repository) -> void
+
+      # Returns the files of the published release of the tag `tag`, such as
+      # `v1.2.0`, in GitHub's order, or nil when GitHub has no published
+      # release of it, as for a draft. Raises Error when GitHub refuses or
+      # fails the request.
+      def of: (String tag) -> Array[ReleaseFile]?
+
+      # Returns the bytes of `file`, as Connection#download does.
+      def bytes: (ReleaseFile file) -> String
+
+      @connection: Connection
+      @repository: String
+    end
+
+    # A file of a release, as GitHub lists it.
+    class ReleaseFile
+      # The file's name, such as `invoice-1.2.0.gem`.
+      attr_reader name: String
+
+      # The API's URL for the file, which PublishedFiles#bytes reads.
+      attr_reader url: String
+
+      # GitHub's digest of the file's bytes, such as `sha256:` and the hex
+      # digest, or nil when GitHub gives none.
+      attr_reader digest: String?
+
+      # Reads a file from `asset`, an object of the `assets` of GitHub's
+      # answer for a release.
+      def self.from: (Hash[String, untyped] asset) -> ReleaseFile
+
+      # Holds `name`, `url`, and `digest`.
+      def initialize: (String name, String url, String? digest) -> void
+
+      # Returns true when the file's name ends in `.gem`.
+      def gem?: () -> bool
+
+      # Returns true when `digest` is the SHA-256 digest of `bytes`, and
+      # false when it is another, or nil.
+      def holds?: (String bytes) -> bool
+
+      @name: String
+      @url: String
+      @digest: String?
     end
 
     # The files of a commit's tree, through GitHub's trees endpoint.
@@ -915,6 +1003,13 @@ module Cutter
       # Posts the file at `path` to `target`, a whole URL GitHub gave, as
       # `application/octet-stream`, and returns GitHub's answer.
       def upload: (String target, String path) -> Response
+
+      # Returns the bytes of the release's file at `target`, a URL GitHub
+      # gave as the file's `url`. When GitHub sends the bytes from another
+      # host, asks that host for them without the token, and writes that
+      # link to the log without its query. Raises Error as #request does, or
+      # when either answer's status isn't a success.
+      def download: (String target) -> String
 
       @requests: ApiRequests
       @token: String
@@ -1089,8 +1184,9 @@ module Cutter
     # One request to GitHub and its answer.
     class Exchange
       # Prepares to send `request`, waiting no longer than `timeouts`, and to
-      # write its method and URL to `log` first.
-      def initialize: (Net::HTTPRequest request, Hash[Symbol, Numeric] timeouts, IO | StringIO log) -> void
+      # write its method and URL to `log` first, or `shown` in their place
+      # when given.
+      def initialize: (Net::HTTPRequest request, Hash[Symbol, Numeric] timeouts, IO | StringIO log, ?shown: String?) -> void
 
       # Writes the request's method and URL to the log, sends the request on
       # a connection of its own, and returns GitHub's answer. Raises Error
@@ -1100,9 +1196,18 @@ module Cutter
       @request: Net::HTTPRequest
       @timeouts: Hash[Symbol, Numeric]
       @log: IO | StringIO
+      @shown: String?
+
+      # Writes the request's method and URL to the log, sends the request,
+      # and returns the answer as Net::HTTP gave it. Raises Error as
+      # #response does.
+      def answer: () -> Net::HTTPResponse
+
+      # Returns the request's method and path, as error messages give them,
+      # or `shown` in their place when given.
+      def target: () -> String
 
       private def line: () -> String
-      private def target: () -> String
       private def start: () { (Net::HTTP http) -> Net::HTTPResponse } -> Net::HTTPResponse
       private def secure?: () -> bool
     end

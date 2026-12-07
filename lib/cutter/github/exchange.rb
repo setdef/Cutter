@@ -9,24 +9,27 @@ require_relative "response"
 module Cutter
   module GitHub
     class Exchange
-      def initialize(request, timeouts, log)
+      def initialize(request, timeouts, log, shown: nil)
         @request = request
         @timeouts = timeouts
         @log = log
+        @shown = shown
       end
 
-      def response
+      def response = Response.new(target, answer)
+
+      def answer
         @log.puts "Cutter: #{line}"
-        Response.new(target, start { |http| http.request(@request) })
+        start { |http| http.request(@request) }
       rescue Timeout::Error, SystemCallError, SocketError
         raise Unanswered, "#{target} failed with #{$ERROR_INFO.class}"
       end
 
+      def target = @shown || "#{@request.method} #{@request.path}"
+
       private
 
-      def line = "#{@request.method} #{@request.uri}"
-
-      def target = "#{@request.method} #{@request.path}"
+      def line = @shown || "#{@request.method} #{@request.uri}"
 
       def start(&)
         uri = @request.uri
