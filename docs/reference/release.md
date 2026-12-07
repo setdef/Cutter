@@ -106,8 +106,6 @@ A run that holds its release then finishes an older release, as [Finishing a rel
 
 ## Version files
 
-Not in v0.9.1 or earlier: [setdef/Cutter#98](https://github.com/setdef/Cutter/issues/98).
-
 Cutter keeps the files that state your project's version, such as a gem's `version.rb` or a crate's `Cargo.toml`, in step with the version it releases, so that the tree of each tag states the version it is tagged as. You list the files in [the settings file](#the-settings-file), under `version-files`. Cutter runs none of your code to read or write them: each file's entry, its declaration, says where the version stands on one line, and Cutter rewrites the version there and leaves every other byte of the file as it was, line endings included.
 
 <!--
@@ -177,8 +175,6 @@ Every text is literal, compared byte for byte, and never a regular expression. T
 | `uv.lock` | `version = "0.4.0"`, below `name = "invoice-tools"`, for the `name` `Invoice_Tools` or `invoice-tools`: uv writes a project's name in lowercase, with `-` for each run of `-`, `_`, and `.`, and Cutter writes the `name` so before it looks for it. |
 | `package-lock.json` | Two lines: `"version": "0.4.0"`, the first in the file, and `"version": "0.4.0"` below `"": {`, your package's entry in `packages`, however the file is indented. It takes no `name`. |
 
-Not in v0.10.0 or earlier: the kinds `Gemfile.lock`, `Cargo.lock`, `uv.lock`, and `package-lock.json`, and `name`: [setdef/Cutter#106](https://github.com/setdef/Cutter/issues/106).
-
 Bundler, Cargo, and uv refuse a locked install whose lockfile states another version of your package than its manifest: `BUNDLE_FROZEN=true bundle install`, `cargo build --locked`, and `uv sync --locked` fail. npm's `npm ci` passes, and `npm install` writes both lines again. So declare a lockfile beside the manifest it locks, and Cutter writes both in one version commit.
 
 Each kind is a declaration Cutter ships, or two for a kind of two lines, so a kind it lacks is one you write yourself, as the `README.md` entry in the example does. A file that states the version on several lines needs one declaration for each line that a `before`, an `after`, and a `below` can tell apart; one that states it across several lines, or on a line no such texts tell apart, can't be declared.
@@ -223,8 +219,6 @@ Leave the files you declare out of your [`record-command`](#record-command). The
 
 ## Carrying fixes to release lines
 
-Not in v0.6.2 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87). v0.6.2 and earlier carry every fix onto every line whose branch exists, and cut a line's branch when a newer minor version releases.
-
 From 1.0.0 on, each fix that releases from trunk reaches the people who use an older minor version too, on the lines your backport policy keeps living. Cutter cherry-picks it onto each such line, the line's CI tests it, and the line's passing run releases the patch, as [Releasing a commit with no tag pushed](#releasing-a-commit-with-no-tag-pushed) describes. Nobody cuts a branch, cherry-picks, or pushes a tag.
 
 - **A fix** is a commit on trunk that adds entries under `### Fixed` or `### Security` in `## [Unreleased]`, and none under another heading or marked `**Breaking:**`. A commit that adds a feature with its fix isn't carried, since a line releases patches alone. A commit that only rewords an entry adds none, so it isn't carried. Cutter compares the entries of a commit's changelog with its first parent's as it does for a release's new entries, so an entry reworded where it stood is no added one, and neither is one added in the same stretch of lines that rewords another, where Cutter can't tell which is new. Cherry-pick such a fix onto the line yourself, with `git cherry-pick -x`. A fix that adds entries under `### Security` alone is a security fix, one that adds entries under `### Fixed` alone is a fixed one, and one that adds entries under both goes to the lines that either kind's rules name.
@@ -232,8 +226,6 @@ From 1.0.0 on, each fix that releases from trunk reaches the people who use an o
 - **A living line** is one that your backport policy names for at least one kind of fix: [The backport policy](#the-backport-policy).
 
 ### The backport policy
-
-Not in v0.6.2 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87).
 
 The `backports` setting of [the settings file](#the-settings-file) says which lines live, for each kind of fix apart, since a project may carry security fixes further back than other fixes. This policy carries a fixed fix onto the newest line, and a security fix onto the newest line of each of the two newest major versions and onto every line released within the last year, and ends `release/1.0` after June 30, 2027:
 
@@ -271,8 +263,6 @@ Each rule takes a whole number above 0 as its N:
 Cutter works out which lines live from the policy and your tags in each run that carries, and stores nothing.
 
 #### The default policy
-
-Not in v0.9.3 or earlier: [setdef/Cutter#105](https://github.com/setdef/Cutter/issues/105).
 
 With no `backports` setting, or no settings file, Cutter follows the default policy: a fixed fix goes to the newest line, and a security fix to the newest line of each of the two newest major versions, with no end-of-life date. It is this policy:
 
@@ -425,9 +415,9 @@ Without the file, or with a file that holds none of the five keys, such as one t
 
 The file may also hold the [build cop's](build-cop.md#the-settings-file) settings under a `build-cop` key. The release and version workflows read none of them, and refuse a `build-cop` key that the build cop couldn't use. A file that holds only that key leaves these workflows on their inputs.
 
-The file also lists the files that state your project's version, under a `version-files` key, which no input gives, and which is read whichever of the file and the inputs gives the other settings: [Version files](#version-files). Not in v0.9.1 or earlier: [setdef/Cutter#98](https://github.com/setdef/Cutter/issues/98).
+The file also lists the files that state your project's version, under a `version-files` key, which no input gives, and which is read whichever of the file and the inputs gives the other settings: [Version files](#version-files).
 
-The file also holds the [backport policy](#the-backport-policy), under a `backports` key, which no input gives. The release job's carry step reads it whichever of the file and the inputs gives the other settings, so a file that holds only a `backports` key gives the policy and leaves the five settings to the inputs. Not in v0.6.2 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87).
+The file also holds the [backport policy](#the-backport-policy), under a `backports` key, which no input gives. The release job's carry step reads it whichever of the file and the inputs gives the other settings, so a file that holds only a `backports` key gives the policy and leaves the five settings to the inputs.
 
 Cutter can't use a file:
 
@@ -446,8 +436,6 @@ Cutter stops every run for such a file, a run for a branch it previews nothing o
 Cutter publishes a JSON Schema of the file, `schema/cutter.schema.json`, JSON Schema draft 2020-12, beside its workflows, so that an editor completes and checks the file. Point your editor at the schema at the commit of Cutter you pin, whose raw address is `https://raw.githubusercontent.com/setdef/Cutter/`, that commit's full SHA, and `/schema/cutter.schema.json`. The schema can't say that two packages may not share a prefix, so only Cutter refuses that.
 
 ### Deprecated settings
-
-Not in v0.9.2 or earlier: [setdef/Cutter#104](https://github.com/setdef/Cutter/issues/104).
 
 A later major version of Cutter will remove two ways to configure the release and version workflows. Until then, both work as they did, and a run says so in a notice.
 
@@ -799,7 +787,7 @@ Each message gives what Cutter found and what to do. With issues, a message for 
 | `invoice/v1.0.1 points at 4f2a9c1, which is on neither trunk nor invoice/release/1.0` | A package's patch tag from 1.0.0 on is on a commit that isn't on `trunk`, or on the package's release branch. |
 | `invoice/v0.4.0 points at 4f2a9c1, which is not on trunk, and Cutter releases a package's tag from a release branch only for a patch from 1.0.0 on` | A package's tag of any other version is on a commit that isn't on `trunk`. |
 | `test did not pass in this run, so v0.4.0 is not released` | A job of this run failed or was skipped. The message lists each one. |
-| `the version files at 4f2a9c1 don't all state 0.4.0: lib/invoice/version.rb states 0.3.2; tag the next version on a commit whose version files state it` | A file that states the version, as [Version files](#version-files) lists them, states another version in the tagged tree, holds no line its declaration describes, or isn't a file there. The message lists each. Not in v0.9.1 or earlier: [setdef/Cutter#98](https://github.com/setdef/Cutter/issues/98). |
+| `the version files at 4f2a9c1 don't all state 0.4.0: lib/invoice/version.rb states 0.3.2; tag the next version on a commit whose version files state it` | A file that states the version, as [Version files](#version-files) lists them, states another version in the tagged tree, holds no line its declaration describes, or isn't a file there. The message lists each. |
 | `CHANGELOG.md at 4f2a9c1 calls for 0.4.0, not 0.3.3` | The tag's version isn't the one the changelog calls for. For a package, the message gives both as its tags: `gems/invoice/CHANGELOG.md at 4f2a9c1 calls for invoice/v0.4.0, not invoice/v0.3.3`. |
 | `CHANGELOG.md at 4f2a9c1 lists nothing new since v0.3.2` | Nothing to release. |
 | `CHANGELOG.md at 4f2a9c1 lists nothing under ## [Unreleased]` | Nothing to release, and GitHub has no release before it. |

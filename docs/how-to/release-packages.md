@@ -188,8 +188,6 @@ A run for trunk releases no package of several, since one run's outputs and reco
 
 ## Release a fix for an older version of a package
 
-Not in v0.6.2 or earlier: [setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87).
-
 From 1.0.0 on, Cutter carries each fix of a package that releases from trunk onto the package's release branches that the backport policy keeps living, as it does for a repository of one project, with one policy for every package, each package's lines judged among its own tags: [Release a fix for an older version](patch-release.md) gives the reasons for each step. A package's release branch is named with its tag prefix and then `release/X.Y`, such as `invoice/release/1.0` for `invoice/` and `gems/invoice/release/1.0` for `gems/invoice/`. A tag of `invoice` on another package's branch, or on `release/1.0` with no prefix, stops the run.
 
 In this example, `invoice` released 1.1.0 from trunk, and the backport policy keeps its 1.0 line living. You fix a bug on trunk, with a test and an entry under `### Fixed` in `gems/invoice/CHANGELOG.md`, and push the tag `invoice/v1.1.1` on that commit once trunk's CI run for it passes, since a run for trunk releases no package of several. The tag's run publishes `invoice/v1.1.1`, and carries the fix onto `invoice/release/1.0`:

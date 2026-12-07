@@ -1,7 +1,5 @@
 # Keep the version files of a project installed from its tag in step
 
-Not in v0.9.1 or earlier: [setdef/Cutter#98](https://github.com/setdef/Cutter/issues/98).
-
 In this guide, you list the files that state your project's version in `.config/cutter.yml`, so that Cutter writes each new version into them before it releases, and the tree of each tag states the version it is tagged as. You need it when people install your project straight from its git tag.
 
 You need a CI workflow with a `release` job that calls Cutter's release workflow, and a `version` job that calls Cutter's version workflow, as [Publish what your CI builds](publish-ci-artifacts.md#write-the-version-into-your-project) shows. The examples use a gem, `invoice`, whose `lib/invoice/version.rb` has `VERSION = "0.4.0"`.
