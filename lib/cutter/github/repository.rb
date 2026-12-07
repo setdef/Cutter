@@ -4,6 +4,7 @@ require "uri"
 require_relative "connection"
 require_relative "repository_path"
 require_relative "tags"
+require_relative "tree_listing"
 
 module Cutter
   module GitHub
@@ -50,6 +51,8 @@ module Cutter
         query = URI.encode_www_form(ref: commit)
         @connection.raw("#{@repository}/contents/#{RepositoryPath.new(path)}?#{query}").file_text
       end
+
+      def tree(commit) = TreeListing.new(@connection, @repository).paths(commit)
 
       private
 

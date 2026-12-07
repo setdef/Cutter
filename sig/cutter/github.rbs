@@ -161,6 +161,11 @@ module Cutter
       # `..` part. One request.
       def file: (String path, String commit) -> String?
 
+      # Returns the path, from the repository's root, of every file in the
+      # tree of the commit `commit`, as TreeListing#paths lists them. One
+      # request.
+      def tree: (String commit) -> Array[String]?
+
       @connection: Connection
       @repository: String
       @refs: Tags
@@ -799,6 +804,23 @@ module Cutter
       private def upload_contents: (Hash[String, String] contents) -> untyped
       private def upload_written: (String folder, Hash[String, String] contents) -> Hash[String, String]
       private def upload_file: (String name, String path) -> String
+    end
+
+    # The files of a commit's tree, through GitHub's trees endpoint.
+    class TreeListing
+      # Lists the trees of the repository whose API path is `repository`,
+      # such as `repos/acme/invoice`, through `connection`.
+      def initialize: (Connection connection, String repository) -> void
+
+      # Returns the path, from the repository's root, of every file in the
+      # tree of the commit `commit`, a full SHA, at any depth, and of no
+      # folder or submodule. Returns nil when GitHub cuts the listing short,
+      # as it does past 100,000 entries or 7 MB. Raises Error when the
+      # request fails. One request.
+      def paths: (String commit) -> Array[String]?
+
+      @connection: Connection
+      @repository: String
     end
 
     # What GitHub says about the tags of one repository.
