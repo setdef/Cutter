@@ -36,7 +36,9 @@ module Cutter
       def self.quoted(text)
         # YAML 1.1 and 1.2 both read a JSON string as the same string.
         # Quoting every string keeps a value such as `yes` or `1:30` the
-        # string it is in every reader, Psych and an editor alike.
+        # string it is in every reader, Psych and an editor alike. Psych.dump
+        # would write `0o17` and `1e3` plain, which Psych reads back as
+        # strings and an editor's YAML 1.2 reads as numbers.
         JSON.generate(text).gsub(RAW) { format("\\u%04x", it.ord) }
       end
     end

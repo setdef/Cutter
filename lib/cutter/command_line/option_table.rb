@@ -10,6 +10,8 @@ module Cutter
       OPTIONS = {
         directory: ["-C", "--directory DIR", "Run as if cutter started in DIR"],
         config: ["--config FILE", "Use FILE as the settings file; lint reads - as standard input"],
+        # No list of values here: OptionParser completes a prefix of one, as
+        # `js` to `json`, even with require_exact.
         format: ["--format FORMAT"],
         json: ["--json", "Write the answer as json, as --format json does"],
         quiet: ["-q", "--quiet", "Leave out the line that sums up the answer"],

@@ -10,7 +10,7 @@ The desk returns the run's exit status instead of telling the workflow whether i
 
 ## Finding an issue with no state
 
-A run keeps no state ([ADR 0004](../decisions/0004-the-build-cop-keeps-no-state-between-runs-and-decides-each-branchs-next-step-from-githubs-answers-alone.md)), so it finds the issue for a problem in GitHub's answers alone: the label `cutter` narrows the list, the author `github-actions[bot]` rules out a person's issue that someone labeled, and a hidden marker on the body's first line holds the problem's key. The other ways to find an issue each lost:
+A run keeps nothing between runs ([ADR 0004](../decisions/0004-the-build-cop-keeps-no-state-between-runs-and-decides-each-branchs-next-step-from-githubs-answers-alone.md)), so it finds the issue for a problem in GitHub's answers alone: the label `cutter` narrows the list, the author `github-actions[bot]` rules out a person's issue that someone labeled, and a hidden marker on the body's first line holds the problem's key. The other ways to find an issue each lost:
 
 - **The title as the key.** A person may retitle an issue, and the next run would file a second one.
 - **The marker alone, without the label.** A repository's open issues can run to thousands, a request for each 100, in every run.
@@ -19,7 +19,7 @@ A run keeps no state ([ADR 0004](../decisions/0004-the-build-cop-keeps-no-state-
 
 ## What an issue says
 
-The body gives the run's messages in a fenced code block. GitHub links no mention or issue reference inside code, so a name from the calling repository, such as `packages/@acme/a.js` or a job named with `#12`, notifies nobody. Escaping each name in Markdown, as the build cop's summary does, lost: no doc says whether GitHub finds mentions before or after Markdown reads the escapes, and no run of Cutter's may notify anyone.
+The body gives the run's messages in a fenced code block. GitHub doesn't link a mention or an issue reference inside code, so a name from the calling repository, such as `packages/@acme/a.js` or a job named with `#12`, notifies nobody. Escaping each name in Markdown, as the build cop's summary does, lost: no doc says whether GitHub finds mentions before or after Markdown reads the escapes, and no run of Cutter's may notify anyone.
 
 A run edits the body of the open issue while its problem lasts, so the body links the newest run. A comment for each run lost, because GitHub notifies every subscriber of each comment, and the build cop runs twice an hour. Closing adds a line to the body in the same request that closes.
 
@@ -29,4 +29,4 @@ A run edits the body of the open issue while its problem lasts, so the body link
 - **A secondary rate limit can read as a refusal.** GitHub may answer one with a 403 that carries neither `retry-after` nor an `x-ratelimit-remaining` of 0, and Cutter can't tell it from a refusal of the caller's setup. The build cop then files its `build-cop setup` issue, which a later run closes. Filing creates content, which GitHub limits more tightly than reading, so the desk can meet such a 403 too; its advice to grant `issues: write` then puts nothing right.
 - **Two runs at once can file two issues for one problem.** A run lists the open issues and then files, and nothing stops another run between the two. The build cop's main runs share one queued group, but its watch has its own group, the release workflow's run for a tag and a run for a branch are in different groups, and each run for a branch Cutter releases nothing from has a group of its own. A later run updates the first issue it finds and closes every issue of a problem it finds gone.
 - **`release stable` after a person moves `stable`.** The issue stays open until a release's record step looks at `stable` again; a run for a branch with nothing to record doesn't.
-- **What the tests can't show.** The stand-in for GitHub's API answers what each test tells it to. These rest on GitHub alone: that GitHub creates the label `cutter` when the run's token files the first issue with it; that it lists no issues for a label that doesn't exist yet; that it gives `github-actions[bot]` as the author of an issue the run's token files; that it notifies nobody of an edited body; and that it links nothing inside code in a body or a title.
+- **What the tests can't show.** The stand-in for GitHub's API answers what each test tells it to. These rest on GitHub alone: that GitHub creates the label `cutter` when the run's token files the first issue with it; that it answers an empty list for a label that doesn't exist yet; that it gives `github-actions[bot]` as the author of an issue the run's token files; that it notifies nobody of an edited body; and that it links nothing inside code in a body or a title.

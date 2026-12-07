@@ -44,7 +44,8 @@ module Cutter
 
       def written(words)
         # The text of a short answer waits in a buffer, so that a closed pipe
-        # shows here and not after the program is done.
+        # shows here and not after the program is done: on Windows, a Ruby
+        # whose unwritten output met a closed pipe at exit ended with 0.
         Dispatch.new(@console, @commands).answer(words).tap { @console.out.flush }
       rescue Errno::EPIPE
         # The reader has stopped reading, so there is nothing left to say.
