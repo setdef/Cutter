@@ -51,7 +51,7 @@ The build cop reverts only what it can revert safely and push with the token it 
 - **A commit whose revert doesn't apply cleanly,** because later commits changed the same lines.
 - **A commit whose message has the line `This reverts commit SHA.`,** which may be a revert whose subject a person rewrote. Reverting it would bring back the change it reverted.
 - **A revert,** and Cutter's record commits, which nobody should need to undo.
-- **Cutter's version commit.** Not in v0.10.1 or earlier: [setdef/Cutter#108](https://github.com/setdef/Cutter/issues/108). Cutter's release workflow writes a release's version into your version files in this commit, and a revert of it comes back: the next passing run finds that the files don't state the version it previews, and writes the commit again. A person fixes the cause, in the `version-files` declarations or in what the version broke, such as a lockfile that a locked install refuses.
+- **Cutter's version commit.** Cutter's release workflow writes a release's version into your version files in this commit, and a revert of it comes back: the next passing run finds that the files don't state the version it previews, and writes the commit again. A person fixes the cause, in the `version-files` declarations or in what the version broke, such as a lockfile that a locked install refuses.
 
 Each of these leaves trunk red, and the build cop's run fails with the reason, so it shows in your Actions tab.
 

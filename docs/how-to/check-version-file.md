@@ -77,8 +77,6 @@ The run of `9c8b7a6` finds the file stating `0.5.0`, and releases `v0.5.0` from 
 
 Cutter pushes the version commit with the run's token, as it pushes the record commit, so a rule on trunk has to let `github-actions[bot]` push: [Let Cutter push to trunk](../reference/README.md#let-cutter-push-to-trunk). On a release branch whose workflow files differ from your default branch's, it needs a [GitHub App](../reference/release.md#a-github-app).
 
-Not in v0.10.1 or earlier: [setdef/Cutter#108](https://github.com/setdef/Cutter/issues/108).
-
 The build cop never reverts a version commit, even when it turns trunk red, since the next passing run would write it again. It reports the commit instead, and you put the cause right, in the declarations or in what the version broke: [What it never reverts](../reference/build-cop.md#what-it-never-reverts).
 
 ## Release a version you tag yourself
