@@ -20,7 +20,7 @@ module Cutter
     def chosen
       # A version its files don't state is written first, and released from
       # that commit's run, whether or not this run would release it.
-      writes = VersionWrites.needed(@github, @previews, @env.fetch("GITHUB_SHA"))
+      writes = VersionWrites.needed(@github, @previews)
       return UntaggedReleases.of(@env, @github, @previews) if writes.empty?
 
       VersionCommit.new(@env, @github, writes, @checkouts)

@@ -4,11 +4,11 @@ require_relative "version_write"
 
 module Cutter
   module VersionWrites
-    def self.needed(github, previews, commit) = previews.filter_map { of(github, it, commit) }.select(&:needed?)
+    def self.needed(github, previews) = previews.filter_map { of(github, it) }.select(&:needed?)
 
-    def self.of(github, preview, commit)
+    def self.of(github, preview)
       tag = preview.releasable
-      tag && VersionWrite.new(preview, tag, preview.project.version_files.at(github, commit, preview.news))
+      tag && VersionWrite.new(preview, tag, preview.project.files_at(github, preview.news))
     end
   end
 end

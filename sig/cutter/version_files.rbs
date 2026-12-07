@@ -123,6 +123,9 @@ module Cutter
   # What a release knows of the release before its commit, which tells
   # which files state the project's version there.
   interface _Before
+    # Returns the full SHA of the commit.
+    def commit: () -> String
+
     # Returns the version of the highest tag before the commit, or nil when
     # there is none.
     def previous_version: () -> Version?
@@ -131,10 +134,12 @@ module Cutter
   # The files that state a project's version, at whichever commit a run
   # asks about.
   interface _VersionFiles
-    # Returns the files at `commit`, to read through `github`, for a
-    # project whose release before the commit `news` knows. Asks GitHub
-    # nothing until the StatedFiles is asked.
-    def at: (_Contents github, String commit, _Before news) -> StatedFiles
+    # Returns the files at the commit of `news`, to read through `github`,
+    # for a project whose release before that commit `news` knows, and
+    # whose folder, from the repository's root, is `folder`, or the empty
+    # string for the whole repository. Asks GitHub nothing until the
+    # StatedFiles is asked.
+    def at: (_Contents github, _Before news, String folder) -> StatedFiles
 
     # Returns true when the settings declare no file for the project, by an
     # empty list or by none.
@@ -152,9 +157,9 @@ module Cutter
     # The files `files`, in the order the settings file declares them.
     def initialize: (Array[VersionFile] files) -> void
 
-    # Returns the files, to read at `commit` through `github`. Asks nothing
-    # of `_news`, or of GitHub until the StatedFiles is asked.
-    def at: (_Contents github, String commit, _Before _news) -> StatedFiles
+    # Returns the files, to read at the commit of `news` through `github`,
+    # wherever they are. Asks GitHub nothing until the StatedFiles is asked.
+    def at: (_Contents github, _Before news, String _folder) -> StatedFiles
 
     # Returns true when the project declares an empty list.
     def none?: () -> bool
@@ -168,9 +173,9 @@ module Cutter
     # Holds no file.
     def initialize: () -> void
 
-    # Returns no file, at `commit`, through `github`. Asks nothing of
-    # `_news`, or of GitHub.
-    def at: (_Contents github, String commit, _Before _news) -> StatedFiles
+    # Returns no file, at the commit of `news`, through `github`. Asks
+    # GitHub nothing.
+    def at: (_Contents github, _Before news, String _folder) -> StatedFiles
 
     # Returns true.
     def none?: () -> bool
@@ -216,15 +221,15 @@ module Cutter
 
   # The versions that a run for a branch writes into its projects' files.
   module VersionWrites
-    # Returns the write of each project of `previews` whose `commit` a tag
+    # Returns the write of each project of `previews` whose commit a tag
     # could release and whose version files there don't state the version,
     # as VersionWrite#needed? says, reading the files through `github`.
-    def self.needed: (_Contents github, Array[Preview] previews, String commit) -> Array[VersionWrite]
+    def self.needed: (_Contents github, Array[Preview] previews) -> Array[VersionWrite]
 
     # Returns the write of the version `preview` shows, when a tag of it
-    # could release `commit`, with the files read there, or nil when no tag
-    # could.
-    def self.of: (_Contents github, Preview preview, String commit) -> VersionWrite?
+    # could release the commit its news is of, with the files read there,
+    # or nil when no tag could.
+    def self.of: (_Contents github, Preview preview) -> VersionWrite?
   end
 
   # The commit a run for a branch writes before it releases a version that

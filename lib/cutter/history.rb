@@ -11,6 +11,9 @@ module Cutter
       @ancestry = {}
     end
 
+    # @dynamic commit
+    attr_reader :commit
+
     def latest = earlier.first
 
     def latest_released

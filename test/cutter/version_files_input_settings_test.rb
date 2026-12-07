@@ -7,6 +7,8 @@ require "support/fake_github"
 class VersionFilesInputSettingsTest < Minitest::Test
   GEM = { "path" => "lib/invoice/version.rb", "kind" => "version.rb" }.freeze
   INPUTS = { "CUTTER_CHANGELOG" => "CHANGELOG.md", "CUTTER_PACKAGES" => "" }.freeze
+  # The project has no release before the commit, so Cutter finds nothing.
+  NO_RELEASE = Data.define(:commit, :previous_version).new("4f2a9c1", nil)
 
   def initialize(name)
     super
@@ -35,7 +37,7 @@ class VersionFilesInputSettingsTest < Minitest::Test
 
   private
 
-  def paths(project) = project.version_files.at(@github, "4f2a9c1", nil).files.map(&:path)
+  def paths(project) = project.files_at(@github, NO_RELEASE).files.map(&:path)
 
   def inputs(env) = Cutter::InputSettings.new(env, Cutter::Backports::DEFAULT, @declared)
 end

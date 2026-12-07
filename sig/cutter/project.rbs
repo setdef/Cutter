@@ -12,9 +12,11 @@ module Cutter
     # `CHANGELOG.md`.
     attr_reader changelog: String
 
-    # The files that state the project's version, at whatever commit they
-    # are read.
-    attr_reader version_files: _VersionFiles
+    # Returns the files that state the project's version at the commit of
+    # `news`, to read through `github`, as its version files give them for
+    # the project's folder, for the release before that commit that `news`
+    # knows.
+    def files_at: (_Contents github, _Before news) -> StatedFiles
 
     # Returns the tag named `name`, read as a tag of this project.
     def tag: (String name) -> Tag
@@ -48,6 +50,10 @@ module Cutter
     @version_files: _VersionFiles
 
     private def prefix: () -> String
+
+    # The project's folder, from the repository's root: the whole
+    # repository, as the empty string.
+    private def folder: () -> String
   end
 
   # One package of several in a repository: its tags are its tag prefix,

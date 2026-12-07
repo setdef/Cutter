@@ -10,8 +10,10 @@ module Cutter
       @version_files = version_files
     end
 
-    # @dynamic changelog, version_files
-    attr_reader :changelog, :version_files
+    # @dynamic changelog
+    attr_reader :changelog
+
+    def files_at(github, news) = @version_files.at(github, news, folder)
 
     def tag(name) = Tag.new(name, prefix)
 
@@ -33,5 +35,7 @@ module Cutter
     private
 
     def prefix = ""
+
+    def folder = ""
   end
 end

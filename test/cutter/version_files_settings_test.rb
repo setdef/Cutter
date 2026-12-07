@@ -8,6 +8,8 @@ class VersionFilesSettingsTest < Minitest::Test
   GEM = { "path" => "lib/invoice/version.rb", "kind" => "version.rb" }.freeze
   README = { "path" => "README.md", "below" => "## Install", "before" => 'tag: "v', "after" => '"' }.freeze
   TEXT = %(VERSION = "0.3.2"\n## Install\ngem "invoice", tag: "v0.3.1"\n)
+  # The project has no release before the commit, so Cutter finds nothing.
+  NO_RELEASE = Data.define(:commit, :previous_version).new("4f2a9c1", nil)
 
   def initialize(name)
     super
@@ -53,7 +55,7 @@ class VersionFilesSettingsTest < Minitest::Test
     files_of(@settings.packages.to_a.fetch(0))
   end
 
-  def files_of(project) = project.version_files.at(@github, "4f2a9c1", nil).files
+  def files_of(project) = project.files_at(@github, NO_RELEASE).files
 
   def paths(project) = files_of(project).map(&:path)
 end

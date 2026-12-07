@@ -715,6 +715,9 @@ module Cutter
     # whose full SHA is `commit`.
     def initialize: (_GitHub github, String commit, Project project) -> void
 
+    # The full SHA of the commit.
+    attr_reader commit: String
+
     # Returns the tag of the highest version before the commit, whether or
     # not GitHub has a release for it, or nil when there is none. Asks
     # GitHub for the tags, and whether each comes before the commit, highest
@@ -891,6 +894,9 @@ module Cutter
     # Returns the version of the highest tag before the commit, whether or
     # not GitHub has a release for it, or nil when there is none.
     def previous_version: () -> Version?
+
+    # Returns the full SHA of the commit whose changelog this is.
+    def commit: () -> String
 
     # Returns true when the repository has a tag of the version of `tag` on
     # another commit than this one, as History#taken? says.

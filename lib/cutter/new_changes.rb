@@ -30,6 +30,8 @@ module Cutter
 
     def previous_version = @history.latest&.version
 
+    def commit = @history.commit
+
     def taken?(tag) = @history.taken?(tag)
 
     def on_commit = @history.on_commit
