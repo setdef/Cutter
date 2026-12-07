@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "denied_status"
 require_relative "record_again"
 
 module Cutter
@@ -11,9 +12,6 @@ module Cutter
     # fetched.
     LOST = /^!\t[^\t]*\t\[rejected\] \((?:non-fast-forward|fetch first)\)$/
 
-    # What git says on standard error when GitHub answers its request with a
-    # status that says the token may not push, or see the repository.
-    DENIED = /The requested URL returned error: (401|403|404)/
     # What #problem returns when git failed to push, and GitHub gave no
     # refusal.
     FAILED = RecordAgain.to("git push failed")
@@ -28,7 +26,7 @@ module Cutter
     def unpushed_or_denied(raced, failed) = denied || unpushed(raced, failed)
 
     def denied
-      code = @err[DENIED, 1]
+      code = DeniedStatus.new(@err).code
       "GitHub answered #{code} to the push to #{@branch}" if code && !@pushed
     end
 

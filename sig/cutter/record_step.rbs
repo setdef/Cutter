@@ -110,10 +110,6 @@ module Cutter
     # Matches git's line for a branch that has commits the push lacks.
     LOST: Regexp
 
-    # Matches what git says on standard error when GitHub answers its
-    # request with 401, 403, or 404.
-    DENIED: Regexp
-
     # What #problem returns when git failed to push and GitHub gave no
     # refusal, with RecordAgain's advice.
     FAILED: String

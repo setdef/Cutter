@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A push of the build cop's revert, or of the release workflow's carried fixes, that GitHub answers with a status of 401 or 404 is a refusal that a person puts right, as one answered with 403 is: the build cop's run files an issue or fails, and the carry step files the line's `can't take carried fixes` issue. git words those two answers as `Authentication failed for` and `repository not found`, with no status in them, and Cutter took the push for a failure that a later run may not meet, so it only warned in every run.
 - The build cop never reverts the version commit of Cutter's release workflow, `chore: write v0.4.0 into the version files`, of a project or of several packages, as it never reverts the commit that records a release. A reverted version commit came back with the next passing run, and each cycle cost CI runs and a revert. The build cop reports the commit and says that a person puts the cause right, in the `version-files` declarations or in what the version broke: [What it never reverts](docs/reference/build-cop.md#what-it-never-reverts).
 
 ## [0.10.1] - 2026-12-05

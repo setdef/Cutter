@@ -45,10 +45,31 @@ class PushAnswerTest < Minitest::Test
     assert_nil Cutter::PushAnswer.new("#{TO} \tHEAD:refs/heads/trunk\tdc65091..6f5ef80\nDone\n", true, "trunk").problem
   end
 
+  # git 2.54.0's words on standard error for a push that a server refused with each status. For 401 and 404
+  # they come from the request that asks which refs the server has, and hold no curl line, so no status.
+  REFUSED_WITH = {
+    401 => "fatal: Authentication failed for 'https://github.com/acme/invoice.git/'\n",
+    403 => "fatal: unable to access 'https://github.com/acme/invoice.git/': The requested URL returned error: 403\n",
+    404 => "fatal: repository 'https://github.com/acme/invoice.git/' not found\n"
+  }.freeze
+
   def test_finds_a_push_denied_by_the_status_githubs_answer_gave
-    err = "fatal: unable to access 'https://github.com/acme/invoice.git/': The requested URL returned error: 403\n"
+    denials = REFUSED_WITH.transform_values { Cutter::PushAnswer.new("", false, "trunk", it).denied }
+
+    assert_equal REFUSED_WITH.keys.to_h { [it, "GitHub answered #{it} to the push to trunk"] }, denials
+  end
+
+  def test_finds_a_denial_in_the_request_that_follows_the_first
+    err = "error: RPC failed; HTTP 403 curl 22 The requested URL returned error: 403\n" \
+          "send-pack: unexpected disconnect while reading sideband packet\n"
 
     assert_equal "GitHub answered 403 to the push to trunk", Cutter::PushAnswer.new("", false, "trunk", err).denied
+  end
+
+  def test_finds_no_denial_in_a_line_a_remote_wrote
+    err = "remote: #{REFUSED_WITH.fetch(401)}"
+
+    assert_nil Cutter::PushAnswer.new("", false, "trunk", err).denied
   end
 
   def test_finds_no_denial_in_a_server_error_or_in_a_push_that_landed
