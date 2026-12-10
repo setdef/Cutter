@@ -37,6 +37,9 @@ module Cutter
       return move(@stable.branch, from, "") unless @github.workflows_differ?(@stable.commit)
 
       problem = @github.app_problem
+      # A warning, not a failure: a rerun of the release job uses the commit
+      # of the run it reruns, so it runs the caller's workflow file from
+      # that commit, and an App misconfigured there would stop every rerun.
       return left(problem) if problem
 
       @github.app? ? move(@github.branch_with_app(StableBranch::NAME), from, WITH_APP) : stay(from)

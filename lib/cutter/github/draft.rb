@@ -61,7 +61,8 @@ module Cutter
 
       def upload_file(name, path)
         # GitHub may store a file under another name than the one it was
-        # sent under, and says which in its answer.
+        # sent under, and says which in its answer. It renames a name with
+        # special characters or a leading or trailing period.
         @connection.upload("#{@upload_url}?#{URI.encode_www_form(name:)}", path).json.fetch("name")
       end
     end

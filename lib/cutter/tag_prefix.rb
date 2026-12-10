@@ -3,7 +3,9 @@
 module Cutter
   class TagPrefix
     # A tag's name may hold these, and nothing in them changes the path of
-    # a request to GitHub that the name goes into.
+    # a request to GitHub that the name goes into. A slash needs no encoding
+    # there: releases/tags/ and git/ref/tags/ answer for a name with one
+    # as they do for its percent-encoded form.
     FORM = %r{\A[\w@-][\w.@-]*(?:/[\w@-][\w.@-]*)*/?\z}
 
     def initialize(text)

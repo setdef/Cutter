@@ -38,7 +38,12 @@ module Cutter
 
       private
 
-      def listing = "jobs?filter=latest&per_page=#{PAGE_SIZE}"
+      def listing
+        # filter=latest lists the jobs of the run's most recent execution.
+        # With filter=all, the jobs of earlier attempts count too, so a job
+        # that failed before a rerun would keep the run red.
+        "jobs?filter=latest&per_page=#{PAGE_SIZE}"
+      end
     end
   end
 end
