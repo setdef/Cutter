@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A run for trunk or a release branch at a commit that holds another tag GitHub has no release of, such as `v1.0.0` you pushed, says that a later commit's run releases the commit's changes if the run for that tag stops. Before, it said only that the run for that tag releases the commit, which is false once that run has stopped: [Releasing a commit with no tag pushed](docs/reference/release.md#releasing-a-commit-with-no-tag-pushed).
+
+## [0.10.11] - 2026-12-10
+
+### Fixed
+
 - A run for a branch whose version file states a version Cutter can't read, such as `1.02.0`, says which versions Cutter reads: three numbers, none with a leading zero, or a pre-release of the form it makes, in the file's spelling. Before, it said that the version isn't three numbers, which `1.02.0` is: [What a run says](docs/reference/release.md#what-a-run-says).
 
 ## [0.10.10] - 2026-12-10
@@ -487,7 +492,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.10...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.11...HEAD
+[0.10.11]: https://github.com/setdef/Cutter/releases/tag/v0.10.11
 [0.10.10]: https://github.com/setdef/Cutter/releases/tag/v0.10.10
 [0.10.9]: https://github.com/setdef/Cutter/releases/tag/v0.10.9
 [0.10.8]: https://github.com/setdef/Cutter/releases/tag/v0.10.8
