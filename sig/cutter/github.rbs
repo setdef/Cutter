@@ -202,7 +202,8 @@ module Cutter
       def release?: (String tag) -> bool
 
       # Creates a draft release of the existing tag named `tag`, with the
-      # title and notes of `page` and no target commit; uploads each of `assets`, which maps
+      # title and notes of `page`, as a prerelease when `page` is one, and no
+      # target commit; uploads each of `assets`, which maps
       # the name each file is sent under to its path; then yields a Hash
       # that maps each name GitHub stored a file under, which its answer to
       # the upload gives and which may differ from the name sent, to the

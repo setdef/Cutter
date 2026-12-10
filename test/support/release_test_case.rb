@@ -38,8 +38,8 @@ class ReleaseTestCase < Minitest::Test
 
   def empty_artifact = @files = {}
 
-  def release(tag, folder)
-    Cutter::Release.new(tagged: Cutter::Tagged.new(Cutter::Tag.new(tag), COMMIT), title: @title, news:,
+  def release(tag, folder, form = Cutter::TagForm.new)
+    Cutter::Release.new(tagged: Cutter::Tagged.new(Cutter::Tag.new(tag, "", form), COMMIT), title: @title, news:,
                         publication: publication(tag, folder))
   end
 
@@ -57,7 +57,9 @@ class ReleaseTestCase < Minitest::Test
     Cutter::NewChanges.new(changelog, Cutter::History.new(@github, COMMIT, Cutter::Project.new("CHANGELOG.md")))
   end
 
-  def publish(tag) = ArtifactFolder.open(@files) { |folder| release(tag, folder).publish(@github, StringIO.new) }
+  def publish(tag, form = Cutter::TagForm.new)
+    ArtifactFolder.open(@files) { |folder| release(tag, folder, form).publish(@github, StringIO.new) }
+  end
 
   def problem(tag = "v0.4.0") = ArtifactFolder.open(@files) { |folder| release(tag, folder).problem(@github, OWN_ID) }
 

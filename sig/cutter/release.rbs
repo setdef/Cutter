@@ -94,7 +94,8 @@ module Cutter
     def app_credentials: () -> _Credentials
 
     # Publishes a release of the existing tag named `tag`, with the title
-    # and notes of `page`, and with each file of `assets`, which maps the name each file is sent
+    # and notes of `page`, as a prerelease when `page` is one, and with each
+    # file of `assets`, which maps the name each file is sent
     # under to its path. Gives GitHub no target commit, so GitHub releases the
     # commit the tag points at. GitHub may store a file under another name,
     # so once every file is up, yields a Hash that maps each name GitHub
@@ -172,8 +173,15 @@ module Cutter
     # The release's notes, in Markdown.
     attr_reader notes: String
 
-    # Makes the page titled `title`, with `notes`.
-    def initialize: (String title, String notes) -> void
+    # Makes the page of the release of `tag`, titled `title`, with `notes`.
+    def initialize: (String title, String notes, Tag tag) -> void
+
+    # Returns true when the release is a prerelease, as Tag#prerelease? says
+    # of its tag. GitHub marks such a release as one, and never makes it the
+    # latest release.
+    def prerelease?: () -> bool
+
+    @tag: Tag
   end
 
   # One reason a tag may not be released.
@@ -214,6 +222,11 @@ module Cutter
     # its version is 1.0.0 or higher. Returns false for a name that is no
     # version.
     def moves_stable?: () -> bool
+
+    # Returns true when the tag's version has a prerelease part, such as
+    # `-beta.1`, and false for any other version, or a name that is no
+    # version.
+    def prerelease?: () -> bool
 
     # Returns what to say of a commit on no branch the tag may be released
     # from, after `which is`: `on no branch Cutter releases from`.

@@ -11,7 +11,7 @@ class GitHubClientPublishTest < ClientTestCase
 
   def test_creates_a_draft_of_the_existing_tag_with_no_target_commit
     assert_equal({ "tag_name" => "v0.4.0", "name" => "Invoice 0.4.0", "body" => "### Added\n\n- Reads CSV.\n",
-                   "draft" => true }, request(0).json)
+                   "draft" => true, "prerelease" => false }, request(0).json)
   end
 
   def test_uploads_each_file_to_the_draft_under_its_name

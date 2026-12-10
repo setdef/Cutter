@@ -37,8 +37,10 @@ module Cutter
         # A draft takes its assets before anyone can see it, and so does a
         # repository whose releases GitHub keeps immutable once published. No
         # target_commitish: GitHub refuses one from the run's token at a commit
-        # whose workflow files differ from the default branch's.
-        draft = call("POST", "releases", tag_name: tag, name: page.title, body: page.notes, draft: true)
+        # whose workflow files differ from the default branch's. GitHub never
+        # makes a prerelease the latest release.
+        draft = call("POST", "releases", tag_name: tag, name: page.title, body: page.notes, draft: true,
+                                         prerelease: page.prerelease?)
         Draft.new(connection, repository, draft).release(assets, &)
       end
     end

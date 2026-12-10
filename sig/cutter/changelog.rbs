@@ -94,6 +94,9 @@ module Cutter
     # Returns true from 1.0.0 on, for a version without a prerelease part.
     def stable?: () -> bool
 
+    # Returns true when the version has a prerelease part, such as `-beta.1`.
+    def prerelease?: () -> bool
+
     # Returns the branch a patch release from 1.0.0 on may come from:
     # `release/` and the major and minor numbers, such as `release/1.0` for
     # 1.0.1. Returns nil for any other version, which only trunk releases,

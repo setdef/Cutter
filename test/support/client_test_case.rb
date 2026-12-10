@@ -8,6 +8,7 @@ require "cutter/github/installation"
 require "cutter/github/client"
 require "cutter/github/watch_client"
 require "cutter/page"
+require "cutter/tag"
 require "cutter/step"
 require "support/app_key"
 require "support/artifact_folder"
@@ -18,6 +19,7 @@ class ClientTestCase < Minitest::Test
   REPO = CannedRelease::REPO
   # A SHA256SUMS that holds each stored name, one to a line.
   SUMS = ->(names) { { "SHA256SUMS" => "#{names.keys.join("\n")}\n" } }
+  PAGE = Cutter::Page.new("Invoice 0.4.0", "### Added\n\n- Reads CSV.\n", Cutter::Tag.new("v0.4.0"))
 
   def initialize(name)
     super
@@ -56,14 +58,14 @@ class ClientTestCase < Minitest::Test
     yield if block_given?
     ArtifactFolder.open("file" => content) do |folder|
       assets = { name => File.join(folder, "file") }
-      client.publish_release(tag: "v0.4.0", page: Cutter::Page.new("Invoice 0.4.0", "### Added\n\n- Reads CSV.\n"),
+      client.publish_release(tag: "v0.4.0", page: PAGE,
                              assets:, &SUMS)
     end
   end
 
-  def publish_no_files
+  def publish_no_files(page = PAGE, tag = "v0.4.0")
     @canned.publishing
-    client.publish_release(tag: "v0.4.0", page: Cutter::Page.new("Invoice 0.4.0", "### Added\n\n- Reads CSV.\n"),
+    client.publish_release(tag:, page:,
                            assets: {}) { {} }
   end
 

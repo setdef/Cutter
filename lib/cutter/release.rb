@@ -35,7 +35,7 @@ module Cutter
     def publish(github, err)
       tag = @tagged.tag
       discard_drafts(github, err)
-      page = Page.new("#{@title} #{tag.version}", @news.changes.notes)
+      page = Page.new("#{@title} #{tag.version}", @news.changes.notes, tag)
       github.publish_release(tag: tag.to_s, page:, assets: @publication.assets) { |stored| Checksums.new(stored).file }
     end
 

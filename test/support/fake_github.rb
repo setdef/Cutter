@@ -4,6 +4,7 @@ require "cutter/job"
 require "support/fake_repository"
 require "support/fake_stable"
 require "support/fake_tags"
+require "support/published_release"
 require "support/step_environment"
 
 class FakeGitHub
@@ -11,7 +12,7 @@ class FakeGitHub
   include FakeStable
   include FakeTags
 
-  Published = Data.define(:tag, :title, :notes, :assets)
+  Published = PublishedRelease
   Started = Data.define(:workflow, :branch)
 
   # What GitHub holds, which a test sets and the fake only reads: besides the
@@ -87,7 +88,7 @@ class FakeGitHub
     last = yield(stored)
     # Each asset is read as it is published, as GitHub would, since the files
     # may be gone once the call returns.
-    @requests << Published.new(tag, page.title, page.notes, FakeGitHub.contents(stored, last))
+    @requests << Published.new(tag, page, FakeGitHub.contents(stored, last))
   end
 
   private

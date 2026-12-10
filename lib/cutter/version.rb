@@ -32,6 +32,8 @@ module Cutter
       @major.positive? && @prerelease.empty?
     end
 
+    def prerelease? = !@prerelease.empty?
+
     def release_branch = (line_name if stable? && @patch.positive?)
 
     def line = Version.new(@major, @minor, 0)

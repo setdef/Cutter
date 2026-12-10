@@ -25,6 +25,8 @@ module Cutter
 
     def moves_stable? = version&.stable? || false
 
+    def prerelease? = version&.prerelease? || false
+
     def off_branch = "on no branch Cutter releases from"
 
     def uncalled(news, called) = "#{news} calls for #{called}, not #{version}"
