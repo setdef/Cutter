@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.6] - 2026-12-10
+
 ### Changed
 
 - The proven-commit workflow counts a job of the parent's run that an `if:` skipped as passed, where it counted it as not passed. A version commit of a project with a job that runs only when the run published, such as one that pushes gems, now proves nothing new: [The proven-commit workflow](docs/reference/proven.md).
@@ -452,7 +454,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.5...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.6...HEAD
+[0.10.6]: https://github.com/setdef/Cutter/releases/tag/v0.10.6
 [0.10.5]: https://github.com/setdef/Cutter/releases/tag/v0.10.5
 [0.10.4]: https://github.com/setdef/Cutter/releases/tag/v0.10.4
 [0.10.3]: https://github.com/setdef/Cutter/releases/tag/v0.10.3
