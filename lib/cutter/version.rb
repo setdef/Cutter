@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "prerelease"
+
 module Cutter
   class Version
     include Comparable
@@ -9,14 +11,16 @@ module Cutter
     BEFORE_STABLE = { major: :minor, minor: :patch, patch: :patch }.freeze
 
     def self.parse(text)
-      numbers = text.split(".").map { Integer(it, 10) }
-      new(numbers.fetch(0), numbers.fetch(1), numbers.fetch(2))
+      core, _, prerelease = text.partition("-")
+      numbers = core.split(".").map { Integer(it, 10) }
+      new(numbers.fetch(0), numbers.fetch(1), numbers.fetch(2), Prerelease.read(prerelease))
     end
 
-    def initialize(major, minor, patch)
+    def initialize(major, minor, patch, prerelease = Prerelease::NONE)
       @major = major
       @minor = minor
       @patch = patch
+      @prerelease = prerelease
     end
 
     # A branch of fixes to one minor version, such as `release/1.0`, whose
@@ -26,7 +30,11 @@ module Cutter
     FIRST = new(0, 1, 0).freeze
     STABLE = new(1, 0, 0).freeze
 
-    def stable? = @major.positive?
+    def stable?
+      # A prerelease of 1.0.0 or later promises no stable interface, so it is
+      # released from trunk alone and moves no `stable`.
+      @major.positive? && @prerelease.empty?
+    end
 
     def release_branch = (line_name if stable? && @patch.positive?)
 
@@ -44,12 +52,14 @@ module Cutter
 
     def same_major?(other) = @major == other.numbers.first
 
-    def <=>(other) = numbers <=> other.numbers
+    def <=>(other) = precedence <=> other.precedence
 
-    def to_s = numbers.join(".")
+    def to_s = "#{numbers.join('.')}#{@prerelease}"
 
     protected
 
     def numbers = [@major, @minor, @patch]
+
+    def precedence = [@major, @minor, @patch, @prerelease]
   end
 end

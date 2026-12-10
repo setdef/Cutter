@@ -3,8 +3,46 @@ module Cutter
   # on, `:minor` adds or changes without breaking, and `:patch` does neither.
   type change = Symbol
 
-  # A Semantic Versioning version of three numbers, such as `0.4.0`, with
-  # no prerelease or build part.
+  # The prerelease part of a Semantic Versioning version, such as
+  # `alpha.1` in `1.2.0-alpha.1`: identifiers between dots.
+  class Prerelease
+    include Comparable
+
+    # Reads `text`, identifiers joined by dots, such as `alpha.1`, or the
+    # empty string or nil for no prerelease part.
+    def self.read: (String? text) -> Prerelease
+
+    # Makes the prerelease part of `identifiers`, in order, or of none.
+    def initialize: (Array[String] identifiers) -> void
+
+    # The part of a version that has none.
+    NONE: Prerelease
+
+    # Returns true for the part of a version that has none.
+    def empty?: () -> bool
+
+    # Orders this part and `other` by Semantic Versioning's precedence:
+    # none ranks above any, and otherwise each identifier in turn, digits
+    # alone as numbers and below an identifier with a letter or a hyphen,
+    # which compare as ASCII text, and a part that runs on after another
+    # ends ranks above it.
+    def <=>: (Prerelease other) -> Integer?
+
+    # Returns a hyphen and the identifiers joined by dots, such as
+    # `-alpha.1`, or the empty string for none.
+    def to_s: () -> String
+
+    # Returns what #<=> compares. Protected: only another Prerelease asks.
+    def rank: () -> Array[untyped]
+
+    @identifiers: Array[String]
+
+    private def identifier_rank: (String identifier) -> [Integer, Integer | String]
+  end
+
+  # A Semantic Versioning version: three numbers, such as `0.4.0`, and
+  # optionally a prerelease part, such as `1.2.0-alpha.1`, with no build
+  # part.
   class Version
     include Comparable
 
@@ -22,19 +60,23 @@ module Cutter
     # 1.0.0, which only a person picks.
     STABLE: Version
 
-    # Reads `text`, three numbers joined by dots, such as `0.4.0`. Raises
-    # ArgumentError or IndexError for text that isn't.
+    # Reads `text`, three numbers joined by dots, such as `0.4.0`, and
+    # optionally a hyphen and a prerelease part, such as `1.2.0-alpha.1`.
+    # Raises ArgumentError or IndexError for text whose numbers aren't
+    # three.
     def self.parse: (String text) -> Version
 
-    # Makes the version `major.minor.patch`.
-    def initialize: (Integer major, Integer minor, Integer patch) -> void
+    # Makes the version `major.minor.patch`, with `prerelease`, by default
+    # none.
+    def initialize: (Integer major, Integer minor, Integer patch, ?Prerelease prerelease) -> void
 
-    # Returns true from 1.0.0 on.
+    # Returns true from 1.0.0 on, for a version without a prerelease part.
     def stable?: () -> bool
 
     # Returns the branch a patch release from 1.0.0 on may come from:
     # `release/` and the major and minor numbers, such as `release/1.0` for
-    # 1.0.1. Returns nil for any other version, which only trunk releases.
+    # 1.0.1. Returns nil for any other version, which only trunk releases,
+    # such as 1.0.1-rc.1.
     def release_branch: () -> String?
 
     # Returns the first version of this version's minor version, such as
@@ -57,20 +99,28 @@ module Cutter
     # version.
     def same_major?: (Version other) -> bool
 
-    # Orders this version and `other` by their first numbers, then their
-    # second, then their third.
+    # Orders this version and `other` by Semantic Versioning's precedence:
+    # by their first numbers, then their second, then their third, then
+    # their prerelease parts, as Prerelease#<=> orders them, so that
+    # 1.0.0-rc.1 comes before 1.0.0.
     def <=>: (Version other) -> Integer?
 
-    # Returns the three numbers joined by dots, such as `0.4.0`.
+    # Returns the three numbers joined by dots, and the prerelease part
+    # after a hyphen, if any, such as `0.4.0` or `1.2.0-alpha.1`.
     def to_s: () -> String
 
     # Returns the three numbers, first to last. Protected: only another
     # Version asks.
     def numbers: () -> [Integer, Integer, Integer]
 
+    # Returns what #<=> compares: the three numbers, first to last, and the
+    # prerelease part. Protected: only another Version asks.
+    def precedence: () -> [Integer, Integer, Integer, Prerelease]
+
     @major: Integer
     @minor: Integer
     @patch: Integer
+    @prerelease: Prerelease
   end
 
   # One entry of a changelog: a list item, under one of Keep a Changelog's
