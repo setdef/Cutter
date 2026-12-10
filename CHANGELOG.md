@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.10] - 2026-12-10
+
 ### Fixed
 
 - With `breaking: pre-release`, a pre-release's tag that you push no longer holds back the run for trunk at its commit, or at any commit before it, with a notice that the run for that tag releases it: Cutter doesn't release such a tag. The tag still uses its number up, so the run for trunk at its commit releases the next pre-release: [`breaking`](docs/reference/release.md#breaking).
@@ -480,7 +482,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.9...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.10...HEAD
+[0.10.10]: https://github.com/setdef/Cutter/releases/tag/v0.10.10
 [0.10.9]: https://github.com/setdef/Cutter/releases/tag/v0.10.9
 [0.10.8]: https://github.com/setdef/Cutter/releases/tag/v0.10.8
 [0.10.7]: https://github.com/setdef/Cutter/releases/tag/v0.10.7
