@@ -204,7 +204,9 @@ jobs:
     # branch that may release its commit. A run for any other branch
     # publishes nothing, so it has a group of its own and waits for no one.
     # The names here only approximate those Cutter releases from, which
-    # costs at most a wait.
+    # costs at most a wait. Without queue: max, GitHub cancels a run that
+    # waits in a group when a newer run queues there, so a third tag would
+    # cancel the second; max lets up to 100 wait.
     concurrency:
       group: >-
         ${{ (github.ref_type == 'tag' || inputs.release-without-tag && (github.ref_name == 'trunk' ||
@@ -234,7 +236,9 @@ jobs:
           working-directory: cutter
           bundler: none
       # A missing artifact fails this step; the release step then stops the
-      # run with Cutter's message, in the order of its checks.
+      # run with Cutter's message, in the order of its checks. With no
+      # artifact named, the action downloads every artifact of the run, so
+      # an empty input skips the step, and nothing reads its folder then.
       - name: Download the artifact
         if: >-
           (github.ref_type == 'tag' || inputs.release-without-tag && (github.ref_name == 'trunk' ||
@@ -257,6 +261,10 @@ jobs:
           path: ${{ runner.temp }}/cutter-version
       - name: Release
         id: release
+        # The caller's inputs reach the script through env: GitHub pastes
+        # the value of a ${{ }} expression into a run: script before the
+        # shell parses it, so a value in the script's text could run as
+        # shell code.
         env:
           CUTTER_GITHUB_TOKEN: ${{ github.token }}
           CUTTER_ARTIFACT: ${{ inputs.artifact }}
@@ -267,6 +275,10 @@ jobs:
           CUTTER_RECORD_COMMAND: ${{ inputs.record-command }}
           CUTTER_CHECK_RUN_ID: ${{ job.check_run_id }}
           CUTTER_RELEASE_WITHOUT_TAG: ${{ inputs.release-without-tag }}
+          # The push and workflow_dispatch payloads, the only events a run
+          # for a branch runs for, hold repository.default_branch, and a
+          # called workflow's github context is the caller's, so this costs
+          # no request.
           CUTTER_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           CUTTER_WORKFLOW_REF: ${{ github.workflow_ref }}
           CUTTER_VERSION_RECORD: ${{ runner.temp }}/cutter-version/version.json

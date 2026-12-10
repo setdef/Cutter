@@ -150,7 +150,10 @@ jobs:
             platform: arm64-darwin
             archive: tar.gz
           # RubyInstaller builds no Ruby preview, so this runner runs Fledge,
-          # which needs Ruby 4.1, on setup-ruby's head.
+          # which needs Ruby 4.1, on setup-ruby's head. On Windows that is
+          # RubyInstaller's rubyinstaller-head release, which it rebuilds
+          # daily in place, so no SHA-256 can pin one build of it; setup-ruby
+          # offers no preview on Windows.
           - os: windows-2025
             platform: x64-mingw-ucrt
             archive: zip
