@@ -126,7 +126,7 @@ jobs:
 On a commit that proves nothing new, `test` doesn't check out the project or run any tests. On a record commit, `build` downloads the archive that the parent's run uploaded as `release`, and uploads it to this run as `release`. On a version commit and on any other commit, `build` builds the archive, which the `release` job publishes when this run releases a version. On a commit that proves something new, `test` does its work too. The `version` job runs in every run, as the `release` job needs its record.
 
 > [!WARNING]
-> **On a version commit, `build` builds again, because the parent's tree states the version before.** The parent's run built that tree, whose version files state the version before the one the commit writes, though that run's `version` job output the version the commit's run releases. A gem that `gem build` builds takes its version from `lib/invoice/version.rb`, as `bundle gem` writes it, so the parent's run built a gem of the version before, and the release would publish it under the commit's tag. So the example downloads the parent's archive only when `kind` is `record`. A build that takes every file name from the `version` output, as `bin/build` does, and holds no file of your tree that states the version may take the parent's files on a version commit too: test `needs.proven.outputs.proven == 'true'` there instead.
+> **On a version commit, `build` builds again, because the parent's tree states the version before.** The parent's run built that tree, whose version files state the version before the one the commit writes, though that run's `version` job output the version the commit's run releases. A gem that `gem build` builds takes its version from `lib/invoice/version.rb`, as `bundle gem` writes it, so the parent's run built a gem of the version before, and the release would publish it under the commit's tag. So the example downloads the parent's archive only when `kind` is `record`. A build that puts the `version` output in the name of every file it writes, as `bin/build` does, and packs no file of your tree that states the version may take the parent's files on a version commit too: test `needs.proven.outputs.proven == 'true'` there instead.
 
 ## Permissions
 
@@ -137,7 +137,7 @@ Grant the calling job these two, and no others:
 | `contents: read` | To read the commit, the trees of the commit and its parent, the settings file, the version files, the tags, and the history. |
 | `actions: read` | To read the runs of your workflow for the parent, and their jobs. |
 
-The workflow's job needs both, and GitHub doesn't start a run of your CI workflow whose calling job allows less: the whole run fails before any job starts. A job that downloads the parent's artifact needs `actions: read` too.
+The workflow's job asks for both, and GitHub doesn't start a run of your CI workflow whose calling job grants less: the whole run fails before any job starts. A job that downloads the parent's artifact needs `actions: read` too.
 
 ## What a run says
 
@@ -163,8 +163,8 @@ Each notice and the summary start with the commit's first seven characters.
 
 - **Judge a commit of yours.** Only a commit with a subject Cutter writes can prove nothing new. Which of your checks a commit of yours reaches is yours to judge, from which files each check reads.
 - **Judge what a `record-command` changed.** It is your code, and Cutter can't tell what its changes reach.
-- **Skip your jobs.** Your `if:` conditions skip your jobs by reading `proven`; with no job that reads it, the run does all its work.
-- **Fail for a doubt.** A doubt never fails the job. If the job fails anyway, as when GitHub loses its runner, GitHub skips each job that needs it, and the release job holds the release.
+- **Skip your work.** The job only gives its outputs. GitHub skips each of your steps whose `if:` on `proven` is false; with no step that tests it, the run does all its work.
+- **Fail for a doubt.** When Cutter can't tell whether a commit proves nothing new, the job outputs `false` and succeeds. If the job fails anyway, as when GitHub loses its runner, GitHub skips each job that needs it, and the release job holds the release.
 
 ## Cost
 
