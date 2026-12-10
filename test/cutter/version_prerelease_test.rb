@@ -44,6 +44,10 @@ class VersionPrereleaseTest < Minitest::Test
     assert_equal([nil, "release/1.0"], %w[1.0.1-rc.1 1.0.1].map { Cutter::Version.parse(it).release_branch })
   end
 
+  def test_has_a_prerelease_part_or_none
+    assert_equal([true, true, false], %w[1.2.0-alpha.1 0.4.0-rc.1 1.2.0].map { Cutter::Version.parse(it).prerelease? })
+  end
+
   private
 
   def assert_sorted(texts) = assert_equal(texts, texts.reverse.map { Cutter::Version.parse(it) }.sort.map(&:to_s))
