@@ -410,6 +410,34 @@ A rerun has `github.run_attempt` 2 or more, so its group differs from its push's
 
 The group doesn't protect a waiting push run. By default, GitHub cancels a run that waits in a group when a newer run queues in it, as GitHub's [workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) says of `concurrency`. GitHub's workflow status badge shows whether a workflow is failing or passing, for your default branch unless its URL has `?branch=`. It reads the newest finished run, and a canceled run reads as failing. So with this group, a badge can say "failing" while no run failed. The build cop passes over a canceled run, as [What a run does](#what-a-run-does) says, so only the badge misleads, not the build cop.
 
+### Testing every push with `queue: max`
+
+The group's `queue` property is `single` by default. GitHub's [workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) says that then "any existing pending job or workflow run in the same group is canceled and replaced". Set `queue: max` in the group to give every push a separate run:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+concurrency:
+  group: ci-${{ github.ref }}${{ (github.event_name == 'workflow_dispatch' || github.run_attempt != '1') && format('-{0}-{1}', github.run_id, github.run_attempt) || '' }}
+  cancel-in-progress: false
+  queue: max
+```
+<!-- SPDX-SnippetEnd -->
+
+Each choice costs something different:
+
+| | `queue: single` (the default) | `queue: max` |
+| - | - | - |
+| A push that waits behind a run | A newer push replaces it, so one run tests several commits. | It gets a separate run, up to the limit below. |
+| When a run fails | The build cop may bisect the commits the run tested, and a status badge can read failing while no run failed. | It saves the bisection. |
+| Cost | One run for a batch. | One CI run for every push. |
+| Limit | One run waits. | "Up to 100 jobs or workflow runs can be pending in the concurrency group. When the queue is full, any additional jobs or workflow runs are canceled." |
+
+GitHub says waiting runs go "in first-in-first-out (FIFO) order according to the time each one started waiting on the concurrency group", and that "ordering is not guaranteed". GitHub's [Control the concurrency of workflows and jobs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency) says "the combination of queue: max and cancel-in-progress: true is not allowed and will result in a workflow validation error", so keep `cancel-in-progress: false`.
+
 ## Cost
 
 Each run makes a few dozen GitHub API requests, and bisecting a batch of N commits starts about log₂ N runs of your CI workflow, one for each commit it tries, and runs the failed jobs of each that fails again. GitHub allows a run's token 1,000 API requests per hour in a repository, shared with your other workflows' runs.
