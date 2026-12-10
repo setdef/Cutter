@@ -59,7 +59,7 @@ The version goes in `env:`, so that nothing from the output is pasted into the s
 When `version` is empty, the run releases nothing, so leave the version as it is: those builds are tested and never published.
 
 > [!WARNING]
-> The release job releases a run's commit only when the version workflow named that release's version, and it can't look inside your files. A build job that ignores `version`, or a second build job that lacks the step, publishes files that carry another version under the release's name. Give every job that builds release files the step.
+> The release job releases a run's commit only when the version workflow reported that release's version, and it can't look inside your files. A build job that ignores `version`, or a second build job that lacks the step, publishes files that carry another version under the release's name. Give every job that builds release files the step.
 
 ## Upload the files
 
@@ -83,7 +83,7 @@ Cutter publishes each file under its file name and writes a `SHA256SUMS` file fo
 
 ## Build for several platforms
 
-A project that releases one file for each platform, such as a native gem, builds on a runner of each platform. Each build job uploads its files under an artifact name of its own, since `actions/upload-artifact` fails when an artifact of that name exists already. A `merge` job then combines them into the one artifact that the `release` job takes as its `artifact` input. This example builds a native gem on Linux, macOS, and Windows runners:
+A project that releases one file for each platform, such as a native gem, builds on a runner of each platform. Each build job uploads its files under a distinct artifact name, since `actions/upload-artifact` fails when an artifact of that name exists already. A `merge` job then combines them into the one artifact that the `release` job takes as its `artifact` input. This example builds a native gem on Linux, macOS, and Windows runners:
 
 <!--
 SPDX-SnippetBegin
@@ -145,7 +145,7 @@ The `merge` action takes these inputs, as its [`action.yml`](https://github.com/
 
 | Input | What it does | In this example |
 | - | - | - |
-| `name` | The name of the merged artifact. The default is `merged-artifacts`. | `release`, the name the `release` job's `artifact` input gives. |
+| `name` | The name of the merged artifact. The default is `merged-artifacts`. | `release`, the same name as the `release` job's `artifact` input. |
 | `pattern` | A glob that selects the artifacts to merge. The default, `*`, selects every artifact of the run. | `release-*`, which selects each platform's artifact and not the merged `release`. |
 | `separate-directories` | With `true`, each artifact goes in a folder named for it. With `false`, the default, all go in one folder. | Left at `false`: each native gem's file name holds its platform, so no two files share a name. |
 | `delete-merged` | With `true`, the artifacts that were merged are deleted. The default is `false`. | Left at `false`. |
@@ -155,7 +155,7 @@ Check these when you adapt the example:
 
 - **Name every file apart.** With `separate-directories: false`, a file with the same path in two artifacts is overwritten, and with `true`, Cutter stops the release for two files with one name in different folders: [`artifact`](../reference/release.md#artifact). Put the platform in each file's name.
 - **Keep the pattern to the per-platform artifacts.** The merge matches `pattern` against the names of every artifact the run has, so the default, `*`, takes in any artifact another job uploaded too, the version workflow's `cutter-version` among them, and the release would publish its files. `release-*` takes in only the platforms' artifacts.
-- **The per-platform artifacts stay by default.** They remain in the run, and count toward your storage until their retention ends. Cutter downloads only the artifact you give as `artifact`, so leaving them does nothing to the release. Set `delete-merged: true` to delete them once merged.
+- **The per-platform artifacts stay by default.** They remain in the run, and count toward your storage until their retention ends. Cutter downloads only the artifact you give as `artifact`, so leaving them doesn't affect the release. Set `delete-merged: true` to delete them once merged.
 - **Put `merge` in the `release` job's `needs:`.** A failed platform job then keeps `merge` from running, and `release` stops the release, since a job that GitHub skipped didn't pass ([step 4](../reference/release.md#what-a-run-does)).
 - **Where it works.** The merge reads only artifacts that `actions/upload-artifact` v4 or later made in the same run, and it isn't supported on GitHub Enterprise Server: [its README](https://github.com/actions/upload-artifact/blob/cf430e030ddbb5b0abf93d22962f4752f3646cd9/merge/README.md).
 
@@ -179,4 +179,4 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ## What this guide doesn't cover
 
 - A project with no files to publish, such as a plugin that people install from its git tag, leaves the `artifact` input out of the `release` job, and its release has its notes and no files: [`artifact`](../reference/release.md#artifact).
-- Publishing to a package registry. For RubyGems.org, a job after `release` calls Cutter's RubyGems.org workflow, which pushes the gems of each release after your gem's 1.0.0: [Push your gem to RubyGems.org](push-gems.md). For any other registry, such as npm, a job of your own after `release` can publish the same files. It starts after a run for a tag that stopped and filed an issue too, so give it `if: needs.release.outputs.published == 'true'`, and read `needs.release.outputs.tag` ([Outputs](../reference/release.md#outputs)).
+- Publishing to a package registry. For RubyGems.org, a job after `release` calls Cutter's RubyGems.org workflow, which pushes the gems of each release after your gem's 1.0.0: [Push your gem to RubyGems.org](push-gems.md). For any other registry, such as npm, a job you write after `release` can publish the same files. It starts after a run for a tag that stopped and filed an issue too, so give it `if: needs.release.outputs.published == 'true'`, and read `needs.release.outputs.tag` ([Outputs](../reference/release.md#outputs)).
