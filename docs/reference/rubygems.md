@@ -1,6 +1,6 @@
 # The RubyGems.org workflow
 
-`setdef/Cutter/.github/workflows/rubygems.yml` is a reusable workflow. A job of your CI workflow that runs after the `release` job calls it with `uses:`. For each release that the run published, from the release after your gem's 1.0.0 on, it pushes each `.gem` file of the GitHub release to RubyGems.org with [trusted publishing](https://guides.rubygems.org/trusted-publishing/): RubyGems.org gives the job a key for its GitHub Actions token, and you store no RubyGems.org key anywhere. A person pushes the gem's 1.0.0, and the steps for that are in [Push your gem to RubyGems.org](../how-to/push-gems.md).
+`setdef/Cutter/.github/workflows/rubygems.yml` is a reusable workflow. A job of your CI workflow that runs after the `release` job calls it with `uses:`. For each release that the run published, from the release after your gem's 1.0.0 on, it pushes each `.gem` file of the GitHub release to RubyGems.org with [trusted publishing](https://guides.rubygems.org/trusted-publishing/): RubyGems.org gives the job a key for its GitHub Actions token, and you don't store a RubyGems.org key anywhere. A person pushes the gem's 1.0.0, and the steps for that are in [Push your gem to RubyGems.org](../how-to/push-gems.md).
 
 ## Calling it
 
@@ -25,7 +25,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```
 <!-- SPDX-SnippetEnd -->
 
-The job pins Cutter by commit, as [Pinning Cutter](README.md#pinning-cutter) says. Pin it at the same commit as the `release` job.
+Pin Cutter by commit, as [Pinning Cutter](README.md#pinning-cutter) says, at the same commit as the `release` job.
 
 The job starts after `release` has ended, so the `release` job's check of the run's other jobs doesn't count it. Without the `if:` line, the job runs in every run, and pushes nothing when the run published nothing, since `releases` is then `{}`.
 
@@ -40,7 +40,7 @@ RubyGems.org gives a key only for a token that a trusted publisher of the gem ma
 | Workflow filename | `rubygems.yml` |
 | Workflow Repository Owner | `setdef` |
 | Workflow Repository Name | `Cutter` |
-| Environment | Empty, or the name your [`environment`](#inputs) input gives. |
+| Environment | Empty, or the value of your [`environment`](#inputs) input. |
 
 The workflow filename is Cutter's, not your CI workflow's. RubyGems.org matches the token's `job_workflow_ref` claim, which holds the path of the called workflow, `setdef/Cutter/.github/workflows/rubygems.yml`, and the publisher's workflow repository fields say where that file is. RubyGems.org takes the token whichever commit of Cutter you pin.
 
@@ -50,26 +50,26 @@ The gem's page lists **Trusted publishers** only once the gem exists, so add the
 
 For each release in the `releases` input, in its order:
 
-1. When the release's version is 1.0.0 or below, the run pushes nothing of it, and says so in a notice. A person pushes a gem's first version, 1.0.0, and settles its name on RubyGems.org.
-2. It reads the files of the release that GitHub has published for the tag, through GitHub's API, and takes each file whose name ends in `.gem`. A file whose name doesn't carry the version, as `gem build` names a gem, such as `invoice-1.2.0.gem` or `invoice-1.2.0-x86_64-linux.gem` for 1.2.0, is refused.
+1. When the release's version is 1.0.0 or below, the run doesn't push any gem of it, and says so in a notice. A person pushes a gem's first version, 1.0.0, and settles its name on RubyGems.org.
+2. It reads the files of the release that GitHub has published for the tag, through GitHub's API, and takes each file whose name ends in `.gem`. A file whose name lacks the version in the form `gem build` writes, such as `invoice-1.2.0.gem` or `invoice-1.2.0-x86_64-linux.gem` for 1.2.0, is refused.
 3. It downloads each gem, and refuses one whose SHA-256 digest isn't the one GitHub gives for the file.
-4. Before its first push, it asks GitHub for the job's token for the audience `rubygems.org`, and RubyGems.org for a key in exchange. RubyGems.org's key pushes only to the gems whose trusted publishers match the token, for 15 minutes. One key serves every push of the run. As soon as Cutter has the token and the key, it writes the workflow command `::add-mask::` with each to standard output, so that GitHub's runner hides both in the job's log.
+4. Before its first push, it asks GitHub for the job's token for the audience `rubygems.org`, and RubyGems.org for a key in exchange. RubyGems.org's key lasts 15 minutes and allows pushes only to the gems whose trusted publishers match the token. One key serves every push of the run. As soon as Cutter has the token and the key, it writes the workflow command `::add-mask::` with each to standard output, so that GitHub's runner hides both in the job's log.
 5. It pushes each gem, and writes a line of the summary for it, such as `Pushed invoice-1.2.0.gem to RubyGems.org.`
 
-When RubyGems.org has the gem's version already, the run pushes nothing of that file, says so in a notice, and counts the file as pushed. RubyGems.org refuses a second push of a version, whoever made the first.
+When RubyGems.org has the gem's version already, the run doesn't push that file, says so in a notice, and counts the file as pushed. RubyGems.org refuses a second push of a version, whoever made the first.
 
 A release whose gems the run can't all push gets a warning for each problem, and an issue titled ``Cutter can't push `v1.2.0` to RubyGems.org``, and the job succeeds. A red job after the release would send the [build cop](build-cop.md) after the commit that the run released. Put right what the issue says, then run the `rubygems` job of that run again: it pushes what RubyGems.org lacks, and closes the issue once every gem of the release is pushed. No later run pushes that release by itself.
 
-A `releases` input that is no object of releases with tags stops the run with an error.
+A `releases` input that isn't an object of releases with tags stops the run with an error.
 
 ## Inputs
 
 | Input | Type | Default | What it is |
 | - | - | - | - |
-| `releases` | string, required | | The [`releases`](release.md#outputs) output of your `release` job, as `needs.release.outputs.releases` gives it. `{}` pushes nothing. |
-| `environment` | string | empty | The name of an environment of your repository for the job to name, with no deployment. A trusted publisher with the environment's name matches the job's token only then, and the environment's rules for branches and tags decide which runs may push. GitHub creates an environment that doesn't exist yet. Empty means none. |
+| `releases` | string, required | | The [`releases`](release.md#outputs) output of your `release` job, passed as `needs.release.outputs.releases`. With `{}`, the run pushes nothing. |
+| `environment` | string | empty | The name of an environment of your repository that the job runs in, without creating a deployment. A trusted publisher with the environment's name matches the job's token only then, and the environment's rules for branches and tags decide which runs may push. GitHub creates an environment that doesn't exist yet. Empty means none. |
 
-The environment's rules apply to every run of the job. A required reviewer or a wait timer holds each run, and a deployment branch or tag rule has to allow `trunk`, your `release/X.Y` branches, and your version tags, as for the release workflow's [`app-environment`](release.md#a-github-app).
+The environment's rules apply to every run of the job. With a required reviewer or a wait timer, each run waits, and a deployment branch or tag rule has to allow `trunk`, your `release/X.Y` branches, and your version tags, as for the release workflow's [`app-environment`](release.md#a-github-app).
 
 ## Permissions
 
@@ -81,7 +81,7 @@ Grant the calling job these three, and no others:
 | `id-token: write` | To ask GitHub for the job's token, which RubyGems.org takes in exchange for a key. |
 | `issues: write` | To file, update, and close the issue of a release the run can't push. |
 
-The workflow's job asks for all three, and GitHub doesn't start a run of your CI workflow whose calling job grants less: the whole run fails before any job starts.
+The workflow's job needs all three, and GitHub doesn't start a run of your CI workflow whose calling job allows less: the whole run fails before any job starts.
 
 ## What a run says
 
@@ -107,7 +107,7 @@ When GitHub refuses to list or file the issues, the run fails with GitHub's answ
 - **Push a file that GitHub didn't publish.** It pushes from the GitHub release, never from the run's artifact, so what RubyGems.org serves is what the release's page lists.
 - **Attest a gem.** It pushes the gem without a Sigstore attestation.
 - **Push a release on a later run.** Only the run that published a release, or that run's `rubygems` job run again, pushes it.
-- **Push to any registry but RubyGems.org.** A job of your own after `release` can publish the same files elsewhere.
+- **Push to any registry but RubyGems.org.** A job of yours after `release` can publish the same files elsewhere.
 
 ## Cost
 
