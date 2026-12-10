@@ -10,11 +10,11 @@ Cutter's release workflow uses this token and nothing else, and so does the buil
 
 The token has limits that shape what Cutter does:
 
-- **A push made with it starts no workflow,** apart from `workflow_dispatch`. After Cutter pushes a record commit or a revert, it starts your CI workflow by hand, and no `workflow_run` event comes when it ends, so the build cop learns the result from its schedule. With `watch: true`, it learns the result from its `watch` job instead.
+- **A push made with it doesn't start a workflow,** apart from `workflow_dispatch`. After Cutter pushes a record commit or a revert, it starts your CI workflow by hand, and no `workflow_run` event comes when it ends, so the build cop learns the result from its schedule. With `watch: true`, it learns the result from its `watch` job instead.
 - **It can't create or change a workflow file.** GitHub refuses a push made with it that adds or changes a file under `.github/workflows/`. The build cop therefore can't revert a commit that changed one, or bisect past it, and leaves those to you. With a GitHub App, it does both, with the App's token.
-- **It can't create a release whose target commit changes a workflow file** compared with your default branch. Cutter creates each release from a tag that exists already, and passes no target commit, which GitHub allows.
+- **It can't create a release whose target commit changes a workflow file** compared with your default branch. Cutter creates each release from a tag that exists already, and doesn't pass a target commit, which GitHub allows.
 - **It can't point a branch, or a tag, at a commit whose workflow files differ** from those on your default branch. From 1.0.0 on, the release workflow therefore moves `stable` to such a release only with a GitHub App's token, and without one leaves `stable` where it is and says so. For the same reason, a run for trunk or a release branch tags such a commit only with the App's token, and without one releases nothing from it and says so; a later commit's run releases its changes. So too, Cutter pushes fixes onto a release branch, and creates a release branch, at such a commit only with the App's token, and without one carries nothing there and says so.
-- **A tag made with it starts no workflow.** So the run that tags its commit releases it, and no run for the tag follows. A tag made with a GitHub App's token starts the workflows that run on a push of it, and that run of your CI finds the release done.
+- **A tag made with it doesn't start a workflow.** So the run that tags its commit releases it, and no run for the tag follows. A tag made with a GitHub App's token starts the workflows that run on a push of it, and that run of your CI finds the release done.
 
 ## The permissions you grant
 
@@ -32,10 +32,10 @@ The build cop with `revert: false` only reads, so that job needs `contents: read
 
 The build cop can take a [GitHub App](../reference/build-cop.md#github-app) whose token may change workflow files. With it, the build cop reverts and bisects past workflow changes too. The release workflow can take [the same App](../reference/release.md#a-github-app), and with it moves `stable` to a release whose workflow files differ from your default branch's, and tags such a commit to release it.
 
-The App's private key is a stored credential. Anyone who obtains it can push to your repository and change its workflows, for as long as the key works. Where you keep it decides who can read it:
+The App's private key is a stored credential. Anyone who obtains it can push to your repository and change its workflows, for as long as the key works. Where you keep it determines who can read it:
 
 - **A repository or organization secret** can be read by every workflow in your repository.
-- **A secret of an environment** is available only to the jobs that name that environment. With the `app-environment` input, the build cop's job names the environment, and you pass the key by name. The release workflow's `release` job takes the same input, and of its steps the release step and the record step read the key. Your other workflows can't read it, unless one of their jobs names the same environment. The environment's rules for who may do that, such as required reviewers, are yours to set, and a required reviewer or a wait timer applies to every run of the build cop's job, so each run would wait for an approval or the timer: [Keep the key in an environment](../reference/build-cop.md#keep-the-key-in-an-environment).
+- **A secret of an environment** is available only to the jobs that use that environment. With the `app-environment` input, you tell the build cop's job which environment it uses, and you pass the key by name. The release workflow's `release` job takes the same input, and of its steps the release step and the record step read the key. Your other workflows can't read it, unless one of their jobs uses the same environment. The environment's rules for who may do that, such as required reviewers, are yours to set, and a required reviewer or a wait timer applies to every run of the build cop's job, so each run would wait for an approval or the timer: [Keep the key in an environment](../reference/build-cop.md#keep-the-key-in-an-environment).
 
 Add the App only if reverting workflow changes by hand costs you more than the risk that remains. The same holds for moving `stable` past a workflow change by hand, and for releasing from a release branch whose workflow files have fallen behind trunk's.
 
@@ -53,7 +53,7 @@ Cutter's [RubyGems.org workflow](../reference/rubygems.md) pushes your gem with 
 
 A trusted publisher for Cutter's workflow holds your repository and `setdef/Cutter/.github/workflows/rubygems.yml`, and RubyGems.org takes the token whichever commit of Cutter a job pins. So any workflow in your repository that calls Cutter's `rubygems.yml` can push your gem, from any branch or tag, as can anyone who may push such a workflow. Cutter's workflow pushes only the `.gem` files of a release that GitHub has published, after 1.0.0, so such a job pushes what your releases' pages list, and anyone who may publish a release on GitHub, or push a workflow that publishes one, can push a gem. To limit pushes to the runs you choose, keep the job in an environment whose rules allow only trunk, your release branches, and your version tags, and enter its name in the trusted publisher: [Let only some runs push](../how-to/push-gems.md#let-only-some-runs-push).
 
-RubyGems.org lets no one push a version twice, so a release once pushed can't be replaced, only yanked.
+RubyGems.org doesn't let anyone push a version twice, so a release once pushed can't be replaced, only yanked.
 
 ## Who may release
 
@@ -63,7 +63,7 @@ Anyone who may push to trunk releases: a commit whose changelog lists something 
 
 A [tag ruleset](../how-to/release-1.0.md) that targets exactly `v1.0.0` lists the accounts that may push that tag, and GitHub refuses the push from anyone else. GitHub matches that list by role, so an account with the admin role passes it, whether a person or an agent uses it.
 
-That ruleset's target matches no package's tag. In a repository of several packages, each package's 1.0.0 tag, such as `invoice/v1.0.0`, needs a target of its own in the ruleset, or anyone who may push tags can release that package's 1.0.0: [Keep each package's 1.0.0 a person's](../how-to/release-packages.md#keep-each-packages-100-a-persons).
+That ruleset's target doesn't match any package's tag. In a repository of several packages, each package's 1.0.0 tag, such as `invoice/v1.0.0`, needs a separate target in the ruleset, or anyone who may push tags can release that package's 1.0.0: [Keep each package's 1.0.0 a person's](../how-to/release-packages.md#keep-each-packages-100-a-persons).
 
 A package's patch after its 1.0.0, such as `invoice/v1.0.1`, is released from the package's release branch, `invoice/release/1.0`, by the branch's passing run or by a pushed tag, as every release after 1.0.0 is. Anyone who may push branches can push a branch with that name, as anyone can push `release/1.0`. Cutter releases the version only when its commit is on `trunk` or on that branch and its CI run passed.
 
