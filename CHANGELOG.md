@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.5] - 2026-12-10
+
 ### Added
 
 - The proven-commit workflow, `proven.yml`, which a job early in your CI workflow calls: on a version commit or a record commit that Cutter wrote, which changes nothing the run of its parent proved, it sets `proven` to `true` and `run-id` to that run's ID, so that your jobs skip their work and take that run's files, and on every other commit `proven` is `false`. Cutter checks what the commit changes and that the parent's run passed every job, and answers `false` with a notice whenever it can't tell. Callers that don't call it see no change: [The proven-commit workflow](docs/reference/proven.md).
@@ -14,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Breaking:** The macOS app of `cutter` needs macOS 26 or later, where it needed macOS 14. On macOS 14 to 25, keep using `cutter-arm64-darwin.tar.gz` from release 0.10.4, or update macOS: Cutter's workflows don't need the command line.
+- The macOS app of `cutter` needs macOS 26 or later, where it needed macOS 14.
 
 ## [0.10.4] - 2026-12-07
 
@@ -446,7 +448,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.4...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.5...HEAD
+[0.10.5]: https://github.com/setdef/Cutter/releases/tag/v0.10.5
 [0.10.4]: https://github.com/setdef/Cutter/releases/tag/v0.10.4
 [0.10.3]: https://github.com/setdef/Cutter/releases/tag/v0.10.3
 [0.10.2]: https://github.com/setdef/Cutter/releases/tag/v0.10.2
