@@ -14,7 +14,7 @@ A test that fails now and then, for reasons outside the commit, would otherwise 
 
 The build cop judges a run it starts on a `bisect/` branch the same way, so a flaky job doesn't point it at the wrong commit of a batch: a commit fails only when its failed jobs fail again.
 
-A job that never got a runner, because GitHub's hosted runners ran out, ran none of the commit's code, so the build cop never reverts a commit for it. It runs the failed jobs again, up to two times, and when the jobs still got no runner, it reports the run and leaves it to a person.
+A job that never got a runner, because GitHub's hosted runners ran out, didn't run any of the commit's code, so the build cop never reverts a commit for it. It runs the failed jobs again, up to two times, and when the jobs still got no runner, it reports the run and leaves it to a person.
 
 A run that never started, because GitHub couldn't start the workflow, has no jobs, so a rerun has nothing to run again and flakiness can't explain it. A commit that leaves CI unable to start, most often by breaking a workflow file, is as red as one that fails a test, so the build cop reverts it at once, and says in its summary that the run never started.
 
@@ -26,19 +26,19 @@ When pushes come faster than CI runs, a run tests several commits at once: every
 
 The build cop finds the first one that fails. It pushes a branch, `bisect/SHA`, at a commit in the middle of the batch, starts your CI there, and judges the commit by the jobs that failed on trunk, after running its failed jobs again. Then it halves the part of the batch that holds the break, and repeats, until one commit is left. A batch of 8 commits takes 3 such runs, and a batch of 30 takes 5.
 
-The build cop keeps nothing between its runs, and a run of it doesn't wait for a CI run to end. Each of its runs takes one step: it starts CI on a `bisect/` branch, or finds that run still going and leaves it, or reads its result and starts the next. A bisection of 8 commits takes at least four of its runs: three that start CI, and one that reads the last result and reverts, and two more for each CI run that fails, one to run its failed jobs again and one to read the result.
+The build cop doesn't keep anything between its runs, and a run of it doesn't wait for a CI run to end. Each of its runs takes one step: it starts CI on a `bisect/` branch, or finds that run still going and leaves it, or reads its result and starts the next. A bisection of 8 commits takes at least four of its runs: three that start CI, and one that reads the last result and reverts, and two more for each CI run that fails, one to run its failed jobs again and one to read the result.
 
-GitHub starts no workflow when a run that the build cop started ends, so something else has to start the build cop's next run. The build cop's schedule sets the pace, and GitHub may run a schedule late or skip it.
+GitHub doesn't start a workflow when a run that the build cop started ends, so something else has to start the build cop's next run. Its runs follow its schedule, and GitHub may run a schedule late or skip it.
 
 With `watch: true`, a second job of each build cop run waits for the CI run that its step started, and starts the build cop again once that run ends, so the bisection goes at the pace of your CI. That job waits apart from the build cop's step, so another build cop run doesn't queue behind it.
 
 It reverts that one commit, and leaves the rest of the batch on trunk, since they passed.
 
-If the commit's parent fails the same jobs too, the break came from before the batch, or from outside your code, such as a service your tests reach. The build cop reverts nothing then, and reports it. When the one commit left is the first of the batch, its parent last passed on trunk perhaps long ago, so the build cop tries the parent again, which takes one more CI run.
+If the commit's parent fails the same jobs too, the break came from before the batch, or from outside your code, such as a service your tests reach. The build cop doesn't revert anything then, and reports it. When the one commit left is the first of the batch, its parent last passed on trunk perhaps long ago, so the build cop tries the parent again, which takes one more CI run.
 
 ## A workflow that judges each push alone
 
-Bisecting takes a CI run for each half, and a run of the build cop for each step. A second workflow that gives every push a run of its own, with the checks that finish in minutes, shows the commit that broke trunk in its first red run. The build cop judges such a run before a red run of your CI workflow, by the run of the commit's parent: when the parent's run passed and the commit's failed twice, the commit broke trunk, and the build cop reverts it without bisecting.
+Bisecting takes a CI run for each half, and a run of the build cop for each step. A second workflow that runs once for every push, with the checks that finish in minutes, shows the commit that broke trunk in its first red run. The build cop judges such a run before a red run of your CI workflow, by the run of the commit's parent: when the parent's run passed and the commit's failed twice, the commit broke trunk, and the build cop reverts it without bisecting.
 
 When the parent's run failed too, the parent may be the commit that broke trunk, so the build cop judges the parent's run first. When the parent's run hasn't finished, the build cop waits for it. A commit pushed together with others has no run of its parent, and neither does the first commit after a revert that the build cop pushed, unless a run of the workflow starts there, which one does after each revert: the build cop starts it, or, for a revert pushed with a GitHub App's token, GitHub does. The CI workflow's runs judge what the per-push workflow can't.
 
