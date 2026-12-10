@@ -18,11 +18,15 @@ module Cutter
       @versions = versions
     end
 
-    def version(name, prefix) = pattern(prefix).match(name)&.[](:version)&.then { Version.parse(it) }
+    def version(name, prefix) = matched(name, prefix)&.then { Version.parse(it) }
 
     def lead(prefix) = "#{prefix}#{@mark}"
 
+    def example = "0.4.0"
+
     private
+
+    def matched(name, prefix) = pattern(prefix).match(name)&.[](:version)
 
     def pattern(prefix)
       # Anchored with \A and \z, not with ^ and $, so that no line of a

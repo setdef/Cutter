@@ -20,7 +20,7 @@ module Cutter
     def stated = version&.stated
 
     def problem
-      "#{@name} is not #{described} such as #{lead}0.4.0" unless version
+      "#{@name} is not #{described} such as #{lead}#{@form.example}" unless version
     end
 
     def release_branch = version&.release_branch

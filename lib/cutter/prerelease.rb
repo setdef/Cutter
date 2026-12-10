@@ -23,6 +23,16 @@ module Cutter
 
     def <=>(other) = rank <=> other.rank
 
+    def built(number)
+      return Prerelease.new([number.to_s]) if empty?
+
+      # After a prerelease part, the number joins its last identifier with a
+      # hyphen, which Semantic Versioning compares as text, so ten digits
+      # keep the order of the numbers.
+      *others, last = @identifiers
+      Prerelease.new([*others, format("%<last>s-%<number>010d", last:, number:)])
+    end
+
     def to_s = empty? ? "" : "-#{@identifiers.join('.')}"
 
     protected

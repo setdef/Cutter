@@ -37,6 +37,12 @@ module Cutter
     # ends ranks above it.
     def <=>: (Prerelease other) -> Integer?
 
+    # Returns the part of a build whose number is `number`, from 1, of a
+    # version with this part: the number alone, as an identifier of digits,
+    # for none, such as `1`, and otherwise the last identifier, a hyphen,
+    # and the number in ten digits, such as `dev-0000000001` for `dev`.
+    def built: (Integer number) -> Prerelease
+
     # Returns a hyphen and the identifiers joined by dots, such as
     # `-alpha.1`, or the empty string for none.
     def to_s: () -> String
@@ -1062,5 +1068,31 @@ module Cutter
 
     private def previous: () -> Version?
     private def allowed: () -> Array[Version]
+  end
+end
+
+module Cutter
+  # A release of a version a project declares, by its build number: the
+  # version with the number in its prerelease part, as Prerelease#built
+  # writes it, such as `4.1.0-1` or `4.1.0-dev-0000000001`. It orders as
+  # any version does, by Semantic Versioning's precedence.
+  class Build < Version
+    # Reads `text`, a build as #to_s writes it: the version before its last
+    # hyphen, and the number after it. Raises ArgumentError or KeyError when
+    # it is none.
+    def self.read: (String text) -> Build
+
+    # Makes the build numbered `number`, from 1, of `declared`.
+    def initialize: (Version declared, Integer number) -> void
+
+    # Returns the version it is a build of, which the tagged tree states,
+    # such as `4.1.0` for `4.1.0-1`.
+    def stated: () -> Version
+
+    # Returns the build after this one of the same version.
+    def next_build: () -> Build
+
+    @declared: Version
+    @number: Integer
   end
 end

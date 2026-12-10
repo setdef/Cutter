@@ -280,10 +280,37 @@ module Cutter
     # string.
     def lead: (String prefix) -> String
 
+    # Returns a version of the form, such as `0.4.0`, which a message shows
+    # after #lead as an example of a tag.
+    def example: () -> String
+
     @mark: String
     @versions: Regexp
 
+    private def matched: (String name, String prefix) -> String?
     private def pattern: (String prefix) -> Regexp
+  end
+
+  # The form of the tags of a project whose version comes from a line it
+  # declares: a version, a hyphen, and a build number, as Build writes them,
+  # such as `4.1.0-1` or `4.1.0-dev-0000000001`, after `v` or no mark.
+  class BuildForm < TagForm
+    # Matches a version and a build number from 1 as Build writes them:
+    # after three numbers, a number with no leading zero, and after a
+    # prerelease part, ten digits, anchored at neither end.
+    BUILT: Regexp
+
+    # Makes the form whose tags have `mark` before the version, by default
+    # `v`.
+    def initialize: (?mark: String) -> void
+
+    # Returns the build that the tag named `name` gives after `prefix` and
+    # the mark, or nil when the rest of the name is no build in BUILT's
+    # form.
+    def version: (String name, String prefix) -> Build?
+
+    # Returns `0.4.0-1`.
+    def example: () -> String
   end
 
   # A tag of one package of several in a repository, such as
