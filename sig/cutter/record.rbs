@@ -38,9 +38,9 @@ module Cutter
     # notes have them.
     def section: () -> Array[String]
 
-    # Returns the texts of the listed entries, to take away from a
-    # changelog's `## [Unreleased]` whose entries are `unreleased`. Each
-    # call returns a new one.
+    # Returns the texts of the entries among `unreleased`, the entries of a
+    # changelog's `## [Unreleased]`, that count as the release's, to take
+    # away from that section. Each call returns a new one.
     def listed_texts: (Changes unreleased) -> ListedTexts
 
     # Returns what Cutter says of the entries among `unreleased`, under

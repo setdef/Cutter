@@ -19,7 +19,7 @@ module Cutter
 
     def section = ["## [#{version}] - #{@date.utc.strftime('%F')}", "", *@news.changes.notes.lines(chomp: true)]
 
-    def listed_texts(unreleased) = ListedTexts.new(Changes.new([*@news.listed, *against(unreleased).reworded]))
+    def listed_texts(unreleased) = ListedTexts.new(against(unreleased).released)
 
     def doubt(unreleased, changelog) = against(unreleased).doubt(tag, changelog).taken
 

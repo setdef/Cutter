@@ -230,6 +230,11 @@ module Cutter
     # those #reworded returns, in the later listing's order.
     def fresh: () -> Changes
 
+    # Returns the later entries that count as released: those with the text
+    # of a released entry, one for one, and those #reworded returns, in the
+    # later listing's order. With #fresh, they are every later entry.
+    def released: () -> Changes
+
     # Returns the later entries that count as released though no released
     # entry has their text, in the later listing's order: each entry in a
     # block of changed lines that holds a released entry, and every one of
@@ -253,6 +258,7 @@ module Cutter
     @rewordings: Rewordings?
 
     private def entries: (Array[Integer] places) -> Array[Entry]
+    private def split: () -> [Array[Entry], Array[Entry]]
     private def rewordings: () -> Rewordings
     private def blocks: () -> Array[ChangeBlock]
   end

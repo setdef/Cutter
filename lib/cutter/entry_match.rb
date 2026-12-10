@@ -15,10 +15,9 @@ module Cutter
       @rewordings = nil
     end
 
-    def fresh
-      counted = [*@same.taken, *rewordings.reworded]
-      Changes.new(@later.reject.with_index { |_, at| counted.include?(at) })
-    end
+    def fresh = Changes.new(split.last)
+
+    def released = Changes.new(split.first)
 
     def reworded = entries(rewordings.reworded)
 
@@ -29,6 +28,11 @@ module Cutter
     private
 
     def entries(places) = places.sort.map { @later.fetch(it) }
+
+    def split
+      counted = [*@same.taken, *rewordings.reworded]
+      @later.partition.with_index { |_, at| counted.include?(at) }
+    end
 
     def rewordings = @rewordings ||= Rewordings.new(blocks, @same.added)
 
