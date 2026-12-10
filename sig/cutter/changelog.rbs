@@ -167,6 +167,11 @@ module Cutter
     # the higher rank.
     def rank: () -> Integer
 
+    # Returns true when `later`, an entry listed after this one, has this
+    # entry's text and a rank no higher than its own, so that it is this
+    # entry, listed again with a change that didn't rise.
+    def kept_as?: (Entry later) -> bool
+
     # Returns the first line of the entry's text, without its line ending.
     def first_line: () -> String
 
@@ -219,7 +224,10 @@ module Cutter
   # whose lines a diff of the two listings shows in the place of a released
   # entry's lines is that entry reworded, wherever its heading. Where the
   # diff can't tell a new entry from a released one reworded or moved, the
-  # entry counts as released.
+  # entry counts as released. An entry whose change, by Entry#rank, is
+  # higher than that of the released entry it would be, as when it gains
+  # Entry::MARKER or moves under a heading of more change, is new, whatever
+  # its text.
   class EntryMatch
     # Matches `later`, the entries listed at the later commit, with
     # `earlier`, the entries the release listed.
@@ -265,7 +273,8 @@ module Cutter
 
   # The entries of two listings with the same text, one for one, by their
   # places in their listings: each later entry takes the first earlier entry
-  # of its text that no later entry before it took.
+  # of its text, and of a rank at least its own, that no later entry before
+  # it took.
   class SameTexts
     # Pairs the entries of `later` with those of `earlier`.
     def initialize: (Array[Entry] earlier, Array[Entry] later) -> void
@@ -282,6 +291,20 @@ module Cutter
     @pairs: Hash[Integer, Integer]
     @earlier: Array[Integer]
     @later: Array[Integer]
+  end
+
+  # The entries of a listing that no entry of a later listing has taken yet,
+  # by their places in their listing.
+  class WaitingEntries
+    # Waits with every one of `entries`.
+    def initialize: (Array[Entry] entries) -> void
+
+    # Takes the first waiting entry that is kept as `entry`, by
+    # Entry#kept_as?, and returns its place, or returns nil when no such
+    # entry waits.
+    def take: (Entry entry) -> Integer?
+
+    @waiting: Array[[Entry, Integer]]
   end
 
   # A listing of entries laid out as lines, for a diff, as Keep a
@@ -453,11 +476,13 @@ module Cutter
   end
 
   # Which added entries count as released entries reworded, judged by the
-  # blocks of changed lines they are in.
+  # blocks of changed lines they are in, and by whether their change rose
+  # above that of the released entries they may be.
   class Rewordings
     # Judges `added`, the places of the added entries, by `changes`, the
-    # blocks of changed lines.
-    def initialize: (Array[ChangeBlock] changes, Array[Integer] added) -> void
+    # blocks of changed lines, and by `ranks`, the ranks of both listings'
+    # entries.
+    def initialize: (Array[ChangeBlock] changes, Array[Integer] added, EntryRanks ranks) -> void
 
     # Returns the places of the added entries that count as released.
     def reworded: () -> Array[Integer]
@@ -467,10 +492,54 @@ module Cutter
 
     @changes: Array[ChangeBlock]
     @added: Array[Integer]
+    @ranks: EntryRanks
+    @rises: Array[ChangeRise]?
 
     private def replacing: () -> Array[Integer]
     private def crowded: () -> Array[Integer]
     private def unplaced: () -> Array[Integer]
+    private def risen: () -> Array[Integer]
+    private def rises: () -> Array[ChangeRise]
+    private def left: () -> Array[Integer]
+  end
+
+  # The ranks, by Entry#rank, of the entries of two listings: the entries a
+  # release listed, and those listed at a later commit.
+  class EntryRanks
+    # Ranks `earlier`, the entries the release listed, and `later`.
+    def initialize: (Array[Entry] earlier, Array[Entry] later) -> void
+
+    # Returns the ranks of the earlier entries at `places`, in order.
+    def released: (Array[Integer] places) -> Array[Integer]
+
+    # Returns which of the later entries at `added` rose above `released`,
+    # the ranks of the released entries they may be.
+    def rise: (Array[Integer] released, Array[Integer] added) -> ChangeRise
+
+    @earlier: Array[Integer]
+    @later: Array[Integer]
+  end
+
+  # Which added entries rose above the released entries they may be, one
+  # for one. From the highest rank down, each added entry takes the
+  # released entry of the lowest rank at or above its own. One that finds
+  # none rose, unless no released entry is left at all, as when more
+  # entries took the place of fewer: whether such an entry is new, a diff
+  # can't tell.
+  class ChangeRise
+    # Judges `added`, the places and ranks of the added entries, against
+    # `released`, the ranks of the released entries.
+    def initialize: (Array[Integer] released, Array[[Integer, Integer]] added) -> void
+
+    # The places of the added entries that rose, from the highest rank
+    # down.
+    attr_reader risen: Array[Integer]
+
+    # The ranks of the released entries that no added entry took, lowest
+    # first.
+    attr_reader left: Array[Integer]
+
+    private def rose?: (Integer rank) -> bool
   end
 
   # What a step says of entries that it counts as a release's though they

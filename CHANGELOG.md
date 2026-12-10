@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- An entry that gains the `**Breaking:**` marker, or moves under a heading whose change is higher, after a release's tagged commit is a new entry: the record commit leaves it under `## [Unreleased]`, and the next release takes the version it calls for. Cutter counted such an entry as the release's, reworded, and took it out with the release's entries, so the change it now describes got no version and left `## [Unreleased]`: [How Cutter picks a version](docs/explanation/versions.md#the-release-before-it).
+
 ## [0.10.6] - 2026-12-10
 
 ### Changed

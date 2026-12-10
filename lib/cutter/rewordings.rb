@@ -2,14 +2,16 @@
 
 module Cutter
   class Rewordings
-    def initialize(changes, added)
+    def initialize(changes, added, ranks)
       @changes = changes
       @added = added
+      @ranks = ranks
+      @rises = nil
     end
 
-    def reworded = [*replacing, *unplaced]
+    def reworded = [*replacing, *unplaced] - risen
 
-    def doubtful = [*crowded, *unplaced]
+    def doubtful = [*crowded, *unplaced] - risen
 
     private
 
@@ -26,5 +28,15 @@ module Cutter
       # elsewhere may be it, moved and reworded.
       @changes.any?(&:bare?) ? @added - replacing : []
     end
+
+    def risen
+      # An entry whose change rose above that of the released entries it
+      # may be is new, so the release it calls for isn't lost to a rewording.
+      [*rises.flat_map(&:risen), *@ranks.rise(left, unplaced).risen]
+    end
+
+    def rises = @rises ||= @changes.map { @ranks.rise(@ranks.released(it.gone), it.replacing) }
+
+    def left = rises.select.with_index { |_, at| @changes.fetch(at).bare? }.flat_map(&:left)
   end
 end

@@ -2,6 +2,7 @@
 
 require_relative "change_blocks"
 require_relative "entry_lines"
+require_relative "entry_ranks"
 require_relative "rewording_doubt"
 require_relative "rewordings"
 require_relative "same_texts"
@@ -34,7 +35,7 @@ module Cutter
       @later.partition.with_index { |_, at| counted.include?(at) }
     end
 
-    def rewordings = @rewordings ||= Rewordings.new(blocks, @same.added)
+    def rewordings = @rewordings ||= Rewordings.new(blocks, @same.added, EntryRanks.new(@earlier, @later))
 
     def blocks
       # Only a released entry that no later entry has the text of can have

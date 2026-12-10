@@ -22,6 +22,8 @@ module Cutter
 
     def rank = ORDER.index(change).to_i
 
+    def kept_as?(later) = text == later.text && rank >= later.rank
+
     def first_line = @text.lines.first.to_s.chomp
 
     def to_s = "- #{@text}"

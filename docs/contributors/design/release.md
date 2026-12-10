@@ -28,6 +28,12 @@ What a release listed is the entries under `## [Unreleased]` at its tagged commi
 
 An entry reworded between the tagged commit and the record commit keeps its identity ([setdef/Cutter#99](https://github.com/setdef/Cutter/issues/99)), so a run in between doesn't release a version for reworded words alone. Where Cutter can't tell a reworded entry from a new one, it counts the entry as released and says so. A bogus version can't be taken back once people install it, while a missed entry costs a person one line of the changelog.
 
+An entry whose change rises keeps no identity, whether or not its words changed: one that gains the `**Breaking:**` marker, or moves under a heading whose change is higher, is a new entry, and calls for the version its change does ([setdef/Cutter#127](https://github.com/setdef/Cutter/issues/127)). Here a missed entry costs more than a line: the release it was counted with went out with a smaller change, and with the entry counted as that release's, no later release calls for the change either, as in Cutter's record commit for its v0.10.5, where Cutter listed as `### Changed` an entry that a commit after the tag had marked breaking. A rewording that keeps or lowers the change keeps the identity.
+
+Where several entries took the place of several released ones, each added entry, from the most change down, takes the released entry of the least change at or above its own, and one that finds none rose. Comparing each added entry with the highest released change in its place lost: a breaking entry written beside a reworded breaking one, where a fix went, would pass for the one released breaking entry.
+
+The record step takes out of `## [Unreleased]` the entries the match counts as the release's, never every text the tagged commit listed, so the two steps can't disagree about an entry that moved under a heading of more change with its words unchanged.
+
 Cutter diffs the two listings in its Ruby, because Ruby 4.0's standard library has no diff and ADR 0002 rules out a gem. GitHub's compare patch lost: it lists at most 300 changed files, and the record step would have to fetch and diff again with git, where two diffs could disagree. Comparing similar words lost: a measure of similarity guesses where a diff shows a place, and a wrong guess means the bogus version the rule exists to prevent.
 
 ## The changelog reader and writer
