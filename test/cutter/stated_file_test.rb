@@ -18,4 +18,17 @@ class StatedFileTest < Minitest::Test
 
     assert_equal([true] * unreadable.size, unreadable.map { Cutter::StatedFile.new(PLAIN, "#{it}\n").unreadable? })
   end
+
+  # A file that states its text as it is, so that a test can hand `StatedFile`
+  # text that no real kind of file would state: a prefix, nothing, a line end.
+  Verbatim = Struct.new(:path) do
+    def stated(text) = text
+  end
+
+  def test_compares_no_stated_text_that_only_resembles_three_numbers
+    file = Verbatim.new("VERSION")
+    unreadable = ["v1.0.0", "", "1.0.0\n"]
+
+    assert_equal([true] * unreadable.size, unreadable.map { Cutter::StatedFile.new(file, it).unreadable? })
+  end
 end
