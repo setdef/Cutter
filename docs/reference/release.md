@@ -20,7 +20,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@9c412288fbd31e3c36e3f5f0a55b286e9edc44f1 # v0.10.6
+    uses: setdef/Cutter/.github/workflows/release.yml@bf0c8a400534ae1c73e693f6a7838f65ef556cf4 # v0.10.7
     permissions:
       contents: write
       actions: write
@@ -974,7 +974,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@9c412288fbd31e3c36e3f5f0a55b286e9edc44f1 # v0.10.6
+    uses: setdef/Cutter/.github/workflows/release.yml@bf0c8a400534ae1c73e693f6a7838f65ef556cf4 # v0.10.7
     permissions:
       contents: write
       actions: write
@@ -1012,7 +1012,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@9c412288fbd31e3c36e3f5f0a55b286e9edc44f1 # v0.10.6
+    uses: setdef/Cutter/.github/workflows/release.yml@bf0c8a400534ae1c73e693f6a7838f65ef556cf4 # v0.10.7
     permissions:
       contents: write
       actions: write
@@ -1055,7 +1055,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@9c412288fbd31e3c36e3f5f0a55b286e9edc44f1 # v0.10.6
+    uses: setdef/Cutter/.github/workflows/release.yml@bf0c8a400534ae1c73e693f6a7838f65ef556cf4 # v0.10.7
     permissions:
       contents: write
       actions: write
@@ -1124,7 +1124,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@9c412288fbd31e3c36e3f5f0a55b286e9edc44f1 # v0.10.6
+    uses: setdef/Cutter/.github/workflows/release.yml@bf0c8a400534ae1c73e693f6a7838f65ef556cf4 # v0.10.7
     permissions:
       contents: write
       actions: write
