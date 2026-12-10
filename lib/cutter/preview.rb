@@ -17,7 +17,7 @@ module Cutter
 
       return step.preview("#{short} can't release as #{tag}: #{barred}.") if barred
 
-      step.preview(release_line, commit: @commit.sha, version:, tag:)
+      step.preview(release_line, commit: @commit.sha, version: version.stated, tag:)
     end
 
     def releasable = (tag unless @news.problem || barred)

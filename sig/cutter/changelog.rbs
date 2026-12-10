@@ -104,6 +104,10 @@ module Cutter
     # the others raise the third.
     def after: (change change) -> Version
 
+    # Returns the version a tree tagged with this version states in its
+    # files, and a build of it is built with: this version itself.
+    def stated: () -> Version
+
     # Returns true when `other` has this version's first number, its major
     # version.
     def same_major?: (Version other) -> bool

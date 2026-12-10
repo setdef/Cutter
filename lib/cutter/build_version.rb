@@ -34,7 +34,7 @@ module Cutter
     private
 
     def one(tag)
-      version = tag.version
+      version = tag.stated
       @step.output(commit: @commit, version:, tag:, versions: versions([tag]))
       @step.summarize("Build #{short} with the version #{version}: it would release as #{tag}.")
       [tag]
@@ -48,7 +48,7 @@ module Cutter
     def versions(tags)
       # A build of one package of several looks its version up by the
       # package's tag prefix, and a repository's one project has the empty one.
-      JSON.generate(tags.to_h { [it.prefix, it.version.to_s] })
+      JSON.generate(tags.to_h { [it.prefix, it.stated.to_s] })
     end
 
     def short = @commit[0, 7].to_s

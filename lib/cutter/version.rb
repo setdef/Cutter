@@ -50,6 +50,8 @@ module Cutter
       end
     end
 
+    def stated = self
+
     def same_major?(other) = @major == other.numbers.first
 
     def <=>(other) = precedence <=> other.precedence

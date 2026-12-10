@@ -200,6 +200,11 @@ module Cutter
     # and a version.
     def version: () -> Version?
 
+    # Returns the version the tagged tree states, which a build of the
+    # release is built with, as Version#stated gives it, or nil when the
+    # name has no version.
+    def stated: () -> Version?
+
     # Returns why the name isn't the prefix, `v`, and a version, such as
     # `v0.4 is not v plus a version such as v0.4.0`, or nil when it is.
     def problem: () -> String?

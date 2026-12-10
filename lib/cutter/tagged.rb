@@ -20,7 +20,7 @@ module Cutter
 
     def version = @tag.version
 
-    def outputs = { commit: @commit, version:, tag: @tag }
+    def outputs = { commit: @commit, version: @tag.stated, tag: @tag }
 
     def handed = { "record-tag": @tag, "record-commit": @commit }
 
@@ -28,6 +28,6 @@ module Cutter
 
     def said = "Published the release #{@tag} of #{@commit}."
 
-    def entry = [@tag.prefix, { tag: @tag.to_s, version: version.to_s, commit: @commit }]
+    def entry = [@tag.prefix, { tag: @tag.to_s, version: @tag.stated.to_s, commit: @commit }]
   end
 end

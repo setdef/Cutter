@@ -11,6 +11,10 @@ class TagTest < Minitest::Test
     assert_equal "0.4.0", tag.version.to_s
   end
 
+  def test_states_its_version_and_nothing_for_a_name_that_is_no_version
+    assert_equal ["0.4.0", nil], [Cutter::Tag.new("v0.4.0").stated.to_s, Cutter::Tag.new("v0.4").stated]
+  end
+
   def test_takes_numbers_of_more_than_one_digit
     assert_nil Cutter::Tag.new("v10.20.300").problem
   end

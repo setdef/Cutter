@@ -17,6 +17,8 @@ module Cutter
 
     def version = @form.version(@name, prefix)
 
+    def stated = version&.stated
+
     def problem
       "#{@name} is not #{described} such as #{lead}0.4.0" unless version
     end
