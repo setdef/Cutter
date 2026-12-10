@@ -7,7 +7,7 @@ module Cutter
   module GitHub
     class RunJobs
       # The conclusions of a job that leave its run green.
-      PASSED = %w[success skipped neutral].freeze
+      PASSED = Job::GREEN
 
       # GitHub's default page size, not the 100 that its lists of lighter
       # objects take. A job object holds each of its steps, and GitHub answered

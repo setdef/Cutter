@@ -306,6 +306,10 @@ module Cutter
 
   # One job of a CI run, on its latest attempt.
   class Job
+    # The conclusions of a job that leave its run green: `success`,
+    # `skipped`, and `neutral`.
+    GREEN: Array[String]
+
     # The job's ID, which is also the ID of its check run.
     attr_reader id: Integer
 

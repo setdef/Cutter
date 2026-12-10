@@ -2,6 +2,9 @@
 
 module Cutter
   class Job
+    # The conclusions of a job that leave its run green.
+    GREEN = %w[success skipped neutral].freeze
+
     # @dynamic id, name
     attr_reader :id, :name
 
