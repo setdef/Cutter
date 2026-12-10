@@ -20,7 +20,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@d18468e4de9540fa0c3c67c99206486e75879760 # v0.10.4
+    uses: setdef/Cutter/.github/workflows/release.yml@2d8c0b21393b2ef0c90fd01941f195eb7bf44e68 # v0.10.5
     permissions:
       contents: write
       actions: write
@@ -589,8 +589,6 @@ SPDX-SnippetCopyrightText: 2026 setdef
 
 ### `tags-without-v`
 
-Not in v0.10.4 or earlier: [setdef/Cutter#131](https://github.com/setdef/Cutter/issues/131).
-
 A key of [the settings file](#the-settings-file), which no input gives. It takes `true` or `false`, and the default is `false`.
 
 With `true`, each tag of your project is the version alone, such as `0.4.0`, and each tag of a [package](#packages) is its tag prefix and the version, such as `invoice/0.4.0`. With `false`, or without the key, each is `v` and the version, such as `v0.4.0` or `invoice/v0.4.0`, as everywhere else on this page.
@@ -976,7 +974,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@d18468e4de9540fa0c3c67c99206486e75879760 # v0.10.4
+    uses: setdef/Cutter/.github/workflows/release.yml@2d8c0b21393b2ef0c90fd01941f195eb7bf44e68 # v0.10.5
     permissions:
       contents: write
       actions: write
@@ -1014,7 +1012,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@d18468e4de9540fa0c3c67c99206486e75879760 # v0.10.4
+    uses: setdef/Cutter/.github/workflows/release.yml@2d8c0b21393b2ef0c90fd01941f195eb7bf44e68 # v0.10.5
     permissions:
       contents: write
       actions: write
@@ -1057,7 +1055,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@d18468e4de9540fa0c3c67c99206486e75879760 # v0.10.4
+    uses: setdef/Cutter/.github/workflows/release.yml@2d8c0b21393b2ef0c90fd01941f195eb7bf44e68 # v0.10.5
     permissions:
       contents: write
       actions: write
@@ -1126,7 +1124,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@d18468e4de9540fa0c3c67c99206486e75879760 # v0.10.4
+    uses: setdef/Cutter/.github/workflows/release.yml@2d8c0b21393b2ef0c90fd01941f195eb7bf44e68 # v0.10.5
     permissions:
       contents: write
       actions: write

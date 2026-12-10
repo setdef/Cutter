@@ -2,8 +2,6 @@
 
 `setdef/Cutter/.github/workflows/proven.yml` is a reusable workflow. A job early in your CI workflow calls it with `uses:`, and says whether the run's commit is one that Cutter's [release workflow](release.md) wrote and that changes nothing the run of its parent proved: a [version commit](release.md#the-version-commit), or a [record commit](release.md#the-record-commit) of a project with no `record-command`. When it is, the job gives the ID of the parent's run, so that your other jobs skip their work and take what that run built. Each release from trunk costs a CI run on its record commit, and each new version one on its version commit, and with this job those runs build and test nothing again.
 
-Not in v0.10.4 or earlier: [setdef/Cutter#134](https://github.com/setdef/Cutter/issues/134).
-
 ## Calling it
 
 Call it from a job that each job you want to skip needs, pinned at the same commit of Cutter as your other Cutter jobs:
@@ -15,7 +13,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```yaml
   proven:
-    uses: setdef/Cutter/.github/workflows/proven.yml@d18468e4de9540fa0c3c67c99206486e75879760 # v0.10.4
+    uses: setdef/Cutter/.github/workflows/proven.yml@2d8c0b21393b2ef0c90fd01941f195eb7bf44e68 # v0.10.5
     permissions:
       contents: read
       actions: read
@@ -61,13 +59,13 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
 jobs:
   proven:
-    uses: setdef/Cutter/.github/workflows/proven.yml@d18468e4de9540fa0c3c67c99206486e75879760 # v0.10.4
+    uses: setdef/Cutter/.github/workflows/proven.yml@2d8c0b21393b2ef0c90fd01941f195eb7bf44e68 # v0.10.5
     permissions:
       contents: read
       actions: read
 
   version:
-    uses: setdef/Cutter/.github/workflows/version.yml@d18468e4de9540fa0c3c67c99206486e75879760 # v0.10.4
+    uses: setdef/Cutter/.github/workflows/version.yml@2d8c0b21393b2ef0c90fd01941f195eb7bf44e68 # v0.10.5
     permissions:
       contents: read
 
@@ -114,7 +112,7 @@ jobs:
   release:
     needs: [version, test, build]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@d18468e4de9540fa0c3c67c99206486e75879760 # v0.10.4
+    uses: setdef/Cutter/.github/workflows/release.yml@2d8c0b21393b2ef0c90fd01941f195eb7bf44e68 # v0.10.5
     permissions:
       contents: write
       actions: write
