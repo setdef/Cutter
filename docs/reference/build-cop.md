@@ -6,7 +6,7 @@ The steps to set it up are in [Put a red trunk right](../how-to/build-cop.md).
 
 ## Calling it
 
-The `watch: true` line of this example sets the `watch` input.
+This example passes `true` for the `watch` input with `watch: true`.
 
 <!--
 SPDX-SnippetBegin
@@ -39,9 +39,9 @@ jobs:
 ```
 <!-- SPDX-SnippetEnd -->
 
-`workflows: [CI]` lists your CI workflow by its `name:`, not its file name. The job pins Cutter by commit, as [Pinning Cutter](README.md#pinning-cutter) says.
+`workflows: [CI]` lists your CI workflow by its `name:`, not its file name. Pin Cutter by commit, as [Pinning Cutter](README.md#pinning-cutter) says.
 
-GitHub sends no `workflow_run` event when a CI run that the build cop started with `workflow_dispatch` ends, such as the run after a revert or a run on a `bisect/` branch. GitHub also runs the build cop on the schedule, for any run that nothing else started it after. GitHub may start a scheduled run late, or drop it when GitHub Actions is busy, so scheduled runs come at most as often as the cron asks. Each run looks at the branches as they stand, so a missed or late run costs only time.
+GitHub doesn't send a `workflow_run` event when a CI run that the build cop started with `workflow_dispatch` ends, such as the run after a revert or a run on a `bisect/` branch. GitHub also runs the build cop on the schedule, for any run that nothing else started it after. GitHub may start a scheduled run late, or drop it when GitHub Actions is busy, so scheduled runs come at most as often as the cron asks. Each run looks at the branches as they stand, so a missed or late run costs only time.
 
 With `watch: true`, the build cop watches such a run and starts its calling workflow again once the run ends, through the `workflow_dispatch` trigger, as [Watching the runs it started](#watching-the-runs-it-started) describes.
 
@@ -51,15 +51,15 @@ From 1.0.0 on, when `stable` is your default branch, the build cop runs as your 
 
 ### A schedule in a quiet public repository
 
-In a public repository, GitHub disables scheduled workflows automatically when no repository activity has occurred in 60 days. GitHub's documentation doesn't define "repository activity". Your calling workflow is then disabled, and GitHub doesn't trigger a disabled workflow, so the build cop stops running. No run fails, so your Actions tab shows no failed run for the stop.
+In a public repository, GitHub disables scheduled workflows automatically when no repository activity has occurred in 60 days. GitHub's documentation doesn't define "repository activity". Your calling workflow is then disabled, and GitHub doesn't trigger a disabled workflow, so the build cop stops running. No run fails, so your Actions tab doesn't show a failed run for the stop.
 
 Turn the workflow back on in your repository's **Actions** tab: click the calling workflow in the left sidebar, then click **Enable workflow**. `gh workflow enable WORKFLOW` and the REST API's enable endpoint do the same. The same steps turn on a workflow that a person disabled. GitHub's [Disabling and enabling a workflow](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows) describes all three.
 
-Cutter offers nothing that keeps a schedule enabled.
+Cutter doesn't have a way to keep a schedule enabled.
 
 ## What a run does
 
-Every run reads your CI runs of the last three days on each branch the build cop guards, decides on one next step for each branch, and takes it. It keeps no state between runs: everything it decides comes from your CI runs and your branches' commits.
+Every run reads your CI runs of the last three days on each branch the build cop guards, decides on one next step for each branch, and takes it. It doesn't keep state between runs: everything it decides comes from your CI runs and your branches' commits.
 
 The build cop judges a CI run by its latest attempt that ended `success`, `failure`, or `timed_out`. That attempt counts as passed when it succeeded, and as failed when it failed or timed out. A run's failed jobs run again as a new attempt, and when that attempt is canceled or hasn't finished, the earlier attempt's failure still counts, so a canceled rerun doesn't hide it. The build cop reverts a commit only for a failure of an attempt after the first, or for a run that never started, as the paragraphs after the list say.
 
@@ -72,13 +72,13 @@ For a branch whose newest finished CI run failed:
 3. **The run tested several commits.** Your CI tested a batch of commits in one run. The build cop finds the first one that fails, as [Bisecting a batch](#bisecting-a-batch) describes. Then it reverts that commit, and deletes its `bisect/` branches.
 4. **The commit's parent fails too.** A commit whose parent fails the same jobs didn't break the branch, so the build cop reverts nothing and reports it.
 
-While a rerun is queued or in progress, the build cop waits for it. It reverts nothing and runs nothing again, its `action` output is `none`, and its summary says it waits for that attempt. A later run of the build cop judges the run once the rerun has ended.
+While a rerun is queued or in progress, the build cop waits for it. It doesn't revert a commit or run a job again, its `action` output is `none`, and its summary says it waits for that attempt. A later run of the build cop judges the run once the rerun has ended.
 
-A rerun that GitHub canceled, as it does a waiting rerun that a newer push replaced, ran none of the failed jobs, so it doesn't count as the run's rerun. The build cop runs the failed jobs again. A run has at most 3 attempts: its first and two reruns. When the third attempt was canceled too, the build cop reverts nothing, reports the run, and leaves it to a person.
+A rerun that GitHub canceled, as it does a waiting rerun that a newer push replaced, ran none of the failed jobs, so it doesn't count as the run's rerun. The build cop runs the failed jobs again. A run has at most 3 attempts: its first and two reruns. When the third attempt was canceled too, the build cop doesn't revert a commit, reports the run, and leaves it to a person.
 
-A job that never got a runner ran none of a commit's code, so its failure is no commit's. GitHub cancels a job that no runner took in time, and the job has no steps and no runner's name. A job that GitHub skipped because a job it needs never got a runner isn't a failed job, so it counts for nothing against the run. When every failed job of a run is a job that never got a runner, the build cop runs the failed jobs again, as the flaky-job paragraphs say, up to the run's third attempt: its first and two reruns. Then it reverts nothing, bisects nothing, and reports the run, which leaves it to a person. When any failed job ran, the build cop judges the run by its commits, as above.
+A job that never got a runner ran none of a commit's code, so its failure is no commit's. GitHub cancels a job that no runner took in time, and the job has no steps and no runner's name. A job that GitHub skipped because a job it needs never got a runner isn't a failed job, so it counts for nothing against the run. When every failed job of a run is a job that never got a runner, the build cop runs the failed jobs again, as the flaky-job paragraphs say, up to the run's third attempt: its first and two reruns. Then it doesn't revert a commit or bisect, and reports the run, leaving it to a person. When any failed job ran, the build cop judges the run by its commits, as above.
 
-When GitHub can't start a workflow, as when a `uses:` line names a reusable workflow at a commit that doesn't resolve, the CI run ends `failure` with no jobs. Such a run never started, so no job ran and there are no failed jobs to run again, and GitHub refuses to run them. The build cop asks for no rerun of it, and files no `build-cop setup` issue for it. It judges the run by its commits at once, as it judges any failed run after its reruns: a commit that leaves CI unable to start, most often one that broke a workflow file, is red, and the build cop reverts it. A change to a workflow file needs the GitHub App, as [GitHub App](#github-app) says, so without one the build cop reports the commit. Where the build cop's summary says anything about such a run, it says that the run never started.
+When GitHub can't start a workflow, as when the commit that a `uses:` line pins for a reusable workflow doesn't resolve, the CI run ends `failure` with no jobs. Such a run never started, so no job ran and there are no failed jobs to run again, and GitHub refuses to run them. The build cop doesn't ask for a rerun of it, and doesn't file a `build-cop setup` issue for it. It judges the run by its commits at once, as it judges any failed run after its reruns: a commit that leaves CI unable to start, most often one that broke a workflow file, is red, and the build cop reverts it. A change to a workflow file needs the GitHub App, as [GitHub App](#github-app) says, so without one the build cop reports the commit. Where the build cop's summary says anything about such a run, it says that the run never started.
 
 In a [bisection](#bisecting-a-batch), a commit whose CI never started fails. When the run on the branch never started, a commit whose CI started passes, whichever of its jobs failed.
 
@@ -86,9 +86,9 @@ A branch is put right, and the build cop leaves it alone, once a CI run newer th
 
 When the commits a run tested hold a commit and its revert, the two together change nothing, so neither broke the branch. The build cop sets both aside and judges the commits left: when one is left, it reverts that one, and when none is, it reports the run. A revert of that revert, and a second revert of the commit, aren't set aside: the run tested what they change.
 
-A revert is one commit, `revert: SUBJECT`, where SUBJECT is the reverted commit's subject. Its body has the line `This reverts commit SHA.`, the failed jobs, and a link to the failed run. Each job's name is on one line, with each run of whitespace in it as a single space. The build cop pushes the revert to the branch with no force, and then starts your CI workflow on the branch, and your per-push workflow when you follow one. A revert that changes or may change a workflow file it pushes with a [GitHub App](#github-app)'s token, and it starts no workflow then: GitHub starts the workflows that run on a push, as it does for a person's push, and runs the build cop through `workflow_run` when your CI run ends.
+A revert is one commit, `revert: SUBJECT`, where SUBJECT is the reverted commit's subject. Its body has the line `This reverts commit SHA.`, the failed jobs, and a link to the failed run. Each job's name is on one line, with each run of whitespace in it as a single space. The build cop pushes the revert to the branch without force, and then starts your CI workflow on the branch, and your per-push workflow when you follow one. A revert that changes or may change a workflow file it pushes with a [GitHub App](#github-app)'s token, and then doesn't start a workflow: GitHub starts the workflows that run on a push, as it does for a person's push, and runs the build cop through `workflow_run` when your CI run ends.
 
-When another push reached the branch first, or git fails to push the revert and GitHub gives no refusal, the build cop pushes nothing, writes a warning, and succeeds. Its summary says that its next run decides again on the branch's tip as it stands. When GitHub refuses the push, as a rule of the branch does, or answers the push's request with a status of 401, 403, or 404, as it does for a token that may not push, the run fails, since its next run would push the same revert and be refused again.
+When another push reached the branch first, or git fails to push the revert and GitHub gives no refusal, the build cop doesn't push, writes a warning, and succeeds. Its summary says that its next run decides again on the branch's tip as it stands. When GitHub refuses the push, for example because of a rule of the branch, or answers the push's request with a status of 401, 403, or 404, as it does for a token that may not push, the run fails, since its next run would push the same revert and be refused again.
 
 When GitHub fails to start one of your workflows after a push, because it answers with a status of 5xx or doesn't answer, the build cop starts the other, writes a warning, and succeeds. The revert is on the branch, and the warning says that the next CI run there tests it. When GitHub answers with a status of 4xx, as it does for a workflow with no `workflow_dispatch` trigger, the build cop starts the other too, and the run fails, since every run would get the same answer: [A 4xx answer that every run gets](#a-4xx-answer-that-every-run-gets) says which requests.
 
@@ -101,16 +101,16 @@ A commit is a revert of another, for the build cop, only when both of these hold
 1. Its message has the line `This reverts commit SHA.`, with the other commit's full SHA, as `git revert` writes it.
 2. Its files are exactly what `git revert` makes of the other commit on the commit's parent, with no conflict.
 
-The build cop checks the second with git, in a clone of the branch, and needs git 2.40 or later to ([Git on the runner](#git-on-the-runner)). So a revert that `git revert` made counts, whatever a person wrote in its message around the line, and so does a revert of a change to a binary file. These don't count:
+The build cop checks the second with git, in a clone of the branch, and needs git 2.40 or later ([Git on the runner](#git-on-the-runner)). So a revert that `git revert` made counts, whatever a person wrote in its message around the line, and so does a revert of a change to a binary file. These don't count:
 
 - A commit whose line only holds another's SHA, such as a fix whose author wrote the line to say which commit the fix replaces.
 - A revert that undid part of the other commit's change.
 - A revert that `git revert` couldn't make without a conflict, even when a person resolved the conflict to undo the whole change. The build cop can't tell such a revert from one that undid part of the change.
-- A revert made with `git revert --reference`, or with git's `revert.reference` setting, which writes no such line.
+- A revert made with `git revert --reference`, or with git's `revert.reference` setting, which doesn't write such a line.
 
 The build cop judges a branch with such a commit as if the commit weren't a revert. To have it leave a branch alone while CI runs on your revert, make the revert with `git revert`, and edit its message as you like.
 
-This judgment decides each of these: whether a commit on the branch after a failed run reverts a commit the run tested, so the build cop leaves the branch alone, and whether a commit and its revert are set aside within a batch. The build cop asks git only about a line that holds the SHA of a commit the run tested, and about no other SHA a message holds. It asks git nothing about a commit it might revert: it never reverts a commit whose message has such a line, whichever commit the line names, as [What it never reverts](#what-it-never-reverts) says.
+The build cop applies this test in two places: to whether a commit on the branch after a failed run reverts a commit the run tested, so that it leaves the branch alone, and to whether a commit and its revert are set aside within a batch. It asks git only about a line that holds the SHA of a commit the run tested, never about another SHA in a message. It doesn't ask git about a commit it might revert: it never reverts a commit whose message has such a line, whichever commit's SHA the line holds, as [What it never reverts](#what-it-never-reverts) says.
 
 ### Bisecting a batch
 
@@ -120,21 +120,21 @@ Each run of the build cop takes one step of a bisection: it pushes a `bisect/` b
 
 When GitHub fails to start your CI workflow on a `bisect/` branch, because it answers with a status of 5xx or doesn't answer, the build cop writes a warning and succeeds, and its next run starts CI there again. When GitHub answers with a status of 4xx, as it does for a workflow with no `workflow_dispatch` trigger, the run fails, as [A 4xx answer that every run gets](#a-4xx-answer-that-every-run-gets) says.
 
-With `revert: false`, the build cop pushes no branch and starts no run, and its summary names the branch it would push and the commit it would try.
+With `revert: false`, the build cop doesn't push a branch or start a run, and its summary gives the name of the branch it would push and the commit it would try.
 
 ### A per-push workflow
 
-With the `per-push-workflow` input, the build cop follows a second workflow, one that gives each push to a guarded branch a run of its own, as [What it needs from a per-push workflow](#what-it-needs-from-a-per-push-workflow) describes. A red run of it shows the commit that broke the branch, so the build cop judges that commit alone and bisects nothing:
+With the `per-push-workflow` input, the build cop follows a second workflow, one that gives each push to a guarded branch a separate run, as [What it needs from a per-push workflow](#what-it-needs-from-a-per-push-workflow) describes. A red run of it shows the commit that broke the branch, so the build cop judges that commit alone and bisects nothing:
 
 1. **A failed job could be flaky.** The build cop runs the failed jobs again, and waits for that rerun, by the same rules as for your CI workflow.
 2. **The parent's run passed.** When an attempt after the first failed or timed out, and the newest run of the per-push workflow on the branch before it, for another commit, is the run of the commit's parent and passed, the build cop reverts the commit.
 3. **The parent's run failed.** The build cop judges the parent's run first, by these same steps, since the parent may be the commit that broke the branch.
 4. **The parent's run hasn't ended.** The build cop reverts nothing for the run, and its summary says which run it waits for.
-5. **The parent's run neither passed nor failed, and isn't queued or in progress.** Such a run is no parent's run, as [What a run does](#what-a-run-does) says of a run that counts as neither. GitHub canceled it, for one, and it never runs again. The build cop doesn't wait for it, and treats the red run as one with no run before it.
+5. **The parent's run neither passed nor failed, and isn't queued or in progress.** Such a run isn't a parent's run, as [What a run does](#what-a-run-does) says of a run that counts as neither. GitHub canceled it, for one, and it never runs again. The build cop doesn't wait for it, and treats the red run as one with no run before it.
 
 When the per-push workflow has no run before the red run on the branch, or its parent's run is one that counts as neither, or the red run tested several commits pushed together, the build cop can't judge one commit alone. It reverts nothing for that run, and its summary says so. The CI workflow's runs, which hold the same commits, are judged as usual.
 
-For each branch, the build cop judges the per-push workflow's runs first. When their step acts on GitHub, by running failed jobs again or reverting a commit, that is the branch's step, and the CI workflow's red run waits for a later run of the build cop. When their step acts on nothing, because the per-push workflow is green on the branch, a run waits, the red run is left to the CI workflow, or the build cop only reports the run, the build cop judges the CI workflow's runs as well. After a revert it pushes with the run's token, it starts both workflows on the branch, so that the next push's run has a run of its parent to compare with. GitHub starts them after a revert pushed with a [GitHub App](#github-app)'s token.
+For each branch, the build cop judges the per-push workflow's runs first. When their step acts on GitHub, by running failed jobs again or reverting a commit, that is the branch's step, and the CI workflow's red run waits for a later run of the build cop. When their step does nothing on GitHub, because the per-push workflow is green on the branch, a run waits, the red run is left to the CI workflow, or the build cop only reports the run, the build cop judges the CI workflow's runs as well. After a revert it pushes with the run's token, it starts both workflows on the branch, so that the next push's run has a run of its parent to compare with. GitHub starts them after a revert pushed with a [GitHub App](#github-app)'s token.
 
 With `revert: true`, a report fails the run when it leaves its branch red, and a branch is left red only when none of its steps in the run acts on GitHub to put it right. Running failed jobs again, pushing a revert, and pushing a `bisect/` branch act. A report and a wait don't. So a report for the per-push workflow's red run, followed by a revert of the CI workflow's red run on the same branch, doesn't fail the run, and the summary's line for the report keeps its reason without saying that the branch stays red. A report for each workflow's red run fails it, and so does a report followed by a step that waits or does nothing.
 
@@ -155,15 +155,15 @@ on:
 
 ### Watching the runs it started
 
-GitHub runs the build cop through `workflow_run` when a CI run for a push ends, and when a rerun of such a run's failed jobs ends, whoever ran them again. When a run that the run's token started with `workflow_dispatch` ends, GitHub sends no `workflow_run` event, and none when a rerun of such a run ends either. The build cop starts such runs after a revert it pushes with the run's token and on each `bisect/` branch, and Cutter's release workflow starts one after each record commit.
+GitHub runs the build cop through `workflow_run` when a CI run for a push ends, and when a rerun of such a run's failed jobs ends, whoever ran them again. When a run that the run's token started with `workflow_dispatch` ends, GitHub doesn't send a `workflow_run` event, and doesn't send one when a rerun of such a run ends either. The build cop starts such runs after a revert it pushes with the run's token and on each `bisect/` branch, and Cutter's release workflow starts one after each record commit.
 
 With `revert: true` and `watch: true`, each run of the build cop has a second job, `watch`, which starts once the `build-cop` job has ended:
 
 1. It lists the runs of your CI workflow, and of your per-push workflow when you follow one, that the run's token started with `workflow_dispatch` in the last 6 hours (and the last `days` days, when that is shorter), on a branch the build cop guards or a `bisect/` branch, and that are queued or in progress.
 2. It asks GitHub about each of them once a minute.
-3. When one has ended, it starts your build cop workflow again with `workflow_dispatch`, on the branch or tag its own run was for. For a run that `workflow_run` or `schedule` started, that is your default branch.
+3. When one has ended, it starts your build cop workflow again with `workflow_dispatch`, on the branch or tag that run was for. For a run that `workflow_run` or `schedule` started, that is your default branch.
 
-The run it starts takes the next step, and its own `watch` waits for the run that step started. When no such run is queued or in progress, the watch starts nothing, and its summary says so.
+The run it starts takes the next step, and that run's `watch` waits for the run that step started. When no such run is queued or in progress, the watch doesn't start anything, and its summary says so.
 
 A watch waits 50 minutes at most. When none of its runs has ended by then, it starts your build cop workflow anyway, and that run's watch waits on. No watch waits for a run that GitHub created more than 6 hours ago: a run that never ends, such as one queued for a runner that doesn't exist, would otherwise keep the chain of watches going, with a runner busy each hour, and a run queued that long ends the chain. The build cop learns the end of such a run, even one that ran that long on a self-hosted runner, at the schedule's pace. One watch waits at a time in a repository: a newer run's `watch` job cancels the one waiting, and lists the runs again.
 
@@ -174,26 +174,26 @@ Your build cop workflow needs `workflow_dispatch:` in its `on:` for the watch. W
 - A commit that is itself a revert: one whose subject starts with `Revert "`, or with `revert:` or `revert(SCOPE):`, with or without a `!` before the colon.
 - A record commit from Cutter's release workflow, `chore: record vX.Y.Z in the changelog`, or, for a package of several, with the package's tag prefix before the `v`, as in `chore: record invoice/v0.4.0 in the changelog`.
 - A version commit from Cutter's release workflow, `chore: write vX.Y.Z into the version files`, or, for packages, the tags of each, as in `chore: write invoice/v0.4.0, receipt/v1.3.0 into the version files`. Reverting it brings it back: the next passing run finds that the declared files don't state the version it previews, and writes the commit again. The report says a person puts the cause right, in the `version-files` declarations or in what the version broke, such as a lockfile that a locked install refuses.
-- A commit whose message has the line `This reverts commit SHA.`, for any commit, whatever its subject. It may be a revert with a subject that a person rewrote, and reverting it would bring back the change it reverted. The line alone decides: the build cop asks git nothing and fetches nothing, and it reports the commit as a possible revert, even when the line only mentions the commit.
+- A commit whose message has the line `This reverts commit SHA.`, for any commit, whatever its subject. It may be a revert with a subject that a person rewrote, and reverting it would bring back the change it reverted. The build cop goes by the line alone: it doesn't ask git or fetch anything, and it reports the commit as a possible revert, even when the line only mentions the commit.
 - A merge commit.
 - A commit whose revert doesn't apply cleanly to the branch as it stands.
 - A commit that changes a file in `.github/workflows/`. GitHub refuses a push made with the run's token that creates or changes a workflow file, and reverting such a commit changes that file back. With a GitHub App, the build cop reverts such a commit: [GitHub App](#github-app). GitHub lists at most 3,000 files of a commit, and its list doesn't say when it left files out. A commit with 3,000 files or more, none of them in `.github/workflows/`, may change a workflow file that the list lacks, so the build cop treats it as one that does.
 
 For each of these, the run reports the commit and the reason, and fails, so the failed run shows in your Actions tab, or, with issues, files an issue and succeeds, as [Issues for a person](#issues-for-a-person) says. The branch stays red until a person fixes or reverts it, unless another step of the run puts it right, as [A per-push workflow](#a-per-push-workflow) says. With `revert: false`, the run reports the same, and succeeds.
 
-The same limit applies to bisecting: when a commit in the batch, or one on the branch after it, changes or may change a workflow file, as the commit just above does, a `bisect/` branch at a commit before it would hold a workflow file that differs from the branch's, and GitHub refuses to make such a branch with the run's token, so the build cop reports such a batch instead of bisecting it. With a [GitHub App](#github-app), it bisects the batch, and creates each of its `bisect/` branches with the App's token.
+The same limit applies to bisecting: when a commit in the batch, or one on the branch after it, changes or may change a workflow file, as a commit that changes a file in `.github/workflows/` does, a `bisect/` branch at a commit before it would hold a workflow file that differs from the branch's, and GitHub refuses to make such a branch with the run's token, so the build cop reports such a batch instead of bisecting it. With a [GitHub App](#github-app), it bisects the batch, and creates each of its `bisect/` branches with the App's token.
 
 ## Inputs
 
 | Input | Type | Default | What it is |
 | - | - | - | - |
 | `ci-workflow` | string | `ci.yml` | The file name, in `.github/workflows/`, of the CI workflow the build cop follows. |
-| `per-push-workflow` | string | empty | The file name, in `.github/workflows/`, of a workflow that gives each push a run of its own, which the build cop judges first, as [A per-push workflow](#a-per-push-workflow) describes. Empty means none. Not read when [the settings file](#the-settings-file) has a `build-cop` key. |
+| `per-push-workflow` | string | empty | The file name, in `.github/workflows/`, of a workflow that gives each push a separate run, which the build cop judges first, as [A per-push workflow](#a-per-push-workflow) describes. Empty means none. Not read when [the settings file](#the-settings-file) has a `build-cop` key. |
 | `branches` | string | `trunk release/*` | The branches it guards, separated by spaces. `*` matches any characters but `/`. Not read when [the settings file](#the-settings-file) has a `build-cop` key. |
-| `revert` | boolean | `false` | Whether it pushes reverts and `bisect/` branches. With `false`, every run reports what it would do and changes nothing. |
+| `revert` | boolean | `false` | Whether it pushes reverts and `bisect/` branches. With `false`, every run reports what it would do and doesn't change anything. |
 | `watch` | boolean | `false` | With `revert: true`, whether a second job waits for each CI run that the run's token started with `workflow_dispatch` to end, and then starts your build cop workflow again, as [Watching the runs it started](#watching-the-runs-it-started) describes. It needs `workflow_dispatch` in your build cop workflow's `on:`. |
 | `days` | number | `3` | How far back it reads CI runs: a decimal number above 0 and at most 400, such as `3`, `0.5`, or `1e2`, with at most 20 digits on each side of the point and at most 2 in an exponent. Any other value stops the run before it reads anything, and its summary says so: a number outside that range, no finite number, or a form such as `0x10` or `1_0`. Not read when [the settings file](#the-settings-file) has a `build-cop` key. |
-| `app-id` | string | empty | The ID, or client ID, of the GitHub App that the `app-private-key` secret belongs to, as [GitHub App](#github-app) describes. Empty means no App. |
+| `app-id` | string | empty | The ID, or client ID, of the GitHub App whose private key is the `app-private-key` secret, as [GitHub App](#github-app) describes. Empty means no App. |
 | `app-environment` | string | empty | The name of the environment of your repository that holds the `app-private-key` secret, as [Keep the key in an environment](#keep-the-key-in-an-environment) describes. Empty means none. |
 
 Start with `revert: false`, read a few runs' summaries, and then set it to `true`.
@@ -218,20 +218,20 @@ build-cop:
 The `build-cop` job and the `watch` job each read the file through GitHub's API, at the commit the run is for, before they ask GitHub anything else. GitHub runs a `schedule` or `workflow_run` workflow from the newest commit on your default branch, so such a run takes its settings from that commit's file. When the commit has the file:
 
 - When the file has a `build-cop` key, the build cop takes `branches`, `per-push-workflow`, and `days` from it, and ignores those three inputs, whatever you give them. GitHub hands a called workflow an input's default when the caller gives none, so the build cop can't tell an input you gave from its default, and says nothing of one.
-- A key the `build-cop` mapping leaves out takes the default in [Inputs](#inputs), not the input's value.
-- A file with no `build-cop` key, such as one that holds only the release settings, leaves the build cop on its inputs, as if there were no file.
+- A key the `build-cop` mapping lacks gets the default in [Inputs](#inputs), not the input's value.
+- When the file has no `build-cop` key, such as a file that holds only the release settings, the build cop uses its inputs, as if there were no file.
 - `ci-workflow`, `revert`, `watch`, `app-id`, `app-environment`, and the secret stay inputs.
 
 Without the file, or with a file that has no `build-cop` key, the three inputs work as [Inputs](#inputs) says.
 
 The build cop can't use a file that the release workflow couldn't use, as [The settings file](release.md#the-settings-file) lists, or one in which:
 
-- `build-cop` is no mapping, or has a key other than `branches`, `per-push-workflow`, and `days`;
-- `branches` is no list, or has an item that is no string, is empty, or has a space, a tab, or a line break in it;
-- `per-push-workflow` is no string;
-- `days` is no number above 0 and at most 400. A `days` of `"3"` in quotes is text, and the build cop refuses it.
+- `build-cop` isn't a mapping, or has a key other than `branches`, `per-push-workflow`, and `days`;
+- `branches` isn't a list, or has an item that isn't a string, is empty, or has a space, a tab, or a line break in it;
+- `per-push-workflow` isn't a string;
+- `days` isn't a number above 0 and at most 400. A `days` of `"3"` in quotes is text, and the build cop refuses it.
 
-The `build-cop` job stops such a file as it stops a `days` input it can't read: before it takes a step, with an error that gives the key's path, such as `Cutter can't use .config/cutter.yml at 4f2a9c1: build-cop.days is not a number above 0 and at most 400`. With `revert: true`, it files the `build-cop setup` issue and succeeds, and with `revert: false` it fails. The `watch` job writes the same error and files nothing: [When a run fails](#when-a-run-fails). Cutter publishes a JSON Schema of the file, `schema/cutter.schema.json`, which [The settings file](release.md#the-settings-file) describes.
+The `build-cop` job stops such a file as it stops a `days` input it can't read: before it takes a step, with an error that gives the key's path, such as `Cutter can't use .config/cutter.yml at 4f2a9c1: build-cop.days is not a number above 0 and at most 400`. With `revert: true`, it files the `build-cop setup` issue and succeeds, and with `revert: false` it fails. The `watch` job writes the same error and doesn't file an issue: [When a run fails](#when-a-run-fails). Cutter publishes a JSON Schema of the file, `schema/cutter.schema.json`, which [The settings file](release.md#the-settings-file) describes.
 
 ## GitHub App
 
@@ -247,7 +247,7 @@ The build cop takes a step with the App's token only when GitHub refuses that st
 
 GitHub starts the workflows that run on a push for a push made with the App's token, as for a person's push, and that includes a `bisect/` branch the App's token creates. Your CI workflow doesn't run there, since it runs on pushes to `bisect/**` branches only when started with `workflow_dispatch`, as [What it needs from your CI](#what-it-needs-from-your-ci) says, but a workflow of yours that runs on a push to any branch does.
 
-A run stops before it reads anything, and its summary says why, when you give `app-id` without `app-private-key`, `app-private-key` without `app-id`, or a key that is no RSA private key in PEM form. With `revert: true`, it files the `build-cop setup` issue and succeeds, as [When a run fails](#when-a-run-fails) says, and with `revert: false` it fails. When GitHub answers a request for the token with a status of 4xx, as it does for an App that isn't installed on your repository, the run fails with GitHub's status and the request it refused, and says that a later run gets the same answer until you put your setup right, as [When a run fails](#when-a-run-fails) says. Each run that needs the token fails again until you install the App. When GitHub answers with a status of 5xx or doesn't answer, the run writes the same as a warning, pushes nothing, and succeeds, and its next run asks again.
+A run stops before it reads anything, and its summary says why, when you give `app-id` without `app-private-key`, `app-private-key` without `app-id`, or a key that isn't an RSA private key in PEM form. With `revert: true`, it files the `build-cop setup` issue and succeeds, as [When a run fails](#when-a-run-fails) says, and with `revert: false` it fails. When GitHub answers a request for the token with a status of 4xx, as it does for an App that isn't installed on your repository, the run fails with GitHub's status and the request GitHub refused, and says that a later run gets the same answer until you put your setup right, as [When a run fails](#when-a-run-fails) says. Each run that needs the token fails again until you install the App. When GitHub answers with a status of 5xx or doesn't answer, the run writes the same as a warning, doesn't push, and succeeds, and its next run asks again.
 
 The release workflow takes the same three, to move `stable` past a workflow change, and to tag a commit it releases with no tag pushed where its workflow files differ from your default branch's: [A GitHub App](release.md#a-github-app). One App, installed on your repository, serves both.
 
@@ -255,10 +255,10 @@ Without the App, nothing about the build cop is stored: it uses only the token G
 
 ### Keep the key in an environment
 
-A secret of an environment is available only to the jobs that name that environment. The build cop's job names the environment that `app-environment` holds, and no other job of Cutter's does, so with the key in that environment alone, none of your other workflows' jobs can read it. A job of yours that names the same environment can, so the environment's own rules are what keep the key from them.
+A secret of an environment is available only to the jobs that reference that environment. The build cop's job references the environment that `app-environment` holds, and no other job of Cutter's does, so with the key in that environment alone, none of your other workflows' jobs can read it. A job of yours that references the same environment can, so the environment's rules are what keep the key from them.
 
-1. Open **Settings**, **Environments** in your repository, create an environment such as `build-cop`, and add the key as one of its secrets, such as `BUILD_COP_APP_PRIVATE_KEY`. Delete any repository or organization secret that holds the key. GitHub also creates an environment that doesn't exist yet, with no secrets, the first time a job names it.
-2. Pass `app-environment`, and pass the secret by name. Your calling job can't name an environment itself, and passing a secret by name works even when the secret exists only in an environment:
+1. Open **Settings**, **Environments** in your repository, create an environment such as `build-cop`, and add the key as one of its secrets, such as `BUILD_COP_APP_PRIVATE_KEY`. Delete any repository or organization secret that holds the key. GitHub also creates an environment that doesn't exist yet, with no secrets, the first time a job references it.
+2. Pass `app-environment`, and pass the secret by name. Your calling job can't reference an environment itself, and passing a secret by name works even when the secret exists only in an environment:
 
 <!--
 SPDX-SnippetBegin
@@ -275,18 +275,18 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```
 <!-- SPDX-SnippetEnd -->
 
-The build cop's job names the environment in every run, with the option `deployment: false`, so GitHub creates no deployment for it and your repository's Deployments list stays as it was. With an empty `app-environment`, the job names no environment, as before.
+The build cop's job references the environment in every run, with the option `deployment: false`, so GitHub doesn't create a deployment for it and your repository's Deployments list stays as it was. With an empty `app-environment`, the job doesn't reference an environment.
 
 Limits to know before you use it:
 
 - **Protection rules apply to every run.** A wait timer or a required reviewer on the environment still applies to the build cop's job, with `deployment: false` too. Each run, including each run with `revert: false`, would then wait for the timer or an approval, and the build cop's runs queue behind it, so leave both off. A deployment branch or tag rule is matched against the ref of the run that calls the build cop, which is your default branch for a `schedule` or `workflow_run` run.
 - **A custom deployment protection rule fails the job.** GitHub fails a job with `deployment: false` at once when its environment has such a rule, which a GitHub App provides, since the rule works only on a deployment: [Control deployments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/control-deployments). Leave such rules off the environment.
-- **A secret of the environment wins.** When a repository or organization secret has the same name, the build cop's job receives the environment's value.
+- **A secret of the environment takes precedence.** When a repository or organization secret has the same name, the build cop's job receives the environment's value.
 - **Your plan limits environments.** On GitHub Free, environment secrets are available only in public repositories, and on Free, Pro, and Team, required reviewers and wait timers are available only for public repositories, as GitHub's [Deployments and environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) says.
 
 ## Outputs
 
-A run takes a step for each branch it guards, and two for a branch whose per-push workflow's step acts on nothing, as [A per-push workflow](#a-per-push-workflow) describes. A step acts on GitHub when it runs failed jobs again, pushes a revert or a `bisect/` branch, or deletes a bisection's `bisect/` branches. With `revert: false`, a step that would act counts as acting. The outputs come from the first step that acts on GitHub, and when no step does, from the first step whose `action` isn't `none`. When every step is `none`, `action` is `none`, and `commit` and `run` are empty. So a per-push report and a revert of the CI workflow's red run in one run give `action` `revert`.
+A run takes a step for each branch it guards, and two for a branch whose per-push workflow's step does nothing on GitHub, as [A per-push workflow](#a-per-push-workflow) describes. A step acts on GitHub when it runs failed jobs again, pushes a revert or a `bisect/` branch, or deletes a bisection's `bisect/` branches. With `revert: false`, a step that would act counts as acting. The outputs come from the first step that acts on GitHub, and when no step does, from the first step whose `action` isn't `none`. When every step is `none`, `action` is `none`, and `commit` and `run` are empty. So a per-push report and a revert of the CI workflow's red run in one run give `action` `revert`.
 
 | Output | Holds |
 | - | - |
@@ -309,9 +309,9 @@ With `revert: true`, a run files an issue in your repository instead of failing,
 | GitHub failed to start CI after a revert, or on a `bisect/` branch, with a status of 5xx or no answer | Warns, and succeeds. The revert is on its branch, and the next CI run there tests it. The next run of the build cop starts CI on a `bisect/` branch again. |
 | GitHub answered a request that every run makes with a status of 4xx, or answered git's fetch of your repository with 401, 403, or 404, as [A 4xx answer that every run gets](#a-4xx-answer-that-every-run-gets) lists, in the `build-cop` job or the `watch` job | Files an issue, or fails, with an error annotation that holds GitHub's status and the request and says that a later run gets the same answer until you put your setup right. The summary says the same. When it is a start of CI after a revert, the revert stays on its branch and the `action` output says `revert`. Otherwise `action` is `none`. |
 | Any other request to GitHub failed or GitHub refused it, as a status of 5xx, no answer, or a 4xx to a request outside that list does, or a git command failed for another cause, as a `git fetch` does that GitHub answered with a status of 5xx, a timeout, or a network failure | Warns with GitHub's or git's message, says in its summary that the next run decides again from GitHub's answers, writes `none` as `action`, and succeeds. |
-| The `watch` job's request to GitHub failed, in the same ways | Warns with GitHub's message, says in its summary that the build cop's schedule runs it again, and succeeds. A missing token fails it. A `days` input that is no number from above 0 to 400, or a [settings file](#the-settings-file) Cutter can't use, writes the same error annotation as the `build-cop` job and files no issue, since that job files the one issue for it, as the next row says: with `revert: true` the `watch` job succeeds. |
-| A `days` input that is no number from above 0 to 400, a [settings file](#the-settings-file) Cutter can't use, an `app-id` without its key or a key without its ID, or a key that is no RSA private key, in the `build-cop` job, or a runner whose git is older than 2.40, as [Git on the runner](#git-on-the-runner) says | Files an issue, or fails, before it takes a step, with an error annotation that says what is wrong. No later run changes it until you put your setup right. |
-| No token | Fails before it asks GitHub anything, and files no issue, since it has no token to file one with. Your calling job passes the token, so this means the workflow's setup is wrong. |
+| The `watch` job's request to GitHub failed, in the same ways | Warns with GitHub's message, says in its summary that the build cop's schedule runs it again, and succeeds. A missing token fails it. A `days` input that isn't a number above 0 and at most 400, or a [settings file](#the-settings-file) Cutter can't use, writes the same error annotation as the `build-cop` job and doesn't file an issue, since that job files the one issue for it, as the next row says: with `revert: true` the `watch` job succeeds. |
+| A `days` input that isn't a number above 0 and at most 400, a [settings file](#the-settings-file) Cutter can't use, an `app-id` without its key or a key without its ID, or a key that isn't an RSA private key, in the `build-cop` job, or a runner whose git is older than 2.40, as [Git on the runner](#git-on-the-runner) says | Files an issue, or fails, before it takes a step, with an error annotation that says what is wrong. No later run changes it until you put your setup right. |
+| No token | Fails before it asks GitHub for anything, and doesn't file an issue, since it has no token to file one with. Your calling job passes the token, so this means the workflow's setup is wrong. |
 
 ### Issues for a person
 
@@ -319,30 +319,30 @@ With `revert: true`, a run that leaves work for a person files an issue in your 
 
 | What the run left | The issue | Cutter closes it when |
 | - | - | - |
-| A branch it leaves red for a person, as a report in [When a run fails](#when-a-run-fails) does, a revert GitHub refused, or a revert another push beat | One for each branch, titled ``The build cop can't put `trunk` right`` for `trunk`, with the branch's name as code so that it mentions nobody and links nothing. | A run's steps leave nothing on the branch for a person: the branch is green, a revert is on it, or the build cop is running failed jobs again or bisecting there. |
+| A branch it leaves red for a person, as a report in [When a run fails](#when-a-run-fails) does, a revert GitHub refused, or a revert another push beat | One for each branch, titled ``The build cop can't put `trunk` right`` for `trunk`, with the branch's name as code so that it doesn't mention anyone or link anything. | A run's steps leave nothing on the branch for a person: the branch is green, a revert is on it, or the build cop is running failed jobs again or bisecting there. |
 | A refusal of a request that every run makes, or of git's fetch, as [A 4xx answer that every run gets](#a-4xx-answer-that-every-run-gets) lists, or a stop in your setup before the run takes a step, as [When a run fails](#when-a-run-fails) lists, in the `build-cop` job | One, titled `The build cop's setup stops every run`, which says what to change. | A run gets past the stop and those requests. |
-| A refusal in the `watch` job | One, titled `The build cop's watch stops every run`. | A watch starts your build cop workflow. A watch that finds no run to watch starts nothing, so it leaves the issue open. |
+| A refusal in the `watch` job | One, titled `The build cop's watch stops every run`. | A watch starts your build cop workflow. A watch that finds no run to watch doesn't start anything, so it leaves the issue open. |
 
 Each issue says what happened, as the run's messages say it, what the build cop tried, and what to do, and links the run that last updated it. A later run updates the open issue for the same problem rather than filing another. Each has the label `cutter`, which GitHub creates with the first issue, and its body starts with a hidden line that holds its problem's key: a later run finds the issue by both, and by its author, `github-actions[bot]`, so keep the label and that line. A closed issue stays closed, and the same problem later gets a new issue.
 
-Cutter closes an issue only when a later run finds its problem gone. With `revert: false` the build cop files and closes nothing, and with `watch: false` the `watch` job doesn't run, so after you turn either off, an issue of Cutter's that is open stays open until you close it.
+Cutter closes an issue only when a later run finds its problem gone. With `revert: false` the build cop doesn't file or close an issue, and with `watch: false` the `watch` job doesn't run, so after you turn either off, an issue of Cutter's that is open stays open until you close it.
 
-The run's messages hold no token and no key, and the issue shows them as code, so a name in them, such as a file's path with an `@` in it, mentions nobody.
+The run's messages don't hold a token or a key, and the issue shows them as code, so a name in them, such as a file's path with an `@` in it, mentions nobody.
 
-When GitHub refuses to list or file the issues, as it does without `issues: write` or with issues turned off in your repository's settings, a run with something to file fails, and one with nothing to file warns. When GitHub answers that the token may not use the repository's issues, or that they are turned off, as a 401, 403, 404, or 410 does, the message says to grant `issues: write` and to turn issues on. For any other failure, such as a 5xx or no answer, the message holds GitHub's alone. With `revert: false`, the build cop files and closes nothing.
+When GitHub refuses to list or file the issues, as it does without `issues: write` or with issues turned off in your repository's settings, a run with something to file fails, and one with nothing to file warns. When GitHub answers that the token may not use the repository's issues, or that they are turned off, as a 401, 403, 404, or 410 does, the message says to grant `issues: write` and to turn issues on. For any other failure, such as a 5xx or no answer, the message holds GitHub's alone. With `revert: false`, the build cop doesn't file or close an issue.
 
 ### A 4xx answer that every run gets
 
-A run fails when GitHub answers one of these requests with a status of 4xx, other than 408 and 429, which ask for another try, and a 403 that GitHub marks as a rate limit with an `x-ratelimit-remaining` of 0 or a `retry-after` header, which clears with time. GitHub can also answer a secondary rate limit with a 403 that has neither header, which the build cop can't tell from a refusal, so the run fails for it, or files the `build-cop setup` issue and succeeds, and its next run asks again, which closes the issue once the request passes. Your next run would make the same request and get the same answer until you change your setup, and a warning that nobody opens would leave the branch red or the feature off:
+A run fails when GitHub answers one of these requests with a status of 4xx, other than 408 and 429, which mean the request may succeed on another try, and a 403 that GitHub marks as a rate limit with an `x-ratelimit-remaining` of 0 or a `retry-after` header, which clears with time. GitHub can also answer a secondary rate limit with a 403 that has neither header, which the build cop can't tell from a refusal, so the run fails for it, or files the `build-cop setup` issue and succeeds, and its next run asks again, which closes the issue once the request passes. Your next run would make the same request and get the same answer until you change your setup, and a warning that nobody opens would leave the branch red or the feature off:
 
 | Request | Why every run gets the same answer |
 | - | - |
 | Finding the GitHub App's installation on your repository, and asking for its token | The App isn't installed on your repository, or GitHub refuses its key or its permissions. |
-| Listing the runs of your CI workflow or your per-push workflow | An input names a file that is no workflow of your repository, or the run's token may not read runs. |
+| Listing the runs of your CI workflow or your per-push workflow | An input holds a file name that isn't a workflow of your repository, or the run's token may not read runs. |
 | Starting a workflow after a revert, on a `bisect/` branch, or for the watch | The workflow has no `workflow_dispatch` trigger, its file is missing, or the run's token lacks `actions: write`. |
 | Running a run's failed jobs again, for a status of 401 or 403 | The run's token lacks `actions: write`. |
 | Creating a `bisect/` branch | GitHub refuses a branch at a commit whose workflow files differ from the default branch's, or the run's token lacks `contents: write`. |
-| Fetching your repository with git, to make a revert or to check whether a commit is one, for a status of 401, 403, or 404 | The run's token may not read your repository, as when the job that calls the build cop grants no `contents` permission. |
+| Fetching your repository with git, to make a revert or to check whether a commit is one, for a status of 401, 403, or 404 | The run's token may not read your repository, as when the permissions of the job that calls the build cop lack `contents`. |
 
 Git tells the build cop the status of a fetch and nothing else of GitHub's answer, so a fetch that GitHub answers with 403 fails the run even when the 403 is a rate limit, and the next run asks again. A fetch that GitHub answers with a status of 5xx, 408, or 429, that times out, or that fails to reach GitHub only warns.
 
@@ -354,9 +354,9 @@ A 4xx answer to any other request, such as reading a run's attempts or jobs, com
 | - | - |
 | `contents: write` | To push a revert, and to push and delete `bisect/` branches. With `revert: false`, `contents: read` is enough: the build cop then only reads commits and branches, and clones the repository. |
 | `actions: write` | To run failed jobs again and start your CI workflow. With `watch: true`, it also lets the build cop start your build cop workflow. With `revert: false`, `actions: read` is enough: the build cop then only reads your CI runs and their jobs. |
-| `issues: write` | To file, update, and close the issues in which Cutter says what a run left for you: [Issues for a person](#issues-for-a-person). With `revert: false`, leave it out: the build cop files no issue. |
+| `issues: write` | To file, update, and close the issues in which Cutter says what a run left for you: [Issues for a person](#issues-for-a-person). With `revert: false`, leave it out: the build cop doesn't file an issue. |
 
-With `revert: false`, the build cop pushes nothing, creates nothing, starts nothing, and files nothing, so grant `contents: read` and `actions: read`. When you set `revert: true`, raise both to `write`, and grant `issues: write`, in the same change. With `read`, GitHub refuses the push of a revert, and the run fails: [When a run fails](#when-a-run-fails). A branch rule or ruleset on a branch it guards has to let `github-actions[bot]` push as well: [Let Cutter push to trunk](README.md#let-cutter-push-to-trunk). What your repository's or organization's default workflow permissions mean for these two: [Default workflow permissions](README.md#default-workflow-permissions).
+With `revert: false`, the build cop doesn't push, create, start, or file anything, so grant `contents: read` and `actions: read`. When you set `revert: true`, raise both to `write`, and grant `issues: write`, in the same change. With `read`, GitHub refuses the push of a revert, and the run fails: [When a run fails](#when-a-run-fails). A branch rule or ruleset on a branch it guards has to let `github-actions[bot]` push as well: [Let Cutter push to trunk](README.md#let-cutter-push-to-trunk). What your repository's or organization's default workflow permissions mean for these two: [Default workflow permissions](README.md#default-workflow-permissions).
 
 ## Git on the runner
 
@@ -367,8 +367,8 @@ When a run has to judge whether a commit reverts a commit the run tested, becaus
 ## What it needs from your CI
 
 - The workflow runs on every push to the branches the build cop guards, and can be started with `workflow_dispatch`. Its runs for tags are releases, and the build cop leaves them alone.
-- It never cancels a run in progress on those branches. When pushes come faster than runs, one run waits, and when a newer push queues another, GitHub cancels the waiting run and the newer one takes its place, which is what a `concurrency` group without `cancel-in-progress` does on those branches. Each run then tests a batch of commits, and the build cop bisects a failed batch.
-- A rerun of a run's failed jobs, and a run started with `workflow_dispatch`, each have a concurrency group of their own. See [A concurrency group for reruns and started runs](#a-concurrency-group-for-reruns-and-started-runs).
+- In it, a newer push never cancels a run in progress on those branches. When pushes come faster than runs, one run waits, and when a newer push queues another, GitHub cancels the waiting run and the newer one takes its place, which is how GitHub treats a `concurrency` group without `cancel-in-progress` on those branches. Each run then tests a batch of commits, and the build cop bisects a failed batch.
+- A rerun of a run's failed jobs, and a run started with `workflow_dispatch`, each have a separate concurrency group. See [A concurrency group for reruns and started runs](#a-concurrency-group-for-reruns-and-started-runs).
 - It runs on pushes to `bisect/**` branches only when started with `workflow_dispatch`, so a `bisect/` branch doesn't start a second run.
 - Its job names stay the same from run to run. The build cop judges a commit by the names of the jobs that failed.
 
@@ -377,16 +377,16 @@ When a run has to judge whether a commit reverts a commit the run tested, becaus
 ### What it needs from a per-push workflow
 
 - The workflow runs on every push to the branches the build cop guards, and can be started with `workflow_dispatch`.
-- Every push gets a run that no other push cancels or replaces: a `concurrency` group named for the commit does that. A rerun of a run's failed jobs and a run started with `workflow_dispatch` each have a group of their own, as for your CI workflow.
+- Every push gets a run that no other push cancels or replaces: a `concurrency` group named for the commit does that. A rerun of a run's failed jobs and a run started with `workflow_dispatch` each have a separate group, as for your CI workflow.
 - It holds what can give a verdict in minutes, such as lint and unit tests, and leaves the rest to your CI workflow. GitHub ends a run, and the build cop judges it, only when its slowest job ends.
 
 [Follow a per-push workflow](../how-to/build-cop.md#follow-a-per-push-workflow) shows one.
 
 ### A concurrency group for reruns and started runs
 
-Without a group of their own, a rerun of a run's failed jobs and a run started with `workflow_dispatch` share their branch's group with its pushes. They wait behind the run in progress, and a newer push replaces them while they wait. A replaced rerun ends `cancelled` and doesn't run again, and its run's conclusion then no longer shows the failure it reran. A replaced started run ends `cancelled` too, so a run the build cop starts after a revert may never finish.
+Without a separate group, a rerun of a run's failed jobs and a run started with `workflow_dispatch` share their branch's group with its pushes. They wait behind the run in progress, and a newer push replaces them while they wait. A replaced rerun ends `cancelled` and doesn't run again, and its run's conclusion then no longer shows the failure it reran. A replaced started run ends `cancelled` too, so a run the build cop starts after a revert may never finish.
 
-Give both a group of their own:
+Give both a separate group:
 
 <!--
 SPDX-SnippetBegin
@@ -404,17 +404,17 @@ concurrency:
 | - | - | - |
 | A push to a branch | `ci-refs/heads/trunk` | It waits behind the run in progress, and a newer push may replace it while it waits. |
 | A rerun of a run's failed jobs | `ci-refs/heads/trunk-RUN_ID-2`, with the run's ID and its attempt | It doesn't wait for the branch's pushes, and no push replaces it. |
-| A run started with `workflow_dispatch` | `ci-refs/heads/trunk-RUN_ID-1`, with its own ID | The same. |
+| A run started with `workflow_dispatch` | `ci-refs/heads/trunk-RUN_ID-1`, with the run's ID | The same. |
 
-A rerun has `github.run_attempt` 2 or more, so its group differs from its push's, and a started run's group holds its own run ID. Without the group the build cop still judges a run by its latest attempt that ended, as [What a run does](#what-a-run-does) says, but a rerun that a push replaced never runs again, so the build cop runs the failed jobs again, until the run has 3 attempts.
+A rerun has `github.run_attempt` 2 or more, so its group differs from its push's, and a started run's group holds that run's ID. Without the group the build cop still judges a run by its latest attempt that ended, as [What a run does](#what-a-run-does) says, but a rerun that a push replaced never runs again, so the build cop runs the failed jobs again, until the run has 3 attempts.
 
-The group doesn't spare a waiting push run. By default, GitHub cancels a run that waits in a group when a newer run queues in it, as GitHub's [workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) says of `concurrency`. GitHub's workflow status badge shows whether a workflow is failing or passing, for your default branch unless its URL has `?branch=`. It reads the newest finished run, and a canceled run reads as failing. So with this group, a badge can say "failing" while no run failed. The build cop passes over a canceled run, as [What a run does](#what-a-run-does) says, so only the badge misleads, not the build cop.
+The group doesn't protect a waiting push run. By default, GitHub cancels a run that waits in a group when a newer run queues in it, as GitHub's [workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) says of `concurrency`. GitHub's workflow status badge shows whether a workflow is failing or passing, for your default branch unless its URL has `?branch=`. It reads the newest finished run, and a canceled run reads as failing. So with this group, a badge can say "failing" while no run failed. The build cop passes over a canceled run, as [What a run does](#what-a-run-does) says, so only the badge misleads, not the build cop.
 
 ## Cost
 
 Each run makes a few dozen GitHub API requests, and bisecting a batch of N commits starts about log₂ N runs of your CI workflow, one for each commit it tries, and runs the failed jobs of each that fails again. GitHub allows a run's token 1,000 API requests per hour in a repository, shared with your other workflows' runs.
 
-When a commit's line `This reverts commit SHA.` holds the SHA of a commit the failed run tested, the build cop fetches both commits and their parents with git, into a clone of the branch that it keeps apart from the clone that makes a revert, to tell whether it is a revert, once for each such pair in a run. It fetches nothing for another SHA, however many lines a message holds. That fetch makes no API request.
+When a commit's line `This reverts commit SHA.` holds the SHA of a commit the failed run tested, the build cop fetches both commits and their parents with git, into a clone of the branch that it keeps apart from the clone that makes a revert, to tell whether it is a revert, once for each such pair in a run. It doesn't fetch anything for another SHA, however many lines a message holds. That fetch doesn't make an API request.
 
 One build cop run happens at a time in each repository; another waits, and neither cancels the other.
 
