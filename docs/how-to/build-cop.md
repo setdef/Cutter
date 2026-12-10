@@ -37,15 +37,15 @@ jobs:
 ```
 <!-- SPDX-SnippetEnd -->
 
-With `revert: false`, the build cop only reads your CI runs, your jobs, and your commits, so `read` is enough for both permissions: [Permissions](../reference/build-cop.md#permissions). Put your CI workflow's `name:` in `workflows: [CI]`. GitHub runs the build cop when a CI run ends. GitHub also runs it on the schedule, but may start a scheduled run late, or drop it when GitHub Actions is busy, so expect fewer runs than the cron expression lists. Keep `workflow_dispatch:`: the watch in [Let it revert](#let-it-revert) starts the build cop through it.
+With `revert: false`, the build cop only reads your CI runs, your jobs, and your commits, so `read` is enough for both permissions: [Permissions](../reference/build-cop.md#permissions). Put your CI workflow's `name:` in `workflows: [CI]`. GitHub runs the build cop when a CI run ends. GitHub also runs it on the schedule, but may start a scheduled run late, or drop it when GitHub Actions is busy, so expect fewer runs than the schedule has. Keep `workflow_dispatch:`: the watch in [Let it revert](#let-it-revert) starts the build cop through it.
 
 Push the file to trunk. GitHub runs `workflow_run` and `schedule` workflows only once the file is on your default branch.
 
 ## Watch it report
 
-With `revert: false`, each run writes what it would do in its summary, and changes nothing. After your next red CI run on trunk, open the **Actions** tab, choose **Build cop**, and read the newest run's summary. It lists the failed run, and either the jobs it would run again, the commit it would revert, or why it would leave the branch to you.
+With `revert: false`, each run writes what it would do in its summary, and changes nothing. After your next red CI run on trunk, open the **Actions** tab, choose **Build cop**, and read the newest run's summary. In it, the build cop names the failed run, and either the jobs it would run again, the commit it would revert, or the reason it would leave the branch to you.
 
-Expect the build cop to report that it leaves a red trunk to you when the commit that broke it changes a file in `.github/workflows/`: the build cop can't revert that commit without a GitHub App, and reports it instead. [What it never reverts](../reference/build-cop.md#what-it-never-reverts) lists every such case.
+When the commit that broke trunk changes a file in `.github/workflows/`, expect the build cop to leave the red trunk to you and say so: it can't revert that commit without a GitHub App. [What it never reverts](../reference/build-cop.md#what-it-never-reverts) lists every such case.
 
 ## Let it revert
 
@@ -185,7 +185,7 @@ build-cop:
 ```
 <!-- SPDX-SnippetEnd -->
 
-Take those three inputs out of the calling workflow's `with:`, since the build cop ignores them once the file has a `build-cop` key. A key missing from the file takes the input's default, so this file leaves `days` at 3. GitHub runs the build cop from the newest commit on your default branch, so push the file there. [The settings file](../reference/build-cop.md#the-settings-file) lists what the build cop refuses.
+Take those three inputs out of the calling workflow's `with:`, since the build cop ignores them once the file has a `build-cop` key. For a key the file doesn't have, the build cop uses the input's default, so with this file, `days` is 3. GitHub runs the build cop from the newest commit on your default branch, so push the file there. [The settings file](../reference/build-cop.md#the-settings-file) lists what the build cop refuses.
 
 ## Related
 

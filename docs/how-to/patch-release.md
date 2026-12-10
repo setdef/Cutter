@@ -30,7 +30,7 @@ backports:
 ```
 <!-- SPDX-SnippetEnd -->
 
-With trunk at 1.2, both kinds go to 1.1 and 1.0. A kind you leave out takes the default, and an empty list, such as `fixed: []`, carries no fix of that kind to any branch. The rules, the default, and how to end a version's line on a date, are in [The backport policy](../reference/release.md#the-backport-policy).
+With trunk at 1.2, both kinds go to 1.1 and 1.0. A kind you leave out takes the default, and with an empty list, such as `fixed: []`, Cutter carries no fix of that kind to any branch. The rules, the default, and how to end a version's line on a date, are in [The backport policy](../reference/release.md#the-backport-policy).
 
 ## Fix the bug on trunk first
 
@@ -106,7 +106,7 @@ For a bug that trunk doesn't have, commit the fix on the release branch, with it
 
 ## When a release branch is red
 
-When a CI run on a branch's tip fails for a cause other than a fix Cutter carried, Cutter carries no fix there and files an issue titled `` `release/1.0` is red, and fixes wait for it ``. Put the branch right with a commit of yours. Its passing run carries every fix the branch lacks, in order, and closes the issue.
+When a CI run on a branch's tip fails for a cause other than a fix Cutter carried, Cutter carries no fix there and files an issue titled `` `release/1.0` is red, and fixes wait for it ``. Push a commit that puts the branch right: the passing run of that commit carries every fix the branch lacks, in order, and closes the issue.
 
 When the tip is a fix Cutter carried that failed, and no build cop reverts it, the issue is titled `` `release/1.0` waits for a revert of a fix ``. Revert that commit with `git revert`, and push.
 

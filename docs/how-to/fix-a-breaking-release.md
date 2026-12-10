@@ -115,7 +115,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```
 <!-- SPDX-SnippetEnd -->
 
-Leave the rest of the section as it is. Cutter still reads the heading as the record of `0.4.1`, so no run records `0.4.1` again.
+Change nothing else in the section. Cutter still reads the heading as the record of `0.4.1`, so no run records `0.4.1` again.
 
 Tell the people who depend on your project wherever they hear of your releases, so that anyone who pinned `0.4.1` exactly moves to `0.4.2`.
 

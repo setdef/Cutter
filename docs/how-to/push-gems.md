@@ -64,7 +64,7 @@ When the job can't push, it files an issue in your repository titled ``Cutter ca
 
 Every run of a workflow in your repository that calls Cutter's `rubygems.yml` can ask RubyGems.org for a key, whichever branch or tag it runs for. To limit pushes to the runs you choose, keep the job in a GitHub environment:
 
-1. In your repository's **Settings**, open **Environments**, and create an environment named `rubygems`. Under **Deployment branches and tags**, allow `trunk`, your `release/*` branches, and your `v*` tags. Don't add a required reviewer or a wait timer: each would hold every run of the job.
+1. In your repository's **Settings**, open **Environments**, and create an environment named `rubygems`. Under **Deployment branches and tags**, allow `trunk`, your `release/*` branches, and your `v*` tags. Add no required reviewer and no wait timer: each would hold every run of the job.
 2. Give the job the input `environment: rubygems`, under `with:`.
 3. On RubyGems.org, enter `rubygems` in the trusted publisher's **Environment** field.
 

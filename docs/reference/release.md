@@ -137,7 +137,7 @@ A run for a package's tag, or for a package's release branch, releases that pack
 
 ## Version files
 
-Cutter keeps the files that state your project's version, such as a gem's `version.rb` or a crate's `Cargo.toml`, in step with the version it releases, so that the tree of each tag states the version it is tagged as, as a project that people install from its git tag needs: [Keep the version files of a project installed from its tag in step](../how-to/check-version-file.md). When you don't list files, Cutter finds them: [Files Cutter finds](#files-cutter-finds). To choose them yourself, list them in [the settings file](#the-settings-file), under `version-files`. Cutter doesn't run any of your code to read or write them: each file's entry, its declaration, says where the version stands on one line, and Cutter rewrites the version there and leaves every other byte of the file as it was, line endings included.
+Cutter keeps the files that state your project's version, such as a gem's `version.rb` or a crate's `Cargo.toml`, in step with the version it releases, so that the tree of each tag states the version it is tagged as. A project that people install from its git tag needs that: [Keep the version files of a project installed from its tag in step](../how-to/check-version-file.md). When you don't list files, Cutter finds them: [Files Cutter finds](#files-cutter-finds). To choose them yourself, list them in [the settings file](#the-settings-file), under `version-files`. Cutter doesn't run any of your code to read or write them: each file's entry, its declaration, says where the version stands on one line, and Cutter rewrites the version there and leaves every other byte of the file as it was, line endings included.
 
 <!--
 SPDX-SnippetBegin

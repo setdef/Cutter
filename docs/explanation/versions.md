@@ -91,7 +91,7 @@ Semantic Versioning says that a `0.y.z` version "is for initial development. Any
 
 ### 1.0.0
 
-Cutter never picks 1.0.0. Going from `0.X.Y` to `1.0.0` is a one-time promise to your users that the public interface is stable, and a person settles what goes with it, such as your gem's name on a registry. So only a person makes it. You push the tag `v1.0.0` on a commit whose changelog lists something new since the last release, and Cutter releases it. A run for trunk never makes that tag, since Cutter never picks 1.0.0, and it leaves a commit that the tag is on to the run for the tag. A tag ruleset that targets exactly `v1.0.0` limits who can push it to your admins: [Release 1.0.0](../how-to/release-1.0.md). After 1.0.0, Cutter picks each version by the rules above, and each passing run releases it, as before 1.0.0.
+Cutter never picks 1.0.0. Going from `0.X.Y` to `1.0.0` is a one-time promise to your users that the public interface is stable, and a person settles what goes with it, such as your gem's name on a registry. So only a person makes it. You push the tag `v1.0.0` on a commit whose changelog lists something new since the last release, and Cutter releases it. A run for trunk never makes that tag, since Cutter never picks 1.0.0, and it leaves a commit that the tag is on to the run for the tag. With a tag ruleset that targets exactly `v1.0.0`, GitHub lets only your repository's admins push it, so the step stays a person's: [Release 1.0.0](../how-to/release-1.0.md). After 1.0.0, Cutter picks each version by the rules above, and each passing run releases it, as before 1.0.0.
 
 ### Pre-releases toward a major version
 
@@ -126,6 +126,6 @@ After it publishes, Cutter dates the release in the changelog on the branch the 
 
 ## What Cutter doesn't do
 
-- Cutter doesn't read commit messages. Cutter doesn't raise a version for a [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) footer such as `BREAKING CHANGE:`, only for changelog entries.
+- Cutter doesn't read commit messages. Cutter raises no version for a [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) footer such as `BREAKING CHANGE:`, only for changelog entries.
 - Cutter doesn't decide whether a change breaks anything. It counts the entries you marked. Whether a change breaks your users is yours to judge.
-- Cutter doesn't make prerelease versions, such as `1.0.0-rc.1`, but the pre-releases of [`breaking: pre-release`](#pre-releases-toward-a-major-version), such as `2.0.0-beta.1`, and doesn't read a tag of any other, such as `v1.0.0-rc.1`: such a tag is never the release before a commit. Only a version with no prerelease part is 1.0.0, comes from a `release/X.Y` branch, or moves `stable`.
+- Cutter makes no prerelease versions, such as `1.0.0-rc.1`, but the pre-releases of [`breaking: pre-release`](#pre-releases-toward-a-major-version), such as `2.0.0-beta.1`, and reads no tag of any other, such as `v1.0.0-rc.1`: such a tag is never the release before a commit. Only a version with no prerelease part is 1.0.0, comes from a `release/X.Y` branch, or moves `stable`.

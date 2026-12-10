@@ -59,7 +59,7 @@ The version goes in `env:`, so that nothing from the output is pasted into the s
 When `version` is empty, the run releases nothing, so leave the version as it is: those builds are tested and never published.
 
 > [!WARNING]
-> The release job releases a run's commit only when the version workflow reported that release's version, and it can't look inside your files. A build job that ignores `version`, or a second build job that lacks the step, publishes files that carry another version under the release's name. Give every job that builds release files the step.
+> The release job releases a run's commit only when the version workflow outputs that release's version, and it can't look inside your files. A build job that ignores `version`, or a second build job that lacks the step, publishes files that carry another version under the release's name. Give every job that builds release files the step.
 
 ## Upload the files
 
@@ -145,7 +145,7 @@ The `merge` action takes these inputs, as its [`action.yml`](https://github.com/
 
 | Input | What it does | In this example |
 | - | - | - |
-| `name` | The name of the merged artifact. The default is `merged-artifacts`. | `release`, the same name as the `release` job's `artifact` input. |
+| `name` | The name of the merged artifact. The default is `merged-artifacts`. | `release`, the value of the `release` job's `artifact` input. |
 | `pattern` | A glob that selects the artifacts to merge. The default, `*`, selects every artifact of the run. | `release-*`, which selects each platform's artifact and not the merged `release`. |
 | `separate-directories` | With `true`, each artifact goes in a folder named for it. With `false`, the default, all go in one folder. | Left at `false`: each native gem's file name holds its platform, so no two files share a name. |
 | `delete-merged` | With `true`, the artifacts that were merged are deleted. The default is `false`. | Left at `false`. |

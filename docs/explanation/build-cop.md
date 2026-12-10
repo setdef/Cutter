@@ -26,15 +26,15 @@ When pushes come faster than CI runs, a run tests several commits at once: every
 
 The build cop finds the first one that fails. It pushes a branch, `bisect/SHA`, at a commit in the middle of the batch, starts your CI there, and judges the commit by the jobs that failed on trunk, after running its failed jobs again. Then it halves the part of the batch that holds the break, and repeats, until one commit is left. A batch of 8 commits takes 3 such runs, and a batch of 30 takes 5.
 
-The build cop doesn't keep anything between its runs, and a run of it doesn't wait for a CI run to end. Each of its runs takes one step: it starts CI on a `bisect/` branch, or finds that run still going and leaves it, or reads its result and starts the next. A bisection of 8 commits takes at least four of its runs: three that start CI, and one that reads the last result and reverts, and two more for each CI run that fails, one to run its failed jobs again and one to read the result.
+The build cop keeps nothing between its runs, and a run of it doesn't wait for a CI run to end. Each of its runs takes one step: it starts CI on a `bisect/` branch, or finds that run still going and leaves it, or reads its result and starts the next. A bisection of 8 commits takes at least four of its runs: three that start CI, and one that reads the last result and reverts, and two more for each CI run that fails, one to run its failed jobs again and one to read the result.
 
-GitHub doesn't start a workflow when a run that the build cop started ends, so something else has to start the build cop's next run. Its runs follow its schedule, and GitHub may run a schedule late or skip it.
+GitHub doesn't start a workflow when a run that the build cop started ends, so something else has to start the build cop's next run. GitHub starts it on the build cop's schedule, so a bisection takes one step for each scheduled run, and GitHub may start a scheduled run late or skip it.
 
 With `watch: true`, a second job of each build cop run waits for the CI run that its step started, and starts the build cop again once that run ends, so the bisection goes at the pace of your CI. That job waits apart from the build cop's step, so another build cop run doesn't queue behind it.
 
 It reverts that one commit, and leaves the rest of the batch on trunk, since they passed.
 
-If the commit's parent fails the same jobs too, the break came from before the batch, or from outside your code, such as a service your tests reach. The build cop doesn't revert anything then, and reports it. When the one commit left is the first of the batch, its parent last passed on trunk perhaps long ago, so the build cop tries the parent again, which takes one more CI run.
+If the commit's parent fails the same jobs too, the break came from before the batch, or from outside your code, such as a service your tests reach. The build cop reverts nothing then, and reports it. When the one commit left is the first of the batch, its parent last passed on trunk perhaps long ago, so the build cop tries the parent again, which takes one more CI run.
 
 ## A workflow that judges each push alone
 

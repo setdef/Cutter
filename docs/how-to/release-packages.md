@@ -114,8 +114,8 @@ jobs:
 
 The `version` and `release` jobs pin Cutter at one commit, as [Pinning Cutter](../reference/README.md#pinning-cutter) says, and don't take inputs for the packages, since they read the settings file. Four parts of these files differ from a repository of one project:
 
-- **`tags: ["*/v*"]`** makes GitHub run CI for a tag whose prefix is one name and a slash, such as `invoice/v0.4.0`. In GitHub's filter, `*` matches no slash, so a prefix of another form needs another pattern, such as `invoice-v*` for `invoice-`, or `*/*/v*` for `gems/invoice/`. CI doesn't run for a tag that no pattern matches, so no release job starts for it, and nothing is released.
-- **`"*/release/*"` in `branches`:** It makes GitHub run CI for a push to a package's release branch, such as `invoice/release/1.0`. In GitHub's filter, `*` matches no slash, so a prefix of another form needs another pattern, such as `"*/*/release/*"` for `gems/invoice/`. Cutter's release job runs for such a branch for that package alone: [`packages`](../reference/release.md#packages).
+- **`tags: ["*/v*"]`:** GitHub runs CI for a tag whose prefix is one name and a slash, such as `invoice/v0.4.0`. In GitHub's filter, `*` matches no slash, so a prefix of another form needs another pattern, such as `invoice-v*` for `invoice-`, or `*/*/v*` for `gems/invoice/`. CI doesn't run for a tag that no pattern matches, so no release job starts for it, and nothing is released.
+- **`"*/release/*"` in `branches`:** GitHub runs CI for a push to a package's release branch, such as `invoice/release/1.0`. In GitHub's filter, `*` matches no slash, so a prefix of another form needs another pattern, such as `"*/*/release/*"` for `gems/invoice/`. Cutter's release job runs for such a branch for that package alone: [`packages`](../reference/release.md#packages).
 - **The build step** puts each gem in the artifact's folder of its tag prefix, `release/invoice/` for `invoice/`, so that Cutter can tell whose release each file is in. Each gem's version file states the version it releases as, since Cutter writes it there first, so the step builds every gem as it stands. A build that writes the version itself reads each package's from the version job's `versions` output: [Versions of several packages](../reference/version.md#versions-of-several-packages).
 - **`packages` in `.config/cutter.yml`** lists each package, with its version files. A tag that starts with no package's prefix, such as `v0.4.0`, stops the run.
 
@@ -177,7 +177,7 @@ To choose each release yourself, set `release-without-tag: false` in `.config/cu
 
 ## Release a fix for an older version of a package
 
-From 1.0.0 on, Cutter carries each fix of a package that releases from trunk onto the package's release branches that the backport policy keeps living, as it does for a repository of one project, with one policy for every package, each package's lines judged among that package's tags: [Release a fix for an older version](patch-release.md) explains each step. A package's release branch is named with its tag prefix and then `release/X.Y`, such as `invoice/release/1.0` for `invoice/` and `gems/invoice/release/1.0` for `gems/invoice/`. A tag of `invoice` on another package's branch, or on `release/1.0` with no prefix, stops the run.
+From 1.0.0 on, Cutter carries each fix of a package that releases from trunk onto the package's release branches that the backport policy keeps living, as it does for a repository of one project, with one policy for every package, each package's lines judged among that package's tags: [Release a fix for an older version](patch-release.md) has each step and the reasons for it. A package's release branch is named with its tag prefix and then `release/X.Y`, such as `invoice/release/1.0` for `invoice/` and `gems/invoice/release/1.0` for `gems/invoice/`. A tag of `invoice` on another package's branch, or on `release/1.0` with no prefix, stops the run.
 
 In this example, `invoice` released 1.1.0 from trunk, and the backport policy keeps its 1.0 line living. You fix a bug on trunk, with a test and an entry under `### Fixed` in `gems/invoice/CHANGELOG.md`, and push it. Trunk's passing run for that commit publishes `invoice/v1.1.1`, and carries the fix onto `invoice/release/1.0`:
 
@@ -192,7 +192,7 @@ The branch's CI run releases `invoice/v1.0.2` once it passes, with no tag pushed
 Published the release invoice/v1.0.2 of 3d9e0f2a4c6e8b0d1f3a5c7e9b1d3f5a7c9e1b3d.
 ```
 
-The build cop's `branches` input guards `release/*` by default, which a package's branches don't match, since `*` matches no slash: add each package's, such as `trunk release/* invoice/release/* receipt/release/*`, so that it reverts a fix whose CI run fails there. As on a project's release branch, GitHub refuses a push or a tag from the run's token at a commit whose workflow files differ from trunk's, so those runs need a [GitHub App](../reference/release.md#a-github-app) once trunk has changed a workflow file.
+The build cop's `branches` input guards `release/*` by default, which a package's branches don't match, since `*` matches no slash: add each package's, such as `trunk release/* invoice/release/* receipt/release/*`, so that it reverts a fix whose CI run fails there. As on a project's release branch, GitHub refuses a push or a tag made with the run's token at a commit whose workflow files differ from trunk's, so those runs need a [GitHub App](../reference/release.md#a-github-app) once trunk has changed a workflow file.
 
 The `release` job records `invoice/v1.0.2` twice: first on `invoice/release/1.0`, where it dates the release in `gems/invoice/CHANGELOG.md`, and then on trunk, where it adds the dated section to the same changelog.
 

@@ -141,7 +141,7 @@ The `version` and `release` jobs pin Cutter by the full commit SHA of its newest
 Four parts of these files matter to Cutter:
 
 - **The `version` job** asks Cutter which version this run would release, from your changelog and your tags, and keeps its answer for the `release` job.
-- **`version-files` in `.config/cutter.yml`** has Cutter write the version into `lib/invoice/version.rb` in a separate commit before it releases, so the tree that `package` builds, and the tree of the tag, state the version they release. Nothing in your workflow writes it.
+- **`version-files` in `.config/cutter.yml`** lists `lib/invoice/version.rb`, so Cutter commits each version to that file before it releases it, and the tree that `package` builds, and the tree of the tag, state the version they release. The run that passes with an older version in the file releases nothing, and the run of Cutter's commit releases the version: [The version commit](reference/release.md#the-version-commit). Nothing in your workflow writes it.
 - **`if: ${{ !cancelled() }}` on `release`** makes GitHub start the job in a run where `test` or `package` failed. Without it, GitHub skips a job that needs a failed job, so Cutter would never check the run, and a tag whose tests failed would stay unreleased with no issue to tell you. With it, Cutter stops the release and, for a tag, files the issue: [Calling it](reference/release.md#calling-it).
 - **`tags: ["v*"]`** runs CI for each version tag you push, such as `v1.0.0`, which you push yourself, and that run releases the tag.
 
@@ -204,7 +204,7 @@ A project's first release is `0.1.0`, whatever its entries. Nobody pushed a tag:
 
 Download `invoice-0.1.0.gem` from the release, and check its version: `gem spec invoice-0.1.0.gem version` prints a line `version: 0.1.0`.
 
-If the run failed instead, its failed job's log has the reason. A failed `test` job is your tests; a failed `release` job reports what Cutter found, as [Why a run stops](reference/release.md#why-a-run-stops) lists. If the run passed and released nothing, the `release` job's summary and a notice or a warning say why: [Releasing a commit with no tag pushed](reference/release.md#releasing-a-commit-with-no-tag-pushed). If the reason doesn't help, ask on the [forum](https://forum.setdef.com/c/cutter) with the run's log.
+If the run failed instead, read the failed job's log for the reason. When `test` failed, your tests failed; when `release` failed, its log says what Cutter found, as [Why a run stops](reference/release.md#why-a-run-stops) lists. If the run passed and released nothing, the `release` job's summary and a notice or a warning say why: [Releasing a commit with no tag pushed](reference/release.md#releasing-a-commit-with-no-tag-pushed). If the reason doesn't help, ask on the [forum](https://forum.setdef.com/c/cutter) with the run's log.
 
 ## 5. Release the next version
 
