@@ -59,7 +59,7 @@ The guide describes a repository's one project, released from trunk with no tag 
    git push origin v0.4.2
    ```
 
-   The tag's own CI run releases `v0.4.2`, whatever happens to the runs for trunk. Without the tag, the change you land next could reach trunk before a run on the revert passes, and the next passing run would release `0.5.0` alone, with no `0.4.2` for projects that depend on `~> 0.4.0`. When your project lists [version files](../reference/release.md#version-files), write `0.4.2` into them in the revert's commit, since Cutter doesn't release a tag whose tree states another version.
+   The CI run for the tag releases `v0.4.2`, whatever happens to the runs for trunk. Without the tag, the change you land next could reach trunk before a run on the revert passes, and the next passing run would release `0.5.0` alone, with no `0.4.2` for projects that depend on `~> 0.4.0`. When your project lists [version files](../reference/release.md#version-files), write `0.4.2` into them in the revert's commit, since Cutter doesn't release a tag whose tree states another version.
 
 ## Release the change as breaking
 
@@ -115,7 +115,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```
 <!-- SPDX-SnippetEnd -->
 
-Change nothing else in the section. Cutter still reads the heading as the record of `0.4.1`, so no run records `0.4.1` again.
+Leave the rest of the section as it is. Cutter still reads the heading as the record of `0.4.1`, so no run records `0.4.1` again.
 
 Tell the people who depend on your project wherever they hear of your releases, so that anyone who pinned `0.4.1` exactly moves to `0.4.2`.
 
