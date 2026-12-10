@@ -2,7 +2,7 @@
 
 require_relative "entry"
 require_relative "entry_match"
-require_relative "version"
+require_relative "version_rules"
 
 module Cutter
   class Changes
@@ -20,7 +20,7 @@ module Cutter
 
     def fix? = !empty? && @entries.all? { it.change == :patch }
 
-    def version_after(previous) = previous ? previous.after(change) : Version::FIRST
+    def version_after(previous) = VersionRules.after(previous, change)
 
     def notes
       @entries.group_by(&:heading).map { |heading, entries| "### #{heading}\n\n#{entries.join("\n")}\n" }.join("\n")

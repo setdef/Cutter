@@ -6,10 +6,6 @@ module Cutter
   class Version
     include Comparable
 
-    # Semantic Versioning lets a 0.y.z version change anything, so before
-    # 1.0.0 each change raises the number one place lower than it would after.
-    BEFORE_STABLE = { major: :minor, minor: :patch, patch: :patch }.freeze
-
     def self.parse(text)
       core, _, prerelease = text.partition("-")
       numbers = core.split(".").map { Integer(it, 10) }
@@ -42,13 +38,11 @@ module Cutter
 
     def line_name = "release/#{@major}.#{@minor}"
 
-    def after(change)
-      case stable? ? change : BEFORE_STABLE.fetch(change)
-      when :major then Version.new(@major + 1, 0, 0)
-      when :minor then Version.new(@major, @minor + 1, 0)
-      else Version.new(@major, @minor, @patch + 1)
-      end
-    end
+    def next_major = Version.new(@major + 1, 0, 0)
+
+    def next_minor = Version.new(@major, @minor + 1, 0)
+
+    def next_patch = Version.new(@major, @minor, @patch + 1)
 
     def same_major?(other) = @major == other.numbers.first
 

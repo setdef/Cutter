@@ -49,15 +49,27 @@ module Cutter
     private def identifier_rank: (String identifier) -> [Integer, Integer | String]
   end
 
+  # Cutter's rules for the version of a release after another, by the
+  # largest change it makes, as the explanation's "How Cutter picks a
+  # version" gives them.
+  module VersionRules
+    # The place each change raises before 1.0.0: one place lower than from
+    # 1.0.0 on.
+    BEFORE_STABLE: Hash[change, change]
+
+    # Returns the version of a release that makes `change` after the release
+    # `previous`: from 1.0.0 on, the next major, minor, or patch version for
+    # `:major`, `:minor`, or `:patch`, and before 1.0.0 one place lower, so
+    # that `:major` gives the next minor version and the others the next
+    # patch. Returns Version::FIRST with no release before it.
+    def self.after: (Version? previous, change change) -> Version
+  end
+
   # A Semantic Versioning version: three numbers, such as `0.4.0`, and
   # optionally a prerelease part, such as `1.2.0-alpha.1`, with no build
   # part.
   class Version
     include Comparable
-
-    # The change each change makes before 1.0.0: one place lower than from
-    # 1.0.0 on.
-    BEFORE_STABLE: Hash[change, change]
 
     # Matches the name of a release branch, `release/` and a version's major
     # and minor numbers, such as `release/1.0`.
@@ -97,12 +109,17 @@ module Cutter
     # `release/1.2` for 1.2.3.
     def line_name: () -> String
 
-    # Returns the version after this one for a release that makes `change`.
-    # From 1.0.0 on, `:major` raises the first number, `:minor` the second,
-    # and `:patch` the third, and each sets the numbers after it to 0. Before
-    # 1.0.0, `:major` raises the second number and sets the third to 0, and
-    # the others raise the third.
-    def after: (change change) -> Version
+    # Returns the next major version: the first number raised by one, and
+    # the others 0, with no prerelease part.
+    def next_major: () -> Version
+
+    # Returns the next minor version: the second number raised by one, the
+    # third 0, and no prerelease part.
+    def next_minor: () -> Version
+
+    # Returns the next patch version: the third number raised by one, with no
+    # prerelease part.
+    def next_patch: () -> Version
 
     # Returns true when `other` has this version's first number, its major
     # version.
