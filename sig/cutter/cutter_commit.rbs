@@ -3,16 +3,24 @@ module Cutter
   # Cutter defines each subject here, once, for the code that writes it and
   # for the code that recognizes it, such as the build cop.
   class CutterCommit
+    # Matches a version in a tag: three numbers, joined by dots, and
+    # optionally a hyphen and letters, digits, dots, and hyphens after them,
+    # such as `0.4.0` or `2.0.0-beta.1`, anchored at neither end.
+    VERSION_TEXT: Regexp
+
     # Matches the subject of the commit with which Cutter's release
     # workflow records a release in the changelog, such as `chore: record
     # v0.4.0 in the changelog`, or, for a package of several, with its tag
     # prefix before the `v`, such as `chore: record ferro-url/v0.3.0 in the
-    # changelog`. Captures the release's tag, such as `ferro-url/v0.3.0`, as
-    # `tag`, and its version, such as `0.3.0`, as `version`.
+    # changelog`. The version may have a hyphen and more after its three
+    # numbers, as VERSION_TEXT matches, such as `chore: record v2.0.0-beta.1 in
+    # the changelog`. Captures the release's tag, such as
+    # `ferro-url/v0.3.0`, as `tag`, and its version, such as `0.3.0`, as
+    # `version`.
     RECORD: Regexp
 
     # Matches the form of a tag, such as `v0.4.0`, or, for a package of
-    # several, `ferro-url/v0.3.0`.
+    # several, `ferro-url/v0.3.0`, with a version VERSION_TEXT matches.
     TAG: Regexp
 
     # Matches the subject of the commit with which Cutter's release
