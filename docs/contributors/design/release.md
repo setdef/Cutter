@@ -56,7 +56,7 @@ A caller with several packages reads each package's line of the summary to give 
 
 - **A job output that maps each tag prefix to its version.** GitHub gives a job's outputs only inside the run, and its REST API's job holds none.
 - **A notice annotation for each line.** GitHub's docs say it allows a step 10 warning and 10 error annotations, and say nothing of a limit on notices, so a repository of many packages could lose lines to a limit no doc gives.
-- **A file uploaded as an artifact.** A script would need the artifacts as well as the log, and a caller's merge of artifacts with a pattern of `*` would take the file.
+- **A file uploaded as an artifact.** A script would need the artifacts as well as the log, and a caller's step that merges artifacts with the pattern `*` would merge the file in with the files to publish.
 
 A line can hold a name from the caller's repository that the runner would read as a workflow command, so `RunnerLog` pauses the runner's commands around it. Escaping the line, or putting a character before `::`, lost: the log would hold other words than the summary, for a script to decode, and the runner trims whitespace before it looks for `::`. Refusing to write such a line lost: the line is the preview, and a script with no line for a package can't tell why.
 
@@ -66,7 +66,7 @@ A passing run for `trunk` or a release branch has built and tested the commit it
 
 ### How the build learns the version
 
-The caller's build writes the version into what it builds, before the release job, in the same run. A second reusable workflow, `version.yml`, runs early and outputs it, by the same rules the preview uses. It keeps a record of what it said, which the release job reads, so the release job holds the release, instead of publishing files of another version, when the two jobs ran other commits of Cutter or had other inputs, or a tag was pushed between them. The alternatives lost:
+The caller's build writes the version into what it builds, before the release job, in the same run. A second reusable workflow, `version.yml`, runs early and outputs it, by the same rules the preview uses. It keeps a record of what it said, which the release job reads, so the release job holds the release, instead of publishing files built for another version, when the two jobs ran other commits of Cutter or had other inputs, or a tag was pushed between them. The alternatives lost:
 
 - **A composite action in the caller's build job** would change that job's Ruby and run once per matrix job.
 - **The caller's build reading the changelog** would copy the version rules into every caller.
@@ -104,7 +104,7 @@ The record step records each release in a commit of its own, from the space-sepa
 
 A project keeps the settings the two workflows share in `.config/cutter.yml`, so no input is given twice in step ([setdef/Cutter#87](https://github.com/setdef/Cutter/issues/87)). GitHub hands a called workflow an input's default when the caller gave none, so Cutter can't tell a given input from a default and can't report a conflict. Instead, Cutter reads all five release keys from a file that holds any of them, and the inputs are deprecated ([setdef/Cutter#104](https://github.com/setdef/Cutter/issues/104)). With a file that holds none of them, the workflows read their inputs, so a project that moved only its build cop settings keeps reading what it read before.
 
-Cutter reads the file as Psych's `safe_load` reads YAML, and doesn't add rules to what YAML allows. A YAML 1.2 reader written for Cutter lost to "Reuse before you build", and refusing YAML that Psych accepts would make Cutter's opinion a rule to write, test, and document. The cost is that a plain value reads as YAML 1.1 reads it, which an editor's YAML 1.2 may not; the reference says to quote such a value. Cutter publishes the same rules for editors in `schema/cutter.schema.json`, and the tests run one table of files through the schema and Cutter's check, so the two agree.
+Cutter reads the file as Psych's `safe_load` reads YAML, and doesn't add rules to what YAML allows. A YAML 1.2 reader written for Cutter lost to "Reuse before you build", and refusing YAML that Psych accepts would make Cutter's opinion a rule to write, test, and document. The cost is that Psych reads a plain value by YAML 1.1's rules, such as `no` as false, which an editor that follows YAML 1.2 reads as a string; the reference says to quote such a value. Cutter publishes the same rules for editors in `schema/cutter.schema.json`, and the tests run one table of files through the schema and Cutter's check, so the two agree.
 
 ## The caller's repository, through the API until the record
 
@@ -218,7 +218,7 @@ Each release costs the caller a CI run on its record commit, and each new versio
 - **A second job in `release.yml`,** or a caller that calls it from two jobs, breaks the jobs check, which leaves out only the job that asks.
 - **A changelog renamed or moved between releases** reads as having no earlier entries, so every entry counts as new.
 - **A build that ignores `version`.** Cutter publishes its files of another version under the release's name, and can't look inside them.
-- **A caller's merge of artifacts with a pattern of `*`** takes the version job's `cutter-version` record too, and Cutter publishes it. With several packages, a run for trunk finds it under no tag prefix, and holds every package back.
+- **A caller's step that merges artifacts with the pattern `*`** merges the version job's `cutter-version` record in too, and Cutter publishes it. With several packages, a run for trunk finds it under no tag prefix, and holds every package back.
 - **A repository of several packages whose build uploads its files with no folder.** Its runs for tags release, and its runs for trunk hold every package back, since no file is under a prefix.
 - **A run for a branch finishes one release,** the newest published before its commit, so an older unrecorded release waits for a person.
 - **A trunk whose rules require signed commits.** GitHub refuses the record commit there, since git makes it unsigned.
