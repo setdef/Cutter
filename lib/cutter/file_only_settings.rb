@@ -16,6 +16,8 @@ module Cutter
 
     def version_files = @version_files ||= DeclaredFiles.of(@values)
 
+    def mark_prereleases? = @values.fetch("mark-prereleases", true)
+
     def tag_form = TagForm.new(mark: @values["tags-without-v"] ? "" : "v")
 
     def sole(changelog) = SoleProject.new(changelog, version_files, tag_form)

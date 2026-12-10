@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "backports_documents"
+require_relative "flag_documents"
 require_relative "plain_value_documents"
 require_relative "version_files_documents"
 
@@ -30,8 +31,6 @@ module SettingsDocuments
     "title: Invoice\n",
     "title: \"\"\n",
     "release-without-tag: false\n",
-    "tags-without-v: true\n",
-    "tags-without-v: false\n",
     "build-cop: {}\n",
     "build-cop:\n  branches: [trunk, release/*]\n  per-push-workflow: per-push.yml\n  days: 0.5\n",
     "build-cop:\n  branches: []\n  per-push-workflow: \"\"\n  days: 400\n",
@@ -40,6 +39,7 @@ module SettingsDocuments
     "build-cop: {branches: [\"release/[0-9].*\"]}\n",
     "title: Invoice\nbuild-cop: {days: 3}\n",
     "changelog: CHANGELOG.md\npackages: []\nrecord-command: \"\"\ntitle: \"\"\nrelease-without-tag: true\n",
+    *FlagDocuments::USABLE,
     *BackportsDocuments::USABLE,
     *PlainValueDocuments::USABLE,
     *VersionFilesDocuments::USABLE
@@ -76,9 +76,6 @@ module SettingsDocuments
     "title: null\n",
     "release-without-tag: \"true\"\n",
     "release-without-tag: null\n",
-    "tags-without-v: \"true\"\n",
-    "tags-without-v: null\n",
-    "tags-without-v: []\n",
     "build-cop: ~\n",
     "build-cop: 1\n",
     "build-cop: []\n",
@@ -105,6 +102,7 @@ module SettingsDocuments
     "build-cop: {days: [3]}\n",
     "build-cop: {days: .inf}\n",
     "build-cop: {days: .nan}\n",
+    *FlagDocuments::UNUSABLE,
     *BackportsDocuments::UNUSABLE,
     *PlainValueDocuments::UNUSABLE,
     *VersionFilesDocuments::UNUSABLE

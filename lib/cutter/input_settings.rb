@@ -26,6 +26,8 @@ module Cutter
 
     def backports = @file_only.backports
 
+    def mark_prereleases? = @file_only.mark_prereleases?
+
     def problem = packages.problem || (BESIDE_PACKAGES unless version_files.none? || packages_text.strip.empty?)
 
     def packages = @packages ||= Packages.read(packages_text, changelog, @file_only)

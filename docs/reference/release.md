@@ -58,7 +58,7 @@ A release goes through these steps in order, and stops at the first one that fai
 5. The tag's version is the one the changelog at the tagged commit calls for, by the rules in [How Cutter picks a version](../explanation/versions.md), or it is `1.0.0` after a `0.X.Y` release. The changelog lists something the release before it didn't. For the version, the release before it is the highest version tagged on a commit that comes before the tagged commit, whether or not GitHub has a release of it. For what's new, it is the highest such version that GitHub has a published release of. When the changelog at the tagged commit has a `## [X.Y.Z]` heading for that version, with or without a date, every entry under its `## [Unreleased]` is new. Otherwise, the new entries are those under `## [Unreleased]` that are left after taking away, one for one, the entries under `## [Unreleased]` at that release's commit, and the entries of that release reworded since, as [How Cutter picks a version](../explanation/versions.md#the-release-before-it) says.
 6. GitHub has no published release for the tag, or has one that isn't finished yet. A published release is recorded when trunk's changelog has a `## [X.Y.Z]` heading for its version, with or without a date. When a release is published and not recorded, the run publishes nothing and goes on to step 9, so a record that stopped is made by running the job again. The next run for the branch the tag is on records it too, as [Finishing a release on a later run](#finishing-a-release-on-a-later-run) describes. The run also goes on to step 9, publishing nothing, for a published and recorded release that step 10 would move `stable` to and that `stable` doesn't point at yet, so a move that stopped is made by running the job again. A draft release for the tag, which an earlier run left when it failed in the middle of step 8, doesn't stop the run: step 8 deletes it.
 7. Each file that states the project's version in the tagged tree, as [Version files](#version-files) lists them, states the tag's version. This run uploaded the artifact you name, and it holds at least one file. With no `artifact` input, the artifact passes: there is nothing to publish.
-8. Cutter deletes each draft release of the tag, and says on standard error that it did, with the draft's ID. Then it creates the GitHub release from the existing tag as a draft, titled with your title and the version. Its notes are the changelog's entries that are new since the published release before it, as step 5 counts them, each under its `###` heading. Its files are every file in the artifact, and a `SHA256SUMS` file that Cutter writes for them and uploads last. With no `artifact` input, it has no files, and no `SHA256SUMS` either. GitHub renames a file whose name has special characters or a leading or trailing period, so `SHA256SUMS` lists each file under the name GitHub stored it by, and `sha256sum --check SHA256SUMS` works on the files as people download them. Once every file is up, it publishes the draft. When an upload or the publishing fails, Cutter deletes its draft, as far as it can, and stops with a message that says whether the release was published.
+8. Cutter deletes each draft release of the tag, and says on standard error that it did, with the draft's ID. Then it creates the GitHub release from the existing tag as a draft, titled with your title and the version, and marked as a prerelease when the version has a prerelease part, such as `1.2.0-alpha.1`, unless you set [`mark-prereleases`](#mark-prereleases) to `false`. Its notes are the changelog's entries that are new since the published release before it, as step 5 counts them, each under its `###` heading. Its files are every file in the artifact, and a `SHA256SUMS` file that Cutter writes for them and uploads last. With no `artifact` input, it has no files, and no `SHA256SUMS` either. GitHub renames a file whose name has special characters or a leading or trailing period, so `SHA256SUMS` lists each file under the name GitHub stored it by, and `sha256sum --check SHA256SUMS` works on the files as people download them. Once every file is up, it publishes the draft. When an upload or the publishing fails, Cutter deletes its draft, as far as it can, and stops with a message that says whether the release was published.
 9. Cutter records the release, as [The record commit](#the-record-commit) describes.
 10. From 1.0.0 on, when the version is higher than that of every other release GitHub has published, Cutter moves the branch `stable` to the tagged commit, and creates it at the first stable release, as [Moving `stable`](#moving-stable) describes. It does so only once step 9 has recorded the release on every branch, and moves `stable` for no package.
 
@@ -486,6 +486,8 @@ The file also holds the [backport policy](#the-backport-policy), under a `backpo
 
 The file also says whether your tags have a `v`, under a `tags-without-v` key, which no input gives, and which is read whichever of the file and the inputs gives the other settings: [`tags-without-v`](#tags-without-v).
 
+The file also says whether the release of a version with a prerelease part is marked as a prerelease, under a `mark-prereleases` key, which no input gives, and which is read whichever of the file and the inputs gives the other settings: [`mark-prereleases`](#mark-prereleases).
+
 Cutter can't use a file:
 
 - over 64 KiB, which it refuses before it parses it;
@@ -616,6 +618,31 @@ Run your CI workflow for pushes of tags of that form: in its `on.push.tags`, giv
 
 > [!WARNING]
 > **Set it before your first release.** Cutter reads none of the other form's tags, so in a project with `v` tags, turning it on leaves Cutter no release before the next commit: it calls for 0.1.0, as for a first release, and lists every entry under `## [Unreleased]` as new. Turning it off in a project with tags without the `v` does the same.
+
+### `mark-prereleases`
+
+Not in v0.10.4 or earlier: [setdef/Cutter#133](https://github.com/setdef/Cutter/issues/133).
+
+A key of [the settings file](#the-settings-file), which no input gives. It takes `true` or `false`, and the default is `true`.
+
+With `true`, or without the key, Cutter creates the GitHub release of a version with a prerelease part, such as `1.2.0-alpha.1`, as a prerelease, for the repository's one project and for every [package](#packages). It creates the release of any other version with no prerelease mark, so the request to GitHub says nothing of one. With `false`, Cutter creates every release with no prerelease mark.
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+mark-prereleases: false
+```
+<!-- SPDX-SnippetEnd -->
+
+The setting applies when Cutter creates a release. It changes no release that GitHub already has.
+
+GitHub's REST documentation for releases says what the mark does ([Create a release](https://docs.github.com/en/rest/releases/releases#create-a-release) and [Get the latest release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)): the latest release of a repository is its most recent release that is neither a prerelease nor a draft, and a prerelease cannot be set as the latest release. So:
+
+- With `true`, the release of `1.2.0-alpha.1` is never the repository's latest release. While it is the newest release, the latest release stays the one before it, such as `1.1.0`, and GitHub's API gives `1.1.0` as the latest release.
+- With `false`, GitHub treats the release of `1.2.0-alpha.1` as it treats any release that isn't a prerelease, so it can be the latest release. A tool that reads only the releases GitHub doesn't mark as prereleases then finds it.
 
 ### `packages`
 

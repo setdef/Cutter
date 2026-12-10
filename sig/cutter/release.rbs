@@ -101,8 +101,9 @@ module Cutter
     # stored a file under to the file's path. The block returns more files
     # to publish after those, as a Hash that maps each one's name to its
     # content. Raises Cutter::GitHub::Error when a request fails, with the
-    # release's fate at the end of its message.
-    def publish_release: (tag: String, page: Page, assets: Hash[String, String]) { (Hash[String, String] stored) -> Hash[String, String] } -> void
+    # release's fate at the end of its message. With `prerelease`, creates
+    # the release as a prerelease, and otherwise sets no prerelease mark.
+    def publish_release: (tag: String, page: Page, assets: Hash[String, String], ?prerelease: bool) { (Hash[String, String] stored) -> Hash[String, String] } -> void
   end
 
   # One branch of the repository, as GitHub has it.
@@ -778,8 +779,10 @@ module Cutter
     # Makes the release of `tagged`, the tag the run is for and the commit
     # the run built, titled `title` and the tag's version, with `news`, the
     # entries its changelog lists that the release before it didn't, and
-    # `publication`, which holds the files to publish.
-    def initialize: (tagged: Tagged, title: String, news: NewChanges, publication: Publication) -> void
+    # `publication`, which holds the files to publish. With
+    # `marks_prereleases`, #publish creates the release of a version with a
+    # prerelease part as a prerelease.
+    def initialize: (tagged: Tagged, title: String, news: NewChanges, publication: Publication, marks_prereleases: bool) -> void
 
     # Checks the release, as ReleaseChecks#problem says.
     def problem: (_GitHub github, Integer own_job_id) -> String?
@@ -811,7 +814,9 @@ module Cutter
     # `err`, for each, that it did and its ID. Then publishes the release
     # through `github`, with the artifact's files and, after them, a
     # `SHA256SUMS` file that lists each under the name GitHub stored it by.
-    # A release of no files has no `SHA256SUMS`.
+    # A release of no files has no `SHA256SUMS`. When the release marks
+    # prereleases and the tag's version has a prerelease part, creates it as
+    # a prerelease, and otherwise sets no prerelease mark.
     # Checks nothing: call it only once #problem has returned nil and
     # #published? false.
     def publish: (_GitHub github, IO | StringIO err) -> void

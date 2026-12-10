@@ -115,6 +115,11 @@
       "type": "boolean",
       "default": false
     },
+    "mark-prereleases": {
+      "description": "Whether Cutter creates the GitHub release of a version with a prerelease part, such as 1.2.0-alpha.1, as a prerelease, which GitHub never gives as the repository's latest release. With false, it creates that release as an ordinary release. No input gives this setting, so Cutter reads it whichever of the file and the inputs gives the others.",
+      "type": "boolean",
+      "default": true
+    },
     "version-files": {
       "description": "The files that state the version of a repository of one project, which Cutter keeps in step with the version it releases. Without this key, Cutter finds them; an empty list keeps none. A repository with packages gives each package's in its entry instead.",
       "$ref": "#/$defs/versionFiles"

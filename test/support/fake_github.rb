@@ -11,7 +11,7 @@ class FakeGitHub
   include FakeStable
   include FakeTags
 
-  Published = Data.define(:tag, :title, :notes, :assets)
+  Published = Data.define(:tag, :title, :notes, :assets, :prerelease)
   Started = Data.define(:workflow, :branch)
 
   # What GitHub holds, which a test sets and the fake only reads: besides the
@@ -82,12 +82,12 @@ class FakeGitHub
     :app
   end
 
-  def publish_release(tag:, page:, assets:)
+  def publish_release(tag:, page:, assets:, prerelease: false)
     stored = assets.transform_keys { |name| stored_name(name) }
     last = yield(stored)
     # Each asset is read as it is published, as GitHub would, since the files
     # may be gone once the call returns.
-    @requests << Published.new(tag, page.title, page.notes, FakeGitHub.contents(stored, last))
+    @requests << Published.new(tag, page.title, page.notes, FakeGitHub.contents(stored, last), prerelease)
   end
 
   private

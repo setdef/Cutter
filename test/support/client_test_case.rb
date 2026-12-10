@@ -51,13 +51,13 @@ class ClientTestCase < Minitest::Test
 
   def watch = Cutter::GitHub::WatchClient.new(@connection, "acme/invoice")
 
-  def publish(name, content, stored: {})
+  def publish(name, content, stored: {}, prerelease: false)
     @canned.publishing(name, "SHA256SUMS", stored:)
     yield if block_given?
     ArtifactFolder.open("file" => content) do |folder|
       assets = { name => File.join(folder, "file") }
       client.publish_release(tag: "v0.4.0", page: Cutter::Page.new("Invoice 0.4.0", "### Added\n\n- Reads CSV.\n"),
-                             assets:, &SUMS)
+                             assets:, prerelease:, &SUMS)
     end
   end
 

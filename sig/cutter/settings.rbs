@@ -123,8 +123,8 @@ module Cutter
 
   # The settings that only a settings file gives, which Cutter reads
   # whichever of the file and the inputs gives the others: the backport
-  # policy, the version files of a repository of one project, and whether
-  # its tags have no `v`.
+  # policy, the version files of a repository of one project, whether its
+  # tags have no `v`, and whether its releases of prereleases are marked.
   class FileOnlySettings
     # Reads `values`, a mapping of settings that SettingsCheck finds no
     # problem in, by default none, which gives each its default.
@@ -138,6 +138,9 @@ module Cutter
     # `version-files` declares, as DeclaredFiles.of reads them, the same
     # object each time.
     def version_files: () -> _VersionFiles
+
+    # Returns false when `mark-prereleases` is false, and otherwise true.
+    def mark_prereleases?: () -> bool
 
     # Returns how the project's tags, and each package's after its prefix,
     # are named: the version alone when `tags-without-v` is true, and
@@ -192,6 +195,10 @@ module Cutter
     # Returns the backport policy the file's `backports` mapping gives,
     # which is the default policy for each kind of fix the file leaves out.
     def backports: () -> Backports
+
+    # Returns whether the file's `mark-prereleases` is true, which it is
+    # when the file leaves the key out.
+    def mark_prereleases?: () -> bool
 
     # Returns the settings the file gives under a key that is none of
     # `keys`, each under its key.

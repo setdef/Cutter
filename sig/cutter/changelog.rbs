@@ -88,6 +88,10 @@ module Cutter
     # such as 1.0.1-rc.1.
     def release_branch: () -> String?
 
+    # Returns true when the version has a prerelease part, such as
+    # 1.2.0-alpha.1.
+    def prerelease?: () -> bool
+
     # Returns the first version of this version's minor version, such as
     # 1.2.0 for 1.2.3.
     def line: () -> Version

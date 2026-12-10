@@ -44,6 +44,8 @@ module Cutter
 
     def backports = @file_only.backports
 
+    def mark_prereleases? = @file_only.mark_prereleases?
+
     def build_cop = (BuildCop::FileSettings.new(@values["build-cop"].to_h) if @values.key?("build-cop"))
 
     def recorded = { changelog:, packages: pairs.map { it.join(" ") }.join("\n") }

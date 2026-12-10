@@ -210,8 +210,10 @@ module Cutter
       # name to its content; and then publishes the draft. One request for
       # the draft, one for each file, and one to publish it. When an upload
       # or the publishing fails, raises Error, as Draft#release says, with
-      # the release's fate at the end of its message.
-      def publish_release: (tag: String, page: Page, assets: Hash[String, String]) { (Hash[String, String] stored) -> Hash[String, String] } -> void
+      # the release's fate at the end of its message. With `prerelease`,
+      # the draft's request says `prerelease` is true, and otherwise it says
+      # nothing of it.
+      def publish_release: (tag: String, page: Page, assets: Hash[String, String], ?prerelease: bool) { (Hash[String, String] stored) -> Hash[String, String] } -> void
 
       # Returns the branch named `name`, with the run's token. Asks GitHub
       # nothing yet.

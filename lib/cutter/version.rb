@@ -38,6 +38,8 @@ module Cutter
 
     def release_branch = (line_name if stable? && @patch.positive?)
 
+    def prerelease? = !@prerelease.empty?
+
     def line = Version.new(@major, @minor, 0)
 
     def line_name = "release/#{@major}.#{@minor}"

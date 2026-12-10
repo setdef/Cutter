@@ -11,11 +11,12 @@ require_relative "unfinished"
 
 module Cutter
   class Release
-    def initialize(tagged:, title:, news:, publication:)
+    def initialize(tagged:, title:, news:, publication:, marks_prereleases:)
       @tagged = tagged
       @title = title
       @news = news
       @publication = publication
+      @marks_prereleases = marks_prereleases
     end
 
     def problem(github, own_job_id) = ReleaseChecks.new(@tagged, @news, @publication).problem(github, own_job_id)
@@ -36,10 +37,14 @@ module Cutter
       tag = @tagged.tag
       discard_drafts(github, err)
       page = Page.new("#{@title} #{tag.version}", @news.changes.notes)
-      github.publish_release(tag: tag.to_s, page:, assets: @publication.assets) { |stored| Checksums.new(stored).file }
+      github.publish_release(tag: tag.to_s, page:, assets: @publication.assets, prerelease: prerelease?) do |stored|
+        Checksums.new(stored).file
+      end
     end
 
     private
+
+    def prerelease? = @marks_prereleases && @tagged.tag.version.prerelease?
 
     def discard_drafts(github, err)
       tag = @tagged.tag

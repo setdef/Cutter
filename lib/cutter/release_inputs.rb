@@ -28,7 +28,8 @@ module Cutter
     end
 
     def release(tag, share = WholeArtifact.new(@github))
-      Release.new(tagged: Tagged.new(tag, commit), title:, news: @news, publication: publication(tag, share))
+      Release.new(tagged: Tagged.new(tag, commit), title:, news: @news, publication: publication(tag, share),
+                  marks_prereleases: @env.settings.mark_prereleases?)
     end
 
     private

@@ -17,6 +17,7 @@ module Cutter
                                  "title" => SettingRules.method(:string),
                                  "release-without-tag" => SettingRules.method(:boolean),
                                  "tags-without-v" => SettingRules.method(:boolean),
+                                 "mark-prereleases" => SettingRules.method(:boolean),
                                  "build-cop" => BuildCop::SettingsRules::BUILD_COP,
                                  "backports" => BackportsSetting::BACKPORTS,
                                  "version-files" => VersionFilesSetting::VERSION_FILES },

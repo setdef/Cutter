@@ -14,6 +14,7 @@ require "cutter/recorded_tag"
 require "cutter/release"
 require "cutter/tagged_files"
 require "cutter/stable_branch"
+require "cutter/tag_form"
 
 class ReleaseTestCase < Minitest::Test
   OWN_ID = 99
@@ -26,6 +27,11 @@ class ReleaseTestCase < Minitest::Test
     @github = FakeGitHub.new(**InvoiceRepository::HELD, jobs: PASSED)
     @files = { "invoice-0.4.0.gem" => "gem" }
     @title = "Invoice"
+    # Whether the release marks the prereleases it publishes.
+    @marks_prereleases = true
+    # How the tags are named: three numbers after the `v`, unless a test says
+    # otherwise.
+    @form = Cutter::TagForm.new
   end
 
   private
@@ -39,13 +45,13 @@ class ReleaseTestCase < Minitest::Test
   def empty_artifact = @files = {}
 
   def release(tag, folder)
-    Cutter::Release.new(tagged: Cutter::Tagged.new(Cutter::Tag.new(tag), COMMIT), title: @title, news:,
-                        publication: publication(tag, folder))
+    Cutter::Release.new(tagged: Cutter::Tagged.new(Cutter::Tag.new(tag, "", @form), COMMIT), title: @title, news:,
+                        publication: publication(tag, folder), marks_prereleases: @marks_prereleases)
   end
 
   def publication(tag, folder)
     trunk = Cutter::ChangelogFile.new(@github, "CHANGELOG.md", "trunk")
-    named = Cutter::Tag.new(tag)
+    named = Cutter::Tag.new(tag, "", @form)
     stable = Cutter::StableBranch.new(@github, Cutter::Tagged.new(named, COMMIT), Cutter::Project.new("CHANGELOG.md"))
     Cutter::Publication.new(Cutter::RecordedTag.new(@github, named, trunk, stable),
                             Cutter::Artifact.new("release", Cutter::Folder.new(folder), @github),

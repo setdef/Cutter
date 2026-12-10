@@ -171,6 +171,11 @@ module Cutter
     # settings file has none.
     def backports: () -> Backports
 
+    # Returns true when the release of a version with a prerelease part is
+    # created as a prerelease, which is the default, and false when the
+    # settings file turns that off.
+    def mark_prereleases?: () -> bool
+
     # Returns the start of the title of a project's releases, or an empty
     # string for the repository's name.
     def title: () -> String
@@ -210,6 +215,10 @@ module Cutter
 
     # Returns the backport policy, which no input gives.
     def backports: () -> Backports
+
+    # Returns whether the settings file's `mark-prereleases` is true, which
+    # no input gives and which it is when the file leaves the key out.
+    def mark_prereleases?: () -> bool
 
     # Returns the packages input's problem, as Packages#problem gives it,
     # or BESIDE_PACKAGES for version files beside a packages input that
