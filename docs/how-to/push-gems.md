@@ -64,13 +64,13 @@ When the job can't push, it files an issue in your repository titled ``Cutter ca
 
 Every run of a workflow in your repository that calls Cutter's `rubygems.yml` can ask RubyGems.org for a key, whichever branch or tag it runs for. To limit pushes to the runs you choose, keep the job in a GitHub environment:
 
-1. In your repository's **Settings**, open **Environments**, and create an environment named `rubygems`. Under **Deployment branches and tags**, allow `trunk`, your `release/*` branches, and your `v*` tags. Add no required reviewer and no wait timer: each would hold every run of the job.
+1. In your repository's **Settings**, open **Environments**, and create an environment named `rubygems`. Under **Deployment branches and tags**, allow `trunk`, your `release/*` branches, and your `v*` tags. Don't add a required reviewer or a wait timer: each would hold every run of the job.
 2. Give the job the input `environment: rubygems`, under `with:`.
 3. On RubyGems.org, enter `rubygems` in the trusted publisher's **Environment** field.
 
-RubyGems.org then gives a key only to a job that names that environment, and GitHub lets only the runs that the environment's rules allow name it: [Tokens and permissions](../explanation/security.md#rubygemsorg).
+RubyGems.org then gives a key only to a job whose environment is `rubygems`, and GitHub lets only the runs that the environment's rules allow use it: [Tokens and permissions](../explanation/security.md#rubygemsorg).
 
 ## What this guide doesn't cover
 
-- A gem in a repository of several packages: each package's gem needs a trusted publisher of its own, with the same fields, and the job pushes the gems of each package's release.
-- Publishing to another registry, such as npm: a job of your own after `release` reads `needs.release.outputs.releases`, as [Outputs](../reference/release.md#outputs) describes.
+- A gem in a repository of several packages: each package's gem needs a separate trusted publisher, with the same fields, and the job pushes the gems of each package's release.
+- Publishing to another registry, such as npm: a job you write after `release` reads `needs.release.outputs.releases`, as [Outputs](../reference/release.md#outputs) describes.
