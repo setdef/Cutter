@@ -19,16 +19,27 @@ class VersionCommitUnreadableTest < VersionCommitTestCase
     unreadable
     run_untagged
 
-    assert_released_nothing_and_warns("the version files at 4f2a9c1 don't all state 0.4.0: lib/invoice/version.rb " \
-                                      "states 1.0.0-rc.1, and Cutter can't tell whether a version that isn't three " \
-                                      "numbers is higher than 0.4.0, so it releases nothing from 4f2a9c1: write a " \
-                                      "version of three numbers, such as 0.4.0, into the files that state one")
+    assert_released_nothing_and_warns(said("1.0.0-rc.1"))
+  end
+
+  def test_says_a_version_with_a_leading_zero_is_one_it_cannot_read
+    unreadable("1.02.0")
+    run_untagged
+
+    assert_released_nothing_and_warns(said("1.02.0"))
   end
 
   private
 
-  def unreadable
-    text = version("1.0.0-rc.1")
+  def said(stated)
+    "the version files at 4f2a9c1 don't all state 0.4.0: lib/invoice/version.rb states #{stated}, and Cutter reads a " \
+      "version only as three numbers, none with a leading zero, or as a pre-release of the form it makes, in the " \
+      "file's spelling, so it can't tell whether #{stated} is higher than 0.4.0, and releases nothing from 4f2a9c1: " \
+      "write a version it reads, such as 0.4.0, into the files that state one"
+  end
+
+  def unreadable(stated = "1.0.0-rc.1")
+    text = version(stated)
     declare(text)
     tip({ GEM => text })
   end

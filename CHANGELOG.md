@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A run for a branch whose version file states a version Cutter can't read, such as `1.02.0`, says which versions Cutter reads: three numbers, none with a leading zero, or a pre-release of the form it makes, in the file's spelling. Before, it said that the version isn't three numbers, which `1.02.0` is: [What a run says](docs/reference/release.md#what-a-run-says).
+
 ## [0.10.10] - 2026-12-10
 
 ### Fixed

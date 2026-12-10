@@ -6,6 +6,9 @@ require_relative "version"
 
 module Cutter
   class VersionStand
+    READS = "Cutter reads a version only as three numbers, none with a leading zero, or as a pre-release of the " \
+            "form it makes, in the file's spelling"
+
     def initialize(tag, stated)
       @tag = tag
       @stated = stated
@@ -39,11 +42,10 @@ module Cutter
     end
 
     def unreadable(short)
-      return if @stated.unreadable.empty?
+      unread = @stated.unread or return
 
-      stopped("#{self}, and Cutter can't tell whether a version that isn't three numbers is higher than #{version}, " \
-              "so it releases nothing from #{short}: write a version of three numbers, such as #{version}, into the " \
-              "files that state one")
+      stopped("#{self}, and #{READS}, so it can't tell whether #{unread} is higher than #{version}, and releases " \
+              "nothing from #{short}: write a version it reads, such as #{version}, into the files that state one")
     end
 
     def stopped(message) = Hold.new(message, :warning, concerns: [ReleaseConcerns.release(@tag, message)])

@@ -30,16 +30,28 @@ class StatedFilesTest < Minitest::Test
     assert_equal [], files.ahead_of(PREVIEW)
   end
 
-  def test_finds_each_file_that_states_a_version_that_is_not_three_numbers
+  def test_gives_the_version_a_file_states_that_it_cannot_read
     files = stated([GEM, PLAIN], %(VERSION = "0.3.2"\n), "1.0.0-rc.1\n")
 
-    assert_equal ["VERSION states 1.0.0-rc.1"], files.unreadable.map(&:to_s)
+    assert_equal "1.0.0-rc.1", files.unread
   end
 
-  def test_finds_no_unreadable_version_in_a_file_that_states_none_or_is_no_file
+  def test_gives_each_version_it_cannot_read
+    files = stated([GEM, PLAIN], %(VERSION = "1.02.0"\n), "1.0.0-rc.1\n")
+
+    assert_equal "1.02.0 or 1.0.0-rc.1", files.unread
+  end
+
+  def test_gives_a_version_two_files_state_once
+    files = stated([GEM, PLAIN], %(VERSION = "1.02.0"\n), "1.02.0\n")
+
+    assert_equal "1.02.0", files.unread
+  end
+
+  def test_gives_no_unread_version_for_a_file_that_states_none_or_is_no_file
     files = stated([GEM, PLAIN, MISSING], "module Invoice\nend\n", nil)
 
-    assert_equal [], files.unreadable
+    assert_nil files.unread
   end
 
   private

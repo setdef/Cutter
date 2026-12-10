@@ -23,12 +23,14 @@ module Cutter
 
     def ahead_of(version) = stated.select { it.ahead_of?(version) }
 
-    def unreadable = stated.select(&:unreadable?)
+    def unread = (unread_versions.join(" or ") unless unread_versions.empty?)
 
     def to_s = "the version files at #{@commit[0, 7]}"
 
     private
 
     def stated = @stated ||= @reading.call
+
+    def unread_versions = stated.select(&:unreadable?).map(&:version).uniq
   end
 end

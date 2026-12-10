@@ -94,10 +94,10 @@ module Cutter
     # that states none, or one that isn't three numbers, is in no such list.
     def ahead_of: (Version version) -> Array[StatedFile]
 
-    # Returns each file, in the order of `files`, that states a version that
-    # isn't three numbers, such as `1.0.0-rc.1`, which StatedFile can't
-    # compare.
-    def unreadable: () -> Array[StatedFile]
+    # Returns each version a file states that StatedFile can't compare, such
+    # as `1.0.0-rc.1`, or `1.02.0`, with its leading zero, once each, in the
+    # order of `files`, joined with ` or `, or nil when there is none.
+    def unread: () -> String?
 
     # Returns `the version files at` and the commit's first 7 characters.
     def to_s: () -> String
@@ -107,6 +107,7 @@ module Cutter
     @stated: Array[StatedFile]?
 
     private def stated: () -> Array[StatedFile]
+    private def unread_versions: () -> Array[String?]
   end
 
   # What one version file states.
@@ -574,6 +575,9 @@ module Cutter
   # Where a project's declared files stand against the version a run
   # previews for it, as `stated` read them at the run's commit.
   class VersionStand
+    # What Cutter reads as a version in a file, in the words of a message.
+    READS: String
+
     # Compares `stated` with the version of `tag`.
     def initialize: (Tag tag, StatedFiles stated) -> void
 
@@ -599,7 +603,8 @@ module Cutter
     # Returns a warning with an issue when a file states no version it can
     # compare at the run's commit, whose first 7 characters are `short`: one
     # that holds no line its declaration describes, is no file, or states a
-    # version that isn't three numbers. Returns nil otherwise.
+    # version it can't read, as StatedFile#unreadable? says. Returns nil
+    # otherwise.
     def unwritable: (String short) -> Hold?
 
     # Returns what the files state at the run's commit, beside the version.
