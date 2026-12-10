@@ -8,8 +8,10 @@ require_relative "unusable_settings"
 
 module Cutter
   module Settings
-    def self.read(env, github)
-      case (file = file(env, github))
+    def self.read(env, github) = from(env, file(env, github))
+
+    def self.from(env, file)
+      case file
       when UnusableSettings then file
       # A file with none of the release and version workflows' settings says
       # nothing of them, so their inputs stand, as with no file.
