@@ -46,13 +46,14 @@ class ProvenTestCase < Minitest::Test
 
   def ran = ProvenRuns.told(@github, @timer)
 
-  def assert_proven(said)
-    assert_equal ["proven=true\nrun-id=5\n", "4f2a9c1 proves nothing new: #{said}, and every job of its parent's " \
-                                             "run [5](#{URL}/5) passed.\n"], ran.take(2)
+  def assert_proven(said, kind)
+    notice = "4f2a9c1 proves nothing new: #{said}, and every job of its parent's run [5](#{URL}/5) passed.\n"
+
+    assert_equal ["proven=true\nrun-id=5\nkind=#{kind}\n", notice], ran.take(2)
   end
 
   def assert_doubted(reason)
-    assert_equal ["proven=false\nrun-id=\n", "4f2a9c1 may prove something new: #{reason}.\n"], ran.take(2)
+    assert_equal ["proven=false\nrun-id=\nkind=\n", "4f2a9c1 may prove something new: #{reason}.\n"], ran.take(2)
   end
 
   def settings_file = Cutter::SettingsFile::PATH

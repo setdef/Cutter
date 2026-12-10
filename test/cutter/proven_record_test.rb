@@ -13,7 +13,7 @@ class ProvenRecordTest < ProvenTestCase
   def test_proves_a_record_commit_that_changes_only_the_changelog_after_a_passing_run
     recorded(RELEASE)
 
-    assert_proven("it records v0.4.0 in CHANGELOG.md and changes nothing else")
+    assert_proven("it records v0.4.0 in CHANGELOG.md and changes nothing else", "record")
   end
 
   def test_doubts_a_record_commit_of_a_project_with_a_record_command

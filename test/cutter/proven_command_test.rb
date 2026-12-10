@@ -7,7 +7,7 @@ class ProvenCommandTest < ProvenTestCase
   def test_proves_a_version_commit_that_writes_only_the_version_after_a_passing_run
     written("0.3.2", "0.4.0")
 
-    assert_proven("it writes v0.4.0 into the version files and changes nothing else")
+    assert_proven("it writes v0.4.0 into the version files and changes nothing else", "version")
   end
 
   def test_annotates_the_proof
@@ -27,8 +27,8 @@ class ProvenCommandTest < ProvenTestCase
   def test_says_in_the_summary_alone_that_a_commit_cutter_doesnt_write_may_prove_something_new
     hold("fix: read CSV", {})
 
-    assert_equal ["proven=false\nrun-id=\n", "4f2a9c1 may prove something new: it is no commit Cutter writes.\n", ""],
-                 ran
+    assert_equal ["proven=false\nrun-id=\nkind=\n", "4f2a9c1 may prove something new: it is no commit Cutter writes.\n",
+                  ""], ran
   end
 
   def test_asks_nothing_more_of_a_commit_cutter_doesnt_write

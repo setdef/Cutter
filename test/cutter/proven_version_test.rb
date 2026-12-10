@@ -15,13 +15,13 @@ class ProvenVersionTest < ProvenTestCase
   def test_proves_a_version_commit_that_writes_the_files_cutter_finds
     hold_found
 
-    assert_proven("it writes v0.4.0 into the version files and changes nothing else")
+    assert_proven("it writes v0.4.0 into the version files and changes nothing else", "version")
   end
 
   def test_proves_a_version_commit_that_writes_each_packages_files
     packages
 
-    assert_proven("it writes invoice/v0.4.0, receipt/v1.3.0 into the version files and changes nothing else")
+    assert_proven("it writes invoice/v0.4.0, receipt/v1.3.0 into the version files and changes nothing else", "version")
   end
 
   def test_doubts_a_version_commit_that_lowers_a_version

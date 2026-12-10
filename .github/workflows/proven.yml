@@ -16,6 +16,13 @@ on:
           The ID of the parent's run that proves the commit, from which a job can take that run's artifacts, when
           proven is true, and empty otherwise.
         value: ${{ jobs.proven.outputs.run-id }}
+      kind:
+        description: >-
+          version for a proven commit that writes versions into the version files, record for a proven commit that
+          records a release in the changelog, and empty when proven is false. A version commit's parent built a tree
+          whose version files state the version before, so a job that takes the parent's files builds them again
+          for version and takes them for record.
+        value: ${{ jobs.proven.outputs.kind }}
 
 permissions: {}
 
@@ -32,6 +39,7 @@ jobs:
     outputs:
       proven: ${{ steps.proven.outputs.proven }}
       run-id: ${{ steps.proven.outputs.run-id }}
+      kind: ${{ steps.proven.outputs.kind }}
     steps:
       - name: Check out Cutter at the commit the caller pinned
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -56,7 +56,7 @@ module Cutter
       found = ProvingRun.new(@github, CallerWorkflow.file(@env), @parent).found(timer)
       case found
       when String then Doubt.new(commit, found)
-      else Proof.new(commit, allowance.said, found)
+      else Proof.new(commit, allowance, found)
       end
     end
 

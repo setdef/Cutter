@@ -42,10 +42,13 @@ Otherwise `proven` is `false`, and the job succeeds. For a commit Cutter doesn't
 | - | - |
 | `proven` | `true` when the commit proves nothing new, and `false` otherwise. |
 | `run-id` | The ID of the parent's run that proves the commit, such as `47797694409`, when `proven` is `true`, and empty otherwise. |
+| `kind` | `version` for a proven version commit, `record` for a proven record commit, and empty when `proven` is `false`. |
+
+Not in v0.10.6 or earlier: `kind`. With an earlier pin, `kind` is empty, so the example below builds in every run.
 
 ## Skip your work and take the parent's files
 
-Each job that you want to skip needs `proven`, and each of its steps reads the output. Skip the steps, not the job: the release job stops a release when a job in its `needs:` was skipped ([Calling it](release.md#calling-it)). A job that builds what the release publishes downloads the parent's run's artifact instead, with `actions/download-artifact` and its `run-id` input, and uploads it again under the same name, since the release workflow publishes the artifact of the run it is in.
+Each job that you want to skip needs `proven`, and each of its steps reads the output. Skip the steps, not the job: the release job stops a release when a job in its `needs:` was skipped ([Calling it](release.md#calling-it)). A job that builds what the release publishes downloads the parent's run's artifact instead on a record commit, with `actions/download-artifact` and its `run-id` input, and uploads it again under the same name, since the release workflow publishes the artifact of the run it is in. On a version commit it builds again, as the warning below says.
 
 This CI workflow tests a project and builds an archive of it, whose name `bin/build` takes from the version it is given:
 
@@ -86,15 +89,15 @@ jobs:
       contents: read
       actions: read
     steps:
-      - if: needs.proven.outputs.proven != 'true'
+      - if: needs.proven.outputs.kind != 'record'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - if: needs.proven.outputs.proven != 'true'
+      - if: needs.proven.outputs.kind != 'record'
         env:
           VERSION: ${{ needs.version.outputs.version }}
         run: bin/build "$VERSION" dist
-      - if: needs.proven.outputs.proven == 'true'
+      - if: needs.proven.outputs.kind == 'record'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release
@@ -120,10 +123,10 @@ jobs:
 ```
 <!-- SPDX-SnippetEnd -->
 
-On a commit that proves nothing new, `test` checks out nothing and runs nothing, and `build` downloads the archive that the parent's run uploaded as `release`, and uploads it to this run as `release`, which the `release` job publishes when this run releases a version. On any other commit, both jobs do their work. The `version` job runs in every run, as the `release` job needs its record.
+On a commit that proves nothing new, `test` checks out nothing and runs nothing. On a record commit, `build` downloads the archive that the parent's run uploaded as `release`, and uploads it to this run as `release`. On a version commit and on any other commit, `build` builds the archive, which the `release` job publishes when this run releases a version. On a commit that proves something new, `test` does its work too. The `version` job runs in every run, as the `release` job needs its record.
 
 > [!WARNING]
-> **On a version commit, the parent's tree states the version before.** The parent's run built that tree, whose version files state the version before the one the commit writes, though that run's `version` job named the version the commit's run releases. So take the parent's files only when nothing you build holds a file of your tree that states the version, and your build names every file with the `version` output, as `bin/build` does. A gem that `gem build` builds is no such file: its gemspec reads the version from `lib/invoice/version.rb`, as `bundle gem` writes it, so the parent's run built a gem of the version before, and the release would publish it under the commit's tag. Build such files again on a version commit, and skip only the steps that check, such as tests and linters.
+> **On a version commit, `build` builds again, because the parent's tree states the version before.** The parent's run built that tree, whose version files state the version before the one the commit writes, though that run's `version` job named the version the commit's run releases. A gem that `gem build` builds takes its version from `lib/invoice/version.rb`, as `bundle gem` writes it, so the parent's run built a gem of the version before, and the release would publish it under the commit's tag. So the example downloads the parent's archive only when `kind` is `record`. A build that names every file with the `version` output, as `bin/build` does, and holds no file of your tree that states the version may take the parent's files on a version commit too: test `needs.proven.outputs.proven == 'true'` there instead.
 
 ## Permissions
 

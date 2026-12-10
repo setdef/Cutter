@@ -31,10 +31,11 @@ module Cutter
     def initialize: (Hash[String, String] env, IO | StringIO out, BuildCop::_Timer timer) -> void
 
     # Says whether the commit the run is for, `GITHUB_SHA`, proves nothing
-    # new, and returns 0. Sets the step's `proven` output to `true` and its
-    # `run-id` output to the ID of the parent's run, with a notice that says
-    # what the commit changes and which run passed, only when all of these
-    # hold: the commit's subject is one CutterCommit writes, a version
+    # new, and returns 0. Sets the step's `proven` output to `true`, its
+    # `run-id` output to the ID of the parent's run, and its `kind` output to
+    # `version` or `record`, with a notice that says what the commit changes
+    # and which run passed, only when all of these hold: the commit's subject
+    # is one CutterCommit writes, a version
     # commit's or a record commit's; it has one parent; for a version
     # commit, it changes no file but the version files, declared or found
     # at the parent, of the packages whose tags its subject names, and no
@@ -44,8 +45,8 @@ module Cutter
     # the changelog of the package whose tag its subject names; and the
     # newest run of the caller's workflow for the parent, on a push or a
     # dispatch, ended with every job a success or skipped, waited for while it goes
-    # until `timer` is over. Otherwise sets `proven` to `false` and `run-id`
-    # to empty, with a line in the summary for a commit Cutter doesn't
+    # until `timer` is over. Otherwise sets `proven` to `false`, and `run-id`
+    # and `kind` to empty, with a line in the summary for a commit Cutter doesn't
     # write, and a notice that says why for any other, a GitHub::Error
     # included. Raises any other error.
     def run: (_Proving github) -> Integer
@@ -60,7 +61,7 @@ module Cutter
 
   # A verdict on whether a commit proves nothing new.
   interface _Verdict
-    # Sets the step's `proven` and `run-id` outputs, and says why.
+    # Sets the step's `proven`, `run-id`, and `kind` outputs, and says why.
     def tell: (Step step) -> void
   end
 
@@ -98,6 +99,9 @@ module Cutter
     # `change` lists as changed.
     def allows?: (TreeChange change, String path) -> bool
 
+    # Returns `version` or `record`, the kind of commit it judges.
+    def kind: () -> String
+
     # Returns what the commit changes, for a commit that proves nothing new.
     def said: () -> String
 
@@ -120,6 +124,9 @@ module Cutter
     # version commit writes rewritten from a lower version to its tag's.
     # Reads the files at the parent, the first time it asks.
     def allows?: (TreeChange change, String path) -> bool
+
+    # Returns `version`.
+    def kind: () -> String
 
     # Returns `it writes`, the tags, and `into the version files and
     # changes nothing else`.
@@ -202,6 +209,9 @@ module Cutter
 
     # Returns true when `path` is the changelog, and `change` rewrites it.
     def allows?: (TreeChange change, String path) -> bool
+
+    # Returns `record`.
+    def kind: () -> String
 
     # Returns `it records`, the tag, `in`, the changelog, and `and changes
     # nothing else`.
@@ -336,14 +346,15 @@ module Cutter
 
   # The verdict that a commit proves nothing new.
   class Proof
-    # The commit whose full SHA is `commit`, which changes what `said`
-    # says, and whose parent's run `run` passed.
-    def initialize: (String commit, String said, SeenRun run) -> void
+    # The commit whose full SHA is `commit`, which changes only what the
+    # allowance `allowance` allows, and whose parent's run `run` passed.
+    def initialize: (String commit, _Allowance allowance, SeenRun run) -> void
 
-    # Sets `proven` to `true` and `run-id` to the run's ID, with a notice.
+    # Sets `proven` to `true`, `run-id` to the run's ID, and `kind` to the
+    # kind, with a notice.
     def tell: (Step step) -> void
 
-    # Returns the step's outputs: `proven` and `run-id`.
+    # Returns the step's outputs: `proven`, `run-id`, and `kind`.
     def outputs: () -> Hash[Symbol, untyped]
 
     # Returns what the notice says: that the commit proves nothing new,
@@ -351,7 +362,7 @@ module Cutter
     def to_s: () -> String
 
     @commit: String
-    @said: String
+    @allowance: _Allowance
     @run: SeenRun
   end
 
@@ -361,10 +372,10 @@ module Cutter
     # The commit whose full SHA is `commit`, for the reason `reason`.
     def initialize: (String commit, String reason) -> void
 
-    # Sets `proven` to `false` and `run-id` to empty, with a notice.
+    # Sets `proven` to `false`, and `run-id` and `kind` to empty, with a notice.
     def tell: (Step step) -> void
 
-    # Returns the step's outputs: `proven` and `run-id`.
+    # Returns the step's outputs: `proven`, `run-id`, and `kind`.
     def outputs: () -> Hash[Symbol, untyped]
 
     # Returns what the notice says: that the commit may prove something
@@ -383,7 +394,7 @@ module Cutter
     # The commit whose full SHA is `commit`.
     def initialize: (String commit) -> void
 
-    # Sets `proven` to `false` and `run-id` to empty, with a line in the
+    # Sets `proven` to `false`, and `run-id` and `kind` to empty, with a line in the
     # summary alone.
     def tell: (Step step) -> void
   end

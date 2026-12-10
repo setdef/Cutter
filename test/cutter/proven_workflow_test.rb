@@ -39,5 +39,5 @@ class ProvenWorkflowTest < Minitest::Test
 
   private
 
-  def handed(source) = %w[proven run-id].to_h { [it, "${{ #{source}.outputs.#{it} }}"] }
+  def handed(source) = %w[proven run-id kind].to_h { [it, "${{ #{source}.outputs.#{it} }}"] }
 end

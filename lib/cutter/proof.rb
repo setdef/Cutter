@@ -2,9 +2,9 @@
 
 module Cutter
   class Proof
-    def initialize(commit, said, run)
+    def initialize(commit, allowance, run)
       @commit = commit
-      @said = said
+      @allowance = allowance
       @run = run
     end
 
@@ -13,9 +13,9 @@ module Cutter
       step.notice(to_s)
     end
 
-    def outputs = { proven: true, "run-id": @run.id }
+    def outputs = { proven: true, "run-id": @run.id, kind: @allowance.kind }
 
-    def to_s = "#{@commit[0, 7]} proves nothing new: #{@said}, and every job of its parent's #{@run} passed."
+    def to_s = "#{@commit[0, 7]} proves nothing new: #{@allowance.said}, and every job of its parent's #{@run} passed."
   end
 
   class Doubt
@@ -29,7 +29,7 @@ module Cutter
       step.notice(to_s)
     end
 
-    def outputs = { proven: false, "run-id": "" }
+    def outputs = { proven: false, "run-id": "", kind: "" }
 
     def to_s = "#{@commit[0, 7]} may prove something new: #{@reason}."
   end

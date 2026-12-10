@@ -26,6 +26,8 @@ module Cutter
 
     def allows?(change, path) = path == changelog && change.rewritten?(path)
 
+    def kind = "record"
+
     def said = "it records #{@tag} in #{changelog} and changes nothing else"
 
     def limit = "a commit that records a release changes only #{changelog}"

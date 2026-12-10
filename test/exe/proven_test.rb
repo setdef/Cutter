@@ -51,7 +51,7 @@ class ProvenExecutableTest < Minitest::Test
   RUN = ran
 
   def test_says_a_version_commit_proves_nothing_new_and_succeeds
-    assert_equal [0, "proven=true\nrun-id=5\n"], [RUN.status, RUN.outputs]
+    assert_equal [0, "proven=true\nrun-id=5\nkind=version\n"], [RUN.status, RUN.outputs]
   end
 
   def test_reads_the_token_from_standard_input_alone

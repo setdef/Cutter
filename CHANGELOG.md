@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The proven-commit workflow has a third output, `kind`: `version` for a proven version commit, `record` for a proven record commit, and empty when `proven` is `false`. A job that takes the parent's files can build again on a version commit, whose parent's tree states the version before: [The proven-commit workflow](docs/reference/proven.md).
+
 ### Fixed
 
 - An entry that gains the `**Breaking:**` marker, or moves under a heading whose change is higher, after a release's tagged commit is a new entry: the record commit leaves it under `## [Unreleased]`, and the next release takes the version it calls for. Cutter counted such an entry as the release's, reworded, and took it out with the release's entries, so the change it now describes got no version and left `## [Unreleased]`: [How Cutter picks a version](docs/explanation/versions.md#the-release-before-it).
