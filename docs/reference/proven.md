@@ -20,11 +20,11 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```
 <!-- SPDX-SnippetEnd -->
 
-The job pins Cutter by commit, as [Pinning Cutter](README.md#pinning-cutter) says. It takes no inputs: it reads your settings from [the settings file](release.md#the-settings-file), `.config/cutter.yml`, at the run's commit.
+Pin Cutter by commit, as [Pinning Cutter](README.md#pinning-cutter) says. The workflow has no inputs: it reads your settings from [the settings file](release.md#the-settings-file), `.config/cutter.yml`, at the run's commit.
 
 ## When a commit proves nothing new
 
-The job sets `proven` to `true` only when all of these hold. Cutter checks what the commit changes, and never trusts its message alone:
+`proven` is `true` only when all of these hold. Cutter checks what the commit changes, and never trusts its message alone:
 
 1. **Its subject is one Cutter writes:** `chore: write v0.4.0 into the version files`, with one tag or several, or `chore: record v0.4.0 in the changelog`, with a package's tag prefix before the `v` in a repository of several packages.
 2. **It has one parent.**
@@ -32,7 +32,7 @@ The job sets `proven` to `true` only when all of these hold. Cutter checks what 
    - A version commit changes only the [version files](release.md#version-files), declared or found at the parent, of the packages whose tags are in its subject, and in them only the lines that state a version, each from a lower version to its tag's. Every other byte of each file is the parent's.
    - A record commit changes only the changelog of the package whose tag is in its subject, and the project has no `record-command`. Cutter reads `record-command` from the settings file alone, so a project whose settings come from the release workflow's inputs gets `false` for every record commit.
    - A file added, deleted, or renamed, a change of a file's mode, and a submodule moved to another commit are changes beyond these.
-4. **The parent's run passed.** The newest run of your calling workflow for the parent, for a `push` or a `workflow_dispatch`, ended with every job a success or skipped. A job that an `if:` skipped passes: the release workflow writes a version commit only after it saw every earlier job succeed, so a job skipped in that run, such as one that pushes gems only when the run published, comes after the release job. While that run goes on, the job looks at it again every 15 seconds, for 15 minutes at most: the release job that writes the commit is still running when the commit's run starts.
+4. **The parent's run passed.** The newest run of your calling workflow for the parent, for a `push` or a `workflow_dispatch`, ended with every job a success or skipped. A job that GitHub skipped because its `if:` was false passes: the release workflow writes a version commit only after it saw every earlier job succeed, so a job skipped in that run, such as one that pushes gems only when the run published, comes after the release job. While that run goes on, the job looks at it again every 15 seconds, for 15 minutes at most: the release job that writes the commit is still running when the commit's run starts.
 
 Otherwise `proven` is `false`, and the job succeeds. For a commit Cutter doesn't write, the summary says so in one line. For any other, a notice says why, as [What a run says](#what-a-run-says) lists, and your jobs do all their work.
 
@@ -48,7 +48,7 @@ Not in v0.10.6 or earlier: `kind`. With an earlier pin, `kind` is empty, so the 
 
 ## Skip your work and take the parent's files
 
-Each job that you want to skip needs `proven`, and each of its steps reads the output. Skip the steps, not the job: the release job stops a release when a job in its `needs:` was skipped ([Calling it](release.md#calling-it)). A job that builds what the release publishes downloads the parent's run's artifact instead on a record commit, with `actions/download-artifact` and its `run-id` input, and uploads it again under the same name, since the release workflow publishes the artifact of the run it is in. On a version commit it builds again, as the warning below says.
+Each job that you want to skip needs `proven`, and each of its steps tests the output in an `if:`. Skip the steps, not the job: the release job stops a release when a job in its `needs:` was skipped ([Calling it](release.md#calling-it)). A job that builds what the release publishes downloads the parent's run's artifact instead on a record commit, with `actions/download-artifact` and its `run-id` input, and uploads it again under the same name, since the release workflow publishes the artifact of the run it is in. On a version commit it builds again, as the warning below says.
 
 This CI workflow tests a project and builds an archive of it, whose name `bin/build` takes from the version it is given:
 
@@ -123,10 +123,10 @@ jobs:
 ```
 <!-- SPDX-SnippetEnd -->
 
-On a commit that proves nothing new, `test` checks out nothing and runs nothing. On a record commit, `build` downloads the archive that the parent's run uploaded as `release`, and uploads it to this run as `release`. On a version commit and on any other commit, `build` builds the archive, which the `release` job publishes when this run releases a version. On a commit that proves something new, `test` does its work too. The `version` job runs in every run, as the `release` job needs its record.
+On a commit that proves nothing new, `test` doesn't check out the project or run any tests. On a record commit, `build` downloads the archive that the parent's run uploaded as `release`, and uploads it to this run as `release`. On a version commit and on any other commit, `build` builds the archive, which the `release` job publishes when this run releases a version. On a commit that proves something new, `test` does its work too. The `version` job runs in every run, as the `release` job needs its record.
 
 > [!WARNING]
-> **On a version commit, `build` builds again, because the parent's tree states the version before.** The parent's run built that tree, whose version files state the version before the one the commit writes, though that run's `version` job named the version the commit's run releases. A gem that `gem build` builds takes its version from `lib/invoice/version.rb`, as `bundle gem` writes it, so the parent's run built a gem of the version before, and the release would publish it under the commit's tag. So the example downloads the parent's archive only when `kind` is `record`. A build that names every file with the `version` output, as `bin/build` does, and holds no file of your tree that states the version may take the parent's files on a version commit too: test `needs.proven.outputs.proven == 'true'` there instead.
+> **On a version commit, `build` builds again, because the parent's tree states the version before.** The parent's run built that tree, whose version files state the version before the one the commit writes, though that run's `version` job output the version the commit's run releases. A gem that `gem build` builds takes its version from `lib/invoice/version.rb`, as `bundle gem` writes it, so the parent's run built a gem of the version before, and the release would publish it under the commit's tag. So the example downloads the parent's archive only when `kind` is `record`. A build that takes every file name from the `version` output, as `bin/build` does, and holds no file of your tree that states the version may take the parent's files on a version commit too: test `needs.proven.outputs.proven == 'true'` there instead.
 
 ## Permissions
 
@@ -137,7 +137,7 @@ Grant the calling job these two, and no others:
 | `contents: read` | To read the commit, the trees of the commit and its parent, the settings file, the version files, the tags, and the history. |
 | `actions: read` | To read the runs of your workflow for the parent, and their jobs. |
 
-The workflow's job asks for both, and GitHub doesn't start a run of your CI workflow whose calling job grants less: the whole run fails before any job starts. A job that downloads the parent's artifact needs `actions: read` too.
+The workflow's job needs both, and GitHub doesn't start a run of your CI workflow whose calling job allows less: the whole run fails before any job starts. A job that downloads the parent's artifact needs `actions: read` too.
 
 ## What a run says
 
@@ -163,8 +163,8 @@ Each notice and the summary start with the commit's first seven characters.
 
 - **Judge a commit of yours.** Only a commit with a subject Cutter writes can prove nothing new. Which of your checks a commit of yours reaches is yours to judge, from which files each check reads.
 - **Judge what a `record-command` changed.** It is your code, and Cutter can't tell what its changes reach.
-- **Skip your jobs.** Your jobs read `proven` and decide; with no job that reads it, the run does all its work.
-- **Fail for a doubt.** No doubt fails the job. If the job fails anyway, as when GitHub loses its runner, GitHub skips each job that needs it, and the release job holds the release.
+- **Skip your jobs.** Your `if:` conditions skip your jobs by reading `proven`; with no job that reads it, the run does all its work.
+- **Fail for a doubt.** A doubt never fails the job. If the job fails anyway, as when GitHub loses its runner, GitHub skips each job that needs it, and the release job holds the release.
 
 ## Cost
 
