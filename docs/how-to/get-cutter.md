@@ -2,7 +2,7 @@
 
 In this guide, you download `cutter`, Cutter's command line, from a release of Cutter, check the download, and run it. `cutter lint` checks your `.config/cutter.yml` and your changelog by the rules Cutter's workflows apply to them, before you push, and `cutter init` writes `.config/cutter.yml` for you: [The command line](../reference/cli.md). Cutter's workflows don't need it.
 
-You need no Ruby. Each archive holds `cutter`, the Ruby it runs on, and Cutter's code, in one folder.
+You don't need Ruby. Each archive holds `cutter`, the Ruby it runs on, and Cutter's code, in one folder.
 
 ## Pick the archive for your computer
 
@@ -70,7 +70,7 @@ tar -xzf cutter-arm64-darwin.tar.gz
 It prints `cutter` and the version of the release you downloaded.
 
 > [!WARNING]
-> **On macOS, a download from a web browser doesn't run.** Safari, Chrome, and other browsers mark what they download as from the internet, `tar` passes the mark on to each file it unpacks, and macOS then ends `cutter` before it prints anything, with exit status 137. `curl` marks nothing. Once the archive has passed the check, remove the mark from the folder:
+> **On macOS, a download from a web browser doesn't run.** Safari, Chrome, and other browsers mark what they download as from the internet, `tar` passes the mark on to each file it unpacks, and macOS then ends `cutter` before it prints anything, with exit status 137. `curl` doesn't mark anything. Once the archive has passed the check, remove the mark from the folder:
 >
 > <!--
 > SPDX-SnippetBegin
@@ -146,8 +146,8 @@ In PowerShell, `$env:Path = "$PWD\cutter-x64-mingw-ucrt;$env:Path"` does the sam
 
 ## Upgrade or remove it
 
-To upgrade, download the newer release's archive, check it, unpack it, and put its folder where the old one was. To remove `cutter`, delete its folder, and take it off your `PATH`. `cutter` keeps nothing outside its folder: the only file it writes is the settings file `cutter init` writes in your repository.
+To upgrade, download the newer release's archive, check it, unpack it, and put its folder where the old one was. To remove `cutter`, delete its folder, and take it off your `PATH`. `cutter` doesn't keep anything outside its folder: the only file it writes is the settings file `cutter init` writes in your repository.
 
 ## Next
 
-[Set up a project with `cutter init`](cutter-init.md) writes `.config/cutter.yml` for a project, and [The command line](../reference/cli.md) gives every command, option, and exit status.
+[Set up a project with `cutter init`](cutter-init.md) writes `.config/cutter.yml` for a project, and [The command line](../reference/cli.md) lists every command, option, and exit status.
