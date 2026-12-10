@@ -22,6 +22,15 @@ class RubyCriticReportTest < Minitest::Test
     refute_match(/clean\.rb/, problems)
   end
 
+  def test_lists_a_file_that_rubycritics_parser_refuses_with_the_line_and_the_parsers_message
+    problems = nil
+    # RubyCritic prints the parser's refusal itself, which the report must not rely on.
+    capture_subprocess_io { problems = problems_in_copies_of("clean", "unparsable") }
+
+    assert_match(/unparsable\.rb:4: RubyCritic can't parse this file: literal contains escape sequences/, problems)
+    refute_match(/clean\.rb/, problems)
+  end
+
   def test_lists_nothing_with_no_files
     assert_empty RubyCriticReport.new([]).problems
   end

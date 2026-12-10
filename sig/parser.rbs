@@ -1,0 +1,63 @@
+# The parser gem, of which Cutter declares only what the check for a file
+# RubyCritic can't parse reads.
+module Parser
+  # Raised when a parser refuses the source it reads.
+  class SyntaxError < StandardError
+  end
+
+  # What a parser reports about the source it reads.
+  class Diagnostic
+    # Returns the place in the source that the diagnostic is about.
+    def location: () -> Source::Range
+
+    # Returns what the parser says about the place.
+    def message: () -> String
+  end
+
+  # A parser's input and the places in it.
+  module Source
+    # A named piece of source text.
+    class Buffer
+      # Names the text `source` with `name`.
+      def initialize: (String name, source: String) -> void
+    end
+
+    # A span of a Buffer's text.
+    class Range
+      # Returns the line where the span starts, counted from 1.
+      def line: () -> Integer
+    end
+  end
+
+  # A parser that reads Ruby source into a syntax tree.
+  class Base
+    # Returns a parser that raises on any error and reports each error to
+    # standard error.
+    def self.default_parser: () -> instance
+
+    # Returns what the parser reports about the source it reads.
+    def diagnostics: () -> Diagnostics
+
+    # Reads the text in `buffer`, and raises SyntaxError when the text
+    # isn't Ruby.
+    def parse: (Source::Buffer buffer) -> untyped
+  end
+
+  # Where a parser sends what it reports.
+  class Diagnostics
+    # Sets the callable that receives each diagnostic, such as the `push` of
+    # an Array that keeps them.
+    def consumer=: (^(Diagnostic) -> untyped | Method consumer) -> untyped
+  end
+end
+
+# Prism, the Ruby parser that ships with Ruby, of which Cutter declares only
+# its translation to the parser gem's interface.
+module Prism
+  # Prism's ports of other Ruby parsers' interfaces.
+  module Translation
+    # Prism's version of the parser gem's parser for the running Ruby.
+    class ParserCurrent < Parser::Base
+    end
+  end
+end

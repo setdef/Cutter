@@ -16,18 +16,35 @@ class RubyCriticReport
     private def line: () -> Integer
   end
 
+  # Parses one file with the parser RubyCritic reads its methods and modules
+  # with. RubyCritic reads a file that parser refuses as a file with no
+  # methods and reports nothing, so this check reports the refusal.
+  class ParseCheck
+    # Checks the file at `path`.
+    def initialize: (String path) -> void
+
+    # Returns one line for each place the parser refuses, `path:line:` and
+    # its message, and none when the parser accepts the file.
+    def problems: () -> Array[String]
+
+    @path: String
+    @parser: Parser::Base
+    @refusals: Array[Parser::Diagnostic]
+  end
+
   # One file in RubyCritic's JSON report.
   class AnalysedFile
     # Reads `entry`, one of the report's `analysed_modules`.
     def initialize: (Hash[String, untyped] entry) -> void
 
-    # Returns one line for a rating below A and one for each smell, each
-    # naming the file.
+    # Returns one line for a rating below A, one for each smell, and one for a
+    # file RubyCritic's parser refuses, each naming the file.
     def problems: () -> Array[String]
 
     @path: String
     @rating: String
     @smells: Array[Smell]
+    @parse_check: ParseCheck
 
     private def rating_problems: () -> Array[String]
   end
