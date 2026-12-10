@@ -172,7 +172,7 @@ Report a vulnerability privately, never on the forum: [SECURITY.md](SECURITY.md)
 
 ## License
 
-Cutter's code is released under the [MIT License](https://spdx.org/licenses/MIT.html), and its documentation under [CC BY 4.0](LICENSES/CC-BY-4.0.txt). These licenses don't restrict the projects that call Cutter's workflows. An example between SPDX snippet comments, in this README or the pages under `docs/`, is under MIT-0, so you may copy it into your workflows without a notice.
+Cutter's code is released under the [MIT License](https://spdx.org/licenses/MIT.html), and its documentation under [CC BY 4.0](LICENSES/CC-BY-4.0.txt). Cutter places no conditions on the projects that call its workflows. An example between SPDX snippet comments, in this README or the pages under `docs/`, is under MIT-0, so you may copy it into your workflows without a notice.
 
 ## How this was made
 
