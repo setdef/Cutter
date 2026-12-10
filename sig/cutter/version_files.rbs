@@ -972,3 +972,61 @@ module Cutter
     @size: Integer
   end
 end
+
+module Cutter
+  # The line of a file that states a project's version, as the settings
+  # file's `version-from` declares it, which Cutter reads and never writes.
+  class DeclaredLine
+    # Reads `declaration`, a `version-from` mapping that SettingsCheck finds
+    # no problem in, as VersionFile.declared reads one of `version-files`.
+    def initialize: (Hash[String, untyped] declaration) -> void
+
+    # Returns what the line states at the commit whose full SHA is `commit`,
+    # read through `github` with one request.
+    def at: (_Contents github, String commit) -> DeclaredVersion
+
+    @path: String
+    @files: Array[VersionFile]
+  end
+
+  # The version a declared line states at a commit, or why Cutter can't
+  # take one from it.
+  class DeclaredVersion
+    # Matches a whole version of Semantic Versioning, such as `4.1.0` or
+    # `4.1.0-dev`, as TagForm::WITH_PRERELEASE matches it, with nothing
+    # around it.
+    WHOLE: Regexp
+
+    # Says which lines the messages mean.
+    DESCRIBED: String
+
+    # What the messages say to do when a person has to change the setting.
+    UNSET: String
+
+    # Keeps `stated`, what each line of the declaration states, nil for a
+    # line Cutter doesn't find, or nil for a file that doesn't exist, in the
+    # file that `place` names with its commit, such as
+    # `runtime/sources.yml at 4f2a9c1`.
+    def initialize: (String place, Array[String?]? stated) -> void
+
+    # Returns the version the line states, or nil when #problem says why
+    # there is none.
+    def version: () -> Version?
+
+    # Returns why the line gives no version, such as `runtime/sources.yml
+    # at 4f2a9c1 has no line its version-from declaration describes; put
+    # the version-from setting right`: the file doesn't exist, a line isn't
+    # there, two lines of a kind of two lines state different versions, or
+    # the line states no version of Semantic Versioning, such as `4.1`.
+    # Returns nil when the line states one.
+    def problem: () -> String?
+
+    @place: String
+    @stated: Array[String?]?
+
+    private def texts: () -> Array[String]
+    private def missing: () -> String?
+    private def mismatched: () -> String?
+    private def unversioned: () -> String?
+  end
+end
