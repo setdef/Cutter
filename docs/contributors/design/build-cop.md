@@ -53,7 +53,7 @@ The judgment errs one way. A revert it misses makes the build cop try the culpri
 
 The build cop keeps no copy of the subjects of the commits Cutter writes. `CutterCommit` defines each, beside the code that writes it, and `BuildCop::Commit#refusal` asks it, so a new kind of commit Cutter writes changes `CutterCommit` and nothing in the build cop.
 
-The build cop never reverts a version commit ([ADR 0013](../decisions/0013-cutter-writes-a-projects-version-files-declared-or-found-in-a-commit-before-the-run-that-releases-the-version.md)), and reports it instead. A revert of it comes back: the next passing run finds that the version files state a lower version than the run previews, and writes the version commit again. Reporting it leaves the cause to a person.
+`CutterCommit#refusal` gives a version commit's reason for not being reverted, and the build cop reports that commit instead of reverting it. The build cop judges the run of a version commit as any other run ([ADR 0013](../decisions/0013-cutter-writes-a-projects-version-files-declared-or-found-in-a-commit-before-the-run-that-releases-the-version.md)), so a version commit that breaks its run reaches that refusal. A revert of it comes back: as that ADR records, a passing run whose previewed version the version files don't state writes the version commit again. Reporting it leaves the cause to a person.
 
 ## Watching the runs it started
 
