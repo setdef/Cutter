@@ -1,6 +1,6 @@
 # The release workflow's design
 
-This page is for the people who change Cutter's release and version workflows. Two decisions hold them up: by [ADR 0014](../decisions/0014-a-release-runs-in-the-ci-run-that-tested-its-commit-with-an-apps-token-only-where-github-refuses-the-runs-token.md), a release happens in the caller's CI run that tested its commit, with the run's token, and with a GitHub App's token only where GitHub refuses the run's; by [ADR 0002](../decisions/0002-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md), Cutter's Ruby uses the standard library alone. Many GitHub facts below are shared with the build cop and listed in [its design](build-cop.md#the-facts-it-rests-on).
+This page is for the people who change Cutter's release and version workflows. Two decisions hold them up: by [ADR 0017](../decisions/0017-a-release-runs-in-the-ci-run-that-tested-its-commit-with-an-apps-token-only-where-github-refuses-the-runs-token.md), a release happens in the caller's CI run that tested its commit, with the run's token, and with a GitHub App's token only where GitHub refuses the run's; by [ADR 0002](../decisions/0002-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md), Cutter's Ruby uses the standard library alone. Many GitHub facts below are shared with the build cop and listed in [its design](build-cop.md#the-facts-it-rests-on).
 
 ## GitHub behind a port
 
@@ -78,7 +78,7 @@ A run releases a project's commit only when no tag of the project sits on a late
 
 ### Making the tag
 
-Which token Cutter makes the tag object with, and which its reference, is in `GitHub::NewTag`'s comments, by the rule of ADR 0014. GitHub starts the caller's workflows for a tag that the App's token made, so a second CI run follows; [The checks](#the-checks) says why it ends with a notice.
+Which token Cutter makes the tag object with, and which its reference, is in `GitHub::NewTag`'s comments, by the rule of ADR 0017. GitHub starts the caller's workflows for a tag that the App's token made, so a second CI run follows; [The checks](#the-checks) says why it ends with a notice.
 
 ## Several packages, and which jobs count
 
@@ -114,7 +114,7 @@ Until a release is published, the release job reads the caller's repository only
 
 The release is created as a draft of the existing tag with no target commit, its files and `SHA256SUMS` are uploaded, and then it is published.
 
-- **No target commit,** because GitHub refuses one from the run's token when the commit's workflow files differ from the default branch's, the problem behind ADR 0014.
+- **No target commit,** because GitHub refuses one from the run's token when the commit's workflow files differ from the default branch's, the problem behind ADR 0017.
 - **A draft,** so nobody sees a release without its files, and because GitHub still takes files on a draft in a repository whose releases it keeps immutable.
 - **The prerelease mark on the draft,** because the draft is the one request that creates the release, so no release is published without the mark its version calls for. The mark follows the version's prerelease part, with no setting, since GitHub never makes a prerelease the latest release.
 - **`SHA256SUMS` last,** because GitHub may store a file under another name than it was sent, and only its answer to each upload gives the stored name.
@@ -155,7 +155,7 @@ A run for a branch that can't tag for want of an App files the `release app` iss
 
 ## Version files
 
-By [ADR 0013](../decisions/0013-cutter-writes-a-projects-version-files-declared-or-found-in-a-commit-before-the-run-that-releases-the-version.md), a passing run for a branch whose version files, declared or found, don't state the version it previews writes a version commit and releases nothing, and a run for a tag whose tagged tree states another version stops.
+By [ADR 0016](../decisions/0016-cutter-writes-a-projects-version-files-declared-or-found-in-a-commit-before-the-run-that-releases-the-version.md), a passing run for a branch whose version files, declared or found, don't state the version it previews writes a version commit and releases nothing, and a run for a tag whose tagged tree states another version stops.
 
 - **A declaration is literal text** around the version, not a regular expression. Cutter would run a caller's expression on the caller's file in its process, and one that backtracks would hold the run; literal text can't backtrack.
 - **A section ends at a line indented as the line it starts below,** so below `"": {` in `package-lock.json` the search stops at the next key, and never reaches a dependency's `"version"`.
@@ -211,7 +211,7 @@ A run for a person's tag of a version without a prerelease part, `v2.0.0` above 
 
 A beta's number counts every tag of the project, wherever its commit is, so a stopped beta uses its number up, as a stopped tag uses its version up.
 
-Each pre-release gets a version commit, by ADR 0013, and each kind of file Cutter ships takes the version as its ecosystem's tool writes it. Bundler 4.0.20 refuses a frozen install when `Gemfile.lock` states `2.0.0-beta.1`, where it writes `2.0.0.pre.beta.1`, so one spelling for every kind would break a gem's locked install. uv 0.13.8's `uv version` writes `2.0.0b1` into `pyproject.toml` and `uv.lock`. A file is read back in its own spelling, so the version commit, the tagged tree's check, the files Cutter finds, and the proven-commit rule compare one version. Cutter reads only three numbers and the pre-releases it makes, so a file that states `1.0.0-rc.1` holds the run as before.
+Each pre-release gets a version commit, by ADR 0016, and each kind of file Cutter ships takes the version as its ecosystem's tool writes it. Bundler 4.0.20 refuses a frozen install when `Gemfile.lock` states `2.0.0-beta.1`, where it writes `2.0.0.pre.beta.1`, so one spelling for every kind would break a gem's locked install. uv 0.13.8's `uv version` writes `2.0.0b1` into `pyproject.toml` and `uv.lock`. A file is read back in its own spelling, so the version commit, the tagged tree's check, the files Cutter finds, and the proven-commit rule compare one version. Cutter reads only three numbers and the pre-releases it makes, so a file that states `1.0.0-rc.1` holds the run as before.
 
 The draft carries the prerelease mark, so GitHub never makes a pre-release the latest release, and `stable` counts no pre-release as a higher release, or a patch to an older line would leave `stable` behind.
 
