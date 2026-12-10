@@ -1,6 +1,6 @@
 # Set up a project with `cutter init`
 
-In this guide, you run `cutter init` in your repository. It writes `.config/cutter.yml`, the settings file Cutter's workflows read, so that you give no setting twice, and tells you which inputs to delete from your workflows, or, for a project new to Cutter, which jobs to add. It changes no workflow itself: you make each change it lists, check the result, and push.
+In this guide, you run `cutter init` in your repository. It writes `.config/cutter.yml`, the settings file Cutter's workflows read, so that you never give a setting twice, and tells you which inputs to delete from your workflows, or, for a project new to Cutter, which jobs to add. It doesn't change a workflow itself: you make each change it lists, check the result, and push.
 
 The `changelog`, `packages`, `record-command`, `title`, and `release-without-tag` inputs are deprecated, and a later major version of Cutter will remove them, so a run that gives one says so in a notice: [Deprecated settings](../reference/release.md#deprecated-settings). `record-command` is deprecated wherever you give it, in the file too: `version-files` keeps your version files in step before the tag, so list them in the file and delete the command: [Keep the version files of a project installed from its tag in step](check-version-file.md).
 
@@ -69,19 +69,19 @@ Delete these inputs from your workflows, which .config/cutter.yml holds now:
 Next, delete those inputs, run cutter lint to check .config/cutter.yml, then commit your changes and push them.
 ```
 
-When `.config/cutter.yml` exists, `cutter init` writes nothing, and exits with 1: run `cutter lint` to check the file you have.
+When `.config/cutter.yml` exists, `cutter init` doesn't write anything, and exits with 1: run `cutter lint` to check the file you have.
 
 > [!WARNING]
-> **`--force` writes over the file, and keeps only the settings `cutter init` doesn't write.** `cutter init` builds the release settings and the build cop's from your workflows' inputs and your repository, so one you put in the file by hand, and deleted from your workflows, is gone from the new file. It keeps `backports`, `version-files`, and `tags-without-v`, which no input gives, and, for each package it writes, the `version-files` of the old entry with the same `prefix`. A file Cutter can't use stops it, with exit status 2: fix the file, or delete it. Compare with `cutter init --dry-run` before you give `--force`.
+> **`--force` writes over the file, and keeps only the settings `cutter init` doesn't write.** `cutter init` builds the release settings and the build cop's from your workflows' inputs and your repository, so one you put in the file by hand, and deleted from your workflows, is gone from the file it writes. It keeps `backports`, `version-files`, and `tags-without-v`, which no workflow input has, and, for each package it writes, the `version-files` of the old entry with the same `prefix`. A file Cutter can't use stops it, with exit status 2: fix the file, or delete it. Compare with `cutter init --dry-run` before you give `--force`.
 
 ## 4. Change your workflows
 
 Delete each input that `cutter init` listed to delete, and keep each one it listed to keep.
 
 > [!WARNING]
-> **Pin Cutter v0.6.2 or later first.** Before v0.6.2, Cutter's workflows read the file in ways that can drop the settings you delete from `with:`, or ignore the inputs you keep, with no warning. `cutter init` can't learn which release a pin is, since it asks GitHub nothing: [Pinning Cutter](../reference/README.md#pinning-cutter).
+> **Pin Cutter v0.6.2 or later first.** Before v0.6.2, Cutter's workflows read the file in ways that can drop the settings you delete from `with:`, or ignore the inputs you keep, with no warning. `cutter init` can't learn which release a pin is, since it doesn't ask GitHub: [Pinning Cutter](../reference/README.md#pinning-cutter).
 
-For a project whose workflows call none of Cutter's, `cutter init` shows the version job and the release job instead, pinned at the commit of the `cutter` you ran, with `if: ${{ !cancelled() }}` on the release job. Add them under `jobs:` in your CI workflow, and put every job that builds or tests in the release job's `needs:`. [Getting started](../getting-started.md#3-add-the-ci-workflow) shows a whole CI workflow around them: the triggers, the concurrency group, and a build that writes the version Cutter names.
+For a project whose workflows call none of Cutter's, `cutter init` shows the version job and the release job instead, pinned at the commit of the `cutter` you ran, with `if: ${{ !cancelled() }}` on the release job. Add them under `jobs:` in your CI workflow, and put every job that builds or tests in the release job's `needs:`. [Getting started](../getting-started.md#3-add-the-ci-workflow) shows a whole CI workflow around them: the triggers, the concurrency group, and a build that writes the version Cutter works out.
 
 ## 5. Check, commit, and push
 
@@ -103,4 +103,4 @@ Commit `.config/cutter.yml` with the changed workflows, in one commit, so that n
 
 ## Next
 
-[The command line](../reference/cli.md) gives every option of `cutter init` and `cutter lint`, their exit statuses, and the JSON each writes. [The settings file](../reference/release.md#the-settings-file) gives every setting the file can hold, the backport policy among them, which no input gives and `cutter init` doesn't write.
+[The command line](../reference/cli.md) lists every option of `cutter init` and `cutter lint`, their exit statuses, and the JSON each writes. [The settings file](../reference/release.md#the-settings-file) lists every setting the file can hold, the backport policy among them, which no input has and `cutter init` doesn't write.
