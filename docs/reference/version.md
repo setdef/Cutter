@@ -21,7 +21,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 
 Pin Cutter by commit, as [Pinning Cutter](README.md#pinning-cutter) says.
 
-Keep `changelog` and `packages` in [the settings file](release.md#the-settings-file), `.config/cutter.yml`, which this job and the release job both read, and give this job no inputs. When the file holds at least one of the release workflow's five settings, the job reads `changelog` and `packages` from it, as the release workflow does, and none of its inputs. When the file holds none of the five, such as a file that holds only a `build-cop` key, the job reads its inputs, and then you give it the same `changelog` and `packages` inputs as the release workflow, or leave both out of both.
+Keep `changelog` and `packages` in [the settings file](release.md#the-settings-file), `.config/cutter.yml`, which this job and the release job both read, and give this job no inputs. When the file holds at least one of the release workflow's five settings, the job reads `changelog` and `packages` from it, as the release workflow does, and none of its inputs. When the file holds none of the five, such as a file that holds only a `build-cop` key, the job reads its inputs: give it the same `changelog` and `packages` inputs as the release workflow, or leave both out of both.
 
 The `changelog` and `packages` inputs are deprecated, and a later major version of Cutter will remove them: [Deprecated settings](release.md#deprecated-settings). This workflow doesn't write a notice about the deprecation. The release workflow's release step does, once for the run, when the settings come from inputs.
 
@@ -76,7 +76,7 @@ A run for an event other than `push` and `workflow_dispatch`, a tag by any event
 
 ## The `cutter-version` artifact
 
-The job uploads an artifact named `cutter-version` to the run, which holds the tags the job found, the commit of Cutter it ran, and the changelog and packages it read, from its inputs or from the settings file. The release job of the same run reads it, and releases its commit only when the artifact holds the version that job would release, the same commit of Cutter, and the same changelog and packages, since only then do your files carry that version. Give none of your artifacts that name. If you merge artifacts into the one your release publishes, with [`actions/upload-artifact/merge`](https://github.com/actions/upload-artifact/tree/main/merge), give the merge a `pattern` that matches only your artifacts, so that `cutter-version` stays out of the release.
+The job uploads an artifact named `cutter-version` to the run, which holds the tag of each version the job output, the commit of Cutter it ran, and the changelog and packages it read, from its inputs or from the settings file. The release job of the same run reads it, and releases its commit only when the artifact holds the version that job would release, the same commit of Cutter, and the same changelog and packages, since only then do your files carry that version. Give none of your artifacts that name. If you merge artifacts into the one your release publishes, with [`actions/upload-artifact/merge`](https://github.com/actions/upload-artifact/tree/main/merge), give the merge a `pattern` that matches only your artifacts, so that `cutter-version` stays out of the release.
 
 ## Permissions
 
