@@ -104,7 +104,7 @@ A pre-release is not a release of the major version:
 - It moves no `stable`, starts no release line, and is never the release before a version: 2.0.0 follows the release before the pre-releases, such as 1.4.0.
 - Whether a run has anything to release counts what is new since the last pre-release, so a run with no new entry releases nothing.
 
-Cutter never releases the major version itself. You release it as you release 1.0.0: push the tag `v2.0.0` on a commit whose version files state 2.0.0. Until then, fixes that release from trunk in a pre-release still reach the release lines your backport policy keeps living, such as `release/1.4`.
+Cutter never releases the major version itself. You release it as you release 1.0.0: push the tag `v2.0.0` on a commit whose version files state 2.0.0, as [Release the major version after pre-releases](../how-to/release-major-version.md) shows. Until then, fixes that release from trunk in a pre-release still reach the release lines your backport policy keeps living, such as `release/1.4`.
 
 Before 1.0.0, the setting changes nothing: a breaking entry raises the minor number.
 

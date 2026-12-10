@@ -655,7 +655,7 @@ With `pre-release`:
 - A run has something to release when the changelog lists something new since the last pre-release, and releases nothing otherwise.
 - Each pre-release gets a [version commit](#the-version-commit), as any new version does, so that its tagged tree states its version, in the spelling each file takes: [Declarations](#declarations).
 - [The RubyGems workflow](rubygems.md) pushes each pre-release's gems, which `gem build` names as RubyGems spells the version, such as `invoice-2.0.0.pre.beta.1.gem`.
-- You release the major version by pushing its tag, `v2.0.0`, on a commit whose version files state `2.0.0`, as for [1.0.0](../how-to/release-1.0.md). Its notes list every entry since your last release without a prerelease part, and it is recorded and moves `stable` as any release does.
+- You release the major version by pushing its tag, `v2.0.0`, on a commit whose version files state `2.0.0`, as for [1.0.0](../how-to/release-1.0.md). Its notes list every entry since your last release without a prerelease part, and it is recorded and moves `stable` as any release does: [Release the major version after pre-releases](../how-to/release-major-version.md).
 - Cutter doesn't release a tag of a pre-release that you push, such as `v2.0.0-beta.1`: its run stops with `CHANGELOG.md at 4f2a9c1 calls for 2.0.0-beta.2, not 2.0.0-beta.1`. The tag uses its number up. GitHub has no release of it, so no run for trunk holds its release back for the tag, and the run for trunk at its commit releases `v2.0.0-beta.2`.
 
 > [!WARNING]
