@@ -12,9 +12,14 @@ module Cutter
       @released_at = nil
     end
 
-    def version = (@newest.version || Version::FIRST).line
+    def version = newest.line
 
-    def stable? = version.stable?
+    def stable?
+      # Only a version without a prerelease part is released from a line's
+      # branch, so a project whose tags all have one, such as 4.1.0-1, has
+      # no line.
+      newest.stable?
+    end
 
     def branch = "#{@project.line_prefix}#{version.line_name}"
 
@@ -32,5 +37,9 @@ module Cutter
 
       ReleaseLine.new(branch, tips.fetch(branch), version, kinds)
     end
+
+    private
+
+    def newest = @newest.version || Version::FIRST
   end
 end
