@@ -12,7 +12,11 @@ module Cutter
     LOCKED = TOML.merge("below" => %(name = "#{VersionKind::NAME}")).freeze
 
     # The kinds Cutter ships, each in the form a project declares a file:
-    # the lines as the common tool for the kind writes them.
+    # the lines as the common tool for the kind writes them. The lockfiles
+    # here keep a line for the project's own version, and refuse a locked
+    # install once only the manifest's version has moved: Bundler 4.0.20 with
+    # BUNDLE_FROZEN=true, Cargo 1.100.1 with --locked, and uv 0.13.8 with
+    # --locked failed. npm 11.20.0's npm ci passed, though it keeps two lines.
     KINDS = { "version.rb" => VersionKind.new(VERSION_RB),
               "gemspec" => VersionKind.new({ "before" => ".version = '", "after" => "'" }),
               "package.json" => VersionKind.new(QUOTED),
@@ -26,7 +30,8 @@ module Cutter
               "Cargo.lock" => NamedKind.new(NamedKind::AS_GIVEN, LOCKED),
               "uv.lock" => NamedKind.new(NamedKind::NORMALIZED, LOCKED),
               # The package's own version, which npm writes first, and its
-              # entry in packages.
+              # entry in packages. npm indents the lockfile as package.json is
+              # indented, with spaces or tabs, so the indentation is not fixed.
               "package-lock.json" => VersionKind.new(QUOTED, QUOTED.merge("below" => '"": {')) }.freeze
 
     def self.list(declarations) = declarations.to_a.flat_map { declared(it) }
