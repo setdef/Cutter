@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "changelog_call"
+
 module Cutter
   class Preview
     def initialize(news, project, commit)
@@ -38,7 +40,7 @@ module Cutter
 
     def short = @commit.sha[0, 7].to_s
 
-    def version = @news.changes.version_after(@news.previous&.version)
+    def version = ChangelogCall.new(@news).version
 
     def tag = @project.tag_of(version)
   end
