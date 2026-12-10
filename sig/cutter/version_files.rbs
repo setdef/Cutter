@@ -18,7 +18,10 @@ module Cutter
 
     # The kinds of file Cutter knows, by name: `version.rb`, `gemspec`,
     # `package.json`, `Cargo.toml`, `pyproject.toml`, `Gemfile.lock`,
-    # `Cargo.lock`, `uv.lock`, and `package-lock.json`.
+    # `Cargo.lock`, `uv.lock`, and `package-lock.json`. `version.rb`,
+    # `gemspec`, and `Gemfile.lock` take VersionSpelling::RUBYGEMS,
+    # `pyproject.toml` and `uv.lock` VersionSpelling::PEP440, and the rest
+    # VersionSpelling::SEMVER.
     KINDS: Hash[String, VersionKind]
 
     # Reads `declarations`, a settings file's `version-files` list that
@@ -42,9 +45,17 @@ module Cutter
     # VersionLine#stated finds it.
     def stated: (String text) -> String?
 
+    # Returns the version that `text` states, as VersionLine#reading reads
+    # it, or nil.
+    def reading: (String text) -> Version?
+
+    # Returns true when `text` states `version`, as VersionLine#states?
+    # says.
+    def states?: (String text, Version version) -> bool
+
     # Returns `text` with `version` in place of the version it states, as
     # VersionLine#written writes it.
-    def written: (String text, String version) -> String
+    def written: (String text, Version version) -> String
 
     # Returns the path and VersionLine#key, which are the same for two
     # VersionFile objects of one line of one file, as two finds of it give.
@@ -69,9 +80,10 @@ module Cutter
     def files: () -> Array[VersionFile]
 
     # Returns each file, in the order of `files`, that doesn't state
-    # `version`: one that states another, holds no line its declaration
-    # describes, or isn't a file at the commit.
-    def other_than: (String version) -> Array[StatedFile]
+    # `version`, as StatedFile#states? says: one that states another, or
+    # the same in another spelling, holds no line its declaration describes,
+    # or isn't a file at the commit.
+    def other_than: (Version version) -> Array[StatedFile]
 
     # Returns the version each file states, or nil for one that states
     # none, in the order of `files`.
@@ -99,10 +111,6 @@ module Cutter
 
   # What one version file states.
   class StatedFile
-    # Matches a stated version that is three numbers joined by dots and
-    # nothing else, the only kind Cutter compares.
-    THREE_NUMBERS: Regexp
-
     # The file `file`, whose text is `text`, or nil when it is no file.
     def initialize: (VersionFile file, String? text) -> void
 
@@ -112,11 +120,15 @@ module Cutter
     # Returns the version the file states, or nil when it states none.
     def version: () -> String?
 
-    # Returns true when the file states a version of three numbers higher
-    # than `other`.
+    # Returns true when the file states `version`, in the spelling of its
+    # line, and false when it states another or is no file.
+    def states?: (Version version) -> bool
+
+    # Returns true when the file states a version it can read, as
+    # VersionFile#reading says, higher than `other`.
     def ahead_of?: (Version other) -> bool
 
-    # Returns true when the file states a version that isn't three numbers.
+    # Returns true when the file states a version it can't read.
     def unreadable?: () -> bool
 
     # Returns what the file states, after its path: `states 0.3.2`, `has no
@@ -621,7 +633,7 @@ module Cutter
 
     # Writes `version` into each file, every other byte as it was, reading
     # each again as it is written.
-    def write: (String version) -> void
+    def write: (Version version) -> void
 
     @files: Array[TipFile]
   end
@@ -639,7 +651,7 @@ module Cutter
 
     # Writes `version` into the file, every other byte as it was, as
     # VersionFile#written writes it.
-    def write: (String version) -> void
+    def write: (Version version) -> void
 
     @file: VersionFile
     @place: BranchFile
@@ -776,8 +788,9 @@ module Cutter
     NAME: String
 
     # The kind whose lines are `lines`, each a Hash of `before`, `after`,
-    # and optionally `below`.
-    def initialize: (*Hash[String, String] lines) -> void
+    # and optionally `below`, which write and read a version in `spelling`,
+    # by default VersionSpelling::SEMVER.
+    def initialize: (*Hash[String, String] lines, ?spelling: VersionSpelling) -> void
 
     # Returns false: the kind's lines don't name the package.
     def named?: () -> bool
@@ -786,6 +799,7 @@ module Cutter
     def lines: (?String? _name) -> Array[VersionLine]
 
     @lines: Array[Hash[String, String]]
+    @spelling: VersionSpelling
 
     private def lines_of: (String name) -> Array[VersionLine]
   end
@@ -801,8 +815,8 @@ module Cutter
     NORMALIZED: ^(String name) -> String
 
     # The kind whose lines are `lines`, with the name in the form `form`
-    # gives it in place of NAME.
-    def initialize: (^(String name) -> String form, *Hash[String, String] lines) -> void
+    # gives it in place of NAME, in `spelling`.
+    def initialize: (^(String name) -> String form, *Hash[String, String] lines, ?spelling: VersionSpelling) -> void
 
     # Returns true.
     def named?: () -> bool
@@ -820,8 +834,9 @@ module Cutter
   # UTF-8 is read and written as it is.
   class VersionLine
     # Returns the line that `texts`, a declaration's or a kind's, describe
-    # by its `before`, `after`, and optional `below`.
-    def self.declared: (Hash[String, untyped] texts) -> VersionLine
+    # by its `before`, `after`, and optional `below`, in `spelling`, by
+    # default VersionSpelling::SEMVER.
+    def self.declared: (Hash[String, untyped] texts, ?VersionSpelling spelling) -> VersionLine
 
     # Finds the version between `before` and `after`. An empty `before`
     # means that the version starts its line, and an empty `after` that it
@@ -830,8 +845,9 @@ module Cutter
     # each, up to the next line as indented as that one that starts with
     # the first character of `below`, so that `[package]` stops at the next
     # line that starts with `[`. With `value`, finds in place of a version
-    # a text that `value` matches whole, such as a package's name.
-    def initialize: (before: String, after: String, ?below: String?, ?value: Regexp) -> void
+    # a text that `value` matches whole, such as a package's name. Writes
+    # and reads a version in `spelling`, by default VersionSpelling::SEMVER.
+    def initialize: (before: String, after: String, ?below: String?, ?value: Regexp, ?spelling: VersionSpelling) -> void
 
     # The texts and the pattern the line was made with, the same for two
     # lines a kind or a declaration describes alike.
@@ -843,15 +859,60 @@ module Cutter
     # VersionAround::LONGEST bytes, and holds nothing of the line's ending.
     def stated: (String text) -> String?
 
-    # Returns `text` with the version that #stated finds replaced by
-    # `version`, and every other byte as it was, in the encoding of `text`.
-    # Returns `text` as it is when #stated finds nil.
-    def written: (String text, String version) -> String
+    # Returns the version #stated finds, read in the line's spelling, or nil
+    # when it finds none or the spelling reads none.
+    def reading: (String text) -> Version?
 
+    # Returns true when #stated finds `version` as the line's spelling
+    # spells it.
+    def states?: (String text, Version version) -> bool
+
+    # Returns `text` with the version that #stated finds replaced by
+    # `version`, as the line's spelling spells it, and every other byte as
+    # it was, in the encoding of `text`. Returns `text` as it is when
+    # #stated finds nil.
+    def written: (String text, Version version) -> String
+
+    @spelling: VersionSpelling
     @around: VersionAround
     @section: VersionSection | VersionSection::Whole
 
     private def place: (String text) -> VersionPlace?
+  end
+
+  # How one kind of file writes a version: Semantic Versioning's form,
+  # RubyGems', or PEP 440's, as each ecosystem's tool writes a pre-release.
+  # All three write a version of three numbers alike.
+  class VersionSpelling
+    # Matches the part of a pre-release Cutter makes, such as `beta.1`, and
+    # captures its number as `number`, anchored at neither end.
+    BETA: Regexp
+
+    # Semantic Versioning's form, as Cargo and npm write it: `2.0.0-beta.1`.
+    SEMVER: VersionSpelling
+
+    # RubyGems' canonical form, as Gem::Version#to_s gives it and Bundler
+    # writes it: `2.0.0.pre.beta.1`.
+    RUBYGEMS: VersionSpelling
+
+    # PEP 440's normal form, as uv writes it: `2.0.0b1`.
+    PEP440: VersionSpelling
+
+    # The spelling that writes a version's text, as Version#to_s gives it,
+    # with `written`, and reads one whole text that `read` matches, with the
+    # version's numbers as `core` and, for a pre-release, its number as
+    # `number`.
+    def initialize: (^(String text) -> String written, Regexp read) -> void
+
+    # Returns `version` in this spelling.
+    def spelled: (Version version) -> String
+
+    # Returns the version `text` spells: three numbers, or a pre-release
+    # Cutter makes, such as 2.0.0-beta.1. Returns nil for any other text.
+    def read: (String text) -> Version?
+
+    @written: ^(String text) -> String
+    @read: Regexp
   end
 
   # The lines of a text, as bytes, each with where it starts.

@@ -7,8 +7,9 @@ module Cutter
     # The text that stands for the package's name in a kind's lines.
     NAME = "{name}"
 
-    def initialize(*lines)
+    def initialize(*lines, spelling: VersionSpelling::SEMVER)
       @lines = lines
+      @spelling = spelling
     end
 
     def named? = false
@@ -18,7 +19,7 @@ module Cutter
     private
 
     def lines_of(name)
-      @lines.map { |line| VersionLine.declared(line.transform_values { it.gsub(NAME, name) }) }
+      @lines.map { |line| VersionLine.declared(line.transform_values { it.gsub(NAME, name) }, @spelling) }
     end
   end
 
@@ -29,8 +30,8 @@ module Cutter
     # each run of `-`, `_`, and `.` as one `-` (checked with uv 0.13.8).
     NORMALIZED = ->(name) { name.gsub(/[-_.]+/, "-").downcase }
 
-    def initialize(form, *lines)
-      super(*lines)
+    def initialize(form, *lines, spelling: VersionSpelling::SEMVER)
+      super(*lines, spelling:)
       @form = form
     end
 

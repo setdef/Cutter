@@ -4,13 +4,17 @@ require_relative "byte_lines"
 require_relative "version_around"
 require_relative "version_place"
 require_relative "version_section"
+require_relative "version_spelling"
 
 module Cutter
   class VersionLine
-    def self.declared(texts) = new(before: texts.fetch("before"), after: texts.fetch("after"), below: texts["below"])
+    def self.declared(texts, spelling = VersionSpelling::SEMVER)
+      new(before: texts.fetch("before"), after: texts.fetch("after"), below: texts["below"], spelling:)
+    end
 
-    def initialize(before:, after:, below: nil, value: VersionAround::VERSION)
+    def initialize(before:, after:, below: nil, value: VersionAround::VERSION, spelling: VersionSpelling::SEMVER)
       @key = [before, after, below, value]
+      @spelling = spelling
       @around = VersionAround.new(before, after, value)
       @section = below ? VersionSection.new(below) : VersionSection::WHOLE
     end
@@ -20,9 +24,13 @@ module Cutter
 
     def stated(text) = place(text)&.version
 
+    def reading(text) = stated(text)&.then { @spelling.read(it) }
+
+    def states?(text, version) = stated(text) == @spelling.spelled(version)
+
     def written(text, version)
       found = place(text)
-      found ? found.written(version) : text
+      found ? found.written(@spelling.spelled(version)) : text
     end
 
     private

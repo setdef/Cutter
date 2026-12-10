@@ -52,6 +52,6 @@ module Cutter
 
     def version = @tag.version.to_s
 
-    def other = @stated.other_than(version)
+    def other = @stated.other_than(Version.parse(version))
   end
 end

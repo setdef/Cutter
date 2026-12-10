@@ -3,6 +3,7 @@
 require_relative "commit_texts"
 require_relative "found_manifests"
 require_relative "found_tree"
+require_relative "version"
 require_relative "version_file"
 
 module Cutter
@@ -30,6 +31,6 @@ module Cutter
 
     def locks(manifests, tree) = VersionFile.list(manifests.filter_map { it.lock(@texts[it.path].to_s, tree) }.uniq)
 
-    def states?(files, version) = @texts.stated(files).all? { it.version == version }
+    def states?(files, version) = @texts.stated(files).all? { it.states?(Version.parse(version)) }
   end
 end

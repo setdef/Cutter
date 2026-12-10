@@ -17,7 +17,7 @@ module Cutter
 
     def files = stated.map(&:file)
 
-    def other_than(version) = stated.reject { it.version == version }
+    def other_than(version) = stated.reject { it.states?(version) }
 
     def versions = stated.map(&:version)
 

@@ -12,23 +12,24 @@ module Cutter
     LOCKED = TOML.merge("below" => %(name = "#{VersionKind::NAME}")).freeze
 
     # The kinds Cutter ships, each in the form a project declares a file:
-    # the lines as the common tool for the kind writes them. The lockfiles
+    # the lines as the common tool for the kind writes them, with a
+    # pre-release's version spelled as that tool spells it. The lockfiles
     # here keep a line for the project's own version, and refuse a locked
     # install once only the manifest's version has moved: Bundler 4.0.20 with
     # BUNDLE_FROZEN=true, Cargo 1.100.1 with --locked, and uv 0.13.8 with
     # --locked failed. npm 11.20.0's npm ci passed, though it keeps two lines.
-    KINDS = { "version.rb" => VersionKind.new(VERSION_RB),
-              "gemspec" => VersionKind.new({ "before" => ".version = '", "after" => "'" }),
+    KINDS = { "version.rb" => VersionKind.new(VERSION_RB, spelling: VersionSpelling::RUBYGEMS),
+              "gemspec" => VersionKind.new({ "before" => ".version = '", "after" => "'" }, spelling: VersionSpelling::RUBYGEMS),
               "package.json" => VersionKind.new(QUOTED),
               "Cargo.toml" => VersionKind.new(TOML.merge("below" => "[package]")),
-              "pyproject.toml" => VersionKind.new(TOML.merge("below" => "[project]")),
+              "pyproject.toml" => VersionKind.new(TOML.merge("below" => "[project]"), spelling: VersionSpelling::PEP440),
               # The gem's line under PATH, and under CHECKSUMS.
               "Gemfile.lock" => NamedKind.new(NamedKind::AS_GIVEN,
                                               { "before" => "    #{VersionKind::NAME} (", "after" => ")" },
                                               { "below" => "CHECKSUMS", "before" => "  #{VersionKind::NAME} (",
-                                                "after" => ")" }),
+                                                "after" => ")" }, spelling: VersionSpelling::RUBYGEMS),
               "Cargo.lock" => NamedKind.new(NamedKind::AS_GIVEN, LOCKED),
-              "uv.lock" => NamedKind.new(NamedKind::NORMALIZED, LOCKED),
+              "uv.lock" => NamedKind.new(NamedKind::NORMALIZED, LOCKED, spelling: VersionSpelling::PEP440),
               # The package's own version, which npm writes first, and its
               # entry in packages. npm indents the lockfile as package.json is
               # indented, with spaces or tabs, so the indentation is not fixed.
@@ -51,6 +52,10 @@ module Cutter
     attr_reader :path
 
     def stated(text) = @line.stated(text)
+
+    def reading(text) = @line.reading(text)
+
+    def states?(text, version) = @line.states?(text, version)
 
     def written(text, version) = @line.written(text, version)
 

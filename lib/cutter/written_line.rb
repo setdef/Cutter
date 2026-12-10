@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "stated_file"
 require_relative "version"
 
 module Cutter
@@ -16,11 +15,10 @@ module Cutter
       # Cutter writes a version over a lower one, and never lowers one, so
       # a line that stated a higher version, or one it can't read, was
       # changed by something else.
-      stated = @file.stated(text).to_s
-      stated == @version || (StatedFile::THREE_NUMBERS.match?(stated) &&
-                             Version.parse(stated) < Version.parse(@version))
+      version = Version.parse(@version)
+      @file.states?(text, version) || @file.reading(text)&.<(version) || false
     end
 
-    def written(text) = @file.written(text, @version)
+    def written(text) = @file.written(text, Version.parse(@version))
   end
 end

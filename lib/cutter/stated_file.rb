@@ -4,10 +4,6 @@ require_relative "version"
 
 module Cutter
   class StatedFile
-    # A version that a file states, which Cutter compares only when it is
-    # three numbers: it can't tell whether any other text is higher.
-    THREE_NUMBERS = /\A\d+\.\d+\.\d+\z/
-
     def initialize(file, text)
       @file = file
       @text = text
@@ -17,6 +13,8 @@ module Cutter
     attr_reader :file
 
     def version = (text = @text) && @file.stated(text)
+
+    def states?(version) = (text = @text) ? @file.states?(text, version) : false
 
     def ahead_of?(other)
       # A file that states no readable version stands in for `other` itself,
@@ -36,6 +34,6 @@ module Cutter
 
     private
 
-    def reading = (stated = version) && (Version.parse(stated) if THREE_NUMBERS.match?(stated))
+    def reading = (text = @text) && @file.reading(text)
   end
 end

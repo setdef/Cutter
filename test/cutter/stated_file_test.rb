@@ -21,12 +21,15 @@ class StatedFileTest < Minitest::Test
 
   # A file that states its text as it is, so that a test can hand `StatedFile`
   # text that no real kind of file would state: a prefix, nothing, a line end.
-  Verbatim = Struct.new(:path) do
+  # It reads a version in `spelling`, as a line of a version file does.
+  Verbatim = Struct.new(:path, :spelling) do
     def stated(text) = text
+
+    def reading(text) = spelling.read(text)
   end
 
   def test_compares_no_stated_text_that_only_resembles_three_numbers
-    file = Verbatim.new("VERSION")
+    file = Verbatim.new("VERSION", Cutter::VersionSpelling::SEMVER)
     unreadable = ["v1.0.0", "", "1.0.0\n"]
 
     assert_equal([true] * unreadable.size, unreadable.map { Cutter::StatedFile.new(file, it).unreadable? })

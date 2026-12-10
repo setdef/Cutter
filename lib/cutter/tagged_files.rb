@@ -8,7 +8,7 @@ module Cutter
     end
 
     def problem
-      other = @files.other_than(@version)
+      other = @files.other_than(Version.parse(@version))
       return if other.empty?
 
       "#{@files} don't all state #{@version}: #{other.join(', ')}; tag the next version on a commit whose version " \

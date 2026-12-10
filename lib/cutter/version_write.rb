@@ -36,7 +36,7 @@ module Cutter
       # version, or one a person wrote.
       return if tip.versions != @stand.versions
 
-      tip.write(@tag.version.to_s)
+      tip.write(Version.parse(@tag.version.to_s))
       self
     end
   end
