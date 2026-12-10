@@ -14,11 +14,11 @@ on:
         type: string
       environment:
         description: >-
-          The name of an environment of the calling repository for the job to name, with no deployment, so that
-          a trusted publisher on RubyGems.org that names the environment matches the job's token, and the
-          environment's rules for branches and tags decide which runs may push. GitHub creates an environment that
-          doesn't exist yet. A required reviewer or a wait timer holds each run of the job. Empty, the default,
-          means none.
+          The name of an environment of the calling repository that the job references, with deployment: false,
+          so that GitHub creates no deployment, a trusted publisher on RubyGems.org with the environment's name
+          matches the job's token, and the environment's rules for branches and tags decide which runs may push.
+          GitHub creates an environment that doesn't exist yet. With a required reviewer or a wait timer, each run
+          of the job waits. Empty, the default, means none.
         required: false
         type: string
         default: ""

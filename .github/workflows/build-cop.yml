@@ -65,9 +65,10 @@ on:
           The name of the environment of the calling repository that holds the app-private-key secret, so that
           only the build cop's job can read the key, as a secret of that environment. The calling workflow still
           passes the secret by name, as the app-private-key secret, even when the secret exists only in that
-          environment. GitHub creates an environment that doesn't exist yet, with no secrets. The build cop's job names it with no deployment, so GitHub creates no
-          deployment, and the environment's protection rules, such as required reviewers and wait timers, still
-          apply to that job. Empty, the default, means none.
+          environment. GitHub creates an environment that doesn't exist yet, with no secrets. The build cop's job
+          references it with deployment: false, so GitHub creates no deployment, and the environment's protection
+          rules, such as required reviewers and wait timers, still apply to that job. Empty, the default, means
+          none.
         required: false
         type: string
         default: ""
@@ -105,7 +106,7 @@ jobs:
     name: build cop
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # The only job that names an environment, so a key kept in that
+    # The only job that references an environment, so a key kept in that
     # environment is out of the watch job's reach. With deployment: false,
     # GitHub creates no deployment object.
     environment:

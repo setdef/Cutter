@@ -53,7 +53,7 @@ For each release in the `releases` input, in its order:
 1. When the release's version is 1.0.0 or below, the run doesn't push any gem of it, and says so in a notice. A person pushes a gem's first version, 1.0.0, and settles its name on RubyGems.org.
 2. It reads the files of the release that GitHub has published for the tag, through GitHub's API, and takes each file whose name ends in `.gem`. A file whose name lacks the version in the form `gem build` writes, such as `invoice-1.2.0.gem` or `invoice-1.2.0-x86_64-linux.gem` for 1.2.0, is refused. A pre-release's gem carries the version as RubyGems spells it: `invoice-2.0.0.pre.beta.1.gem` for `v2.0.0-beta.1`, a release of [`breaking: pre-release`](release.md#breaking).
 3. It downloads each gem, and refuses one whose SHA-256 digest isn't the one GitHub gives for the file.
-4. Before its first push, it asks GitHub for the job's token for the audience `rubygems.org`, and RubyGems.org for a key in exchange. RubyGems.org's key lasts 15 minutes and allows pushes only to the gems whose trusted publishers match the token. One key serves every push of the run. As soon as Cutter has the token and the key, it writes the workflow command `::add-mask::` with each to standard output, so that GitHub's runner hides both in the job's log.
+4. Before its first push, it asks GitHub for the job's token for the audience `rubygems.org`, and RubyGems.org for a key in exchange. RubyGems.org accepts the key for 15 minutes, and only for pushes of the gems whose trusted publishers match the token. One key serves every push of the run. As soon as Cutter has the token and the key, it writes the workflow command `::add-mask::` with each to standard output, so that GitHub's runner hides both in the job's log.
 5. It pushes each gem, and writes a line of the summary for it, such as `Pushed invoice-1.2.0.gem to RubyGems.org.`
 
 When RubyGems.org has the gem's version already, the run doesn't push that file, says so in a notice, and counts the file as pushed. RubyGems.org refuses a second push of a version, whoever made the first.
@@ -67,7 +67,7 @@ A `releases` input that isn't an object of releases with tags stops the run with
 | Input | Type | Default | What it is |
 | - | - | - | - |
 | `releases` | string, required | | The [`releases`](release.md#outputs) output of your `release` job, passed as `needs.release.outputs.releases`. With `{}`, the run pushes nothing. |
-| `environment` | string | empty | The name of an environment of your repository that the job runs in, without creating a deployment. A trusted publisher with the environment's name matches the job's token only then, and the environment's rules for branches and tags decide which runs may push. GitHub creates an environment that doesn't exist yet. Empty means none. |
+| `environment` | string | empty | The name of an environment of your repository that the job references, with the option `deployment: false`, so GitHub doesn't create a deployment. A trusted publisher with the environment's name matches the job's token only then, and the environment's rules for branches and tags decide which runs may push. GitHub creates an environment that doesn't exist yet. Empty means none. |
 
 The environment's rules apply to every run of the job. With a required reviewer or a wait timer, each run waits, and a deployment branch or tag rule has to allow `trunk`, your `release/X.Y` branches, and your version tags, as for the release workflow's [`app-environment`](release.md#a-github-app).
 
@@ -81,7 +81,7 @@ Grant the calling job these three, and no others:
 | `id-token: write` | To ask GitHub for the job's token, which RubyGems.org takes in exchange for a key. |
 | `issues: write` | To file, update, and close the issue of a release the run can't push. |
 
-The workflow's job needs all three, and GitHub doesn't start a run of your CI workflow whose calling job allows less: the whole run fails before any job starts.
+The workflow's job asks for all three, and GitHub doesn't start a run of your CI workflow whose calling job grants less: the whole run fails before any job starts.
 
 ## What a run says
 

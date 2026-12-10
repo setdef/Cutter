@@ -115,12 +115,12 @@ on:
       app-environment:
         description: >-
           The name of the environment of the calling repository that holds the app-private-key secret, so that
-          only the jobs that name it can read the key, as a secret of that environment. The calling workflow still
-          passes the secret by name, as the app-private-key secret, even when the secret exists only in that
+          only the jobs that reference it can read the key, as a secret of that environment. The calling workflow
+          still passes the secret by name, as the app-private-key secret, even when the secret exists only in that
           environment. GitHub creates an environment that doesn't exist yet, with no secrets. The release job
-          names it with no deployment, on every run, so GitHub creates no deployment, and the environment's
-          protection rules, such as required reviewers and wait timers, still apply to that job. Empty, the
-          default, means none.
+          references it with deployment: false, on every run, so GitHub creates no deployment, and the
+          environment's protection rules, such as required reviewers and wait timers, still apply to that job.
+          Empty, the default, means none.
         required: false
         type: string
         default: ""
