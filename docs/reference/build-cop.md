@@ -49,6 +49,14 @@ GitHub runs a `schedule` or `workflow_run` workflow from the newest commit on yo
 
 From 1.0.0 on, when `stable` is your default branch, the build cop runs as your newest stable release has it, and a change to the calling workflow on trunk takes effect with the next stable release.
 
+### A schedule in a quiet public repository
+
+In a public repository, GitHub disables scheduled workflows automatically when no repository activity has occurred in 60 days. GitHub's documentation doesn't define "repository activity". Your calling workflow is then disabled, and GitHub doesn't trigger a disabled workflow, so the build cop stops running. No run fails, so your Actions tab shows no failed run for the stop.
+
+Turn the workflow back on in your repository's **Actions** tab: click the calling workflow in the left sidebar, then click **Enable workflow**. `gh workflow enable WORKFLOW` and the REST API's enable endpoint do the same. The same steps turn on a workflow that a person disabled. GitHub's [Disabling and enabling a workflow](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows) describes all three.
+
+Cutter offers nothing that keeps a schedule enabled.
+
 ## What a run does
 
 Every run reads your CI runs of the last three days on each branch the build cop guards, decides on one next step for each branch, and takes it. It keeps no state between runs: everything it decides comes from your CI runs and your branches' commits.
@@ -399,6 +407,8 @@ concurrency:
 | A run started with `workflow_dispatch` | `ci-refs/heads/trunk-RUN_ID-1`, with its own ID | The same. |
 
 A rerun has `github.run_attempt` 2 or more, so its group differs from its push's, and a started run's group holds its own run ID. Without the group the build cop still judges a run by its latest attempt that ended, as [What a run does](#what-a-run-does) says, but a rerun that a push replaced never runs again, so the build cop runs the failed jobs again, until the run has 3 attempts.
+
+The group doesn't spare a waiting push run. By default, GitHub cancels a run that waits in a group when a newer run queues in it, as GitHub's [workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) says of `concurrency`. GitHub's workflow status badge shows whether a workflow is failing or passing, for your default branch unless its URL has `?branch=`. It reads the newest finished run, and a canceled run reads as failing. So with this group, a badge can say "failing" while no run failed. The build cop passes over a canceled run, as [What a run does](#what-a-run-does) says, so only the badge misleads, not the build cop.
 
 ## Cost
 
