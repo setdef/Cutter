@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The macOS app of `cutter` needs macOS 26 or later, where it needed macOS 14.
+- **Breaking:** The macOS app of `cutter` needs macOS 26 or later, where it needed macOS 14. On macOS 14 to 25, keep using `cutter-arm64-darwin.tar.gz` from release 0.10.4, or update macOS: Cutter's workflows don't need the command line.
 
 ## [0.10.4] - 2026-12-07
 
