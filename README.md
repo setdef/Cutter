@@ -8,7 +8,7 @@ Reusable GitHub Actions workflows that release each commit a project's CI passes
 
 Cutter is for maintainers who practice [trunk-based development](https://trunkbaseddevelopment.com/) on GitHub: everyone commits straight to one branch, `trunk`, and any commit CI has passed can become a release. You add two jobs to your CI workflow and one short workflow file to your repository, each calling a workflow in Cutter, pinned at a commit you choose. With them:
 
-- **Every passing CI run on trunk releases its commit.** When your changelog lists something new, an early job asks Cutter for the version, your build writes it into your project, and your tests run. The `release` job, which needs every other job, calls Cutter, which tags the commit, publishes the files that run built, writes the release notes from your changelog, and then dates your changelog on trunk. Nobody pushes a tag, nobody makes a release commit, and nobody waits for a quiet trunk.
+- **Every passing CI run on trunk releases its commit.** When your changelog lists something new, an early job asks Cutter for the version, your build writes it into your project, and your tests run. The `release` job, which needs every other job, calls Cutter, which tags the commit, publishes the files that run built, writes the release notes from your changelog, and then dates your changelog on trunk. Nobody pushes a tag, makes a release commit, or waits for a quiet trunk.
 - **Only a person releases 1.0.0.** Cutter never picks 1.0.0. You push the tag `v1.0.0`, and with a tag ruleset on your repository, GitHub lets only its admins push it, so the step to a stable version is a person's. Every release before it and after it comes from a passing run.
 - **A red trunk gets put right.** When a CI run on trunk fails, Cutter runs the failed jobs once more. If they fail again, it finds the commit that broke trunk, reverts it, and starts CI on the revert.
 - **Libraries get patch releases after 1.0.** From 1.0.0 on, each fix that releases from trunk reaches the older minor versions too. Once 1.1.0 has released, Cutter cuts a `release/1.0` branch from the newest 1.0 tag when the first fix releases from trunk, with that fix cherry-picked onto the branch, and the branch's passing run releases `v1.0.1` the same way. Cutter cherry-picks each later fix onto the branch too. The build cop reverts a fix whose CI fails there, so a fix that doesn't work on 1.0 stays off it.
@@ -21,14 +21,14 @@ The build cop can take a GitHub App to also revert changes to your workflow file
 
 If you know these tools, here is how Cutter differs:
 
-- [release-please](https://github.com/googleapis/release-please) keeps a release pull request that bumps the version and the changelog as work lands, and merging it tags the release. Cutter makes no release commit: it releases a commit that is already on trunk, from the run that tested it.
+- [release-please](https://github.com/googleapis/release-please) keeps a release pull request that bumps the version and the changelog as work lands, and merging it tags the release. Cutter doesn't make a release commit: it releases a commit that is already on trunk, from the run that tested it.
 - [semantic-release](https://github.com/semantic-release/semantic-release) works out the version from commit messages, and publishes from CI whenever a push to a release branch carries a change that calls for a release. Cutter works out the version from your changelog, and releases the commit that the passing run built and tested, from that run.
 - With [Changesets](https://github.com/changesets/changesets), you commit a changeset file with each change, and its GitHub Action opens a pull request that versions your packages from them. Cutter reads the entries you already keep under `## [Unreleased]` in `CHANGELOG.md`.
 - GitHub's [merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue) tests each queued pull request against the latest target branch before it merges it. Cutter is for commits pushed straight to trunk, and it repairs trunk after a push instead.
 
 ## A first example
 
-In a project's `.github/workflows/ci.yml`, CI runs for pushes to trunk and for version tags. Its `version` job asks Cutter which version the run would release, its `package` job builds with it, and its `release` job calls Cutter's release workflow once every job it needs has passed.
+A project's `.github/workflows/ci.yml` runs on pushes to trunk and on version tags. Its `version` job asks Cutter which version the run would release, its `package` job builds with it, and its `release` job calls Cutter's release workflow once every job it needs has passed.
 
 <!--
 SPDX-SnippetBegin
@@ -124,7 +124,7 @@ A tag you push, such as `v1.0.0`, starts a CI run for the tag, which releases it
 | Your branches | `trunk`, and from 1.0.0 on, `release/X.Y` branches |
 | Your versions | [Semantic Versioning](https://semver.org/): `0.X.Y` before 1.0.0, then `X.Y.Z`; tags are `v` plus the version, or, in a repository of several packages, a package's tag prefix, `v`, and the version, such as `invoice/v0.4.0` |
 | Your changelog | `CHANGELOG.md`, or one for each package, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form, with an `## [Unreleased]` section |
-| Your CI | A workflow that runs on every push to `trunk`, to `release/**`, and of a `v*` tag or each package's tag, can be started with `workflow_dispatch`, never cancels a run in progress (a newer push may replace a run still waiting), and builds your project with the version its version job names. |
+| Your CI | A workflow that runs on every push to `trunk`, to `release/**`, and of a `v*` tag or each package's tag, can be started with `workflow_dispatch`, never cancels a run in progress (a newer push may replace a run still waiting), and builds your project with the version its version job outputs. |
 | The command line | Optional. `cutter` runs on Linux on x86-64 or ARM64, macOS 26 or later on Apple silicon, and Windows on x64, from the archive a release of Cutter publishes for each, with no Ruby to install: [Get the command line](docs/how-to/get-cutter.md) |
 | Your repository | A branch rule or ruleset on `trunk` or a `release/X.Y` branch that stops a direct push lets `github-actions[bot]` push, and a tag ruleset that restricts the tags of your releases lets it create them: [Let Cutter push to trunk](docs/reference/README.md#let-cutter-push-to-trunk). From 1.0.0 on, `stable` is the repository's default branch, and the release workflow has a GitHub App. Issues are turned on. Before your 1.0.0 release, a tag ruleset that lets only admins create the tag `v1.0.0`. |
 
@@ -141,7 +141,7 @@ Cutter's command line, `cutter`, is optional. Download the archive for your comp
 ## Usage
 
 1. **Keep a changelog.** Each change your users would notice gets an entry under `## [Unreleased]`, under `### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed`, or `### Security`. Start an entry with `**Breaking:**` when it breaks what a user relies on. Cutter works out each version from these entries: [How Cutter picks a version](docs/explanation/versions.md).
-2. **Build with the version Cutter names.** A `version` job early in your CI asks Cutter for the version the run would release, and your build writes it into your project before it builds, and uploads the files a release publishes as an artifact: [Publish what your CI builds](docs/how-to/publish-ci-artifacts.md).
+2. **Build with the version Cutter works out.** A `version` job early in your CI asks Cutter for the version the run would release, and your build writes it into your project before it builds, and uploads the files a release publishes as an artifact: [Publish what your CI builds](docs/how-to/publish-ci-artifacts.md).
 3. **Add the release job** to your CI workflow, as in [A first example](#a-first-example). Its inputs and permissions are in [the release workflow's reference](docs/reference/release.md).
 4. **Check your files before you push,** with Cutter's command line, which is optional. `cutter lint` checks your changelog and `.config/cutter.yml` by the rules Cutter's workflows apply to them, on your computer or in your CI, and `cutter init` moves your workflows' inputs into `.config/cutter.yml`: [The command line](docs/reference/cli.md).
 5. **Release.** Land your changes with their entries on trunk. Each run that passes releases what its changelog lists as new: [Release a version](docs/how-to/release.md).
@@ -172,7 +172,7 @@ Report a vulnerability privately, never on the forum: [SECURITY.md](SECURITY.md)
 
 ## License
 
-Cutter's code is released under the [MIT License](https://spdx.org/licenses/MIT.html), and its documentation under [CC BY 4.0](LICENSES/CC-BY-4.0.txt). Cutter places no conditions on the projects that call its workflows. An example between SPDX snippet comments, in this README or the pages under `docs/`, is under MIT-0, so you may copy it into your workflows without a notice.
+Cutter's code is released under the [MIT License](https://spdx.org/licenses/MIT.html), and its documentation under [CC BY 4.0](LICENSES/CC-BY-4.0.txt). These licenses don't restrict the projects that call Cutter's workflows. An example between SPDX snippet comments, in this README or the pages under `docs/`, is under MIT-0, so you may copy it into your workflows without a notice.
 
 ## How this was made
 
