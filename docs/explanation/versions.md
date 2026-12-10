@@ -113,4 +113,4 @@ After it publishes, Cutter dates the release in the changelog on the branch the 
 
 - Cutter doesn't read commit messages. Cutter raises no version for a [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) footer such as `BREAKING CHANGE:`, only for changelog entries.
 - Cutter doesn't decide whether a change breaks anything. It counts the entries you marked. Whether a change breaks your users is yours to judge.
-- Cutter makes no prerelease versions, such as `1.0.0-rc.1`.
+- Cutter makes no prerelease versions, such as `1.0.0-rc.1`, and reads no tag of one, such as `v1.0.0-rc.1`: such a tag is never the release before a commit. Only a version with no prerelease part is 1.0.0, comes from a `release/X.Y` branch, or moves `stable`.

@@ -83,7 +83,8 @@ module Cutter
     def ahead_of: (Version version) -> Array[StatedFile]
 
     # Returns each file, in the order of `files`, that states a version that
-    # isn't three numbers, such as `1.0.0-rc.1`, which Version.read can't read.
+    # isn't three numbers, such as `1.0.0-rc.1`, which StatedFile can't
+    # compare.
     def unreadable: () -> Array[StatedFile]
 
     # Returns `the version files at` and the commit's first 7 characters.
