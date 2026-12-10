@@ -20,7 +20,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@7bf87f35fa7ed291ece1c69cee6918d7f6d386fa # v0.10.11
+    uses: setdef/Cutter/.github/workflows/release.yml@a325e015be0274d8d4d5f865312eab3bc614f010 # v0.10.12
     permissions:
       contents: write
       actions: write
@@ -1020,7 +1020,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@7bf87f35fa7ed291ece1c69cee6918d7f6d386fa # v0.10.11
+    uses: setdef/Cutter/.github/workflows/release.yml@a325e015be0274d8d4d5f865312eab3bc614f010 # v0.10.12
     permissions:
       contents: write
       actions: write
@@ -1058,7 +1058,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@7bf87f35fa7ed291ece1c69cee6918d7f6d386fa # v0.10.11
+    uses: setdef/Cutter/.github/workflows/release.yml@a325e015be0274d8d4d5f865312eab3bc614f010 # v0.10.12
     permissions:
       contents: write
       actions: write
@@ -1101,7 +1101,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@7bf87f35fa7ed291ece1c69cee6918d7f6d386fa # v0.10.11
+    uses: setdef/Cutter/.github/workflows/release.yml@a325e015be0274d8d4d5f865312eab3bc614f010 # v0.10.12
     permissions:
       contents: write
       actions: write
@@ -1170,7 +1170,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@7bf87f35fa7ed291ece1c69cee6918d7f6d386fa # v0.10.11
+    uses: setdef/Cutter/.github/workflows/release.yml@a325e015be0274d8d4d5f865312eab3bc614f010 # v0.10.12
     permissions:
       contents: write
       actions: write
