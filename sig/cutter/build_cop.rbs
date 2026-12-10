@@ -38,9 +38,8 @@ module Cutter
       # that aren't in the history of the commit `base`, oldest first.
       def commits: (String base, String head) -> Array[Commit]
 
-      # Returns the path of each file the commit `commit` adds, changes, or
-      # deletes, from the repository's root.
-      def changed_files: (String commit) -> Array[String]
+      # Returns the files the commit `commit` adds, changes, or deletes.
+      def changed_files: (String commit) -> ChangedFiles
 
       # Runs the failed jobs of the CI run `run` again, as a new attempt of
       # it. Raises Cutter::GitHub::Error when GitHub refuses.
@@ -473,6 +472,16 @@ module Cutter
       # Returns the paragraph of a revert's message about the run at `url`:
       # `CI never started, in URL.`
       def listed: (String url) -> String
+    end
+
+    # The files a commit changes.
+    class ChangedFiles
+      # Returns the path of each file, from the repository's root, and the
+      # path each renamed file had before.
+      attr_reader paths: Array[String]
+
+      # Makes the files at `paths`.
+      def initialize: (Array[String] paths) -> void
     end
 
     # One commit of the caller's repository.

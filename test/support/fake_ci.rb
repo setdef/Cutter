@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "cutter/build_cop/commit"
+require "support/held_ci"
 
 class FakeCI
   # GitHub as the build cop asks it, in memory, records each request: a
@@ -11,20 +12,11 @@ class FakeCI
   Created = Data.define(:branch, :commit)
   AppCreated = Data.define(:branch, :commit)
   Deleted = Data.define(:branch)
-  # What GitHub holds, which a test sets and the fake only reads: the CI runs
-  # of each branch, newest first, each run's red jobs by its ID, trunk's
-  # commits, oldest first, the files each commit changes, by its SHA, an
-  # error that the list of runs raises, the names of the branches that
-  # start with `bisect/`, the runs of each branch of another workflow, by
-  # its file name, such as `per-push.yml`, and whether the build cop has a
-  # GitHub App.
-  Held = Data.define(:runs, :jobs, :trunk, :files, :error, :branches, :pushes, :app)
-  NOTHING = { runs: {}, jobs: {}, trunk: [], files: {}, error: nil, branches: [], pushes: {}, app: false }.freeze
 
   attr_reader :requests
 
   def initialize(**held)
-    @held = Held.new(**NOTHING, **held)
+    @held = HeldCI.new(**HeldCI::NOTHING, **held)
     @requests = []
   end
 
@@ -60,7 +52,7 @@ class FakeCI
 
   def changed_files(commit)
     @requests << :changed_files
-    @held.files.fetch(commit, [])
+    @held.changed(commit)
   end
 
   def rerun_failed_jobs(run) = @requests << Rerun.new(run)

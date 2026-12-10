@@ -11,7 +11,7 @@ module Cutter
         @github = github
       end
 
-      def changed(commit) = @github.changed_files(commit.sha).find { PATH.match?(it) }
+      def changed(commit) = @github.changed_files(commit.sha).paths.find { PATH.match?(it) }
 
       def changeable? = @github.app?
     end

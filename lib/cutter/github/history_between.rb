@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "repository_path"
+require_relative "../build_cop/changed_files"
 require_relative "../build_cop/commit"
 
 module Cutter
@@ -26,7 +27,7 @@ module Cutter
       def changed_files(commit)
         files = pages("#{@repository}/commits/#{commit}?per_page=100").flat_map { it.fetch("files") }
         # A file renamed out of a folder changes the folder too.
-        files.flat_map { it.values_at("filename", "previous_filename").compact }
+        BuildCop::ChangedFiles.new(files.flat_map { it.values_at("filename", "previous_filename").compact })
       end
 
       private

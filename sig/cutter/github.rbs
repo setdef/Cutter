@@ -432,10 +432,10 @@ module Cutter
       # request for each page of 100 commits.
       def commits: (String base, String head) -> Array[BuildCop::Commit]
 
-      # Returns the path of each file the commit `commit` adds, changes, or
-      # deletes, and of each file it renames from. One request for each page
+      # Returns the files the commit `commit` adds, changes, or deletes, with
+      # the path each file it renames had before. One request for each page
       # of 100 files.
-      def changed_files: (String commit) -> Array[String]
+      def changed_files: (String commit) -> BuildCop::ChangedFiles
 
       # Runs the failed jobs of the run `run` again, with GitHub's endpoint
       # for that. Raises Error unless GitHub answers 2xx, and Denied, a kind
@@ -750,10 +750,10 @@ module Cutter
       # commits.
       def commits: (String base, String head) -> Array[BuildCop::Commit]
 
-      # Returns the path of each file `commit` adds, changes, or deletes, and
-      # the path each file it renames had before. One request for each page
-      # of 100 files.
-      def changed_files: (String commit) -> Array[String]
+      # Returns the files `commit` adds, changes, or deletes, with the path
+      # each file it renames had before. One request for each page of 100
+      # files.
+      def changed_files: (String commit) -> BuildCop::ChangedFiles
 
       @connection: Connection
       @repository: String
