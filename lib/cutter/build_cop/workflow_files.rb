@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "workflow_change"
+
 module Cutter
   module BuildCop
     class WorkflowFiles
@@ -11,7 +13,16 @@ module Cutter
         @github = github
       end
 
-      def changed(commit) = @github.changed_files(commit.sha).paths.find { PATH.match?(it) }
+      def changed(commit)
+        files = @github.changed_files(commit.sha)
+        path = files.paths.find { PATH.match?(it) }
+        return WorkflowChange.new(path) if path
+
+        # A list at GitHub's limit can't rule a workflow file out, and a
+        # revert or a branch that GitHub refuses is worse than the App's
+        # token used once too often, so it counts as a change.
+        WorkflowChange::Unlisted.new if files.at_limit?
+      end
 
       def changeable? = @github.app?
     end

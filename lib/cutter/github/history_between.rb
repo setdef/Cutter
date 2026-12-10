@@ -27,7 +27,10 @@ module Cutter
       def changed_files(commit)
         files = pages("#{@repository}/commits/#{commit}?per_page=100").flat_map { it.fetch("files") }
         # A file renamed out of a folder changes the folder too.
-        BuildCop::ChangedFiles.new(files.flat_map { it.values_at("filename", "previous_filename").compact })
+        paths = files.flat_map { it.values_at("filename", "previous_filename").compact }
+        # A rename lists one file, though it gives two paths, and the limit
+        # counts files.
+        BuildCop::ChangedFiles.new(paths, listed: files.size)
       end
 
       private

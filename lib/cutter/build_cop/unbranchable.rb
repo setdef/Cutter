@@ -2,7 +2,6 @@
 
 require_relative "bisection"
 require_relative "report"
-require_relative "verbatim"
 
 module Cutter
   module BuildCop
@@ -29,17 +28,16 @@ module Cutter
         # The first commit that changes a workflow file is enough, so the
         # build cop asks for no more commits' files than it needs.
         (@suspects + @failure.later).each do |commit|
-          file = @failure.workflow_files.changed(commit)
-          return refused(commit, file) if file
+          change = @failure.workflow_files.changed(commit)
+          return refused(commit, change) if change
         end
         nil
       end
 
-      def refused(commit, file)
-        "It tested #{@suspects.size} commits since the last passing run, and #{commit.short} changes " \
-          "#{Verbatim.new(file)}, so a `bisect/` branch at a commit before it would hold a workflow file that " \
-          "#{@failure.shown_branch} doesn't, and GitHub refuses to make such a branch with the run's token. The " \
-          "build cop doesn't bisect them."
+      def refused(commit, change)
+        "It tested #{@suspects.size} commits since the last passing run, and #{commit.short} #{change}, so a " \
+          "`bisect/` branch at a commit before it would hold a workflow file that #{@failure.shown_branch} " \
+          "doesn't, and GitHub refuses to make such a branch with the run's token. The build cop doesn't bisect them."
       end
     end
   end

@@ -23,19 +23,20 @@ module Cutter
       private
 
       def by_files
-        files = @failure.workflow_files
-        file = files.changed(@commit)
-        return revert(Revert) unless file
-        return revert(Revert::WithApp) if files.changeable?
-
-        refused("it changes #{Verbatim.new(file)}, and GitHub refuses a push made with the run's token that " \
-                "changes a workflow file")
+        change = @failure.workflow_files.changed(@commit)
+        change ? by_change(change) : revert { Revert.new(@failure, @blame, it) }
       end
 
-      def revert(kind)
+      def by_change(change)
+        return revert { Revert::WithApp.new(@failure, @blame, it, change) } if @failure.workflow_files.changeable?
+
+        refused("it #{change}, and GitHub refuses a push made with the run's token that changes a workflow file")
+      end
+
+      def revert
         clone = @failure.clone
         conflicts = clone.revert(@commit.sha, RevertMessage.new(@commit, @failure).to_s)
-        return kind.new(@failure, @blame, clone) if conflicts.empty?
+        return yield(clone) if conflicts.empty?
 
         refused("its revert doesn't apply cleanly to #{@failure.shown_branch} as it stands: it conflicts in " \
                 "#{Series.new(conflicts.map { Verbatim.new(it).to_s })}")

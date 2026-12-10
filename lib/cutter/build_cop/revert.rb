@@ -23,9 +23,14 @@ module Cutter
       def take(hands) = hands.revert(@clone)
 
       class WithApp < Revert
+        def initialize(failure, blame, clone, change)
+          super(failure, blame, clone)
+          @change = change
+        end
+
         def summary
           said("#{failure.red_jobs.again}, and #{blame}, so the build cop reverts it and pushes the revert to " \
-               "#{failure.shown_branch} with the GitHub App's token, since it changes a workflow file. GitHub " \
+               "#{failure.shown_branch} with the GitHub App's token, since it #{@change.in_brief}. GitHub " \
                "starts CI there for the push.")
         end
 

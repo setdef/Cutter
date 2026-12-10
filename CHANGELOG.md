@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The build cop treats a commit whose 3,000 files GitHub lists, with no workflow file among them, as one that may change a workflow file, since GitHub lists no more than 3,000 files of a commit and doesn't say when it left some out. It reverts such a commit, or bisects a batch that holds one, with your GitHub App's token where you gave one, and reports it where you gave none, as it does for a commit that changes a workflow file. Before, it tried the run's token for such a commit, which GitHub refuses when the commit does change one: [What it never reverts](docs/reference/build-cop.md#what-it-never-reverts).
 - An entry that gains the `**Breaking:**` marker, or moves under a heading whose change is higher, after a release's tagged commit is a new entry: the record commit leaves it under `## [Unreleased]`, and the next release takes the version it calls for. Cutter counted such an entry as the release's, reworded, and took it out with the release's entries, so the change it now describes got no version and left `## [Unreleased]`: [How Cutter picks a version](docs/explanation/versions.md#the-release-before-it).
 
 ## [0.10.6] - 2026-12-10

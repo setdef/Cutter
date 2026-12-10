@@ -474,14 +474,62 @@ module Cutter
       def listed: (String url) -> String
     end
 
-    # The files a commit changes.
+    # The files a commit changes, as GitHub lists them.
     class ChangedFiles
+      # The most files GitHub lists for a commit.
+      LIMIT: Integer
+
+      # The limit as a sentence writes it, such as `3,000`.
+      SHOWN: String
+
       # Returns the path of each file, from the repository's root, and the
       # path each renamed file had before.
       attr_reader paths: Array[String]
 
-      # Makes the files at `paths`.
-      def initialize: (Array[String] paths) -> void
+      # Makes the files at `paths`, which GitHub listed as `listed` files,
+      # one for each file even when it gives two paths for a rename.
+      def initialize: (Array[String] paths, ?listed: Integer) -> void
+
+      # Returns true when GitHub listed as many files as it will, so that
+      # the commit may change files it didn't list.
+      def at_limit?: () -> bool
+
+      @listed: Integer
+    end
+
+    # What a commit changes in `.github/workflows/`, or may change there.
+    interface _WorkflowChange
+      # Returns what a sentence says of the commit.
+      def to_s: () -> String
+
+      # Returns what a sentence says of the commit when it needs no path.
+      def in_brief: () -> String
+    end
+
+    # A commit's change to a file in `.github/workflows/`.
+    class WorkflowChange
+      # Makes the change of the file at `path`.
+      def initialize: (String path) -> void
+
+      # Returns what a sentence says of the commit: `changes PATH`, with the
+      # path shown as the text it is.
+      def to_s: () -> String
+
+      # Returns what a sentence says of the commit when it needs no path:
+      # `changes a workflow file`.
+      def in_brief: () -> String
+
+      @path: String
+
+      # A commit whose files GitHub lists up to its limit with no workflow
+      # file among them, which may change one.
+      class Unlisted
+        # Returns that the commit may change a workflow file, and why.
+        def to_s: () -> String
+
+        # Returns `may change a workflow file`.
+        def in_brief: () -> String
+      end
     end
 
     # One commit of the caller's repository.
@@ -801,11 +849,12 @@ module Cutter
       def initialize: (Failure failure, Blame blame) -> void
 
       # Returns a Report when the build cop never reverts the commit: when
-      # Commit#refusal gives a reason, when the commit changes a workflow
-      # file and the build cop has no GitHub App, or when its revert conflicts
-      # in a clone of the branch as it stands. Returns a Revert, which holds
-      # that clone with the revert committed, otherwise: a Revert::WithApp for
-      # a commit that changes a workflow file.
+      # Commit#refusal gives a reason, when the commit changes or may change
+      # a workflow file and the build cop has no GitHub App, or when its
+      # revert conflicts in a clone of the branch as it stands. Returns a
+      # Revert, which holds that clone with the revert committed, otherwise:
+      # a Revert::WithApp for a commit that changes or may change a workflow
+      # file.
       def decision: () -> _Decision
 
       @failure: Failure
@@ -813,7 +862,8 @@ module Cutter
       @commit: Commit
 
       private def by_files: () -> _Decision
-      private def revert: (singleton(Revert) kind) -> _Decision
+      private def by_change: (_WorkflowChange change) -> _Decision
+      private def revert: () { (_Clone clone) -> Revert } -> _Decision
       private def refused: (String reason) -> Report
     end
 
@@ -826,10 +876,12 @@ module Cutter
       # Asks `github` about the files.
       def initialize: (_GitHub github) -> void
 
-      # Returns the path of a file in `.github/workflows/` that `commit`
-      # changes, or nil when it changes none. Asks GitHub for the commit's
-      # files.
-      def changed: (Commit commit) -> String?
+      # Returns what `commit` changes in `.github/workflows/`: a
+      # WorkflowChange for a file it changes, or an Unlisted one when GitHub
+      # lists as many files as it will and none is in `.github/workflows/`,
+      # which can't rule out that it changes one. Returns nil when it changes
+      # none. Asks GitHub for the commit's files.
+      def changed: (Commit commit) -> _WorkflowChange?
 
       # Returns true when the build cop has a GitHub App, whose token may
       # push a change to a workflow file. Asks GitHub nothing.
@@ -1299,13 +1351,13 @@ module Cutter
       # `trials`.
       def initialize: (Failure failure, Array[Commit] suspects, Trials trials) -> void
 
-      # Returns a Report when one of those commits changes a workflow file
-      # and the build cop has no GitHub App, since a branch at a commit before
-      # it would then hold workflow files that differ from the branch's.
-      # Otherwise returns what Bisection#decision decides, with the trials,
-      # or with Trials#with_app of them when one of those commits changes a
-      # workflow file. Asks for the files of each commit until one changes a
-      # workflow file.
+      # Returns a Report when one of those commits changes or may change a
+      # workflow file and the build cop has no GitHub App, since a branch at
+      # a commit before it would then hold workflow files that differ from
+      # the branch's. Otherwise returns what Bisection#decision decides, with
+      # the trials, or with Trials#with_app of them when one of those commits
+      # changes or may change a workflow file. Asks for the files of each
+      # commit until one changes or may change a workflow file.
       def decision: () -> _Decision
 
       @failure: Failure
@@ -1314,7 +1366,7 @@ module Cutter
 
       private def bisected: (Trials trials) -> _Decision
       private def refusal: () -> String?
-      private def refused: (Commit commit, String file) -> String
+      private def refused: (Commit commit, _WorkflowChange change) -> String
     end
 
     # Reverts the one commit a failed run tested.
@@ -1337,9 +1389,14 @@ module Cutter
       # couldn't, or nil.
       def take: (_Hands hands) -> problem?
 
-      # The revert of a commit that changes a workflow file, which the build
-      # cop pushes with a GitHub App's token.
+      # The revert of a commit that changes or may change a workflow file,
+      # which the build cop pushes with a GitHub App's token.
       class WithApp < Revert
+        # Makes the revert of the commit `blame` names, which broke the branch
+        # of `failure`, which `clone` holds committed, and which makes the
+        # `change` it makes in `.github/workflows/`.
+        def initialize: (Failure failure, Blame blame, _Clone clone, _WorkflowChange change) -> void
+
         # Returns the branch's name in bold, the failed run, and that the
         # build cop reverts the commit and pushes the revert with the App's
         # token, and why.
@@ -1352,6 +1409,7 @@ module Cutter
 
       @blame: Blame
       @clone: _Clone
+      @change: _WorkflowChange
 
       private attr_reader blame: Blame
       private attr_reader clone: _Clone

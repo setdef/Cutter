@@ -25,4 +25,23 @@ class GitHubClientChangedFilesTest < ClientTestCase
 
     assert_equal ["lib/invoice.rb", ".github/workflows/ci.yml"], cop.changed_files(SHA).paths
   end
+
+  def test_is_at_the_limit_when_github_lists_3000_files
+    assert_predicate listing(3000) { { filename: "lib/part#{it}.rb" } }, :at_limit?
+  end
+
+  def test_is_not_at_the_limit_one_file_short_of_it
+    refute_predicate listing(2999) { { filename: "lib/part#{it}.rb" } }, :at_limit?
+  end
+
+  def test_counts_a_renamed_file_once_toward_the_limit
+    refute_predicate listing(2999) { { filename: "new#{it}.rb", previous_filename: "old#{it}.rb" } }, :at_limit?
+  end
+
+  private
+
+  def listing(count, &)
+    stand_in.on(COMMIT, { files: Array.new(count, &) })
+    cop.changed_files(SHA)
+  end
 end
