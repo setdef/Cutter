@@ -967,6 +967,17 @@ module Cutter
       # request fails. One request.
       def paths: (String commit) -> Array[String]?
 
+      # Returns each entry of the tree of the commit `commit`, a full SHA,
+      # at any depth, keyed by its path from the repository's root: every
+      # file, folder, symbolic link, and submodule. Returns nil when GitHub
+      # cuts the listing short, as `paths` does. Raises Error when the
+      # request fails. One request.
+      def entries: (String commit) -> Hash[String, TreeEntry]?
+
+      # Returns the entry that `json`, one item of a listing's `tree`,
+      # describes.
+      def self.entry: (Hash[String, untyped] json) -> TreeEntry
+
       @connection: Connection
       @repository: String
     end

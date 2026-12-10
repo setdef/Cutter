@@ -1,0 +1,29 @@
+module Cutter
+  # One entry of a commit's tree, as git stores it: a file, a folder, a
+  # symbolic link, or a submodule.
+  class TreeEntry
+    # The entry whose mode is `mode`, such as `100644`, whose type is
+    # `type`, such as `blob`, and whose object is `sha`, the full SHA of
+    # the file's contents for a file.
+    def initialize: (String mode, String type, String sha) -> void
+
+    # The full SHA of the entry's object.
+    attr_reader sha: String
+
+    # Returns true when the entry is a file or a symbolic link, which git
+    # stores as a blob.
+    def blob?: () -> bool
+
+    # Returns the mode and the type, which are the same for an entry whose
+    # contents alone changed between two commits.
+    def kind: () -> [String, String]
+
+    # Returns the mode, the type, and the SHA, which are the same for two
+    # entries of the same file with the same contents.
+    def key: () -> [String, String, String]
+
+    @mode: String
+    @type: String
+    @sha: String
+  end
+end
