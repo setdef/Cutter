@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.8] - 2026-12-10
+
 ### Fixed
 
 - The build cop treats a commit whose 3,000 files GitHub lists, with no workflow file among them, as one that may change a workflow file, since GitHub lists no more than 3,000 files of a commit and doesn't say when it left some out. It reverts such a commit, or bisects a batch that holds one, with your GitHub App's token where you gave one, and reports it where you gave none, as it does for a commit that changes a workflow file. Before, it tried the run's token for such a commit, which GitHub refuses when the commit does change one: [What it never reverts](docs/reference/build-cop.md#what-it-never-reverts).
@@ -468,7 +470,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.7...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.8...HEAD
+[0.10.8]: https://github.com/setdef/Cutter/releases/tag/v0.10.8
 [0.10.7]: https://github.com/setdef/Cutter/releases/tag/v0.10.7
 [0.10.6]: https://github.com/setdef/Cutter/releases/tag/v0.10.6
 [0.10.5]: https://github.com/setdef/Cutter/releases/tag/v0.10.5
