@@ -4,9 +4,10 @@ module Cutter
   # repository, each with its own tags and changelog.
   class Project
     # Makes the project whose changelog is at `changelog`, from the
-    # repository's root, and whose version files are `version_files`, by
-    # default those of a project that declares none.
-    def initialize: (String changelog, ?_VersionFiles version_files) -> void
+    # repository's root, whose version files are `version_files`, by
+    # default those of a project that declares none, and whose tags have
+    # `form`, by default `v` and three numbers.
+    def initialize: (String changelog, ?_VersionFiles version_files, ?TagForm form) -> void
 
     # The path of the changelog, from the repository's root, such as
     # `CHANGELOG.md`.
@@ -66,9 +67,11 @@ module Cutter
   # package's tags say nothing of them.
   class Package < Project
     # Makes the package whose tags start with `prefix`, such as `ferro-url/`,
-    # whose changelog is at `changelog`, and whose version files are
-    # `version_files`, by default those of a package that declares none.
-    def initialize: (String prefix, String changelog, ?_VersionFiles version_files) -> void
+    # whose changelog is at `changelog`, whose version files are
+    # `version_files`, by default those of a package that declares none,
+    # and whose tags have `form` after the prefix, by default `v` and three
+    # numbers.
+    def initialize: (String prefix, String changelog, ?_VersionFiles version_files, ?TagForm form) -> void
 
     # The start of the name of each of the package's tags, such as
     # `ferro-url/`.

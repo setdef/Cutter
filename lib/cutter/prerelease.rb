@@ -4,6 +4,13 @@ module Cutter
   class Prerelease
     include Comparable
 
+    # An identifier is digits with no leading zero, or holds a letter or a
+    # hyphen, as Semantic Versioning 2.0.0's section 9 says. Digits before
+    # the first letter or hyphen are matched apart, so that a name that
+    # fails to match backtracks no more than its length.
+    IDENTIFIER = /0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*/
+    FORM = /(?:#{IDENTIFIER})(?:\.(?:#{IDENTIFIER}))*/
+
     def self.read(text) = new(text.to_s.split("."))
 
     def initialize(identifiers)

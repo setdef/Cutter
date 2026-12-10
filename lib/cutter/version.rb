@@ -10,9 +10,6 @@ module Cutter
     # 1.0.0 each change raises the number one place lower than it would after.
     BEFORE_STABLE = { major: :minor, minor: :patch, patch: :patch }.freeze
 
-    # A number has no leading zero, as Semantic Versioning says.
-    CORE = /(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}/
-
     def self.parse(text)
       core, _, prerelease = text.partition("-")
       numbers = core.split(".").map { Integer(it, 10) }

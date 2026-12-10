@@ -6,10 +6,10 @@ require_relative "undeclared_files"
 
 module Cutter
   class Project
-    def initialize(changelog, version_files = UndeclaredFiles.new)
+    def initialize(changelog, version_files = UndeclaredFiles.new, form = TagForm.new)
       @changelog = changelog
       @version_files = version_files
-      @form = TagForm.new
+      @form = form
     end
 
     # @dynamic changelog

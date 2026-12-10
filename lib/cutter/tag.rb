@@ -7,7 +7,7 @@ module Cutter
   class Tag
     # The end of a name is anchored with \z, not with $, so that no line of a
     # longer name can match.
-    VERSION = /v(?<version>#{Version::CORE})\z/
+    VERSION = /v(?<version>#{TagForm::NUMBERS})\z/
 
     def initialize(name, prefix = "", form = TagForm.new)
       @name = name

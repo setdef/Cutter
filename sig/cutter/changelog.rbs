@@ -8,6 +8,15 @@ module Cutter
   class Prerelease
     include Comparable
 
+    # Matches one identifier of a prerelease part: digits with no leading
+    # zero, such as `0` or `11`, or letters, digits, and hyphens with at
+    # least one letter or hyphen, such as `alpha`, `x-1`, or `-`.
+    IDENTIFIER: Regexp
+
+    # Matches a prerelease part: identifiers that IDENTIFIER matches,
+    # joined by dots, such as `alpha.1`, anchored at neither end.
+    FORM: Regexp
+
     # Reads `text`, identifiers joined by dots, such as `alpha.1`, or the
     # empty string or nil for no prerelease part.
     def self.read: (String? text) -> Prerelease
@@ -49,10 +58,6 @@ module Cutter
     # The change each change makes before 1.0.0: one place lower than from
     # 1.0.0 on.
     BEFORE_STABLE: Hash[change, change]
-
-    # Matches three numbers joined by dots, each with no leading zero, such
-    # as `0.4.0`, anchored at neither end.
-    CORE: Regexp
 
     # Matches the name of a release branch, `release/` and a version's major
     # and minor numbers, such as `release/1.0`.

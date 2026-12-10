@@ -191,7 +191,7 @@ module Cutter
     # Makes the tag named `name`, whose name starts with `prefix`, such as
     # `ferro-url/` for a tag of one package of several, or with nothing, for
     # a tag of a repository's one project, and is read by `form`, by default
-    # `v` and three numbers.
+    # `v` and three numbers with no prerelease part.
     def initialize: (String name, ?String prefix, ?TagForm form) -> void
 
     # Returns the version the name gives after the prefix and `v`, such as
@@ -240,17 +240,33 @@ module Cutter
     private def lead: () -> String
   end
 
-  # How a project names its tags after their prefix: `v` and a version of
-  # three numbers, such as `v0.4.0`.
+  # How a project names its tags after their prefix: `v` and a version,
+  # such as `v0.4.0`, of the versions the form takes.
   class TagForm
+    # Matches three numbers joined by dots, each with no leading zero, such
+    # as `0.4.0`, anchored at neither end.
+    NUMBERS: Regexp
+
+    # Matches what NUMBERS matches, and optionally a hyphen and a
+    # prerelease part that Prerelease::FORM matches, such as
+    # `1.2.0-alpha.1`, anchored at neither end.
+    WITH_PRERELEASE: Regexp
+
+    # Makes the form whose tags have the versions `versions` matches, by
+    # default NUMBERS, three numbers alone. WITH_PRERELEASE takes a
+    # prerelease part too, such as `v1.2.0-alpha.1`.
+    def initialize: (?versions: Regexp) -> void
+
     # Returns the version that the tag named `name` gives after `prefix`
-    # and `v`, or nil when the rest of the name is no version of three
-    # numbers.
+    # and `v`, or nil when the rest of the name is no version the form
+    # takes.
     def version: (String name, String prefix) -> Version?
 
     # Returns what each tag's name starts with before its version: `prefix`
     # and `v`, such as `v` or `invoice/v`.
     def lead: (String prefix) -> String
+
+    @versions: Regexp
 
     private def pattern: (String prefix) -> Regexp
   end
