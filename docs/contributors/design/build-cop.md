@@ -1,6 +1,6 @@
 # The build cop's design
 
-This page is for the people who change Cutter's build cop. It rests on [ADR 0002](../decisions/0002-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md) (Cutter's Ruby, with the standard library alone), [ADR 0004](../decisions/0004-the-build-cop-keeps-no-state-between-runs-and-decides-each-branchs-next-step-from-githubs-answers-alone.md) (no state between runs), and [ADR 0005](../decisions/0005-the-build-cop-uses-a-github-apps-token-only-where-github-refuses-the-runs-token.md) (a GitHub App's token only where GitHub refuses the run's).
+This page is for the people who change Cutter's build cop. It rests on [ADR 0002](../decisions/0002-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md) (Cutter's Ruby, with the standard library alone), [ADR 0004](../decisions/0004-the-build-cop-keeps-no-state-between-runs-and-decides-each-branchs-next-step-from-githubs-answers-alone.md) (no state between runs), and [ADR 0015](../decisions/0015-the-build-cop-uses-a-github-apps-token-only-where-github-refuses-or-may-refuse-the-runs-token.md) (a GitHub App's token only where GitHub refuses, or may refuse, the run's).
 
 ## Deciding apart from acting
 
@@ -51,7 +51,7 @@ The judgment errs one way. A revert it misses makes the build cop try the culpri
 
 ## Watching the runs it started
 
-GitHub doesn't send a `workflow_run` event when a run that the run's token started with `workflow_dispatch` ends, and GitHub runs scheduled workflows late or not at all under load ([setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48)). So with `watch: true`, a second job waits for the runs the build cop started and then starts the caller's build cop workflow again. It is a separate job, in a separate group, where GitHub cancels the older watch, so a watch never holds the build cop's group. It picks the runs to watch by their `actor`, `github-actions[bot]`: GitHub keeps the pusher as the actor of a push's run that the build cop reran, and GitHub does send `workflow_run` when that rerun ends. A token that isn't the run's, such as the App's, would make GitHub send the event, and lost to ADR 0005: GitHub doesn't refuse the run's token a dispatch.
+GitHub doesn't send a `workflow_run` event when a run that the run's token started with `workflow_dispatch` ends, and GitHub runs scheduled workflows late or not at all under load ([setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48)). So with `watch: true`, a second job waits for the runs the build cop started and then starts the caller's build cop workflow again. It is a separate job, in a separate group, where GitHub cancels the older watch, so a watch never holds the build cop's group. It picks the runs to watch by their `actor`, `github-actions[bot]`: GitHub keeps the pusher as the actor of a push's run that the build cop reran, and GitHub does send `workflow_run` when that rerun ends. A token that isn't the run's, such as the App's, would make GitHub send the event, and lost to ADR 0015: GitHub doesn't refuse the run's token a dispatch.
 
 ## Failing, or filing an issue
 
@@ -66,7 +66,7 @@ A branch has one issue while it stays red for a person, whatever the reason, and
 
 ## The GitHub App
 
-The build cop mints the App's token the first time it needs it, for a push of a revert that changes a workflow file or a `bisect/` branch of a batch that holds one, for the repository alone, with Contents and Workflows write. Every other request uses the run's token. The reasons are in [ADR 0005](../decisions/0005-the-build-cop-uses-a-github-apps-token-only-where-github-refuses-the-runs-token.md); the release workflow uses the same App and the same code.
+The build cop mints the App's token the first time it needs it, for a push of a revert that changes or may change a workflow file or a `bisect/` branch of a batch that holds one, for the repository alone, with Contents and Workflows write. Every other request uses the run's token. The reasons are in [ADR 0015](../decisions/0015-the-build-cop-uses-a-github-apps-token-only-where-github-refuses-or-may-refuse-the-runs-token.md); the release workflow uses the same App and the same code.
 
 `Step#mask` writes `::add-mask::TOKEN` to standard output as soon as `GitHub::AppToken` mints the token. That is the one place Cutter writes a secret, and it doesn't break CONTRIBUTING.md's rule never to print one: GitHub's runner never echoes that command into the job's log, and shows the value as `***` from then on. Don't remove the mask as a breach of the rule.
 
