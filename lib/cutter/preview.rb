@@ -38,7 +38,7 @@ module Cutter
 
     def short = @commit.sha[0, 7].to_s
 
-    def version = @news.changes.version_after(@news.previous&.version)
+    def version = @news.call.version
 
     def tag = @project.tag_of(version)
   end

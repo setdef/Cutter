@@ -977,9 +977,14 @@ module Cutter
     # none.
     def released: () -> Tagged?
 
+    # Returns the version the commit calls for, by its changelog. Asks
+    # GitHub as #changes does.
+    def call: () -> ChangelogCall
+
     @changelog: ChangelogFile
     @history: History
     @since: SinceRelease?
+    @call: ChangelogCall?
 
     private def since: () -> SinceRelease
   end
@@ -1020,22 +1025,38 @@ module Cutter
     private def since: (Tagged before) -> String
   end
 
-  # The check that the tag's version is the one the changelog calls for:
-  # after the highest version tagged before the commit, by the largest change
-  # among the new entries, or 0.1.0 with no tag before it. 1.0.0 passes
-  # after a 0.X.Y version too.
+  # The check that the tag's version is the one its project's news calls
+  # for, as NewChanges#call says.
   class CalledVersion
     # Checks `tag` against `news`.
     def initialize: (Tag tag, NewChanges news) -> void
 
-    # Returns the version the changelog calls for and the tag's, when they
-    # differ, or nil when the tag passes.
+    # Returns why `news` calls for another version than the tag's, or nil
+    # when the tag passes.
     def problem: () -> String?
 
     @tag: Tag
     @news: NewChanges
+  end
 
-    private def called: () -> Version
+  # The version a changelog calls for at a commit: after the highest version
+  # tagged before the commit, by the largest change among the new entries,
+  # or 0.1.0 with no tag before it.
+  class ChangelogCall
+    # Reads what `news` lists and the release before it.
+    def initialize: (NewChanges news) -> void
+
+    # Returns the version the changelog calls for.
+    def version: () -> Version
+
+    # Returns the version the changelog calls for and the version of `tag`,
+    # as Tag#uncalled says them, when `tag` doesn't name the version, or nil
+    # when it does. 1.0.0 passes after a 0.X.Y version too.
+    def refusal: (Tag tag) -> String?
+
+    @news: NewChanges
+
+    private def previous: () -> Version?
     private def allowed: () -> Array[Version]
   end
 end

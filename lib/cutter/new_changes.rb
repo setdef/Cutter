@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "changelog_call"
 require_relative "changelog_file"
 require_relative "history"
 require_relative "since_release"
@@ -14,6 +15,7 @@ module Cutter
       @changelog = changelog
       @history = history
       @since = nil
+      @call = nil
     end
 
     def problem = unreadable || since.nothing_new
@@ -41,6 +43,8 @@ module Cutter
     def to_s = @changelog.to_s
 
     def released = @history.latest_released
+
+    def call = @call ||= ChangelogCall.new(self)
 
     private
 
