@@ -81,9 +81,14 @@ module Cutter
 
   # One release that the run published, whose gems go to RubyGems.org.
   class GemRelease
-    # A tag that Cutter releases: a package's tag prefix, if any, `v`, and
-    # three numbers, which the pattern's one group holds.
+    # A tag that Cutter releases: a package's tag prefix, if any, `v`, if
+    # any, and three numbers, with a pre-release's part, such as `-beta.1`,
+    # if any, which the pattern's one group holds.
     TAG: Regexp
+
+    # Matches the version in a tag Cutter releases: three numbers, and
+    # `-beta.` and a number for a pre-release, anchored at neither end.
+    VERSION: Regexp
 
     # Returns the release of `tag`, which writes through `step`. Raises
     # ArgumentError when `tag` is no tag that Cutter releases.
@@ -117,9 +122,9 @@ module Cutter
 
   # One gem of a release.
   class GemFile
-    # Holds `file`, a gem of the release of `version`, which writes through
-    # `step`.
-    def initialize: (GitHub::ReleaseFile file, Version version, Step step) -> void
+    # Holds `file`, a gem of the release of `version`, as RubyGems spells
+    # it, such as `2.0.0.pre.beta.1`, which writes through `step`.
+    def initialize: (GitHub::ReleaseFile file, String version, Step step) -> void
 
     # Pushes the file's bytes, read through `files`, through `registry`.
     # Writes a line of the summary when the registry takes the gem, and a
@@ -132,7 +137,7 @@ module Cutter
     def push: (_ReleaseFiles files, _Registry registry) -> String?
 
     @file: GitHub::ReleaseFile
-    @version: Version
+    @version: String
     @step: Step
 
     private def name: () -> String

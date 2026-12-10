@@ -6,7 +6,7 @@ require "cutter/version"
 require "support/rubygems_step_test_case"
 
 class GemFileTest < RubyGemsStepTestCase
-  VERSION = Cutter::Version.parse("1.2.0")
+  VERSION = "1.2.0"
   BYTES = { "invoice-1.2.0.gem" => "gem bytes" }.freeze
 
   def test_refuses_bytes_whose_digest_github_gives_otherwise
