@@ -25,6 +25,12 @@ module Cutter
 
     def on_commit = @tags.highest_first.select { it.commit == @commit }
 
+    def latest_build(version)
+      # A tag on the commit itself, as after an earlier try of its run, is
+      # the build the commit is, and no build before it.
+      @tags.highest_first.find { it.commit != @commit && it.tag.stated == version }
+    end
+
     def later
       # A tag on a later commit has a version above the release before this
       # one, so only those cost a request.

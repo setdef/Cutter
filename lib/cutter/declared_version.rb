@@ -17,9 +17,11 @@ module Cutter
       @stated = stated
     end
 
-    def version = (Version.parse(texts.first.to_s) unless problem)
+    def version = Version.parse(texts.first.to_s)
 
     def problem = missing || mismatched || unversioned
+
+    def to_s = @place
 
     private
 

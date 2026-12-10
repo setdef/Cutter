@@ -62,8 +62,9 @@ module Cutter
     # `4f2a9c1 can't release as v1.1.0: it is on no branch Cutter releases
     # from.`, with empty outputs. For a changelog that lists nothing new,
     # that there is nothing to release, with empty outputs. For one that
-    # can't be read, a warning and that Cutter can't tell, with empty
-    # outputs.
+    # can't be read, or a project whose version NewChanges#call can't read,
+    # as from a declared line, a warning and that Cutter can't tell, with
+    # empty outputs.
     def report: (_PreviewStep step) -> void
 
     # Returns the tag that a release of the commit would have, when the
@@ -84,7 +85,8 @@ module Cutter
     private def version: () -> Version
     private def tag: () -> Tag
     private def hold: (_PreviewStep step, String problem) -> void
-    private def undecided: (String problem) -> String
+    private def undecided: (_PreviewStep step, String problem) -> void
+    private def unread: () -> String?
   end
 
   # What a commit would release as for each of several packages, said in a

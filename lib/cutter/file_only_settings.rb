@@ -2,6 +2,9 @@
 
 require_relative "backports"
 require_relative "declared_files"
+require_relative "declared_line"
+require_relative "declared_project"
+require_relative "project"
 require_relative "sole_project"
 require_relative "tag_form"
 
@@ -16,8 +19,21 @@ module Cutter
 
     def version_files = @version_files ||= DeclaredFiles.of(@values)
 
-    def tag_form = TagForm.new(mark: @values["tags-without-v"] ? "" : "v")
+    def version_from? = @values.key?("version-from")
 
-    def sole(changelog) = SoleProject.new(changelog, version_files, tag_form)
+    def tag_form = TagForm.new(mark:)
+
+    def sole(changelog) = SoleProject.new(project(changelog))
+
+    private
+
+    def mark = @values["tags-without-v"] ? "" : "v"
+
+    def project(changelog)
+      declaration = @values["version-from"]
+      return Project.new(changelog, version_files, tag_form) unless declaration
+
+      DeclaredProject.new(changelog, DeclaredLine.new(declaration), mark)
+    end
   end
 end

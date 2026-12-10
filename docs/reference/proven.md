@@ -28,7 +28,7 @@ The job pins Cutter by commit, as [Pinning Cutter](README.md#pinning-cutter) say
 
 The job sets `proven` to `true` only when all of these hold. Cutter checks what the commit changes, and never trusts its message alone:
 
-1. **Its subject is one Cutter writes:** `chore: write v0.4.0 into the version files`, with one tag or several, or `chore: record v0.4.0 in the changelog`, with a package's tag prefix before the `v` in a repository of several packages.
+1. **Its subject is one Cutter writes:** `chore: write v0.4.0 into the version files`, with one tag or several, or `chore: record v0.4.0 in the changelog`, with a package's tag prefix before the `v` in a repository of several packages, and with the build number after the version for a project with [`version-from`](release.md#version-from), as in `chore: record v4.1.0-2 in the changelog`.
 2. **It has one parent.**
 3. **It changes only what such a commit changes,** comparing the parent's tree with the commit's, file by file, with each file's mode:
    - A version commit changes only the [version files](release.md#version-files), declared or found at the parent, of the packages whose tags are in its subject, and in them only the lines that state a version, each from a lower version to its tag's. Every other byte of each file is the parent's.

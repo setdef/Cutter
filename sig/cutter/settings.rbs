@@ -139,17 +139,27 @@ module Cutter
     # object each time.
     def version_files: () -> _VersionFiles
 
-    # Returns how the project's tags, and each package's after its prefix,
-    # are named: the version alone when `tags-without-v` is true, and
-    # otherwise `v` and the version, of three numbers either way.
+    # Returns true when `version-from` declares the line that states the
+    # version of the repository's one project.
+    def version_from?: () -> bool
+
+    # Returns how each package's tags are named after its prefix, and the
+    # project's when `version-from` declares no line: the version alone
+    # when `tags-without-v` is true, and otherwise `v` and the version, of
+    # three numbers either way.
     def tag_form: () -> TagForm
 
     # Returns the repository's one project, whose changelog is at
-    # `changelog`, with these version files and this tag form.
+    # `changelog`: a DeclaredProject, whose version the line `version-from`
+    # declares states, when it declares one, and otherwise a Project with
+    # these version files and this tag form.
     def sole: (String changelog) -> SoleProject
 
     @values: Hash[String, untyped]
     @version_files: _VersionFiles?
+
+    private def mark: () -> String
+    private def project: (String changelog) -> Project
   end
 
   # The settings a settings file gives, once Cutter finds it can use them.
@@ -269,8 +279,19 @@ module Cutter
     # KeyProblem that names the path of the key whose value is wrong, such as
     # `packages[0].prefix has no letter or digit to title its releases
     # with`, and nothing else of the file, or that it gives the version
-    # files of one project beside packages. Returns nil when it can be used.
+    # files of one project beside packages, or a declared line of the
+    # version beside packages or version files, as #version_from says.
+    # Returns nil when it can be used.
     def self.problem: (untyped document) -> KeyProblem?
+
+    # Why `version-from` can't stand beside each of the keys, by the key,
+    # when the key's list isn't empty.
+    VERSION_FROM_BESIDE: Hash[String, String]
+
+    # Returns why `document`, a loaded settings file, declares a line of the
+    # version beside packages it lists, or beside version files it lists, or
+    # nil.
+    def self.version_from: (untyped document) -> KeyProblem?
 
     # Returns why `document`, a loaded settings file, gives the version
     # files of one project beside packages it lists, or nil.

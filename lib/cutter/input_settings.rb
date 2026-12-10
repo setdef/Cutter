@@ -12,6 +12,12 @@ module Cutter
                       "packages input lists packages: give each package's version-files in the settings file's " \
                       "packages"
 
+    # A declared line states the version of a repository of one project,
+    # and a package's version can't be told from it.
+    VERSION_FROM_BESIDE_PACKAGES = "the settings file's version-from declares the version of a repository of one " \
+                                   "project, and the packages input lists packages: leave version-from out, and let " \
+                                   "each package's changelog call for its versions"
+
     # What each input's variable holds when the caller gave the input no
     # value: GitHub hands a called workflow the input's default then, so a
     # default reads as not given.
@@ -26,7 +32,7 @@ module Cutter
 
     def backports = @file_only.backports
 
-    def problem = packages.problem || (BESIDE_PACKAGES unless version_files.none? || packages_text.strip.empty?)
+    def problem = packages.problem || (beside_packages unless packages_text.strip.empty?)
 
     def packages = @packages ||= Packages.read(packages_text, changelog, @file_only)
 
@@ -47,5 +53,11 @@ module Cutter
     def packages_text = @env.fetch("CUTTER_PACKAGES")
 
     def version_files = @file_only.version_files
+
+    def beside_packages
+      return VERSION_FROM_BESIDE_PACKAGES if @file_only.version_from?
+
+      BESIDE_PACKAGES unless version_files.none?
+    end
   end
 end

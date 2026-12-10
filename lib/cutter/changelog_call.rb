@@ -10,6 +10,10 @@ module Cutter
 
     def version = @news.changes.version_after(previous)
 
+    def unread = nil
+
+    def held(_tag) = nil
+
     def refusal(tag) = (tag.uncalled(@news, version) unless allowed.include?(tag.version))
 
     private

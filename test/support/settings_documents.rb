@@ -2,6 +2,7 @@
 
 require_relative "backports_documents"
 require_relative "plain_value_documents"
+require_relative "version_from_documents"
 require_relative "version_files_documents"
 
 module SettingsDocuments
@@ -42,7 +43,8 @@ module SettingsDocuments
     "changelog: CHANGELOG.md\npackages: []\nrecord-command: \"\"\ntitle: \"\"\nrelease-without-tag: true\n",
     *BackportsDocuments::USABLE,
     *PlainValueDocuments::USABLE,
-    *VersionFilesDocuments::USABLE
+    *VersionFilesDocuments::USABLE,
+    *VersionFromDocuments::USABLE
   ].freeze
 
   UNUSABLE = [
@@ -107,6 +109,7 @@ module SettingsDocuments
     "build-cop: {days: .nan}\n",
     *BackportsDocuments::UNUSABLE,
     *PlainValueDocuments::UNUSABLE,
-    *VersionFilesDocuments::UNUSABLE
+    *VersionFilesDocuments::UNUSABLE,
+    *VersionFromDocuments::UNUSABLE
   ].freeze
 end

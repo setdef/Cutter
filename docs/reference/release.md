@@ -486,6 +486,8 @@ The file also holds the [backport policy](#the-backport-policy), under a `backpo
 
 The file also says whether your tags have a `v`, under a `tags-without-v` key, which no input gives, and which is read whichever of the file and the inputs gives the other settings: [`tags-without-v`](#tags-without-v).
 
+The file also declares the line that states your project's version, for a project whose version isn't one its changelog calls for, under a `version-from` key, which no input gives, and which is read whichever of the file and the inputs gives the other settings: [`version-from`](#version-from).
+
 Cutter can't use a file:
 
 - over 64 KiB, which it refuses before it parses it;
@@ -493,6 +495,7 @@ Cutter can't use a file:
 - that Ruby's YAML reader, Psych, refuses when it loads it safely: an alias, a value it would make an object of, such as the date `2027-06-30` or the symbol `:invoice` (put the value in quotes to make it a string), or nesting too deep for it;
 - whose document is no mapping, as an empty file's is, or with a key that is no setting, a value of the wrong type, a changelog path that is empty or has an empty part, `.`, or `..`, a tag prefix the `packages` input would refuse, or two packages with one prefix;
 - with a version file that has no `path`, a `kind` Cutter doesn't know, a `kind` beside its own `before`, `after`, or `below`, no `kind` and no `before` or `after`, a text with a line break, or an empty `below`, or with `version-files` at the top level beside packages: [Declarations](#declarations);
+- with a `version-from` that isn't one mapping by those rules, or that stands beside packages or beside a `version-files` list that isn't empty: [`version-from`](#version-from);
 - with a backport rule that is no mapping of exactly one of `newest-minors`, `newest-majors`, and `released-within-days`, a rule's N that is no whole number above 0, an `end-of-life` key that is no line's branch, such as `release/1.0` or `invoice/release/1.0`, with a minor version from 1.0 on, or an end-of-life date that is no real day written `YYYY-MM-DD`.
 
 Cutter stops every run for such a file, a run for a branch it previews nothing on included, as it does for a `packages` input it can't read, and files no issue. The message gives the key's path, or Psych's words for what it found, with a line and a column for a syntax error, such as `Cutter can't use .config/cutter.yml at 4f2a9c1: packages[0].prefix has no letter or digit to title its releases with`. A key longer than 64 characters, which no setting has, is named by its first 64, in quotes and followed by `...`.
@@ -617,6 +620,60 @@ Run your CI workflow for pushes of tags of that form: in its `on.push.tags`, giv
 > [!WARNING]
 > **Set it before your first release.** Cutter reads none of the other form's tags, so in a project with `v` tags, turning it on leaves Cutter no release before the next commit: it calls for 0.1.0, as for a first release, and lists every entry under `## [Unreleased]` as new. Turning it off in a project with tags without the `v` does the same.
 
+### `version-from`
+
+Not in v0.10.4 or earlier: [setdef/Cutter#132](https://github.com/setdef/Cutter/issues/132).
+
+A key of [the settings file](#the-settings-file), which no input gives. It declares the line of a file that states your project's version, such as the pin of a program your project builds and packages, and Cutter takes the version from that line, where it would take it from your changelog. Cutter reads the line through GitHub's API, at the commit a run is for, and never writes the file.
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+version-from:
+  path: runtime/sources.yml
+  below: "ruby:"
+  before: "  version: "
+  after: ""
+```
+<!-- SPDX-SnippetEnd -->
+
+The declaration has the keys of an entry of `version-files`: a `path`, and either a `kind` with its `name`, or the `before` and `after` around the version, with an optional `below`, as [Declarations](#declarations) describes. The line has to state a version of Semantic Versioning, such as `4.1.0` or `4.1.0-dev`. A kind of two lines, such as `Gemfile.lock`, has to state one version on both.
+
+#### Each release's tag
+
+Cutter tags each release with the version the line states, a hyphen, and a build number, after `v`, or after nothing with [`tags-without-v`](#tags-without-v). The build number is 1 for a version that none of your tags is a build of, and otherwise one more than the highest build of that version among your tags, on any commit but the one the run is for. After a version with a prerelease part, such as `4.1.0-dev`, Cutter writes the number in ten digits: Semantic Versioning compares the identifier that holds it as text, and the padding keeps the tenth build after the ninth. After three numbers alone, the number has no padding, since the specification compares it as a number and forbids its leading zeroes. Cutter orders your releases by Semantic Versioning's precedence, as it orders every project's.
+
+| The line states | Your tags | The release's tag |
+| - | - | - |
+| `4.1.0` | none of `4.1.0` | `v4.1.0-1` |
+| `4.1.0` | `v4.1.0-1` | `v4.1.0-2` |
+| `4.1.1` | `v4.1.0-2` | `v4.1.1-1` |
+| `4.1.0-dev` | `v4.1.0-dev-0000000009` | `v4.1.0-dev-0000000010` |
+
+What starts a release stays the same: an entry under `## [Unreleased]` that is new since the release before, and the new entries are the release's notes. The headings of the entries don't change the version, since the line states it. A breaking entry, marked `**Breaking:**` or under `### Removed`, raises a version's major number, which a build number can't do, so a run whose new entries include one releases nothing, says so in a notice that quotes the entry, and files the release's issue: [Issues for a person](#issues-for-a-person).
+
+#### What your build gets
+
+The `version` output of the [version workflow](version.md) and of this workflow is the version the line states, and `tag` is the release's tag: `4.1.0` and `v4.1.0-2`. So a file whose name holds the version, such as `ruby-4.1.0.x86_64_linux.tar.gz`, keeps that name in each build of the version. The `versions` output, and each release in the `releases` output, hold the version the line states too.
+
+#### What changes beside it
+
+- Cutter finds and writes no [version files](#version-files) for the project, and writes no version commit. Give no `version-files` list, or an empty one.
+- A tag you push releases when it is the next build of the version that the line in its tagged tree states. Cutter stops the run for any other tag, and says which tag it would make.
+- A build's version has a prerelease part, so no release is 1.0.0, none is released from a `release/X.Y` branch, none moves [`stable`](#moving-stable), and Cutter [carries no fix](#carrying-fixes-to-release-lines) onto a release line, since the project has none.
+- The record commit is `chore: record v4.1.0-2 in the changelog`, and its heading `## [4.1.0-2] - YYYY-MM-DD`.
+
+Cutter refuses `version-from` beside `packages` that list a package, in the file or in the `packages` input, and beside a `version-files` list that isn't empty.
+
+| Message | Kind | Cause |
+| - | - | - |
+| `CHANGELOG.md at 4f2a9c1 lists the breaking entry "The build for 32-bit Windows." under ### Removed, and a build number can't raise the major number of the version runtime/sources.yml at 4f2a9c1 states, so Cutter releases nothing as v4.1.0-2` | notice | A new entry is breaking. Cutter files the release's issue. A run for a tag you push stops with the same words. |
+| `runtime/sources.yml at 4f2a9c1 is not a file; put the version-from setting right` | warning | The file is missing at the commit. A run for a branch releases nothing, and a run for a tag stops. Cutter says `has no line its version-from declaration describes` for a line it can't find, `states 4.1, which is no version such as 4.1.0 or 4.1.0-dev` for a line that states something else, and `states 4.1.0 and 4.1.1 on the lines its version-from declaration describes` for a kind of two lines that disagree. |
+| `runtime/sources.yml at 4f2a9c1 states 4.1.0, whose next build Cutter would tag v4.1.0-2, not v4.1.0-3` | error | A tag you push isn't the next build of the version its tagged tree states. |
+
 ### `packages`
 
 Deprecated as an input: give `packages` in [the settings file](#the-settings-file), as a list of mappings with the keys `prefix` and `changelog`, and each package's `version-files` beside them. The lines below are the input's form.
@@ -697,8 +754,8 @@ With the App's key, anyone who obtains it can push to your repository and change
 | Output | Holds |
 | - | - |
 | `commit` | The full SHA of the commit the run released, or would release. |
-| `version` | The version, such as `0.4.0`. |
-| `tag` | `v` plus the version, or a package's tag prefix, `v`, and the version, such as `invoice/v0.4.0`. |
+| `version` | The version, such as `0.4.0`. With [`version-from`](#version-from), the version the declared line states, such as `4.1.0`, without the build number. |
+| `tag` | `v` plus the version, or a package's tag prefix, `v`, and the version, such as `invoice/v0.4.0`. With `version-from`, the tag of the build, such as `v4.1.0-2`. |
 | `published` | `true` when this run published a release, whether for a tag you pushed or for a commit it tagged, and `false` otherwise, as for a run that only records a release published before it. |
 | `record` | `true` when the run goes on to record a release, whether this run published it or found it published and not recorded, and `false` otherwise. Also `true` when the run found the release published and recorded, and goes on only to move `stable` to it. Also `true` when a run for a branch goes on to [finish a release published before its commit](#finishing-a-release-on-a-later-run). |
 | `releases` | A JSON object that maps the tag prefix of each release this run published to an object of its `tag`, `version`, and `commit`, or `{}` when the run published none. A repository of one project has the empty prefix: `{"":{"tag":"v0.4.0","version":"0.4.0","commit":"4f2a9c1e0b7d3a5c8f6e2d1b9a0c7e5f3d2b1a09"}}`. |

@@ -13,6 +13,11 @@ module Cutter
     # `CHANGELOG.md`.
     attr_reader changelog: String
 
+    # Returns what the project's version is at the commit of `news`, its
+    # changelog's new entries there: the version its changelog calls for,
+    # as ChangelogCall works it out. Asks `github` nothing.
+    def call: (_GitHub github, NewChanges news) -> _Call
+
     # Returns the files that state the project's version at the commit of
     # `news`, to read through `github`, as its version files give them for
     # the project's folder, for the release before that commit that `news`
@@ -203,6 +208,10 @@ module Cutter
     # `packages` input that lists packages.
     BESIDE_PACKAGES: String
 
+    # What #problem says when the settings file declares a line for the
+    # version beside a packages input that lists packages.
+    VERSION_FROM_BESIDE_PACKAGES: String
+
     # Reads the inputs from `env`, beside `file_only`, the settings that only
     # a settings file gives, of a file that holds none of the inputs'
     # settings, by default their defaults.
@@ -212,8 +221,10 @@ module Cutter
     def backports: () -> Backports
 
     # Returns the packages input's problem, as Packages#problem gives it,
-    # or BESIDE_PACKAGES for version files beside a packages input that
-    # lists packages, which Settings.inputs gives as UnusableSettings.
+    # or, beside a packages input that lists packages,
+    # VERSION_FROM_BESIDE_PACKAGES for a declared line of the version and
+    # BESIDE_PACKAGES for version files, which Settings.inputs gives as
+    # UnusableSettings.
     def problem: () -> String?
 
     # Returns the packages input, with the changelog input and the version
@@ -248,6 +259,7 @@ module Cutter
     private def changelog: () -> String
     private def packages_text: () -> String
     private def version_files: () -> _VersionFiles
+    private def beside_packages: () -> String?
   end
 
   # The `packages` input of a repository of several packages: one line for
@@ -297,10 +309,8 @@ module Cutter
   # A repository's one project, as a run releases it when the `packages`
   # input names no package.
   class SoleProject
-    # Holds the project whose changelog is at `changelog`, whose version
-    # files are `version_files`, by default those of a project that declares
-    # none, and whose tags have `form`, by default `v` and three numbers.
-    def initialize: (String changelog, ?_VersionFiles version_files, ?TagForm form) -> void
+    # Holds `project`, the repository's one project.
+    def initialize: (Project project) -> void
 
     # Returns nil: there is no input to read.
     def problem: () -> nil
@@ -318,6 +328,23 @@ module Cutter
     def release_branches: () -> Array[String]
 
     @project: Project
+  end
+
+  # A project whose version comes from a line it declares in a file, which
+  # Cutter reads and never writes. Its tags are builds of that version, as
+  # BuildForm reads them, and it has no version files.
+  class DeclaredProject < Project
+    # Makes the project whose changelog is at `changelog`, whose version
+    # `line` states, and whose tags have `mark`, by default `v`, before the
+    # build.
+    def initialize: (String changelog, DeclaredLine line, ?String mark) -> void
+
+    # Returns the next build of the version the line states at the commit
+    # of `news`, which it reads through `github`, as DeclaredCall works it
+    # out.
+    def call: (_GitHub github, NewChanges news) -> DeclaredCall
+
+    @line: DeclaredLine
   end
 
   # One line of the `packages` input: a package's tag prefix, spaces, and

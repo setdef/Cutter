@@ -8,12 +8,15 @@ require_relative "since_release"
 module Cutter
   class NewChanges
     def self.at(github, project, commit)
-      new(ChangelogFile.new(github, project.changelog, commit), History.new(github, commit, project))
+      new(ChangelogFile.new(github, project.changelog, commit), History.new(github, commit, project)) do |news|
+        project.call(github, news)
+      end
     end
 
-    def initialize(changelog, history)
+    def initialize(changelog, history, &calling)
       @changelog = changelog
       @history = history
+      @calling = calling || ->(news) { ChangelogCall.new(news) }
       @since = nil
       @call = nil
     end
@@ -44,7 +47,9 @@ module Cutter
 
     def released = @history.latest_released
 
-    def call = @call ||= ChangelogCall.new(self)
+    def latest_build(version) = @history.latest_build(version)
+
+    def call = @call ||= @calling.call(self)
 
     private
 

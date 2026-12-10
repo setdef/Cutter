@@ -1009,9 +1009,13 @@ module Cutter
     # `runtime/sources.yml at 4f2a9c1`.
     def initialize: (String place, Array[String?]? stated) -> void
 
-    # Returns the version the line states, or nil when #problem says why
-    # there is none.
-    def version: () -> Version?
+    # Returns the version the line states. Raises ArgumentError or
+    # IndexError when #problem says why there is none.
+    def version: () -> Version
+
+    # Returns the file and its commit, such as `runtime/sources.yml at
+    # 4f2a9c1`.
+    def to_s: () -> String
 
     # Returns why the line gives no version, such as `runtime/sources.yml
     # at 4f2a9c1 has no line its version-from declaration describes; put
@@ -1028,5 +1032,45 @@ module Cutter
     private def missing: () -> String?
     private def mismatched: () -> String?
     private def unversioned: () -> String?
+  end
+end
+
+module Cutter
+  # The version a project whose version comes from a declared line calls
+  # for at a commit: the next build of the version the line states there,
+  # 1 when no tag on another commit is a build of it, and otherwise one
+  # more than the highest such tag's.
+  class DeclaredCall
+    # Reads `declared`, what the line states at the commit of `news`, the
+    # changelog's new entries there, for `project`, whose tags name the
+    # builds.
+    def initialize: (DeclaredVersion declared, NewChanges news, Project project) -> void
+
+    # Returns why the line gives no version, as DeclaredVersion#problem
+    # says, or nil when it gives one.
+    def unread: () -> String?
+
+    # Returns the next build of the version the line states. Raises as
+    # DeclaredVersion#version does when #unread says why there is none.
+    def version: () -> Build
+
+    # Returns a notice that holds back the release of the commit as `tag`,
+    # which files the release's issue, when a new entry is breaking: marked
+    # `**Breaking:**`, or under `### Removed`. Returns nil otherwise.
+    def held: (Tag tag) -> Hold?
+
+    # Returns why a run for `tag` releases nothing: the line gives no
+    # version, a new entry is breaking, or `tag` isn't the next build,
+    # which the message names, such as `runtime/sources.yml at 4f2a9c1
+    # states 4.1.0, whose next build Cutter would tag 4.1.0-3, not 4.1.0-2`.
+    # Returns nil when `tag` is the next build.
+    def refusal: (Tag tag) -> String?
+
+    @declared: DeclaredVersion
+    @news: NewChanges
+    @project: Project
+
+    private def breaking: (Tag tag) -> String?
+    private def uncalled: (Tag tag) -> String?
   end
 end

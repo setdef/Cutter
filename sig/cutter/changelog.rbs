@@ -807,6 +807,11 @@ module Cutter
     # first. Asks GitHub for the tags as #taken? does.
     def on_commit: () -> Array[Tagged]
 
+    # Returns the highest tag of the project, on any commit but this one,
+    # whose tagged tree states `version`, as Tag#stated says: the latest
+    # build of `version` before this commit's, or nil when there is none.
+    def latest_build: (Version version) -> Tagged?
+
     # Returns the highest tag of the project on a commit that comes after
     # this one in its history, or nil when there is none. Asks GitHub only
     # about the tags of a version above #latest's, all of them when there is
@@ -930,8 +935,9 @@ module Cutter
     def self.at: (_GitHub github, Project project, String commit) -> NewChanges
 
     # Compares `changelog`, at the tagged commit, with the changelog at the
-    # latest release `history` finds.
-    def initialize: (ChangelogFile changelog, History history) -> void
+    # latest release `history` finds. The block makes what #call returns
+    # from the news, by default a ChangelogCall.
+    def initialize: (ChangelogFile changelog, History history) ?{ (NewChanges news) -> _Call } -> void
 
     # Returns why there is nothing to release: the changelog can't be read,
     # or it lists nothing new. Returns nil when there is something.
@@ -987,14 +993,20 @@ module Cutter
     # none.
     def released: () -> Tagged?
 
-    # Returns the version the commit calls for, by its changelog. Asks
-    # GitHub as #changes does.
-    def call: () -> ChangelogCall
+    # Returns what the commit's project says of the version it calls for,
+    # as the block given to the constructor makes it, the same object each
+    # time.
+    def call: () -> _Call
+
+    # Returns the highest tag of a build of `version` on another commit
+    # than this one, as History#latest_build does.
+    def latest_build: (Version version) -> Tagged?
 
     @changelog: ChangelogFile
     @history: History
+    @calling: ^(NewChanges) -> _Call
     @since: SinceRelease?
-    @call: ChangelogCall?
+    @call: _Call?
 
     private def since: () -> SinceRelease
   end
@@ -1049,6 +1061,24 @@ module Cutter
     @news: NewChanges
   end
 
+  # What a project says of the version a commit calls for, and of what
+  # holds its release back, which NewChanges#call gives.
+  interface _Call
+    # Returns the version a release of the commit would have.
+    def version: () -> Version
+
+    # Returns why the version a tag on the commit has is not the one this
+    # calls for, or nil when it is.
+    def refusal: (Tag tag) -> String?
+
+    # Returns why Cutter can't tell the version the commit calls for, or
+    # nil when it can, or when NewChanges says why.
+    def unread: () -> String?
+
+    # Returns what holds back the release of the commit as `tag`, or nil.
+    def held: (Tag tag) -> Hold?
+  end
+
   # The version a changelog calls for at a commit: after the highest version
   # tagged before the commit, by the largest change among the new entries,
   # or 0.1.0 with no tag before it.
@@ -1063,6 +1093,13 @@ module Cutter
     # as Tag#uncalled says them, when `tag` doesn't name the version, or nil
     # when it does. 1.0.0 passes after a 0.X.Y version too.
     def refusal: (Tag tag) -> String?
+
+    # Returns nil: a changelog that can't be read says so in
+    # NewChanges#unreadable.
+    def unread: () -> nil
+
+    # Returns nil: a version a changelog calls for holds no release back.
+    def held: (Tag _tag) -> nil
 
     @news: NewChanges
 

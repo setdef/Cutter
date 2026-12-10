@@ -36,8 +36,8 @@ The `changelog` and `packages` inputs are deprecated, and a later major version 
 
 | Output | Holds |
 | - | - |
-| `version` | The version to build with, such as `0.4.0`, or empty. |
-| `tag` | The tag of that version, such as `v0.4.0` or `invoice/v0.4.0`, or empty. |
+| `version` | The version to build with, such as `0.4.0`, or empty. With [`version-from`](release.md#version-from), the version the declared line states, such as `4.1.0`, without the build number. |
+| `tag` | The tag of that version, such as `v0.4.0` or `invoice/v0.4.0`, or empty. With `version-from`, the tag of the build, such as `v4.1.0-2`. |
 | `commit` | The full SHA of the commit the run is for, or empty when `version` is. |
 | `versions` | A JSON object that maps the tag prefix of each package the run names a version for to that version, such as `{"invoice/":"0.4.0","receipt/":"1.3.0"}`, or `{}`: [Versions of several packages](#versions-of-several-packages). |
 

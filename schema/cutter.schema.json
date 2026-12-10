@@ -118,72 +118,90 @@
     "version-files": {
       "description": "The files that state the version of a repository of one project, which Cutter keeps in step with the version it releases. Without this key, Cutter finds them; an empty list keeps none. A repository with packages gives each package's in its entry instead.",
       "$ref": "#/$defs/versionFiles"
+    },
+    "version-from": {
+      "description": "The line that states the version of a repository of one project, in the form of an entry of version-files, which Cutter reads at each commit and never writes. Each release's tag is that version, a hyphen, and a build number, and Cutter keeps no version file. Not beside packages, or beside a version-files list that isn't empty.",
+      "$ref": "#/$defs/versionFile"
     }
   },
-  "if": {
-    "required": ["packages"],
-    "properties": { "packages": { "minItems": 1 } }
-  },
-  "then": {
-    "not": { "required": ["version-files"] }
-  },
+  "allOf": [
+    {
+      "if": {
+        "required": ["packages"],
+        "properties": { "packages": { "minItems": 1 } }
+      },
+      "then": {
+        "not": { "anyOf": [{ "required": ["version-files"] }, { "required": ["version-from"] }] }
+      }
+    },
+    {
+      "if": {
+        "required": ["version-files"],
+        "properties": { "version-files": { "minItems": 1 } }
+      },
+      "then": {
+        "not": { "required": ["version-from"] }
+      }
+    }
+  ],
   "$defs": {
     "versionFiles": {
       "type": "array",
       "default": [],
-      "items": {
-        "description": "A file that states the version: its path, and either a kind Cutter knows or the literal text around the version on its line.",
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["path"],
-        "properties": {
-          "path": {
-            "description": "The path of the file, from the repository's root.",
-            "type": "string",
-            "pattern": "^(?!\\.\\.?(?:/|$))[^/]+(?:/(?!\\.\\.?(?:/|$))[^/]+)*$"
-          },
-          "kind": {
-            "description": "A kind of file whose line Cutter knows.",
-            "enum": ["version.rb", "gemspec", "package.json", "Cargo.toml", "pyproject.toml", "Gemfile.lock", "Cargo.lock", "uv.lock", "package-lock.json"]
-          },
-          "name": {
-            "description": "The name of the package a lockfile locks, for a kind whose lines name it: Gemfile.lock, Cargo.lock, or uv.lock.",
-            "type": "string",
-            "pattern": "^[^\\r\\n]+$"
-          },
-          "before": {
-            "description": "The literal text right before the version on its line. Empty means the version starts the line.",
-            "type": "string",
-            "pattern": "^[^\\r\\n]*$"
-          },
-          "after": {
-            "description": "The literal text right after the version on its line. Empty means the version ends the line.",
-            "type": "string",
-            "pattern": "^[^\\r\\n]*$"
-          },
-          "below": {
-            "description": "The literal text a line starts with, after the spaces and tabs that indent it, after which Cutter looks for the version's line, up to the next line, indented as that line is, that starts with this text's first character.",
-            "type": "string",
-            "pattern": "^[^\\r\\n]+$"
-          }
+      "items": { "$ref": "#/$defs/versionFile" }
+    },
+    "versionFile": {
+      "description": "A file that states the version: its path, and either a kind Cutter knows or the literal text around the version on its line.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path"],
+      "properties": {
+        "path": {
+          "description": "The path of the file, from the repository's root.",
+          "type": "string",
+          "pattern": "^(?!\\.\\.?(?:/|$))[^/]+(?:/(?!\\.\\.?(?:/|$))[^/]+)*$"
         },
-        "oneOf": [
-          {
-            "required": ["kind"],
-            "not": { "anyOf": [{ "required": ["before"] }, { "required": ["after"] }, { "required": ["below"] }] }
-          },
-          {
-            "required": ["before", "after"],
-            "not": { "required": ["kind"] }
-          }
-        ],
-        "if": {
+        "kind": {
+          "description": "A kind of file whose line Cutter knows.",
+          "enum": ["version.rb", "gemspec", "package.json", "Cargo.toml", "pyproject.toml", "Gemfile.lock", "Cargo.lock", "uv.lock", "package-lock.json"]
+        },
+        "name": {
+          "description": "The name of the package a lockfile locks, for a kind whose lines name it: Gemfile.lock, Cargo.lock, or uv.lock.",
+          "type": "string",
+          "pattern": "^[^\\r\\n]+$"
+        },
+        "before": {
+          "description": "The literal text right before the version on its line. Empty means the version starts the line.",
+          "type": "string",
+          "pattern": "^[^\\r\\n]*$"
+        },
+        "after": {
+          "description": "The literal text right after the version on its line. Empty means the version ends the line.",
+          "type": "string",
+          "pattern": "^[^\\r\\n]*$"
+        },
+        "below": {
+          "description": "The literal text a line starts with, after the spaces and tabs that indent it, after which Cutter looks for the version's line, up to the next line, indented as that line is, that starts with this text's first character.",
+          "type": "string",
+          "pattern": "^[^\\r\\n]+$"
+        }
+      },
+      "oneOf": [
+        {
           "required": ["kind"],
-          "properties": { "kind": { "enum": ["Gemfile.lock", "Cargo.lock", "uv.lock"] } }
+          "not": { "anyOf": [{ "required": ["before"] }, { "required": ["after"] }, { "required": ["below"] }] }
         },
-        "then": { "required": ["name"] },
-        "else": { "not": { "required": ["name"] } }
-      }
+        {
+          "required": ["before", "after"],
+          "not": { "required": ["kind"] }
+        }
+      ],
+      "if": {
+        "required": ["kind"],
+        "properties": { "kind": { "enum": ["Gemfile.lock", "Cargo.lock", "uv.lock"] } }
+      },
+      "then": { "required": ["name"] },
+      "else": { "not": { "required": ["name"] } }
     },
     "rules": {
       "type": "array",

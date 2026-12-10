@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "changelog_call"
 require_relative "tag"
 require_relative "tag_form"
 require_relative "undeclared_files"
@@ -14,6 +15,8 @@ module Cutter
 
     # @dynamic changelog
     attr_reader :changelog
+
+    def call(_github, news) = ChangelogCall.new(news)
 
     def files_at(github, news) = @version_files.at(github, news, folder)
 

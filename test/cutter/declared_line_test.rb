@@ -13,7 +13,7 @@ class DeclaredLineTest < Minitest::Test
   def test_reads_the_version_its_line_states_at_the_commit
     read = at("ruby:\n  version: 4.1.0-dev\n")
 
-    assert_equal ["4.1.0-dev", nil], [read.version.to_s, read.problem]
+    assert_equal ["4.1.0-dev", nil, "runtime/sources.yml at 4f2a9c1"], [read.version.to_s, read.problem, read.to_s]
   end
 
   def test_says_the_file_is_missing
@@ -51,6 +51,6 @@ class DeclaredLineTest < Minitest::Test
   end
 
   def assert_said(message, read)
-    assert_equal [nil, message], [read.version, read.problem]
+    assert_equal message, read.problem
   end
 end
