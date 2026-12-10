@@ -851,9 +851,15 @@ module Cutter
     def self.releases: (Array[Tagged] published) -> String
 
     # Returns the outputs of a run that published the tag's release: the
-    # commit, the version, and the tag, `published` and `record` true, and
-    # `releases`, as Tagged.releases gives it for this release alone.
+    # commit, the version, and the tag, `published` true, `record` as
+    # #recorded? says, and `releases`, as Tagged.releases gives it for this
+    # release alone.
     def published: () -> Hash[Symbol, untyped]
+
+    # Returns true when the release goes on to the record step: for a tag
+    # whose version has no prerelease part. A pre-release has no record, so
+    # its entries stay under Unreleased for its major version's release.
+    def recorded?: () -> bool
 
     # Returns what the summary says of the published release, such as
     # `Published the release v0.4.0 of 4f2a9c1e0b7d3a5c8f6e2d1b9a0c7e5f3d2b1a09.`

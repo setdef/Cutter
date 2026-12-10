@@ -25,6 +25,10 @@ module Cutter
 
     private
 
-    def recorded? = @trunk.released?(tag.version)
+    def recorded?
+      # A pre-release has no record: its entries stay under Unreleased for
+      # the release of its major version.
+      tag.prerelease? || @trunk.released?(tag.version)
+    end
   end
 end

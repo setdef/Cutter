@@ -24,7 +24,9 @@ module Cutter
 
     def handed = { "record-tag": @tag, "record-commit": @commit }
 
-    def published = { **outputs, published: true, record: true, releases: Tagged.releases([self]) }
+    def published = { **outputs, published: true, record: recorded?, releases: Tagged.releases([self]) }
+
+    def recorded? = !@tag.prerelease?
 
     def said = "Published the release #{@tag} of #{@commit}."
 

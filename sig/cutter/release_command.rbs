@@ -511,6 +511,7 @@ module Cutter
 
     @published: Array[Tagged]
     @recorded: Array[Tagged | Unfinished]
+    @said: Array[Tagged | Unfinished]
   end
 
   # What a run for a branch did with what it could release: a Hold, or the

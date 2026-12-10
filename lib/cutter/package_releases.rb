@@ -8,24 +8,28 @@ module Cutter
     def initialize
       @published = []
       @recorded = []
+      @said = []
     end
 
     def published(tagged)
       @published << tagged
-      @recorded << tagged
+      @said << tagged
+      @recorded << tagged if tagged.recorded?
     end
 
     def unfinished(tagged, why)
-      @recorded << Unfinished.new(tagged, why)
+      unfinished = Unfinished.new(tagged, why)
+      @recorded << unfinished
+      @said << unfinished
     end
 
     def write(step, commit)
-      return if @recorded.empty?
+      return if @said.empty?
 
-      @recorded.each { step.summarize(it.said) }
+      @said.each { step.summarize(it.said) }
       # The commit, version, and tag outputs hold one release, so they keep
       # the preview's empty values, and the releases output holds each.
-      step.output(published: !@published.empty?, record: true, releases: Tagged.releases(@published),
+      step.output(published: !@published.empty?, record: !@recorded.empty?, releases: Tagged.releases(@published),
                   "record-tag": @recorded.map(&:tag).join(" "), "record-commit": commit)
     end
   end

@@ -19,7 +19,8 @@ module Cutter
 
       # A higher tag counts only once GitHub has its release: a tag whose run
       # stopped released nothing, so the highest release is still this one.
-      @tags.above(version).none? { @github.release?(it.tag.to_s) }
+      # A pre-release never moves stable, so it never holds stable back.
+      @tags.above(version).map(&:tag).reject(&:prerelease?).none? { @github.release?(it.to_s) }
     end
 
     def lags? = due? && branch.commit != commit

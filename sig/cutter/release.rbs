@@ -139,7 +139,8 @@ module Cutter
     # tag is a project's, as Tag#moves_stable? says, of a version from 1.0.0
     # on, and GitHub has a published release of no tag of a higher version.
     # A higher tag that GitHub has no release of, as for a tag whose run
-    # stopped, doesn't count. Asks GitHub nothing for a tag that moves no
+    # stopped, doesn't count, and neither does a pre-release, which never
+    # moves `stable`. Asks GitHub nothing for a tag that moves no
     # `stable`, and otherwise for the tags and for a release of each higher
     # one.
     def due?: () -> bool
@@ -427,7 +428,8 @@ module Cutter
     def published?: () -> bool
 
     # Returns true when trunk's changelog has a `## [X.Y.Z]` heading for the
-    # tag's version, and StableBranch#lags? is false. Asks GitHub nothing of
+    # tag's version, or the tag's version has a prerelease part, which no
+    # record commit records, and StableBranch#lags? is false. Asks GitHub nothing of
     # the release itself, for trunk's changelog the first time, and about
     # `stable` only when trunk records the release. Asks each question once.
     def finished?: () -> bool
