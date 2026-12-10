@@ -32,11 +32,9 @@ The job sets `proven` to `true` only when all of these hold. Cutter checks what 
    - A version commit changes only the [version files](release.md#version-files), declared or found at the parent, of the packages whose tags are in its subject, and in them only the lines that state a version, each from a lower version to its tag's. Every other byte of each file is the parent's.
    - A record commit changes only the changelog of the package whose tag is in its subject, and the project has no `record-command`. Cutter reads `record-command` from the settings file alone, so a project whose settings come from the release workflow's inputs gets `false` for every record commit.
    - A file added, deleted, or renamed, a change of a file's mode, and a submodule moved to another commit are changes beyond these.
-4. **The parent's run passed.** The newest run of your calling workflow for the parent, for a `push` or a `workflow_dispatch`, ended with every job a success. A job that an `if:` skipped counts as one that didn't pass, as the release workflow counts it. While that run goes on, the job looks at it again every 15 seconds, for 15 minutes at most: the release job that writes the commit is still running when the commit's run starts.
+4. **The parent's run passed.** The newest run of your calling workflow for the parent, for a `push` or a `workflow_dispatch`, ended with every job a success or skipped. A job that an `if:` skipped passes: the release workflow writes a version commit only after it saw every earlier job succeed, so a job skipped in that run, such as one that pushes gems only when the run published, comes after the release job. While that run goes on, the job looks at it again every 15 seconds, for 15 minutes at most: the release job that writes the commit is still running when the commit's run starts.
 
 Otherwise `proven` is `false`, and the job succeeds. For a commit Cutter doesn't write, the summary says so in one line. For any other, a notice says why, as [What a run says](#what-a-run-says) lists, and your jobs do all their work.
-
-A job of yours that runs only when the run published a release, such as one that calls [the RubyGems.org workflow](rubygems.md) with `if: needs.release.outputs.published == 'true'`, is skipped in a run that wrote a version commit, since that run published nothing. Its version commit then gets `false`. To have version commits proven, leave out such an `if:` where the job does nothing in a run that published nothing, as the RubyGems.org job pushes nothing when `releases` is `{}`, or put the condition on the job's steps.
 
 ## Outputs
 
@@ -155,7 +153,7 @@ Each notice and the summary start with the commit's first seven characters.
 | `4f2a9c1 may prove something new: GitHub cut short its listing of the tree of 4f2a9c1 or of its parent.` | notice | A tree holds more than GitHub lists in one answer: 100,000 entries or 7 MB. |
 | `4f2a9c1 may prove something new: ci.yml has no run for a push or a dispatch of the parent, 3e1d2c4.` | notice | The parent has no run of your workflow that tested it, as for a commit pushed with others after it. |
 | `4f2a9c1 may prove something new: run [47797694409](https://github.com/acme/invoice/actions/runs/47797694409) of ci.yml at the parent, 3e1d2c4, was still going after 15 minutes.` | notice | The parent's newest run didn't end in time. |
-| `4f2a9c1 may prove something new: test and lint did not pass in run [47797694409](https://github.com/acme/invoice/actions/runs/47797694409) of ci.yml at the parent, 3e1d2c4.` | notice | A job of the parent's newest run ended other than with a success: it failed, was canceled, or was skipped. A run with no job ends `has no job`. |
+| `4f2a9c1 may prove something new: test and lint did not pass in run [47797694409](https://github.com/acme/invoice/actions/runs/47797694409) of ci.yml at the parent, 3e1d2c4.` | notice | A job of the parent's newest run ended with neither a success nor a skip: it failed or was canceled. A run with no job ends `has no job`. |
 | `4f2a9c1 may prove something new: Cutter can't tell, since GitHub answered 502 to GET /repos/acme/invoice/actions/runs/47797694409/jobs?filter=latest&per_page=30.` | notice | A request to GitHub failed. The message gives the request and GitHub's status, and nothing of its answer. |
 
 ## What it doesn't do

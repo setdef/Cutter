@@ -17,6 +17,8 @@ module Cutter
 
     def passed? = @conclusion == "success"
 
+    def green? = GREEN.include?(@conclusion)
+
     def failed? = !@conclusion.empty? && !passed?
   end
 end

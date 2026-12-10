@@ -324,6 +324,10 @@ module Cutter
     # canceled, or hasn't ended has not passed.
     def passed?: () -> bool
 
+    # Returns true when the job's conclusion is one of GREEN: it succeeded,
+    # or was skipped, or neutral.
+    def green?: () -> bool
+
     # Returns true when the job ended without passing: it failed, or was
     # skipped or canceled. A job that hasn't ended hasn't failed.
     def failed?: () -> bool

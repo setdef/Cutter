@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The proven-commit workflow counts a job of the parent's run that an `if:` skipped as passed, where it counted it as not passed. A version commit of a project with a job that runs only when the run published, such as one that pushes gems, now proves nothing new: [The proven-commit workflow](docs/reference/proven.md).
+
 ## [0.10.5] - 2026-12-10
 
 ### Added

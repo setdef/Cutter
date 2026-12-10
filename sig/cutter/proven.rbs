@@ -43,7 +43,7 @@ module Cutter
     # the settings file, give no record-command, and it changes no file but
     # the changelog of the package whose tag its subject names; and the
     # newest run of the caller's workflow for the parent, on a push or a
-    # dispatch, ended with every job a success, waited for while it goes
+    # dispatch, ended with every job a success or skipped, waited for while it goes
     # until `timer` is over. Otherwise sets `proven` to `false` and `run-id`
     # to empty, with a line in the summary for a commit Cutter doesn't
     # write, and a notice that says why for any other, a GitHub::Error
@@ -263,7 +263,7 @@ module Cutter
     def initialize: (_Proving github, String workflow, String commit) -> void
 
     # Returns the newest run for a push or a dispatch of the commit, once
-    # it has ended with every job a success, looking again after each
+    # it has ended with every job a success or skipped, looking again after each
     # INTERVAL while it goes, until `timer` is over. Returns why otherwise:
     # no such run, a run still going, a run with no job, or the jobs that
     # didn't pass.

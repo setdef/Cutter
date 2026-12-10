@@ -26,6 +26,11 @@ module ProvenRuns
     end
   end
 
+  def self.found_with(timer, conclusions)
+    jobs = conclusions.map.with_index(2) { |(name, conclusion), id| Cutter::Job.new(id, name, conclusion) }
+    found(timer, [[[5]]], 5 => [*jobs, *green])
+  end
+
   def self.found(timer, listings, jobs = {})
     # GitHub lists `listings` one after the other.
     github = FakeProving.new(listings: listings.map { listing(it) }, jobs:)

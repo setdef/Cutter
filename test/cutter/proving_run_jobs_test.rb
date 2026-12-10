@@ -15,13 +15,17 @@ class ProvingRunJobsTest < Minitest::Test
                  ProvenRuns.found(TIMER, [[[5], [6]]], jobs)
   end
 
+  def test_counts_a_skipped_and_a_neutral_job_as_passed
+    assert_equal 5, ProvenRuns.found_with(TIMER, "push gems" => "skipped", "audit" => "neutral").id
+  end
+
   def test_says_a_run_with_no_job_proves_nothing
     assert_equal "#{WHERE} has no job", ProvenRuns.found(TIMER, [[[5]]], 5 => [])
   end
 
   def test_names_every_job_that_didnt_pass
-    jobs = [Cutter::Job.new(1, "test", "failure"), Cutter::Job.new(2, "lint", "skipped"), *ProvenRuns.green]
+    found = ProvenRuns.found_with(TIMER, "test" => "failure", "lint" => "cancelled")
 
-    assert_equal "test and lint did not pass in #{WHERE}", ProvenRuns.found(TIMER, [[[5]]], 5 => jobs)
+    assert_equal "test and lint did not pass in #{WHERE}", found
   end
 end

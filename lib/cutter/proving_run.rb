@@ -31,7 +31,7 @@ module Cutter
     def self.unpassed(jobs, where)
       return "#{where} has no job" if jobs.empty?
 
-      names = jobs.reject(&:passed?).map(&:name)
+      names = jobs.reject(&:green?).map(&:name)
       "#{Series.new(names)} did not pass in #{where}" unless names.empty?
     end
 
