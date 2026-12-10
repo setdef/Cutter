@@ -37,15 +37,15 @@ jobs:
 ```
 <!-- SPDX-SnippetEnd -->
 
-With `revert: false`, the build cop only reads your CI runs, your jobs, and your commits, so `read` is enough for both permissions: [Permissions](../reference/build-cop.md#permissions). Put your CI workflow's `name:` in `workflows: [CI]`. GitHub runs the build cop when a CI run ends. GitHub also runs it on the schedule, but may start a scheduled run late, or drop it when GitHub Actions is busy, so expect fewer runs than the cron asks for. Keep `workflow_dispatch:`: the watch in [Let it revert](#let-it-revert) starts the build cop through it.
+With `revert: false`, the build cop only reads your CI runs, your jobs, and your commits, so `read` is enough for both permissions: [Permissions](../reference/build-cop.md#permissions). Put your CI workflow's `name:` in `workflows: [CI]`. GitHub runs the build cop when a CI run ends. GitHub also runs it on the schedule, but may start a scheduled run late, or drop it when GitHub Actions is busy, so expect fewer runs than the cron expression lists. Keep `workflow_dispatch:`: the watch in [Let it revert](#let-it-revert) starts the build cop through it.
 
 Push the file to trunk. GitHub runs `workflow_run` and `schedule` workflows only once the file is on your default branch.
 
 ## Watch it report
 
-With `revert: false`, each run writes what it would do in its summary, and changes nothing. After your next red CI run on trunk, open the **Actions** tab, choose **Build cop**, and read the newest run's summary. It gives the failed run, and either the jobs it would run again, the commit it would revert, or why it would leave the branch to you.
+With `revert: false`, each run writes what it would do in its summary, and changes nothing. After your next red CI run on trunk, open the **Actions** tab, choose **Build cop**, and read the newest run's summary. It lists the failed run, and either the jobs it would run again, the commit it would revert, or why it would leave the branch to you.
 
-Expect a report that leaves a red trunk to you when the commit that broke it changes a file in `.github/workflows/`: the build cop can't revert that commit without a GitHub App, and reports it instead. [What it never reverts](../reference/build-cop.md#what-it-never-reverts) lists every such case.
+Expect the build cop to report that it leaves a red trunk to you when the commit that broke it changes a file in `.github/workflows/`: the build cop can't revert that commit without a GitHub App, and reports it instead. [What it never reverts](../reference/build-cop.md#what-it-never-reverts) lists every such case.
 
 ## Let it revert
 
@@ -96,7 +96,7 @@ On a release branch, a fix that the release workflow carried there from trunk is
 
 ## Follow a per-push workflow
 
-Your CI workflow tests, in one run, every commit pushed while its last run went on, so the build cop has to bisect a red run to find the commit that broke trunk. A second workflow that gives each push a run of its own shows that commit at once. Give it the checks that finish in minutes, and leave the slow ones to your CI workflow, since GitHub ends a run only when its slowest job ends.
+Your CI workflow tests, in one run, every commit pushed while its last run went on, so the build cop has to bisect a red run to find the commit that broke trunk. A second workflow that runs once for each push shows that commit at once. Give it the checks that finish in minutes, and leave the slow ones to your CI workflow, since GitHub ends a run only when its slowest job ends.
 
 Create `.github/workflows/per-push.yml`:
 
@@ -138,7 +138,7 @@ jobs:
 ```
 <!-- SPDX-SnippetEnd -->
 
-Each push gets a group named for its commit, so no push waits behind another's run or replaces it. A rerun and a run started with `workflow_dispatch` get a group of their own, as in your CI workflow, so that a second run of the same commit doesn't wait behind the first.
+Each push gets a group named for its commit, so no push waits behind another's run or replaces it. A rerun and a run started with `workflow_dispatch` each get a separate group, as in your CI workflow, so that a second run of the same commit doesn't wait behind the first.
 
 Then name the workflow in your build cop's workflow, and list it beside your CI workflow by its `name:`, so that either one's run starts the build cop:
 
@@ -171,7 +171,7 @@ Push both files to trunk. From then on, the build cop judges a red run of `per-p
 
 ## Keep the settings in a file
 
-Your repository may already have `.config/cutter.yml` for the release workflow. A file that holds only a `build-cop` key leaves the release and version workflows on their inputs. The build cop reads its `branches`, `per-push-workflow`, and `days` settings from the same file, under a `build-cop` key, so that you give none of them in the workflow that calls it:
+Your repository may already have `.config/cutter.yml` for the release workflow. When the file holds only a `build-cop` key, the release and version workflows keep reading their inputs. The build cop reads its `branches`, `per-push-workflow`, and `days` settings from the same file, under a `build-cop` key, so that you give none of them in the workflow that calls it:
 
 <!--
 SPDX-SnippetBegin
@@ -185,7 +185,7 @@ build-cop:
 ```
 <!-- SPDX-SnippetEnd -->
 
-Take those three inputs out of the calling workflow's `with:`, since the build cop ignores them once the file has a `build-cop` key. A key the file leaves out takes the input's default, so this file leaves `days` at 3. GitHub runs the build cop from the newest commit on your default branch, so push the file there. [The settings file](../reference/build-cop.md#the-settings-file) lists what the build cop refuses.
+Take those three inputs out of the calling workflow's `with:`, since the build cop ignores them once the file has a `build-cop` key. A key missing from the file takes the input's default, so this file leaves `days` at 3. GitHub runs the build cop from the newest commit on your default branch, so push the file there. [The settings file](../reference/build-cop.md#the-settings-file) lists what the build cop refuses.
 
 ## Related
 
