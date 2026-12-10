@@ -30,6 +30,12 @@ class GemReleaseTest < RubyGemsStepTestCase
     assert_equal "invoice/v1.2.0", Cutter::GemRelease.of("invoice/v1.2.0", step).to_s
   end
 
+  def test_reads_the_version_of_a_tag_without_the_v
+    tags = %w[11.2.0 invoice/1.2.0 invoice-1.2.0]
+
+    assert_equal(tags, tags.map { Cutter::GemRelease.of(it, step).to_s })
+  end
+
   def test_refuses_a_tag_that_cutter_releases_no_version_by
     %w[../v1.2.0 v1.2 invoice/.hidden/v1.2.0 v1.2.0/x].each do |tag|
       assert_raises(ArgumentError) { Cutter::GemRelease.of(tag, step) }

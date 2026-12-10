@@ -28,7 +28,7 @@ module Cutter
 
     def problem = packages.problem || (BESIDE_PACKAGES unless version_files.none? || packages_text.strip.empty?)
 
-    def packages = @packages ||= Packages.read(packages_text, changelog, version_files)
+    def packages = @packages ||= Packages.read(packages_text, changelog, @file_only)
 
     def title = @env.fetch("CUTTER_TITLE")
 

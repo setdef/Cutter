@@ -254,12 +254,13 @@ module Cutter
   # each, its tag prefix, spaces, and the path of its changelog, from the
   # repository's root, such as `ferro-url/ gems/url/CHANGELOG.md`.
   class Packages
-    # Reads `text`, the input. Blank lines and the spaces around a line don't
-    # count. With no line left, returns the SoleProject whose changelog is
-    # at `changelog` and whose version files are `version_files`, by default
-    # those of a project that declares none, and otherwise the packages of
-    # the lines, which declare none.
-    def self.read: (String text, String changelog, ?_VersionFiles version_files) -> _Packages
+    # Reads `text`, the input, beside `file_only`, the settings only a
+    # settings file gives, by default their defaults. Blank lines and the
+    # spaces around a line don't count. With no line left, returns the
+    # SoleProject whose changelog is at `changelog`, with the version files
+    # and the tag form of `file_only`, and otherwise the packages of the
+    # lines, which declare no version files, with that tag form.
+    def self.read: (String text, String changelog, ?FileOnlySettings file_only) -> _Packages
 
     # Holds the packages of `lines`, in a repository whose `changelog` input
     # names `changelog`.
@@ -296,10 +297,10 @@ module Cutter
   # A repository's one project, as a run releases it when the `packages`
   # input names no package.
   class SoleProject
-    # Holds the project whose changelog is at `changelog`, and whose version
+    # Holds the project whose changelog is at `changelog`, whose version
     # files are `version_files`, by default those of a project that declares
-    # none.
-    def initialize: (String changelog, ?_VersionFiles version_files) -> void
+    # none, and whose tags have `form`, by default `v` and three numbers.
+    def initialize: (String changelog, ?_VersionFiles version_files, ?TagForm form) -> void
 
     # Returns nil: there is no input to read.
     def problem: () -> nil
@@ -324,19 +325,22 @@ module Cutter
   class PackageLine
     # Reads `text`, the line without the spaces around it, which holds
     # something: its first word is the prefix, and the rest, after the
-    # spaces that follow the word, the changelog's path.
-    def self.read: (String text) -> PackageLine
+    # spaces that follow the word, the changelog's path. The package's tags
+    # have `form` after the prefix, by default `v` and three numbers.
+    def self.read: (String text, ?TagForm form) -> PackageLine
 
     # Reads `entry`, an entry of a settings file's `packages` that
     # SettingsCheck finds no problem in: its `prefix`, its `changelog`, and
-    # its `version-files`, as DeclaredFiles.of reads them.
-    def self.entry: (Hash[String, untyped] entry) -> PackageLine
+    # its `version-files`, as DeclaredFiles.of reads them. The package's
+    # tags have `form` after the prefix.
+    def self.entry: (Hash[String, untyped] entry, TagForm form) -> PackageLine
 
     # Holds the package whose tag prefix is `prefix`, whose changelog is at
     # `changelog`, or that has no changelog when `changelog` is nil, and
     # whose version files are `version_files`, by default those of a package
-    # that declares none.
-    def initialize: (String prefix, String? changelog, ?_VersionFiles version_files) -> void
+    # that declares none, and whose tags have `form` after the prefix, by
+    # default `v` and three numbers.
+    def initialize: (String prefix, String? changelog, ?_VersionFiles version_files, ?TagForm form) -> void
 
     # The package's tag prefix, the line's first word.
     attr_reader prefix: String
@@ -353,6 +357,7 @@ module Cutter
     @prefix: String
     @changelog: String?
     @version_files: _VersionFiles
+    @form: TagForm
   end
 
   # The path of a file from a repository's root, such as a changelog's, by

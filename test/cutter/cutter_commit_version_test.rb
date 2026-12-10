@@ -20,6 +20,10 @@ class CutterCommitVersionTest < Minitest::Test
     assert_equal VERSION_REFUSAL, Cutter::CutterCommit.version(["v0.4.0"]).refusal
   end
 
+  def test_refuses_to_revert_the_commit_that_writes_versions_without_the_v
+    assert_equal VERSION_REFUSAL, Cutter::CutterCommit.version(["invoice/0.4.0", "receipt/1.3.0"]).refusal
+  end
+
   def test_refuses_to_revert_the_commit_that_writes_the_versions_of_several_packages
     assert_equal VERSION_REFUSAL, Cutter::CutterCommit.version(["invoice/v0.4.0", "receipt/v1.3.0"]).refusal
   end

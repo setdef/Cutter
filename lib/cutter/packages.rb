@@ -1,15 +1,15 @@
 # frozen_string_literal: true
 
+require_relative "file_only_settings"
 require_relative "package_line"
-require_relative "sole_project"
 require_relative "strays"
-require_relative "undeclared_files"
 
 module Cutter
   class Packages
-    def self.read(text, changelog, version_files = UndeclaredFiles.new)
+    def self.read(text, changelog, file_only = FileOnlySettings.new)
       lines = text.lines.map(&:strip).reject(&:empty?)
-      lines.empty? ? SoleProject.new(changelog, version_files) : new(lines.map { PackageLine.read(it) }, changelog)
+      form = file_only.tag_form
+      lines.empty? ? file_only.sole(changelog) : new(lines.map { PackageLine.read(it, form) }, changelog)
     end
 
     def initialize(lines, changelog)

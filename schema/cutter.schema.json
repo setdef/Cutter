@@ -110,6 +110,11 @@
       "type": "boolean",
       "default": true
     },
+    "tags-without-v": {
+      "description": "Whether the project's tags, and each package's after its tag prefix, are the version alone, such as 0.4.0 or invoice/0.4.0, in place of v and the version. Cutter reads and makes tags of that form alone. No input gives this setting, so Cutter reads it whichever of the file and the inputs gives the others.",
+      "type": "boolean",
+      "default": false
+    },
     "version-files": {
       "description": "The files that state the version of a repository of one project, which Cutter keeps in step with the version it releases. Without this key, Cutter finds them; an empty list keeps none. A repository with packages gives each package's in its entry instead.",
       "$ref": "#/$defs/versionFiles"

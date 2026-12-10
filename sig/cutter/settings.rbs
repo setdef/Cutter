@@ -123,7 +123,8 @@ module Cutter
 
   # The settings that only a settings file gives, which Cutter reads
   # whichever of the file and the inputs gives the others: the backport
-  # policy, and the version files of a repository of one project.
+  # policy, the version files of a repository of one project, and whether
+  # its tags have no `v`.
   class FileOnlySettings
     # Reads `values`, a mapping of settings that SettingsCheck finds no
     # problem in, by default none, which gives each its default.
@@ -137,6 +138,15 @@ module Cutter
     # `version-files` declares, as DeclaredFiles.of reads them, the same
     # object each time.
     def version_files: () -> _VersionFiles
+
+    # Returns how the project's tags, and each package's after its prefix,
+    # are named: the version alone when `tags-without-v` is true, and
+    # otherwise `v` and the version, of three numbers either way.
+    def tag_form: () -> TagForm
+
+    # Returns the repository's one project, whose changelog is at
+    # `changelog`, with these version files and this tag form.
+    def sole: (String changelog) -> SoleProject
 
     @values: Hash[String, untyped]
     @version_files: _VersionFiles?

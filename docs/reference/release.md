@@ -51,7 +51,7 @@ The workflow that calls it runs for pushes to `trunk`, to `release/**`, and of `
 
 A release goes through these steps in order, and stops at the first one that fails, with the message [Why a run stops](#why-a-run-stops) gives. A run for a tag doesn't always go through them all: when the tag is named as step 1 says, GitHub has published its release, and the release's record is finished, as step 6 says, the run ends before step 2 with the notice `GitHub has a release v0.4.0 already, and its record is finished, so this run has nothing left to do`, and succeeds, whatever the other jobs of the run did.
 
-1. The tag is an annotated tag named `v` plus a version, such as `v0.4.0` or `v1.0.1`. With the [`packages`](#packages) input, it is named a package's tag prefix, `v`, and a version, such as `invoice/v0.4.0`, and each step after this one concerns that package alone: its tags, its changelog, and its release.
+1. The tag is an annotated tag named `v` plus a version, such as `v0.4.0` or `v1.0.1`. With the [`packages`](#packages) input, it is named a package's tag prefix, `v`, and a version, such as `invoice/v0.4.0`, and each step after this one concerns that package alone: its tags, its changelog, and its release. With [`tags-without-v`](#tags-without-v), the name has no `v`: `0.4.0`, or `invoice/0.4.0`.
 2. The tag still points at the commit this run built.
 3. The tagged commit is on `trunk`. A tag of a patch release from 1.0.0 on may instead be on the branch `release/X.Y` of its major and minor numbers: `v1.0.1` on `release/1.0`. A package's tag of such a patch may instead be on the package's release branch, its tag prefix and then `release/X.Y`: `invoice/v1.0.1` on `invoice/release/1.0`. A package's tag of any other version must be on `trunk`.
 4. Every other job of this run succeeded, on its latest attempt. A skipped job counts as failed.
@@ -484,6 +484,8 @@ The file also lists the files that state your project's version, under a `versio
 
 The file also holds the [backport policy](#the-backport-policy), under a `backports` key, which no input gives. The release job's carry step reads it whichever of the file and the inputs gives the other settings, so a file that holds only a `backports` key gives the policy and leaves the five settings to the inputs.
 
+The file also says whether your tags have a `v`, under a `tags-without-v` key, which no input gives, and which is read whichever of the file and the inputs gives the other settings: [`tags-without-v`](#tags-without-v).
+
 Cutter can't use a file:
 
 - over 64 KiB, which it refuses before it parses it;
@@ -584,6 +586,36 @@ SPDX-SnippetCopyrightText: 2026 setdef
       release-without-tag: false
 ```
 <!-- SPDX-SnippetEnd -->
+
+### `tags-without-v`
+
+Not in v0.10.4 or earlier: [setdef/Cutter#131](https://github.com/setdef/Cutter/issues/131).
+
+A key of [the settings file](#the-settings-file), which no input gives. It takes `true` or `false`, and the default is `false`.
+
+With `true`, each tag of your project is the version alone, such as `0.4.0`, and each tag of a [package](#packages) is its tag prefix and the version, such as `invoice/0.4.0`. With `false`, or without the key, each is `v` and the version, such as `v0.4.0` or `invoice/v0.4.0`, as everywhere else on this page.
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+tags-without-v: true
+```
+<!-- SPDX-SnippetEnd -->
+
+Cutter reads and makes tags of that one form, for the repository's one project and for every package. With `true`:
+
+- A run for a branch tags the commit it releases `0.4.0`, and the version workflow's `tag` output is `0.4.0`.
+- Cutter releases a tag you push when its name is the version alone, such as `1.0.0`. It stops the run for a tag named `v1.0.0`, as for a tag of no version: `v1.0.0 is not a version such as 0.4.0`.
+- Cutter counts a `v` tag as no release of the project, so such a tag is never the release before a commit.
+- The record commit's message is `chore: record 0.4.0 in the changelog`, and the version commit's is `chore: write 0.4.0 into the version files`.
+
+Run your CI workflow for pushes of tags of that form: in its `on.push.tags`, give `'[0-9]*'` in place of `'v*'`, and for a package `'invoice/[0-9]*'`. In [Release 1.0.0](../how-to/release-1.0.md), the tag ruleset's target is `1.0.0`, not `v1.0.0`.
+
+> [!WARNING]
+> **Set it before your first release.** Cutter reads none of the other form's tags, so in a project with `v` tags, turning it on leaves Cutter no release before the next commit: it calls for 0.1.0, as for a first release, and lists every entry under `## [Unreleased]` as new. Turning it off in a project with tags without the `v` does the same.
 
 ### `packages`
 
@@ -848,6 +880,7 @@ Each message gives what Cutter found and what to do. With issues, a message for 
 | - | - |
 | `v0.4 is not v plus a version such as v0.4.0` | The tag's name isn't `v` followed by three numbers. |
 | `invoice/v0.4 is not invoice/v plus a version such as invoice/v0.4.0` | The tag starts with a package's prefix, and the rest isn't `v` followed by three numbers. |
+| `v0.4.0 is not a version such as 0.4.0` | With [`tags-without-v`](#tags-without-v), the tag's name isn't three numbers alone. For a package: `invoice/v0.4.0 is not invoice/ plus a version such as invoice/0.4.0`. |
 | `v0.4.0 starts with no package's tag prefix: invoice/ or receipt/` | The [`packages`](#packages) input is set, and the tag starts with none of its prefixes. |
 | `v0.4.0 is a lightweight tag; push an annotated tag (git tag -a)` | The tag has no tag object. |
 | `v0.4.0 now points at 1a2b3c4, not 4f2a9c1, which this run built; push a new tag on the commit you mean to release` | The tag points at another commit than this run built: it was moved after the run began, or this is a rerun of an older tag's run. |

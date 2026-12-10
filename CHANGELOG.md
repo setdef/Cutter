@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - The proven-commit workflow, `proven.yml`, which a job early in your CI workflow calls: on a version commit or a record commit that Cutter wrote, which changes nothing the run of its parent proved, it sets `proven` to `true` and `run-id` to that run's ID, so that your jobs skip their work and take that run's files, and on every other commit `proven` is `false`. Cutter checks what the commit changes and that the parent's run passed every job, and answers `false` with a notice whenever it can't tell. Callers that don't call it see no change: [The proven-commit workflow](docs/reference/proven.md).
+- The `tags-without-v` setting of `.config/cutter.yml`: with `true`, Cutter reads and makes your tags as the version alone, such as `0.4.0`, or a package's tag prefix and the version, such as `invoice/0.4.0`, in place of `v0.4.0`. It defaults to `false`, which keeps the tags you have, `cutter lint` and the schema check it, and `cutter init --force` keeps it: [`tags-without-v`](docs/reference/release.md#tags-without-v).
 
 ## [0.10.4] - 2026-12-07
 

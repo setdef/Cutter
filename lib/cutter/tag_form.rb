@@ -13,13 +13,14 @@ module Cutter
     NUMBERS = /(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}/
     WITH_PRERELEASE = /#{NUMBERS}(?:-#{Prerelease::FORM})?/
 
-    def initialize(versions: NUMBERS)
+    def initialize(mark: "v", versions: NUMBERS)
+      @mark = mark
       @versions = versions
     end
 
     def version(name, prefix) = pattern(prefix).match(name)&.[](:version)&.then { Version.parse(it) }
 
-    def lead(prefix) = "#{prefix}v"
+    def lead(prefix) = "#{prefix}#{@mark}"
 
     private
 

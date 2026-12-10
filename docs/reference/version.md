@@ -43,7 +43,7 @@ The `changelog` and `packages` inputs are deprecated, and a later major version 
 
 | The run is for | `version` |
 | - | - |
-| A push of a tag named `v` plus a version, or a package's tag prefix, `v`, and a version | The tag's version. The run asks GitHub for nothing but [the settings file](release.md#the-settings-file), whose packages say which package the tag is of. |
+| A push of a tag named `v` plus a version, or a package's tag prefix, `v`, and a version, or the same without the `v` with [`tags-without-v`](release.md#tags-without-v) | The tag's version. The run asks GitHub for nothing but [the settings file](release.md#the-settings-file), whose packages say which package the tag is of. |
 | A push to, or `workflow_dispatch` on, `trunk` or a `release/X.Y` branch, or a package's release branch | The version the commit would release as, when the changelog lists something new and a tag of that version could be released from the commit. Otherwise empty, as the release workflow's [summary of a run on a branch](release.md#the-summary-of-a-run-on-a-branch) says why. With two or more packages, empty, and `versions` holds each package's. |
 | Any other branch, or a tag whose name isn't a version's | Empty. |
 

@@ -7,9 +7,11 @@ require_relative "version"
 
 module Cutter
   class GemRelease
-    # A tag Cutter releases: a package's tag prefix, if any, `v`, and three
-    # numbers. Nothing else may reach the path of a request to GitHub.
-    TAG = %r{\A(?:[A-Za-z0-9_@-][A-Za-z0-9._@-]*/)*(?:[A-Za-z0-9_@-][A-Za-z0-9._@-]*)?v(\d+\.\d+\.\d+)\z}
+    # A tag Cutter releases: a package's tag prefix, if any, `v`, if any,
+    # and three numbers. Nothing else may reach the path of a request to
+    # GitHub. The prefix's last part is matched lazily, so that it takes no
+    # digit of the version.
+    TAG = %r{\A(?:[A-Za-z0-9_@-][A-Za-z0-9._@-]*/)*(?:[A-Za-z0-9_@-][A-Za-z0-9._@-]*?)??v?(\d+\.\d+\.\d+)\z}
 
     def self.of(tag, step)
       number = tag[TAG, 1] or raise ArgumentError, "#{tag.inspect} is no tag that Cutter releases"

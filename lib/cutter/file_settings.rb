@@ -4,7 +4,6 @@ require_relative "build_cop/file_settings"
 require_relative "file_only_settings"
 require_relative "package_line"
 require_relative "packages"
-require_relative "sole_project"
 
 module Cutter
   class FileSettings
@@ -33,8 +32,8 @@ module Cutter
     def release? = @given.keys.intersect?(RELEASE_KEYS)
 
     def packages
-      lines = entries.map { PackageLine.entry(it) }
-      lines.empty? ? SoleProject.new(changelog, @file_only.version_files) : Packages.new(lines, changelog)
+      lines = entries.map { PackageLine.entry(it, @file_only.tag_form) }
+      lines.empty? ? @file_only.sole(changelog) : Packages.new(lines, changelog)
     end
 
     def title = @values.fetch("title")

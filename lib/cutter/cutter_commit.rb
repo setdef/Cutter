@@ -4,10 +4,12 @@ module Cutter
   class CutterCommit
     # The subject of the commit with which Cutter's release workflow records
     # a release in the changelog: of a project's tag, or of a package's,
-    # whose tag prefix comes before the `v`.
-    RECORD = %r{\Achore: record (?<tag>[\w.@/-]*v(?<version>\d+\.\d+\.\d+)) in the changelog\z}
-    # A tag: a package's has its tag prefix before the `v`.
-    TAG = %r{[\w.@/-]*v\d+\.\d+\.\d+}
+    # whose tag prefix comes before the version and its `v`, if any. The
+    # prefix is matched lazily, so that it takes no digit of the version.
+    RECORD = %r{\Achore: record (?<tag>[\w.@/-]*?v?(?<version>\d+\.\d+\.\d+)) in the changelog\z}
+    # A tag: a package's has its tag prefix before the version and its `v`,
+    # if any.
+    TAG = %r{[\w.@/-]*?v?\d+\.\d+\.\d+}
     # The subject of the commit with which Cutter's release workflow writes
     # the versions it releases into a project's version files: one tag, or
     # the tags of several packages, each after a comma and a space.

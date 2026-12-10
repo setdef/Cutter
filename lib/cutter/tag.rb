@@ -18,7 +18,7 @@ module Cutter
     def version = @form.version(@name, prefix)
 
     def problem
-      "#{@name} is not #{lead} plus a version such as #{lead}0.4.0" unless version
+      "#{@name} is not #{described} such as #{lead}0.4.0" unless version
     end
 
     def release_branch = version&.release_branch
@@ -37,5 +37,7 @@ module Cutter
     private
 
     def lead = @form.lead(prefix)
+
+    def described = lead.empty? ? "a version" : "#{lead} plus a version"
   end
 end
