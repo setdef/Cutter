@@ -22,19 +22,19 @@ module Cutter
     end
 
     def other(github)
+      # A tag GitHub published is the commit's release, which the run names
+      # as its own, so only a tag with no release yet waits for its run.
       name = @tagged.tag.to_s
-      found = @news.on_commit.find { it.tag.to_s != name }
-      Hold.notice(taken(found, github)) if found
+      found = @news.on_commit.find { it.tag.to_s != name && !it.published?(github) }
+      Hold.notice(taken(found)) if found
     end
 
-    def taken(found, github)
-      said = "#{found.tag} points at #{short} already, so the run for that tag releases it"
-      return said if found.published?(github)
-
-      # A tag's version is used up once it is pushed, so when the run for a
-      # tag that GitHub has no release of stops, the commit's changes go out
-      # with a later commit's release.
-      "#{said}, unless that run stops, and then a later commit's run releases #{short}'s changes"
+    def taken(found)
+      # A tag's version is used up once it is pushed, so when the run for
+      # the tag stops, the commit's changes go out with a later commit's
+      # release.
+      "#{found.tag} points at #{short} already, so the run for that tag releases it, unless that run stops, and " \
+        "then a later commit's run releases #{short}'s changes"
     end
 
     def short = @tagged.commit[0, 7].to_s

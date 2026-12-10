@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "changelog_calls"
-
 module Cutter
   class Preview
     def initialize(news, project, commit)
@@ -19,7 +17,7 @@ module Cutter
 
       return step.preview("#{short} can't release as #{tag}: #{barred}.") if barred
 
-      step.preview(release_line, commit: @commit.sha, version:, tag:)
+      step.preview(release_line, commit: @commit.sha, version: tag.version.to_s, tag:)
     end
 
     def releasable = (tag unless @news.problem || barred)
@@ -40,8 +38,6 @@ module Cutter
 
     def short = @commit.sha[0, 7].to_s
 
-    def version = ChangelogCalls.of(@news).version
-
-    def tag = @project.tag_of(version)
+    def tag = @tag ||= @commit.release_tag(@news, @project)
   end
 end

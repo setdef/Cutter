@@ -25,6 +25,15 @@ module Cutter
     # Asks `github` about the commit whose full SHA is `sha`.
     def initialize: (_GitHub github, String sha) -> void
 
+    # Returns the tag `project` releases the commit as: the highest tag of
+    # the project on the commit that GitHub has a published release of, a
+    # pre-release Cutter made or a tag a person pushed, and otherwise the
+    # tag of the version that `news`, the changelog's new entries at the
+    # commit, calls for. Asks GitHub whether it has a release of each tag on
+    # the commit, highest first, until one has, which costs nothing when no
+    # tag is on the commit.
+    def release_tag: (NewChanges news, Project project) -> Tag
+
     # Returns why a tag of the version of `tag` can't be pushed on the
     # commit, such as `the tag v1.0.1 exists already` or `it is on no branch
     # Cutter releases from`, or nil when it can. Asks `news` whether another
@@ -52,6 +61,10 @@ module Cutter
     # The project the preview is of.
     attr_reader project: Project
 
+    # The version and tag are those TaggableCommit#release_tag gives, so a
+    # tag on the commit that GitHub has published is the one the preview
+    # names, whatever the changelog calls for.
+    #
     # Writes to `step`, which publishes nothing, one of four things. For a
     # changelog that lists something new, and a version that a tag on the
     # commit can release, the version the commit would release as, such as
@@ -76,12 +89,12 @@ module Cutter
     @commit: TaggableCommit
     @project: Project
     @barred: Array[String?]?
+    @tag: Tag?
 
     private def barred: () -> String?
 
     private def release_line: () -> String
     private def short: () -> String
-    private def version: () -> Version
     private def tag: () -> Tag
     private def hold: (_PreviewStep step, String problem) -> void
     private def undecided: (String problem) -> String

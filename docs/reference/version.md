@@ -1,6 +1,6 @@
 # The version workflow
 
-`setdef/Cutter/.github/workflows/version.yml` is a reusable workflow. A job early in your CI workflow calls it with `uses:`, and the jobs that build your project read its `version` output, so that each run builds with the version it would release as. In a run for a version tag, the version is the tag's. In a run for `trunk` or a `release/X.Y` branch, it is the version the commit would release as, which [the release workflow](release.md) shows in that run's summary, and which that run releases, with no tag pushed, as [Releasing a commit with no tag pushed](release.md#releasing-a-commit-with-no-tag-pushed) describes. A run with no job that calls this workflow releases nothing that way.
+`setdef/Cutter/.github/workflows/version.yml` is a reusable workflow. A job early in your CI workflow calls it with `uses:`, and the jobs that build your project read its `version` output, so that each run builds with the version it would release as. In a run for a version tag, the version is the tag's. In a run for `trunk` or a `release/X.Y` branch, it is the version the commit would release as, or the version of a tag on the commit that GitHub has published a release of, which [the release workflow](release.md) shows in that run's summary, and which that run releases, with no tag pushed, as [Releasing a commit with no tag pushed](release.md#releasing-a-commit-with-no-tag-pushed) describes. A run with no job that calls this workflow releases nothing that way.
 
 ## Calling it
 

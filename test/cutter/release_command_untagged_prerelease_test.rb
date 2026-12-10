@@ -32,10 +32,19 @@ class ReleaseCommandUntaggedPrereleaseTest < UntaggedTestCase
                                       "releases nothing from 4f2a9c1: no release comes after a newer one")
   end
 
+  def test_finds_the_pre_release_it_published_on_the_commit_finished
+    pre_release(tags: { "v2.0.0-beta.1" => SHA }, releases: ["v2.0.0-beta.1"])
+    run_untagged({}, record: { tags: ["v2.0.0-beta.1"] })
+
+    assert_equal [[], "", "tag=v2.0.0-beta.1"], [github.published, annotations, outputs.lines.fetch(2).chomp]
+    assert_includes summary, "GitHub has published v2.0.0-beta.1, and its record is finished.\n"
+  end
+
   private
 
   def pre_release(tags:, releases: [], trunk: [RELEASED, SHA])
-    files = InvoiceRepository::HELD.fetch(:files).merge([".config/cutter.yml", SHA] => "breaking: pre-release\n")
+    files = InvoiceRepository::HELD.fetch(:files).merge([".config/cutter.yml", SHA] => "breaking: pre-release\n",
+                                                        ["CHANGELOG.md", "trunk"] => InvoiceChangelog::TAGGED)
     held(trunk:, tags: { "v1.4.0" => RELEASED, **tags }, releases: ["v1.4.0", *releases], files:)
   end
 end

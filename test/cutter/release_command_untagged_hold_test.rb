@@ -25,13 +25,6 @@ class ReleaseCommandUntaggedHoldTest < UntaggedTestCase
                                       "changes")
   end
 
-  def test_leaves_the_commit_to_the_run_for_a_published_tag_on_it
-    held(tags: HELD.fetch(:tags).merge("v1.0.0" => SHA), releases: ["v0.3.2", "v1.0.0"])
-    run_untagged
-
-    assert_released_nothing_and_notes("v1.0.0 points at 4f2a9c1 already, so the run for that tag releases it")
-  end
-
   def test_tags_nothing_when_another_job_of_the_run_failed
     held(jobs: [Cutter::Job.new(1, "test", "failure"), PASSED.last])
     run_untagged
