@@ -11,7 +11,7 @@ These pages are for maintainers who call Cutter's workflows from their repositor
 
 **New to Cutter?** Start with [Getting started](getting-started.md). It takes a Ruby gem from no release workflow to its first release, and the steps carry over to other kinds of project.
 
-**Already releasing with another tool?** Read [Why a release is a tag on a proven commit](explanation/releases.md) first: Cutter makes no release commit, so moving to it changes where your version number lives.
+**Already releasing with another tool?** Read [Why a release is a tag on a proven commit](explanation/releases.md) first: Cutter doesn't make a release commit, so moving to it changes where your version number lives.
 
 ## Getting help
 
