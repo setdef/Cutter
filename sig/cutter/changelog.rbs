@@ -861,6 +861,11 @@ module Cutter
     # its entries stay under Unreleased for its major version's release.
     def recorded?: () -> bool
 
+    # Returns true when the tag is a release or may still become one: false
+    # for a tag of a pre-release that `github` has no published release of,
+    # which no run releases. Asks `github` only for a tag of a pre-release.
+    def standing?: (_GitHub github) -> bool
+
     # Returns what the summary says of the published release, such as
     # `Published the release v0.4.0 of 4f2a9c1e0b7d3a5c8f6e2d1b9a0c7e5f3d2b1a09.`
     def said: () -> String
@@ -901,13 +906,18 @@ module Cutter
     def taken?: (Tag tag) -> bool
 
     # Returns each tag of the project on the commit itself, highest version
-    # first. Asks GitHub for the tags as #taken? does.
+    # first, but a tag of a pre-release that GitHub has no published release
+    # of. Asks GitHub for the tags as #taken? does, and whether it has a
+    # release of each tag of a pre-release on the commit.
     def on_commit: () -> Array[Tagged]
 
     # Returns the highest tag of the project on a commit that comes after
-    # this one in its history, or nil when there is none. Asks GitHub only
-    # about the tags of a version above #latest's, all of them when there is
-    # no tag before the commit, one request for each, until one comes after.
+    # this one in its history, or nil when there is none, passing over a tag
+    # of a pre-release that GitHub has no published release of. Asks GitHub
+    # only about the tags of a version above #latest's, all of them when
+    # there is no tag before the commit, one request for each, and one more
+    # for whether GitHub has a release of each such tag of a pre-release,
+    # until one comes after.
     def later: () -> Tagged?
 
     @github: _GitHub

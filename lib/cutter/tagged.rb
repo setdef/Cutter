@@ -28,6 +28,14 @@ module Cutter
 
     def recorded? = !@tag.prerelease?
 
+    def standing?(github)
+      # A tag of a pre-release that GitHub has no release of never becomes
+      # one: its number counts toward the next, so the run for the tag calls
+      # for the number after it, and so does every run for a branch. A tag
+      # of any other version may still be released by the run for it.
+      !@tag.prerelease? || github.release?(@tag.to_s)
+    end
+
     def said = "Published the release #{@tag} of #{@commit}."
 
     def entry = [@tag.prefix, { tag: @tag.to_s, version: version.to_s, commit: @commit }]

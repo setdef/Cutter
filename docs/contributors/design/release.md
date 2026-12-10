@@ -211,6 +211,8 @@ A run for a person's tag of a version without a prerelease part, `v2.0.0` above 
 
 A beta's number counts every tag of the project, wherever its commit is, so a stopped beta uses its number up, as a stopped tag uses its version up.
 
+Cutter holds no run for a branch for a beta's tag that GitHub has no release of ([setdef/Cutter#146](https://github.com/setdef/Cutter/issues/146)). The run for a beta's tag that a person pushes counts that tag in the next number, so it calls for the number after it and stops. No run would ever release such a tag, and holding the runs for its commit and the commits before it would leave their changes unreleased. Cutter still holds the runs for a tag of a version without a prerelease part that has no release, since the run for that tag may release it.
+
 Each pre-release gets a version commit, by ADR 0016, and each kind of file Cutter ships takes the version as its ecosystem's tool writes it. Bundler 4.0.20 refuses a frozen install when `Gemfile.lock` states `2.0.0-beta.1`, where it writes `2.0.0.pre.beta.1`, so one spelling for every kind would break a gem's locked install. uv 0.13.8's `uv version` writes `2.0.0b1` into `pyproject.toml` and `uv.lock`. A file is read back in its own spelling, so the version commit, the tagged tree's check, the files Cutter finds, and the proven-commit rule compare one version. Cutter reads only three numbers and the pre-releases it makes, so a file that states `1.0.0-rc.1` holds the run as before.
 
 The draft carries the prerelease mark, so GitHub never makes a pre-release the latest release, and `stable` counts no pre-release as a higher release, or a patch to an older line would leave `stable` behind.
