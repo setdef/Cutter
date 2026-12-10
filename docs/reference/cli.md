@@ -186,9 +186,9 @@ Writes `.config/cutter.yml` at the root of the git repository, or the file you g
 | Option | What it does |
 | - | - |
 | `--force` | Writes over a settings file that exists, and keeps each setting of it that `cutter init` doesn't write, such as `backports`, `version-files`, `tags-without-v`, and `breaking`. Refuses, with exit status 2, a file Cutter can't use. |
-| `-n`, `--dry-run` | Shows the file it would write, and the rest of its answer, and doesn't write the file. |
-| `--changelog PATH` | Gives the answer that the repository releases one project, with the changelog at PATH, from the repository's root. |
-| `--package PREFIX=CHANGELOG` | Gives the answer that the repository releases packages apart, one with the tag prefix PREFIX and the changelog at CHANGELOG. Give one for each package. |
+| `-n`, `--dry-run` | Shows the file it would write, and the rest of its answer, and doesn't write any file or make any folder. |
+| `--changelog PATH` | Takes your answer that the repository releases one project, with the changelog at PATH, from the repository's root, and doesn't ask. |
+| `--package PREFIX=CHANGELOG` | Takes your answer that the repository releases packages apart, one of them with the tag prefix PREFIX and the changelog at CHANGELOG, and doesn't ask. Give one for each package. |
 | `--no-input` | Doesn't ask, and stops with exit status 2 when it needs an answer. |
 
 It doesn't take an operand: `cutter init extra` stops with exit status 2.
@@ -381,7 +381,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 | `problems` | Each problem, in the order the text lists them: an empty list when there is none. |
 | `problems[].file` | The name of the file the problem is in. |
 | `problems[].line`, `problems[].column` | The problem's place, each an integer counted from 1, or `null` when the problem has none: [A problem's place](#a-problems-place). |
-| `problems[].message` | The problem, in the words the text writes after `FILE: `. |
+| `problems[].message` | The problem, in the words that follow `FILE: ` in the text. |
 
 `cutter lint` writes the document with exit status 0 or 1.
 
@@ -441,7 +441,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 
 - It doesn't ask GitHub for anything, use the network, or need a token.
 - It doesn't run anything your settings hold, such as the `record-command`.
-- `cutter init` doesn't write a workflow, or any file but the settings file and the folders on its path. It moves only the inputs the settings file replaces.
+- `cutter init` doesn't write a workflow, or any file but the settings file and the folders on its path. It moves only the inputs whose settings Cutter's workflows can read from the settings file.
 - It doesn't give a line or column for a problem about a whole file.
 - It doesn't install or update anything, itself included.
 
