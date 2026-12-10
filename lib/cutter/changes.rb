@@ -8,9 +8,6 @@ module Cutter
   class Changes
     include Enumerable
 
-    # From the least a change can raise a version to the most.
-    ORDER = %i[patch minor major].freeze
-
     def initialize(entries)
       @entries = entries
     end
@@ -31,6 +28,6 @@ module Cutter
 
     private
 
-    def change = ORDER.rfind { |level| @entries.any? { it.change == level } } || :patch
+    def change = Entry::ORDER.fetch(@entries.map(&:rank).max || 0)
   end
 end

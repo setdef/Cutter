@@ -143,6 +143,10 @@ module Cutter
     # it makes unless it starts with MARKER.
     HEADINGS: Hash[String, change]
 
+    # The changes, from the one that raises a version least to the one that
+    # raises it most.
+    ORDER: Array[change]
+
     # The name of the heading the entry is under, such as `Added`.
     attr_reader heading: String
 
@@ -158,6 +162,11 @@ module Cutter
     # the change its heading makes.
     def change: () -> change
 
+    # Returns the place of #change in ORDER, from 0 for a patch to 2 for a
+    # major change, so that an entry whose change raises a version more has
+    # the higher rank.
+    def rank: () -> Integer
+
     # Returns the first line of the entry's text, without its line ending.
     def first_line: () -> String
 
@@ -168,10 +177,6 @@ module Cutter
   # The entries a release lists, in the changelog's order.
   class Changes
     include Enumerable[Entry]
-
-    # The changes, from the one that raises a version least to the one that
-    # raises it most.
-    ORDER: Array[change]
 
     # Lists `entries`.
     def initialize: (Array[Entry] entries) -> void
