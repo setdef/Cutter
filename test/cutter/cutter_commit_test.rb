@@ -16,6 +16,20 @@ class CutterCommitTest < Minitest::Test
     assert_equal "1.3.0", Cutter::CutterCommit.new(Cutter::CutterCommit.record("invoice/v1.3.0").to_s).recorded_version
   end
 
+  def test_says_which_subjects_cutter_writes
+    assert_equal [true, true, false],
+                 [Cutter::CutterCommit.record("v0.4.0"), Cutter::CutterCommit.version(["v0.4.0"]),
+                  Cutter::CutterCommit.new("fix: undo CSV")].map(&:written_by_cutter?)
+  end
+
+  def test_gives_the_tag_whose_release_it_records
+    assert_equal "invoice/v1.3.0", Cutter::CutterCommit.record("invoice/v1.3.0").recorded_tag
+  end
+
+  def test_gives_no_recorded_tag_for_a_subject_it_did_not_write
+    assert_nil Cutter::CutterCommit.version(["v0.4.0"]).recorded_tag
+  end
+
   def test_gives_no_version_for_a_subject_it_did_not_write
     assert_nil Cutter::CutterCommit.new("fix: chore: record v0.4.0 in the changelog").recorded_version
   end

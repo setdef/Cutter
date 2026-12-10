@@ -36,6 +36,15 @@ class CutterCommitVersionTest < Minitest::Test
     assert_nil Cutter::CutterCommit.new("chore: write the docs into the version files").refusal
   end
 
+  def test_gives_the_tags_a_commit_writes
+    assert_equal ["invoice/v0.4.0", "receipt/v1.3.0"],
+                 Cutter::CutterCommit.version(["invoice/v0.4.0", "receipt/v1.3.0"]).written_tags
+  end
+
+  def test_gives_no_written_tags_for_a_subject_it_did_not_write
+    assert_nil Cutter::CutterCommit.record("v0.4.0").written_tags
+  end
+
   def test_gives_no_recorded_version_for_the_commit_that_writes_a_version
     assert_nil Cutter::CutterCommit.version(["v0.4.0"]).recorded_version
   end

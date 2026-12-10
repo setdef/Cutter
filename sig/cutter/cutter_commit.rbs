@@ -7,8 +7,8 @@ module Cutter
     # workflow records a release in the changelog, such as `chore: record
     # v0.4.0 in the changelog`, or, for a package of several, with its tag
     # prefix before the `v`, such as `chore: record ferro-url/v0.3.0 in the
-    # changelog`. Captures the release's version, such as `0.3.0`, as
-    # `version`.
+    # changelog`. Captures the release's tag, such as `ferro-url/v0.3.0`, as
+    # `tag`, and its version, such as `0.3.0`, as `version`.
     RECORD: Regexp
 
     # Matches the form of a tag, such as `v0.4.0`, or, for a package of
@@ -19,7 +19,8 @@ module Cutter
     # workflow writes versions into a project's version files, such as
     # `chore: write v0.4.0 into the version files`, or, for packages, with
     # each tag after a comma and a space, such as `chore: write invoice/v0.4.0,
-    # receipt/v1.3.0 into the version files`.
+    # receipt/v1.3.0 into the version files`. Captures the tags, as they
+    # stand between `write` and `into`, as `tags`.
     VERSION: Regexp
 
     # Returns the commit that records the release of `tag`, such as `v0.4.0`
@@ -44,9 +45,22 @@ module Cutter
     # of it comes back with the next passing run.
     def refusal: () -> String?
 
+    # Returns true when Cutter's release workflow writes commits of the
+    # subject: it is the subject of a record commit or of a version commit.
+    def written_by_cutter?: () -> bool
+
     # Returns the version of the release the commit records, such as
     # `0.4.0`, or nil when it isn't a record commit.
     def recorded_version: () -> String?
+
+    # Returns the tag of the release the commit records, such as `v0.4.0`
+    # or `ferro-url/v0.3.0`, or nil when it isn't a record commit.
+    def recorded_tag: () -> String?
+
+    # Returns the tags whose versions the commit writes into the version
+    # files, such as `["invoice/v0.4.0", "receipt/v1.3.0"]`, in the
+    # subject's order, or nil when it isn't the commit that writes them.
+    def written_tags: () -> Array[String]?
 
     @subject: String
   end

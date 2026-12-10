@@ -1,0 +1,49 @@
+# frozen_string_literal: true
+
+module Cutter
+  class Proof
+    def initialize(commit, said, run)
+      @commit = commit
+      @said = said
+      @run = run
+    end
+
+    def tell(step)
+      step.output(outputs)
+      step.notice(to_s)
+    end
+
+    def outputs = { proven: true, "run-id": @run.id }
+
+    def to_s = "#{@commit[0, 7]} proves nothing new: #{@said}, and every job of its parent's #{@run} passed."
+  end
+
+  class Doubt
+    def initialize(commit, reason)
+      @commit = commit
+      @reason = reason
+    end
+
+    def tell(step)
+      step.output(outputs)
+      step.notice(to_s)
+    end
+
+    def outputs = { proven: false, "run-id": "" }
+
+    def to_s = "#{@commit[0, 7]} may prove something new: #{@reason}."
+  end
+
+  class Unclaimed < Doubt
+    REASON = "it is no commit Cutter writes"
+
+    def initialize(commit) = super(commit, REASON)
+
+    def tell(step)
+      # Nearly every commit is one, so it gets no annotation on the run's
+      # page.
+      step.output(outputs)
+      step.summarize(to_s)
+    end
+  end
+end

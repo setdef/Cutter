@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../build_cop/red_job"
+require_relative "../job"
 
 module Cutter
   module GitHub
@@ -19,6 +20,8 @@ module Cutter
         # runner's name.
         job["conclusion"] != "cancelled" || job.fetch("steps").any? || !job["runner_name"].to_s.empty?
       end
+
+      def self.job(json) = Job.new(json.fetch("id"), json.fetch("name"), json["conclusion"])
 
       def initialize(connection, repository, run)
         @connection = connection

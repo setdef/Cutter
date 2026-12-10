@@ -5,13 +5,13 @@ module Cutter
     # The subject of the commit with which Cutter's release workflow records
     # a release in the changelog: of a project's tag, or of a package's,
     # whose tag prefix comes before the `v`.
-    RECORD = %r{\Achore: record [\w.@/-]*v(?<version>\d+\.\d+\.\d+) in the changelog\z}
+    RECORD = %r{\Achore: record (?<tag>[\w.@/-]*v(?<version>\d+\.\d+\.\d+)) in the changelog\z}
     # A tag: a package's has its tag prefix before the `v`.
     TAG = %r{[\w.@/-]*v\d+\.\d+\.\d+}
     # The subject of the commit with which Cutter's release workflow writes
     # the versions it releases into a project's version files: one tag, or
     # the tags of several packages, each after a comma and a space.
-    VERSION = /\Achore: write #{TAG}(?:, #{TAG})* into the version files\z/
+    VERSION = /\Achore: write (?<tags>#{TAG}(?:, #{TAG})*) into the version files\z/
 
     def self.record(tag) = new("chore: record #{tag} in the changelog")
 
@@ -32,6 +32,12 @@ module Cutter
       end
     end
 
+    def written_by_cutter? = RECORD.match?(@subject) || VERSION.match?(@subject)
+
     def recorded_version = RECORD.match(@subject)&.[](:version)
+
+    def recorded_tag = RECORD.match(@subject)&.[](:tag)
+
+    def written_tags = VERSION.match(@subject)&.[](:tags)&.split(", ")
   end
 end

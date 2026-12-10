@@ -188,6 +188,11 @@ module Cutter
       # GitHub's pages of 30 jobs. One request for each page.
       def jobs: () -> Array[Job]
 
+      # Returns every job of the repository's run whose ID is `run`, on its
+      # latest attempt, as `jobs` gives those of the run this client is for.
+      # One request for each page.
+      def run_jobs: (String | Integer run) -> Array[Job]
+
       # Returns true when the run uploaded an artifact named `name`, by
       # asking for the run's artifacts of that name. One request.
       def artifact_uploaded?: (String name) -> bool
@@ -619,6 +624,23 @@ module Cutter
       @runs: WorkflowRuns
     end
 
+    # The proven-commit step's port to GitHub, over a repository's REST API.
+    class ProofClient < Client
+      # Returns the commit whose full SHA is `sha`, with its message and the
+      # SHA of each parent, from git's commit object. One request.
+      def commit: (String sha) -> CommitObject
+
+      # Returns each entry of the tree of the commit `commit`, as
+      # TreeListing#entries gives them. One request.
+      def entries: (String commit) -> Hash[String, TreeEntry]?
+
+      # Returns every run of the workflow whose file is named `workflow`,
+      # such as `ci.yml`, for the commit whose full SHA is `commit`, for any
+      # event and in any state, following GitHub's pages of 100 runs. One
+      # request for each page.
+      def runs_of: (String workflow, String commit) -> Array[SeenRun]
+    end
+
     # The build cop's watch's port to GitHub, over a repository's REST API.
     class WatchClient < Repository
       # Returns the runs of the workflow whose file is named `workflow` that
@@ -647,6 +669,9 @@ module Cutter
       # job that never got a runner: one GitHub canceled with no steps and
       # no runner's name.
       def self.runner?: (Hash[String, untyped] json) -> bool
+
+      # Returns the job that `json`, one of GitHub's job objects, describes.
+      def self.job: (Hash[String, untyped] json) -> Job
 
       # Asks through `connection` about the run `run` of the repository whose
       # API path is `repository`, such as `repos/acme/invoice`.

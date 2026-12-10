@@ -17,11 +17,9 @@ module Cutter
         @run_id = run_id
       end
 
-      def jobs
-        RunJobs.new(connection, repository, @run_id).all.map do |job|
-          Job.new(job.fetch("id"), job.fetch("name"), job["conclusion"])
-        end
-      end
+      def jobs = run_jobs(@run_id)
+
+      def run_jobs(run) = RunJobs.new(connection, repository, run).all.map { RunJobs.job(it) }
 
       def artifact_uploaded?(name)
         get("actions/runs/#{@run_id}/artifacts?#{URI.encode_www_form(name:)}").json.fetch("total_count").positive?

@@ -14,6 +14,9 @@ module Cutter
     # stores as a blob.
     def blob?: () -> bool
 
+    # Returns true when the entry is a folder, which git stores as a tree.
+    def folder?: () -> bool
+
     # Returns the mode and the type, which are the same for an entry whose
     # contents alone changed between two commits.
     def kind: () -> [String, String]

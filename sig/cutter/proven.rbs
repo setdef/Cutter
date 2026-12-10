@@ -1,0 +1,390 @@
+module Cutter
+  # What the proven-commit step asks of GitHub, beside what the version
+  # files and the settings ask.
+  interface _Proving
+    include _GitHub
+
+    # Returns the commit whose full SHA is `sha`, with its message and its
+    # parents.
+    def commit: (String sha) -> CommitObject
+
+    # Returns each entry of the tree of the commit `commit`, by its path,
+    # or nil when GitHub cuts the listing short.
+    def entries: (String commit) -> Hash[String, TreeEntry]?
+
+    # Returns every run of the workflow whose file is named `workflow` for
+    # the commit `commit`, for any event and in any state.
+    def runs_of: (String workflow, String commit) -> Array[SeenRun]
+
+    # Returns every job of the run whose ID is `run`, on its latest attempt.
+    def run_jobs: (String | Integer run) -> Array[Job]
+  end
+
+  # The step that says whether the commit a run is for proves nothing new:
+  # whether it is a commit Cutter writes that changes nothing its parent's
+  # passing run didn't prove, and which run that is.
+  class ProvenCommand
+    # Reads the run from `env`, a step's variables, in which each of the
+    # release workflow's inputs that `env` lacks reads as its default,
+    # writes the step's annotations to `out`, and waits for the parent's run
+    # with `timer`.
+    def initialize: (Hash[String, String] env, IO | StringIO out, BuildCop::_Timer timer) -> void
+
+    # Says whether the commit the run is for, `GITHUB_SHA`, proves nothing
+    # new, and returns 0. Sets the step's `proven` output to `true` and its
+    # `run-id` output to the ID of the parent's run, with a notice that says
+    # what the commit changes and which run passed, only when all of these
+    # hold: the commit's subject is one CutterCommit writes, a version
+    # commit's or a record commit's; it has one parent; for a version
+    # commit, it changes no file but the version files, declared or found
+    # at the parent, of the packages whose tags its subject names, and no
+    # line of them but the ones that state a version, each from a lower one
+    # to its tag's; for a record commit, the project's settings come from
+    # the settings file, give no record-command, and it changes no file but
+    # the changelog of the package whose tag its subject names; and the
+    # newest run of the caller's workflow for the parent, on a push or a
+    # dispatch, ended with every job a success, waited for while it goes
+    # until `timer` is over. Otherwise sets `proven` to `false` and `run-id`
+    # to empty, with a line in the summary for a commit Cutter doesn't
+    # write, and a notice that says why for any other, a GitHub::Error
+    # included. Raises any other error.
+    def run: (_Proving github) -> Integer
+
+    @env: Hash[String, String]
+    @step: Step
+    @timer: BuildCop::_Timer
+
+    private def verdict: (_Proving github) -> _Verdict
+    private def commit: () -> String
+  end
+
+  # A verdict on whether a commit proves nothing new.
+  interface _Verdict
+    # Sets the step's `proven` and `run-id` outputs, and says why.
+    def tell: (Step step) -> void
+  end
+
+  # A commit Cutter wrote, with one parent, and what the parent's run
+  # proved of it.
+  class ProvenClaim
+    # Reads the run from `env`, asks `github`, and judges the commit
+    # against its parent, `parent`, a full SHA.
+    def initialize: (Hash[String, String] env, _Proving github, String parent) -> void
+
+    # Returns a Proof when the commit, whose subject `cutter` holds,
+    # changes only what a commit of its kind may, by its settings, and the
+    # parent's run passed, waiting with `timer` while it goes, and a Doubt
+    # that says why otherwise.
+    def verdict: (CutterCommit cutter, BuildCop::_Timer timer) -> _Verdict
+
+    @env: Hash[String, String]
+    @github: _Proving
+    @parent: String
+
+    private def judged: (_Allowance allowance, BuildCop::_Timer timer) -> _Verdict
+    private def allowance: (CutterCommit cutter) -> (_Allowance | String)
+    private def unallowed: (_Allowance allowance) -> String?
+    private def proven: (_Allowance allowance, BuildCop::_Timer timer) -> _Verdict
+    private def commit: () -> String
+  end
+
+  # What a commit of one kind may change.
+  interface _Allowance
+    # Returns why Cutter can't judge the commit, from its subject and the
+    # settings alone, or nil.
+    def problem: () -> String?
+
+    # Returns true when the commit may change the path `path`, which
+    # `change` lists as changed.
+    def allows?: (TreeChange change, String path) -> bool
+
+    # Returns what the commit changes, for a commit that proves nothing new.
+    def said: () -> String
+
+    # Returns what a commit of the kind changes, for one that changes more.
+    def limit: () -> String
+  end
+
+  # What the commit that writes versions into the version files may change:
+  # the lines of the files a version commit on its parent writes.
+  class VersionAllowance
+    # Judges the commit whose parent is `parent` through `github`, with the
+    # packages of `packages`, and the tags named `names`, from its subject.
+    def initialize: (_Proving github, String parent, _Packages packages, Array[String] names) -> void
+
+    # Returns the first tag's Tag#problem, such as a tag of no package.
+    def problem: () -> String?
+
+    # Returns true when `change` rewrites the file at `path`, and its
+    # contents are those of the parent's, with each version line that a
+    # version commit writes rewritten from a lower version to its tag's.
+    # Reads the files at the parent, the first time it asks.
+    def allows?: (TreeChange change, String path) -> bool
+
+    # Returns `it writes`, the tags, and `into the version files and
+    # changes nothing else`.
+    def said: () -> String
+
+    # Returns what such a commit changes.
+    def limit: () -> String
+
+    @github: _Proving
+    @parent: String
+    @tags: Array[[Project, Tag]]
+    @lines: VersionLines?
+
+    private def lines: () -> VersionLines
+    private def written: (Project project, Tag tag) -> Array[WrittenLine]
+  end
+
+  # The version files of a commit's parent, rewritten.
+  class VersionLines
+    # Reads the files of `lines` at the commit `commit` through `github`,
+    # each once, the first time it asks.
+    def initialize: (_Contents github, String commit, Array[WrittenLine] lines) -> void
+
+    # Returns the SHA git names the file at `path` by once each of its
+    # lines is written, or nil when no line is at `path`, there is no file
+    # there, or a line at it states a version higher than its own or one
+    # it can't read.
+    def sha: (String path) -> String?
+
+    # Returns the SHA git names a file whose contents are `text` by.
+    def self.blob: (String text) -> String
+
+    # Returns `text` with each of `lines` written, or nil when one of them
+    # doesn't raise its version there, by WrittenLine#raises?.
+    def self.rewritten: (String text, Array[WrittenLine] lines) -> String?
+
+    @texts: CommitTexts
+    @lines: Array[WrittenLine]
+  end
+
+  # A version file's line, with the version a version commit writes there.
+  class WrittenLine
+    # The line of `file`, where a commit writes `version`, such as `0.4.0`.
+    def initialize: (VersionFile file, String version) -> void
+
+    # Returns the file's path.
+    def path: () -> String
+
+    # Returns true when `text`, the file's contents, states on the line
+    # the version, or a lower version of three numbers.
+    def raises?: (String text) -> bool
+
+    # Returns `text` with the version written on the line.
+    def written: (String text) -> String
+
+    @file: VersionFile
+    @version: String
+  end
+
+  # What the commit that records a release in the changelog may change: the
+  # changelog of the package whose tag it names.
+  class RecordAllowance
+    # Why a project with a record-command proves something new.
+    COMMANDED: String
+
+    # Why a project whose settings come from the inputs does.
+    UNREAD: String
+
+    # Returns the allowance of the commit that records the tag named
+    # `name`, for `settings`, or UNREAD when they aren't `file` itself, the
+    # settings file Settings.file read.
+    def self.of: (_Settings settings, (FileSettings | UnusableSettings)? file, String name) -> (RecordAllowance | String)
+
+    # Judges the commit that records the tag named `name`, with `settings`.
+    def initialize: (_Settings settings, String name) -> void
+
+    # Returns the tag's Tag#problem, or COMMANDED for a project with a
+    # record-command, or nil.
+    def problem: () -> String?
+
+    # Returns true when `path` is the changelog, and `change` rewrites it.
+    def allows?: (TreeChange change, String path) -> bool
+
+    # Returns `it records`, the tag, `in`, the changelog, and `and changes
+    # nothing else`.
+    def said: () -> String
+
+    # Returns what such a commit changes.
+    def limit: () -> String
+
+    @project: Project
+    @tag: Tag
+    @command: String
+
+    private def changelog: () -> String
+  end
+
+  # How two commits' trees differ.
+  class TreeChange
+    # Returns how the tree of the commit `after` differs from that of the
+    # commit `before`, through `github`, or nil when GitHub cuts either
+    # listing short. Two requests.
+    def self.between: (_Proving github, String before, String after) -> TreeChange?
+
+    # Returns the entries of `tree` that are no folder.
+    def self.files: (Hash[String, TreeEntry] tree) -> Hash[String, TreeEntry]
+
+    # Compares the files and submodules of `before`, the parent's entries by
+    # path, with those of `after`, the commit's, leaving out folders.
+    def initialize: (Hash[String, TreeEntry] before, Hash[String, TreeEntry] after) -> void
+
+    # Returns the path of each entry that one tree lacks, or that differs
+    # in mode, type, or object.
+    def paths: () -> Array[String]
+
+    # Returns the first of `paths` that `allowance` doesn't allow, or nil.
+    def beyond: (_Allowance allowance) -> String?
+
+    # Returns true when both trees hold a file at `path`, of the same mode.
+    def rewritten?: (String path) -> bool
+
+    # Returns true when both trees hold a file at `path`, of the same mode,
+    # and the commit's contents there are those git names `sha`.
+    def rewritten_to?: (String path, String? sha) -> bool
+
+    @before: Hash[String, TreeEntry]
+    @after: Hash[String, TreeEntry]
+  end
+
+  # The run of the caller's workflow for a commit's parent, which proves
+  # the commit when it passed.
+  class ProvingRun
+    # Seconds between looks at a run that goes on.
+    INTERVAL: Integer
+
+    # Seconds the step waits for that run at most.
+    LIMIT: Integer
+
+    # Looks through `github` for the runs of the workflow whose file is
+    # named `workflow` for the commit `commit`.
+    def initialize: (_Proving github, String workflow, String commit) -> void
+
+    # Returns the newest run for a push or a dispatch of the commit, once
+    # it has ended with every job a success, looking again after each
+    # INTERVAL while it goes, until `timer` is over. Returns why otherwise:
+    # no such run, a run still going, a run with no job, or the jobs that
+    # didn't pass.
+    def found: (BuildCop::_Timer timer) -> (SeenRun | String)
+
+    # Returns why `jobs`, those of the run that `where` names, don't prove
+    # the commit: none, or some that didn't pass. Returns nil when they do.
+    def self.unpassed: (Array[Job] jobs, String where) -> String?
+
+    @github: _Proving
+    @workflow: String
+    @commit: String
+
+    private def newest: () -> SeenRun?
+    private def judged: (SeenRun run) -> (SeenRun | String)
+    private def ran: (SeenRun run) -> String
+    private def parent: () -> String
+  end
+
+  # A run of a workflow, as GitHub lists it.
+  class SeenRun
+    # The run whose ID is `id`, of the event named `event`, whose status is
+    # `status`, and whose page is at `url`.
+    def initialize: (id: Integer, event: String, status: String, url: String) -> void
+
+    # The run's ID.
+    attr_reader id: Integer
+
+    # Returns true when the run tested the commit it is for, as a run of
+    # one of Trigger::EVENTS does.
+    def of_commit?: () -> bool
+
+    # Returns true until GitHub says the run is completed.
+    def going?: () -> bool
+
+    # Returns `run [ID](URL)`, for the summary.
+    def to_s: () -> String
+
+    @id: Integer
+    @event: String
+    @status: String
+    @url: String
+  end
+
+  # A commit as git stores it.
+  class CommitObject
+    # The commit whose full SHA is `sha`, whose message is `message`, and
+    # whose parents' full SHAs are `parents`.
+    def initialize: (String sha, String message, Array[String] parents) -> void
+
+    # Returns the commit's subject, the message's first line, read as one
+    # Cutter may have written.
+    def cutter: () -> CutterCommit
+
+    # Returns true when the subject is one Cutter writes, as
+    # CutterCommit#written_by_cutter? says.
+    def claimed?: () -> bool
+
+    # Returns the full SHA of the commit's one parent, or nil when it has
+    # none, or several.
+    def parent: () -> String?
+
+    # Returns why a commit with other than one parent isn't Cutter's.
+    def parents_problem: () -> String
+
+    @sha: String
+    @message: String
+    @parents: Array[String]
+  end
+
+  # The verdict that a commit proves nothing new.
+  class Proof
+    # The commit whose full SHA is `commit`, which changes what `said`
+    # says, and whose parent's run `run` passed.
+    def initialize: (String commit, String said, SeenRun run) -> void
+
+    # Sets `proven` to `true` and `run-id` to the run's ID, with a notice.
+    def tell: (Step step) -> void
+
+    # Returns the step's outputs: `proven` and `run-id`.
+    def outputs: () -> Hash[Symbol, untyped]
+
+    # Returns what the notice says: that the commit proves nothing new,
+    # what it changes, and which run passed.
+    def to_s: () -> String
+
+    @commit: String
+    @said: String
+    @run: SeenRun
+  end
+
+  # The verdict that a commit may prove something new, for a reason a
+  # notice gives.
+  class Doubt
+    # The commit whose full SHA is `commit`, for the reason `reason`.
+    def initialize: (String commit, String reason) -> void
+
+    # Sets `proven` to `false` and `run-id` to empty, with a notice.
+    def tell: (Step step) -> void
+
+    # Returns the step's outputs: `proven` and `run-id`.
+    def outputs: () -> Hash[Symbol, untyped]
+
+    # Returns what the notice says: that the commit may prove something
+    # new, and why.
+    def to_s: () -> String
+
+    @commit: String
+    @reason: String
+  end
+
+  # The verdict on a commit Cutter doesn't write.
+  class Unclaimed < Doubt
+    # Why such a commit may prove something new.
+    REASON: String
+
+    # The commit whose full SHA is `commit`.
+    def initialize: (String commit) -> void
+
+    # Sets `proven` to `false` and `run-id` to empty, with a line in the
+    # summary alone.
+    def tell: (Step step) -> void
+  end
+end
