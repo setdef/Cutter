@@ -12,7 +12,7 @@ class VersionFilesInputSettingsTest < Minitest::Test
 
   def initialize(name)
     super
-    @declared = Cutter::DeclaredFiles.new(Cutter::VersionFile.list([GEM]))
+    @declared = Cutter::FileOnlySettings.new({ "version-files" => [GEM] })
     @github = FakeGitHub.new
   end
 
@@ -30,7 +30,7 @@ class VersionFilesInputSettingsTest < Minitest::Test
 
   def test_takes_an_empty_list_beside_a_packages_input
     settings = Cutter::InputSettings.new(INPUTS.merge("CUTTER_PACKAGES" => "invoice/ CHANGELOG.md"),
-                                         Cutter::Backports::DEFAULT, Cutter::DeclaredFiles.new([]))
+                                         Cutter::FileOnlySettings.new({ "version-files" => [] }))
 
     assert_nil settings.problem
   end
@@ -39,5 +39,5 @@ class VersionFilesInputSettingsTest < Minitest::Test
 
   def paths(project) = project.files_at(@github, NO_RELEASE).files.map(&:path)
 
-  def inputs(env) = Cutter::InputSettings.new(env, Cutter::Backports::DEFAULT, @declared)
+  def inputs(env) = Cutter::InputSettings.new(env, @declared)
 end

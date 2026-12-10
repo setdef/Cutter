@@ -33,17 +33,16 @@ module Cutter
     def self.file: (_Env env, _Contents github) -> (FileSettings | UnusableSettings)?
 
     # Returns the step's inputs in `env`, as .inputs reads them, beside the
-    # backport policy and the version files of `file`, a settings file that
-    # holds none of the release and version workflows' settings, or beside
-    # the defaults when there is no file.
+    # settings that only `file` gives, a settings file that holds none of
+    # the release and version workflows' settings, or beside their defaults
+    # when there is no file.
     def self.beside: (_Env env, FileSettings? file) -> (InputSettings | UnusableSettings)
 
-    # Returns the step's inputs in `env`, as InputSettings reads them, with
-    # `backports`, the settings file's policy, the default policy by
-    # default, and `version_files`, the settings file's version files of
-    # one project, by default those of a project that declares none, or
-    # UnusableSettings with InputSettings#problem when it has one.
-    def self.inputs: (_Env env, ?Backports backports, ?_VersionFiles version_files) -> (InputSettings | UnusableSettings)
+    # Returns the step's inputs in `env`, as InputSettings reads them, beside
+    # `file_only`, the settings only a settings file gives, by default their
+    # defaults, or UnusableSettings with InputSettings#problem when it has
+    # one.
+    def self.inputs: (_Env env, ?FileOnlySettings file_only) -> (InputSettings | UnusableSettings)
   end
 
   # What Settings.read asks of GitHub.
@@ -122,6 +121,27 @@ module Cutter
     private def checked: (untyped document) -> (FileSettings | UnusableSettings)
   end
 
+  # The settings that only a settings file gives, which Cutter reads
+  # whichever of the file and the inputs gives the others: the backport
+  # policy, and the version files of a repository of one project.
+  class FileOnlySettings
+    # Reads `values`, a mapping of settings that SettingsCheck finds no
+    # problem in, by default none, which gives each its default.
+    def initialize: (?Hash[String, untyped] values) -> void
+
+    # Returns the backport policy that `backports` gives, which is the
+    # default policy for each kind of fix it leaves out.
+    def backports: () -> Backports
+
+    # Returns the version files of the repository's one project that
+    # `version-files` declares, as DeclaredFiles.of reads them, the same
+    # object each time.
+    def version_files: () -> _VersionFiles
+
+    @values: Hash[String, untyped]
+    @version_files: _VersionFiles?
+  end
+
   # The settings a settings file gives, once Cutter finds it can use them.
   class FileSettings
     # Each setting's value when the file leaves its key out: the documented
@@ -143,9 +163,9 @@ module Cutter
     # gives.
     def packages: () -> _Packages
 
-    # Returns the version files of the repository's one project that the
-    # file's `version-files` declares, as DeclaredFiles.of reads them.
-    def version_files: () -> _VersionFiles
+    # The settings the file gives that no input gives, which Cutter reads
+    # whichever of the file and the inputs gives the others.
+    attr_reader file_only: FileOnlySettings
 
     # Returns the title the file gives.
     def title: () -> String
@@ -183,6 +203,7 @@ module Cutter
 
     @given: Hash[String, untyped]
     @values: Hash[String, untyped]
+    @file_only: FileOnlySettings
 
     private def changelog: () -> String
     private def entries: () -> Array[Hash[String, untyped]]

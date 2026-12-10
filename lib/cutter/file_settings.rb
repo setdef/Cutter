@@ -1,10 +1,9 @@
 # frozen_string_literal: true
 
-require_relative "backports"
 require_relative "build_cop/file_settings"
+require_relative "file_only_settings"
 require_relative "package_line"
 require_relative "packages"
-require_relative "declared_files"
 require_relative "sole_project"
 
 module Cutter
@@ -21,7 +20,11 @@ module Cutter
     def initialize(values)
       @given = values
       @values = DEFAULTS.merge(values)
+      @file_only = FileOnlySettings.new(values)
     end
+
+    # @dynamic file_only
+    attr_reader :file_only
 
     def inputs_given? = false
 
@@ -31,7 +34,7 @@ module Cutter
 
     def packages
       lines = entries.map { PackageLine.entry(it) }
-      lines.empty? ? SoleProject.new(changelog, version_files) : Packages.new(lines, changelog)
+      lines.empty? ? SoleProject.new(changelog, @file_only.version_files) : Packages.new(lines, changelog)
     end
 
     def title = @values.fetch("title")
@@ -40,9 +43,7 @@ module Cutter
 
     def release_without_tag? = @values.fetch("release-without-tag")
 
-    def version_files = DeclaredFiles.of(@values)
-
-    def backports = Backports.read(@values["backports"].to_h)
+    def backports = @file_only.backports
 
     def build_cop = (BuildCop::FileSettings.new(@values["build-cop"].to_h) if @values.key?("build-cop"))
 

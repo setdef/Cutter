@@ -203,15 +203,13 @@ module Cutter
     # `packages` input that lists packages.
     BESIDE_PACKAGES: String
 
-    # Reads the inputs from `env`, beside `backports`, the policy of a
-    # settings file that holds none of the inputs' settings, and by
-    # default the default policy, and `version_files`, the
-    # files that state the one project's version in such a file, by default
-    # those of a project that declares none.
-    def initialize: (_Env env, ?Backports backports, ?_VersionFiles version_files) -> void
+    # Reads the inputs from `env`, beside `file_only`, the settings that only
+    # a settings file gives, of a file that holds none of the inputs'
+    # settings, by default their defaults.
+    def initialize: (_Env env, ?FileOnlySettings file_only) -> void
 
-    # The backport policy, which no input gives.
-    attr_reader backports: Backports
+    # Returns the backport policy, which no input gives.
+    def backports: () -> Backports
 
     # Returns the packages input's problem, as Packages#problem gives it,
     # or BESIDE_PACKAGES for version files beside a packages input that
@@ -244,12 +242,12 @@ module Cutter
     DEFAULTS: Hash[String, String]
 
     @env: _Env
-    @backports: Backports
-    @version_files: _VersionFiles
+    @file_only: FileOnlySettings
     @packages: _Packages?
 
     private def changelog: () -> String
     private def packages_text: () -> String
+    private def version_files: () -> _VersionFiles
   end
 
   # The `packages` input of a repository of several packages: one line for

@@ -1,9 +1,8 @@
 # frozen_string_literal: true
 
-require_relative "backports"
+require_relative "file_only_settings"
 require_relative "input_settings"
 require_relative "settings_file"
-require_relative "undeclared_files"
 require_relative "unusable_settings"
 
 module Cutter
@@ -19,7 +18,7 @@ module Cutter
       end
     end
 
-    def self.beside(env, file) = file ? inputs(env, file.backports, file.version_files) : inputs(env)
+    def self.beside(env, file) = file ? inputs(env, file.file_only) : inputs(env)
 
     def self.file(env, github)
       # The commit the run is for, through the contents endpoint, as the
@@ -30,10 +29,10 @@ module Cutter
       SettingsFile.new(text, commit).settings if text
     end
 
-    def self.inputs(env, backports = Backports::DEFAULT, version_files = UndeclaredFiles.new)
-      # The backport policy and the version files have no input, so a file
-      # that holds none of the other settings still gives them.
-      settings = InputSettings.new(env, backports, version_files)
+    def self.inputs(env, file_only = FileOnlySettings.new)
+      # The settings only the file gives have no input, so a file that holds
+      # none of the other settings still gives them.
+      settings = InputSettings.new(env, file_only)
       settings.problem&.then { UnusableSettings.new(it) } || settings
     end
   end

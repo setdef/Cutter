@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
-require_relative "backports"
+require_relative "file_only_settings"
 require_relative "packages"
-require_relative "undeclared_files"
 
 module Cutter
   class InputSettings
@@ -19,19 +18,17 @@ module Cutter
     DEFAULTS = { "CUTTER_CHANGELOG" => "CHANGELOG.md", "CUTTER_PACKAGES" => "", "CUTTER_TITLE" => "",
                  "CUTTER_RECORD_COMMAND" => "", "CUTTER_RELEASE_WITHOUT_TAG" => "true" }.freeze
 
-    def initialize(env, backports = Backports::DEFAULT, version_files = UndeclaredFiles.new)
+    def initialize(env, file_only = FileOnlySettings.new)
       @env = env
-      @backports = backports
-      @version_files = version_files
+      @file_only = file_only
       @packages = nil
     end
 
-    # @dynamic backports
-    attr_reader :backports
+    def backports = @file_only.backports
 
-    def problem = packages.problem || (BESIDE_PACKAGES unless @version_files.none? || packages_text.strip.empty?)
+    def problem = packages.problem || (BESIDE_PACKAGES unless version_files.none? || packages_text.strip.empty?)
 
-    def packages = @packages ||= Packages.read(packages_text, changelog, @version_files)
+    def packages = @packages ||= Packages.read(packages_text, changelog, version_files)
 
     def title = @env.fetch("CUTTER_TITLE")
 
@@ -48,5 +45,7 @@ module Cutter
     def changelog = @env.fetch("CUTTER_CHANGELOG")
 
     def packages_text = @env.fetch("CUTTER_PACKAGES")
+
+    def version_files = @file_only.version_files
   end
 end
