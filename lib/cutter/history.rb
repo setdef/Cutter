@@ -4,10 +4,10 @@ require_relative "project_tags"
 
 module Cutter
   class History
-    def initialize(github, commit, project)
+    def initialize(github, commit, project, tags = ProjectTags.new(github, project))
       @github = github
       @commit = commit
-      @tags = ProjectTags.new(github, project)
+      @tags = tags
       @ancestry = {}
     end
 

@@ -22,6 +22,8 @@ module Cutter
 
     def lead(prefix) = "#{prefix}#{@mark}"
 
+    def prereleases? = false
+
     private
 
     def pattern(prefix)
@@ -29,5 +31,16 @@ module Cutter
       # longer name can match.
       /\A#{Regexp.escape(lead(prefix))}(?<version>#{@versions})\z/
     end
+  end
+
+  class PrereleaseForm < TagForm
+    # A pre-release Cutter makes: three numbers, `-beta.`, and a number.
+    VERSIONS = /#{NUMBERS}(?:-beta\.(?:0|[1-9]\d*))?/
+
+    def initialize(mark: "v")
+      super(mark:, versions: VERSIONS)
+    end
+
+    def prereleases? = true
   end
 end

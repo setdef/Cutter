@@ -6,9 +6,7 @@ require_relative "since_release"
 
 module Cutter
   class NewChanges
-    def self.at(github, project, commit)
-      new(ChangelogFile.new(github, project.changelog, commit), History.new(github, commit, project))
-    end
+    def self.at(github, project, commit) = project.news_at(github, commit)
 
     def initialize(changelog, history)
       @changelog = changelog

@@ -8,13 +8,15 @@ module Cutter
       @news = news
     end
 
-    def version = @news.changes.version_after(previous)
+    def version = called
 
     def refusal(tag) = (tag.uncalled(@news, version) unless allowed.include?(tag.version))
 
     private
 
     def previous = @news.previous&.version
+
+    def called = @news.changes.version_after(previous)
 
     def allowed
       # Cutter never picks 1.0.0, so it takes the tag of a person who does,

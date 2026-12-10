@@ -141,7 +141,8 @@ module Cutter
 
     # Returns how the project's tags, and each package's after its prefix,
     # are named: the version alone when `tags-without-v` is true, and
-    # otherwise `v` and the version, of three numbers either way.
+    # otherwise `v` and the version, of three numbers, and with `breaking:
+    # pre-release` of a pre-release too, as PrereleaseForm reads them.
     def tag_form: () -> TagForm
 
     # Returns the repository's one project, whose changelog is at
@@ -285,6 +286,12 @@ module Cutter
 
     # `true` or `false`.
     def self.boolean: (untyped value, KeyPath path) -> KeyProblem?
+
+    # The values of `breaking`.
+    BREAKING: Array[String]
+
+    # One of BREAKING.
+    def self.breaking: (untyped value, KeyPath path) -> KeyProblem?
 
     # A path of a file, by FilePath.file?, that isn't empty.
     def self.path: (untyped value, KeyPath path) -> KeyProblem?

@@ -18,6 +18,13 @@ module Cutter
         value.empty? || !FilePath.file?(value)
     end
 
+    # What a breaking entry does from 1.0.0 on.
+    BREAKING = %w[auto-release pre-release].freeze
+
+    def self.breaking(value, path)
+      (path.problem("is not auto-release or pre-release") unless BREAKING.include?(value))
+    end
+
     def self.prefix(value, path) = string(value, path) || TagPrefix.new(value).problem&.then { path.problem(it) }
   end
 end

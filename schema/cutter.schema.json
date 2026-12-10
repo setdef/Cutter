@@ -110,6 +110,11 @@
       "type": "boolean",
       "default": true
     },
+    "breaking": {
+      "description": "What a breaking entry does from 1.0.0 on. auto-release releases the next major version, such as 2.0.0. pre-release releases the next pre-release of it instead, such as 2.0.0-beta.1, and a person releases the major version by pushing its tag. Before 1.0.0 both raise the minor number. No input gives this setting, so Cutter reads it whichever of the file and the inputs gives the others.",
+      "enum": ["auto-release", "pre-release"],
+      "default": "auto-release"
+    },
     "tags-without-v": {
       "description": "Whether the project's tags, and each package's after its tag prefix, are the version alone, such as 0.4.0 or invoice/0.4.0, in place of v and the version. Cutter reads and makes tags of that form alone. No input gives this setting, so Cutter reads it whichever of the file and the inputs gives the others.",
       "type": "boolean",

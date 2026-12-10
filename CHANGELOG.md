@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `breaking: pre-release` in `.config/cutter.yml` releases pre-releases toward a new major version from 1.0.0 on. A passing run for trunk whose changelog calls for 2.0.0 releases `v2.0.0-beta.1`, then `v2.0.0-beta.2` for the next run with new entries. GitHub marks each as a prerelease, so it is never your latest release. Cutter records none of them, moves no `stable` for them, and carries their fixes onto your release lines. You release 2.0.0 by pushing its tag, and its notes list every entry since your last release without a prerelease part. Each pre-release's version is written into your version files as each kind's tool writes it, such as `2.0.0.pre.beta.1` for a gem, and the RubyGems workflow pushes its gems: [`breaking`](docs/reference/release.md#breaking).
+
 ## [0.10.8] - 2026-12-10
 
 ### Fixed

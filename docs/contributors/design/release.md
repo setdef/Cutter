@@ -200,6 +200,21 @@ A gem's releases after its 1.0.0 go to RubyGems.org through a reusable workflow 
 - **The job never fails for a gem it can't push.** It warns and files the release's issue, as the record step does, since a red job in the release's run sends the build cop after the commit just released. A run of the job again pushes what RubyGems.org lacks: RubyGems.org answers 409 to a version it has, and Cutter counts that as pushed. No later run pushes a release by itself, since a run for trunk would have to ask RubyGems.org, on every run, which versions it has.
 - **Nothing of 1.0.0 or before.** A person settles the gem's name with its first push, at 1.0.0, so the workflow pushes only the releases after it, as Cutter never picks 1.0.0.
 
+## Pre-releases toward a major version
+
+With `breaking: pre-release`, a project reads its tags of the pre-releases Cutter makes, `-beta.N` alone, so a stray `-rc.1` tag still changes nothing ([setdef/Cutter#141](https://github.com/setdef/Cutter/issues/141)). Two views of those tags answer different questions:
+
+- **The tags without pre-releases** give the release before, the version, and the notes, since no pre-release is recorded and its entries stay under `## [Unreleased]`. A version raised from a beta would be a beta's version; notes since a beta would leave 2.0.0's notes short.
+- **Every tag** gives whether anything is new, the later-tag and taken-tag checks, and the next number. Counting what is new since the last stable release would release a beta at every passing run.
+
+A run for a person's tag of a version without a prerelease part, `v2.0.0` above all, gets the first view alone. On a beta's own commit, every tag's view finds nothing new, and would stop the tag that ends the pre-releases. So the news, not the setting, picks the rule: `PrereleaseNews` gets `PrereleaseCall`, and any other news `ChangelogCall`. Choosing by the tag lost: the tag's form is the project's, the same for both runs. Adding the rule to `NewChanges` lost to its size: it already forwards the history's questions.
+
+A beta's number counts every tag of the project, wherever its commit is, so a stopped beta uses its number up, as a stopped tag uses its version up.
+
+Each pre-release gets a version commit, by ADR 0013, and each kind of file Cutter ships takes the version as its ecosystem's tool writes it. Bundler 4.0.20 refuses a frozen install when `Gemfile.lock` states `2.0.0-beta.1`, where it writes `2.0.0.pre.beta.1`, so one spelling for every kind would break a gem's locked install. uv 0.13.8's `uv version` writes `2.0.0b1` into `pyproject.toml` and `uv.lock`. A file is read back in its own spelling, so the version commit, the tagged tree's check, the files Cutter finds, and the proven-commit rule compare one version. Cutter reads only three numbers and the pre-releases it makes, so a file that states `1.0.0-rc.1` holds the run as before.
+
+The draft carries the prerelease mark, so GitHub never makes a pre-release the latest release, and `stable` counts no pre-release as a higher release, or a patch to an older line would leave `stable` behind.
+
 ## Commits that prove nothing new
 
 Each release costs the caller a CI run on its record commit, and each new version one on its version commit, and such a commit often changes nothing its parent's passing run didn't prove ([setdef/Cutter#134](https://github.com/setdef/Cutter/issues/134)). `proven.yml` tells the caller's jobs so, early in that run, and gives them the parent's run. A caller's copy of the rule, as setdef/Fledge keeps one, drifts from Cutter's subjects and kinds of commit, so the rule lives here, beside the code that writes those commits.

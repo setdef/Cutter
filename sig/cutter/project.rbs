@@ -27,6 +27,13 @@ module Cutter
     # `ferro-url/`.
     def tag_of: (_ToS version) -> Tag
 
+    # Returns what the project's changelog lists at `commit`, a full SHA,
+    # through `github`, since its releases. For a form that reads
+    # pre-releases, as TagForm#prereleases? says, and no `tag` or a tag of a
+    # pre-release, returns PrereleaseNews; otherwise, as for a person's tag
+    # `v2.0.0`, the news since the releases without a prerelease part.
+    def news_at: (_GitHub github, String commit, ?Tag? tag) -> NewChanges
+
     # Returns the name each release's title starts with in place of the
     # `title` input, or nil, as for a project, which takes its title from
     # the input or the repository's name.

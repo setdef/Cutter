@@ -68,7 +68,7 @@ Cutter doesn't check who pushed a tag. GitHub lets only the accounts that your [
 
 ## Releasing a commit with no tag pushed
 
-A run for `trunk` or a `release/X.Y` branch whose summary says `4f2a9c1 would release as v0.4.0` releases that commit itself, once every other job of the run has passed, from the files that run built and tested. Nobody pushes a tag, and a second CI run doesn't test the commit. With the [`packages`](#packages) input, a run for trunk releases each package whose line of the summary has a version, as [Several packages from one run](#several-packages-from-one-run) describes, and a run for one package's release branch, such as `invoice/release/1.0`, releases that package the same way. Cutter never picks 1.0.0 or a prerelease, so such a run never makes either: `v1.0.0` is a tag you push, as [Release 1.0.0](../how-to/release-1.0.md) says.
+A run for `trunk` or a `release/X.Y` branch whose summary says `4f2a9c1 would release as v0.4.0` releases that commit itself, once every other job of the run has passed, from the files that run built and tested. Nobody pushes a tag, and a second CI run doesn't test the commit. With the [`packages`](#packages) input, a run for trunk releases each package whose line of the summary has a version, as [Several packages from one run](#several-packages-from-one-run) describes, and a run for one package's release branch, such as `invoice/release/1.0`, releases that package the same way. Cutter never picks 1.0.0, so such a run never makes it: `v1.0.0` is a tag you push, as [Release 1.0.0](../how-to/release-1.0.md) says. With [`breaking: pre-release`](#breaking), such a run releases a pre-release, such as `v2.0.0-beta.1`, in place of a new major version, and never the major version itself.
 
 While [`release-without-tag`](#release-without-tag) is `true`, you can't mark a commit as one not to release, in an input, a setting, or the commit's message: Cutter releases each commit on trunk or a release branch whose run passes and whose changelog lists something new. To hold changes back, land them without changelog entries, or behind a flag that is off, until they are ready. To choose each release yourself, set `release-without-tag` to `false`, and push a tag on each commit you release. A run that holds its release, for any cause this section lists, doesn't hold back the commit's changes: Cutter releases them with the next commit it releases.
 
@@ -207,7 +207,7 @@ Cutter never lowers a version that you declared. When a declared file states a v
 
 So raising the files by hand is how you choose a version Cutter never picks, such as 1.0.0: write it into the files, in the commit you tag or an earlier one, and no run writes it back, whether or not the tag is pushed yet. Once the version the run previews is higher than the files state, as after you release 1.0.0 and a fix calls for 1.0.1, the next run writes it ([Release 1.0.0](../how-to/release-1.0.md)).
 
-A file that states a version that isn't three numbers, such as `1.0.0-rc.1`, can't be compared with the preview, so the run doesn't release and files the release's issue, as for a file with no line its declaration describes.
+A file that states a version that isn't three numbers or a pre-release Cutter makes, such as `1.0.0-rc.1`, can't be compared with the preview, so the run doesn't release and files the release's issue, as for a file with no line its declaration describes.
 
 ### A run for a tag you push
 
@@ -227,6 +227,15 @@ Each entry of `version-files` has a `path`, from your repository's root, by the 
 | `below` | Optional: the text a line starts with, after the spaces and tabs that indent it, after which Cutter looks, such as `[package]`. Cutter looks up to the next line, indented as that line is, that starts with this text's first character, so below `[package]` it stops at the next TOML table, below `## Install` at the next heading, and below `"": {` in a JSON file at the next key of the object that holds it. |
 
 Every text is literal, compared byte for byte, and never a regular expression. The version's line is the first line, below the `below` line when there is one, that holds `before`, then a version, then `after`. A version is a digit, then letters, digits, `.`, `+`, and `-`, up to 256 bytes. A declaration has `before` and `after` both, with `below` or without, or a `kind` alone, with a `name` where the kind takes one. No text may hold a line break, and `below` and `name` may not be empty.
+
+Cutter writes a version of three numbers, such as `2.0.0`, alike in every file. It writes a pre-release of [`breaking: pre-release`](#breaking) as each kind's tool writes it, and reads it back in the same spelling:
+
+| Files | Cutter writes `2.0.0-beta.1` as |
+| - | - |
+| `version.rb`, `gemspec`, and `Gemfile.lock` | `2.0.0.pre.beta.1`, as RubyGems writes it. Bundler refuses a frozen install when `Gemfile.lock` states `2.0.0-beta.1`. |
+| `pyproject.toml` and `uv.lock` | `2.0.0b1`, as uv writes it. |
+| `package.json`, `package-lock.json`, `Cargo.toml`, and `Cargo.lock` | `2.0.0-beta.1`. |
+| A file you declare with `before` and `after` | `2.0.0-beta.1`. |
 
 | `kind` | The line Cutter finds |
 | - | - |
@@ -486,6 +495,8 @@ The file also holds the [backport policy](#the-backport-policy), under a `backpo
 
 The file also says whether your tags have a `v`, under a `tags-without-v` key, which no input has, and which is read whichever of the file and the inputs holds the other settings: [`tags-without-v`](#tags-without-v).
 
+The file also says what a breaking entry releases from 1.0.0 on, under a `breaking` key, which no input gives, and which is read whichever of the file and the inputs gives the other settings: [`breaking`](#breaking).
+
 Cutter can't use a file:
 
 - over 64 KiB, which it refuses before it parses it;
@@ -614,6 +625,42 @@ Run your CI workflow for pushes of tags of that form: in its `on.push.tags`, giv
 
 > [!WARNING]
 > **Set it before your first release.** Cutter doesn't read any of the other form's tags, so in a project with `v` tags, turning it on leaves Cutter with no release before the next commit: it calls for 0.1.0, as for a first release, and lists every entry under `## [Unreleased]` as new. Turning it off in a project with tags without the `v` does the same.
+
+### `breaking`
+
+Not in v0.10.8 or earlier: [setdef/Cutter#141](https://github.com/setdef/Cutter/issues/141).
+
+A key of [the settings file](#the-settings-file), which no input gives. It takes `auto-release`, the default, or `pre-release`, and holds for the repository's one project and every package.
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+breaking: pre-release
+```
+<!-- SPDX-SnippetEnd -->
+
+| From 1.0.0 on, a passing run for trunk whose changelog calls for a new major version | `auto-release` | `pre-release` |
+| - | - | - |
+| Releases | The major version, such as `v2.0.0`. | Its next pre-release, such as `v2.0.0-beta.1`, then `v2.0.0-beta.2` for the next run with new entries, numbered from your tags. |
+| The release's notes | The entries new since the release before. | Every entry since your last release without a prerelease part, such as `v1.4.0`. |
+| Records the release, and moves `stable` | Yes, as [The record commit](#the-record-commit) and [Moving `stable`](#moving-stable) describe. | No: the entries stay under `## [Unreleased]`, and `stable` stays at your last release without a prerelease part. |
+| Carries the release's fixes onto your release lines | Yes. | Yes, and the pre-release starts no release line. |
+
+Before 1.0.0, both raise the minor number for a breaking entry, as [How Cutter picks a version](../explanation/versions.md#before-100) says.
+
+With `pre-release`:
+
+- GitHub marks each pre-release as a prerelease, so it is never your repository's latest release.
+- A run has something to release when the changelog lists something new since the last pre-release, and releases nothing otherwise.
+- Each pre-release gets a [version commit](#the-version-commit), as any new version does, so that its tagged tree states its version, in the spelling each file takes: [Declarations](#declarations).
+- [The RubyGems workflow](rubygems.md) pushes each pre-release's gems, which `gem build` names as RubyGems spells the version, such as `invoice-2.0.0.pre.beta.1.gem`.
+- You release the major version by pushing its tag, `v2.0.0`, on a commit whose version files state `2.0.0`, as for [1.0.0](../how-to/release-1.0.md). Its notes list every entry since your last release without a prerelease part, and it is recorded and moves `stable` as any release does. Cutter doesn't release a tag of a pre-release that you push.
+
+> [!WARNING]
+> **Set it before your first pre-release.** With `auto-release`, Cutter reads no tag of a pre-release, so switching back after one leaves those tags out: the next run for trunk releases the major version, with notes since your last release without a prerelease part.
 
 ### `packages`
 

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "changelog_call"
+require_relative "changelog_calls"
 
 module Cutter
   class CalledVersion
@@ -9,6 +9,6 @@ module Cutter
       @news = news
     end
 
-    def problem = ChangelogCall.new(@news).refusal(@tag)
+    def problem = ChangelogCalls.of(@news).refusal(@tag)
   end
 end

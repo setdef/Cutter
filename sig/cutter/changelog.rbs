@@ -876,8 +876,9 @@ module Cutter
   # before it in no history.
   class History
     # Looks through `github` for the releases of `project` before the commit
-    # whose full SHA is `commit`.
-    def initialize: (_GitHub github, String commit, Project project) -> void
+    # whose full SHA is `commit`, among `tags`, by default every tag of the
+    # project.
+    def initialize: (_GitHub github, String commit, Project project, ?ProjectTags tags) -> void
 
     # The full SHA of the commit.
     attr_reader commit: String
@@ -1022,7 +1023,7 @@ module Cutter
   class NewChanges
     # Returns the new entries of the changelog of `project` at the commit
     # `commit`, a full SHA, through `github`, since the releases of
-    # `project`.
+    # `project`, as Project#news_at gives them.
     def self.at: (_GitHub github, Project project, String commit) -> NewChanges
 
     # Compares `changelog`, at the tagged commit, with the changelog at the
@@ -1140,6 +1141,13 @@ module Cutter
     @news: NewChanges
   end
 
+  # The rule each kind of news calls for a version by.
+  module ChangelogCalls
+    # Returns PrereleaseCall for PrereleaseNews, which numbers pre-releases,
+    # and ChangelogCall for any other news.
+    def self.of: (NewChanges news) -> ChangelogCall
+  end
+
   # The version a changelog calls for at a commit: after the highest version
   # tagged before the commit, by the largest change among the new entries,
   # or 0.1.0 with no tag before it.
@@ -1158,6 +1166,61 @@ module Cutter
     @news: NewChanges
 
     private def previous: () -> Version?
+
+    # Returns the version after the release before, by the largest change
+    # among the new entries, as Changes#version_after gives it.
+    private def called: () -> Version
+
     private def allowed: () -> Array[Version]
+  end
+
+  # The version a changelog calls for in a project with `breaking:
+  # pre-release`: from 1.0.0 on, the next pre-release of a new major version
+  # in its place, such as 2.0.0-beta.1, numbered from the project's tags,
+  # and otherwise what ChangelogCall calls for.
+  class PrereleaseCall < ChangelogCall
+    # Reads what `news` lists and the release before it.
+    def initialize: (PrereleaseNews news) -> void
+
+    # Returns the version the changelog calls for: the next pre-release of
+    # the version ChangelogCall calls for when that version raises the major
+    # number of a release from 1.0.0 on, and that version otherwise.
+    def version: () -> Version
+
+    @numbering: PrereleaseNews
+
+    private def due?: () -> bool
+  end
+
+  # The tags of a project, without the tags of pre-releases.
+  class FullTags < ProjectTags
+  end
+
+  # What a changelog lists in a project with `breaking: pre-release`: new
+  # entries since the newest release before the commit, a pre-release
+  # included, which decide whether there is anything to release, and the
+  # release before and the notes since the newest release without a
+  # prerelease part, which decide the version and the release's notes.
+  class PrereleaseNews < NewChanges
+    # Holds `changelog` and `history`, over every tag of the project; `full`,
+    # the same news over its tags without the pre-releases'; and `tags`,
+    # every tag of the project.
+    def initialize: (ChangelogFile changelog, History history, NewChanges full, ProjectTags tags) -> void
+
+    # Returns the newest release before the commit without a prerelease
+    # part, or nil when there is none.
+    def previous: () -> Tagged?
+
+    # Returns the entries new since the newest release without a prerelease
+    # part that GitHub has published.
+    def changes: () -> Changes
+
+    # Returns the next pre-release of `version`: `-beta.` and one more than
+    # the highest number of a tag of the project of `version` with that
+    # part, or 1 with none, whatever commit the tag is on.
+    def next_prerelease: (Version version) -> Version
+
+    @full: NewChanges
+    @tags: ProjectTags
   end
 end

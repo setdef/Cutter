@@ -289,10 +289,30 @@ module Cutter
     # string.
     def lead: (String prefix) -> String
 
+    # Returns false: the form reads no tag of a pre-release.
+    def prereleases?: () -> bool
+
     @mark: String
     @versions: Regexp
 
     private def pattern: (String prefix) -> Regexp
+  end
+
+  # How a project with `breaking: pre-release` names its tags: as TagForm
+  # does, of three numbers, and of a pre-release Cutter makes, such as
+  # `v2.0.0-beta.1`.
+  class PrereleaseForm < TagForm
+    # Matches three numbers, and `-beta.` and a number for a pre-release,
+    # each with no leading zero, anchored at neither end.
+    VERSIONS: Regexp
+
+    # Makes the form whose tags have `mark` before the version, by default
+    # `v`.
+    def initialize: (?mark: String) -> void
+
+    # Returns true: the form reads the tags of the pre-releases Cutter
+    # makes.
+    def prereleases?: () -> bool
   end
 
   # A tag of one package of several in a repository, such as

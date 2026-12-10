@@ -2,7 +2,6 @@
 
 require_relative "changelog_file"
 require_relative "folder"
-require_relative "new_changes"
 require_relative "no_artifact"
 require_relative "publication"
 require_relative "recorded_tag"
@@ -17,10 +16,13 @@ module Cutter
     def self.of_tag(env, github)
       name = env.fetch("GITHUB_REF_NAME")
       project = env.settings.packages.of_tag(name)
-      new(env, github, project).release(project.tag(name))
+      tag = project.tag(name)
+      # A person's v2.0.0 after pre-releases is released against the
+      # releases before it, so a tag's news is that of the tag.
+      new(env, github, project, project.news_at(github, env.fetch("GITHUB_SHA"), tag)).release(tag)
     end
 
-    def initialize(env, github, project, news = NewChanges.at(github, project, env.fetch("GITHUB_SHA")))
+    def initialize(env, github, project, news)
       @env = env
       @github = github
       @project = project

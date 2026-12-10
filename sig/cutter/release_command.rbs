@@ -107,9 +107,10 @@ module Cutter
     def self.of_tag: (StepEnv env, _GitHub github) -> Release
 
     # Reads the inputs from `env`, for `project`, at the commit the run is
-    # for, and asks `github` about them. Takes `news`, the changelog's new
-    # entries at that commit, or reads them.
-    def initialize: (StepEnv env, _GitHub github, Project project, ?NewChanges news) -> void
+    # for, and asks `github` about them, with `news`, the changelog's new
+    # entries at that commit, as Project#news_at gives them for the tag the
+    # run releases.
+    def initialize: (StepEnv env, _GitHub github, Project project, NewChanges news) -> void
 
     # Returns the release of `tag`, one of the project's tags, on the commit
     # the run is for. Titles it with the project's name, or, for a project
