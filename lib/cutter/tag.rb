@@ -1,23 +1,24 @@
 # frozen_string_literal: true
 
+require_relative "tag_form"
 require_relative "version"
 
 module Cutter
   class Tag
-    # A number has no leading zero, as Semantic Versioning says. The end of a
-    # name is anchored with \z here, and its start with \A where a tag builds
-    # its pattern, not with $ and ^, so that no line of a longer name can match.
-    VERSION = /v(?<version>(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2})\z/
+    # The end of a name is anchored with \z, not with $, so that no line of a
+    # longer name can match.
+    VERSION = /v(?<version>#{Version::CORE})\z/
 
-    def initialize(name, prefix = "")
+    def initialize(name, prefix = "", form = TagForm.new)
       @name = name
       @prefix = prefix
+      @form = form
     end
 
-    def version = pattern.match(@name)&.[](:version)&.then { Version.parse(it) }
+    def version = @form.version(@name, prefix)
 
     def problem
-      "#{@name} is not #{form} plus a version such as #{form}0.4.0" unless version
+      "#{@name} is not #{lead} plus a version such as #{lead}0.4.0" unless version
     end
 
     def release_branch = version&.release_branch
@@ -35,8 +36,6 @@ module Cutter
 
     private
 
-    def pattern = /\A#{Regexp.escape(prefix)}#{VERSION}/
-
-    def form = "#{prefix}v"
+    def lead = @form.lead(prefix)
   end
 end

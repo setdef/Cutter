@@ -50,6 +50,10 @@ module Cutter
     # 1.0.0 on.
     BEFORE_STABLE: Hash[change, change]
 
+    # Matches three numbers joined by dots, each with no leading zero, such
+    # as `0.4.0`, anchored at neither end.
+    CORE: Regexp
+
     # Matches the name of a release branch, `release/` and a version's major
     # and minor numbers, such as `release/1.0`.
     RELEASE_BRANCH: Regexp

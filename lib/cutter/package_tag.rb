@@ -14,6 +14,6 @@ module Cutter
 
     def moves_stable? = false
 
-    def uncalled(news, called) = "#{news} calls for #{form}#{called}, not #{self}"
+    def uncalled(news, called) = "#{news} calls for #{lead}#{called}, not #{self}"
   end
 end

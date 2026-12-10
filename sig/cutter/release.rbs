@@ -190,8 +190,9 @@ module Cutter
 
     # Makes the tag named `name`, whose name starts with `prefix`, such as
     # `ferro-url/` for a tag of one package of several, or with nothing, for
-    # a tag of a repository's one project.
-    def initialize: (String name, ?String prefix) -> void
+    # a tag of a repository's one project, and is read by `form`, by default
+    # `v` and three numbers.
+    def initialize: (String name, ?String prefix, ?TagForm form) -> void
 
     # Returns the version the name gives after the prefix and `v`, such as
     # `0.4.0` for `v0.4.0`, or `0.3.0` for `ferro-url/v0.3.0` with the
@@ -233,9 +234,25 @@ module Cutter
 
     @name: String
     @prefix: String
+    @form: TagForm
 
-    private def pattern: () -> Regexp
-    private def form: () -> String
+    # The start of the name before the version: the prefix and `v`.
+    private def lead: () -> String
+  end
+
+  # How a project names its tags after their prefix: `v` and a version of
+  # three numbers, such as `v0.4.0`.
+  class TagForm
+    # Returns the version that the tag named `name` gives after `prefix`
+    # and `v`, or nil when the rest of the name is no version of three
+    # numbers.
+    def version: (String name, String prefix) -> Version?
+
+    # Returns what each tag's name starts with before its version: `prefix`
+    # and `v`, such as `v` or `invoice/v`.
+    def lead: (String prefix) -> String
+
+    private def pattern: (String prefix) -> Regexp
   end
 
   # A tag of one package of several in a repository, such as

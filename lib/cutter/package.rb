@@ -20,7 +20,7 @@ module Cutter
 
     def releases_from?(branch) = claims?(branch) && Version::RELEASE_BRANCH.match?(branch.delete_prefix(@prefix))
 
-    def tag(name) = PackageTag.new(name, @prefix)
+    def tag(name) = PackageTag.new(name, @prefix, form)
 
     def name = TagPrefix.new(@prefix).title
 

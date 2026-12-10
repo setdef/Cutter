@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "tag"
+require_relative "tag_form"
 require_relative "undeclared_files"
 
 module Cutter
@@ -8,6 +9,7 @@ module Cutter
     def initialize(changelog, version_files = UndeclaredFiles.new)
       @changelog = changelog
       @version_files = version_files
+      @form = TagForm.new
     end
 
     # @dynamic changelog
@@ -15,9 +17,9 @@ module Cutter
 
     def files_at(github, news) = @version_files.at(github, news, folder)
 
-    def tag(name) = Tag.new(name, prefix)
+    def tag(name) = Tag.new(name, prefix, @form)
 
-    def tag_of(version) = tag("#{prefix}v#{version}")
+    def tag_of(version) = tag("#{@form.lead(prefix)}#{version}")
 
     def name = nil
 
@@ -33,6 +35,9 @@ module Cutter
     end
 
     private
+
+    # @dynamic form
+    attr_reader :form
 
     def prefix = ""
 

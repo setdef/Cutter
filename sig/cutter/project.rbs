@@ -48,6 +48,10 @@ module Cutter
 
     @changelog: String
     @version_files: _VersionFiles
+    @form: TagForm
+
+    # How the project names its tags.
+    private attr_reader form: TagForm
 
     private def prefix: () -> String
 
