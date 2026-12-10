@@ -19,18 +19,18 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```
 <!-- SPDX-SnippetEnd -->
 
-The job pins Cutter by commit, as [Pinning Cutter](README.md#pinning-cutter) says.
+Pin Cutter by commit, as [Pinning Cutter](README.md#pinning-cutter) says.
 
-Keep `changelog` and `packages` in [the settings file](release.md#the-settings-file), `.config/cutter.yml`, which this job and the release job both read, and give this job no inputs. When the file holds at least one of the release workflow's five settings, the job reads `changelog` and `packages` from it, as the release workflow does, and none of its inputs. A file that holds none of the five, such as one that holds only a `build-cop` key, leaves the job on its inputs, and then you give it the same `changelog` and `packages` inputs as the release workflow, or leave both out of both.
+Keep `changelog` and `packages` in [the settings file](release.md#the-settings-file), `.config/cutter.yml`, which this job and the release job both read, and give this job no inputs. When the file holds at least one of the release workflow's five settings, the job reads `changelog` and `packages` from it, as the release workflow does, and none of its inputs. When the file holds none of the five, such as a file that holds only a `build-cop` key, the job reads its inputs, and then you give it the same `changelog` and `packages` inputs as the release workflow, or leave both out of both.
 
-The `changelog` and `packages` inputs are deprecated, and a later major version of Cutter will remove them: [Deprecated settings](release.md#deprecated-settings). This workflow writes no notice of it. The release workflow's release step does, once for the run, when the settings come from inputs.
+The `changelog` and `packages` inputs are deprecated, and a later major version of Cutter will remove them: [Deprecated settings](release.md#deprecated-settings). This workflow doesn't write a notice about the deprecation. The release workflow's release step does, once for the run, when the settings come from inputs.
 
 ## Inputs
 
 | Input | Type | Default | What it is |
 | - | - | - | - |
-| `changelog` | string | `CHANGELOG.md` | The path of your changelog, from the repository's root, as the release workflow's [`changelog`](release.md#inputs) input gives it. Not read when [the settings file](release.md#the-settings-file) holds any of the release workflow's five settings. Deprecated: give `changelog` in the settings file instead. |
-| `packages` | string | empty | The packages of a repository that holds several, one line each, as the release workflow's [`packages`](release.md#packages) input gives them. Not read when [the settings file](release.md#the-settings-file) holds any of the release workflow's five settings. Deprecated: give `packages` in the settings file instead. |
+| `changelog` | string | `CHANGELOG.md` | The path of your changelog, from the repository's root, in the form the release workflow's [`changelog`](release.md#inputs) input takes. Not read when [the settings file](release.md#the-settings-file) holds any of the release workflow's five settings. Deprecated: give `changelog` in the settings file instead. |
+| `packages` | string | empty | The packages of a repository that holds several, one line each, in the form the release workflow's [`packages`](release.md#packages) input takes. Not read when [the settings file](release.md#the-settings-file) holds any of the release workflow's five settings. Deprecated: give `packages` in the settings file instead. |
 
 ## Outputs
 
@@ -39,7 +39,7 @@ The `changelog` and `packages` inputs are deprecated, and a later major version 
 | `version` | The version to build with, such as `0.4.0`, or empty. |
 | `tag` | The tag of that version, such as `v0.4.0` or `invoice/v0.4.0`, or empty. |
 | `commit` | The full SHA of the commit the run is for, or empty when `version` is. |
-| `versions` | A JSON object that maps the tag prefix of each package the run names a version for to that version, such as `{"invoice/":"0.4.0","receipt/":"1.3.0"}`, or `{}`: [Versions of several packages](#versions-of-several-packages). |
+| `versions` | A JSON object that maps the tag prefix of each package the run has a version for to that version, such as `{"invoice/":"0.4.0","receipt/":"1.3.0"}`, or `{}`: [Versions of several packages](#versions-of-several-packages). |
 
 | The run is for | `version` |
 | - | - |
@@ -47,13 +47,13 @@ The `changelog` and `packages` inputs are deprecated, and a later major version 
 | A push to, or `workflow_dispatch` on, `trunk` or a `release/X.Y` branch, or a package's release branch | The version the commit would release as, when the changelog lists something new and a tag of that version could be released from the commit. Otherwise empty, as the release workflow's [summary of a run on a branch](release.md#the-summary-of-a-run-on-a-branch) says why. With two or more packages, empty, and `versions` holds each package's. |
 | Any other branch, or a tag whose name isn't a version's | Empty. |
 
-When `version` is empty, build with the version your project has. When GitHub answers a request with an error, the run writes a warning, sets `versions` to `{}` and every other output to empty, and succeeds.
+When `version` is empty, build with the version your project has. When GitHub answers a request with an error, the run writes a warning, outputs `{}` for `versions` and empty for every other output, and succeeds.
 
 The run writes one line to its summary, such as `Build 4f2a9c1 with the version 0.4.0: it would release as v0.4.0.`
 
 ### Versions of several packages
 
-With two or more [packages](release.md#packages), a run for trunk names a version for each package whose changelog lists something new, and `version`, `tag`, and `commit` are empty, since each holds one version. The `versions` output holds them all, keyed by tag prefix. A build job reads its package's version with `fromJSON`:
+With two or more [packages](release.md#packages), a run for trunk has a version for each package whose changelog lists something new, and `version`, `tag`, and `commit` are empty, since each holds one version. The `versions` output holds them all, keyed by tag prefix. A build job reads its package's version with `fromJSON`:
 
 <!--
 SPDX-SnippetBegin
@@ -72,11 +72,11 @@ GitHub evaluates a key the object doesn't hold to an empty string, so `VERSION` 
 
 In a run for a package's tag, or for its release branch, `versions` holds that package alone, and `version`, `tag`, and `commit` hold its version too. In a repository of one project, the one key is the empty string, as in `{"":"0.4.0"}`, and `version` holds the same version.
 
-A run for an event other than `push` and `workflow_dispatch`, a tag by any event but `push`, a `packages` input that Cutter can't read, or a [settings file](release.md#the-settings-file) it can't use, stops with the error that [the release workflow](release.md#why-a-run-stops) gives for it, and uploads no `cutter-version` artifact.
+A run for an event other than `push` and `workflow_dispatch`, a tag by any event but `push`, a `packages` input that Cutter can't read, or a [settings file](release.md#the-settings-file) it can't use, stops with the error that [the release workflow](release.md#why-a-run-stops) gives for it, and doesn't upload a `cutter-version` artifact.
 
 ## The `cutter-version` artifact
 
-The job uploads an artifact named `cutter-version` to the run, which holds what the job named, the commit of Cutter it ran, and the changelog and packages it read, from its inputs or from the settings file. The release job of the same run reads it, and releases its commit only when the artifact holds the version that job would release, the same commit of Cutter, and the same changelog and packages, since only then do your files carry that version. Give none of your artifacts that name. If you merge artifacts into the one your release publishes, with [`actions/upload-artifact/merge`](https://github.com/actions/upload-artifact/tree/main/merge), give the merge a `pattern` that matches only your artifacts, so that `cutter-version` stays out of the release.
+The job uploads an artifact named `cutter-version` to the run, which holds the tags the job found, the commit of Cutter it ran, and the changelog and packages it read, from its inputs or from the settings file. The release job of the same run reads it, and releases its commit only when the artifact holds the version that job would release, the same commit of Cutter, and the same changelog and packages, since only then do your files carry that version. Give none of your artifacts that name. If you merge artifacts into the one your release publishes, with [`actions/upload-artifact/merge`](https://github.com/actions/upload-artifact/tree/main/merge), give the merge a `pattern` that matches only your artifacts, so that `cutter-version` stays out of the release.
 
 ## Permissions
 
