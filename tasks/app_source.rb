@@ -9,7 +9,7 @@ require_relative "release_number"
 class AppSource
   SHIPPED = %w[exe/cutter lib LICENSES].freeze
   DISPATCH = "lib/cutter/command_line/dispatch.rb"
-  SETTINGS = "build/fledge.yml"
+  SETTINGS = "build/fledge.kdl"
 
   def initialize(root, version, commit)
     @root = root
@@ -23,7 +23,7 @@ class AppSource
   def write(folder)
     SHIPPED.each { copy(it, folder) }
     stamp(File.join(folder, DISPATCH))
-    File.binwrite(File.join(folder, "fledge.yml"), settings)
+    File.binwrite(File.join(folder, "fledge.kdl"), settings)
   end
 
   private
@@ -47,6 +47,6 @@ class AppSource
 
   def settings
     text = File.binread(File.join(@root, SETTINGS))
-    @release ? "#{text}version: #{JSON.generate(@release)}\n" : text
+    @release ? "#{text}version #{JSON.generate(@release)}\n" : text
   end
 end

@@ -1,13 +1,23 @@
 GIT
   remote: https://github.com/setdef/Fledge
-  revision: 3986dc068adeb84a8bd563664438e3b7c3fac5a4
-  tag: v0.17.0
+  revision: ee830d0640850101e177e6d3ede55201b5bd710e
+  tag: v0.19.0
   specs:
-    fledge (0.17.0)
+    fledge (0.19.0)
+      kdl (~> 2.2)
 
 GEM
   remote: https://rubygems.org/
   specs:
+    base64 (0.2.0)
+    bigdecimal (3.1.9)
+    kdl (2.2.0)
+      base64 (~> 0.2.0)
+      bigdecimal (~> 3.1.6)
+      racc (~> 1.5)
+      simpleidn (~> 0.2.1)
+    racc (1.8.1)
+    simpleidn (0.2.3)
 
 PLATFORMS
   aarch64-linux
@@ -20,7 +30,12 @@ DEPENDENCIES
   fledge!
 
 CHECKSUMS
-  fledge (0.17.0)
+  base64 (0.2.0) sha256=0f25e9b21a02a0cc0cea8ef92b2041035d39350946e8789c562b2d1a3da01507
+  bigdecimal (3.1.9) sha256=2ffc742031521ad69c2dfc815a98e426a230a3d22aeac1995826a75dabfad8cc
+  fledge (0.19.0)
+  kdl (2.2.0) sha256=46e56c6686dbb681625a0d6c6193e4b732d6627e8758f8d5e9295309ded958e6
+  racc (1.8.1) sha256=4a7f6929691dbec8b5209a0b373bc2614882b55fc5d2e447a21aaa691303d62f
+  simpleidn (0.2.3) sha256=08ce96f03fa1605286be22651ba0fc9c0b2d6272c9b27a260bc88be05b0d2c29
 
 BUNDLED WITH
   4.1.0.beta2

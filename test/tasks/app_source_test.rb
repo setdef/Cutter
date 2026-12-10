@@ -27,7 +27,7 @@ class AppSourceTest < AppSourceTestCase
   def test_gives_fledge_the_apps_settings_and_the_version_of_a_release
     write("0.9.0")
 
-    assert_equal "#{File.binread(File.join(ROOT, AppSource::SETTINGS))}version: \"0.9.0\"\n", settings
+    assert_equal "#{File.binread(File.join(ROOT, AppSource::SETTINGS))}version \"0.9.0\"\n", settings
   end
 
   def test_gives_fledge_no_version_for_a_build_no_release_names
@@ -39,6 +39,6 @@ class AppSourceTest < AppSourceTestCase
   def test_holds_the_program_its_code_and_the_licenses_alone
     write("0.9.0")
 
-    assert_equal %w[LICENSES exe fledge.yml lib], entries
+    assert_equal %w[LICENSES exe fledge.kdl lib], entries
   end
 end

@@ -24,7 +24,7 @@ class AppSourceTestCase < Minitest::Test
 
   def cutter(*words) = ChildRuby.capture({}, File.join(@folder, "exe/cutter"), *words, stdin_data: "")
 
-  def settings = File.binread(File.join(@folder, "fledge.yml"))
+  def settings = File.binread(File.join(@folder, "fledge.kdl"))
 
   def entries = Dir.children(@folder).sort
 end

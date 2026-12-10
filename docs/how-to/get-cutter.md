@@ -10,7 +10,7 @@ You need no Ruby. Each archive holds `cutter`, the Ruby it runs on, and Cutter's
 | - | - |
 | Linux on x86-64 | `cutter-x86_64-linux.tar.gz` |
 | Linux on ARM64 | `cutter-aarch64-linux.tar.gz` |
-| macOS on Apple silicon | `cutter-arm64-darwin.tar.gz` |
+| macOS 26 or later, on Apple silicon | `cutter-arm64-darwin.tar.gz` |
 | Windows on x64 | `cutter-x64-mingw-ucrt.zip` |
 
 Other computers, such as an Intel Mac, or Linux with musl, as Alpine has, have no archive.

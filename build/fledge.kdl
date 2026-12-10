@@ -1,0 +1,2 @@
+name "cutter"
+program "exe/cutter" kind=console
