@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The proven-commit workflow, `proven.yml`, which a job early in your CI workflow calls: on a version commit or a record commit that Cutter wrote, which changes nothing the run of its parent proved, it sets `proven` to `true` and `run-id` to that run's ID, so that your jobs skip their work and take that run's files, and on every other commit `proven` is `false`. Cutter checks what the commit changes and that the parent's run passed every job, and answers `false` with a notice whenever it can't tell. Callers that don't call it see no change: [The proven-commit workflow](docs/reference/proven.md).
+
 ## [0.10.4] - 2026-12-07
 
 ### Fixed

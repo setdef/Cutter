@@ -1,0 +1,56 @@
+name: Proven
+
+on:
+  workflow_call:
+    outputs:
+      proven:
+        description: >-
+          true when the run's commit is one Cutter's release workflow wrote that proves nothing new: a commit that
+          writes versions into the version files and changes nothing else, or, for a project with no record-command,
+          one that records a release in the changelog and changes nothing else, whose parent's newest run of the
+          calling workflow passed every job. false otherwise, and whenever Cutter can't tell, as when GitHub fails or
+          that run is still going after 15 minutes; a notice then says why.
+        value: ${{ jobs.proven.outputs.proven }}
+      run-id:
+        description: >-
+          The ID of the parent's run that proves the commit, from which a job can take that run's artifacts, when
+          proven is true, and empty otherwise.
+        value: ${{ jobs.proven.outputs.run-id }}
+
+permissions: {}
+
+jobs:
+  proven:
+    name: proven
+    runs-on: ubuntu-24.04
+    # The step waits up to 15 minutes for the parent's run.
+    timeout-minutes: 20
+    # actions: read lets the step read the parent's runs and their jobs.
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      proven: ${{ steps.proven.outputs.proven }}
+      run-id: ${{ steps.proven.outputs.run-id }}
+    steps:
+      - name: Check out Cutter at the commit the caller pinned
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: cutter
+          persist-credentials: false
+      # setup-ruby reads the Ruby version from Cutter's mise.toml, so the one
+      # pin serves Cutter's development and its workflows.
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          working-directory: cutter
+          bundler: none
+      - name: Proven
+        id: proven
+        env:
+          CUTTER_GITHUB_TOKEN: ${{ github.token }}
+          CUTTER_WORKFLOW_REF: ${{ github.workflow_ref }}
+        # The token goes in on standard input, and `env -u` leaves it out of
+        # the environment of the Ruby process, which passes none to a child.
+        run: printf '%s' "$CUTTER_GITHUB_TOKEN" | env -u CUTTER_GITHUB_TOKEN ruby cutter/exe/proven
