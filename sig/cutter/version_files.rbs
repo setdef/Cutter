@@ -98,6 +98,10 @@ module Cutter
 
   # What one version file states.
   class StatedFile
+    # Matches a stated version that is three numbers joined by dots and
+    # nothing else, the only kind Cutter compares.
+    THREE_NUMBERS: Regexp
+
     # The file `file`, whose text is `text`, or nil when it is no file.
     def initialize: (VersionFile file, String? text) -> void
 

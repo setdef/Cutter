@@ -8,16 +8,6 @@ class VersionTest < Minitest::Test
     assert_equal "10.20.300", Cutter::Version.parse("10.20.300").to_s
   end
 
-  def test_reads_three_numbers_that_a_file_states
-    assert_equal "0.10.3", Cutter::Version.read("0.10.3").to_s
-  end
-
-  def test_reads_no_version_from_text_that_is_not_three_numbers
-    unreadable = ["1.0", "1.0.0.1", "1.0.0-rc.1", "1.0.0+build.5", "1.0.0.pre", "v1.0.0", "", "1.0.0\n"]
-
-    assert_equal(Array.new(unreadable.size), unreadable.map { Cutter::Version.read(it) })
-  end
-
   def test_orders_by_each_number_in_turn_and_not_as_text
     versions = %w[0.10.0 1.0.0 0.9.1 0.9.0].map { Cutter::Version.parse(it) }
 

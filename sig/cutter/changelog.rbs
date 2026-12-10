@@ -26,13 +26,6 @@ module Cutter
     # ArgumentError or IndexError for text that isn't.
     def self.parse: (String text) -> Version
 
-    # Matches text that is three numbers joined by dots and nothing else.
-    THREE_NUMBERS: Regexp
-
-    # Reads `text` as parse does, and returns nil for text that isn't three
-    # numbers joined by dots, such as `1.0.0-rc.1` or `1.0`.
-    def self.read: (String text) -> Version?
-
     # Makes the version `major.minor.patch`.
     def initialize: (Integer major, Integer minor, Integer patch) -> void
 
