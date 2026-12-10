@@ -15,7 +15,7 @@ module Cutter
 
     def problem(publication)
       tagged = @tagging.tagged
-      VersionRecord.from(@env).built.problem(tagged.tag) || LaterTag.new(@tagging.news, tagged).problem ||
+      VersionRecord.from(@env).built.problem(tagged.tag) || LaterTag.new(@tagging.news, tagged).problem(@github) ||
         waiting(publication)
     end
 

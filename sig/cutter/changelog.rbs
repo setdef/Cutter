@@ -866,6 +866,10 @@ module Cutter
     # which no run releases. Asks `github` only for a tag of a pre-release.
     def standing?: (_GitHub github) -> bool
 
+    # Returns true when `github` has a published release of the tag. Asks
+    # `github` each time.
+    def published?: (_GitHub github) -> bool
+
     # Returns what the summary says of the published release, such as
     # `Published the release v0.4.0 of 4f2a9c1e0b7d3a5c8f6e2d1b9a0c7e5f3d2b1a09.`
     def said: () -> String

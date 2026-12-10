@@ -33,8 +33,10 @@ module Cutter
       # one: its number counts toward the next, so the run for the tag calls
       # for the number after it, and so does every run for a branch. A tag
       # of any other version may still be released by the run for it.
-      !@tag.prerelease? || github.release?(@tag.to_s)
+      !@tag.prerelease? || published?(github)
     end
+
+    def published?(github) = github.release?(@tag.to_s)
 
     def said = "Published the release #{@tag} of #{@commit}."
 

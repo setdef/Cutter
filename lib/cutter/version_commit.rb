@@ -17,7 +17,7 @@ module Cutter
 
     def release(step, _err)
       # Nothing is fetched or pushed while anything holds the release.
-      held = @writes.lazy.filter_map { it.held(commit) }.first
+      held = @writes.lazy.filter_map { it.held(commit, @github) }.first
       held || settled(step, @writes.partition(&:ahead?))
     end
 

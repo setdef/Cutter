@@ -344,14 +344,18 @@ module Cutter
     # Returns a notice when a tag of the project is on a later commit, as
     # NewChanges#later finds, since no release comes after a newer one, or
     # when another tag of the project is on the commit, since the run for
-    # that tag releases it. Returns nil otherwise.
-    def problem: () -> Hold?
+    # that tag releases it. For such a tag that `github` has no published
+    # release of, the notice adds that a later commit's run releases the
+    # commit's changes when the tag's run stops. Returns nil otherwise. Asks
+    # `github` whether it has a release of such a tag.
+    def problem: (_GitHub github) -> Hold?
 
     @news: NewChanges
     @tagged: Tagged
 
     private def later: () -> Hold?
-    private def other: () -> Hold?
+    private def other: (_GitHub github) -> Hold?
+    private def taken: (Tagged found, _GitHub github) -> String
     private def short: () -> String
   end
 

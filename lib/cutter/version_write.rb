@@ -23,8 +23,8 @@ module Cutter
 
     def ahead_said(commit) = @stand.ahead_said(commit)
 
-    def held(commit)
-      @stand.unwritable(commit[0, 7].to_s) || LaterTag.new(@preview.news, Tagged.new(@tag, commit)).problem
+    def held(commit, github)
+      @stand.unwritable(commit[0, 7].to_s) || LaterTag.new(@preview.news, Tagged.new(@tag, commit)).problem(github)
     end
 
     def to_s = @stand.to_s

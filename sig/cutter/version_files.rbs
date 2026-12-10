@@ -553,8 +553,9 @@ module Cutter
     def ahead_said: (String commit) -> String
 
     # Returns why nothing is written for the run's `commit`, as
-    # VersionStand#unwritable or LaterTag#problem says, or nil.
-    def held: (String commit) -> Hold?
+    # VersionStand#unwritable or LaterTag#problem, asking `github`, says,
+    # or nil.
+    def held: (String commit, _GitHub github) -> Hold?
 
     # Returns what the files state at the run's commit, beside the version.
     def to_s: () -> String
