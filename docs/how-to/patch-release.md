@@ -55,7 +55,7 @@ The branch's CI run for that commit releases `v1.0.4` once it passes, as a run f
 Published the release v1.0.4 of 3d9e0f2a4c6e8b0d1f3a5c7e9b1d3f5a7c9e1b3d.
 ```
 
-The cherry-picked commit's message ends with `(cherry picked from commit 7c1e5ab…)`, which holds the SHA of the fix on trunk, and the branch's changelog gets the fix's entry under the branch's `## [Unreleased]`. Cutter dates `v1.0.4` in the branch's changelog, and adds its dated section to trunk's changelog too, so trunk's changelog records every release.
+The cherry-picked commit's message ends with `(cherry picked from commit 7c1e5ab…)`, which holds the SHA of the fix on trunk, and the branch's changelog gets the fix's entry under the branch's `## [Unreleased]`. Cutter dates `v1.0.4` in the branch's changelog, and adds its dated section to trunk's changelog too, so trunk's changelog records the branch's releases as well as trunk's.
 
 Cutter moves `stable` only when the patch is the highest version released so far, which it isn't once 1.1.0 is out.
 

@@ -95,16 +95,16 @@ Cutter never picks 1.0.0. Going from `0.X.Y` to `1.0.0` is a one-time promise to
 
 ### Pre-releases toward a major version
 
-From 1.0.0 on, you may want people to try 2.0.0 before you promise its interface. With `breaking: pre-release` in [the settings file](../reference/release.md#breaking), a passing run for trunk whose changelog calls for a new major version releases the next pre-release of it instead: `v2.0.0-beta.1`, then `v2.0.0-beta.2` for the next passing run with new entries. Cutter numbers each pre-release from your tags, so a tag whose run stopped uses its number up, as a stopped tag uses its version up, and it orders the numbers as numbers, so `v2.0.0-beta.10` comes after `v2.0.0-beta.9`.
+From 1.0.0 on, you may want people to try 2.0.0 before you promise its interface. With `breaking: pre-release` in [the settings file](../reference/release.md#breaking), a passing run for trunk whose changelog calls for a new major version releases the next pre-release of it instead: `v2.0.0-beta.1`, then `v2.0.0-beta.2` for the next passing run with new entries. Cutter numbers each pre-release from your tags, so a tag whose run stopped uses its number up, as a stopped tag uses its version up, and so does a tag of a pre-release that you push, which Cutter doesn't release: the run for trunk at its commit releases the next number. Cutter orders the numbers as numbers, so `v2.0.0-beta.10` comes after `v2.0.0-beta.9`.
 
 A pre-release is not a release of the major version:
 
-- GitHub marks it as a prerelease, so it is never your repository's latest release.
+- Cutter creates its release as a prerelease, so GitHub never makes it your repository's latest release.
 - Cutter writes no record commit for it. Its entries stay under `## [Unreleased]`, and the notes of each pre-release, and of 2.0.0, list every entry since your last release without a prerelease part.
 - It moves no `stable`, starts no release line, and is never the release before a version: 2.0.0 follows the release before the pre-releases, such as 1.4.0.
 - Whether a run has anything to release counts what is new since the last pre-release, so a run with no new entry releases nothing.
 
-Cutter never releases the major version itself. You release it as you release 1.0.0: push the tag `v2.0.0` on a commit whose version files state 2.0.0, as [Release the major version after pre-releases](../how-to/release-major-version.md) shows. Until then, fixes that release from trunk in a pre-release still reach the release lines your backport policy keeps living, such as `release/1.4`.
+Cutter never releases the major version itself. You release it as you release 1.0.0: push the tag `v2.0.0` on a commit whose version files state 2.0.0, as [Release the major version after pre-releases](../how-to/release-major-version.md) shows. Until then, fixes that release from trunk in a pre-release still reach the release lines your backport policy keeps living: the first pre-release makes your newest minor version before it, such as 1.4, a release line, so fixes reach `release/1.4`.
 
 Before 1.0.0, the setting changes nothing: a breaking entry raises the minor number.
 
@@ -122,7 +122,7 @@ Cutter checks, and doesn't just follow the tag, because the version is a promise
 
 A release's notes are the entries under `## [Unreleased]` at the released commit that are new since the published release before it, as [The release before it](#the-release-before-it) counts them, each under its `###` heading in the order the changelog has them. Entries written after the released commit stay under `## [Unreleased]` for the next release.
 
-After it publishes, Cutter dates the release in the changelog on the branch the released commit is on: it adds a `## [X.Y.Z] - YYYY-MM-DD` heading, moves the released entries under it, and leaves the newer entries under `## [Unreleased]`. For a release from a `release/X.Y` branch, Cutter also adds the dated section to trunk's changelog, so that trunk records every release, and leaves trunk's `## [Unreleased]` as it is: the next release from trunk lists the fix for people on other versions. [The record commit](../reference/release.md#the-record-commit) has the details. You don't make a release commit before a release, and you don't edit a dated section afterward.
+After it publishes a release without a prerelease part, Cutter dates the release in the changelog on the branch the released commit is on: it adds a `## [X.Y.Z] - YYYY-MM-DD` heading, moves the released entries under it, and leaves the newer entries under `## [Unreleased]`. For a release from a `release/X.Y` branch, Cutter also adds the dated section to trunk's changelog, so that trunk records the branch's releases too, and leaves trunk's `## [Unreleased]` as it is: the next release from trunk lists the fix for people on other versions. [The record commit](../reference/release.md#the-record-commit) has the details. You don't make a release commit before a release, and you don't edit a dated section afterward.
 
 ## What Cutter doesn't do
 

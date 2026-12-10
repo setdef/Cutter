@@ -36,7 +36,7 @@ The `changelog` and `packages` inputs are deprecated, and a later major version 
 
 | Output | Holds |
 | - | - |
-| `version` | The version to build with, such as `0.4.0`, or empty. |
+| `version` | The version to build with, such as `0.4.0`, or empty. For a pre-release of [`breaking: pre-release`](release.md#breaking), it is Semantic Versioning's form, such as `2.0.0-beta.1`, whatever spelling your version files take for it ([Declarations](release.md#declarations)). |
 | `tag` | The tag of that version, such as `v0.4.0` or `invoice/v0.4.0`, or empty. |
 | `commit` | The full SHA of the commit the run is for, or empty when `version` is. |
 | `versions` | A JSON object that maps the tag prefix of each package the run has a version for to that version, such as `{"invoice/":"0.4.0","receipt/":"1.3.0"}`, or `{}`: [Versions of several packages](#versions-of-several-packages). |
