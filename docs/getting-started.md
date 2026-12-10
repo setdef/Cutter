@@ -45,7 +45,7 @@ Cutter reads the entries under `## [Unreleased]` to work out each version and to
 
 ## 2. Add the settings file
 
-Create `.config/cutter.yml`, which both of Cutter's workflows read. It gives the title of each release, and lists the file that states the gem's version, so that Cutter writes each new version into it before it releases:
+Create `.config/cutter.yml`, which both of Cutter's workflows read. It has the title of each release, and lists the file that states the gem's version, so that Cutter writes each new version into it before it releases:
 
 <!--
 SPDX-SnippetBegin
@@ -141,13 +141,13 @@ The `version` and `release` jobs pin Cutter by the full commit SHA of its newest
 Four parts of these files matter to Cutter:
 
 - **The `version` job** asks Cutter which version this run would release, from your changelog and your tags, and keeps its answer for the `release` job.
-- **`version-files` in `.config/cutter.yml`** has Cutter write the version into `lib/invoice/version.rb` in a commit of its own before it releases, so the tree that `package` builds, and the tree of the tag, state the version they release. Nothing in your workflow writes it.
+- **`version-files` in `.config/cutter.yml`** has Cutter write the version into `lib/invoice/version.rb` in a separate commit before it releases, so the tree that `package` builds, and the tree of the tag, state the version they release. Nothing in your workflow writes it.
 - **`if: ${{ !cancelled() }}` on `release`** makes GitHub start the job in a run where `test` or `package` failed. Without it, GitHub skips a job that needs a failed job, so Cutter would never check the run, and a tag whose tests failed would stay unreleased with no issue to tell you. With it, Cutter stops the release and, for a tag, files the issue: [Calling it](reference/release.md#calling-it).
 - **`tags: ["v*"]`** runs CI for each version tag you push, such as `v1.0.0`, which you push yourself, and that run releases the tag.
 
 Commit all three files, and push them to trunk.
 
-The `release` job's `permissions:` give it `contents: write`, so that it can tag the commit and push the record commit. If trunk has a branch rule or a ruleset that stops a direct push, GitHub refuses that commit until the rule lets `github-actions[bot]` through: [Let Cutter push to trunk](reference/README.md#let-cutter-push-to-trunk). In this file, `test` and `package` get the workflow's `contents: read`, `version` gets the `contents: read` it lists, and `release` gets the two permissions it lists, whatever default your repository or organization sets for workflows: [Default workflow permissions](reference/README.md#default-workflow-permissions).
+The `release` job has `contents: write` in its `permissions:`, so that it can tag the commit and push the record commit. If trunk has a branch rule or a ruleset that stops a direct push, GitHub refuses that commit until the rule lets `github-actions[bot]` through: [Let Cutter push to trunk](reference/README.md#let-cutter-push-to-trunk). In this file, `test` and `package` get the workflow's `contents: read`, `version` gets the `contents: read` it lists, and `release` gets the two permissions it lists, whatever default your repository or organization sets for workflows: [Default workflow permissions](reference/README.md#default-workflow-permissions).
 
 > [!NOTE]
 > **A repository of several packages.** When your repository holds several gems, each with its changelog, version file, and tags, such as `gems/invoice/` and `gems/receipt/`, list each in `.config/cutter.yml` with its tag prefix, its changelog, and its version files, and have the build put each gem's files in a folder of the artifact named by its tag prefix, such as `invoice/`. A run for trunk then releases each gem whose changelog lists something new, with tags such as `invoice/v0.1.0`:
@@ -204,7 +204,7 @@ A project's first release is `0.1.0`, whatever its entries. Nobody pushed a tag:
 
 Download `invoice-0.1.0.gem` from the release, and check its version: `gem spec invoice-0.1.0.gem version` prints a line `version: 0.1.0`.
 
-If the run failed instead, its failed job's log gives the reason. A failed `test` job is your tests; a failed `release` job gives what Cutter found, as [Why a run stops](reference/release.md#why-a-run-stops) lists. If the run passed and released nothing, the `release` job's summary and a notice or a warning say why: [Releasing a commit with no tag pushed](reference/release.md#releasing-a-commit-with-no-tag-pushed). If the reason doesn't help, ask on the [forum](https://forum.setdef.com/c/cutter) with the run's log.
+If the run failed instead, its failed job's log has the reason. A failed `test` job is your tests; a failed `release` job reports what Cutter found, as [Why a run stops](reference/release.md#why-a-run-stops) lists. If the run passed and released nothing, the `release` job's summary and a notice or a warning say why: [Releasing a commit with no tag pushed](reference/release.md#releasing-a-commit-with-no-tag-pushed). If the reason doesn't help, ask on the [forum](https://forum.setdef.com/c/cutter) with the run's log.
 
 ## 5. Release the next version
 
