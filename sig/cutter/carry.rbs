@@ -1131,7 +1131,8 @@ module Cutter
     # Returns the line's first version, X.Y.0.
     def version: () -> Version
 
-    # Returns true when the line's version is from 1.0.0 on.
+    # Returns true when the line's newest tag has a version from 1.0.0 on
+    # with no prerelease part, as Version#stable? says.
     def stable?: () -> bool
 
     # Returns the line's branch: the project's line prefix and
@@ -1156,6 +1157,8 @@ module Cutter
     @project: Project
     @github: _Lines
     @released_at: Hash[Symbol, Time?]?
+
+    private def newest: () -> Version
   end
 
   # The release lines of a project below a version released from trunk,
