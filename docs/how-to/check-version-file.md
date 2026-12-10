@@ -30,7 +30,7 @@ version-files:
 ```
 <!-- SPDX-SnippetEnd -->
 
-With `kind: version.rb`, Cutter finds the line `VERSION = "0.4.0"`, as `bundle gem` writes it. Cutter knows the kinds that [Declarations](../reference/release.md#declarations) lists, such as `gemspec`, `package.json`, `Cargo.toml`, `pyproject.toml`, and the lockfiles `Gemfile.lock`, `Cargo.lock`, `uv.lock`, and `package-lock.json`. A gemspec that reads `VERSION` from `version.rb`, as `bundle gem` writes it, needs no entry.
+With `kind: version.rb`, Cutter finds the line `VERSION = "0.4.0"`, as `bundle gem` writes it. [Declarations](../reference/release.md#declarations) lists the kinds Cutter reads, such as `gemspec`, `package.json`, `Cargo.toml`, `pyproject.toml`, and the lockfiles `Gemfile.lock`, `Cargo.lock`, `uv.lock`, and `package-lock.json`. A gemspec that reads `VERSION` from `version.rb`, as `bundle gem` writes it, needs no entry.
 
 For a file of another kind, give the literal text before and after the version on its line, and, where another line could match first, the text that starts the line to look below. This entry finds the tag in the install line of a README:
 
@@ -50,10 +50,10 @@ version-files:
 ```
 <!-- SPDX-SnippetEnd -->
 
-Cutter looks below the first line that starts with `## Install`, up to the next line that starts with `#`, for the first line that holds `tag: "v`, a version, and `"`, and writes the version there. It changes no other byte of the file.
+Cutter looks below the first line that starts with `## Install`, up to the next line that starts with `#`, for the first line that holds `tag: "v`, a version, and `"`, and writes the version there. It leaves every other byte of the file as it is.
 
 > [!WARNING]
-> Every text is literal, never a regular expression. `before: "VERSION = '"` finds nothing in a file that writes `VERSION = "0.4.0"`, and a run that finds no line for an entry releases nothing, with a warning and an issue that name the file.
+> Every text is literal, never a regular expression. `before: "VERSION = '"` finds nothing in a file that writes `VERSION = "0.4.0"`, and a run that finds no line for an entry releases nothing, with a warning and an issue that say which file.
 
 A repository of several packages gives each package's files in its entry of `packages`: [Declarations](../reference/release.md#declarations).
 
