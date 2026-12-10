@@ -6,7 +6,7 @@ This applies from 1.0.0 on. Before 1.0.0, release the fix from trunk as the next
 
 ## Before you start
 
-- Your backport policy keeps the version's line living for the fix's kind. With no `backports` key in `.config/cutter.yml`, or no file, the default policy does, for the newest line below trunk's and, for a security fix, the newest line of each of the two newest major versions. A policy of your own, as [Say which versions take fixes](#say-which-versions-take-fixes) shows, replaces the default for each kind it names, and `.config/cutter.yml` holds it.
+- Your backport policy keeps the version's line living for the fix's kind. With no `backports` key in `.config/cutter.yml`, or no file, the default policy does, for the newest line below trunk's and, for a security fix, the newest line of each of the two newest major versions. A policy you write, as [Say which versions take fixes](#say-which-versions-take-fixes) shows, replaces the default for each kind it covers, and `.config/cutter.yml` holds it.
 - Your CI workflow runs on pushes to `release/**`, as [Getting started](../getting-started.md) shows.
 - The [build cop](build-cop.md) runs with `revert: true`, and its `branches` input holds `release/*`, as it does by default. It reverts a fix whose CI run fails on a release branch, which is how Cutter skips a fix that doesn't work there.
 - Where your release branches' workflow files differ from trunk's, as they do once trunk changes a workflow file, the release workflow has a [GitHub App](../reference/release.md#a-github-app). Without one, Cutter pushes nothing to such a branch, files an issue titled `` `release/1.0` needs a GitHub App, and fixes wait for it ``, and the branch's runs release nothing.
@@ -30,7 +30,7 @@ backports:
 ```
 <!-- SPDX-SnippetEnd -->
 
-With trunk at 1.2, both kinds go to 1.1 and 1.0. A kind you leave out takes the default, and an empty list, such as `fixed: []`, carries that kind nowhere. The rules, the default, and how to end a version's line on a date, are in [The backport policy](../reference/release.md#the-backport-policy).
+With trunk at 1.2, both kinds go to 1.1 and 1.0. A kind you leave out takes the default, and an empty list, such as `fixed: []`, carries no fix of that kind to any branch. The rules, the default, and how to end a version's line on a date, are in [The backport policy](../reference/release.md#the-backport-policy).
 
 ## Fix the bug on trunk first
 
@@ -55,7 +55,7 @@ The branch's CI run for that commit releases `v1.0.4` once it passes, as a run f
 Published the release v1.0.4 of 3d9e0f2a4c6e8b0d1f3a5c7e9b1d3f5a7c9e1b3d.
 ```
 
-The cherry-picked commit's message ends with `(cherry picked from commit 7c1e5ab…)`, which holds the SHA of the fix on trunk, and the branch's changelog gets the fix's entry under its own `## [Unreleased]`. Cutter dates `v1.0.4` in the branch's changelog, and adds its dated section to trunk's changelog too, so trunk's changelog records every release.
+The cherry-picked commit's message ends with `(cherry picked from commit 7c1e5ab…)`, which holds the SHA of the fix on trunk, and the branch's changelog gets the fix's entry under the branch's `## [Unreleased]`. Cutter dates `v1.0.4` in the branch's changelog, and adds its dated section to trunk's changelog too, so trunk's changelog records every release.
 
 Cutter moves `stable` only when the patch is the highest version released so far, which it isn't once 1.1.0 is out.
 
@@ -106,13 +106,13 @@ For a bug that trunk doesn't have, commit the fix on the release branch, with it
 
 ## When a release branch is red
 
-When a CI run on a branch's tip fails for a cause of the branch's own, Cutter carries nothing there and files an issue titled `` `release/1.0` is red, and fixes wait for it ``. Put the branch right with a commit of your own. Its passing run carries every fix the branch lacks, in order, and closes the issue.
+When a CI run on a branch's tip fails for a cause other than a fix Cutter carried, Cutter carries no fix there and files an issue titled `` `release/1.0` is red, and fixes wait for it ``. Put the branch right with a commit of yours. Its passing run carries every fix the branch lacks, in order, and closes the issue.
 
 When the tip is a fix Cutter carried that failed, and no build cop reverts it, the issue is titled `` `release/1.0` waits for a revert of a fix ``. Revert that commit with `git revert`, and push.
 
 ## When the branch is done
 
-Once nobody depends on 1.0 any more, end its line in the backport policy: give it an end-of-life date, the last day it takes a fix, or let the rules stop naming it as newer versions release. Cutter carries nothing more there, and says so in the summary:
+Once nobody depends on 1.0 any more, end its line in the backport policy: give it an end-of-life date, the last day it takes a fix, or let the rules stop listing it as newer versions release. Cutter carries no more fixes there, and says so in the summary:
 
 <!--
 SPDX-SnippetBegin
