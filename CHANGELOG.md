@@ -7,13 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The build cop treats a commit whose 3,000 files GitHub lists, with no workflow file among them, as one that may change a workflow file, since GitHub lists no more than 3,000 files of a commit and doesn't say when it left some out. It reverts such a commit, or bisects a batch that holds one, with your GitHub App's token where you gave one, and reports it where you gave none, as it does for a commit that changes a workflow file. Before, it tried the run's token for such a commit, which GitHub refuses when the commit does change one: [What it never reverts](docs/reference/build-cop.md#what-it-never-reverts).
+
+## [0.10.7] - 2026-12-10
+
 ### Added
 
 - The proven-commit workflow has a third output, `kind`: `version` for a proven version commit, `record` for a proven record commit, and empty when `proven` is `false`. A job that takes the parent's files can build again on a version commit, whose parent's tree states the version before: [The proven-commit workflow](docs/reference/proven.md).
 
 ### Fixed
 
-- The build cop treats a commit whose 3,000 files GitHub lists, with no workflow file among them, as one that may change a workflow file, since GitHub lists no more than 3,000 files of a commit and doesn't say when it left some out. It reverts such a commit, or bisects a batch that holds one, with your GitHub App's token where you gave one, and reports it where you gave none, as it does for a commit that changes a workflow file. Before, it tried the run's token for such a commit, which GitHub refuses when the commit does change one: [What it never reverts](docs/reference/build-cop.md#what-it-never-reverts).
 - An entry that gains the `**Breaking:**` marker, or moves under a heading whose change is higher, after a release's tagged commit is a new entry: the record commit leaves it under `## [Unreleased]`, and the next release takes the version it calls for. Cutter counted such an entry as the release's, reworded, and took it out with the release's entries, so the change it now describes got no version and left `## [Unreleased]`: [How Cutter picks a version](docs/explanation/versions.md#the-release-before-it).
 
 ## [0.10.6] - 2026-12-10
@@ -463,7 +468,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.6...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.7...HEAD
+[0.10.7]: https://github.com/setdef/Cutter/releases/tag/v0.10.7
 [0.10.6]: https://github.com/setdef/Cutter/releases/tag/v0.10.6
 [0.10.5]: https://github.com/setdef/Cutter/releases/tag/v0.10.5
 [0.10.4]: https://github.com/setdef/Cutter/releases/tag/v0.10.4
