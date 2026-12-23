@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "verbatim"
+require_relative "watch"
 
 module Cutter
   module BuildCop
@@ -13,6 +14,13 @@ module Cutter
       end
 
       def start(github) = github.start_workflow(@file, @ref)
+
+      def started_after(run)
+        return "The #{run} ended, so the build cop started #{self} again." if run
+
+        "No run that the build cop watched ended within #{Watch::LIMIT / 60} minutes, so the build cop started " \
+          "#{self} again, to watch on."
+      end
 
       def to_s = "#{Verbatim.new(@file)} on #{Verbatim.new(@ref)}"
     end

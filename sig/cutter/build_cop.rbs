@@ -2282,6 +2282,11 @@ module Cutter
       # Cutter::GitHub::Error when GitHub refuses.
       def start: (_Watching github) -> void
 
+      # Returns what the summary says once the watch has started the workflow:
+      # that `run` ended, or, when `run` is nil, that no run ended within
+      # Watch::LIMIT.
+      def started_after: (StartedRun? run) -> String
+
       # Returns the workflow's file name and its branch or tag, shown as the
       # text they are.
       def to_s: () -> String
@@ -2333,7 +2338,6 @@ module Cutter
       private def watch: (_Watching github, Watch watch) -> Integer
       private def refused: (String message) -> Integer
       private def stopped: (String message) -> Integer
-      private def late: () -> String
       private def note: (String text) -> Integer
       private def stop: (String message) -> Integer
       private def later: (String message) -> Integer

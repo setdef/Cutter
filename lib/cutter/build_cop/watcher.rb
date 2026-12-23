@@ -61,7 +61,7 @@ module Cutter
 
         ended = watch.ended(github)
         @calling.start(github)
-        @stops.passed(note(ended ? "The #{ended} ended, so the build cop started #{@calling} again." : late))
+        @stops.passed(note(@calling.started_after(ended)))
       end
 
       def refused(message) = @stops.refused(message, stop(message))
@@ -70,11 +70,6 @@ module Cutter
         # The build cop job reads the same input first, and files the one
         # issue for it, so a person hears of it there.
         @stops.elsewhere(stop(message))
-      end
-
-      def late
-        "No run that the build cop watched ended within #{Watch::LIMIT / 60} minutes, so the build cop started " \
-          "#{@calling} again, to watch on."
       end
 
       def note(text)
