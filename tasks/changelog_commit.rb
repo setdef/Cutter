@@ -9,14 +9,15 @@ class ChangelogCommit
   PATH = "CHANGELOG.md"
   FETCH_ADVICE = "Check out with `fetch-depth: 0` in actions/checkout, or run `git fetch --unshallow`."
 
-  def initialize(history, revision)
+  def initialize(history, commit, changelog)
     @history = history
-    @commit = LoggedCommit.read(history, revision)
+    @commit = commit
+    @changelog = changelog
   end
 
   def problem
     before = DatedSections.new(parent_text)
-    after = DatedSections.new(@history.file_at(@commit.sha, PATH))
+    after = DatedSections.new(@changelog)
     unreadable(before, after) || edit(before, after)
   end
 

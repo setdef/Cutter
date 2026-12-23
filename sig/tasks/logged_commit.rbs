@@ -26,6 +26,10 @@ class LoggedCommit
   # `4f2a9c1 (docs: edit the changelog)`.
   def label: () -> String
 
+  # Returns the revision that a revert the commit makes is made on: its first
+  # parent, which a commit with no parent lacks.
+  def onto: () -> String
+
   # Returns the version of the release the commit records, or nil when it
   # records none, as RecordCommit#version does.
   def recorded: () -> String?

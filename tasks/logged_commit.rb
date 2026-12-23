@@ -25,6 +25,8 @@ class LoggedCommit
 
   def label = "#{short} (#{subject})"
 
+  def onto = "#{@sha}^"
+
   def recorded = @record.version
 
   def reverted = @message.scan(Cutter::BuildCop::Commit::REVERTED).flatten

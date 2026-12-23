@@ -1,0 +1,14 @@
+# The commits whose changes to CHANGELOG.md the gate judges.
+class LoggedChangelog
+  # Reads the commits through `history`.
+  def initialize: (GitHistory history) -> void
+
+  # Returns the commits that HEAD has and origin's trunk lacks, or HEAD alone
+  # when there are none, or when the repository has no origin/trunk. Raises
+  # RuntimeError when git fails.
+  def commits: () -> Array[ChangelogCommit]
+
+  @history: GitHistory
+
+  private def commit: (String revision) -> ChangelogCommit
+end

@@ -13,5 +13,5 @@ class DatedChangelogCheck
   # shallow clone, whose parent is missing.
   def problems: () -> Array[String]
 
-  @history: GitHistory
+  @logged: LoggedChangelog
 end

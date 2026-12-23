@@ -16,8 +16,7 @@ class CommitReversal
   private
 
   def reverted_text(sha)
-    # A commit with no parent has no `^`, so git can't revert anything on it.
-    tree = @history.reverted(sha, "#{@commit.sha}^")
+    tree = @history.reverted(sha, @commit.onto)
     tree && @history.file_at(tree, @path)
   end
 end
