@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.21] - 2026-12-23
+
 ### Fixed
 
 - The build cop no longer reverts a commit for a job that was canceled, such as one that GitHub canceled because another job of its matrix failed. It judges a commit only by the jobs that failed. When such a job is canceled on a commit's `bisect/` branch, the build cop runs the failed jobs again, and reports the run when the job is canceled in all 3 attempts. A job that runs past its `timeout-minutes` counts as canceled too, so set the limit on the step that may hang: [What it needs from your CI](docs/reference/build-cop.md#what-it-needs-from-your-ci).
@@ -550,7 +552,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.20...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.21...HEAD
+[0.10.21]: https://github.com/setdef/Cutter/releases/tag/v0.10.21
 [0.10.20]: https://github.com/setdef/Cutter/releases/tag/v0.10.20
 [0.10.19]: https://github.com/setdef/Cutter/releases/tag/v0.10.19
 [0.10.18]: https://github.com/setdef/Cutter/releases/tag/v0.10.18
