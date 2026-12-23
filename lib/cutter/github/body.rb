@@ -10,7 +10,8 @@ module Cutter
 
       def initialize(response)
         @response = response
-        @bytes = response.body
+        # Net::HTTP gives nil for the body of a status that has none, such as 204.
+        @bytes = response.body.to_s
       end
 
       def json = JSON.parse(@bytes)

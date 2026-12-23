@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The build cop no longer reverts a commit for a job that was canceled, such as one that GitHub canceled because another job of its matrix failed. It judges a commit only by the jobs that failed. When such a job is canceled on a commit's `bisect/` branch, the build cop runs the failed jobs again, and reports the run when the job is canceled in all 3 attempts. A job that runs past its `timeout-minutes` counts as canceled too, so set the limit on the step that may hang: [What it needs from your CI](docs/reference/build-cop.md#what-it-needs-from-your-ci).
+- A connection that GitHub or the network drops, a TLS error, or an answer that is cut off or isn't HTTP now counts as a failed request, as a timeout does. A run for a branch warns and succeeds, a later run releases the changes, and no step ends with a Ruby backtrace for it: [When GitHub fails a run for a branch](docs/reference/release.md#when-github-fails-a-run-for-a-branch).
 
 ## [0.10.20] - 2026-12-23
 

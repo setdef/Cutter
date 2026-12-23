@@ -8,6 +8,24 @@ module Loopback
     TCPServer.open("127.0.0.1", 0) { |server| yield server.addr[1] }
   end
 
+  def self.answering(bytes)
+    # A server that answers one request with `bytes` and closes the connection.
+    TCPServer.open("127.0.0.1", 0) do |server|
+      answer = Thread.new { answer_one(server.accept, bytes) }
+      begin
+        yield server.addr[1]
+      ensure
+        answer.kill
+      end
+    end
+  end
+
+  def self.answer_one(client, bytes)
+    client.readpartial(4096)
+    client.write(bytes)
+    client.close
+  end
+
   def self.udp_receiver
     UDPSocket.open do |receiver|
       receiver.bind("127.0.0.1", 0)

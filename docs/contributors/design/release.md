@@ -79,7 +79,11 @@ A tag on the run's commit that GitHub has published is that commit's release, a 
 
 ### A failure in a run for a branch
 
-The build cop counts every failed job of a run, so a release job that failed twice for a request to GitHub could get a commit reverted that had nothing to do with it ([setdef/Cutter#169](https://github.com/setdef/Cutter/issues/169)). So `BranchGuard` turns such a failure into a hold, and the job succeeds. The ways that lost:
+The build cop counts every failed job of a run, so a release job that failed twice for a request to GitHub could get a commit reverted that had nothing to do with it ([setdef/Cutter#169](https://github.com/setdef/Cutter/issues/169)). So `BranchGuard` turns such a failure into a hold, and the job succeeds.
+
+The adapter turns every way the network or the server can fail a request into a `GitHub::Error`, so the code that decides rescues one class ([setdef/Cutter#172](https://github.com/setdef/Cutter/issues/172)). `Exchange` lists the classes Net::HTTP raises for them. Rescuing `StandardError` there lost: a defect in Cutter would pass for a failure of GitHub's, and hold every release under green runs.
+
+The ways to keep such a failure from blaming a commit that lost:
 
 - **The build cop leaves Cutter's release job out of a run's failed jobs.** It knows a job by its name alone, which the caller chooses. The run would stay red too, and the carry step and a person read that.
 - **`continue-on-error` on the whole job.** It would hide the failures a commit does cause, such as a settings file Cutter can't use, and a defect in Cutter.

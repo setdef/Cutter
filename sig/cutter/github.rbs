@@ -50,9 +50,9 @@ module Cutter
       def repeats?: () -> bool
     end
 
-    # Raised in place of Error when a request got no answer at all, because
-    # it timed out or failed on the network: the request may have taken
-    # effect.
+    # Raised in place of Error when a request got no answer that Cutter can
+    # read, because it timed out, failed on the network, or got something else
+    # than HTTP or only part of an answer: the request may have taken effect.
     class Unanswered < Error
     end
 
@@ -1304,7 +1304,8 @@ module Cutter
 
       # Writes the request's method and URL to the log, sends the request on
       # a connection of its own, and returns GitHub's answer. Raises Error
-      # when the request times out or fails on the network.
+      # when the request times out or fails on the network, or when the answer
+      # is cut off or isn't HTTP.
       def response: () -> Response
 
       @request: Net::HTTPRequest
@@ -1343,7 +1344,7 @@ module Cutter
       def file_text: () -> String?
 
       @response: Net::HTTPResponse
-      @bytes: untyped
+      @bytes: String
     end
 
     # The bytes of a file's raw content, read as text.
