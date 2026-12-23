@@ -357,7 +357,7 @@ module Cutter
   class EntryTrail
     # Follows the entries of `changelog`, at the release's commit, through
     # `edits`.
-    def initialize: (ChangelogFile changelog, ChangelogEdits edits) -> void
+    def initialize: ((ChangelogFile | DatedSectionFile) changelog, ChangelogCommits edits) -> void
 
     # Returns the entries the release listed. Asks GitHub for the changelog
     # the first time.
@@ -368,8 +368,8 @@ module Cutter
     # changelog at each one and at its parent.
     def followed: () -> Array[Entry]
 
-    @changelog: ChangelogFile
-    @edits: ChangelogEdits
+    @changelog: ChangelogFile | DatedSectionFile
+    @edits: ChangelogCommits
 
     private def reworded: (Array[Entry] entries, ChangelogEdit commit) -> Array[Entry]
     private def changes: (String commit) -> Changes
@@ -439,6 +439,9 @@ module Cutter
     # Returns the full SHA of the commit's first parent.
     def parent: () -> String
 
+    # Returns the full SHAs of the commit's first parent and of the commit.
+    def ends: () -> Array[String]
+
     # Returns true when the commit changes the changelog, or changes so many
     # files that GitHub may have left it out of the list.
     def touches?: () -> bool
@@ -454,6 +457,178 @@ module Cutter
 
     private def unlisted?: () -> bool
     private def paths: () -> Array[String]
+  end
+
+  # A dated section of a changelog, at one commit, for an EntryTrail to
+  # follow as it follows a whole changelog.
+  class DatedSectionFile
+    # Reads the section of the release of `version` in `changelog`.
+    def initialize: (ChangelogFile changelog, _ToS version) -> void
+
+    # Returns the same section at the commit whose full SHA is `commit`.
+    def at: (String commit) -> DatedSectionFile
+
+    # Returns the entries in the section, or none when the changelog has no
+    # such section. Asks GitHub for the file the first time.
+    def changes: () -> Changes
+
+    @changelog: ChangelogFile
+    @version: _ToS
+  end
+
+  # What a release listed, and what became of it in the release's dated
+  # section by a later commit.
+  class DatedTrail < EntryTrail
+    # Follows `listed`, the entries the release listed, through `edits`, in
+    # its section `section`.
+    def initialize: (DatedSectionFile section, ChangelogCommits edits, Array[Entry] listed) -> void
+
+    # The entries the release listed.
+    attr_reader listed: Array[Entry]
+  end
+
+  # What a dated section listed at the newest release's commit.
+  class SectionListing
+    # Returns the listing of `section` there, or nil when it had no entry.
+    def self.of: (DatedSectionFile section) -> SectionListing?
+
+    # Holds `listed`, the entries the section had there.
+    def initialize: (Array[Entry] listed) -> void
+
+    # Returns the entries that `_section`, the section's entries at a later
+    # commit, is compared with.
+    def of: (Array[Entry] _section) -> Array[Entry]
+
+    # Returns the entries of `section`, the section at a later commit, that
+    # have no entry of the same text here, one for one.
+    def added: (Array[Entry] section) -> Array[Entry]
+
+    @listed: Array[Entry]
+  end
+
+  # What a release listed, for a dated section that the changelog got after
+  # the newest release's commit.
+  class ReleaseListing < SectionListing
+    # Reads what the release `tagged` listed from `changelog` at its commit:
+    # the entries under `## [Unreleased]`. `history` finds the releases
+    # before that one.
+    def initialize: (ChangelogFile changelog, Tagged tagged, History history) -> void
+
+    # Returns the entries the release listed, with those it released from
+    # sections dated before it when `section` has an entry the rest don't
+    # explain. Returns `section` itself when the release listed none of its
+    # entries, since a person then wrote the section after the release.
+    def of: (Array[Entry] section) -> Array[Entry]
+
+    @changelog: ChangelogFile
+    @history: History
+
+    private def late: () -> Array[Entry]
+  end
+
+  # One release's dated section of a changelog, such as the one below `##
+  # [0.4.0] - 2026-11-28`, beside what the release listed.
+  class DatedSection
+    # Returns the section of each version that `changelog` dates and that
+    # the project has a tag of, or none when `history` finds no published
+    # release before the changelog's commit.
+    def self.all: (ChangelogFile changelog, History history) -> Array[DatedSection]
+
+    # Compares the section of the release `tagged` in `changelog` with the
+    # one in `base`, the changelog at the newest release's commit, or, when
+    # it has none, with what the release listed, which `history` helps find.
+    def initialize: (ChangelogFile changelog, ChangelogFile base, Tagged tagged, History history) -> void
+
+    # Returns the tag of the section's release.
+    def tag: () -> Tag
+
+    # Returns each entry that `edits`, the commits since the newest release,
+    # added to the section, leaving out one that they put in the place of an
+    # entry the release listed.
+    def late: (ChangelogCommits edits) -> Changes
+
+    # Returns each entry of the section whose text the release didn't list.
+    # Reads no commits, so it can't tell a reworded entry from an added one.
+    def added: () -> Array[Entry]
+
+    @file: DatedSectionFile
+    @tagged: Tagged
+    @listing: SectionListing
+  end
+
+  # The changes that commits stated in a changelog together with what they
+  # changed.
+  class StatedChanges
+    # Reads `changelog` at each of `edits`.
+    def initialize: (ChangelogFile changelog, ChangelogCommits edits) -> void
+
+    # Returns true when one of the commits added the text of `entry` to the
+    # changelog, in any section, and changed more than documentation. A
+    # commit that moves an entry adds no text.
+    def include?: (Entry entry) -> bool
+
+    @changelog: ChangelogFile
+    @edits: ChangelogCommits
+
+    private def gained?: (Array[String] ends, String text) -> bool
+  end
+
+  # An entry that a commit added under the dated section of a release that
+  # didn't list it.
+  class LateEntry
+    # The entry.
+    attr_reader entry: Entry
+
+    # Holds `entry`, in the section of the release of `tag`.
+    def initialize: (Entry entry, Tag tag) -> void
+
+    # Returns the section's heading without its date, such as `## [0.4.0]`.
+    def place: () -> String
+
+    # Returns one sentence without its period: that Cutter counts the entry,
+    # in the changelog named `changelog`, as new, and why.
+    def counted: (_ToS changelog) -> String
+
+    # Returns one sentence without its period: that the changelog at `path`
+    # lists the entry, and why Cutter releases nothing for it.
+    def unlisted: (String path) -> String
+
+    # Returns the first line of the entry in quotes, and its section, such as
+    # `"Fix it." under ## [0.4.0]`.
+    def to_s: () -> String
+
+    @tag: Tag
+  end
+
+  # The entries that commits added under dated sections since the newest
+  # release, for releases that didn't list them, as happens when git rebases
+  # a commit over the one that dated the section. Leaves out an entry whose
+  # text is under `## [Unreleased]` too.
+  class LateEntries
+    # Reads `changelog`, whose commit's releases `history` finds.
+    def initialize: (ChangelogFile changelog, History history) -> void
+
+    # Returns those the next release lists: each that a commit added together
+    # with a change to more than documentation. Asks GitHub for the changelog
+    # at the newest release, and for commits only when a section has an entry
+    # that its release didn't list. #counted and #doubted ask as it does.
+    def fresh: () -> Array[Entry]
+
+    # Returns a sentence without its period for each entry of #fresh, which
+    # says that Cutter counts it as new.
+    def counted: () -> Array[String]
+
+    # Returns the others, for which Cutter releases nothing.
+    def doubted: () -> Array[LateEntry]
+
+    @changelog: ChangelogFile
+    @history: History
+    @split: [Array[LateEntry], Array[LateEntry]]?
+
+    private def stated: () -> Array[LateEntry]
+    private def split: () -> [Array[LateEntry], Array[LateEntry]]
+    private def judged: (ChangelogCommits edits) -> [Array[LateEntry], Array[LateEntry]]
+    private def late: (ChangelogCommits edits) -> Array[LateEntry]
   end
 
   # The entries of two listings with the same text, one for one, by their
@@ -910,10 +1085,51 @@ module Cutter
     # of `version`, such as `## [0.3.2] - 2026-11-02` or `## [0.3.2]`.
     def released?: (_ToS version) -> bool
 
+    # Returns the version of each release the changelog dates, in the order
+    # of its headings, such as `0.3.2` for `## [0.3.2] - 2026-11-02`. Leaves
+    # out a heading in a comment or a code block.
+    def versions: () -> Array[String]
+
+    # Returns the entries under the heading of the release of `version`,
+    # under the `###` headings Cutter reads, or none when there is no such
+    # heading.
+    def dated: (_ToS version) -> Changes
+
     @lines: Array[String]
     @section: ReadSection?
+    @dated: DatedSections
 
     private def groups: () -> Array[ChangeGroup]
+  end
+
+  # The sections of a changelog that a release's heading starts, such as `##
+  # [0.3.2] - 2026-11-02`.
+  class DatedSections
+    # Matches such a heading, with or without a date, with its version as
+    # `version`.
+    HEADING: Regexp
+
+    # Reads `lines`, the lines of the whole changelog, where `ending` matches
+    # the line that ends a section.
+    def initialize: (Array[String] lines, Regexp ending) -> void
+
+    # Returns the version of each heading, in order. Leaves out a heading in
+    # a comment or a code block.
+    def versions: () -> Array[String]
+
+    # Returns the entries under the heading of `version`, or none when there
+    # is no such heading.
+    def changes: (_ToS version) -> Changes
+
+    @lines: Array[String]
+    @ending: Regexp
+    @places: Array[Integer]?
+    @sections: Hash[String, Array[Entry]]?
+
+    private def sections: () -> Hash[String, Array[Entry]]
+    private def places: () -> Array[Integer]
+    private def version: (Integer place) -> String
+    private def entries: (Integer place, Integer? stop) -> Array[Entry]
   end
 
   # The part of a changelog's lines that its reader reads under `##
@@ -1113,6 +1329,13 @@ module Cutter
     # The full SHA of the commit.
     attr_reader commit: String
 
+    # Returns the history of `commit`, a full SHA, among the same tags.
+    def at: (String commit) -> History
+
+    # Returns each tag of the project whose version `versions` holds, the
+    # highest version first, whether or not it is before the commit.
+    def tagged: (Array[String] versions) -> Array[Tagged]
+
     # Returns the tag of the highest version before the commit, whether or
     # not GitHub has a release for it, or nil when there is none. Asks
     # GitHub for the tags, and whether each comes before the commit, highest
@@ -1203,7 +1426,7 @@ module Cutter
     def initialize: (_GitHub github, String path, String commit) -> void
 
     # Returns the same changelog's path at the commit whose full SHA is
-    # `commit`.
+    # `commit`, the same object each time, which reads the file once.
     def at: (String commit) -> ChangelogFile
 
     # Returns why Cutter can't read the changelog, after its path and
@@ -1214,6 +1437,22 @@ module Cutter
     # Returns the entries under `## [Unreleased]`, or none when there is no
     # such file. Asks GitHub for the file the first time.
     def changes: () -> Changes
+
+    # Returns the version of each release the changelog dates, as
+    # Changelog#versions does. Asks GitHub for the file the first time.
+    def versions: () -> Array[String]
+
+    # Returns the entries under the heading of the release of `version`, as
+    # Changelog#dated does. Asks GitHub for the file the first time.
+    def dated: (_ToS version) -> Changes
+
+    # Returns how many entries have the text `text`, under `##
+    # [Unreleased]` and in every dated section.
+    def count: (String text) -> Integer
+
+    # Returns the commits after the commit `base` up to this one that change
+    # the changelog. Asks GitHub nothing yet.
+    def edits_since: (String base) -> ChangelogCommits
 
     # Returns how `later`, the entries at the commit `commit`, a later one,
     # match the entries at this commit, a release's. Asks GitHub as #changes
@@ -1235,6 +1474,7 @@ module Cutter
     @github: _GitHub
     @path: String
     @commit: String
+    @others: Hash[String, ChangelogFile]
     @changelog: (Changelog | NoChangelog)?
 
     private def changelog: () -> (Changelog | NoChangelog)
@@ -1251,6 +1491,12 @@ module Cutter
 
     # Returns false, since there is no heading to find.
     def released?: (_ToS version) -> bool
+
+    # Returns no version.
+    def versions: () -> Array[String]
+
+    # Returns no entries.
+    def dated: (_ToS _version) -> Changes
 
     # Makes the changelog of no entries.
     def initialize: () -> void
@@ -1297,6 +1543,10 @@ module Cutter
     # Asks GitHub as #changes does.
     def doubt: () -> RewordingDoubt
 
+    # Returns the entries added under dated sections since the newest release
+    # for which Cutter releases nothing, as LateEntries#doubted does.
+    def doubted: () -> Array[LateEntry]
+
     # Returns what Preview says the changelog lists, as
     # SinceRelease#described says it.
     def described: () -> String
@@ -1332,18 +1582,24 @@ module Cutter
   class SinceRelease
     # Matches the entries of `changelog` with those of `release`, the
     # highest published release before the commit, or nil when there is
-    # none.
-    def initialize: (ChangelogFile changelog, Tagged? release) -> void
+    # none. `late` holds the entries added under dated sections since.
+    def initialize: (ChangelogFile changelog, Tagged? release, LateEntries late) -> void
 
-    # Returns the new entries, as EntriesSince#fresh does.
+    # Returns the new entries: those EntriesSince#fresh gives, and then those
+    # LateEntries#fresh gives.
     def fresh: () -> Changes
 
     # Returns the doubt of the entries it counts as the release's though
     # they were reworded since.
     def doubt: () -> RewordingDoubt
 
-    # Returns how many new entries there are, under which headings, as
-    # EntryCount says, and then, after a period, what #doubt counts.
+    # Returns the entries added under dated sections for which Cutter
+    # releases nothing, as LateEntries#doubted does.
+    def doubted: () -> Array[LateEntry]
+
+    # Returns how many new entries are under `## [Unreleased]`, and under
+    # which headings, as EntryCount says, and then, each after a period, what
+    # LateEntries#counted and #doubt say.
     def described: () -> String
 
     # Returns that the changelog lists nothing new since the release, and
@@ -1353,6 +1609,7 @@ module Cutter
 
     @changelog: ChangelogFile
     @release: Tagged?
+    @late: LateEntries
     @match: EntriesSince?
 
     private def match: () -> EntriesSince

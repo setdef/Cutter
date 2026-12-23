@@ -11,7 +11,11 @@ module Cutter
       @counts = changes.map(&:heading).tally
     end
 
-    def to_s = "#{total == 1 ? '1 new entry' : "#{total} new entries"} under Unreleased, #{where}"
+    def to_s
+      return "no new entry under Unreleased" if @counts.empty?
+
+      "#{total == 1 ? '1 new entry' : "#{total} new entries"} under Unreleased, #{where}"
+    end
 
     private
 

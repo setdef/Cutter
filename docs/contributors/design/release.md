@@ -44,7 +44,24 @@ An entry whose change rises keeps no identity, whether or not its words changed:
 
 Where several entries took the place of several released ones, each added entry, from the most change down, takes the released entry of the least change at or above its own, and one that finds none rose. Comparing each added entry with the highest released change in its place lost: a breaking entry written beside a reworded breaking one, where a fix went, would pass for the one released breaking entry.
 
-The release step and the record step ask one object which entries are the release's, and both read the commits through GitHub's API, though the record step has a checkout. If they disagreed, an entry could be taken out with a release whose notes lack it.
+### Entries under dated sections
+
+git can put an entry that a commit adds under `## [Unreleased]` into the section that the record commit has just dated, when the commit is rebased or merged over the record commit: the lines around the entry moved there, so git finds no conflict ([setdef/Cutter#168](https://github.com/setdef/Cutter/issues/168)). Read by its place alone, the entry is history, and its change ships in a release whose notes and version don't mention it. So Cutter compares each dated section with what its release listed, and counts an entry that a commit of code added as new. The ways that lost:
+
+- **An issue for every such entry.** A person would do by hand what the commit already shows. Meanwhile another entry releases the change, under a version that may be too low when the change breaks something.
+- **A release of every such entry.** A person may add a forgotten note to a dated section on purpose, and that mustn't release a version. The files the commit changed are the evidence, as for a reworded entry, and a commit of documentation alone leaves the question to a person.
+- **Moving the entry back to `## [Unreleased]` in the record commit.** Cutter would rewrite the project's dated history, and by a guess. The entry stays where it is, so the next release's section repeats it.
+- **The commits' diffs of the dated sections alone.** They miss a merge whose first parent never had the record commit, where the whole section is new. They also cost requests for each commit on every run, where comparing the listings costs one request until they differ.
+- **The dates of the commits,** since a rebase keeps the author's date, which is then before the record commit's. An entry that git moved in a working tree, as `git pull --autostash` does, is committed after the record, and looks like one written there on purpose.
+- **A check in the caller's CI.** Each project would have to add it, and it would turn a branch red for work Cutter can do.
+
+A section that the newest release's commit already had is compared with itself there, so a project's history from before Cutter costs nothing. A section dated since is compared with what its release's tagged commit listed. The record step may write it after a later release's commit, or copy it from a release branch, so that commit isn't always the newest release's.
+
+An edit of a dated section is followed as a rewording is, but through commits of code too: no edit there states a change by itself.
+
+### One answer for both steps
+
+The release step and the record step ask one object which entries are new and which are the release's, and both read the commits through GitHub's API, though the record step has a checkout. If they disagreed, an entry could be taken out with a release whose notes lack it.
 
 Cutter diffs the two listings in its Ruby, because Ruby 4.0's standard library has no diff and ADR 0002 rules out a gem. GitHub's compare patch lost: it lists at most 300 changed files.
 
@@ -246,6 +263,7 @@ Each release costs the caller a CI run on its record commit, and each new versio
 
 ## Traps
 
+- **An entry under a dated section of which the release listed nothing else.** Cutter takes such a section for history that a person wrote later, so it misses an entry added to a section whose every other entry was reworded.
 - **A second job in `release.yml`,** or a caller that calls it from two jobs, breaks the jobs check, which leaves out only the job that asks.
 - **A changelog renamed or moved between releases** reads as having no earlier entries, so every entry counts as new.
 - **A build that ignores `version`.** Cutter publishes its files of another version under the release's name, and can't look inside them.

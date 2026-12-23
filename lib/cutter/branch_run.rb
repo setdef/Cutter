@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require_relative "deprecations"
+require_relative "late_desk"
+require_relative "late_report"
 require_relative "preview_inputs"
 require_relative "settings"
 require_relative "step_env"
@@ -31,7 +33,13 @@ module Cutter
       notice = Trigger.new(@env).notice(settings.packages)
       return pass(notice) if notice
 
-      PreviewInputs.new(StepEnv.new(@env, settings), github).report(@step, @err, checkouts).settle(@desk)
+      inputs = PreviewInputs.new(StepEnv.new(@env, settings), github)
+      settle(inputs.report(@step, @err, checkouts), LateReport.of(inputs.previews))
+    end
+
+    def settle(held, late)
+      late.tell(@step)
+      held.settle(LateDesk.new(@desk, late))
     end
 
     def pass(message)

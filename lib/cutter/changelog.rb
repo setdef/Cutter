@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "changes"
+require_relative "dated_sections"
 require_relative "lined_problem"
 require_relative "read_section"
 
@@ -16,11 +17,16 @@ module Cutter
 
     def initialize(text)
       @lines = text.delete_prefix(BYTE_ORDER_MARK).lines(chomp: true)
+      @dated = DatedSections.new(@lines, SECTION_END)
       start = @lines.index { UNRELEASED.match?(it) }
       @section = start && ReadSection.new(@lines, start + 1, SECTION_END)
     end
 
     def released?(version) = @lines.any? { it.match?(/\A## \[#{Regexp.escape(version.to_s)}\](?:\s|\z)/) }
+
+    def versions = @dated.versions
+
+    def dated(version) = @dated.changes(version)
 
     def problem = problems.first
 

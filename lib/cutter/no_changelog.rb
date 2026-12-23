@@ -12,6 +12,10 @@ module Cutter
 
     def released?(_version) = false
 
+    def versions = []
+
+    def dated(_version) = changes
+
     # @dynamic changes
     attr_reader :changes
   end

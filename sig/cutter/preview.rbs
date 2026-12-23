@@ -173,7 +173,7 @@ module Cutter
 
     # Returns the count in words, such as `3 new entries under Unreleased, one
     # of them under Added, one under Changed, and one under Fixed`, or `1 new
-    # entry under Unreleased, under Added`.
+    # entry under Unreleased, under Added`, or `no new entry under Unreleased`.
     def to_s: () -> String
 
     @counts: Hash[String, Integer]

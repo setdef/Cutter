@@ -14,6 +14,10 @@ module Cutter
     # @dynamic commit
     attr_reader :commit
 
+    def at(commit) = History.new(@github, commit, @tags)
+
+    def tagged(versions) = @tags.highest_first.select { versions.include?(it.version.to_s) }
+
     def latest = earlier.first
 
     def latest_released

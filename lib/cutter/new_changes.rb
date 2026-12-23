@@ -2,6 +2,7 @@
 
 require_relative "changelog_file"
 require_relative "history"
+require_relative "late_entries"
 require_relative "since_release"
 
 module Cutter
@@ -27,6 +28,8 @@ module Cutter
 
     def doubt = since.doubt
 
+    def doubted = since.doubted
+
     def described = since.described
 
     def previous = @history.latest
@@ -39,6 +42,6 @@ module Cutter
 
     private
 
-    def since = @since ||= SinceRelease.new(@changelog, released)
+    def since = @since ||= SinceRelease.new(@changelog, released, LateEntries.new(@changelog, @history))
   end
 end

@@ -129,7 +129,7 @@ module Cutter
     # One problem that a run left for a person: the work it couldn't do, and
     # what a person does about it.
     class Concern
-      # The sentence at the end of each body, which says what Cutter does
+      # The sentence at the end of a body, which says what Cutter does
       # with the issue.
       LASTS: String
 
@@ -155,6 +155,15 @@ module Cutter
       @marker: Marker
       @title: String
       @account: Account
+
+      private def lasts: () -> String
+    end
+
+    # A Concern whose problem no later run can find gone, so that a person
+    # closes its issue.
+    class StandingConcern < Concern
+      # The sentence at the end of the body, which says so.
+      LASTS: String
     end
 
     # What happened, what Cutter tried, and what a person should do.

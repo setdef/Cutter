@@ -79,6 +79,8 @@ For what's new, only a published release counts. Cutter takes the highest such t
 - When the changelog at the tagged commit has a `## [X.Y.Z]` heading for that release, with or without a date, Cutter has already moved that release's entries under it, so every entry under `## [Unreleased]` is new. An entry with the same text as one that release listed, such as "Update dependencies.", is new again.
 - Otherwise, the tagged commit comes before Cutter's record of that release. Cutter takes away, one for one, the entries that the changelog listed under `## [Unreleased]` at that release's commit, and the rest are new. When the tagged commit has two entries of one text and that release's commit had one, one is new. Whether an entry reworded since that release is new depends on what else the commits that reworded it changed: [An entry reworded after its release](#an-entry-reworded-after-its-release). An entry whose change rose is new: one that gained the `**Breaking:**` marker, or moved under a heading whose change is higher, such as from `### Fixed` to `### Changed`, with its words changed or not. The next release calls for the version its change does.
 
+In both, an entry that a commit since that release added under a dated section can be new too: [An entry added under a dated section](#an-entry-added-under-a-dated-section).
+
 So when a run for `v0.4.0` stops, the release after it still lists the entries `v0.4.0` would have. With no published release before it, every entry is new.
 
 Take the example changelog. Because of its `**Breaking:**` entry, the release after `0.3.2` is `0.4.0`, and the release after `1.3.2` is `2.0.0`. Without that entry, the `### Added` entry would make them `0.3.3` and `1.4.0`.
@@ -102,6 +104,43 @@ To state a change you made after the release, write a new entry for it, in words
 
 - **A commit of documentation that extends a released entry** to describe the change, puts a wholly new entry where the released one stood, or merges two released entries into one that says something new. Cutter can't tell this from a rewording, so the entry leaves `## [Unreleased]` with the release's entries. The record step warns you to add it again.
 - **A released entry's old words used again,** as when you reword "Update dependencies." and later add "Update dependencies." for another update. Cutter takes the entry with the old words for the released one and takes it out, with no warning.
+
+### An entry added under a dated section
+
+When you rebase or merge a commit over the one in which Cutter dated a release, git can put your entry into the dated section with no conflict, because the lines you added it beside are there now:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```markdown
+## [Unreleased]
+
+## [0.4.0] - 2026-11-28
+
+### Fixed
+
+- `invoice void` no longer fails on an invoice with no lines.
+<!-- Wrong: 0.4.0 doesn't have this fix, which a later commit made. -->
+- `invoice send` retries when the mail server is busy.
+```
+<!-- SPDX-SnippetEnd -->
+
+Cutter compares each dated section with what its release listed, and looks at the commits since the newest published release to tell what an added entry is:
+
+- **A commit that added the entry and changed more than documentation** states a new change. The next release lists the entry, and its version is the one the entry calls for. The run's summary says which entry it counts and where it is.
+- **Only commits that change [documentation alone](#an-entry-reworded-after-its-release) added it.** It may be a change that waits for a release, or a note that you added to the section on purpose, and Cutter can't tell which. It releases nothing for the entry, writes a warning, and [files an issue](../reference/release.md#issues-for-a-person) that quotes it. If no release has the change, move the entry to `## [Unreleased]`.
+
+Rewording an entry of a dated section, as to fix a typo, releases nothing.
+
+Cutter never edits a dated section, so an entry that the next release lists is also still in the older section. To keep it in one place, move it to `## [Unreleased]` before that release, or delete it from the older section after Cutter has recorded that release. Deleting it earlier takes it out of the release too.
+
+Limits to know:
+
+- With more than 100 commits since the newest published release, Cutter reads none of them, so it warns of every entry that differs from what a release listed, a reworded one too, and releases nothing for it.
+- Cutter compares only the sections of versions that your project has a tag of, and leaves a section alone when its release listed none of the section's entries, as when you write a missing section long after the release.
+- From 1.0.0 on, Cutter carries a fix to your release lines only when its commit adds the entry under `## [Unreleased]`. Cherry-pick a fix whose entry went under a dated section with `git cherry-pick -x`, as [Carrying fixes to release lines](../reference/release.md#carrying-fixes-to-release-lines) describes.
 
 ### Before 1.0.0
 
@@ -128,7 +167,7 @@ Before 1.0.0, the setting changes nothing: a breaking entry raises the minor num
 
 ### Nothing new to release
 
-When `## [Unreleased]` lists nothing that the last release didn't, there is nothing to release. A passing CI run on trunk says so in its summary and releases nothing, and a run for a tag stops without publishing. A record commit lists nothing new, so its run releases nothing.
+When `## [Unreleased]` lists nothing that the last release didn't, and no [entry under a dated section](#an-entry-added-under-a-dated-section) is new, there is nothing to release. A passing CI run on trunk says so in its summary and releases nothing, and a run for a tag stops without publishing. A record commit lists nothing new, so its run releases nothing.
 
 ## A tag that disagrees with the changelog
 
@@ -138,7 +177,7 @@ Cutter checks, and doesn't just follow the tag, because the version is a promise
 
 ## The release notes
 
-A release's notes are the entries under `## [Unreleased]` at the released commit that are new since the published release before it, as [The release before it](#the-release-before-it) counts them, each under its `###` heading in the order the changelog has them. Entries written after the released commit stay under `## [Unreleased]` for the next release.
+A release's notes are the entries at the released commit that are new since the published release before it, as [The release before it](#the-release-before-it) counts them, each under its `###` heading in the order the changelog has them. Entries written after the released commit stay under `## [Unreleased]` for the next release.
 
 After it publishes a release without a prerelease part, Cutter dates the release in the changelog on the branch the released commit is on: it adds a `## [X.Y.Z] - YYYY-MM-DD` heading, moves the released entries under it, and leaves the newer entries under `## [Unreleased]`. For a release from a `release/X.Y` branch, Cutter also adds the dated section to trunk's changelog, so that trunk records the branch's releases too, and leaves trunk's `## [Unreleased]` as it is: the next release from trunk lists the fix for people on other versions. [The record commit](../reference/release.md#the-record-commit) has the details. You don't make a release commit before a release, and you don't edit a dated section afterward.
 

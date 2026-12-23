@@ -1,21 +1,25 @@
 # frozen_string_literal: true
 
+require_relative "changes"
 require_relative "entries_since"
 require_relative "entry_count"
 
 module Cutter
   class SinceRelease
-    def initialize(changelog, release)
+    def initialize(changelog, release, late)
       @changelog = changelog
       @release = release
+      @late = late
       @match = nil
     end
 
-    def fresh = match.fresh
+    def fresh = Changes.new([*match.fresh, *@late.fresh])
+
+    def doubted = @late.doubted
 
     def doubt = match.doubt(@release&.tag, @changelog)
 
-    def described = [EntryCount.new(fresh).to_s, *doubt.counted].join(". ")
+    def described = [EntryCount.new(match.fresh).to_s, *@late.counted, *doubt.counted].join(". ")
 
     def nothing_new
       return unless fresh.empty?

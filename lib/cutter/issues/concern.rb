@@ -18,7 +18,11 @@ module Cutter
         @account = Account.new(happened, tried, todo)
       end
 
-      def body(run) = [@marker.line, @account, "#{run} filed or last updated this issue. #{LASTS}"].join("\n\n")
+      def body(run) = [@marker.line, @account, "#{run} filed or last updated this issue. #{lasts}"].join("\n\n")
+
+      private
+
+      def lasts = LASTS
     end
   end
 end

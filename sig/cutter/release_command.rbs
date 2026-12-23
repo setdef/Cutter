@@ -229,6 +229,68 @@ module Cutter
     private def finish: (Step step) -> void
   end
 
+  # An entry that a commit added under a dated section, and that Cutter
+  # can't tell to be a change no release has.
+  class LateDoubt
+    # Returns those of the changelog of `preview`'s project.
+    def self.of: (Preview preview) -> Array[LateDoubt]
+
+    # Holds `late`, in the changelog at `path`.
+    def initialize: (String path, LateEntry late) -> void
+
+    # Returns the section it is in, in Markdown, such as `## [0.4.0]` in
+    # the changelog's path as code.
+    def section: () -> String
+
+    # Returns the sentence of LateEntry#unlisted.
+    def to_s: () -> String
+
+    @path: String
+    @late: LateEntry
+  end
+
+  # What a run for a branch says of the entries that commits added under dated
+  # sections, and for which it releases nothing.
+  class LateReport
+    # What the issue says Cutter tried.
+    TRIED: String
+
+    # What the issue says a person does.
+    TODO: String
+
+    # Reports on the projects of `previews`.
+    def self.of: (Array[Preview] previews) -> LateReport
+
+    # Reports on `doubts`.
+    def initialize: (Array[LateDoubt] doubts) -> void
+
+    # Writes a warning, and the same line in the summary, to `step` for each
+    # entry.
+    def tell: (Step step) -> void
+
+    # Returns a concern for each section that has such an entry, which names
+    # its entries.
+    def concerns: () -> Array[Issues::Concern]
+
+    # Returns the concern of `section`, as LateDoubt#section names it, for
+    # `doubts`, its entries.
+    def self.concern: (String section, Array[LateDoubt] doubts) -> Issues::Concern
+
+    @doubts: Array[LateDoubt]
+  end
+
+  # A desk that a run hands its issues to, which adds those of a LateReport.
+  class LateDesk
+    # Hands what it gets to `desk`, with the concerns of `late`.
+    def initialize: (Issues::_Desk desk, LateReport late) -> void
+
+    # Settles as `desk` does, with the added concerns after `concerns`.
+    def settle: (Array[Issues::Concern] concerns, Array[String] cleared, Integer status) -> Integer
+
+    @desk: Issues::_Desk
+    @late: LateReport
+  end
+
   # Which release of its own commit a run for a branch makes.
   module UntaggedReleases
     # Returns the release of the commit the run is for, as the one preview
@@ -773,6 +835,7 @@ module Cutter
     @err: IO | StringIO
 
     private def preview: (_Settings settings, _GitHub github, _Checkouts checkouts) -> Integer
+    private def settle: (_Held held, LateReport late) -> Integer
     private def pass: (String message) -> Integer
     private def stop: (String message) -> Integer
   end

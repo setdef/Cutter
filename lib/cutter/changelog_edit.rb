@@ -17,6 +17,8 @@ module Cutter
 
     def parent = @commit.parent
 
+    def ends = [parent, sha]
+
     def touches?
       # A list that GitHub may have cut short can lack the changelog.
       unlisted? || paths.include?(@path)
