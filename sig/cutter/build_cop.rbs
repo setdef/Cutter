@@ -233,9 +233,12 @@ module Cutter
       # The run's page on GitHub.
       attr_reader url: String
 
+      # When GitHub created the run, which a rerun doesn't change.
+      attr_reader created: Time
+
       # Makes the run `id`, for the commit `commit`, whose latest attempt is
-      # `attempt`, and whose page is at `url`.
-      def initialize: (id: Integer, commit: String, attempt: Attempt, url: String) -> void
+      # `attempt`, whose page is at `url`, and which GitHub created at `created`.
+      def initialize: (id: Integer, commit: String, attempt: Attempt, url: String, created: Time) -> void
 
       # Returns true when the run's latest attempt succeeded.
       def passed?: () -> bool
@@ -273,6 +276,23 @@ module Cutter
       def to_s: () -> String
 
       @attempt: Attempt
+      @page: RunPage
+    end
+
+    # A run's ID and its page on GitHub.
+    class RunPage
+      # The run's ID.
+      attr_reader id: Integer
+
+      # The page's URL.
+      attr_reader url: String
+
+      # Makes the page at `url` of the run `id`.
+      def initialize: (Integer id, String url) -> void
+
+      # Returns `label`, such as `CI run`, and the ID, linked to the page, in
+      # Markdown.
+      def link: (String label) -> String
     end
 
     # A CI run as one of its attempts judges it, which is its latest
@@ -302,6 +322,9 @@ module Cutter
 
       # Returns how many attempts the run has, as CIRun#attempts says.
       def attempts: () -> Integer
+
+      # Returns when GitHub created the run, as CIRun#created says.
+      def created: () -> Time
 
       # Returns true when the run's latest attempt is a rerun that hasn't
       # ended, as CIRun#waiting? says.
@@ -639,8 +662,9 @@ module Cutter
       attr_reader name: String
 
       # Makes the branch named `name`, whose CI runs are `runs`, newest
-      # first, which bisects with `trials`.
-      def initialize: (String name, Array[CIRun] runs, Trials trials) -> void
+      # first, which bisects with `trials`, and waits for a runner as `wait`
+      # says.
+      def initialize: (String name, Array[CIRun] runs, Trials trials, RunnerWait wait) -> void
 
       # Returns the next step for the branch, asking `github`, and making a
       # revert in a clone from `clones` when the step is one. Judges each run
@@ -661,12 +685,17 @@ module Cutter
       # decides it with the branch's trials.
       def several: (Failure failure, Array[Commit] suspects) -> _Decision
 
+      # How long a run of the branch whose failed jobs never got a runner is
+      # run again.
+      attr_reader runner_wait: RunnerWait
+
       # Returns `run`, one of the branch's runs, as CIRun#settled judges it,
       # asking `github`, with the label of the branch's class, LABEL.
       def settle: (CIRun run, _GitHub github) -> SettledRun
 
       @runs: Array[CIRun]
       @trials: Trials
+      @runner_wait: RunnerWait
 
       private def older: (SettledRun run) -> Array[CIRun]
       private def pass_before: (SettledRun run) -> CIRun?
@@ -692,11 +721,13 @@ module Cutter
       # Verbatim.
       def shown_branch: () -> String
 
-      # Returns the next step. Before a rerun of the run's failed jobs has
-      # ended, what Reruns#decision decides. After it, what Runnerless#decision
-      # decides when every red job never got a runner, and otherwise what
-      # the branch's judge decides, as Branch#judge does.
+      # Returns the next step: what Reruns#decision decides, or, when it
+      # decides nothing, what the branch's judge decides, as Branch#judge
+      # does.
       def decision: () -> _Decision
+
+      # Returns the branch's Branch#runner_wait.
+      def runner_wait: () -> RunnerWait
 
       # Returns the red jobs of the attempt that judges the run, asking
       # GitHub once.
@@ -744,7 +775,29 @@ module Cutter
       @clone: _Clone?
       @reverts: Reverts?
 
-      private def judged: () -> _Decision
+    end
+
+    # How long the build cop runs again a run whose failed jobs never got a
+    # runner: until the run is AGE old, or has had RERUNS reruns.
+    class RunnerWait
+      # Seconds since GitHub created a run after which it isn't run again.
+      AGE: Integer
+
+      # The reruns GitHub allows a run.
+      RERUNS: Integer
+
+      # The two limits in words, for a report.
+      LIMITS: String
+
+      # Judges runs as of `now`.
+      def initialize: (Time now) -> void
+
+      # Returns true when `run` was created AGE seconds or more before `now`,
+      # or has had RERUNS reruns, whoever asked for them.
+      def over?: (SettledRun run) -> bool
+
+      @cutoff: Time
+      @last_attempt: Integer
     end
 
     # A failed run that no rerun of its failed jobs has judged yet.
@@ -757,30 +810,30 @@ module Cutter
       def initialize: (Failure failure) -> void
 
       # Returns a Clear that waits, when the run's latest attempt is a rerun
-      # that hasn't ended; nil, when an attempt after the first failed or
+      # that hasn't ended; what Runnerless#decision decides, when every red
+      # job never got a runner; nil, when an attempt after the first failed or
       # timed out, or the run never started and has no jobs to run again, so
-      # the run's commits judge it; a Rerun, when the run has
-      # fewer than ATTEMPTS attempts; and otherwise a Report, which reverts
-      # nothing. A rerun that was canceled didn't run the jobs, so it counts
-      # as none.
-      def decision: () -> (Clear | Rerun | Report)?
+      # the run's commits judge it; a Rerun, when the run has fewer than
+      # ATTEMPTS attempts; and otherwise a Report, which reverts nothing. A
+      # rerun that was canceled didn't run the jobs, so it counts as none.
+      def decision: () -> _Decision?
 
       @failure: Failure
       @run: SettledRun
 
+      private def counted: (RedJobs jobs) -> (Rerun | Report)?
       private def waiting: () -> Clear
       private def exhausted: () -> String
     end
 
-    # A failed run whose red jobs may all have never got a runner.
+    # A failed run whose every red job never got a runner.
     class Runnerless
-      # Judges the red jobs of `failure`.
+      # Judges `failure`.
       def initialize: (Failure failure) -> void
 
-      # Returns nil when any red job ran. When every red job never got a
-      # runner, returns a Rerun while the run has fewer attempts than
-      # Reruns::ATTEMPTS, and a Report, which reverts nothing, after.
-      def decision: () -> _Decision?
+      # Returns a Rerun until the run has waited out its RunnerWait, and then
+      # a Report, which reverts nothing.
+      def decision: () -> (Rerun | Report)
 
       @failure: Failure
     end
@@ -1137,7 +1190,7 @@ module Cutter
       # Returns the step for a trial whose `failing` is nil: what
       # Reruns#decision decides for the run, or, once an attempt after the
       # first failed and a job named among `jobs` never got a runner, a Rerun
-      # while the run has fewer attempts than Reruns::ATTEMPTS, and a Report
+      # until the run has waited out the branch's RunnerWait, and a Report
       # after. `failure` is the failure of the branch the trial bisects;
       # `suspects`, the commits it bisects, is no part of that step.
       def pending: (Failure failure, Array[Commit] suspects) -> _Decision
@@ -1880,19 +1933,19 @@ module Cutter
 
     # The branches the build cop guards, made from both workflows' runs.
     class Guards
-      # Keeps the branches that `guarded` names, each of which bisects with
-      # `trials`.
-      def initialize: (Guarded guarded, Trials trials) -> void
+      # Keeps the branches that `guarded` names, each of which waits for a
+      # runner as the RunnerWait of `now` says.
+      def initialize: (Guarded guarded, Time now) -> void
 
       # Returns a Guard for each guarded branch that has runs in `batches`,
       # the CI workflow's, or `pushes`, the per-push workflow's, each keyed by
-      # branch, sorted by name.
-      def of: (Hash[String, Array[CIRun]] batches, Hash[String, Array[CIRun]] pushes) -> Array[Guard]
+      # branch, sorted by name. Each branch bisects with `trials`.
+      def of: (Hash[String, Array[CIRun]] batches, Hash[String, Array[CIRun]] pushes, Trials trials) -> Array[Guard]
 
       @guarded: Guarded
-      @trials: Trials
+      @wait: RunnerWait
 
-      private def branch: (singleton(Branch) kind, String name, Hash[String, Array[CIRun]] runs) -> Branch?
+      private def kept: (Array[String] names) -> Array[String]
     end
 
     # The workflows the build cop follows, by their file names.
@@ -1907,10 +1960,10 @@ module Cutter
       # Returns the file name of each workflow, the CI workflow's first.
       def all: () -> Array[String]
 
-      # Returns the branches that `guarded` names, with the runs of each
+      # Returns the branches that `guards` keeps, with the runs of each
       # workflow that GitHub created at or after `since`, asking `github`
       # once for each workflow.
-      def guards: (_GitHub github, Time since, Guarded guarded) -> Array[Guard]
+      def guards: (_GitHub github, Time since, Guards guards) -> Array[Guard]
 
       # Returns the runs of either workflow that `github` lists as created at
       # or after `since`, started by the run's token, and not ended, on a

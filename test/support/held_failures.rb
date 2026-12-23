@@ -16,5 +16,8 @@ module HeldFailures
          jobs: { 2 => [] }, **held)
   end
 
-  def hold_stranded(*jobs) = hold_failed_on(3, *jobs)
+  def hold_stranded(*jobs)
+    # A run that has had every rerun GitHub allows, which no clock changes.
+    hold_failed_on(Cutter::BuildCop::RunnerWait::RERUNS + 1, *jobs)
+  end
 end

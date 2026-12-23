@@ -3,6 +3,7 @@
 require_relative "clear"
 require_relative "report"
 require_relative "rerun"
+require_relative "runnerless"
 
 module Cutter
   module BuildCop
@@ -17,16 +18,23 @@ module Cutter
 
       def decision
         return waiting if @run.waiting?
+
+        jobs = @failure.red_jobs
+        # A job that never got a runner has a limit of its own.
+        jobs.runnerless? ? Runnerless.new(@failure).decision : counted(jobs)
+      end
+
+      private
+
+      def counted(jobs)
         # Only an attempt after the first that failed judges a run by its
         # commits: a rerun that was canceled never ran the jobs again. A run
         # that never started has no jobs to run again, and GitHub refuses to
         # run them, so its commits judge it at once.
-        return if @run.rerun? || !@failure.red_jobs.started?
+        return if @run.rerun? || !jobs.started?
 
         @run.attempts < ATTEMPTS ? Rerun.new(@failure) : Report.new(@failure, exhausted)
       end
-
-      private
 
       def waiting
         Clear.new(@failure.branch, "#{@run} failed, and its attempt #{@run.attempts} hasn't ended, so the build " \

@@ -14,13 +14,14 @@ module Cutter
       # What the summary calls a run of the branch's workflow.
       LABEL = CIRun::LABEL
 
-      # @dynamic name
-      attr_reader :name
+      # @dynamic name, runner_wait
+      attr_reader :name, :runner_wait
 
-      def initialize(name, runs, trials)
+      def initialize(name, runs, trials, wait)
         @name = name
         @runs = runs
         @trials = trials
+        @runner_wait = wait
       end
 
       def decision(github, clones)

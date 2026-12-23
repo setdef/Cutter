@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "run_page"
 require_relative "settled_run"
 
 module Cutter
@@ -8,15 +9,19 @@ module Cutter
       # What the summary calls a run of the CI workflow.
       LABEL = "CI run"
 
-      # @dynamic id, commit, url
-      attr_reader :id, :commit, :url
+      # @dynamic commit, created
+      attr_reader :commit, :created
 
-      def initialize(id:, commit:, attempt:, url:)
-        @id = id
+      def initialize(id:, commit:, attempt:, url:, created:)
+        @page = RunPage.new(id, url)
         @commit = commit
         @attempt = attempt
-        @url = url
+        @created = created
       end
+
+      def id = @page.id
+
+      def url = @page.url
 
       def passed? = @attempt.passed?
 
@@ -36,11 +41,11 @@ module Cutter
         # attempt that ended as success, failure, or timed out, not by the
         # latest.
         attempt = @attempt
-        attempt = github.attempt(@id, attempt.number - 1) until attempt.counted? || !attempt.again?
+        attempt = github.attempt(id, attempt.number - 1) until attempt.counted? || !attempt.again?
         SettledRun.new(self, attempt, label)
       end
 
-      def named(label) = "#{label} [#{@id}](#{@url})"
+      def named(label) = @page.link(label)
 
       def to_s = named(LABEL)
     end

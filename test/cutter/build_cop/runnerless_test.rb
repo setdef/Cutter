@@ -19,7 +19,7 @@ class BuildCopRunnerlessTest < BuildCopTestCase
     assert_equal ["rerun", "", "2"], outputs
   end
 
-  def test_reports_a_run_whose_every_red_job_never_got_a_runner_in_a_second_rerun_too
+  def test_reports_a_run_whose_every_red_job_never_got_a_runner_in_its_last_rerun_either
     hold_stranded(BUILD, PACKAGE)
 
     assert_equal ["report", "", "2"], outputs
@@ -29,8 +29,9 @@ class BuildCopRunnerlessTest < BuildCopTestCase
     hold_stranded(BUILD, PACKAGE)
 
     assert_equal "**trunk**: CI run [2](#{PAGE}/2) failed. build (macos) and package (macos) never got a runner, " \
-                 "which is not a failure of any commit, so the build cop reverts nothing, and it runs a run's " \
-                 "failed jobs again only until the run has 3 attempts. trunk stays red until a person fixes it.",
+                 "which is not a failure of any commit, so the build cop reverts nothing, and it runs such a " \
+                 "run's failed jobs again only until the run is 24 hours old, or has had the 50 reruns GitHub " \
+                 "allows. trunk stays red until a person fixes it.",
                  decision.summary
   end
 

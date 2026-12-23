@@ -3,7 +3,6 @@
 require_relative "red_jobs"
 require_relative "reruns"
 require_relative "reverts"
-require_relative "runnerless"
 require_relative "verbatim"
 require_relative "workflow_files"
 
@@ -24,7 +23,9 @@ module Cutter
 
       def shown_branch = Verbatim.new(branch).to_s
 
-      def decision = Reruns.new(self).decision || judged
+      def decision = Reruns.new(self).decision || @branch.judge(self)
+
+      def runner_wait = @branch.runner_wait
 
       def red_jobs = @red_jobs ||= RedJobs.of(@run.red_jobs(@github))
 
@@ -45,10 +46,6 @@ module Cutter
       def settle(run) = @branch.settle(run, @github)
 
       def before(run) = Failure.new(@branch, run, @github, @clones)
-
-      private
-
-      def judged = Runnerless.new(self).decision || @branch.judge(self)
     end
   end
 end

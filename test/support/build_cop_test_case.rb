@@ -7,6 +7,7 @@ require "cutter/build_cop/ci_run"
 require "cutter/build_cop/commit"
 require "cutter/build_cop/red_job"
 require "cutter/build_cop/trials"
+require "support/build_cop_clock"
 require "support/fake_ci_attempts"
 require "support/fake_clones"
 require "support/held_failures"
@@ -26,7 +27,8 @@ class BuildCopTestCase < Minitest::Test
   def self.again(id, commit, conclusion) = attempted(id, commit, Cutter::BuildCop::Attempt.new(2, conclusion))
 
   def self.attempted(id, commit, attempt)
-    Cutter::BuildCop::CIRun.new(id:, commit: commit.sha, attempt:, url: "#{PAGE}/#{id}")
+    Cutter::BuildCop::CIRun.new(id:, commit: commit.sha, attempt:, created: BuildCopClock::CREATED,
+                                url: "#{PAGE}/#{id}")
   end
 
   # Trunk passed on the first commit, and failed on the second, twice.
@@ -61,7 +63,8 @@ class BuildCopTestCase < Minitest::Test
   def trials = Cutter::BuildCop::Trials.new({}, github)
 
   def decision
-    @decision ||= Cutter::BuildCop::Branch.new("trunk", @held.fetch(:runs), trials).decision(github, clones)
+    @decision ||= Cutter::BuildCop::Branch.new("trunk", @held.fetch(:runs), trials, BuildCopClock::WAIT)
+                                          .decision(github, clones)
   end
 
   def outputs = [decision.action, decision.commit, decision.run]

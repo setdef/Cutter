@@ -4,6 +4,7 @@ require_relative "red_jobs"
 require_relative "reruns"
 require_relative "report"
 require_relative "rerun"
+require_relative "runner_wait"
 
 module Cutter
   module BuildCop
@@ -35,12 +36,15 @@ module Cutter
       def stalled(failure)
         # The report of a stranded job says where the trial ran itself.
         placed = failure.before(@run.placed(@trial.place))
-        Reruns.new(placed).decision || retried(placed) || Report.new(failure.before(@run), unplaced)
+        # A rerun that ended gets here only for want of a runner, and a trial
+        # reports that in its own words, not the branch's.
+        step = Reruns.new(placed).decision unless @run.rerun?
+        step || retried(placed) || Report.new(failure.before(@run), unplaced)
       end
 
       def retried(failure)
         # A job that never got a runner gets the reruns it gets on the branch.
-        Rerun.new(failure) if @run.attempts < Reruns::ATTEMPTS
+        Rerun.new(failure) unless failure.runner_wait.over?(@run)
       end
 
       def judged
@@ -56,7 +60,7 @@ module Cutter
 
       def unplaced
         "Its job #{stranded} never got a runner #{@trial.place}, so the build cop can't tell whether that commit " \
-          "fails it, and reverts nothing."
+          "fails it, and reverts nothing. It runs such a job again only #{RunnerWait::LIMITS}."
       end
     end
   end

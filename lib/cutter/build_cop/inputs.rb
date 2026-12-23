@@ -3,6 +3,7 @@
 require_relative "days"
 require_relative "file_settings"
 require_relative "guarded"
+require_relative "guards"
 require_relative "../issues"
 require_relative "../settings"
 require_relative "../unusable_settings"
@@ -42,7 +43,7 @@ module Cutter
         revert? ? Issues.desk(@env, tracker, step) : Issues::NOBODY
       end
 
-      def branches(github) = workflows.guards(github, since, guarded)
+      def branches(github) = workflows.guards(github, since, Guards.new(guarded, @now))
 
       def since = @now - (@settings.days.to_f * DAY)
 

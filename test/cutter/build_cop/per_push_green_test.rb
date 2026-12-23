@@ -12,7 +12,7 @@ class BuildCopPerPushGreenTest < PerPushTestCase
   end
 
   def test_shows_a_branchs_name_as_the_text_it_is
-    branch = Cutter::BuildCop::PerPushBranch.new("fix_*csv*", [ci_run(13, BROKE, nil)], trials)
+    branch = Cutter::BuildCop::PerPushBranch.new("fix_*csv*", [ci_run(13, BROKE, nil)], trials, BuildCopClock::WAIT)
 
     assert_equal "**fix\\_\\*csv\\***: no per-push run on fix\\_\\*csv\\* passed or failed among the runs the build " \
                  "cop read.", branch.decision(github, clones).summary

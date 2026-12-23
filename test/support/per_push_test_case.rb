@@ -19,6 +19,7 @@ class PerPushTestCase < BuildCopTestCase
   def pushes(*runs) = @pushes = runs
 
   def decision
-    @decision ||= Cutter::BuildCop::PerPushBranch.new("trunk", @pushes, trials).decision(github, clones)
+    @decision ||= Cutter::BuildCop::PerPushBranch.new("trunk", @pushes, trials, BuildCopClock::WAIT)
+                                                 .decision(github, clones)
   end
 end

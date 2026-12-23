@@ -25,7 +25,8 @@ class TrialRuns
   def end_run_of(commit)
     id = 10 + size
     attempt = ENDINGS.fetch(failing?(commit))
-    @runs["bisect/#{commit}"] = [Cutter::BuildCop::CIRun.new(id:, commit:, attempt:, url: "#{BuildCopTestCase::PAGE}/#{id}")]
+    @runs["bisect/#{commit}"] = [Cutter::BuildCop::CIRun.new(id:, commit:, attempt:, url: "#{BuildCopTestCase::PAGE}/#{id}",
+                                                             created: BuildCopClock::CREATED)]
   end
 
   private

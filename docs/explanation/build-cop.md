@@ -14,7 +14,7 @@ A test that fails now and then, for reasons outside the commit, would otherwise 
 
 The build cop judges a run it starts on a `bisect/` branch the same way, so a flaky job doesn't point it at the wrong commit of a batch: a commit fails only when its failed jobs fail again.
 
-A job that never got a runner, because GitHub's hosted runners ran out, didn't run any of the commit's code, so the build cop never reverts a commit for it. It runs the failed jobs again, up to two times, and when the jobs still got no runner, it reports the run and leaves it to a person.
+A job that never got a runner, because GitHub's hosted runners ran out, didn't run any of the commit's code, so the build cop never reverts a commit for it. It runs the failed jobs again until GitHub has a runner for them or a newer run of the branch takes the run's place. After 24 hours, or GitHub's 50 reruns of a run, it reports the run and leaves it to a person. The limit is an age more than a count, because GitHub may take many minutes to give up on a job, so a few attempts can all fall within one shortage of runners.
 
 A run that never started, because GitHub couldn't start the workflow, has no jobs, so a rerun has nothing to run again and flakiness can't explain it. A commit that leaves CI unable to start, most often by breaking a workflow file, is as red as one that fails a test, so the build cop reverts it at once, and says in its summary that the run never started.
 
