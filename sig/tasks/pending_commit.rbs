@@ -1,0 +1,31 @@
+# The commit that an edit not yet committed would become: a child of HEAD,
+# with the message git has prepared for it. It answers what ChangelogCommit
+# asks of a LoggedCommit.
+class PendingCommit
+  # Makes the commit of the edit that `edit` names, such as `the staged edit`,
+  # with the message `message`.
+  def initialize: (String edit, String message) -> void
+
+  # Returns the name of the edit, which stands where a commit's short SHA does.
+  def short: () -> String
+
+  # Returns the name of the edit, to start a sentence with.
+  def label: () -> String
+
+  # Returns `HEAD`, the revision the commit would be a child of.
+  def parent: () -> String
+
+  # Returns `HEAD`, the revision a revert that waits for its commit is made on.
+  def onto: () -> String
+
+  # Returns nil: Cutter's release workflow makes its record of a release as a
+  # commit, never as an edit that waits for one.
+  def recorded: () -> nil
+
+  # Returns the full SHAs of the commits that the message says it reverts.
+  # Returns none for a message with no such line.
+  def reverted: () -> Array[String]
+
+  @edit: String
+  @message: String
+end

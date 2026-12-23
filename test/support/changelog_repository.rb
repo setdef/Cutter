@@ -3,6 +3,7 @@
 require "tmpdir"
 require "support/fast_import"
 require "support/repository_copy"
+require "support/working_copy"
 require "tasks/git_history"
 
 class ChangelogRepository
@@ -28,7 +29,12 @@ class ChangelogRepository
     @import = FastImport.new(folder)
   end
 
-  def import(commits) = @import.commits(commits)
+  def import(commits)
+    @import.commits(commits)
+    working_copy.check_out
+  end
+
+  def working_copy = WorkingCopy.new(@folder)
 
   def trunk_at(number)
     system("git", "-C", @folder, "update-ref", "refs/remotes/origin/trunk", @import.shas.fetch(number), exception: true)

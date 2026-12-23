@@ -1,4 +1,5 @@
-# One commit, and what it does to the dated sections of CHANGELOG.md.
+# One commit, made or yet to be made, and what it does to the dated sections
+# of CHANGELOG.md.
 class ChangelogCommit
   # The path of the changelog, from the repository's root.
   PATH: String
@@ -8,10 +9,10 @@ class ChangelogCommit
 
   # Makes the commit that `commit` describes, after which the changelog's
   # text is `changelog`. `history` is where its parent is read.
-  def initialize: (GitHistory history, LoggedCommit commit, String changelog) -> void
+  def initialize: (GitHistory history, LoggedCommit | PendingCommit commit, String changelog) -> void
 
   # Returns what is wrong with the commit, as words that start with its
-  # short SHA and subject, or nil when nothing is. A commit is wrong when it
+  # label, or nil when nothing is. A commit is wrong when it
   # changes a dated section of the changelog, unless it records a release
   # (see DatedEdit) or is exactly the revert of a commit that its message
   # names (see CommitReversal), and when the changelog has no
@@ -24,7 +25,7 @@ class ChangelogCommit
   def problem: () -> String?
 
   @history: GitHistory
-  @commit: LoggedCommit
+  @commit: LoggedCommit | PendingCommit
   @changelog: String
 
   private def unreadable: (*DatedSections sections) -> String?

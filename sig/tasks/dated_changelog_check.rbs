@@ -6,12 +6,13 @@ class DatedChangelogCheck
   # Checks the repository whose working copy is in `directory`.
   def initialize: (String directory) -> void
 
-  # Returns a problem for each commit that changes a dated section. The
-  # commits are those HEAD has and origin's trunk lacks, or HEAD alone when
-  # there are none, or when the repository has no origin/trunk. Raises
+  # Returns a problem for each commit that changes a dated section, and for
+  # each edit not yet committed that would. The commits are those
+  # LoggedChangelog finds, and the edits those PendingChangelog finds. Raises
   # RuntimeError when git fails, or when HEAD is the oldest commit of a
   # shallow clone, whose parent is missing.
   def problems: () -> Array[String]
 
   @logged: LoggedChangelog
+  @pending: PendingChangelog
 end

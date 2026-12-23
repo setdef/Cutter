@@ -1,0 +1,25 @@
+# The edits of CHANGELOG.md that wait for a commit, in the index and in the
+# file, so that the gate judges them before they are one.
+class PendingChangelog
+  # The path of the changelog, from the repository's root.
+  PATH: String
+
+  # Reads the repository whose root is `directory`, through `history`.
+  def initialize: (GitHistory history, String directory) -> void
+
+  # Returns a commit for the index's changelog where it differs from HEAD's,
+  # and one for the file's where it differs from both. Returns none for the
+  # index while it holds the changelog as a conflict, which no commit can
+  # take. Each commit has the message git has prepared, so that a revert made
+  # with `git revert --no-commit` is judged as a revert. Raises RuntimeError
+  # when git fails.
+  def commits: () -> Array[ChangelogCommit]
+
+  @history: GitHistory
+  @file: String
+
+  private def edits: () -> Hash[String, String?]
+  private def staged_text: () -> String?
+  private def commit: (String edit, String text) -> ChangelogCommit
+  private def message: () -> String
+end
