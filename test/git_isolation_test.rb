@@ -2,6 +2,7 @@
 
 require "test_helper"
 require "support/helper_home"
+require "support/hooked_checkout"
 
 class GitIsolationTest < Minitest::Test
   def test_runs_no_credential_helper_of_a_home_folder
@@ -33,5 +34,22 @@ class GitIsolationTest < Minitest::Test
     GitIsolation.within { nil }
 
     assert_equal before, ENV.values_at(*GitIsolation::NAMES)
+  end
+
+  def test_leaves_the_repository_of_a_hook_as_it_was
+    HookedCheckout.open { |checkout| assert_commit_keeps_state(checkout) }
+  end
+
+  def test_leaves_the_repository_of_a_hook_in_a_linked_worktree_as_it_was
+    HookedCheckout.open { |checkout| assert_commit_keeps_state(checkout.linked_worktree) }
+  end
+
+  private
+
+  def assert_commit_keeps_state(checkout)
+    output, status = checkout.commit
+
+    assert_equal HookedCheckout::UNTOUCHED, checkout.state, output
+    assert_predicate status, :success?, output
   end
 end

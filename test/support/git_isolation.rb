@@ -24,6 +24,15 @@ module GitIsolation
     set(NAMES.zip(saved))
   end
 
+  def self.leave_hook_repository
+    # Git gives a hook variables such as GIT_DIR and GIT_INDEX_FILE, and a git
+    # command that has them works on the hook's repository from any folder. So
+    # when a hook runs the suite, a test's scratch repository is the real one.
+    # No test has a use for them, so they are removed for good, before any test
+    # runs. Git lists them itself.
+    IO.popen(%w[git rev-parse --local-env-vars], &:read).split.each { ENV.delete(it) }
+  end
+
   def self.values = ENV.values_at(*NAMES)
 
   def self.empty_config(folder) = File.join(folder, "gitconfig").tap { File.write(it, "") }
@@ -38,5 +47,6 @@ module GitIsolation
     end
   end
 
+  leave_hook_repository
   Minitest::Runnable.singleton_class.prepend(Run)
 end
