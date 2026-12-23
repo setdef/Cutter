@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "dated_section"
-require_relative "late_entry"
+require_relative "recorded_sections"
 require_relative "stated_changes"
 
 module Cutter
@@ -36,10 +35,9 @@ module Cutter
 
     def late(edits)
       # An entry that is under Unreleased too is released from there.
-      unreleased = @changelog.changes.map(&:text)
-      DatedSection.all(@changelog, @history).flat_map do |section|
-        section.late(edits).reject { unreleased.include?(it.text) }.map { LateEntry.new(it, section.tag) }
-      end
+      sections = RecordedSections.new(@changelog, @history)
+      unreleased = sections.unreleased.map(&:text)
+      sections.late(edits).reject { unreleased.include?(it.entry.text) }
     end
   end
 end

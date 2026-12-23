@@ -4,11 +4,9 @@ require_relative "section_listing"
 
 module Cutter
   class ReleaseListing < SectionListing
-    def initialize(changelog, tagged, history)
-      commit = tagged.commit
-      @changelog = changelog.at(commit)
-      @history = history.at(commit)
-      super(@changelog.changes.to_a)
+    def initialize(sections)
+      super(sections.unreleased)
+      @sections = sections
     end
 
     def of(section)
@@ -17,15 +15,11 @@ module Cutter
 
       # A section that shares nothing with what its release listed is
       # history a person wrote afterward, not the record of the release.
-      extra.size == section.size ? section : [*super, *late]
-    end
+      return section if extra.size == section.size
 
-    private
-
-    def late
       # The release also listed the entries added late to the sections before
       # it, which its commit doesn't have under Unreleased.
-      DatedSection.all(@changelog, @history).flat_map(&:added)
+      [*super, *@sections.added]
     end
   end
 end

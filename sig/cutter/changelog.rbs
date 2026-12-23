@@ -509,10 +509,9 @@ module Cutter
   # What a release listed, for a dated section that the changelog got after
   # the newest release's commit.
   class ReleaseListing < SectionListing
-    # Reads what the release `tagged` listed from `changelog` at its commit:
-    # the entries under `## [Unreleased]`. `history` finds the releases
-    # before that one.
-    def initialize: (ChangelogFile changelog, Tagged tagged, History history) -> void
+    # Reads what the release listed from `sections`, the recorded sections at
+    # its commit: the entries under `## [Unreleased]` there.
+    def initialize: (RecordedSections sections) -> void
 
     # Returns the entries the release listed, with those it released from
     # sections dated before it when `section` has an entry the rest don't
@@ -520,40 +519,62 @@ module Cutter
     # entries, since a person then wrote the section after the release.
     def of: (Array[Entry] section) -> Array[Entry]
 
-    @changelog: ChangelogFile
-    @history: History
-
-    private def late: () -> Array[Entry]
+    @sections: RecordedSections
   end
 
   # One release's dated section of a changelog, such as the one below `##
   # [0.4.0] - 2026-11-28`, beside what the release listed.
   class DatedSection
-    # Returns the section of each version that `changelog` dates and that
-    # the project has a tag of, or none when `history` finds no published
-    # release before the changelog's commit.
-    def self.all: (ChangelogFile changelog, History history) -> Array[DatedSection]
-
-    # Compares the section of the release `tagged` in `changelog` with the
-    # one in `base`, the changelog at the newest release's commit, or, when
-    # it has none, with what the release listed, which `history` helps find.
-    def initialize: (ChangelogFile changelog, ChangelogFile base, Tagged tagged, History history) -> void
-
-    # Returns the tag of the section's release.
-    def tag: () -> Tag
+    # Compares the section of the release `tagged` in `changelog` with
+    # `listing`, what the release listed.
+    def initialize: (ChangelogFile changelog, Tagged tagged, SectionListing listing) -> void
 
     # Returns each entry that `edits`, the commits since the newest release,
     # added to the section, leaving out one that they put in the place of an
     # entry the release listed.
-    def late: (ChangelogCommits edits) -> Changes
+    def late: (ChangelogCommits edits) -> Array[LateEntry]
 
     # Returns each entry of the section whose text the release didn't list.
     # Reads no commits, so it can't tell a reworded entry from an added one.
     def added: () -> Array[Entry]
 
     @file: DatedSectionFile
-    @tagged: Tagged
+    @tag: Tag
     @listing: SectionListing
+  end
+
+  # The dated sections of a changelog at one commit, each of a version that
+  # the project has a tag of. There are none before the first published
+  # release.
+  class RecordedSections
+    # Reads `changelog`, whose commit's releases `history` finds.
+    def initialize: (ChangelogFile changelog, History history) -> void
+
+    # Returns the recorded sections at the commit whose full SHA is `commit`.
+    def at: (String commit) -> RecordedSections
+
+    # Returns the entries under `## [Unreleased]`, which no section has
+    # recorded yet.
+    def unreleased: () -> Array[Entry]
+
+    # Returns what the section of the release of `version` lists, or nil when
+    # it has no entry.
+    def listing: (_ToS version) -> SectionListing?
+
+    # Returns each entry that `edits`, the commits since the newest release,
+    # added to a section whose release didn't list it, leaving out one that
+    # they put in the place of an entry the release listed.
+    def late: (ChangelogCommits edits) -> Array[LateEntry]
+
+    # Returns each entry of a section whose text its release didn't list.
+    # Reads no commits, so it can't tell a reworded entry from an added one.
+    def added: () -> Array[Entry]
+
+    @changelog: ChangelogFile
+    @history: History
+
+    private def sections: () -> Array[DatedSection]
+    private def compared: (RecordedSections newest) -> Array[DatedSection]
   end
 
   # The changes that commits stated in a changelog together with what they
