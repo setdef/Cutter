@@ -18,7 +18,7 @@ module Cutter
 
     def unreadable = @changelog.problem
 
-    def listed = @changelog.changes
+    def matched(later, commit) = @changelog.matched(later, commit)
 
     def changes = since.fresh
 

@@ -14,15 +14,16 @@ class RecordedChangelogRiseTest < RecordTestCase
   def test_leaves_under_unreleased_an_entry_marked_breaking_after_the_tagged_commit
     # As v0.10.5 of Cutter was recorded after a commit marked one of its
     # entries breaking.
+    changed("CHANGELOG.md")
     tagged("## [Unreleased]\n\n#{ROUNDS}")
 
-    assert recorded("## [Unreleased]\n\n#{BREAKS}").to_s.start_with?("## [Unreleased]\n\n#{BREAKS}\n## [0.4.0]")
+    assert left?(BREAKS)
   end
 
   def test_leaves_under_unreleased_an_entry_moved_under_a_heading_of_more_change_after_the_tagged_commit
     tagged("## [Unreleased]\n\n### Fixed\n\n- `invoice total` rounds to cents.\n")
 
-    assert recorded("## [Unreleased]\n\n#{ROUNDS}").to_s.start_with?("## [Unreleased]\n\n#{ROUNDS}\n## [0.4.0]")
+    assert left?(ROUNDS)
   end
 
   def test_leaves_under_unreleased_breaking_entries_written_in_the_place_of_released_fixes

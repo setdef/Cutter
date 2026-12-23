@@ -51,6 +51,14 @@ module Cutter
     # tree of the commit `commit`, or nil when GitHub cuts the listing short.
     def tree: (String commit) -> Array[String]?
 
+    # Returns the commits in the history of `head`, a commit or a branch,
+    # that aren't in the history of the commit `base`, oldest first.
+    def commits: (String base, String head) -> Array[BuildCop::Commit]
+
+    # Returns the files the commit `commit` adds, changes, or deletes,
+    # compared with its first parent.
+    def changed_files: (String commit) -> BuildCop::ChangedFiles
+
     # Deletes each draft release of the tag named `tag`, which an earlier
     # run left unpublished, and returns the IDs of the drafts it deleted.
     def discard_drafts: (String tag) -> Array[Integer]
@@ -852,7 +860,7 @@ module Cutter
     # summary that it is published, as Step#publish does. Then writes, as
     # a warning and, with a period, in the summary, what NewChanges#doubt
     # says of entries the release counts as the release before's though
-    # they may be new.
+    # they were reworded since.
     def announce: (Step step) -> void
 
     # Deletes each draft that an earlier run left for the tag, and says on

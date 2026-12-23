@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "cutter/job"
+require "support/fake_history"
 require "support/fake_repository"
 require "support/fake_stable"
 require "support/fake_tags"
@@ -8,6 +9,7 @@ require "support/published_release"
 require "support/step_environment"
 
 class FakeGitHub
+  include FakeHistory
   include FakeRepository
   include FakeStable
   include FakeTags
@@ -19,14 +21,16 @@ class FakeGitHub
   # run's jobs and artifacts, where each tag points, the commits of trunk,
   # oldest first, the commits of each other branch by its name, each tag's
   # commit by its name, and each file's text by its path and commit, an
-  # error that the run's jobs raise, the IDs of each tag's drafts, and what
-  # FakeStable reads, and the runs of each commit by its SHA.
+  # error that the run's jobs raise, the paths each commit changes, by its
+  # SHA, the IDs of each tag's drafts, what FakeStable reads, and the
+  # runs of each commit by its SHA.
   Held = Data.define(:jobs, :releases, :lightweight_tags, :artifacts, :tag_commits, :renames, :trunk, :branches, :tags,
-                     :files, :error, :drafts, :stable, :differing, :app,
+                     :files, :changed, :error, :drafts, :stable, :differing, :app,
                      :runs)
   # What GitHub holds unless a test says otherwise, besides the jobs.
   EMPTY = { releases: [], lightweight_tags: [], artifacts: [], tag_commits: {}, renames: {}, trunk: [], branches: {},
-            tags: {}, files: {}, error: nil, drafts: {}, stable: nil, differing: false, app: nil, runs: {} }.freeze
+            tags: {}, files: {}, changed: {}, error: nil, drafts: {}, stable: nil, differing: false, app: nil,
+            runs: {} }.freeze
   # The commit every tag points at, unless a test says otherwise: the one the
   # run built.
   COMMIT = StepEnvironment::SHA

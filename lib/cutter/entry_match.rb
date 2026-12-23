@@ -3,7 +3,7 @@
 require_relative "change_blocks"
 require_relative "entry_lines"
 require_relative "entry_ranks"
-require_relative "rewording_doubt"
+require_relative "replacement"
 require_relative "rewordings"
 require_relative "same_texts"
 
@@ -16,23 +16,19 @@ module Cutter
       @rewordings = nil
     end
 
-    def fresh = Changes.new(split.last)
+    def fresh
+      counted = [*@same.taken, *rewordings.reworded]
+      Changes.new(@later.reject.with_index { |_, at| counted.include?(at) })
+    end
 
-    def released = Changes.new(split.first)
-
-    def reworded = entries(rewordings.reworded)
-
-    def doubtful = entries(rewordings.doubtful)
-
-    def doubt(tag, changelog) = RewordingDoubt.new(doubtful, tag, changelog)
+    def replacements
+      rewordings.replacements.map { replacement(it) }
+    end
 
     private
 
-    def entries(places) = places.sort.map { @later.fetch(it) }
-
-    def split
-      counted = [*@same.taken, *rewordings.reworded]
-      @later.partition.with_index { |_, at| counted.include?(at) }
+    def replacement(block)
+      Replacement.new(block.gone.map { @earlier.fetch(it) }, block.added.map { @later.fetch(it) })
     end
 
     def rewordings = @rewordings ||= Rewordings.new(blocks, @same.added, EntryRanks.new(@earlier, @later))

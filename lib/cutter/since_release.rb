@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "changes"
+require_relative "entries_since"
 require_relative "entry_count"
 
 module Cutter
@@ -26,15 +26,15 @@ module Cutter
 
     private
 
-    def match = @match ||= @changelog.changes.against(released)
+    def match = @match ||= matched
 
-    def released
+    def matched
       # Before the release's record commit, `## [Unreleased]` still lists
       # what the release listed. After it, every entry there is new.
       before = @release
-      return @changelog.at(before.commit).changes if before && !@changelog.released?(before.version)
+      return @changelog.since(@changelog.at(before.commit)) if before && !@changelog.released?(before.version)
 
-      Changes.new([])
+      EntriesSince.nothing(@changelog.changes)
     end
 
     def since(before) = "#{@changelog} lists nothing new since #{before.tag}"

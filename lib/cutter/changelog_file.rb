@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 require_relative "changelog"
+require_relative "changelog_edits"
+require_relative "entries_since"
+require_relative "entry_trail"
 require_relative "no_changelog"
 
 module Cutter
@@ -19,6 +22,12 @@ module Cutter
     end
 
     def changes = changelog.changes
+
+    def matched(later, commit)
+      EntriesSince.new(later, EntryTrail.new(self, ChangelogEdits.new(@github, @path, @commit, commit)))
+    end
+
+    def since(earlier) = earlier.matched(changes, @commit)
 
     def released?(version) = changelog.released?(version)
 

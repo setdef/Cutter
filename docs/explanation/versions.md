@@ -77,13 +77,26 @@ For the version, a tag counts whether or not GitHub has a release of it. A tag n
 For what's new, only a published release counts. Cutter takes the highest such tag that GitHub has a release of, and counts the entries under `## [Unreleased]` at the tagged commit in one of two ways:
 
 - When the changelog at the tagged commit has a `## [X.Y.Z]` heading for that release, with or without a date, Cutter has already moved that release's entries under it, so every entry under `## [Unreleased]` is new. An entry with the same text as one that release listed, such as "Update dependencies.", is new again.
-- Otherwise, the tagged commit comes before Cutter's record of that release. Cutter takes away, one for one, the entries that the changelog listed under `## [Unreleased]` at that release's commit, and the rest are new. When the tagged commit has two entries of one text and that release's commit had one, one is new. An entry reworded since that release, in the place of one it listed, is that release's entry and isn't new, unless its change rose: an entry that gained the `**Breaking:**` marker, or moved under a heading whose change is higher, such as from `### Fixed` to `### Changed`, is new, with its words changed or not, and the next release calls for the version its change does. When Cutter can't tell a new entry from one of that release's reworded or moved, such as an entry written right after a reworded one, it counts the entry as that release's, and says so in the run's summary.
+- Otherwise, the tagged commit comes before Cutter's record of that release. Cutter takes away, one for one, the entries that the changelog listed under `## [Unreleased]` at that release's commit, and the rest are new. When the tagged commit has two entries of one text and that release's commit had one, one is new. Whether an entry reworded since that release is new depends on what else the commits that reworded it changed: [An entry reworded after its release](#an-entry-reworded-after-its-release). An entry whose change rose is new: one that gained the `**Breaking:**` marker, or moved under a heading whose change is higher, such as from `### Fixed` to `### Changed`, with its words changed or not. The next release calls for the version its change does.
 
 So when a run for `v0.4.0` stops, the release after it still lists the entries `v0.4.0` would have. With no published release before it, every entry is new.
 
 Take the example changelog. Because of its `**Breaking:**` entry, the release after `0.3.2` is `0.4.0`, and the release after `1.3.2` is `2.0.0`. Without that entry, the `### Added` entry would make them `0.3.3` and `1.4.0`.
 
 Try it: in the example, which version follows `1.3.2` if only the `### Fixed` entry were there? It's `1.3.3`, because a fix that breaks nothing and adds nothing is a patch.
+
+### An entry reworded after its release
+
+Until Cutter records a release, its entries are still under `## [Unreleased]`, and a commit may change one. Cutter tells by the commit's other files whether the entry says the same thing in better words or states a change the release doesn't have:
+
+- **A commit that changes documentation alone** rewords the entry. The entry is still that release's, no later release lists it, and the run's summary says so. Documentation is the changelog, and the Markdown files (`.md` or `.markdown`) that are a `README`, a `CHANGELOG`, or in a folder named `doc` or `docs`.
+- **Any other commit** states a new change. The entry stays under `## [Unreleased]`, and the next release lists it. When you move a pin again and change its entry from `acme/tools 0.22.12, from 0.21.0` to `acme/tools 0.22.13, from 0.21.0`, the next release lists the entry for 0.22.13.
+
+Cutter takes a merge as one commit, so a pull request that changes code and an entry states a new change, whichever of its commits has the entry.
+
+An entry is new, too, when Cutter can't tell whether a commit of documentation reworded it: when the commit adds another entry right beside it, rewords it and moves it elsewhere, or comes among more than 100 commits after the release.
+
+To reword an entry without releasing it again, commit the new words with no change to your code. To state a change you made after the release, write a new entry for it. An entry that a commit of documentation extends to describe such a change goes out of `## [Unreleased]` with the release's entries, and the record step warns you to add it again.
 
 ### Before 1.0.0
 

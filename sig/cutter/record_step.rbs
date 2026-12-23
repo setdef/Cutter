@@ -642,8 +642,8 @@ module Cutter
     def write: () -> (String | Symbol | nil)
 
     # Returns what Cutter says of the entries the last #write took out of
-    # `## [Unreleased]` though they may be new, as ReleaseRecord#doubt
-    # says: none when it took none, or wrote nothing.
+    # `## [Unreleased]` though they were reworded, as
+    # RecordedChangelog#doubt says: none when it took none, or wrote nothing.
     attr_reader doubt: Array[String]
 
     @file: BranchFile
@@ -669,6 +669,9 @@ module Cutter
     # Writes what the block returns for the file's text, or for an empty
     # text when there is no file.
     def rewrite: () { (String text) -> String } -> void
+
+    # Returns the full SHA of the commit checked out.
+    def commit: () -> String
 
     # Returns the name of the branch.
     def branch: () -> String

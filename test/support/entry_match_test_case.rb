@@ -19,7 +19,10 @@ class EntryMatchTestCase < Minitest::Test
   def released(*entries) = @released = entries
 
   def judged(later)
+    # The entries that are new, and those that reword a released one for
+    # certain.
     match = Cutter::Changes.new(later).against(Cutter::Changes.new(@released))
-    %i[fresh reworded doubtful].map { match.public_send(it).to_a }
+    followed = match.replacements.reduce(@released) { |held, replacement| replacement.within(held) }
+    [match.fresh.to_a, followed - @released]
   end
 end

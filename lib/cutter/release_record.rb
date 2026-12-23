@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "changes"
-require_relative "listed_texts"
+require_relative "entries_since"
 require_relative "record_command"
 
 module Cutter
@@ -19,9 +18,9 @@ module Cutter
 
     def section = ["## [#{version}] - #{@date.utc.strftime('%F')}", "", *@news.changes.notes.lines(chomp: true)]
 
-    def listed_texts(unreleased) = ListedTexts.new(against(unreleased).released)
-
-    def doubt(unreleased, changelog) = against(unreleased).doubt(tag, changelog).taken
+    def match(unreleased, commit)
+      moves_unreleased? ? @news.matched(unreleased, commit) : EntriesSince.nothing(unreleased)
+    end
 
     def moves_unreleased? = true
 
@@ -32,22 +31,12 @@ module Cutter
     def command(caller) = RecordCommand.of(caller, @tag.version, @news.previous&.version)
 
     def copy = CopiedRecord.new(tag: @tag, date: @date, news: @news, repository_url: @url)
-
-    private
-
-    def against(unreleased) = unreleased.against(@news.listed)
   end
 
   class CopiedRecord < ReleaseRecord
-    def listed_texts(_unreleased)
+    def moves_unreleased?
       # Trunk hasn't released what a release branch released, so its entries
       # stay under `## [Unreleased]` for the next release from trunk to list.
-      ListedTexts::NONE
-    end
-
-    def doubt(_unreleased, _changelog) = []
-
-    def moves_unreleased?
       # The link still compares from trunk's own last release, since a
       # release branch's tag is in no history of trunk's.
       false

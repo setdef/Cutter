@@ -4,8 +4,9 @@ module Cutter
   # The entries a release's tagged commit listed under `## [Unreleased]`,
   # as NewChanges has them.
   interface _News
-    # Returns every entry the tagged commit listed.
-    def listed: () -> Changes
+    # Returns how `later`, the entries at the commit `commit`, match every
+    # entry the tagged commit listed.
+    def matched: (Changes later, String commit) -> EntriesSince
 
     # Returns the entries among them that are new since the release before.
     def changes: () -> Changes
@@ -38,17 +39,13 @@ module Cutter
     # notes have them.
     def section: () -> Array[String]
 
-    # Returns the texts of the entries among `unreleased`, the entries of a
-    # changelog's `## [Unreleased]`, that count as the release's, to take
-    # away from that section. Each call returns a new one.
-    def listed_texts: (Changes unreleased) -> ListedTexts
+    # Returns which of `unreleased`, the entries under `## [Unreleased]` at
+    # the commit `commit`, are the release's, to take away from that section,
+    # and which are new. Every one is new when #moves_unreleased? is false.
+    def match: (Changes unreleased, String commit) -> EntriesSince
 
-    # Returns what Cutter says of the entries among `unreleased`, under
-    # `## [Unreleased]` in `changelog`, that it takes out though they may be
-    # new, as RewordingDoubt#taken says: none when there are none.
-    def doubt: (Changes unreleased, String changelog) -> Array[String]
-
-    # Returns true: the record makes the `[Unreleased]` link compare from the
+    # Returns true: the record takes the release's entries out of
+    # `## [Unreleased]`, and makes the `[Unreleased]` link compare from the
     # release's tag.
     def moves_unreleased?: () -> bool
 
@@ -74,29 +71,18 @@ module Cutter
     @date: Time
     @news: _News
     @url: String
-
-    private def against: (Changes unreleased) -> EntryMatch
   end
 
   # A release from a release branch, as trunk's changelog records it: its
   # dated section and the link to its page, with `## [Unreleased]` and the
   # `[Unreleased]` link left as they are.
   class CopiedRecord < ReleaseRecord
-    # Returns no texts, so that every entry stays under `## [Unreleased]`.
-    def listed_texts: (Changes _unreleased) -> ListedTexts
-
-    # Returns nothing to say, since it takes no entry out.
-    def doubt: (Changes _unreleased, String _changelog) -> Array[String]
-
-    # Returns false: the `[Unreleased]` link stays as it is.
+    # Returns false: `## [Unreleased]` and its link stay as they are.
     def moves_unreleased?: () -> bool
   end
 
   # The texts of the entries a release listed, each to be taken away once.
   class ListedTexts
-    # No texts, so that it takes no item.
-    NONE: ListedTexts
-
     # Counts each text among `changes`.
     def initialize: (Changes changes) -> void
 
@@ -128,22 +114,24 @@ module Cutter
   # the release's entries taken out of `## [Unreleased]`, its dated section
   # after that, and the links at the foot.
   class RecordedChangelog
-    # Writes `record` into `text`, the changelog's Markdown.
-    def initialize: (String text, ReleaseRecord record) -> void
+    # Writes `record` into `text`, the changelog's Markdown at the commit
+    # `commit`.
+    def initialize: (String text, ReleaseRecord record, String commit) -> void
 
     # Returns why the record can't be written, as words that follow the
     # changelog's name, which is that it has no `## [Unreleased]` heading,
     # or nil when it can.
     def problem: () -> String?
 
-    # Returns the entries under `## [Unreleased]` in the text, before the
-    # record is written in.
-    def unreleased_entries: () -> Changes
+    # Returns what Cutter says of the entries it takes out of
+    # `## [Unreleased]` in the changelog named `changelog` though they were
+    # reworded since the tagged commit, as RewordingDoubt#taken says: none
+    # when there are none.
+    def doubt: (String changelog) -> Array[String]
 
     # Returns the changelog with the record written in. Under
-    # `## [Unreleased]`, takes away each entry with the text of one the
-    # release listed, as many times as it listed that text, with the blank
-    # and indented lines after it, and each `###` heading left with nothing
+    # `## [Unreleased]`, takes away each entry that is the release's, as
+    # EntriesSince#released says, with the blank and indented lines after it, and each `###` heading left with nothing
     # under it. Lines in a comment or a fenced code block stay. Then a blank
     # line, the release's section, and the older sections and other text as
     # they were. At the foot, the `[Unreleased]` link compares from the
@@ -151,8 +139,7 @@ module Cutter
     # #problem is nil.
     def to_s: () -> String
 
-    @text: String
-    @unreleased_entries: Changes?
+    @match: EntriesSince
     @changelog: ChangelogText
     @record: ReleaseRecord
 

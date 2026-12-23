@@ -30,7 +30,7 @@ module Cutter
 
     def replacing = @gone.empty? ? [] : @added
 
-    def crowded = @gone.size < @added.size ? replacing : []
+    def crowded? = @gone.size < @added.size
 
     def bare? = @gone.size > @added.size
   end

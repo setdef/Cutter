@@ -26,15 +26,27 @@ For the version and for the notes, Cutter compares the tagged commit with the re
 
 What a release listed is the entries under `## [Unreleased]` at its tagged commit. No release's notes are stored anywhere: the tags, the releases, and the changelog's history hold everything, and a `## [X.Y.Z]` heading, which only the record step writes, is the one sign that a release is recorded. Before that heading exists, `## [Unreleased]` still holds what the earlier release listed, so only the difference is new; after it, every entry is.
 
-An entry reworded between the tagged commit and the record commit keeps its identity ([setdef/Cutter#99](https://github.com/setdef/Cutter/issues/99)), so a run in between doesn't release a version for reworded words alone. Where Cutter can't tell a reworded entry from a new one, it counts the entry as released and says so. A bogus version can't be taken back once people install it, while a missed entry costs a person one line of the changelog.
+An entry reworded between the tagged commit and the record commit keeps its identity ([setdef/Cutter#99](https://github.com/setdef/Cutter/issues/99)), so a run in between doesn't release a version for reworded words alone. But a commit can also change an entry's words because it changes what the software does, such as a pin that moves again, and take the place of a released entry with an entry for something else ([setdef/Cutter#153](https://github.com/setdef/Cutter/issues/153)). Counting such an entry as the release's loses the change: the record step takes it out of `## [Unreleased]`, no later version calls for it, and nobody hears of it. An entry that is new by mistake costs one needless version. So Cutter counts an entry as reworded only on evidence, and as new otherwise.
+
+The evidence is what else the commit changed. Cutter reads the commits after the tagged one along first parents, and follows a released entry only through those that change the changelog and other documentation alone, since such a commit changes nothing the software does. Within one such commit, a diff of the two listings shows which entry took which one's place. The ways that lost:
+
+- **The diff of the two commits' listings alone.** It shows that an entry stands where a released one stood, and nothing of whether it says the same.
+- **Similar words, or the same numbers and code.** In this project's history and that of others, a commit that adds a feature often adds one clause to an entry, and keeps more of its words than a commit that only explains it better. `0.22.12` and `0.22.13` differ in one character.
+- **The same text or nothing.** It can't lose a change, and releases a version for each reworded entry, which #99 rules out.
+- **Whether anything but documentation differs between the two commits.** Trunk moves on while a release is recorded, so any commit of code would turn a rewording beside it into a new entry, as in the case #99 reports.
+- **The type in a commit's message,** such as `docs`. Cutter doesn't ask its callers to write one, and a message is text anyone can write.
+
+Documentation is the changelog, and Markdown in a README, another changelog, or a folder named `doc` or `docs`. Other Markdown may be what a project ships, such as templates or the pages of a website.
+
+In one case, the commits don't show which it is: a commit changes code and leaves the changelog alone, and a later commit of documentation adds the change to a released entry. So whenever Cutter counts a reworded entry as the release's, the run says which one, and when to add it again.
 
 An entry whose change rises keeps no identity, whether or not its words changed: one that gains the `**Breaking:**` marker, or moves under a heading whose change is higher, is a new entry, and calls for the version its change does ([setdef/Cutter#127](https://github.com/setdef/Cutter/issues/127)). Here a missed entry costs more than a line: the release it was counted with went out with a smaller change, and with the entry counted as that release's, no later release calls for the change either, as in Cutter's record commit for its v0.10.5, where Cutter listed as `### Changed` an entry that a commit after the tag had marked breaking. A rewording that keeps or lowers the change keeps the identity.
 
 Where several entries took the place of several released ones, each added entry, from the most change down, takes the released entry of the least change at or above its own, and one that finds none rose. Comparing each added entry with the highest released change in its place lost: a breaking entry written beside a reworded breaking one, where a fix went, would pass for the one released breaking entry.
 
-The record step takes out of `## [Unreleased]` the entries the match counts as the release's, never every text the tagged commit listed, so the two steps can't disagree about an entry that moved under a heading of more change with its words unchanged.
+The release step and the record step ask one object which entries are the release's, and both read the commits through GitHub's API, though the record step has a checkout. If they disagreed, an entry could be taken out with a release whose notes lack it.
 
-Cutter diffs the two listings in its Ruby, because Ruby 4.0's standard library has no diff and ADR 0002 rules out a gem. GitHub's compare patch lost: it lists at most 300 changed files, and the record step would have to fetch and diff again with git, where two diffs could disagree. Comparing similar words lost: a measure of similarity guesses where a diff shows a place, and a wrong guess means the bogus version the rule exists to prevent.
+Cutter diffs the two listings in its Ruby, because Ruby 4.0's standard library has no diff and ADR 0002 rules out a gem. GitHub's compare patch lost: it lists at most 300 changed files.
 
 ## The changelog reader and writer
 
@@ -188,7 +200,7 @@ From 1.0.0 on, Cutter cherry-picks each fix released from trunk onto every relea
 
 - **The line's CI tests a carried fix, and the build cop reverts it on red.** The reverted cherry-pick keeps its `(cherry picked from commit SHA)` line, so the line no longer lacks that fix, with no state. Trial branches lost: each fix would cost two CI runs, and the record of a skip would vanish with the run.
 - **git finds what a line lacks,** fetching trunk's release with `--shallow-exclude` of what the line holds, which gives the exact set whatever merges trunk has. GitHub's API lost on cost: telling a fix needs the changelog at each commit and its parent.
-- **A commit is a fix when every entry it adds is under `### Fixed` or `### Security`.** Where Cutter can't tell by the reworded-entry rule, the carry step counts the entry as reworded, so a fix it misses costs a person one `git cherry-pick -x`, where a wrong carry would release a patch for a change nobody made.
+- **A commit is a fix when every entry it adds is under `### Fixed` or `### Security`.** The carry step reads one commit at a time, by the diff alone, and counts an entry that took another's place as reworded, the other way round from [What a release listed](#what-a-release-listed). A fix it misses costs a person one `git cherry-pick -x`, where a wrong carry would release a patch for a change nobody made.
 - **A line's branch is cut by the push of its first fix,** from its newest tag, as trunk-based practice cuts a branch only when a release needs one.
 - **Cutter pushes with the run's token** where the line's tip has the default branch's workflow files and no carried fix changes one, and with the App's token otherwise.
 

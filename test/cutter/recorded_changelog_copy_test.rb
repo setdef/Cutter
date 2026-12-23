@@ -28,5 +28,5 @@ class RecordedChangelogCopyTest < RecordTestCase
 
   private
 
-  def recorded(markdown) = Cutter::RecordedChangelog.new(markdown, record.copy)
+  def recorded(markdown) = Cutter::RecordedChangelog.new(markdown, record.copy, ListedRelease::TIP)
 end

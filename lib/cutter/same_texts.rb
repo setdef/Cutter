@@ -19,5 +19,7 @@ module Cutter
     def gone = @earlier - @pairs.values
 
     def added = @later - taken
+
+    def replaced? = gone.any? && added.any?
   end
 end

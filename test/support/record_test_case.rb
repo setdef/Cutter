@@ -1,16 +1,11 @@
 # frozen_string_literal: true
 
-require "cutter/changelog"
 require "cutter/recorded_changelog"
 require "cutter/release_record"
 require "cutter/tag"
+require "support/listed_release"
 
 class RecordTestCase < Minitest::Test
-  # What the tagged commit listed, every entry of it new.
-  Listed = Data.define(:listed) do
-    def changes = listed
-  end
-
   TAGGED = <<~MARKDOWN
     ## [Unreleased]
 
@@ -50,20 +45,32 @@ class RecordTestCase < Minitest::Test
   def initialize(name)
     super
     @tagged = TAGGED
+    @changed = ["CHANGELOG.md", "lib/invoice.rb"]
   end
 
   private
 
   def tagged(markdown) = @tagged = markdown
 
-  def record
+  def changed(*paths) = @changed = paths
+
+  def record(news = listed(""))
     # Published at ten past one in the morning in UTC+05:00, which is the
     # evening before in UTC.
     Cutter::ReleaseRecord.new(tag: Cutter::Tag.new("v0.4.0"), date: Time.new(2026, 11, 28, 1, 10, 0, "+05:00"),
                               news:, repository_url: "https://github.com/acme/invoice")
   end
 
-  def news = Listed.new(Cutter::Changelog.new(@tagged).changes)
+  def listed(trunk) = ListedRelease.new(@tagged, trunk, @changed)
 
-  def recorded(markdown) = Cutter::RecordedChangelog.new(markdown, record)
+  def recorded(markdown)
+    Cutter::RecordedChangelog.new(markdown, record(listed(markdown)), ListedRelease::TIP)
+  end
+
+  def left?(entries)
+    # Whether the record leaves these entries under Unreleased, and nothing
+    # else.
+    unreleased = "## [Unreleased]\n\n#{entries}"
+    recorded(unreleased).to_s.start_with?("#{unreleased}\n## [0.4.0]")
+  end
 end

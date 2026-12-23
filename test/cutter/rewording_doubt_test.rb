@@ -15,14 +15,16 @@ class RewordingDoubtTest < Minitest::Test
   end
 
   def test_says_it_counts_one_entry_as_the_releases_by_its_first_line
-    assert_equal ["Cutter can't tell whether \"`invoice void` keeps the invoice's number:\" in CHANGELOG.md at " \
-                  "4f2a9c1 is a new entry or one of v0.3.2's reworded or moved, so it counts it as v0.3.2's"],
+    assert_equal ["Cutter counts \"`invoice void` keeps the invoice's number:\" in CHANGELOG.md at 4f2a9c1 as " \
+                  "v0.3.2's, since only commits that change documentation alone reworded it"],
                  @doubt.counted
   end
 
-  def test_says_it_took_one_entry_out_and_to_add_it_again_if_it_is_new
-    assert @doubt.taken.first.end_with?(", so it took it out of ## [Unreleased] with v0.3.2's entries; " \
-                                        "add it again if it is new")
+  def test_says_it_took_one_entry_out_and_when_to_add_it_again
+    assert_equal ["Cutter took \"`invoice void` keeps the invoice's number:\" in CHANGELOG.md at 4f2a9c1 out of " \
+                  "## [Unreleased] with v0.3.2's entries, since only commits that change documentation alone " \
+                  "reworded it; add it again if it states a change that v0.3.2 doesn't have"],
+                 @doubt.taken
   end
 
   def test_says_nothing_of_no_entries

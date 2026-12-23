@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The record commit leaves an entry that states a change made after the release's tagged commit under `## [Unreleased]`, so the next release lists it, also when the entry took the place of one the release listed: a new entry written where a revert took one out, or an entry changed with the code it describes, such as one for a pin that moved again. An entry that was only reworded since the tagged commit, by commits that change documentation alone, still goes with the release, and the run's summary and a warning name it. Before, Cutter took any entry in the place of a released one for that one reworded, so the change left `## [Unreleased]` and no release listed it: [An entry reworded after its release](docs/explanation/versions.md#an-entry-reworded-after-its-release).
+
 ## [0.10.14] - 2026-12-23
 
 ### Fixed

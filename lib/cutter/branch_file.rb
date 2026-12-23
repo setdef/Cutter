@@ -15,6 +15,8 @@ module Cutter
 
     def branch = @checkout.branch
 
-    def to_s = "#{@path} at #{@checkout.tip[0, 7]} on #{branch}"
+    def commit = @checkout.tip
+
+    def to_s = "#{@path} at #{commit[0, 7]} on #{branch}"
   end
 end

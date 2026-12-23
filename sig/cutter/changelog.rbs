@@ -237,58 +237,171 @@ module Cutter
     private def change: () -> change
   end
 
-  # How the entries under `## [Unreleased]` at a commit after a release
-  # match the entries the release listed there, at its tagged commit: which
-  # of them the release listed, and which are new. An entry with the text
-  # of an entry the release listed is that entry, one for one. An entry
-  # whose lines a diff of the two listings shows in the place of a released
-  # entry's lines is that entry reworded, wherever its heading. Where the
-  # diff can't tell a new entry from a released one reworded or moved, the
-  # entry counts as released. An entry whose change, by Entry#rank, is
-  # higher than that of the released entry it would be, as when it gains
+  # How the entries under `## [Unreleased]` at one commit match those at an
+  # earlier one, by a diff of the two listings alone. An entry with the text
+  # of an earlier one is that entry, one for one. An entry whose lines the
+  # diff shows in the place of an earlier entry's lines is that entry
+  # reworded, wherever its heading. An entry whose change, by Entry#rank, is
+  # higher than that of the earlier entry it would be, as when it gains
   # Entry::MARKER or moves under a heading of more change, is new, whatever
-  # its text.
+  # its text. The diff can't tell a rewording from a statement of something
+  # else written in the same place, so EntriesSince asks what else a commit
+  # changed before it counts an entry as a release's.
   class EntryMatch
     # Matches `later`, the entries listed at the later commit, with
-    # `earlier`, the entries the release listed.
+    # `earlier`, those listed at the earlier one.
     def initialize: (Changes earlier, Changes later) -> void
 
-    # Returns the later entries that are new since the release: every later
-    # entry but those with the text of a released entry, one for one, and
-    # those #reworded returns, in the later listing's order.
+    # Returns the later entries that are added for certain, in the later
+    # listing's order. Leaves out each entry in a block of changed lines that
+    # holds an earlier entry, and, when a block holds more earlier entries
+    # than added ones, every added entry outside such blocks, since it may be
+    # one of the earlier ones, moved and reworded.
     def fresh: () -> Changes
 
-    # Returns the later entries that count as released: those with the text
-    # of a released entry, one for one, and those #reworded returns, in the
-    # later listing's order. With #fresh, they are every later entry.
-    def released: () -> Changes
-
-    # Returns the later entries that count as released though no released
-    # entry has their text, in the later listing's order: each entry in a
-    # block of changed lines that holds a released entry, and every one of
-    # #doubtful.
-    def reworded: () -> Array[Entry]
-
-    # Returns the later entries among #reworded that may be new: each entry
-    # in a block of changed lines that holds fewer released entries than
-    # added ones, and, when a block holds more released entries than added
-    # ones, every added entry that no block shows in a released entry's
-    # place, since it may be one of them, moved and reworded.
-    def doubtful: () -> Array[Entry]
-
-    # Returns the doubt of #doubtful, in the changelog named `changelog`,
-    # of the release of `tag`.
-    def doubt: (_ToS tag, _ToS changelog) -> RewordingDoubt
+    # Returns the earlier entries that later ones took the place of, block by
+    # block, for each block of changed lines that holds at least as many
+    # earlier entries as added ones.
+    def replacements: () -> Array[Replacement]
 
     @earlier: Array[Entry]
     @later: Array[Entry]
     @same: SameTexts
     @rewordings: Rewordings?
 
-    private def entries: (Array[Integer] places) -> Array[Entry]
-    private def split: () -> [Array[Entry], Array[Entry]]
+    private def replacement: (ChangeBlock block) -> Replacement
     private def rewordings: () -> Rewordings
     private def blocks: () -> Array[ChangeBlock]
+  end
+
+  # Entries that one commit reworded, and what it reworded them into.
+  class Replacement
+    # Holds `gone`, the entries before the commit, and `added`, those after
+    # it.
+    def initialize: (Array[Entry] gone, Array[Entry] added) -> void
+
+    # Returns `entries` with the entries that are gone taken away and the
+    # added ones put in, or `entries` as they are when one that is gone isn't
+    # among them.
+    def within: (Array[Entry] entries) -> Array[Entry]
+
+    @gone: Array[Entry]
+    @added: Array[Entry]
+
+    private def places: (Array[Entry] entries) -> Array[Integer?]
+  end
+
+  # The entries under `## [Unreleased]` at a commit after a release, told
+  # apart: those the release's tagged commit listed, and those new since.
+  # An entry is the release's when it has the text of one the release
+  # listed, one for one, or when only commits that change documentation
+  # alone reworded it. Such a commit changes nothing the software does, so
+  # the entry states what the release has. An entry that any other commit
+  # changed may state something no release has, so it is new. So is an entry
+  # whose change rose, as EntryMatch says.
+  class EntriesSince
+    # Returns the entries of `later` with no release before them, each of
+    # them new.
+    def self.nothing: (Changes later) -> EntriesSince
+
+    # Tells apart `later`, the entries at the later commit, by `trail`, the
+    # release's entries and what became of them until then.
+    def initialize: (Changes later, _Trail trail) -> void
+
+    # Returns the new entries, in the later listing's order. Asks GitHub for
+    # the commits the first time, and only when an entry the release listed
+    # is gone and another was added. #released and #doubt ask as it does.
+    def fresh: () -> Changes
+
+    # Returns the release's entries, in the later listing's order. With
+    # #fresh, they are every later entry.
+    def released: () -> Changes
+
+    # Returns the doubt of the release's entries that were reworded since, in
+    # the changelog named `changelog`, of the release of `tag`.
+    def doubt: (_ToS tag, _ToS changelog) -> RewordingDoubt
+
+    @later: Array[Entry]
+    @trail: _Trail
+    @unchanged: SameTexts
+    @places: Array[Integer]?
+
+    private def entries: (Array[Integer] places) -> Array[Entry]
+    private def places: () -> Array[Integer]
+    private def match: () -> SameTexts
+  end
+
+  # A release's entries, and what became of them by a later commit.
+  interface _Trail
+    # Returns the entries the release listed.
+    def listed: () -> Array[Entry]
+
+    # Returns them as commits of documentation reworded them since.
+    def followed: () -> Array[Entry]
+  end
+
+  # The trail of no release.
+  class NoTrail
+    # Returns no entries.
+    def listed: () -> Array[Entry]
+
+    # Returns no entries.
+    def followed: () -> Array[Entry]
+  end
+
+  # The trail of a release's entries, through the commits that may have
+  # reworded them.
+  class EntryTrail
+    # Follows the entries of `changelog`, at the release's commit, through
+    # `edits`.
+    def initialize: (ChangelogFile changelog, ChangelogEdits edits) -> void
+
+    # Returns the entries the release listed. Asks GitHub for the changelog
+    # the first time.
+    def listed: () -> Array[Entry]
+
+    # Returns them as the commits reworded them. An entry that left the
+    # changelog stays as it was. Asks GitHub for the commits, and for the
+    # changelog at each one and at its parent.
+    def followed: () -> Array[Entry]
+
+    @changelog: ChangelogFile
+    @edits: ChangelogEdits
+
+    private def reworded: (Array[Entry] entries, BuildCop::Commit commit) -> Array[Entry]
+    private def changes: (String commit) -> Changes
+  end
+
+  # The commits between a release and a later commit that change a changelog
+  # and otherwise documentation alone. It follows first parents, so that a
+  # merge counts as one change to the branch.
+  class ChangelogEdits
+    include Enumerable[BuildCop::Commit]
+
+    # The most commits it asks GitHub about.
+    LIMIT: Integer
+
+    # Matches the path of a documentation file.
+    DOCUMENTATION: Regexp
+
+    # Reads, through `github`, the commits after the commit `base` up to the
+    # commit `tip` that change the changelog at `path`.
+    def initialize: (_GitHub github, String path, String base, String tip) -> void
+
+    # Yields each such commit, oldest first. Yields none when more than LIMIT
+    # commits are between the two. Asks GitHub for the commits, and for the
+    # files of each.
+    def each: () { (BuildCop::Commit commit) -> void } -> void
+
+    @github: _GitHub
+    @path: String
+    @base: String
+    @tip: String
+
+    private def commits: () -> Array[BuildCop::Commit]
+    private def mainline: () -> Array[BuildCop::Commit]
+    private def first_parents: (Hash[String, BuildCop::Commit] after) -> Array[BuildCop::Commit]
+    private def rewords?: (String commit) -> bool
   end
 
   # The entries of two listings with the same text, one for one, by their
@@ -307,6 +420,10 @@ module Cutter
 
     # Returns the places of the later entries that took no earlier one.
     def added: () -> Array[Integer]
+
+    # Returns true when an earlier entry was not taken and a later one took
+    # none, so that the one may be the other reworded.
+    def replaced?: () -> bool
 
     @pairs: Hash[Integer, Integer]
     @earlier: Array[Integer]
@@ -387,9 +504,9 @@ module Cutter
     # or none when the block holds no released entry.
     def replacing: () -> Array[Integer]
 
-    # Returns the added entries when they outnumber the released entries
-    # whose place they take, and none otherwise.
-    def crowded: () -> Array[Integer]
+    # Returns true when the added entries outnumber the released ones, so
+    # that nothing tells which of them are new.
+    def crowded?: () -> bool
 
     # Returns true when the block holds more released entries than added
     # ones, so that one went with nothing in its place.
@@ -507,20 +624,46 @@ module Cutter
     # Returns the places of the added entries that count as released.
     def reworded: () -> Array[Integer]
 
-    # Returns the places of those among #reworded that may be new.
-    def doubtful: () -> Array[Integer]
+    # Returns each block whose added entries take the place of at least as
+    # many released ones, without the added entries whose change rose, and
+    # leaving out a block with none left.
+    def replacements: () -> Array[ChangeBlock]
 
-    @changes: Array[ChangeBlock]
+    @blocks: Array[JudgedBlock]
     @added: Array[Integer]
     @ranks: EntryRanks
-    @rises: Array[ChangeRise]?
 
     private def replacing: () -> Array[Integer]
-    private def crowded: () -> Array[Integer]
     private def unplaced: () -> Array[Integer]
     private def risen: () -> Array[Integer]
-    private def rises: () -> Array[ChangeRise]
-    private def left: () -> Array[Integer]
+  end
+
+  # A block of changed lines, with its added entries judged by whether their
+  # change rose above that of the released entries whose place they took.
+  class JudgedBlock
+    # Judges `block` by `ranks`, the ranks of both listings' entries.
+    def initialize: (ChangeBlock block, EntryRanks ranks) -> void
+
+    # Returns the places of the added entries that took a released one's
+    # place, as ChangeBlock#replacing does.
+    def replacing: () -> Array[Integer]
+
+    # Returns the places of the added entries whose change rose.
+    def risen: () -> Array[Integer]
+
+    # Returns true when a released entry went with nothing in its place.
+    def bare?: () -> bool
+
+    # Returns the ranks of the released entries that went with nothing in
+    # their place.
+    def left: () -> Array[Integer]
+
+    # Returns the block without the added entries whose change rose, when the
+    # rest reword its released entries for certain, and none otherwise.
+    def replaced: () -> Array[ChangeBlock]
+
+    @block: ChangeBlock
+    @rise: ChangeRise
   end
 
   # The ranks, by Entry#rank, of the entries of two listings: the entries a
@@ -563,8 +706,13 @@ module Cutter
   end
 
   # What a step says of entries that it counts as a release's though they
-  # may be new: each entry by the first line of its text, in quotes.
+  # were reworded since, for a person to check: each entry by the first line
+  # of its text, in quotes. A commit of documentation may describe code that
+  # an earlier commit changed without an entry, which no diff shows.
   class RewordingDoubt
+    # Why the entries count as the release's.
+    REWORDED: String
+
     # The words for one entry.
     ONE: Hash[Symbol, String]
 
@@ -572,19 +720,18 @@ module Cutter
     SEVERAL: Hash[Symbol, String]
 
     # Speaks of `entries`, in the changelog named `changelog`, such as
-    # `CHANGELOG.md at 4f2a9c1`, which may be entries of the release of
-    # `tag` reworded or moved.
+    # `CHANGELOG.md at 4f2a9c1`, which are entries of the release of `tag`
+    # reworded.
     def initialize: (Array[Entry] entries, _ToS tag, _ToS changelog) -> void
 
     # Returns, for any entries, one sentence without its period: that
-    # Cutter can't tell whether they are new, and counts them as the
-    # release's. Returns none for no entries.
+    # Cutter counts them as the release's, and why. Returns none for no
+    # entries.
     def counted: () -> Array[String]
 
     # Returns, for any entries, one sentence without its period: that
-    # Cutter can't tell whether they are new, took them out of
-    # `## [Unreleased]` with the release's entries, and that a person adds
-    # again any that is new. Returns none for no entries.
+    # Cutter took them out of `## [Unreleased]` with the release's entries,
+    # why, and when to add one again. Returns none for no entries.
     def taken: () -> Array[String]
 
     @entries: Array[Entry]
@@ -592,7 +739,7 @@ module Cutter
     @changelog: _ToS
     @words: Hash[Symbol, String]
 
-    private def said: (String outcome) -> Array[String]
+    private def said: () { (String named, String them) -> String } -> Array[String]
   end
 
   # The lines of a changelog's section that a reader sees: all of them
@@ -996,6 +1143,15 @@ module Cutter
     # such file. Asks GitHub for the file the first time.
     def changes: () -> Changes
 
+    # Returns how `later`, the entries at the commit `commit`, a later one,
+    # match the entries at this commit, a release's. Asks GitHub as #changes
+    # and EntriesSince do.
+    def matched: (Changes later, String commit) -> EntriesSince
+
+    # Returns how the entries at this commit match those of `earlier`, the
+    # changelog at a release's commit.
+    def since: (ChangelogFile earlier) -> EntriesSince
+
     # Returns true when the changelog has a level-2 heading for the release
     # of `version`. Asks GitHub for the file the first time.
     def released?: (_ToS version) -> bool
@@ -1054,15 +1210,15 @@ module Cutter
     # nothing new.
     def unreadable: () -> String?
 
-    # Returns every entry the changelog lists under `## [Unreleased]`, new
-    # or not.
-    def listed: () -> Changes
+    # Returns how `later`, the entries at the commit `commit`, a later one,
+    # match every entry of this changelog, new or not.
+    def matched: (Changes later, String commit) -> EntriesSince
 
     # Returns the new entries. Asks GitHub the first time.
     def changes: () -> Changes
 
     # Returns the doubt of the entries it counts as the release's before the
-    # commit though they may be new, which says nothing when there are none.
+    # commit though they were reworded since, which says nothing when there are none.
     # Asks GitHub as #changes does.
     def doubt: () -> RewordingDoubt
 
@@ -1107,7 +1263,7 @@ module Cutter
 
   # The entries a changelog lists under `## [Unreleased]` at a commit,
   # matched with those of the highest release before the commit that GitHub
-  # has published, as EntryMatch matches them. When the changelog has a
+  # has published, as EntriesSince matches them. When the changelog has a
   # heading for that release, the record commit has moved what it listed,
   # and every entry is new.
   class SinceRelease
@@ -1116,11 +1272,11 @@ module Cutter
     # none.
     def initialize: (ChangelogFile changelog, Tagged? release) -> void
 
-    # Returns the new entries, as EntryMatch#fresh does.
+    # Returns the new entries, as EntriesSince#fresh does.
     def fresh: () -> Changes
 
     # Returns the doubt of the entries it counts as the release's though
-    # they may be new.
+    # they were reworded since.
     def doubt: () -> RewordingDoubt
 
     # Returns how many new entries there are, under which headings, as
@@ -1134,10 +1290,10 @@ module Cutter
 
     @changelog: ChangelogFile
     @release: Tagged?
-    @match: EntryMatch?
+    @match: EntriesSince?
 
-    private def match: () -> EntryMatch
-    private def released: () -> Changes
+    private def match: () -> EntriesSince
+    private def matched: () -> EntriesSince
     private def since: (Tagged before) -> String
   end
 

@@ -6,15 +6,6 @@ module FakeRepository
     @held.tags
   end
 
-  def ancestor?(commit, descendant)
-    @requests << :ancestor?
-    histories.values.any? { |history| FakeRepository.before?(history, commit, descendant) }
-  end
-
-  def self.before?(history, commit, descendant)
-    [commit, descendant].all? { history.include?(it) } && history.index(commit).to_i < history.index(descendant).to_i
-  end
-
   def file(path, commit)
     @requests << :file
     @held.files[[path, commit]]
@@ -24,13 +15,4 @@ module FakeRepository
     @requests << :tree
     @held.files.keys.group_by(&:last).fetch(commit, []).map(&:first)
   end
-
-  def on_branch?(commit, branch)
-    @requests << :on_branch?
-    histories.fetch(branch, []).include?(commit)
-  end
-
-  private
-
-  def histories = { "trunk" => @held.trunk, **@held.branches }
 end

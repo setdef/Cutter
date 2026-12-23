@@ -4,20 +4,20 @@ require_relative "changelog"
 require_relative "changelog_footer"
 require_relative "changelog_text"
 require_relative "line_blocks"
+require_relative "listed_texts"
 require_relative "unreleased_section"
 
 module Cutter
   class RecordedChangelog
-    def initialize(text, record)
-      @text = text
-      @unreleased_entries = nil
+    def initialize(text, record, commit)
+      @match = record.match(Changelog.new(text).changes, commit)
       @changelog = ChangelogText.new(text)
       @record = record
     end
 
     def problem = @changelog.problem
 
-    def unreleased_entries = @unreleased_entries ||= Changelog.new(@text).changes
+    def doubt(changelog) = @match.doubt(@record.tag, changelog).taken
 
     def to_s = @changelog.rewritten([unreleased, @record.section], footer)
 
@@ -25,7 +25,7 @@ module Cutter
 
     def unreleased
       layout = @changelog.layout
-      listed = @record.listed_texts(unreleased_entries)
+      listed = ListedTexts.new(@match.released)
       UnreleasedSection.new(@changelog.lines, layout.visible, layout.unreleased).without(listed)
     end
 

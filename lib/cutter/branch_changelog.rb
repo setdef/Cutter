@@ -33,7 +33,7 @@ module Cutter
       return "#{@file} is not UTF-8; save it as UTF-8" unless text.valid_encoding?
       return already_recorded if Changelog.new(text).released?(@record.version)
 
-      write_record(RecordedChangelog.new(text, @record))
+      write_record(RecordedChangelog.new(text, @record, @file.commit))
     end
 
     def already_recorded
@@ -47,7 +47,7 @@ module Cutter
       return "#{@file} #{problem}" if problem
 
       @file.write(recorded.to_s)
-      @doubt = @record.doubt(recorded.unreleased_entries, @file.to_s)
+      @doubt = recorded.doubt(@file.to_s)
       nil
     end
   end
