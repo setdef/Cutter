@@ -77,8 +77,8 @@ module Cutter
 
     # How the jobs of one attempt of a CI run ended.
     interface _AttemptJobs
-      # Returns the jobs that didn't pass, whether they failed or never got a
-      # runner. A skipped job isn't one.
+      # Returns the jobs that didn't pass, whether they failed, were canceled,
+      # or never got a runner. A skipped job isn't one.
       def red: () -> Array[RedJob]
 
       # Returns the name of each job that ran and succeeded, which leaves out
@@ -401,13 +401,17 @@ module Cutter
 
     # A job of a CI run that didn't pass.
     class RedJob
-      # Makes the job named `name`, which got a runner when `runner` is true,
-      # and so ran and failed, and otherwise never got one.
-      def initialize: (String name, runner: bool) -> void
+      # How a job that didn't pass ended: `:failed`, as one that timed out did
+      # too; `:canceled`, when it got a runner and was canceled before it
+      # passed or failed; or `:stranded`, when it never got a runner, so it ran
+      # none of the commit's code. Only `:failed` says anything of the commit.
+      type ending = :failed | :canceled | :stranded
 
-      # Returns true when the job never got a runner, so it ran none of the
-      # commit's code.
-      def runnerless?: () -> bool
+      # Returns how the job ended.
+      attr_reader ending: ending
+
+      # Makes the job named `name`, which ended as `ending`.
+      def initialize: (String name, ?ending ending) -> void
 
       # Returns the job's name as it is in the caller's workflow.
       def to_s: () -> String
@@ -423,7 +427,34 @@ module Cutter
       def in_markdown: () -> String
 
       @name: String
-      @runner: bool
+    end
+
+    # Jobs of a CI run that didn't pass, in GitHub's order.
+    class JobList
+      # Holds `jobs`.
+      def initialize: (Array[RedJob] jobs) -> void
+
+      # Returns true when there is a job.
+      def any?: () -> bool
+
+      # Returns each job's name, as RedJob#to_s gives it.
+      def names: () -> Array[String]
+
+      # Returns the jobs whose names are also those of jobs in `list`.
+      def among: (JobList list) -> JobList
+
+      # Returns the jobs whose names aren't among `names`.
+      def beyond: (Array[String] names) -> JobList
+
+      # Returns each job's name on one line, as RedJob#on_a_line gives it,
+      # after `- `, one to a line.
+      def lines: () -> String
+
+      # Returns the jobs' names, as RedJob#in_markdown gives them, joined as
+      # a sentence joins them.
+      def to_s: () -> String
+
+      @jobs: Array[RedJob]
     end
 
     # The red jobs of one CI run, in GitHub's order.
@@ -451,35 +482,31 @@ module Cutter
       def again: () -> String
 
       # Returns what a bisection judges a commit by, as a noun phrase: the
-      # jobs that failed, named.
+      # jobs that failed, named, without those that were canceled or never got
+      # a runner.
       def judging: () -> String
 
       # Returns what a commit is the first to do, after `the first that`:
-      # `fails`, and the jobs named.
+      # `fails`, and the jobs that failed, named.
       def first_to: () -> String
 
       # Returns the paragraph of a revert's message about the run at `url`:
-      # `Failed jobs, in URL:`, and each job's name on one line, as
+      # `Failed jobs, in URL:`, and the name of each that failed on one line, as
       # RedJob#on_a_line gives it, after `- `, one to a line.
       def listed: (String url) -> String
 
-      # Returns the name of each job that got a runner, and so ran and
-      # failed.
-      def ran: () -> Array[String]
+      # Returns the jobs that failed, which are the only ones a commit is
+      # blamed for.
+      def failed: () -> JobList
 
-      # Returns the jobs that never got a runner and whose names are among
-      # `names`.
-      def stranded: (Array[String] names) -> RedJobs
+      # Returns the jobs that got a runner and were canceled.
+      def canceled: () -> JobList
 
-      # Returns the jobs that ran and failed and whose names aren't among
-      # `names`.
-      def beyond: (Array[String] names) -> RedJobs
+      # Returns the jobs that never got a runner.
+      def stranded: () -> JobList
 
-      # Returns each job.
-      def to_a: () -> Array[RedJob]
-
-      # Returns true when there is no job.
-      def none?: () -> bool
+      # Returns each job's name, as RedJob#to_s gives it.
+      def names: () -> Array[String]
 
       # Returns the jobs' names, as RedJob#in_markdown gives them, joined as
       # a sentence joins them.
@@ -487,7 +514,7 @@ module Cutter
 
       @jobs: Array[RedJob]
 
-      private def lines: () -> String
+      private def ended: (RedJob::ending ending) -> JobList
     end
 
     # The red jobs of a run that never started: it has none, since GitHub
@@ -841,10 +868,11 @@ module Cutter
       # Returns a Clear that waits, when the run's latest attempt is a rerun
       # that hasn't ended; what Runnerless#decision decides, when every red
       # job never got a runner; nil, when an attempt after the first failed or
-      # timed out, or the run never started and has no jobs to run again, so
-      # the run's commits judge it; a Rerun, when the run has fewer than
-      # ATTEMPTS attempts; and otherwise a Report, which reverts nothing. A
-      # rerun that was canceled didn't run the jobs, so it counts as none.
+      # timed out with a job that failed, or the run never started and has no
+      # jobs to run again, so the run's commits judge it; a Rerun, when the run
+      # has fewer than ATTEMPTS attempts; and otherwise a Report, which reverts
+      # nothing. A rerun that was canceled, or whose every red job was, shows
+      # nothing of the commits, so it counts as none.
       def decision: () -> _Decision?
 
       @failure: Failure
@@ -1259,26 +1287,30 @@ module Cutter
       # is due.
       def final?: () -> bool
 
-      # Returns true when a job that ran and failed on the branch ran and
-      # failed in the trial too.
+      # Returns true when a job that failed on the branch failed in the trial
+      # too.
       def failed?: () -> bool
 
       # Returns the jobs that failed on the branch and never got a runner in
       # the trial.
-      def stranded: () -> RedJobs
+      def stranded: () -> JobList
+
+      # Returns the jobs that failed on the branch and that got a runner in the
+      # trial and were canceled there.
+      def canceled: () -> JobList
 
       # Returns the jobs that failed on the branch and that the trial's run
       # lists neither as passed nor as red: those GitHub skipped, or that the
       # workflow lacks at the trial's commit.
-      def unrun: () -> RedJobs
+      def unrun: () -> JobList
 
-      # Returns true when each job that failed on the branch ran in the
-      # trial.
+      # Returns true when each job that failed on the branch passed or failed
+      # in the trial.
       def seen?: () -> bool
 
       @run: SettledRun
       @jobs: _AttemptJobs
-      @wanted: RedJobs
+      @wanted: JobList
       @red: RedJobs
     end
 
@@ -1294,9 +1326,9 @@ module Cutter
       # when it doesn't, and `:untold` when the run doesn't tell. When `wanted`
       # is of a run that never started, the commit fails when this run never
       # started either, and passes otherwise. When it is of one that did, the
-      # commit fails when an attempt of the run after the first failed a job
-      # that ran, named among `wanted`, and passes when each of those jobs ran
-      # and none failed, in a run that passed or whose rerun failed.
+      # commit fails when a job that failed on the branch failed in an attempt
+      # of the run after the first, and passes when each of those jobs passed,
+      # in a run that passed or whose rerun failed.
       def verdict: () -> (:fails | :passes | :untold)
 
       # Returns the step for a trial whose verdict is `:untold`, as
@@ -1314,19 +1346,68 @@ module Cutter
       private def passed?: () -> bool
     end
 
+    # The jobs that failed on a branch and never got a runner in a trial of
+    # its bisection.
+    class Unplaced
+      # Holds `jobs`, which get the reruns that `wait` allows.
+      def initialize: (JobList jobs, RunnerWait wait) -> void
+
+      # Returns true when there is such a job.
+      def any?: () -> bool
+
+      # Returns true when `run`, the trial's, has waited out its RunnerWait.
+      def over?: (SettledRun run) -> bool
+
+      # Returns the limits in words, for a report.
+      def limits: () -> String
+
+      # Returns that the jobs never got a runner, for the place to follow.
+      def to_s: () -> String
+
+      @jobs: JobList
+      @wait: RunnerWait
+    end
+
+    # The jobs that failed on a branch and were canceled in a trial of its
+    # bisection.
+    class CutShort
+      # Holds `jobs`.
+      def initialize: (JobList jobs) -> void
+
+      # Returns true when there is such a job.
+      def any?: () -> bool
+
+      # Returns true when `run`, the trial's, has had Reruns::ATTEMPTS attempts.
+      def over?: (SettledRun run) -> bool
+
+      # Returns the limits in words, for a report.
+      def limits: () -> String
+
+      # Returns that GitHub canceled the jobs, for the place to follow.
+      def to_s: () -> String
+
+      @jobs: JobList
+      @attempts: Integer
+    end
+
     # A trial whose run can't yet tell, or can't tell at all, whether its
     # commit fails.
     class Untold
+      # The end of the sentence that says why the trial shows nothing.
+      RESULT: String
+
       # Decides for `run`, the run of `trial`, whose jobs went as `jobs`
       # says, in the bisection of `failure`, the branch's failed run.
       def initialize: (Trial trial, SettledRun run, TrialJobs jobs, Failure failure) -> void
 
       # Returns what Reruns#decision decides for the run, when a rerun is due.
-      # Once none is, returns a Report of the branch's run when a job that
-      # failed on the branch didn't run in the trial; and, when such a job
-      # never got a runner, a Rerun until the run has waited out the branch's
-      # RunnerWait, and a Report of the trial's run after. Each Report reverts
-      # nothing.
+      # Once none is, a job that failed on the branch keeps the trial from
+      # telling. When it never got a runner, returns a Rerun until the run has
+      # waited out the branch's RunnerWait, and a Report of the trial's run
+      # after. When it was canceled, returns a Rerun while the run has fewer
+      # than Reruns::ATTEMPTS attempts, and a Report of the trial's run after.
+      # When it didn't run, returns a Report of the branch's run. Each Report
+      # reverts nothing.
       def decision: () -> _Decision
 
       @trial: Trial
@@ -1334,11 +1415,9 @@ module Cutter
       @jobs: TrialJobs
       @failure: Failure
 
-      private def stalled: () -> _Decision
-      private def retried: (Failure failure) -> Rerun?
-      private def unplaced: () -> String
-      private def unrun: () -> String
-      private def result: () -> String
+      private def placed: () -> Failure
+      private def settled: () -> (Report | Rerun)
+      private def unrun: () -> Report
     end
 
     # A trial that no run has shown the commit of: its run hasn't ended, it

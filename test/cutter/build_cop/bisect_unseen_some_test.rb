@@ -7,7 +7,7 @@ class BuildCopBisectUnseenSomeTest < BisectTestCase
   def setup
     # Two jobs failed on the branch, and the trials' runs have no job named
     # `package`.
-    hold_jobs(2 => [TEST, Cutter::BuildCop::RedJob.new("package", runner: true)])
+    hold_jobs(2 => [TEST, Cutter::BuildCop::RedJob.new("package")])
   end
 
   def test_reports_a_trial_that_ran_only_some_of_the_jobs_that_failed_on_the_branch

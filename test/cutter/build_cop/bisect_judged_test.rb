@@ -17,7 +17,7 @@ class BuildCopBisectJudgedTest < BisectTestCase
   end
 
   def test_counts_a_commit_whose_other_jobs_failed_as_passed
-    tried_with(SECOND, [2, "failure"], [Cutter::BuildCop::RedJob.new("lint", runner: true)])
+    tried_with(SECOND, [2, "failure"], [Cutter::BuildCop::RedJob.new("lint")])
 
     assert_tries(THIRD)
   end

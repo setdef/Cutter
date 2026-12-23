@@ -8,8 +8,7 @@ module Cutter
       def initialize(run, github, wanted)
         @run = run
         @jobs = run.jobs(github)
-        # The jobs that failed on the branch.
-        @wanted = wanted
+        @wanted = wanted.failed
         # A run that passed has no red job, which RedJobs.of would read as a
         # run that never started.
         @red = run.passed? ? RedJobs.new([]) : RedJobs.of(@jobs.red)
@@ -23,13 +22,15 @@ module Cutter
         @run.passed? || @run.rerun? || !started?
       end
 
-      def failed? = @wanted.ran.intersect?(@red.ran)
+      def failed? = @red.failed.among(@wanted).any?
 
-      def stranded = @red.stranded(@wanted.ran)
+      def stranded = @red.stranded.among(@wanted)
 
-      def unrun = @wanted.beyond([*@red.to_a.map(&:to_s), *@jobs.passed])
+      def canceled = @red.canceled.among(@wanted)
 
-      def seen? = stranded.none? && unrun.none?
+      def unrun = @wanted.beyond([*@red.names, *@jobs.passed])
+
+      def seen? = [stranded, canceled, unrun].none?(&:any?)
     end
   end
 end

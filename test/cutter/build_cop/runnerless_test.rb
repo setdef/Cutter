@@ -4,8 +4,8 @@ require "test_helper"
 require "support/build_cop_test_case"
 
 class BuildCopRunnerlessTest < BuildCopTestCase
-  BUILD = Cutter::BuildCop::RedJob.new("build (macos)", runner: false)
-  PACKAGE = Cutter::BuildCop::RedJob.new("package (macos)", runner: false)
+  BUILD = Cutter::BuildCop::RedJob.new("build (macos)", :stranded)
+  PACKAGE = Cutter::BuildCop::RedJob.new("package (macos)", :stranded)
 
   def test_runs_the_failed_jobs_again_when_the_first_attempt_never_got_a_runner
     hold_failed_on(1, BUILD, PACKAGE)
@@ -49,7 +49,7 @@ class BuildCopRunnerlessTest < BuildCopTestCase
   end
 
   def test_names_a_job_as_the_text_it_is_in_markdown
-    hold_stranded(Cutter::BuildCop::RedJob.new("**build**", runner: false))
+    hold_stranded(Cutter::BuildCop::RedJob.new("**build**", :stranded))
 
     assert_match(/failed\. \\\*\\\*build\\\*\\\* never got a runner/, decision.summary)
   end

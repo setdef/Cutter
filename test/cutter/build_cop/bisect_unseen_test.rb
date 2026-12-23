@@ -4,7 +4,7 @@ require "test_helper"
 require "support/bisect_test_case"
 
 class BuildCopBisectUnseenTest < BisectTestCase
-  LINT = Cutter::BuildCop::RedJob.new("lint", runner: true)
+  LINT = Cutter::BuildCop::RedJob.new("lint")
 
   def test_reports_a_trial_that_passed_without_the_job_that_failed_on_the_branch
     without_test(SECOND, [1, "success"])

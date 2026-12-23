@@ -18,7 +18,7 @@ class BuildCopCommandOutputsTest < BuildCopCommandTestCase
 
   def test_outputs_the_first_step_that_isnt_none_when_no_step_acts
     # release/1.0 is green, so its step is none, and the red run of trunk gets a report.
-    hold(jobs: { 2 => [Cutter::BuildCop::RedJob.new("test", runner: false)] })
+    hold(jobs: { 2 => [Cutter::BuildCop::RedJob.new("test", :stranded)] })
     stranded = attempted(2, BROKE, GIVEN_UP)
     runs_on("release/1.0" => [ci_run(7, PASSED, "success")], "trunk" => [stranded, ci_run(1, PASSED, "success")])
     command
@@ -28,7 +28,7 @@ class BuildCopCommandOutputsTest < BuildCopCommandTestCase
   end
 
   def test_outputs_the_first_of_two_steps_that_only_report
-    stranded = Cutter::BuildCop::RedJob.new("test", runner: false)
+    stranded = Cutter::BuildCop::RedJob.new("test", :stranded)
     hold(jobs: { 2 => [stranded], 7 => [stranded] })
     runs_on("release/1.0" => [attempted(7, BROKE, GIVEN_UP)],
             "trunk" => [attempted(2, BROKE, GIVEN_UP), ci_run(1, PASSED, "success")])

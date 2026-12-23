@@ -1,13 +1,16 @@
 # frozen_string_literal: true
 
+require_relative "cut_short"
 require_relative "report"
 require_relative "rerun"
 require_relative "reruns"
-require_relative "runner_wait"
+require_relative "unplaced"
 
 module Cutter
   module BuildCop
     class Untold
+      RESULT = "so the build cop can't tell whether that commit fails it, and reverts nothing."
+
       def initialize(trial, run, jobs, failure)
         @trial = trial
         @run = run
@@ -16,35 +19,29 @@ module Cutter
       end
 
       def decision
-        # A rerun runs no job that GitHub skips for its `if:`, or that the
-        # workflow lacks at this commit.
-        @jobs.final? && @jobs.stranded.none? ? Report.new(@failure, unrun) : stalled
+        step = Reruns.new(placed).decision unless @jobs.final?
+        step || settled
       end
 
       private
 
-      def stalled
-        # The report of a stranded job says where the trial ran itself.
-        placed = @failure.before(@run.placed(@trial.place))
-        # A rerun that ended gets here only for want of a runner, and a trial
-        # reports that in its own words, not the branch's.
-        step = Reruns.new(placed).decision unless @run.rerun?
-        step || retried(placed) || Report.new(@failure.before(@run), unplaced)
+      def placed = @failure.before(@run.placed(@trial.place))
+
+      def settled
+        stall = [Unplaced.new(@jobs.stranded, @failure.runner_wait), CutShort.new(@jobs.canceled)].find(&:any?)
+        return unrun unless stall
+        return Rerun.new(placed) unless stall.over?(@run)
+
+        # The report says where the trial ran itself.
+        Report.new(@failure.before(@run), "#{stall} #{@trial.place}, #{RESULT} It runs such a job again only " \
+                                          "#{stall.limits}.")
       end
 
-      def retried(failure)
-        # A job that never got a runner gets the reruns it gets on the branch.
-        Rerun.new(failure) unless failure.runner_wait.over?(@run)
+      def unrun
+        # A rerun runs no job that GitHub skips for its `if:`, or that the
+        # workflow lacks at this commit.
+        Report.new(@failure, "Its job #{@jobs.unrun} didn't run in #{@run}, #{@trial.place}, #{RESULT}")
       end
-
-      def unplaced
-        "Its job #{@jobs.stranded} never got a runner #{@trial.place}, #{result} It runs such a job again only " \
-          "#{RunnerWait::LIMITS}."
-      end
-
-      def unrun = "Its job #{@jobs.unrun} didn't run in #{@run}, #{@trial.place}, #{result}"
-
-      def result = "so the build cop can't tell whether that commit fails it, and reverts nothing."
     end
   end
 end

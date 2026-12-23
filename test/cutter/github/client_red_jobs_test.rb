@@ -19,36 +19,34 @@ class GitHubClientRedJobsTest < ClientTestCase
   end
 
   def test_reads_a_canceled_job_with_no_steps_and_no_runner_as_one_that_never_got_a_runner
-    jobs(job("build (macos)", "cancelled", steps: [], runner_name: ""))
-
-    assert_predicate red, :runnerless?
+    assert_canceled_reads(:stranded, steps: [], runner_name: "")
   end
 
-  def test_reads_a_canceled_job_that_ran_a_step_as_one_that_ran
-    jobs(job("test", "cancelled"))
-
-    refute_predicate red, :runnerless?
+  def test_reads_a_canceled_job_that_ran_a_step_as_one_that_was_canceled
+    assert_canceled_reads(:canceled)
   end
 
-  def test_reads_a_canceled_job_that_ran_a_step_without_a_runner_name_as_one_that_ran
-    jobs(job("test", "cancelled", runner_name: ""))
-
-    refute_predicate red, :runnerless?
+  def test_reads_a_canceled_job_that_ran_a_step_without_a_runner_name_as_one_that_was_canceled
+    assert_canceled_reads(:canceled, runner_name: "")
   end
 
-  def test_reads_a_canceled_job_that_got_a_runner_as_one_that_ran
-    jobs(job("test", "cancelled", steps: []))
-
-    refute_predicate red, :runnerless?
+  def test_reads_a_canceled_job_that_got_a_runner_as_one_that_was_canceled
+    assert_canceled_reads(:canceled, steps: [])
   end
 
-  def test_reads_a_failed_job_with_no_steps_as_one_that_ran
-    jobs(job("test", "failure", steps: [], runner_name: nil))
+  def test_reads_a_job_that_failed_with_no_steps_and_one_that_timed_out_as_failed
+    jobs(job("test", "failure", steps: [], runner_name: nil), job("slow", "timed_out"))
 
-    refute_predicate red, :runnerless?
+    assert_equal %i[failed failed], endings
   end
 
   private
+
+  def assert_canceled_reads(ending, **fields)
+    jobs(job("test", "cancelled", **fields))
+
+    assert_equal [ending], endings
+  end
 
   def job(...) = self.class.job(...)
 
@@ -56,5 +54,5 @@ class GitHubClientRedJobsTest < ClientTestCase
 
   def red_jobs = cop.attempt_jobs(12, 1).red
 
-  def red = red_jobs.first
+  def endings = red_jobs.map(&:ending)
 end

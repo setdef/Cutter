@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../series"
+require_relative "job_list"
 
 module Cutter
   module BuildCop
@@ -11,17 +11,15 @@ module Cutter
         @jobs = jobs
       end
 
-      def runnerless? = @jobs.any? && @jobs.all?(&:runnerless?)
+      def failed = ended(:failed)
 
-      def ran = @jobs.reject(&:runnerless?).map(&:to_s)
+      def canceled = ended(:canceled)
 
-      def stranded(names) = RedJobs.new(@jobs.select { it.runnerless? && names.include?(it.to_s) })
+      def stranded = ended(:stranded)
 
-      def beyond(names) = RedJobs.new(@jobs.reject { it.runnerless? || names.include?(it.to_s) })
+      def runnerless? = @jobs.any? && @jobs.all? { it.ending == :stranded }
 
-      def to_a = @jobs
-
-      def none? = @jobs.empty?
+      def names = @jobs.map(&:to_s)
 
       def started? = true
 
@@ -29,17 +27,17 @@ module Cutter
 
       def again = "It failed again"
 
-      def judging = "the jobs that failed: #{self}"
+      def judging = "the jobs that failed: #{failed}"
 
-      def first_to = "fails #{self}"
+      def first_to = "fails #{failed}"
 
-      def listed(url) = "Failed jobs, in #{url}:\n\n#{lines}"
+      def listed(url) = "Failed jobs, in #{url}:\n\n#{failed.lines}"
 
-      def to_s = Series.new(@jobs.map(&:in_markdown)).to_s
+      def to_s = JobList.new(@jobs).to_s
 
       private
 
-      def lines = @jobs.map { "- #{it.on_a_line}\n" }.join
+      def ended(ending) = JobList.new(@jobs.select { it.ending == ending })
     end
   end
 end

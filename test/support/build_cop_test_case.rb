@@ -16,7 +16,7 @@ class BuildCopTestCase < Minitest::Test
   include HeldFailures
 
   PAGE = "https://github.com/acme/invoice/actions/runs"
-  TEST = Cutter::BuildCop::RedJob.new("test", runner: true)
+  TEST = Cutter::BuildCop::RedJob.new("test")
 
   def self.commit(name, message = "feat: #{name}", parents: 1)
     Cutter::BuildCop::Commit.new(sha: Digest::SHA1.hexdigest(name), message:, parents: Array.new(parents, "0" * 40))

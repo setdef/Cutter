@@ -694,10 +694,14 @@ module Cutter
       # How many jobs Cutter asks GitHub for in each page of a run's jobs.
       PAGE_SIZE: Integer
 
-      # Returns false when `json`, one of GitHub's job objects, describes a
-      # job that never got a runner: one GitHub canceled with no steps and
-      # no runner's name.
-      def self.runner?: (Hash[String, untyped] json) -> bool
+      # Returns how the job that `job`, one of GitHub's job objects,
+      # describes ended, for one whose conclusion isn't in PASSED. One with no
+      # steps and no runner's name never got a runner.
+      def self.ending: (Hash[String, untyped] job) -> BuildCop::RedJob::ending
+
+      # Returns the job that `job`, one of GitHub's job objects, describes, for
+      # one whose conclusion isn't in PASSED.
+      def self.red_job: (Hash[String, untyped] job) -> BuildCop::RedJob
 
       # Returns the job that `json`, one of GitHub's job objects, describes.
       def self.job: (Hash[String, untyped] json) -> Job
@@ -711,7 +715,7 @@ module Cutter
       def all: () -> Array[Hash[String, untyped]]
 
       # Returns each job whose conclusion isn't in PASSED, such as one that
-      # failed, timed out, or was canceled, and whether it got a runner.
+      # failed, timed out, or was canceled, with how it ended.
       def red: () -> Array[BuildCop::RedJob]
 
       # Returns the name of each job that succeeded, which leaves out one

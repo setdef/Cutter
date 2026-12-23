@@ -4,7 +4,7 @@ require "test_helper"
 require "support/build_cop_test_case"
 
 class BuildCopRunnerWaitTest < BuildCopTestCase
-  BUILD = Cutter::BuildCop::RedJob.new("build (macos)", runner: false)
+  BUILD = Cutter::BuildCop::RedJob.new("build (macos)", :stranded)
   DAY = 24 * 3600
 
   def test_runs_the_jobs_again_however_many_attempts_a_run_a_day_old_has_had

@@ -23,9 +23,9 @@ class BuildCopRerunCanceledTest < BuildCopAttemptTestCase
   def test_leaves_a_run_with_three_attempts_to_a_person
     after_two_canceled_reruns
 
-    assert_equal "**trunk**: CI run [2](#{PAGE}/2) failed. Its 2 reruns ended without passing or failing, and the " \
-                 "build cop runs a run's failed jobs again only until the run has 3 attempts, so it reverts " \
-                 "nothing. trunk stays red until a person fixes it.", decision.summary
+    assert_equal "**trunk**: CI run [2](#{PAGE}/2) failed. Its 2 reruns didn't show whether its failed jobs fail " \
+                 "again, and the build cop runs a run's failed jobs again only until the run has 3 attempts, so it " \
+                 "reverts nothing. trunk stays red until a person fixes it.", decision.summary
   end
 
   def test_reverts_nothing_for_a_run_with_three_attempts

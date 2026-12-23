@@ -16,6 +16,8 @@ The build cop judges a run it starts on a `bisect/` branch the same way, so a fl
 
 A job that never got a runner, because GitHub's hosted runners ran out, didn't run any of the commit's code, so the build cop never reverts a commit for it. It runs the failed jobs again until GitHub has a runner for them or a newer run of the branch takes the run's place. After 24 hours, or GitHub's 50 reruns of a run, it reports the run and leaves it to a person. The limit is an age more than a count, because GitHub may take many minutes to give up on a job, so a few attempts can all fall within one shortage of runners.
 
+A job that was canceled doesn't show whether it would have failed. GitHub cancels the rest of a matrix once one of its jobs fails, so a commit that breaks only the Windows job can leave the Linux job canceled beside it. The build cop never blames a commit for the canceled job: it runs the failed jobs again, up to two times, and reports the run when the job is canceled each time.
+
 A run that never started, because GitHub couldn't start the workflow, has no jobs, so a rerun has nothing to run again and flakiness can't explain it. A commit that leaves CI unable to start, most often by breaking a workflow file, is as red as one that fails a test, so the build cop reverts it at once, and says in its summary that the run never started.
 
 A flaky test that fails twice in a row still gets a commit reverted. Fix such a test, or set it aside with the reason written down, as soon as you know about it.

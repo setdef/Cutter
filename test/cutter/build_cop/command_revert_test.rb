@@ -18,7 +18,7 @@ class BuildCopCommandRevertTest < BuildCopCommandTestCase
   end
 
   def test_fails_for_a_report_and_says_why
-    hold_stranded(Cutter::BuildCop::RedJob.new("test", runner: false))
+    hold_stranded(Cutter::BuildCop::RedJob.new("test", :stranded))
 
     assert_equal [1, 1], [command(REVERT), out.string.scan(/^::error::\*\*trunk\*\*/).size]
   end

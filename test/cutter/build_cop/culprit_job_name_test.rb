@@ -16,7 +16,7 @@ class BuildCopCulpritJobNameTest < BuildCopTestCase
   private
 
   def failed_job_lines(name)
-    hold(jobs: { 2 => [Cutter::BuildCop::RedJob.new(name, runner: true)] })
+    hold(jobs: { 2 => [Cutter::BuildCop::RedJob.new(name)] })
     decision
     clones.events.first.last.split("Failed jobs, in #{PAGE}/2:\n\n", 2).last
   end

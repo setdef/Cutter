@@ -4,8 +4,8 @@ require "test_helper"
 require "support/bisect_test_case"
 
 class BuildCopBisectStrandedTest < BisectTestCase
-  NO_TEST_RUNNER = Cutter::BuildCop::RedJob.new("test", runner: false)
-  NO_LINT_RUNNER = Cutter::BuildCop::RedJob.new("lint", runner: false)
+  NO_TEST_RUNNER = Cutter::BuildCop::RedJob.new("test", :stranded)
+  NO_LINT_RUNNER = Cutter::BuildCop::RedJob.new("lint", :stranded)
 
   LAST = Cutter::BuildCop::RunnerWait::RERUNS + 1
 

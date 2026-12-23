@@ -22,7 +22,7 @@ class BuildCopCulpritTest < BuildCopTestCase
   end
 
   def test_writes_the_subject_the_reverted_commit_and_the_failed_jobs_in_the_message
-    hold(jobs: { 2 => [TEST, Cutter::BuildCop::RedJob.new("lint", runner: true)] })
+    hold(jobs: { 2 => [TEST, Cutter::BuildCop::RedJob.new("lint")] })
     decision
 
     assert_equal "revert: feat: writes CSV\n\nThis reverts commit #{BROKE.sha}.\n\nFailed jobs, in #{PAGE}/2:\n\n" \

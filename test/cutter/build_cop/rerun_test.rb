@@ -4,7 +4,7 @@ require "test_helper"
 require "support/build_cop_test_case"
 
 class BuildCopRerunTest < BuildCopTestCase
-  LINT = Cutter::BuildCop::RedJob.new("lint", runner: true)
+  LINT = Cutter::BuildCop::RedJob.new("lint")
 
   def initialize(name)
     super
@@ -25,7 +25,7 @@ class BuildCopRerunTest < BuildCopTestCase
   end
 
   def test_runs_them_again_even_when_none_got_a_runner
-    hold(jobs: { 2 => [Cutter::BuildCop::RedJob.new("test", runner: false)] })
+    hold(jobs: { 2 => [Cutter::BuildCop::RedJob.new("test", :stranded)] })
 
     assert_equal "rerun", decision.action
   end
@@ -51,5 +51,5 @@ class BuildCopRerunTest < BuildCopTestCase
 
   private
 
-  def named(name) = hold(jobs: { 2 => [Cutter::BuildCop::RedJob.new(name, runner: true)] })
+  def named(name) = hold(jobs: { 2 => [Cutter::BuildCop::RedJob.new(name)] })
 end

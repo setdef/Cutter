@@ -7,7 +7,7 @@ require "support/build_cop_issues_test_case"
 class BuildCopCommandIssuesTest < BuildCopIssuesTestCase
   def initialize(name)
     super
-    hold_stranded(Cutter::BuildCop::RedJob.new("test", runner: false))
+    hold_stranded(Cutter::BuildCop::RedJob.new("test", :stranded))
   end
 
   def test_files_an_issue_for_a_report_that_leaves_the_branch_red_and_succeeds

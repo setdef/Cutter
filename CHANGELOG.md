@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The build cop no longer reverts a commit for a job that was canceled, such as one that GitHub canceled because another job of its matrix failed. It judges a commit only by the jobs that failed. When such a job is canceled on a commit's `bisect/` branch, the build cop runs the failed jobs again, and reports the run when the job is canceled in all 3 attempts. A job that runs past its `timeout-minutes` counts as canceled too, so set the limit on the step that may hang: [What it needs from your CI](docs/reference/build-cop.md#what-it-needs-from-your-ci).
+
 ## [0.10.20] - 2026-12-23
 
 ### Fixed

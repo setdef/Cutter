@@ -5,12 +5,13 @@ require_relative "verbatim"
 module Cutter
   module BuildCop
     class RedJob
-      def initialize(name, runner:)
-        @name = name
-        @runner = runner
-      end
+      # @dynamic ending
+      attr_reader :ending
 
-      def runnerless? = !@runner
+      def initialize(name, ending = :failed)
+        @name = name
+        @ending = ending
+      end
 
       def to_s = @name
 
