@@ -7,13 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-
-- The build cop runs a run whose failed jobs never got a runner again until the run is 24 hours old, or has had GitHub's limit of 50 reruns, and only then reports it. Before, it reported the run after two reruns: [What a run does](docs/reference/build-cop.md#what-a-run-does).
-
 ### Fixed
 
 - The build cop starts your CI workflow, or your per-push workflow, on the tip of a branch that holds a revert when no run of it tests the tip. GitHub can create the run the build cop asks for after its revert at the commit before it, so before, the revert stayed untested until your next push: [What a run does](docs/reference/build-cop.md#what-a-run-does).
+
+## [0.10.16] - 2026-12-23
+
+### Changed
+
+- The build cop runs a run whose failed jobs never got a runner again until the run is 24 hours old, or has had GitHub's limit of 50 reruns, and only then reports it. Before, it reported the run after two reruns: [What a run does](docs/reference/build-cop.md#what-a-run-does).
 
 ## [0.10.15] - 2026-12-23
 
@@ -521,7 +523,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.15...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.16...HEAD
+[0.10.16]: https://github.com/setdef/Cutter/releases/tag/v0.10.16
 [0.10.15]: https://github.com/setdef/Cutter/releases/tag/v0.10.15
 [0.10.14]: https://github.com/setdef/Cutter/releases/tag/v0.10.14
 [0.10.13]: https://github.com/setdef/Cutter/releases/tag/v0.10.13
