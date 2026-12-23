@@ -5,6 +5,7 @@ require_relative "calling_workflow"
 require_relative "watch_concerns"
 require_relative "../issues"
 require_relative "inputs"
+require_relative "persistent_watching"
 require_relative "refused"
 require_relative "stops"
 require_relative "watched"
@@ -28,7 +29,7 @@ module Cutter
       end
 
       def run(github, timer)
-        attempt(github, timer)
+        attempt(PersistentWatching.new(github, timer), timer)
       rescue GitHub::Rejected
         # GitHub answers the caller's setup the same way in every run, and
         # only a person changes it, as for a workflow with no

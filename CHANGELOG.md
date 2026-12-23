@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The build cop's watch keeps following a run when GitHub answers with a status of 5xx or 429, or doesn't answer: it asks again a minute later, within its 50 minutes. Before, it stopped at the first such answer and left the run to the build cop's schedule: [Watching the runs it started](docs/reference/build-cop.md#watching-the-runs-it-started).
+
 ## [0.10.13] - 2026-12-10
 
 ### Fixed

@@ -2295,6 +2295,37 @@ module Cutter
       @ref: String
     end
 
+    # GitHub as the watch asks it, through a failure that a later answer may
+    # not repeat, such as a status of 5xx or no answer.
+    class PersistentWatching
+      # Asks `github`, and waits between tries with `timer`, which says when
+      # Watch::LIMIT has passed.
+      def initialize: (_Watching github, _Timer timer) -> void
+
+      # Returns what `github` does.
+      def problem: () -> String?
+
+      # Returns what `github` does, asking again after Watch::INTERVAL while
+      # it raises a GitHub::Error whose `repeats?` is false and `timer` isn't
+      # over. Otherwise raises that error.
+      def file: (String path, String commit) -> String?
+
+      # Returns what `github` does, asking again as #file does.
+      def started: (String workflow, Time since) -> Array[StartedRun]
+
+      # Has `github` start the workflow, asking again as #file does.
+      def start_workflow: (String workflow, String ref) -> void
+
+      # Returns what `github` does, and false after a GitHub::Error whose
+      # `repeats?` is false, so that the watch looks again. Raises any other.
+      def ended?: (Integer run) -> bool
+
+      @github: _Watching
+      @timer: _Timer
+
+      private def persisting: [T] () { () -> T } -> T
+    end
+
     # The build cop's watch: it waits for a run that the run's token started
     # to end, and then starts the calling workflow again.
     class Watcher
@@ -2317,7 +2348,8 @@ module Cutter
       # after a GitHub::Rejected,
       # as when GitHub refuses to start a calling workflow that has no
       # `workflow_dispatch` trigger, with its message and Refused::SAME as the
-      # error annotation and the summary. After another GitHub::Error,
+      # error annotation and the summary. Asks `github` through
+      # PersistentWatching, and after another GitHub::Error that it raises,
       # returns 0, with its message and that the build cop's schedule runs it
       # again as a warning annotation and as the summary. Waits with `timer`,
       # which says when Watch::LIMIT has passed. With issues on, a
