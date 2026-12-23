@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.19] - 2026-12-23
+
 ### Fixed
 
 - The build cop reverts a commit whose lines have a later commit's lines right beside them, such as a changelog entry with the next commit's entry below it. The revert takes out the lines the commit added and keeps every later line. Before, it reported the conflict and left the branch red for a person: [A revert beside later lines](docs/reference/build-cop.md#a-revert-beside-later-lines).
@@ -535,7 +537,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.18...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.19...HEAD
+[0.10.19]: https://github.com/setdef/Cutter/releases/tag/v0.10.19
 [0.10.18]: https://github.com/setdef/Cutter/releases/tag/v0.10.18
 [0.10.17]: https://github.com/setdef/Cutter/releases/tag/v0.10.17
 [0.10.16]: https://github.com/setdef/Cutter/releases/tag/v0.10.16
