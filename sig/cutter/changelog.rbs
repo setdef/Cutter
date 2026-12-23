@@ -253,10 +253,13 @@ module Cutter
     def initialize: (Changes earlier, Changes later) -> void
 
     # Returns the later entries that are added for certain, in the later
-    # listing's order. Leaves out each entry in a block of changed lines that
-    # holds an earlier entry, and, when a block holds more earlier entries
-    # than added ones, every added entry outside such blocks, since it may be
-    # one of the earlier ones, moved and reworded.
+    # listing's order. Leaves out each entry that takes an earlier one's text
+    # with no higher change. Of the rest, leaves out each entry in a block of
+    # changed lines that holds an earlier entry, and, when a block holds more
+    # earlier entries than added ones, every added entry outside such blocks,
+    # since it may be one of the earlier ones, moved and reworded, but returns
+    # any of these whose change rose above that of the earlier entries it may
+    # be.
     def fresh: () -> Changes
 
     # Returns the earlier entries that later ones took the place of, block by

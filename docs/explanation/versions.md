@@ -89,14 +89,19 @@ Try it: in the example, which version follows `1.3.2` if only the `### Fixed` en
 
 Until Cutter records a release, its entries are still under `## [Unreleased]`, and a commit may change one. Cutter tells by the commit's other files whether the entry says the same thing in better words or states a change the release doesn't have:
 
-- **A commit that changes documentation alone** rewords the entry. The entry is still that release's, no later release lists it, and the run's summary says so. Documentation is the changelog, and the Markdown files (`.md` or `.markdown`) that are a `README`, a `CHANGELOG`, or in a folder named `doc` or `docs`.
+- **A commit that changes documentation alone** rewords the entry. The entry is still that release's, and the run's summary says so. Documentation is the changelog, and the Markdown files (`.md` or `.markdown`) that are a `README`, a `CHANGELOG`, or in a folder named `doc` or `docs`. Cutter goes by their paths, so a `README.md` or a `docs` page that your project ships counts too.
 - **Any other commit** states a new change. The entry stays under `## [Unreleased]`, and the next release lists it. When you move a pin again and change its entry from `acme/tools 0.22.12, from 0.21.0` to `acme/tools 0.22.13, from 0.21.0`, the next release lists the entry for 0.22.13.
 
-Cutter takes a merge as one commit, so a pull request that changes code and an entry states a new change, whichever of its commits has the entry.
+Cutter follows the first parents of the branch and takes a merge as one commit, with everything it brings in. So a pull request that changes code and an entry states a new change, whichever of its commits has the entry. A rewording on the merged side of a merge, one that a `git pull` made included, counts as a new change too when the merge brings code with it.
 
-An entry is new, too, when Cutter can't tell whether a commit of documentation reworded it: when the commit adds another entry right beside it, rewords it and moves it elsewhere, or comes among more than 100 commits after the release.
+An entry is new, too, when Cutter can't tell whether a commit of documentation reworded it: when the commit adds another entry right beside it, rewords it together with an entry beside it that you added after the release, rewords it and moves it elsewhere, or comes among more than 100 commits after the release.
 
-To reword an entry without releasing it again, commit the new words with no change to your code. To state a change you made after the release, write a new entry for it. An entry that a commit of documentation extends to describe such a change goes out of `## [Unreleased]` with the release's entries, and the record step warns you to add it again.
+To reword a released entry without releasing it again, commit the new words with no change to any file but the changelog and other documentation, and in that commit, leave alone the entries you added since the release.
+
+To state a change you made after the release, write a new entry for it, in words no released entry has, and leave the released entry as it is. These lose the new statement:
+
+- **A commit of documentation that extends a released entry** to describe the change, puts a wholly new entry where the released one stood, or merges two released entries into one that says something new. Cutter can't tell this from a rewording, so the entry leaves `## [Unreleased]` with the release's entries. The record step warns you to add it again.
+- **A released entry's old words used again,** as when you reword "Update dependencies." and later add "Update dependencies." for another update. Cutter takes the entry with the old words for the released one and takes it out, with no warning.
 
 ### Before 1.0.0
 
