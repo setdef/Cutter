@@ -31,7 +31,7 @@ namespace :changelog do
 end
 
 Minitest::TestTask.create do |t|
-  t.test_globs = ["test/**/*_test.rb"]
+  t.test_globs = ["test/suite.rb"]
 end
 
 RuboCop::RakeTask.new
