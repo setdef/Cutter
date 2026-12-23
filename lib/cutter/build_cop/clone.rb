@@ -4,15 +4,11 @@ require_relative "fetch"
 require_relative "../git"
 require_relative "later"
 require_relative "refused"
+require_relative "reversal"
 
 module Cutter
   module BuildCop
     class Clone
-      # The status git exits with for a command line it can't read, as an
-      # option an older git doesn't know.
-      USAGE = 129
-      TOO_OLD = "the build cop needs git 2.40 or later: this runner's git doesn't know `git merge-tree --merge-base`"
-
       def initialize(checkout, git)
         @checkout = checkout
         @fetch = Fetch.new(checkout)
@@ -32,7 +28,9 @@ module Cutter
 
       def undoes?(later, commit)
         @fetch.call(later, commit)
-        reverse(later, commit) == @git.run(["rev-parse", "#{later}^{tree}"]).strip
+        # A commit that undoes another holds the tree that git's revert of the
+        # other makes on the commit's own parent.
+        Reversal.new(@git, commit, "#{later}^").tree == @git.run(["rev-parse", "#{later}^{tree}"]).strip
       rescue FetchDenied
         # Every run gets the same answer, which a commit the remote lacks
         # doesn't give.
@@ -47,17 +45,6 @@ module Cutter
       def push_with(credentials) = landed(@checkout.push_with(credentials))
 
       private
-
-      def reverse(later, commit)
-        # git reverts a commit by merging its parent into the branch, with the
-        # commit as the merge's base. A commit that undoes it holds the tree
-        # that merge makes on the commit's own parent.
-        tree, status = @git.attempt(["merge-tree", "--write-tree", "--merge-base=#{commit}", "#{later}^", "#{commit}^"])
-        # Without the option, the run would judge every revert as no revert.
-        raise OldGit, TOO_OLD if status.exitstatus == USAGE
-
-        status.success? ? tree.lines.first.to_s.strip : ""
-      end
 
       def landed(answer)
         # A person's push that came first may be the fix, and a push that

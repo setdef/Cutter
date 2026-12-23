@@ -1709,8 +1709,8 @@ module Cutter
       @checkout: Checkout
     end
 
-    # A clone of a branch, made with git in a folder of its own.
-    class Clone
+    # The revert of a commit on another one, as the files it leaves.
+    class Reversal
       # The status git exits with for a command line it can't read, such as
       # an option an older git doesn't know.
       USAGE: Integer
@@ -1718,6 +1718,23 @@ module Cutter
       # What the run says when git is older than 2.40.
       TOO_OLD: String
 
+      # Reverts the commit `commit` on the commit `onto`, both as revisions
+      # `git` can read, in a repository that holds both with their parents.
+      def initialize: (Git git, String commit, String onto) -> void
+
+      # Returns the ID of the tree that `git revert` leaves, or nil when the
+      # revert conflicts or git can't make it, as for a commit with no
+      # parent. Needs git 2.40 or later: raises OldGit when git doesn't know
+      # the option of `git merge-tree` that it needs.
+      def tree: () -> String?
+
+      @git: Git
+      @commit: String
+      @onto: String
+    end
+
+    # A clone of a branch, made with git in a folder of its own.
+    class Clone
       # Works in the checkout `checkout` of the branch, with `git`, which
       # runs in the checkout's folder.
       def initialize: (Checkout checkout, Git git) -> void
@@ -1764,7 +1781,6 @@ module Cutter
       @fetch: Fetch
       @git: Git
 
-      private def reverse: (String later, String commit) -> String
       private def conflicts: () -> Array[String]
       private def landed: (PushAnswer answer) -> problem?
     end
