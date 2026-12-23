@@ -18,12 +18,12 @@ module Cutter
       # Cutter made or a tag a person pushed, is this commit's release, so a
       # run again at the commit finds it finished, as for any release, and
       # never names a version the commit doesn't release.
-      published = news.on_commit.find { it.published?(@github) }
+      published = news.history.on_commit.find { it.published?(@github) }
       published ? published.tag : project.tag_of(ChangelogCalls.of(news).version)
     end
 
     def problem(tag, news)
-      return "the tag #{tag} exists already" if news.taken?(tag)
+      return "the tag #{tag} exists already" if news.history.taken?(tag)
 
       "it is #{tag.off_branch}" unless ReleaseBranch.new(@github, tag, @sha).name
     end

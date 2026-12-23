@@ -27,14 +27,14 @@ module Cutter
 
     def news_at(github, commit, tag = nil)
       changelog = ChangelogFile.new(github, @changelog, commit)
-      full = NewChanges.new(changelog, History.new(github, commit, self, FullTags.new(github, self)))
+      full = NewChanges.new(changelog, History.new(github, commit, FullTags.new(github, self)))
       # A person's tag of a version without a prerelease part, such as
       # v2.0.0, is released against the releases without one alone, as
       # without the setting, whatever pre-release came before it.
       return full if !@form.prereleases? || (tag && !tag.prerelease?)
 
       tags = ProjectTags.new(github, self)
-      PrereleaseNews.new(changelog, History.new(github, commit, self, tags), full, tags)
+      PrereleaseNews.new(changelog, History.new(github, commit, tags), full, tags)
     end
 
     def name = nil

@@ -54,7 +54,8 @@ class ReleaseTestCase < Minitest::Test
 
   def news
     changelog = Cutter::ChangelogFile.new(@github, "CHANGELOG.md", COMMIT)
-    Cutter::NewChanges.new(changelog, Cutter::History.new(@github, COMMIT, Cutter::Project.new("CHANGELOG.md")))
+    tags = Cutter::ProjectTags.new(@github, Cutter::Project.new("CHANGELOG.md"))
+    Cutter::NewChanges.new(changelog, Cutter::History.new(@github, COMMIT, tags))
   end
 
   def publish(tag, form = Cutter::TagForm.new)

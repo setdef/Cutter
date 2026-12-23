@@ -13,6 +13,8 @@ class TaggableCommitTest < Minitest::Test
   # What NewChanges tells a TaggableCommit: which versions another commit has
   # a tag of.
   Taken = Data.define(:names) do
+    def history = self
+
     def taken?(tag) = names.include?(tag.to_s)
   end
 

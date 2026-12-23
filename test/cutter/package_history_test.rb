@@ -37,5 +37,5 @@ class PackageHistoryTest < Minitest::Test
 
   private
 
-  def history(project) = Cutter::History.new(@github, TAGGED, project)
+  def history(project) = Cutter::History.new(@github, TAGGED, Cutter::ProjectTags.new(@github, project))
 end

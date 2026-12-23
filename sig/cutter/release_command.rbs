@@ -342,7 +342,7 @@ module Cutter
     def initialize: (NewChanges news, Tagged tagged) -> void
 
     # Returns a notice when a tag of the project is on a later commit, as
-    # NewChanges#later finds, since no release comes after a newer one, or
+    # History#later finds, since no release comes after a newer one, or
     # when another tag of the project that `github` has no published release
     # of is on the commit, since the run for that tag releases it. The notice
     # says what becomes of the commit's changes when that run stops: for a

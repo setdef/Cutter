@@ -371,21 +371,34 @@ module Cutter
     @changelog: ChangelogFile
     @edits: ChangelogEdits
 
-    private def reworded: (Array[Entry] entries, BuildCop::Commit commit) -> Array[Entry]
+    private def reworded: (Array[Entry] entries, ChangelogEdit commit) -> Array[Entry]
     private def changes: (String commit) -> Changes
   end
 
-  # The commits between a release and a later commit that change a changelog
-  # and otherwise documentation alone. It follows first parents, so that a
-  # merge counts as one change to the branch.
-  class ChangelogEdits
-    include Enumerable[BuildCop::Commit]
+  # The commits between two commits on the line of first parents, on which a
+  # merge is one change to the branch.
+  class Mainline
+    # Reads, through `github`, the commits after the commit `base` up to the
+    # commit `tip`.
+    def initialize: (_GitHub github, String base, String tip) -> void
+
+    # Returns them, oldest first. Asks GitHub for the commits each time.
+    def commits: () -> Array[BuildCop::Commit]
+
+    @github: _GitHub
+    @base: String
+    @tip: String
+
+    private def first_parents: (Hash[String, BuildCop::Commit] after) -> Array[BuildCop::Commit]
+  end
+
+  # The commits between two commits that change a changelog. It follows first
+  # parents, so that a merge counts as one change to the branch.
+  class ChangelogCommits
+    include Enumerable[ChangelogEdit]
 
     # The most commits it asks GitHub about.
     LIMIT: Integer
-
-    # Matches the path of a documentation file.
-    DOCUMENTATION: Regexp
 
     # Reads, through `github`, the commits after the commit `base` up to the
     # commit `tip` that change the changelog at `path`.
@@ -393,18 +406,54 @@ module Cutter
 
     # Yields each such commit, oldest first. Yields none when more than LIMIT
     # commits are between the two. Asks GitHub for the commits, and for the
-    # files of each.
-    def each: () { (BuildCop::Commit commit) -> void } -> void
+    # files of each, the first time.
+    def each: () { (ChangelogEdit edit) -> void } -> void
 
     @github: _GitHub
     @path: String
-    @base: String
-    @tip: String
+    @mainline: Mainline
+    @edits: Array[ChangelogEdit]?
 
+    private def edits: () -> Array[ChangelogEdit]
+    private def edit: (BuildCop::Commit commit) -> ChangelogEdit
     private def commits: () -> Array[BuildCop::Commit]
-    private def mainline: () -> Array[BuildCop::Commit]
-    private def first_parents: (Hash[String, BuildCop::Commit] after) -> Array[BuildCop::Commit]
-    private def rewords?: (String commit) -> bool
+  end
+
+  # Of the commits between two commits that change a changelog, those that
+  # otherwise change documentation alone.
+  class ChangelogEdits < ChangelogCommits
+    private def edits: () -> Array[ChangelogEdit]
+  end
+
+  # A commit that may change a changelog, with the files it changes.
+  class ChangelogEdit
+    # Matches the path of a documentation file.
+    DOCUMENTATION: Regexp
+
+    # Holds `commit`, which changes `files`, for the changelog at `path`.
+    def initialize: (BuildCop::Commit commit, BuildCop::ChangedFiles files, String path) -> void
+
+    # Returns the commit's full SHA.
+    def sha: () -> String
+
+    # Returns the full SHA of the commit's first parent.
+    def parent: () -> String
+
+    # Returns true when the commit changes the changelog, or changes so many
+    # files that GitHub may have left it out of the list.
+    def touches?: () -> bool
+
+    # Returns true when the commit changes the changelog and other
+    # documentation alone, and false when GitHub may not have listed every
+    # file it changes.
+    def documentation?: () -> bool
+
+    @commit: BuildCop::Commit
+    @files: BuildCop::ChangedFiles
+    @path: String
+
+    private def unlisted?: () -> bool
+    private def paths: () -> Array[String]
   end
 
   # The entries of two listings with the same text, one for one, by their
@@ -1033,15 +1082,33 @@ module Cutter
     def entry: () -> [String, { tag: String, version: String, commit: String }]
   end
 
+  # Which commits come before one commit in its history, and which after.
+  class Ancestry
+    # Asks `github` about the commit whose full SHA is `commit`.
+    def initialize: (_GitHub github, String commit) -> void
+
+    # Returns true when the commit `other` comes after this one in its
+    # history. A commit doesn't come after itself. Asks GitHub each time.
+    def after?: (String other) -> bool
+
+    # Returns true when the commit `other` comes before this one in its
+    # history. A commit doesn't come before itself. Asks GitHub once for each
+    # commit.
+    def before?: (String other) -> bool
+
+    @github: _GitHub
+    @commit: String
+    @earlier: Hash[String, bool]
+  end
+
   # The releases before a commit: the tags of one project, `v` plus a
   # version, or of one package, its tag prefix, `v`, and a version, whose
   # commits come before it in its history. A tag on the commit itself comes
   # before it in no history.
   class History
-    # Looks through `github` for the releases of `project` before the commit
-    # whose full SHA is `commit`, among `tags`, by default every tag of the
-    # project.
-    def initialize: (_GitHub github, String commit, Project project, ?ProjectTags tags) -> void
+    # Looks through `github` for the releases of `tags`, a project's, before
+    # the commit whose full SHA is `commit`.
+    def initialize: (_GitHub github, String commit, ProjectTags tags) -> void
 
     # The full SHA of the commit.
     attr_reader commit: String
@@ -1081,12 +1148,10 @@ module Cutter
     @github: _GitHub
     @commit: String
     @tags: ProjectTags
-    @ancestry: Hash[String, bool]
+    @ancestry: Ancestry
     @latest_released: Array[Tagged?]?
 
     private def earlier: () -> Enumerable[Tagged]
-    private def after?: (String commit) -> bool
-    private def ancestor?: (String commit) -> bool
   end
 
   # What ProjectTags reads a repository's tags through.
@@ -1207,6 +1272,9 @@ module Cutter
     # latest release `history` finds.
     def initialize: (ChangelogFile changelog, History history) -> void
 
+    # The tags and releases around the commit.
+    attr_reader history: History
+
     # Returns why there is nothing to release: the changelog can't be read,
     # or it lists nothing new. Returns nil when there is something.
     def problem: () -> String?
@@ -1239,18 +1307,6 @@ module Cutter
 
     # Returns the full SHA of the commit whose changelog this is.
     def commit: () -> String
-
-    # Returns true when the repository has a tag of the version of `tag` on
-    # another commit than this one, as History#taken? says.
-    def taken?: (Tag tag) -> bool
-
-    # Returns each tag of the project on this commit, as History#on_commit
-    # does.
-    def on_commit: () -> Array[Tagged]
-
-    # Returns the highest tag of the project on a later commit, as
-    # History#later does.
-    def later: () -> Tagged?
 
     # Returns the changelog's path and commit, such as `CHANGELOG.md at
     # 4f2a9c1`.

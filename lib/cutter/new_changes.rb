@@ -14,6 +14,9 @@ module Cutter
       @since = nil
     end
 
+    # @dynamic history
+    attr_reader :history
+
     def problem = unreadable || since.nothing_new
 
     def unreadable = @changelog.problem
@@ -29,12 +32,6 @@ module Cutter
     def previous = @history.latest
 
     def commit = @history.commit
-
-    def taken?(tag) = @history.taken?(tag)
-
-    def on_commit = @history.on_commit
-
-    def later = @history.later
 
     def to_s = @changelog.to_s
 

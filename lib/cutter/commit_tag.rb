@@ -41,6 +41,6 @@ module Cutter
 
     def commit = @tagged.commit
 
-    def made? = @news.on_commit.any? { it.tag.to_s == name }
+    def made? = @news.history.on_commit.any? { it.tag.to_s == name }
   end
 end

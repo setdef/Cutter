@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
-require_relative "project_tags"
+require_relative "ancestry"
 
 module Cutter
   class History
-    def initialize(github, commit, project, tags = ProjectTags.new(github, project))
+    def initialize(github, commit, tags)
       @github = github
       @commit = commit
       @tags = tags
-      @ancestry = {}
+      @ancestry = Ancestry.new(github, commit)
     end
 
     # @dynamic commit
@@ -30,7 +30,7 @@ module Cutter
       # one, so only those cost a request.
       version = latest&.version
       above = version ? @tags.above(version) : @tags.highest_first
-      above.find { after?(it.commit) && it.standing?(@github) }
+      above.find { @ancestry.after?(it.commit) && it.standing?(@github) }
     end
 
     private
@@ -38,15 +38,7 @@ module Cutter
     def earlier
       # Lazy, highest version first, so that it asks whether a tag comes
       # before the commit only until it finds what it looks for.
-      @tags.highest_first.lazy.select { ancestor?(it.commit) }
-    end
-
-    def after?(commit) = commit != @commit && @github.ancestor?(@commit, commit)
-
-    def ancestor?(commit)
-      # A tag on the commit itself, such as a tag pushed again with the
-      # right version, comes before it in no history.
-      commit != @commit && @ancestry.fetch(commit) { @ancestry[commit] = @github.ancestor?(commit, @commit) }
+      @tags.highest_first.lazy.select { @ancestry.before?(it.commit) }
     end
   end
 end

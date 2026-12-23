@@ -15,7 +15,7 @@ module Cutter
     private
 
     def later
-      found = @news.later
+      found = @news.history.later
       return unless found
 
       Hold.notice("#{found.tag} is on #{found.commit[0, 7]}, which comes after #{short}, so Cutter releases nothing " \
@@ -26,7 +26,7 @@ module Cutter
       # A tag GitHub published is the commit's release, which the run names
       # as its own, so only a tag with no release yet waits for its run.
       name = @tagged.tag.to_s
-      found = @news.on_commit.find { it.tag.to_s != name && !it.published?(github) }
+      found = @news.history.on_commit.find { it.tag.to_s != name && !it.published?(github) }
       Hold.notice(taken(found.tag)) if found
     end
 

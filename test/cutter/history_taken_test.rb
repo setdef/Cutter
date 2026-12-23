@@ -52,5 +52,5 @@ class HistoryTakenTest < Minitest::Test
 
   private
 
-  def history(project) = Cutter::History.new(@github, TIP, project)
+  def history(project) = Cutter::History.new(@github, TIP, Cutter::ProjectTags.new(@github, project))
 end
