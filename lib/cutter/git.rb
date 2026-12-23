@@ -13,11 +13,15 @@ module Cutter
       super(message)
       @stderr = stderr
     end
+
+    def repeats? = false
   end
 
   class Unfetched < GitFailure; end
 
-  class FetchDenied < GitFailure; end
+  class FetchDenied < GitFailure
+    def repeats? = true
+  end
 
   class OldGit < StandardError; end
 

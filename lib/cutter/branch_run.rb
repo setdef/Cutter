@@ -33,11 +33,14 @@ module Cutter
       notice = Trigger.new(@env).notice(settings.packages)
       return pass(notice) if notice
 
-      inputs = PreviewInputs.new(StepEnv.new(@env, settings), github)
-      settle(inputs.report(@step, @err, checkouts), LateReport.of(inputs.previews))
+      settle(PreviewInputs.new(StepEnv.new(@env, settings), github), checkouts)
     end
 
-    def settle(held, late)
+    def settle(inputs, checkouts)
+      # Whatever the report of late entries asks of GitHub fails before the run
+      # releases anything.
+      late = LateReport.of(inputs.previews)
+      held = inputs.report(@step, @err, checkouts)
       late.tell(@step)
       held.settle(LateDesk.new(@desk, late))
     end

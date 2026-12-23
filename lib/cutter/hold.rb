@@ -14,6 +14,13 @@ module Cutter
 
     def self.summary(message) = new(message, :summary)
 
+    def self.released(branch)
+      # What a run that releases its commit, or finishes a release, holds: a
+      # release went out, so nothing keeps the branch from one, and a run for
+      # it needs no App.
+      new("", :released, cleared: [ReleaseConcerns::APP, ReleaseConcerns.branch_key(branch)])
+    end
+
     def initialize(message, level, concerns: [], cleared: [])
       @message = message
       @level = level
@@ -41,9 +48,5 @@ module Cutter
     def released? = @level == :released
 
     def said = [@level, @message]
-
-    # What a run that releases its commit, or finishes a release, holds: a
-    # release went out, so a run for a branch needs no App for one.
-    RELEASED = new("", :released, cleared: [ReleaseConcerns::APP])
   end
 end

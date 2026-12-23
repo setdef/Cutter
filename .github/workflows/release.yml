@@ -217,12 +217,18 @@ jobs:
       commit: ${{ steps.release.outputs.commit }}
       version: ${{ steps.release.outputs.version }}
       tag: ${{ steps.release.outputs.tag }}
-      published: ${{ steps.release.outputs.published }}
-      record: ${{ steps.release.outputs.record }}
+      # A run whose steps before the release step failed released nothing.
+      published: ${{ steps.release.outputs.published || 'false' }}
+      record: ${{ steps.release.outputs.record || 'false' }}
       # The release step sets this output only for a run that publishes.
       releases: ${{ steps.release.outputs.releases || '{}' }}
     steps:
+      # A download that fails is no commit's fault, and the build cop reverts
+      # one for a job that fails twice on a branch, so in a run for a branch it
+      # leaves the release to a later run. No later run releases a tag.
       - name: Check out Cutter at the commit the caller pinned
+        id: cutter
+        continue-on-error: ${{ github.ref_type == 'branch' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ job.workflow_repository }}
@@ -231,10 +237,20 @@ jobs:
           persist-credentials: false
       # setup-ruby reads the Ruby version from Cutter's mise.toml, so the one
       # pin serves Cutter's development and its workflows.
-      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+      - name: Install Ruby
+        id: ruby
+        if: steps.cutter.outcome == 'success'
+        continue-on-error: ${{ github.ref_type == 'branch' }}
+        uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
           working-directory: cutter
           bundler: none
+      - name: Leave the release to a later run
+        if: steps.ruby.outcome != 'success'
+        run: |
+          message="Cutter or its Ruby could not be downloaded; a later run of the release job releases what this one left"
+          echo "::warning::$message"
+          echo "$message" >> "$GITHUB_STEP_SUMMARY"
       # A missing artifact fails this step; the release step then stops the
       # run with Cutter's message, in the order of its checks. With no
       # artifact named, the action downloads every artifact of the run, so
@@ -261,6 +277,7 @@ jobs:
           path: ${{ runner.temp }}/cutter-version
       - name: Release
         id: release
+        if: steps.ruby.outcome == 'success'
         # The caller's inputs reach the script through env: GitHub pastes
         # the value of a ${{ }} expression into a run: script before the
         # shell parses it, so a value in the script's text could run as
@@ -322,8 +339,8 @@ jobs:
       # every fix it lacks. Any other run has nothing to carry.
       - name: Carry fixes to the release lines
         if: >-
-          steps.release.outputs.published == 'true' || github.ref_type == 'branch' &&
-          contains(github.ref_name, 'release/')
+          steps.release.outputs.published == 'true' || steps.ruby.outcome == 'success' &&
+          github.ref_type == 'branch' && contains(github.ref_name, 'release/')
         env:
           CUTTER_GITHUB_TOKEN: ${{ github.token }}
           CUTTER_CHANGELOG: ${{ inputs.changelog }}

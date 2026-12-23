@@ -13,8 +13,8 @@ class ReleaseWorkflowCarryTest < Minitest::Test
   end
 
   def test_runs_in_a_run_that_published_or_a_run_of_a_release_line
-    assert_equal "steps.release.outputs.published == 'true' || github.ref_type == 'branch' && " \
-                 "contains(github.ref_name, 'release/')", CARRY.fetch("if")
+    assert_equal "steps.release.outputs.published == 'true' || steps.ruby.outcome == 'success' && " \
+                 "github.ref_type == 'branch' && contains(github.ref_name, 'release/')", CARRY.fetch("if")
   end
 
   def test_hands_the_token_and_the_key_to_the_carry_step_on_standard_input_and_out_of_its_environment

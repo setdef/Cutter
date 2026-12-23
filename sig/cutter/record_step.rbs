@@ -18,6 +18,10 @@ module Cutter
     # Holds `message`, and `stderr`, what git wrote on standard error.
     def initialize: (?String? message, ?stderr: String) -> void
 
+    # Returns true when every later run fails the same way until a person
+    # changes the caller's setup: here, false.
+    def repeats?: () -> bool
+
     @stderr: String
   end
 
@@ -30,6 +34,8 @@ module Cutter
   # 403, or 404, which every run gets until the caller's setup changes. The
   # message says which status, and never holds git's other words.
   class FetchDenied < GitFailure
+    # Returns true.
+    def repeats?: () -> bool
   end
 
   # Raised when the git on the machine is too old for a command the build cop
@@ -1106,6 +1112,19 @@ module Cutter
     # Returns the title of the issue of the release of `tag`, which shows
     # the tag's name as code, so that it mentions nobody and links nothing.
     def self.title: (Tag | String tag) -> String
+
+    # Returns the key of the problem of a run for the branch named `branch`
+    # that GitHub refuses a request.
+    def self.branch_key: (String branch) -> String
+
+    # Returns the concern of a run for the branch named `name` that GitHub
+    # refused a request every such run makes, with `message` as what happened.
+    def self.branch: (String name, String message) -> Issues::Concern
+
+    # Returns the concern of the release of `tag`, a tag that a run for a
+    # branch made and then failed to release, with `message` as what happened.
+    # It has the key and the title of #release's.
+    def self.unpublished: (Tag tag, String message) -> Issues::Concern
 
     # Returns the concern of the release of `tag`, which a check, the record,
     # or a lost race left undone, with `message` as what happened.

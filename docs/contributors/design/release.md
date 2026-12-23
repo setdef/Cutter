@@ -16,7 +16,7 @@ A release passes a list of checks, asked lazily, so Cutter asks GitHub nothing m
 
 Whether the release is already finished is asked right after the tag's name. GitHub starts a second CI run for a tag that a run for a branch makes with the App's token, and that run's jobs may flake; asking later would turn that run red for work already done.
 
-The release step stops on a `GitHub::Error` or a failed git command, and lets any other error fail the step with its backtrace. No message holds the body of GitHub's answer, which could echo the token.
+In a run for a tag, the release step stops on a `GitHub::Error`; a run for a branch [succeeds](#a-failure-in-a-run-for-a-branch). Any other error fails the step with its backtrace. No message holds the body of GitHub's answer, which could echo the token.
 
 ## The release before a tagged commit
 
@@ -76,6 +76,19 @@ The record step finds the entries to take out of `## [Unreleased]` with the read
 A run for `trunk` or a release branch asks the same objects a run for a tag asks, so the two can't disagree about a version, and previews it. Nobody asked for that release, so a changelog it can't read is a warning, and it shows a version only when a tag of it could pass the branch rule and doesn't exist yet. A branch Cutter releases nothing from passes with a notice ([setdef/Cutter#55](https://github.com/setdef/Cutter/issues/55)): CI runs the release job on the build cop's `bisect/` trials and a caller's feature branches too, and a red release job there sent the build cop rerunning a failure no commit caused.
 
 A tag on the run's commit that GitHub has published is that commit's release, a pre-release Cutter made or a tag a person pushed, and the run names it, so a run again at the commit ends as it does after any release ([setdef/Cutter#147](https://github.com/setdef/Cutter/issues/147)). Every tag counts toward the next pre-release's number, so without this rule a run again at a pre-release's commit called for the next one. Naming that number and holding the release lost: the summary and the version workflow's output would name a version the commit never releases, and a build would stamp it into files nobody publishes.
+
+### A failure in a run for a branch
+
+The build cop counts every failed job of a run, so a release job that failed twice for a request to GitHub could get a commit reverted that had nothing to do with it ([setdef/Cutter#169](https://github.com/setdef/Cutter/issues/169)). So `BranchGuard` turns such a failure into a hold, and the job succeeds. The ways that lost:
+
+- **The build cop leaves Cutter's release job out of a run's failed jobs.** It knows a job by its name alone, which the caller chooses. The run would stay red too, and the carry step and a person read that.
+- **`continue-on-error` on the whole job.** It would hide the failures a commit does cause, such as a settings file Cutter can't use, and a defect in Cutter.
+- **Asking GitHub again within the run.** An outage outlasts what a job can wait while it holds the one group of releases, so the run would still need an ending that isn't red.
+- **An issue for every failure.** The next run for the branch makes the release, so a person would hear of work that Cutter does. An issue is for a refusal every run meets, and for a tag the run made: it uses its version up, so later runs release the changes and never the tag.
+
+A desk that can't file an issue fails its run, so that nothing is lost in silence. In the caller's CI on a branch that would be the same red run for GitHub's failure, so there `Issues.ci_desk` gives a desk that only warns.
+
+The steps that download Cutter and its Ruby run before any of Cutter's code, so the workflow itself keeps them from failing a run for a branch.
 
 ### Finishing a release on a later run
 
@@ -184,7 +197,7 @@ From 1.0.0 on, `stable` follows the highest release. The highest release needn't
 
 A run for a tag files the release's issue for any GitHub error that stops it, even one that may clear ([setdef/Cutter#67](https://github.com/setdef/Cutter/issues/67)): no later run finishes a tag's release, so the tag waits for a person to run the job again. The record step is the other way round: a later run records a published release, so it files only when a later run would get the same answer. ([The design of Cutter's issues](issues.md) has how issues are found and closed.)
 
-A run for a branch that can't tag for want of an App files the `release app` issue only off the default branch ([setdef/Cutter#78](https://github.com/setdef/Cutter/issues/78)). On the default branch, `DifferingWorkflows` holds the release with a notice: filing then closing an issue at each such commit would notify whoever watches the repository.
+A run for a branch files an issue only for a failure no later run gets past, as [A failure in a run for a branch](#a-failure-in-a-run-for-a-branch) says. One that can't tag for want of an App files the `release app` issue only off the default branch ([setdef/Cutter#78](https://github.com/setdef/Cutter/issues/78)). On the default branch, `DifferingWorkflows` holds the release with a notice: filing then closing an issue at each such commit would notify whoever watches the repository.
 
 ## Version files
 
@@ -284,4 +297,4 @@ Each release costs the caller a CI run on its record commit, and each new versio
 ## What it doesn't do
 
 - It doesn't release the major version after pre-releases, or write it into the version files: a person does both, as ADR 0017 and ADR 0016 record.
-- It doesn't retry a request. A run stops at the first failure, and running the job again starts over from the first check, as [The checks](#the-checks) says.
+- It doesn't retry a request. A run gives up at the first failure, and running the job again starts over from the first check, as [The checks](#the-checks) says.

@@ -99,7 +99,7 @@ The workflow's job asks for all three, and GitHub doesn't start a run of your CI
 | `Cutter can't push v1.2.0 to RubyGems.org: GitHub answered 502 to GET /repos/acme/invoice/releases/tags/v1.2.0` | warning | A request to GitHub or RubyGems.org failed, as for a status Cutter didn't expect, a timeout, or a failed connection. Cutter files the issue. |
 | `the releases input is no object of releases with tags, as the release workflow's releases output is` | error | The `releases` input isn't the release workflow's output. The job fails. |
 
-When GitHub refuses to list or file the issues, the run fails with GitHub's answer, as the release workflow's does: [Issues for a person](release.md#issues-for-a-person).
+When GitHub refuses to list or file the issues, the run fails with GitHub's answer, as a run of the release workflow for a tag does: [Issues for a person](release.md#issues-for-a-person).
 
 ## What it doesn't do
 

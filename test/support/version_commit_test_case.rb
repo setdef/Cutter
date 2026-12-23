@@ -32,7 +32,7 @@ class VersionCommitTestCase < UntaggedTestCase
     @checkout = FakeCheckout.new(files, answers:)
   end
 
-  def unfetched = @checkout = UnfetchedCheckout.new({})
+  def unfetched(stderr = "") = @checkout = UnfetchedCheckout.new(stderr)
 
   def version(number) = %(module Invoice\n  VERSION = "#{number}"\nend\n)
 

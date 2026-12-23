@@ -34,6 +34,33 @@ module Cutter
       )
     end
 
+    def self.branch_key(branch) = "release branch #{branch}"
+
+    def self.branch(name, message)
+      shown = Issues::Literal.new(name).span
+      Issues::Concern.new(
+        key: branch_key(name), title: "Cutter can't release from #{shown}", happened: [message],
+        tried: "A run for #{shown} tried to release its commit, or to write a version commit, and GitHub refused a " \
+               "request that every such run makes.",
+        todo: "Put right what GitHub refused: the calling job's [permissions](#{REFERENCE}#permissions), a rule on " \
+              "tags or on the branch, or the [GitHub App](#{REFERENCE}#a-github-app). The next run for #{shown} " \
+              "then releases what waits. Cutter closes this issue once a run releases a commit of #{shown}."
+      )
+    end
+
+    def self.unpublished(tag, message)
+      shown = Issues::Literal.new(tag.to_s).span
+      Issues::Concern.new(
+        key: key(tag), title: title(tag), happened: [message],
+        tried: "A run for a branch tagged its commit #{shown}, and a request to GitHub failed before the run " \
+               "published the release.",
+        todo: "Run the release job of the run named below again, before a later commit is released: it publishes " \
+              "the release of #{shown} from the tag, which no later commit's run does. Once a later commit is " \
+              "released, its release lists these changes under its own version, so close this issue. Cutter closes " \
+              "it once a run finds the release of #{shown} published and recorded."
+      )
+    end
+
     def self.release(tag, message)
       shown = Issues::Literal.new(tag.to_s).span
       Issues::Concern.new(

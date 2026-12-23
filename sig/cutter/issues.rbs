@@ -48,6 +48,14 @@ module Cutter
     # `CUTTER_ISSUES` of `true`, and NOBODY otherwise.
     def self.desk: (_Env env, _Tracker tracker, Step step) -> _Desk
 
+    # Returns what #desk does, for a step of the caller's CI. In a run for a
+    # branch, an issue the desk can't file is a WarnedFailure, which doesn't turn
+    # the run red, since the build cop reverts a commit for a red run there.
+    def self.ci_desk: (_Env env, _Tracker tracker, Step step) -> _Desk
+
+    # Returns true when `env` holds `CUTTER_ISSUES` of `true`.
+    def self.files?: (_Env env) -> bool
+
     # Returns a Markdown link to the run that `env` names in
     # `GITHUB_SERVER_URL`, `GITHUB_REPOSITORY`, and `GITHUB_RUN_ID`.
     def self.run: (_Env env) -> String
@@ -89,15 +97,51 @@ module Cutter
       @step: Step
       @error: GitHub::Error
 
+      private def say: (:warning | :error level, String result) -> void
       private def advice: () -> String
+    end
+
+    # What a run says that mustn't fail for an issue it can't file.
+    class WarnedFailure < Failure
+      # What its message says happens.
+      UNTOLD: String
+
+      # Writes a warning for a run that can't file the issue of a concern,
+      # which says UNTOLD, and ends as #unread does. Returns 0.
+      def untold: () -> Integer
+    end
+
+    # The changes a run makes to one issue of Cutter's at a time.
+    class Changes
+      # Makes them through `tracker`, with `run`, a Markdown link to the run,
+      # in each body, and writes to the summary of `step` what it did.
+      def initialize: (_Tracker tracker, String run, Step step) -> void
+
+      # Files the issue of `concern`, and returns 0. Raises GitHub::Error when
+      # GitHub fails or refuses it.
+      def create: (Concern concern) -> Integer
+
+      # Gives `issue` the body of `concern`, and returns 0. When GitHub fails
+      # or refuses the edit, warns, since the issue stays open for a person to
+      # read.
+      def update: (OpenIssue issue, Concern concern) -> Integer
+
+      # Closes `issue`. When GitHub fails or refuses it, warns, since a later
+      # run closes it.
+      def close: (OpenIssue issue) -> void
+
+      @tracker: _Tracker
+      @run: String
+      @step: Step
     end
 
     # Files, updates, and closes Cutter's issues in one repository, for one
     # run.
     class Desk
       # Tells a person through `tracker`, with `run`, a Markdown link to the
-      # run, in each body it writes, and writes to `step` what it did.
-      def initialize: (_Tracker tracker, String run, Step step) -> void
+      # run, in each body it writes, and writes to `step` what it did. Says
+      # what GitHub failed or refused as `failure` does.
+      def initialize: (_Tracker tracker, String run, Step step, ?singleton(Failure) failure) -> void
 
       # Lists the open issues once. Closes the open issue of each key in
       # `cleared`, with a line that says this run found the problem gone.
@@ -107,7 +151,7 @@ module Cutter
       # the open issue is still there for a person to read, or a later run
       # closes it. Returns 0, whatever `_status` is, when each concern has an
       # issue that a person can read.
-      # A failed list or filing is an error, and returns 1, unless there was
+      # A failed list or filing returns what Failure#untold does, unless there was
       # nothing to file: then a failed list is a warning, and returns 0. The
       # message ends with Failure::GRANT only when GitHub answers that the
       # token may not use the repository's issues, or that they are turned
@@ -117,13 +161,12 @@ module Cutter
       private def tell: (Array[Concern] concerns, Array[String] cleared) -> Integer
       private def clear: (Listing open, Array[String] cleared) -> void
       private def file: (Concern concern, Listing open) -> Integer
-      private def create: (Concern concern) -> Integer
-      private def update: (OpenIssue issue, Concern concern) -> Integer
-      private def close: (OpenIssue issue) -> void
+      private def failed: () -> Failure
 
       @tracker: _Tracker
-      @run: String
       @step: Step
+      @failure: singleton(Failure)
+      @changes: Changes
     end
 
     # One problem that a run left for a person: the work it couldn't do, and

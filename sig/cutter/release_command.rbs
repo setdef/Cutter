@@ -207,17 +207,9 @@ module Cutter
     # release, releases it as UntaggedRelease#release does, writing what
     # drafts it deletes to `err`, and when it previews several packages,
     # releases each as UntaggedPackages#release does.
-    # Otherwise, or when something holds that release, says what, and writes
-    # the release that #unfinished finds, as Unfinished#report does, or,
-    # when there is none, sets the `published` and `record` outputs to
-    # `false`.
+    # Otherwise, or when something holds that release, says what, and
+    # finishes an earlier release, as EarlierRelease#finish does.
     def report: (Step step, IO | StringIO err, _Checkouts checkouts) -> _Held
-
-    # Returns the first release, of the projects #preview shows, in the same
-    # order, whose record or move of `stable` didn't finish, as
-    # LatestRelease#unfinished finds it, or nil when there is none. Reuses
-    # what #preview asked GitHub.
-    def unfinished: () -> Unfinished?
 
     @env: StepEnv
     @github: _GitHub
@@ -226,7 +218,26 @@ module Cutter
     private def commit: () -> String
     private def taggable: () -> TaggableCommit
     private def projects: () -> Array[Project]
-    private def finish: (Step step) -> void
+  end
+
+  # The release published before a run for a branch that the run finishes when
+  # it releases nothing itself.
+  class EarlierRelease
+    # Looks among the projects of `previews`, asking `github`, and reuses what
+    # the previews asked it.
+    def initialize: (_GitHub github, Array[Preview] previews) -> void
+
+    # Writes to `step`, as Unfinished#report does, the first release, in the
+    # order of the previews, whose record or move of `stable` didn't finish, as
+    # LatestRelease#unfinished finds it. When there is none, sets the
+    # `published` and `record` outputs to `false`, and when GitHub fails to
+    # say, warns, and sets both to `false` too.
+    def finish: (Step step) -> void
+
+    @github: _GitHub
+    @previews: Array[Preview]
+
+    private def found: (Step step) -> Unfinished?
   end
 
   # An entry that a commit added under a dated section, and that Cutter
@@ -320,12 +331,16 @@ module Cutter
     def release: (Step step, IO | StringIO err) -> Hold
 
     # Returns what holds the release back, as UntaggedHold#problem finds it,
-    # having told `report` nothing. Otherwise returns Hold::RELEASED, having
+    # having told `report` nothing. Otherwise returns Hold.released, having
     # either told `report` that GitHub published the release already and
     # the run goes on to record it, or tagged the commit, as CommitTag#make
     # does, published the release as Release#publish does, writing to
     # `err`, and told `report` it published it. The release takes the files
     # of the artifact that `share` gives it, as ReleaseInputs#release does.
+    # When a request to GitHub fails, returns a Hold too: what
+    # BranchFailure#caught gives for one before or at the tag, and for one after
+    # it, a warning with ReleaseConcerns.unpublished, since no later commit's
+    # run makes the release of that tag.
     def release_to: (_ReleaseReport report, IO | StringIO err, ?_Share share) -> Hold
 
     @env: StepEnv
@@ -334,7 +349,32 @@ module Cutter
     @tagging: CommitTag
 
     private def commit_tag: (Tag tag) -> CommitTag
-    private def deliver: (_ReleaseReport report, Release candidate, IO | StringIO err) -> void
+    private def candidate: (_Share share) -> Release
+  end
+
+  # The release that a run for a branch makes once nothing holds it back.
+  class Delivery
+    # Delivers `candidate`, the release of the tag that `tagging` makes, in
+    # the run in `env`, through `github`.
+    def initialize: (StepEnv env, _GitHub github, CommitTag tagging, Release candidate) -> void
+
+    # Tags the commit, publishes the release, tells `report`, and returns
+    # Hold.released. Writes what drafts it deletes to `err`. For a release
+    # GitHub has published already, only tells `report` that the run goes on to
+    # record it. Returns a warning with ReleaseConcerns.unpublished when a
+    # request fails once the tag is made. Raises GitHub::Error when the tag
+    # can't be made.
+    def to: (_ReleaseReport report, IO | StringIO err) -> Hold
+
+    @env: StepEnv
+    @github: _GitHub
+    @tagging: CommitTag
+    @candidate: Release
+
+    private def stopped: (IO | StringIO err) -> Hold?
+    private def unpublished: () { () -> void } -> Hold?
+    private def published: (_ReleaseReport report) -> Hold
+    private def released: () -> Hold
     private def tagged: () -> Tagged
   end
 
@@ -620,9 +660,10 @@ module Cutter
     # `cleared`, keys found gone, for the run's issues.
     def initialize: (String message, Symbol level, ?concerns: Array[Issues::Concern], ?cleared: Array[String]) -> void
 
-    # The hold of a run that released its commit, or finished a release,
-    # which finds ReleaseConcerns::APP gone.
-    RELEASED: Hold
+    # Returns the hold of a run for the branch named `branch` that released
+    # its commit, or finished a release, which finds ReleaseConcerns::APP and
+    # the ReleaseConcerns.branch_key of the branch gone.
+    def self.released: (String branch) -> Hold
 
     # Writes the message to `step`'s summary, and, at the notice or warning
     # level, as such an annotation, and then yields, for what a run that
@@ -640,7 +681,7 @@ module Cutter
     # The keys of the issues the hold finds gone.
     attr_reader cleared: Array[String]
 
-    # Returns true when the hold is RELEASED's kind: a release went out.
+    # Returns true when the hold is Hold.released's kind: a release went out.
     def released?: () -> bool
 
     # Returns the level and the message, which are the same for two holds
@@ -651,6 +692,47 @@ module Cutter
     @level: Symbol
     @concerns: Array[Issues::Concern]
     @cleared: Array[String]
+  end
+
+  # What a failed request to GitHub, or a failed git command, does to a run
+  # for a branch: it holds the release, and the run succeeds.
+  class BranchFailure
+    # Returns one for the branch that `env` holds in `GITHUB_REF_NAME`.
+    def self.from: (_Env env) -> BranchFailure
+
+    # Describes a failure in a run for the branch named `branch`.
+    def initialize: (String branch) -> void
+
+    # Returns the Hold of the GitHub::Error or GitFailure that the caller is
+    # rescuing: a warning that a later run releases what this one left, or,
+    # when every later run fails the same way, as `repeats?` of the failure
+    # says, that none gets past it, with ReleaseConcerns.branch, which tells a
+    # person. Raises TypeError when the caller is rescuing neither.
+    def caught: () -> Hold
+
+    @branch: String
+
+    private def of: (GitHub::Error | GitFailure failure) -> Hold
+    private def refused: (GitHub::Error | GitFailure failure) -> Hold
+  end
+
+  # What keeps a run for a branch from failing for a cause no commit made.
+  class BranchGuard
+    # Reads the branch from `env`, writes to `step`, and tells a person
+    # through `desk`.
+    def initialize: (_Env env, Step step, Issues::_Desk desk) -> void
+
+    # Returns what the block returns. When it raises a GitHub::Error or a
+    # GitFailure, or when `github` has no token, which it checks first, warns,
+    # as BranchFailure#caught or with `github`'s problem, sets the `published`
+    # and `record` outputs to `false`, and returns what the desk settles on.
+    def run: (_GitHub github) { () -> Integer } -> Integer
+
+    @env: _Env
+    @step: Step
+    @desk: Issues::_Desk
+
+    private def settle: (Hold hold) -> Integer
   end
 
   # A run for a tag, once the step's inputs are read.
@@ -763,7 +845,7 @@ module Cutter
   class ReleaseCommand
     # Reads the step's inputs from `env`, writes its annotations to `out`,
     # says on `err` what it did that its outputs don't show, and tells a
-    # person through the desk Issues.desk gives for `tracker`.
+    # person through the desk Issues.ci_desk gives for `tracker`.
     def initialize: (_Env env, IO | StringIO out, IO | StringIO err, Issues::_Tracker tracker) -> void
 
     # Releases the tag through `github`, sets the step's `commit`, `version`,
@@ -776,7 +858,7 @@ module Cutter
     # the summary the version the commit would release as, sets `commit`,
     # `version`, and `tag` to match, and `published` and `record` to `false`,
     # and returns 0. When a release published before the commit is
-    # unfinished, as PreviewInputs#unfinished finds, also says so in the
+    # unfinished, as EarlierRelease#finish finds, also says so in the
     # summary, sets `record` to `true`, and sets the outputs that hand the
     # release to the record step, as Unfinished#report does. When the
     # commit's changelog lists nothing new, or can't be read, sets all three
@@ -790,19 +872,18 @@ module Cutter
     # the release, writes its message as an annotation and in the summary,
     # sets `published` and `record` to `false`, and returns 1. So does a run
     # for any other event than `push` and `workflow_dispatch`, or for a tag
-    # by any other event than `push`, which asks `github` nothing; a run whose
-    # `github` has no token; a run whose settings have a problem, such as a
+    # by any other event than `push`, which asks `github` nothing; a run for a
+    # tag whose `github` has no token; and a run whose settings have a problem, such as a
     # packages input that Packages can't read or a settings file Cutter can't
-    # use, even for a branch it previews nothing on, which files no issue;
-    # and a GitHub::Error from `github`, or a GitFailure from git, in a run
-    # for a branch, whose message it writes followed by `run the release job
-    # again`. An error of any other kind it raises. A run for a branch that
+    # use, even for a branch it previews nothing on, which files no issue. A
+    # GitHub::Error from `github`, or a GitFailure from git, in a run for a
+    # branch holds the release, as BranchGuard#run says, and returns 0. An
+    # error of any other kind it raises. A run for a branch that
     # writes a version commit does so through a checkout `checkouts` makes,
     # as PreviewInputs#report says. With issues on, a check
     # that stops the release files an issue, and so does a GitHub::Error in
     # a run for a tag, and the run returns 0, as TagRun#release says, and so
-    # does a run for a branch whose commit a Hold.app holds. A GitHub::Error
-    # in a run for a branch files nothing and returns 1.
+    # does a run for a branch whose commit a Hold.app holds.
     def run: (_GitHub github, _Checkouts checkouts) -> Integer
 
     @env: _Env
@@ -811,6 +892,7 @@ module Cutter
     @desk: Issues::_Desk
 
     private def proceed: (_GitHub github, _Checkouts checkouts) -> Integer
+    private def released: (_GitHub github) -> Integer
     private def stop: (String message) -> Integer
   end
 
@@ -826,7 +908,7 @@ module Cutter
     # previews the commit and releases it, or writes its version files on a
     # checkout `checkouts` makes, as PreviewInputs#report does, and returns
     # what the desk settles on. Raises GitHub::Error when `github` fails,
-    # and GitFailure when git does.
+    # and GitFailure when git does, before it publishes anything.
     def release: (_GitHub github, _Checkouts checkouts) -> Integer
 
     @env: _Env
@@ -835,7 +917,7 @@ module Cutter
     @err: IO | StringIO
 
     private def preview: (_Settings settings, _GitHub github, _Checkouts checkouts) -> Integer
-    private def settle: (_Held held, LateReport late) -> Integer
+    private def settle: (PreviewInputs inputs, _Checkouts checkouts) -> Integer
     private def pass: (String message) -> Integer
     private def stop: (String message) -> Integer
   end

@@ -8,7 +8,7 @@ Each workflow turns what its run left undone into concerns, and hands them, with
 
 The desk returns the run's exit status instead of telling the workflow whether it reached a person. Each workflow computes the status it would have without issues and hands it over, so turning issues off changes one object and no workflow tests a flag. A boolean lost because both workflows would then hold the same choice of status.
 
-A run that files an issue for each problem succeeds. Failing as well lost: a red run reaches nobody who doesn't open it, and a person who does would hear of the problem twice.
+A run that files an issue for each problem succeeds, and one that can't file fails, apart from [a run of the caller's CI for a branch](release.md#a-failure-in-a-run-for-a-branch). Failing as well lost: a red run reaches nobody who doesn't open it, and a person who does would hear of the problem twice.
 
 ## Finding an issue with no state
 

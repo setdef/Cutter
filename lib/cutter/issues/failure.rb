@@ -18,17 +18,19 @@ module Cutter
       def unread
         # With nothing to file, a run that can't read its issues has only
         # issues to close, which a later run closes as well.
-        @step.warning("#{@error}; Cutter can't read its issues to close any#{advice}")
+        say(:warning, "Cutter can't read its issues to close any")
         0
       end
 
       def untold
         # The run fails, so that what it left undone isn't lost.
-        @step.error("#{@error}; #{UNTOLD}#{advice}")
+        say(:error, UNTOLD)
         1
       end
 
       private
+
+      def say(level, result) = @step.public_send(level, "#{@error}; #{result}#{advice}")
 
       def advice
         # Granting the permission or turning issues on puts right only an

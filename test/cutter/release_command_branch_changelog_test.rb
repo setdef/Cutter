@@ -42,10 +42,10 @@ class ReleaseCommandBranchChangelogTest < CommandTestCase
     assert_equal "Cutter can't tell what 4f2a9c1 would release as: #{UNREAD}\n", summary
   end
 
-  def test_fails_when_github_has_no_token
+  def test_succeeds_and_warns_when_github_has_no_token
     @github = TokenlessGitHub.new(jobs: PASSED)
 
-    assert_equal [1, "GitHub says no\n", []], [run_with(BRANCH), summary, github.requests]
+    assert_equal [0, "::warning::GitHub says no\n", []], [run_with(BRANCH), annotations, github.requests]
   end
 
   private
