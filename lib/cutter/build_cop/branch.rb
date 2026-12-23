@@ -6,7 +6,6 @@ require_relative "clear"
 require_relative "failure"
 require_relative "report"
 require_relative "unbranchable"
-require_relative "untested"
 require_relative "verbatim"
 
 module Cutter
@@ -14,11 +13,9 @@ module Cutter
     class Branch
       # What the summary calls a run of the branch's workflow.
       LABEL = CIRun::LABEL
-      # The step for a tip that none of the branch's runs tests.
-      UNTESTED = Untested
 
-      # @dynamic name, runs, runner_wait
-      attr_reader :name, :runs, :runner_wait
+      # @dynamic name, runner_wait
+      attr_reader :name, :runner_wait
 
       def initialize(name, runs, trials, wait)
         @name = name

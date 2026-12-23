@@ -7,10 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-
-- The build cop starts your CI workflow, or your per-push workflow, on the tip of a branch that holds a revert when no run of it tests the tip. GitHub can create the run the build cop asks for after its revert at the commit before it, so before, the revert stayed untested until your next push: [What a run does](docs/reference/build-cop.md#what-a-run-does).
-
 ## [0.10.16] - 2026-12-23
 
 ### Changed

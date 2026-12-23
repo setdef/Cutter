@@ -9,7 +9,6 @@ module Cutter
     class PerPushBranch < Branch
       # What the summary calls a run of the per-push workflow.
       LABEL = "per-push run"
-      UNTESTED = Untested::PerPush
 
       def judge(failure)
         run = failure.run

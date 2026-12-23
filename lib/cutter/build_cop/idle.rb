@@ -13,10 +13,6 @@ module Cutter
 
       def bisect(_trial) = nil
 
-      def start_ci(_branch) = nil
-
-      def start_per_push(_branch) = nil
-
       def delete(_branches) = nil
     end
   end

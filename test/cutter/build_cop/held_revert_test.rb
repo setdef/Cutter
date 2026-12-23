@@ -15,7 +15,7 @@ class BuildCopHeldRevertTest < BuildCopTestCase
   end
 
   def test_says_which_commit_reverts_it
-    hold(trunk: [PASSED, BROKE, REVERT], runs: [ci_run(3, REVERT, nil), *RUNS])
+    hold(trunk: [PASSED, BROKE, REVERT])
 
     assert_equal "**trunk**: CI run [2](#{PAGE}/2) failed, and trunk holds #{REVERT.short}, which reverts a commit " \
                  "it tested, so the build cop leaves it alone.", decision.summary

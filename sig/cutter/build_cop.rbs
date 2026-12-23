@@ -181,14 +181,6 @@ module Cutter
 
       # Deletes the branches named `branches`. Returns nil.
       def delete: (Array[String] branches) -> problem?
-
-      # Starts the CI workflow on `branch`. Returns nil, or a Later when
-      # GitHub refused to start it.
-      def start_ci: (String branch) -> problem?
-
-      # Starts the per-push workflow on `branch`, as #start_ci does the CI
-      # workflow.
-      def start_per_push: (String branch) -> problem?
     end
 
     # One attempt of a CI run: its number, and how it ended.
@@ -666,9 +658,6 @@ module Cutter
       # What the summary calls a run of the branch's workflow: CIRun::LABEL.
       LABEL: String
 
-      # The step for a branch whose tip none of its runs tests: Untested.
-      UNTESTED: singleton(Untested)
-
       # The branch's name.
       attr_reader name: String
 
@@ -676,9 +665,6 @@ module Cutter
       # first, which bisects with `trials`, and waits for a runner as `wait`
       # says.
       def initialize: (String name, Array[CIRun] runs, Trials trials, RunnerWait wait) -> void
-
-      # The branch's CI runs, newest first.
-      attr_reader runs: Array[CIRun]
 
       # Returns the next step for the branch, asking `github`, and making a
       # revert in a clone from `clones` when the step is one. Judges each run
@@ -727,9 +713,6 @@ module Cutter
       # Makes the failure of `run` on `branch`, about which it asks `github`,
       # and for which it gets a clone from `clones`.
       def initialize: (Branch branch, SettledRun run, _GitHub github, _Clones clones) -> void
-
-      # The branch whose run failed.
-      attr_reader guarded: Branch
 
       # Returns the branch's name.
       def branch: () -> String
@@ -784,7 +767,7 @@ module Cutter
       # failed, to judge it first.
       def before: (SettledRun run) -> Failure
 
-      @guarded: Branch
+      @branch: Branch
       @github: _GitHub
       @clones: _Clones
       @red_jobs: RedJobs?
@@ -891,10 +874,10 @@ module Cutter
       # batch is one, except a commit that a later commit of the batch
       # reverts, as Failure#reverts judges, and that revert. A revert of such
       # a revert, and a second revert of a commit, are suspects. The next
-      # step is what HeldRevert#decision decides, when a commit on the branch
-      # after the run's reverts a suspect, as Failure#reverts judges too; a
-      # Report when there is no suspect; what Culprit#decision decides for
-      # one; and, for several, what Failure#several decides.
+      # step is nothing, when a commit on the branch after the run's reverts
+      # a suspect, as Failure#reverts judges too; a Report when
+      # there is no suspect; what Culprit#decision decides for one; and, for
+      # several, what Failure#several decides.
       def decision: () -> _Decision
 
       @failure: Failure
@@ -905,29 +888,10 @@ module Cutter
       private def suspects: () -> Array[Commit]
       private def standing: () -> Standing
       private def held_revert: () -> Commit?
+      private def held: (Commit revert) -> String
       private def by_size: () -> _Decision
       private def none: () -> String
       private def alone: (Commit commit) -> Blame
-    end
-
-    # The step for a branch that holds, after a failed run's commit, a
-    # revert of a commit the run tested.
-    class HeldRevert
-      # Makes it for `failure` and `revert`, the commit that reverts.
-      def initialize: (Failure failure, Commit revert) -> void
-
-      # Returns a Clear that leaves the branch alone when the branch's runs
-      # hold one of its newest commit, and otherwise the branch's UNTESTED
-      # step for that commit.
-      def decision: () -> _Decision
-
-      @failure: Failure
-      @revert: Commit
-
-      private def guarded: () -> Branch
-      private def tested?: (Commit tip) -> bool
-      private def untested: (Commit tip) -> Untested
-      private def said: () -> String
     end
 
     # The one commit a failed run tested since the last passing run, which
@@ -1041,41 +1005,10 @@ module Cutter
       def beside: (_Decision? _step) -> self
 
       # Does nothing, and returns nil, whatever `_hands` is.
-      def take: (_Hands _hands) -> problem?
+      def take: (_Hands _hands) -> nil
 
       @branch: String
       @why: String
-    end
-
-    # A step for a branch that holds a revert and whose tip no CI run tests.
-    class Untested < Clear
-      # Makes the step for the branch named `branch`, whose tip is `tip`,
-      # where `why` says in sentences why the build cop reverts nothing.
-      def initialize: (String branch, String why, Commit tip) -> void
-
-      # Returns what Clear#summary does, and then that no CI run tests the
-      # tip, and that the build cop starts CI there.
-      def summary: () -> String
-
-      # Starts the CI workflow on the branch with `hands`, and returns what
-      # that returns.
-      def take: (_Hands hands) -> problem?
-
-      # A step for a branch that holds a revert and whose tip no per-push
-      # run tests.
-      class PerPush < Untested
-        # Starts the per-push workflow on the branch with `hands`, and
-        # returns what that returns.
-        def take: (_Hands hands) -> problem?
-
-        private def run_kind: () -> String
-        private def workflow_kind: () -> String
-      end
-
-      @tip: Commit
-
-      private def run_kind: () -> String
-      private def workflow_kind: () -> String
     end
 
     # A step for a branch whose newest counted CI run failed.
@@ -1573,19 +1506,10 @@ module Cutter
       # Deletes each branch named in `branches`. Returns nil.
       def delete: (Array[String] branches) -> nil
 
-      # Starts the CI workflow on `branch`. Returns nil, a Later when GitHub
-      # refused to start it, or a Refused when GitHub answered with a status
-      # of 4xx.
-      def start_ci: (String branch) -> problem?
-
-      # Starts the per-push workflow on `branch`, as #start_ci does.
-      def start_per_push: (String branch) -> problem?
-
       @github: _GitHub
       @workflows: Workflows
       @app: _Credentials
 
-      private def start_missing: (String? workflow, String branch) -> problem?
       private def started: (Array[String] workflows, String branch, String later) -> problem?
       private def decline: (String workflow, String branch) -> Declined?
     end
@@ -1610,12 +1534,6 @@ module Cutter
 
       # Does nothing, and returns nil, whatever `_branches` are.
       def delete: (Array[String] _branches) -> nil
-
-      # Does nothing, and returns nil, whatever `_branch` is.
-      def start_ci: (String _branch) -> nil
-
-      # Does nothing, and returns nil, whatever `_branch` is.
-      def start_per_push: (String _branch) -> nil
     end
 
     # A start of a workflow that GitHub refused, and so what a step says of
@@ -1956,10 +1874,6 @@ module Cutter
       # What the summary calls a run of the per-push workflow: `per-push run`.
       LABEL: String
 
-      # The step for a branch whose tip no per-push run tests:
-      # Untested::PerPush.
-      UNTESTED: singleton(Untested)
-
       # Returns the next step for `failure`, the newest counted run, which
       # failed, after its reruns: what Pushed#decision decides with the
       # newest earlier run of another commit, the parent's, and a Clear that
@@ -2039,9 +1953,6 @@ module Cutter
       # The CI workflow, which tests a batch of commits in a run.
       attr_reader batched: String
 
-      # The per-push workflow, or nil.
-      attr_reader per_push: String?
-
       # Makes the workflows `batched`, the CI workflow, and `per_push`, the
       # workflow that gives each push a run of its own, or nil for none.
       def initialize: (String batched, String? per_push) -> void
@@ -2061,6 +1972,8 @@ module Cutter
 
       # Returns the file names, joined with `or`.
       def to_s: () -> String
+
+      @per_push: String?
     end
 
     # The `action`, `commit`, and `run` outputs of a run that decided several

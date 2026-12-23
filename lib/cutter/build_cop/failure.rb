@@ -9,23 +9,23 @@ require_relative "workflow_files"
 module Cutter
   module BuildCop
     class Failure
-      # @dynamic run, guarded
-      attr_reader :run, :guarded
+      # @dynamic run
+      attr_reader :run
 
-      def initialize(guarded, run, github, clones)
-        @guarded = guarded
+      def initialize(branch, run, github, clones)
+        @branch = branch
         @run = run
         @github = github
         @clones = clones
       end
 
-      def branch = @guarded.name
+      def branch = @branch.name
 
       def shown_branch = Verbatim.new(branch).to_s
 
-      def decision = Reruns.new(self).decision || @guarded.judge(self)
+      def decision = Reruns.new(self).decision || @branch.judge(self)
 
-      def runner_wait = @guarded.runner_wait
+      def runner_wait = @branch.runner_wait
 
       def red_jobs = @red_jobs ||= RedJobs.of(@run.red_jobs(@github))
 
@@ -41,11 +41,11 @@ module Cutter
 
       def since(commit) = @github.commits(commit, @run.commit)
 
-      def several(suspects) = @guarded.several(self, suspects)
+      def several(suspects) = @branch.several(self, suspects)
 
-      def settle(run) = @guarded.settle(run, @github)
+      def settle(run) = @branch.settle(run, @github)
 
-      def before(run) = Failure.new(@guarded, run, @github, @clones)
+      def before(run) = Failure.new(@branch, run, @github, @clones)
     end
   end
 end

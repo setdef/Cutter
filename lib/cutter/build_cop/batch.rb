@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 require_relative "blame"
+require_relative "clear"
 require_relative "culprit"
-require_relative "held_revert"
 require_relative "report"
 require_relative "standing"
 
@@ -17,7 +17,7 @@ module Cutter
 
       def decision
         revert = held_revert
-        revert ? HeldRevert.new(@failure, revert).decision : by_size
+        revert ? Clear.new(@failure.branch, held(revert)) : by_size
       end
 
       private
@@ -32,6 +32,11 @@ module Cutter
       end
 
       def held_revert = standing.revert_among(@failure.later)
+
+      def held(revert)
+        "#{@failure.run} #{@failure.red_jobs.outcome}, and #{@failure.shown_branch} holds #{revert.short}, which " \
+          "reverts a commit it tested, so the build cop leaves it alone."
+      end
 
       def by_size
         culprit, *others = suspects

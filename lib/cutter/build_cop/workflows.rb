@@ -5,8 +5,8 @@ require_relative "trials"
 module Cutter
   module BuildCop
     class Workflows
-      # @dynamic batched, per_push
-      attr_reader :batched, :per_push
+      # @dynamic batched
+      attr_reader :batched
 
       def initialize(batched, per_push)
         @batched = batched
