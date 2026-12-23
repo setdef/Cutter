@@ -89,6 +89,11 @@ module Cutter
     # refuses, as it does for a workflow without that trigger.
     def start_workflow: (String workflow, String branch) -> void
 
+    # Returns every run of the workflow whose file is named `workflow` for
+    # the commit `commit`, for any event and in any state. Raises
+    # Cutter::GitHub::Error when GitHub doesn't answer with them.
+    def runs_of: (String workflow, String commit) -> Array[SeenRun]
+
     # Returns the App's token, minted when git first asks for it, as
     # credentials for git.
     def app_credentials: () -> _Credentials

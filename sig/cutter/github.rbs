@@ -177,13 +177,25 @@ module Cutter
       private def comparison: (String base, String head) -> String
     end
 
-    # The repository and the CI run a release is for, on GitHub: Cutter's
-    # _GitHub, over a Connection.
-    class Client < Repository
-      # Answers for the repository `repository`, as `owner/name`, and its run
-      # `run_id`, through `connection`.
-      def initialize: (Connection connection, String repository, String run_id) -> void
+    # A workflow's runs for one commit.
+    class SeenRuns
+      # Returns the run that `json`, one of GitHub's answers, describes.
+      def self.run: (Hash[String, untyped] json) -> SeenRun
 
+      # The runs of the workflow whose file is named `workflow` in the
+      # repository at the path `repository`, through `connection`.
+      def initialize: (Connection connection, String repository, String workflow) -> void
+
+      # Returns every run for the commit whose full SHA is `commit`, for any
+      # event and in any state.
+      def of: (String commit) -> Array[SeenRun]
+
+      @connection: Connection
+      @path: String
+    end
+
+    # What a client of a run's repository asks about workflow runs.
+    module RunQuestions : Repository
       # Returns every job of the run on its latest attempt, following
       # GitHub's pages of 30 jobs. One request for each page.
       def jobs: () -> Array[Job]
@@ -192,6 +204,24 @@ module Cutter
       # latest attempt, as `jobs` gives those of the run this client is for.
       # One request for each page.
       def run_jobs: (String | Integer run) -> Array[Job]
+
+      # Returns every run of the workflow whose file is named `workflow`,
+      # such as `ci.yml`, for the commit whose full SHA is `commit`, for any
+      # event and in any state, following GitHub's pages of 100 runs. One
+      # request for each page.
+      def runs_of: (String workflow, String commit) -> Array[SeenRun]
+
+      @run_id: String
+    end
+
+    # The repository and the CI run a release is for, on GitHub: Cutter's
+    # _GitHub, over a Connection.
+    class Client < Repository
+      include RunQuestions
+
+      # Answers for the repository `repository`, as `owner/name`, and its run
+      # `run_id`, through `connection`.
+      def initialize: (Connection connection, String repository, String run_id) -> void
 
       # Returns true when the run uploaded an artifact named `name`, by
       # asking for the run's artifacts of that name. One request.
@@ -634,12 +664,6 @@ module Cutter
       # Returns each entry of the tree of the commit `commit`, as
       # TreeListing#entries gives them. One request.
       def entries: (String commit) -> Hash[String, TreeEntry]?
-
-      # Returns every run of the workflow whose file is named `workflow`,
-      # such as `ci.yml`, for the commit whose full SHA is `commit`, for any
-      # event and in any state, following GitHub's pages of 100 runs. One
-      # request for each page.
-      def runs_of: (String workflow, String commit) -> Array[SeenRun]
     end
 
     # The build cop's watch's port to GitHub, over a repository's REST API.

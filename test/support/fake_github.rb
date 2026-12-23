@@ -20,12 +20,13 @@ class FakeGitHub
   # oldest first, the commits of each other branch by its name, each tag's
   # commit by its name, and each file's text by its path and commit, an
   # error that the run's jobs raise, the IDs of each tag's drafts, and what
-  # FakeStable reads.
+  # FakeStable reads, and the runs of each commit by its SHA.
   Held = Data.define(:jobs, :releases, :lightweight_tags, :artifacts, :tag_commits, :renames, :trunk, :branches, :tags,
-                     :files, :error, :drafts, :stable, :differing, :app)
+                     :files, :error, :drafts, :stable, :differing, :app,
+                     :runs)
   # What GitHub holds unless a test says otherwise, besides the jobs.
   EMPTY = { releases: [], lightweight_tags: [], artifacts: [], tag_commits: {}, renames: {}, trunk: [], branches: {},
-            tags: {}, files: {}, error: nil, drafts: {}, stable: nil, differing: false, app: nil }.freeze
+            tags: {}, files: {}, error: nil, drafts: {}, stable: nil, differing: false, app: nil, runs: {} }.freeze
   # The commit every tag points at, unless a test says otherwise: the one the
   # run built.
   COMMIT = StepEnvironment::SHA
@@ -72,6 +73,11 @@ class FakeGitHub
   def discard_drafts(tag)
     @requests << :discard_drafts
     @held.drafts.fetch(tag, [])
+  end
+
+  def runs_of(_workflow, commit)
+    @requests << :runs_of
+    @held.runs.fetch(commit, [])
   end
 
   def start_workflow(workflow, branch)

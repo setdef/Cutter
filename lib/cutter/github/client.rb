@@ -1,25 +1,22 @@
 # frozen_string_literal: true
 
 require "uri"
-require_relative "../job"
 require_relative "branch_ref"
 require_relative "draft"
 require_relative "drafts"
 require_relative "repository"
-require_relative "run_jobs"
+require_relative "run_questions"
 require_relative "workflow_folder"
 
 module Cutter
   module GitHub
     class Client < Repository
+      include RunQuestions
+
       def initialize(connection, repository, run_id)
         super(connection, repository)
         @run_id = run_id
       end
-
-      def jobs = run_jobs(@run_id)
-
-      def run_jobs(run) = RunJobs.new(connection, repository, run).all.map { RunJobs.job(it) }
 
       def artifact_uploaded?(name)
         get("actions/runs/#{@run_id}/artifacts?#{URI.encode_www_form(name:)}").json.fetch("total_count").positive?

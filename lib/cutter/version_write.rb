@@ -29,6 +29,8 @@ module Cutter
 
     def to_s = @stand.to_s
 
+    def stated_at?(checkout) = TipFiles.new(checkout, @stand.files).states?(Version.parse(@tag.version.to_s))
+
     def write(checkout)
       tip = TipFiles.new(checkout, @stand.files)
       # A later commit that changed the files has a run of its own, which

@@ -17,6 +17,8 @@ module Cutter
       @files.map(&:version)
     end
 
+    def states?(version) = @files.all? { it.states?(version) }
+
     def write(version)
       # Each file is read again as it is written, since two declarations may
       # name one file.
@@ -33,6 +35,8 @@ module Cutter
     def problem = ("#{@place} is not a file" unless @place.read)
 
     def version = @file.stated(@place.read.to_s)
+
+    def states?(version) = @file.states?(@place.read.to_s, version)
 
     def write(version) = @place.rewrite { @file.written(it, version) }
   end

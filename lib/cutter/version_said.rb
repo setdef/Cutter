@@ -23,6 +23,10 @@ module Cutter
 
     def wrote(commit) = "#{self}, so #{nothing}: it wrote #{tags} into them in #{commit} on #{branch}"
 
+    def untested(tip)
+      "#{self}, but #{tip}, the tip of #{branch}, states it, with no run of #{workflow}, so #{nothing}"
+    end
+
     def left(why, level, next_step) = Hold.new("#{self}, and #{why}, so #{nothing}: #{next_step}", level)
 
     def stopped(problem)

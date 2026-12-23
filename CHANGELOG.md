@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The build cop's watch keeps following a run when GitHub answers with a status of 5xx or 429, or doesn't answer: it asks again a minute later, within its 50 minutes. Before, it stopped at the first such answer and left the run to the build cop's schedule: [Watching the runs it started](docs/reference/build-cop.md#watching-the-runs-it-started).
+- A run for trunk or a release branch whose version files state an older version, while the branch's tip states the one it previews, starts your CI workflow on the tip when the tip has no run. GitHub can create the run Cutter asks for after a version commit at the commit before it, so before, the release waited for your next push: [The version commit](docs/reference/release.md#the-version-commit).
 
 ## [0.10.13] - 2026-12-10
 

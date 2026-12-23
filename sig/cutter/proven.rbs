@@ -12,10 +12,6 @@ module Cutter
     # or nil when GitHub cuts the listing short.
     def entries: (String commit) -> Hash[String, TreeEntry]?
 
-    # Returns every run of the workflow whose file is named `workflow` for
-    # the commit `commit`, for any event and in any state.
-    def runs_of: (String workflow, String commit) -> Array[SeenRun]
-
     # Returns every job of the run whose ID is `run`, on its latest attempt.
     def run_jobs: (String | Integer run) -> Array[Job]
   end

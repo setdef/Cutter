@@ -560,6 +560,10 @@ module Cutter
     # Returns what the files state at the run's commit, beside the version.
     def to_s: () -> String
 
+    # Returns true when every file states the version of `tag` at the tip of
+    # `checkout`, as fetched.
+    def stated_at?: (_Checkout checkout) -> bool
+
     # Writes the version into each file in `checkout`, every other byte as
     # it was, and returns itself. Writes nothing and returns nil when a file
     # at the checkout's tip states another version than at the run's
@@ -637,6 +641,9 @@ module Cutter
     # no file there.
     def versions: () -> Array[String?]
 
+    # Returns true when every file states `version`.
+    def states?: (Version version) -> bool
+
     # Writes `version` into each file, every other byte as it was, reading
     # each again as it is written.
     def write: (Version version) -> void
@@ -655,6 +662,9 @@ module Cutter
     # Returns the version the file states, or nil.
     def version: () -> String?
 
+    # Returns true when the file states `version`.
+    def states?: (Version version) -> bool
+
     # Writes `version` into the file, every other byte as it was, as
     # VersionFile#written writes it.
     def write: (Version version) -> void
@@ -670,12 +680,16 @@ module Cutter
     # project.
     UNCHANGED: Symbol
 
+    # What #write returns when it wrote nothing and every file of `writes`
+    # states its version at the tip.
+    STATED: Symbol
+
     # Writes `writes` in `checkout`.
     def initialize: (_Checkout checkout, Array[VersionWrite] writes) -> void
 
     # Writes each project's version, as VersionWrite#write does, and returns
-    # nil when one was written, UNCHANGED when none was, and the message of
-    # Unwritable when a file can't be written.
+    # nil when one was written; when none was, STATED or UNCHANGED; and the
+    # message of Unwritable when a file can't be written.
     def write: () -> (String | Symbol | nil)
 
     # Commits and pushes the change with `push`, as CommitTries#result does,
@@ -692,6 +706,7 @@ module Cutter
     @checkout: _Checkout
     @writes: Array[VersionWrite]
     @written: Array[VersionWrite]
+    private def unwritten: () -> Symbol
   end
 
   # Which token pushes a version commit on the run's branch.
@@ -744,6 +759,10 @@ module Cutter
     # Returns what the run says once it wrote the versions in `commit`.
     def wrote: (String commit) -> String
 
+    # Returns what the run says of `tip`, the branch's tip, which states each
+    # version and has no run of the caller's workflow.
+    def untested: (String tip) -> String
+
     # Returns a Hold at `level` that says the commit wasn't written for
     # `why`, and what comes next, `next_step`.
     def left: (String why, Symbol level, String next_step) -> Hold
@@ -770,19 +789,45 @@ module Cutter
     # landed, which says where, and that the run started the caller's
     # workflow there, after a push with the run's token, or that GitHub
     # starts the workflows that run on a push, after one with the App's;
-    # a warning when the workflow didn't start; a notice when a later
-    # commit changed every project's files, or every try lost a race; a
+    # a warning when the workflow didn't start; for VersionChange::STATED,
+    # what VersionStart#on_untested says of the tip, and when it returns nil,
+    # what UNCHANGED gets; a notice when a later commit changed every project's
+    # files, or every try lost a race; a
     # warning when git failed to push and GitHub gave no refusal; and for
     # any other problem, VersionSaid#stopped.
     def hold: ((String | Symbol) result, _Checkout checkout, VersionToken token) -> Hold
 
-    @github: _GitHub
     @said: VersionSaid
+    @start: VersionStart
 
+    private def changed: () -> Hold
     private def left: (String | Symbol result) -> Hold?
     private def reasons: () -> Hash[String | Symbol, [String, Symbol, String]]
     private def landed: (String commit, VersionToken token) -> Hold
-    private def started: (String wrote, String commit) -> Hold
+  end
+
+  # Starts the caller's workflow for a version commit.
+  class VersionStart
+    # Starts it through `github`, and says so through `said`.
+    def initialize: (_GitHub github, VersionSaid said) -> void
+
+    # Starts the workflow on the branch, where the run pushed `commit` with
+    # its token, and returns a notice that says where it wrote and that it
+    # started the workflow, or a warning when the workflow didn't start.
+    def on_pushed: (String commit) -> Hold
+
+    # Returns nil when GitHub lists a run of the workflow for a push or a
+    # dispatch of `tip`, the branch's tip. Otherwise starts the workflow on
+    # the branch, and returns a notice that says so, or a warning when
+    # GitHub didn't list the runs or start the workflow.
+    def on_untested: (String tip) -> Hold?
+
+    @github: _GitHub
+    @said: VersionSaid
+
+    private def tested?: (String tip) -> bool
+    private def start: (String said) -> Hold
+    private def guarding: [T] (String said, String commit) { () -> T } -> (T | Hold)
   end
 
   # A kind of version file Cutter ships: the lines of a file that state

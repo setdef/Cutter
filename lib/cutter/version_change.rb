@@ -10,6 +10,9 @@ module Cutter
   class VersionChange
     # What #write returns when a later commit changed every project's files.
     UNCHANGED = :unchanged
+    # What #write returns when it changed nothing because every file at the
+    # tip states the version already.
+    STATED = :stated
 
     def initialize(checkout, writes)
       @checkout = checkout
@@ -19,7 +22,7 @@ module Cutter
 
     def write
       @written = @writes.filter_map { it.write(@checkout) }
-      UNCHANGED if @written.empty?
+      unwritten if @written.empty?
     rescue Unwritable
       $ERROR_INFO.to_s
     end
@@ -29,5 +32,9 @@ module Cutter
     def source = "the version-files setting"
 
     def to_s = CutterCommit.version(@written.map(&:tag)).to_s
+
+    private
+
+    def unwritten = @writes.all? { it.stated_at?(@checkout) } ? STATED : UNCHANGED
   end
 end
