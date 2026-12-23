@@ -2,7 +2,7 @@
 # that read every Ruby file. A file is Ruby when its name ends in `.rb`, when
 # it is a Rakefile, Gemfile, or Steepfile, or when its first line is a Ruby
 # shebang. A file git doesn't track is never selected.
-class TrackedRubyFiles
+class ProjectRubyFiles
   # The names of Ruby files that have no extension.
   NAMES: Array[String]
 

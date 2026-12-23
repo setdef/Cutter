@@ -3,9 +3,9 @@
 require "test_helper"
 require "support/artifact_folder"
 require "support/scratch_repository"
-require "tasks/tracked_ruby_files"
+require "tasks/project_ruby_files"
 
-class TrackedRubyFilesTest < Minitest::Test
+class ProjectRubyFilesTest < Minitest::Test
   NOT_RUBY = {
     "README.md" => "ruby\n",
     "bin/setup" => "#!/bin/sh\n",
@@ -43,7 +43,7 @@ class TrackedRubyFilesTest < Minitest::Test
 
   def test_stops_when_git_cannot_list_the_files
     ArtifactFolder.open({}) do |folder|
-      error = assert_raises(RuntimeError) { TrackedRubyFiles.new(File.join(folder, "missing")).paths }
+      error = assert_raises(RuntimeError) { ProjectRubyFiles.new(File.join(folder, "missing")).paths }
 
       assert_match(/\Agit ls-files failed in /, error.message)
     end
@@ -52,6 +52,6 @@ class TrackedRubyFilesTest < Minitest::Test
   private
 
   def assert_selects(paths, tracked, **others)
-    ScratchRepository.open(tracked, **others) { |folder| assert_equal paths, TrackedRubyFiles.new(folder).paths }
+    ScratchRepository.open(tracked, **others) { |folder| assert_equal paths, ProjectRubyFiles.new(folder).paths }
   end
 end

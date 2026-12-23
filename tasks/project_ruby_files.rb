@@ -2,7 +2,7 @@
 
 require "open3"
 
-class TrackedRubyFiles
+class ProjectRubyFiles
   NAMES = %w[Rakefile Gemfile Steepfile].freeze
   SHEBANG = /\A#!.*\bruby\b/
 
