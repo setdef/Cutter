@@ -9,8 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- While `v1.0.0` is tagged on your branch and GitHub has no published release of it, a run for the branch releases nothing, and doesn't write a version commit: its notice says which tag it waits for. Before, the run for a later commit released what 1.0.0 lists as `v1.1.0`, or as `v2.0.0`: [A `v1.0.0` tag with no release](docs/reference/release.md#a-v100-tag-with-no-release).
 - The build cop starts your CI workflow, or your per-push workflow, on the tip of a branch that holds a revert when no run of it tests the tip. GitHub can create the run the build cop asks for after its revert at the commit before it, so before, the revert stayed untested until your next push: [What a run does](docs/reference/build-cop.md#what-a-run-does).
+
+## [0.10.17] - 2026-12-23
+
+### Fixed
+
+- While `v1.0.0` is tagged on your branch and GitHub has no published release of it, a run for the branch releases nothing, and doesn't write a version commit: its notice says which tag it waits for. Before, the run for a later commit released what 1.0.0 lists as `v1.1.0`, or as `v2.0.0`: [A `v1.0.0` tag with no release](docs/reference/release.md#a-v100-tag-with-no-release).
 
 ## [0.10.16] - 2026-12-23
 
@@ -524,7 +529,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.16...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.17...HEAD
+[0.10.17]: https://github.com/setdef/Cutter/releases/tag/v0.10.17
 [0.10.16]: https://github.com/setdef/Cutter/releases/tag/v0.10.16
 [0.10.15]: https://github.com/setdef/Cutter/releases/tag/v0.10.15
 [0.10.14]: https://github.com/setdef/Cutter/releases/tag/v0.10.14
