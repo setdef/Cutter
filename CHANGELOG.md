@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.20] - 2026-12-23
+
 ### Fixed
 
 - An entry that git puts under a dated section, when you rebase or merge its commit over the one in which Cutter dated a release, is no longer lost. The next release lists it when its commit changed more than documentation, and otherwise a run for the branch warns and files an issue that quotes it: [An entry added under a dated section](docs/explanation/versions.md#an-entry-added-under-a-dated-section).
@@ -543,7 +545,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.19...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.20...HEAD
+[0.10.20]: https://github.com/setdef/Cutter/releases/tag/v0.10.20
 [0.10.19]: https://github.com/setdef/Cutter/releases/tag/v0.10.19
 [0.10.18]: https://github.com/setdef/Cutter/releases/tag/v0.10.18
 [0.10.17]: https://github.com/setdef/Cutter/releases/tag/v0.10.17
