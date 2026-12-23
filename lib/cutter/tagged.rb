@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "json"
+require_relative "version"
 
 module Cutter
   class Tagged
@@ -37,6 +38,8 @@ module Cutter
     end
 
     def published?(github) = github.release?(@tag.to_s)
+
+    def unpublished_stable?(github) = version == Version::STABLE && !published?(github)
 
     def said = "Published the release #{@tag} of #{@commit}."
 

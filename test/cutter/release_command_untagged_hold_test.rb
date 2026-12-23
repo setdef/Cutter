@@ -17,12 +17,20 @@ class ReleaseCommandUntaggedHoldTest < UntaggedTestCase
   end
 
   def test_leaves_the_commit_to_the_run_for_another_tag_on_it_or_to_a_later_commit
+    held(tags: HELD.fetch(:tags).merge("v0.5.0" => SHA))
+    run_untagged
+
+    assert_released_nothing_and_notes("v0.5.0 points at 4f2a9c1 already, so the run for that tag releases it, " \
+                                      "unless that run stops, and then a later commit's run releases 4f2a9c1's " \
+                                      "changes")
+  end
+
+  def test_leaves_the_commit_to_the_run_for_its_1_0_0_tag_and_holds_later_commits_for_it
     held(tags: HELD.fetch(:tags).merge("v1.0.0" => SHA))
     run_untagged
 
     assert_released_nothing_and_notes("v1.0.0 points at 4f2a9c1 already, so the run for that tag releases it, " \
-                                      "unless that run stops, and then a later commit's run releases 4f2a9c1's " \
-                                      "changes")
+                                      "and until GitHub publishes that release, Cutter releases no later commit")
   end
 
   def test_tags_nothing_when_another_job_of_the_run_failed

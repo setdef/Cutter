@@ -23,5 +23,7 @@ module Cutter
     end
 
     def preview(summary, problem: nil, **) = @step.note(summary, problem)
+
+    def notice(message) = @step.notice(message)
   end
 end

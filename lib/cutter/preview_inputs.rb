@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
+require_relative "awaiting_preview"
 require_relative "branch_projects"
 require_relative "branch_release"
 require_relative "latest_release"
 require_relative "new_changes"
-require_relative "preview"
 require_relative "previews"
 require_relative "taggable_commit"
 
@@ -21,7 +21,7 @@ module Cutter
     def previews
       # Each project's preview holds its news, the same for what is
       # unfinished, so that neither asks GitHub what the other has.
-      @previews ||= projects.map { Preview.new(NewChanges.at(@github, it, commit), it, taggable) }
+      @previews ||= projects.map { AwaitingPreview.new(NewChanges.at(@github, it, commit), it, taggable, @github) }
     end
 
     def unfinished = previews.lazy.filter_map { LatestRelease.new(@github, it.project, it.news).unfinished }.first

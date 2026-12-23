@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- While `v1.0.0` is tagged on your branch and GitHub has no published release of it, a run for the branch releases nothing, and doesn't write a version commit: its notice says which tag it waits for. Before, the run for a later commit released what 1.0.0 lists as `v1.1.0`, or as `v2.0.0`: [A `v1.0.0` tag with no release](docs/reference/release.md#a-v100-tag-with-no-release).
+
 ## [0.10.16] - 2026-12-23
 
 ### Changed

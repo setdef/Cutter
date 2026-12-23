@@ -1020,6 +1020,10 @@ module Cutter
     # `github` each time.
     def published?: (_GitHub github) -> bool
 
+    # Returns true when the tag is of 1.0.0 and `github` has no published
+    # release of it. Asks `github` only for a tag of 1.0.0.
+    def unpublished_stable?: (_GitHub github) -> bool
+
     # Returns what the summary says of the published release, such as
     # `Published the release v0.4.0 of 4f2a9c1e0b7d3a5c8f6e2d1b9a0c7e5f3d2b1a09.`
     def said: () -> String

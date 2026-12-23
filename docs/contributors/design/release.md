@@ -90,6 +90,8 @@ The caller's build writes the version into what it builds, before the release jo
 
 A run releases a project's commit only when no tag of the project sits on a later commit, so an older run that ends late can't release below a newer tag; and when the version job's record, the run's other jobs, and the artifact all agree. A hold is a notice, a warning, or a line of the summary, and the job succeeds, since nobody asked for this release.
 
+A `v1.0.0` tag with no release holds back the commits after it too ([setdef/Cutter#151](https://github.com/setdef/Cutter/issues/151)): only the run for the tag releases 1.0.0, and a later commit released meanwhile would ship its entries as the next version. Only the highest tag before the commit counts. A tag on no branch is before no commit, which keeps a tag that a rebase stranded from holding the project forever, and a project's `v1.0.0` from before it used Cutter, with higher tags after it, holds nothing though GitHub may have no release of it. The hold is part of the preview, not one of the release's checks, so the version workflow outputs an empty version for a build that Cutter won't release, and one package's tag doesn't stop another's version commit.
+
 ### Making the tag
 
 Which token Cutter makes the tag object with, and which its reference, is in `GitHub::NewTag`'s comments, by the rule of ADR 0017. GitHub starts the caller's workflows for a tag that the App's token made, so a second CI run follows; [The checks](#the-checks) says why it ends with a notice.

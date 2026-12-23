@@ -5,6 +5,10 @@ module Cutter
     # Writes `summary` in the summary, `problem` as a warning when given,
     # and the outputs `found` gives, as Step#preview does.
     def preview: (String summary, ?problem: String?, **(String | Version | Tag) found) -> void
+
+    # Writes `message` as a notice annotation and in the summary, as
+    # Step#notice does.
+    def notice: (String message) -> void
   end
 
   # What a run for a branch says: one Preview, or the Previews of several
@@ -100,6 +104,28 @@ module Cutter
     private def undecided: (String problem) -> String
   end
 
+  # A Preview that releases nothing while the latest tag before its commit is
+  # of 1.0.0, and GitHub has no published release of it.
+  class AwaitingPreview < Preview
+    # As Preview, asking `github` whether it has a release of that tag, which
+    # it does only when the tag is of 1.0.0.
+    def initialize: (NewChanges news, Project project, TaggableCommit commit, _GitHub github) -> void
+
+    # While 1.0.0 is awaited, and the changelog lists something new, writes to
+    # `step` a notice that names its tag and says that Cutter releases nothing
+    # from the commit, and no output. Otherwise writes what Preview does.
+    def report: (_PreviewStep step) -> void
+
+    # Returns nil while 1.0.0 is awaited, and otherwise what Preview does.
+    def releasable: () -> Tag?
+
+    @github: _GitHub
+    @awaited: Array[Tag?]?
+
+    private def awaited: () -> Tag?
+    private def waiting: () -> String
+  end
+
   # What a commit would release as for each of several packages, said in a
   # run's summary.
   class Previews
@@ -127,6 +153,10 @@ module Cutter
     # Writes `summary` in the summary, and `problem` as a warning when given,
     # as Step#note does. Sets no output.
     def preview: (String summary, ?problem: String?, **(String | Version | Tag) found) -> void
+
+    # Writes `message` as a notice annotation and in the summary, as
+    # Step#notice does.
+    def notice: (String message) -> void
 
     @step: Step
   end
