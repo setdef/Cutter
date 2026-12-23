@@ -2313,7 +2313,9 @@ module Cutter
       # Returns what `github` does, asking again as #file does.
       def started: (String workflow, Time since) -> Array[StartedRun]
 
-      # Has `github` start the workflow, asking again as #file does.
+      # Has `github` start the workflow, asking again as #file does. A start
+      # that GitHub answered with a 5xx may have started a run, and a second
+      # one does no harm, since a build cop run keeps no state.
       def start_workflow: (String workflow, String ref) -> void
 
       # Returns what `github` does, and false after a GitHub::Error whose

@@ -17,8 +17,6 @@ module Cutter
 
       def started(workflow, since) = persisting { @github.started(workflow, since) }
 
-      # A start that GitHub answered with a 5xx may have started a run. A
-      # second one does no harm: a build cop run keeps no state.
       def start_workflow(workflow, ref) = persisting { @github.start_workflow(workflow, ref) }
 
       def ended?(run)
