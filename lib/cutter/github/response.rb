@@ -2,14 +2,13 @@
 
 require "json"
 require "net/http"
+require_relative "body"
 require_relative "error"
 require_relative "rate_limit"
-require_relative "raw_text"
 
 module Cutter
   module GitHub
     class Response
-      RAW = "application/vnd.github.raw"
       NEXT_PAGE = /<([^>]+)>;\s*rel="next"/
 
       def initialize(request_line, response, failure = Error)
@@ -22,7 +21,7 @@ module Cutter
 
       def json
         check
-        JSON.parse(@response.body)
+        body.json
       rescue JSON::ParserError
         # The parser's message quotes the body, and an error shows its cause
         # when something prints it whole.
@@ -42,14 +41,7 @@ module Cutter
 
       def found_json = (json if found?)
 
-      def file_text
-        return unless found?
-
-        # GitHub answers a request for a file's raw content with the file's
-        # bytes, and a folder, a symbolic link to no file, or a submodule with
-        # JSON.
-        RawText.new(@response.body).to_s if raw?
-      end
+      def file_text = (body.file_text if found?)
 
       def pages(connection)
         following = @response["link"].to_s[NEXT_PAGE, 1]
@@ -58,13 +50,13 @@ module Cutter
 
       private
 
+      def body = Body.new(@response)
+
       def status = @response.code.to_i
 
       def success? = @response.is_a?(Net::HTTPSuccess)
 
       def missing? = @response.code == "404"
-
-      def raw? = @response.content_type.to_s.start_with?(RAW)
     end
   end
 end

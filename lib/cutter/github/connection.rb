@@ -4,6 +4,7 @@ require "json"
 require "net/http"
 require_relative "../concealed"
 require_relative "api_requests"
+require_relative "body"
 require_relative "download"
 require_relative "exchange"
 
@@ -33,7 +34,7 @@ module Cutter
 
       def follow(link) = request("GET", @requests.own(link))
 
-      def raw(target) = exchange(get(target, "#{Response::RAW}+json"))
+      def raw(target) = exchange(get(target, "#{Body::RAW}+json"))
 
       def upload(target, path)
         File.open(path, "rb") do |file|

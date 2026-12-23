@@ -1326,6 +1326,26 @@ module Cutter
       private def secure?: () -> bool
     end
 
+    # What an answer of GitHub's says, whatever its status.
+    class Body
+      # The media type GitHub gives a file's raw content in.
+      RAW: String
+
+      # Reads the body of `response`.
+      def initialize: (Net::HTTPResponse response) -> void
+
+      # Returns the body, parsed from JSON. Raises JSON::ParserError when it is
+      # no JSON.
+      def json: () -> untyped
+
+      # Returns the body as RawText#to_s gives it when it is a file's raw
+      # content, and nil when it isn't, as for a folder.
+      def file_text: () -> String?
+
+      @response: Net::HTTPResponse
+      @bytes: untyped
+    end
+
     # The bytes of a file's raw content, read as text.
     class RawText
       # Holds `bytes`, a file's content as GitHub sent it.
@@ -1362,9 +1382,6 @@ module Cutter
 
     # GitHub's answer to one request.
     class Response
-      # The media type GitHub gives a file's raw content in.
-      RAW: String
-
       # Matches the next page's URL in a `Link` header.
       NEXT_PAGE: Regexp
 
@@ -1408,8 +1425,6 @@ module Cutter
       # other status but 2xx.
       def file_text: () -> String?
 
-      private def raw?: () -> bool
-
       # Returns the answer's body, parsed from JSON, followed by each later
       # page of the list it begins, which it asks for through `connection`
       # while GitHub's `Link` header names a next page. Raises Error when a
@@ -1420,6 +1435,7 @@ module Cutter
       @response: Net::HTTPResponse
       @failure: singleton(Error)
 
+      private def body: () -> Body
       private def status: () -> Integer
       private def success?: () -> bool
       private def missing?: () -> bool
