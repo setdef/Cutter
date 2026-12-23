@@ -24,7 +24,7 @@ A flaky test that fails twice in a row still gets a commit reverted. Fix such a 
 
 When pushes come faster than CI runs, a run tests several commits at once: every commit pushed since the last run, with the newest one checked out. When such a run fails, any of its commits could have broken it.
 
-The build cop finds the first one that fails. It pushes a branch, `bisect/SHA`, at a commit in the middle of the batch, starts your CI there, and judges the commit by the jobs that failed on trunk, after running its failed jobs again. Then it halves the part of the batch that holds the break, and repeats, until one commit is left. A batch of 8 commits takes 3 such runs, and a batch of 30 takes 5.
+The build cop finds the first one that fails. It pushes a branch, `bisect/SHA`, at a commit in the middle of the batch, starts your CI there, and judges the commit by the jobs that failed on trunk, after running its failed jobs again. Then it halves the part of the batch that holds the break, and repeats, until one commit is left. A batch of 8 commits takes 3 such runs, and a batch of 30 takes 5. When the commit left is the first or the last of the batch, it takes one run more.
 
 The build cop keeps nothing between its runs, and a run of it doesn't wait for a CI run to end. Each of its runs takes one step: it starts CI on a `bisect/` branch, or finds that run still going and leaves it, or reads its result and starts the next. A bisection of 8 commits takes at least four of its runs: three that start CI, and one that reads the last result and reverts, and two more for each CI run that fails, one to run its failed jobs again and one to read the result.
 
@@ -34,7 +34,11 @@ With `watch: true`, a second job of each build cop run waits for the CI run that
 
 It reverts that one commit, and leaves the rest of the batch on trunk, since they passed.
 
-If the commit's parent fails the same jobs too, the break came from before the batch, or from outside your code, such as a service your tests reach. The build cop reverts nothing then, and reports it. When the one commit left is the first of the batch, its parent last passed on trunk perhaps long ago, so the build cop tries the parent again, which takes one more CI run.
+If the commit's parent fails the same jobs too, the break came from before the batch, or from outside your code, such as a service your tests reach. The build cop reverts nothing then, and reports it. When the one commit left is the first of the batch, its parent last passed on trunk perhaps long ago, so the build cop tries the parent again.
+
+When the one commit left is the last of the batch, no trial has failed: every commit before it passed, and only the run on trunk says that it broke anything. So the build cop tries it too. If it passes, no commit made the failure, or the failure comes only on trunk, as from a job that releases there. The build cop reverts nothing then, and reports it.
+
+A trial says something of a commit only when the jobs that failed on trunk run there. When GitHub skips one, for its `if:` or because a job it needs failed, the build cop can't tell a commit that breaks the job from one that doesn't. Counting the skip as a pass would get a later, innocent commit reverted, so the build cop reports the run instead.
 
 ## A workflow that judges each push alone
 

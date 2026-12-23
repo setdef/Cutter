@@ -20,11 +20,19 @@ class BuildCopBisectFoundTest < BisectTestCase
                  "cop reverts it, pushes the revert to trunk, and starts CI there.", decision.summary
   end
 
-  def test_reverts_the_last_commit_when_every_commit_before_it_passes
+  def test_tries_the_last_commit_when_every_commit_before_it_passes
     passing(SECOND)
     passing(THIRD)
 
-    assert_equal BROKE.sha, decision.commit
+    assert_tries(BROKE)
+  end
+
+  def test_reverts_the_last_commit_when_it_fails_and_every_commit_before_it_passes
+    passing(SECOND)
+    passing(THIRD)
+    failing(BROKE)
+
+    assert_equal ["revert", BROKE.sha, "2"], outputs
   end
 
   def test_reverts_the_first_commit_when_its_parent_passes

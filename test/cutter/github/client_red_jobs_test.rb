@@ -54,7 +54,7 @@ class GitHubClientRedJobsTest < ClientTestCase
 
   def jobs(*jobs) = stand_in.on(JOBS, { jobs: })
 
-  def red_jobs = cop.red_jobs(12, 1)
+  def red_jobs = cop.attempt_jobs(12, 1).red
 
   def red = red_jobs.first
 end

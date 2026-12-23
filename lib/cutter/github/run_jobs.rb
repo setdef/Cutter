@@ -36,6 +36,8 @@ module Cutter
         end
       end
 
+      def passed = all.map { RunJobs.job(it) }.select(&:passed?).map(&:name)
+
       private
 
       def listing

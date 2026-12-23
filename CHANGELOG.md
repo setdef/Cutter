@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - An entry that git puts under a dated section, when you rebase or merge its commit over the one in which Cutter dated a release, is no longer lost. The next release lists it when its commit changed more than documentation, and otherwise a run for the branch warns and files an issue that quotes it: [An entry added under a dated section](docs/explanation/versions.md#an-entry-added-under-a-dated-section).
+- The build cop no longer reverts the last commit of a batch for a failure that no trial showed. It counts a commit as passing only when the jobs that failed on the branch ran on its `bisect/` branch, and it tries the last commit too when every commit before it passes. When GitHub skipped such a job there, or the last commit passes, it reverts nothing and reports the run: [Bisecting a batch](docs/reference/build-cop.md#bisecting-a-batch).
 
 ## [0.10.19] - 2026-12-23
 

@@ -20,7 +20,7 @@ class TrialRuns
 
   def by_branch = @runs
 
-  def jobs = { 2 => [TEST], **@runs.values.flatten.select(&:failed?).to_h { [it.id, [TEST]] } }
+  def jobs = { 2 => [TEST], **@runs.values.flatten.to_h { [it.id, it.failed? ? [TEST] : []] } }
 
   def end_run_of(commit)
     id = 10 + size

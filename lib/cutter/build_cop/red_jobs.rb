@@ -15,9 +15,11 @@ module Cutter
 
       def ran = @jobs.reject(&:runnerless?).map(&:to_s)
 
-      def shares?(other) = ran.intersect?(other.ran)
-
       def stranded(names) = RedJobs.new(@jobs.select { it.runnerless? && names.include?(it.to_s) })
+
+      def beyond(names) = RedJobs.new(@jobs.reject { it.runnerless? || names.include?(it.to_s) })
+
+      def to_a = @jobs
 
       def none? = @jobs.empty?
 

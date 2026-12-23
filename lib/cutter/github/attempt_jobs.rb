@@ -7,8 +7,11 @@ module Cutter
     class AttemptJobs < RunJobs
       def initialize(connection, repository, run, attempt)
         @attempt = attempt
+        @all = nil
         super(connection, repository, run)
       end
+
+      def all = @all ||= super
 
       private
 

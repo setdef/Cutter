@@ -14,7 +14,7 @@ class BisectTestCase < BuildCopTestCase
   THIRD = commit("reads JSON")
   # The parent of each commit BuildCopTestCase makes.
   PARENT = Cutter::BuildCop::Commit.new(sha: "0" * 40, message: "feat: reads CSV", parents: [])
-  BRANCHES = [FIRST, SECOND, THIRD, PARENT].to_h { [it, "bisect/#{it.sha}"] }.freeze
+  BRANCHES = [FIRST, SECOND, THIRD, BROKE, PARENT].to_h { [it, "bisect/#{it.sha}"] }.freeze
 
   def initialize(name)
     super
@@ -50,6 +50,13 @@ class BisectTestCase < BuildCopTestCase
   def failing(commit) = tried_with(commit, [2, "failure"])
 
   def passing(commit) = tried_with(commit, [1, "success"], [])
+
+  def without_test(commit, attempt, jobs = [])
+    # As tried_with, for a run in which the job that failed on the branch
+    # didn't run, as GitHub leaves out a job whose `if:` is false.
+    tried_with(commit, attempt, jobs)
+    hold(passed: { **held.fetch(:passed, {}), 9 + @bisects.size => ["lint"] })
+  end
 
   def branched(*tried)
     # The branches of `tried` are still there, beside a branch of another

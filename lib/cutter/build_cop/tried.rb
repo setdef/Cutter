@@ -1,67 +1,38 @@
 # frozen_string_literal: true
 
-require_relative "red_jobs"
-require_relative "reruns"
-require_relative "report"
-require_relative "rerun"
-require_relative "runner_wait"
+require_relative "trial_jobs"
+require_relative "untold"
 
 module Cutter
   module BuildCop
     class Tried
-      def initialize(trial, run, github, jobs)
+      def initialize(trial, run, github, wanted)
         @trial = trial
         @run = run
-        @github = github
-        @jobs = jobs
+        @wanted = wanted
+        @jobs = TrialJobs.new(run, github, wanted)
       end
 
-      def failing
-        return false if @run.passed?
-        # CI that can't start is red, whichever jobs the branch's run failed.
-        return true unless red.started?
-        return false unless @jobs.started?
+      def verdict
+        return :fails if failed?
 
-        # A job that failed on the branch and again in a rerun on the trial
-        # says the commit fails as the branch did.
-        judged if @run.rerun?
+        # A trial whose failed jobs may pass on a rerun, or that didn't run a
+        # job that failed on the branch, says nothing of the commit.
+        passed? ? :passes : :untold
       end
 
-      def short = @trial.short
-
-      def pending(failure, _suspects) = stalled(failure)
+      def pending(failure, _suspects) = Untold.new(@trial, @run, @jobs, failure).decision
 
       private
 
-      def stalled(failure)
-        # The report of a stranded job says where the trial ran itself.
-        placed = failure.before(@run.placed(@trial.place))
-        # A rerun that ended gets here only for want of a runner, and a trial
-        # reports that in its own words, not the branch's.
-        step = Reruns.new(placed).decision unless @run.rerun?
-        step || retried(placed) || Report.new(failure.before(@run), unplaced)
+      def failed?
+        # A job that failed on the branch and again in a rerun on the trial
+        # says the commit fails as the branch did. A run that never started
+        # failed no job, so a trial repeats it only by not starting either.
+        @wanted.started? ? @jobs.final? && @jobs.failed? : !@jobs.started?
       end
 
-      def retried(failure)
-        # A job that never got a runner gets the reruns it gets on the branch.
-        Rerun.new(failure) unless failure.runner_wait.over?(@run)
-      end
-
-      def judged
-        return true if @jobs.shares?(red)
-
-        # A job that never got a runner says nothing of the commit.
-        false if stranded.none?
-      end
-
-      def red = @red ||= RedJobs.of(@run.red_jobs(@github))
-
-      def stranded = red.stranded(@jobs.ran)
-
-      def unplaced
-        "Its job #{stranded} never got a runner #{@trial.place}, so the build cop can't tell whether that commit " \
-          "fails it, and reverts nothing. It runs such a job again only #{RunnerWait::LIMITS}."
-      end
+      def passed? = !@wanted.started? || (@jobs.final? && @jobs.seen?)
     end
   end
 end

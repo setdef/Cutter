@@ -9,9 +9,7 @@ module Cutter
         @trial = trial
       end
 
-      def failing = nil
-
-      def short = @trial.short
+      def verdict = :untold
 
       def pending(failure, suspects) = Bisect.next(failure, suspects, @trial)
     end

@@ -11,8 +11,16 @@ class GitHubClientSkippedRedJobsTest < ClientTestCase
 
   def test_leaves_out_a_job_skipped_for_a_job_that_never_got_a_runner
     stand_in.on(JOBS, { jobs: [NO_RUNNER, SKIPPED] })
-    red = cop.red_jobs(12, 1)
+    red = cop.attempt_jobs(12, 1).red
 
     assert_equal [["build (macos)"], true], [red.map(&:to_s), Cutter::BuildCop::RedJobs.new(red).runnerless?]
+  end
+
+  def test_lists_only_a_job_that_succeeded_as_passed_and_asks_once
+    lint = { id: 3, name: "lint", conclusion: "success", steps: [], runner_name: "" }
+    stand_in.on(JOBS, { jobs: [NO_RUNNER, SKIPPED, lint] })
+    jobs = cop.attempt_jobs(12, 1)
+
+    assert_equal [["build (macos)"], ["lint"], 1], [jobs.red.map(&:to_s), jobs.passed, stand_in.requests.size]
   end
 end

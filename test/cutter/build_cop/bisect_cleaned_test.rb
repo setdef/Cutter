@@ -23,8 +23,18 @@ class BuildCopBisectCleanedTest < BisectTestCase
   end
 
   def test_deletes_the_branches_after_a_report
-    deleted = branched(FIRST, PARENT)
-    [SECOND, FIRST, PARENT].each { failing(it) }
+    assert_cleaned(FIRST, PARENT) { [SECOND, FIRST, PARENT].each { failing(it) } }
+  end
+
+  def test_deletes_the_branches_after_a_report_that_no_commit_fails
+    assert_cleaned(SECOND, BROKE) { [SECOND, THIRD, BROKE].each { passing(it) } }
+  end
+
+  private
+
+  def assert_cleaned(*tried)
+    deleted = branched(*tried)
+    yield
     decision.take(live)
 
     assert_equal deleted, github.changes

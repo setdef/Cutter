@@ -37,9 +37,9 @@ class FakeCI
     @held.runs
   end
 
-  def red_jobs(run, _attempt)
-    @requests << :red_jobs
-    @held.jobs.fetch(run)
+  def attempt_jobs(run, _attempt)
+    @requests << :attempt_jobs
+    @held.jobs_of(run)
   end
 
   def commits(base, head)

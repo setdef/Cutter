@@ -27,7 +27,7 @@ module Cutter
 
       def runner_wait = @guarded.runner_wait
 
-      def red_jobs = @red_jobs ||= RedJobs.of(@run.red_jobs(@github))
+      def red_jobs = @red_jobs ||= RedJobs.of(@run.jobs(@github).red)
 
       def later = @later ||= @github.commits(@run.commit, branch)
 

@@ -27,7 +27,7 @@ module Cutter
 
       def attempt(run, number) = WorkflowRuns.attempt(get("actions/runs/#{run}/attempts/#{number}").json)
 
-      def red_jobs(run, attempt) = AttemptJobs.new(connection, repository, run, attempt).red
+      def attempt_jobs(run, attempt) = AttemptJobs.new(connection, repository, run, attempt)
 
       def rerun_failed_jobs(run) = FailedJobsRerun.new(connection, repository).request(run)
 

@@ -35,7 +35,7 @@ class BuildCopUnrevertableChangeTest < BuildCopTestCase
     hold(trunk: [PASSED, culprit], runs: [again(2, culprit, "failure"), RUNS.last])
     decision
 
-    assert_equal %i[red_jobs commits commits], github.requests
+    assert_equal %i[attempt_jobs commits commits], github.requests
   end
 
   private

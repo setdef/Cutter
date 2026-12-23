@@ -468,10 +468,9 @@ module Cutter
       # ended, from GitHub's endpoint for one attempt of a run. One request.
       def attempt: (Integer run, Integer number) -> BuildCop::Attempt
 
-      # Returns the jobs of the attempt numbered `attempt` of the run `run`
-      # that didn't pass, as RunJobs#red reads them. One request for each
-      # page of 30 jobs.
-      def red_jobs: (Integer run, Integer attempt) -> Array[BuildCop::RedJob]
+      # Returns the jobs of the attempt numbered `attempt` of the run `run`.
+      # One request for each page of 30 jobs, when first needed.
+      def attempt_jobs: (Integer run, Integer attempt) -> AttemptJobs
 
       # Runs the failed jobs of the run `run` again, with GitHub's endpoint
       # for that. Raises Error unless GitHub answers 2xx, and Denied, a kind
@@ -715,6 +714,10 @@ module Cutter
       # failed, timed out, or was canceled, and whether it got a runner.
       def red: () -> Array[BuildCop::RedJob]
 
+      # Returns the name of each job that succeeded, which leaves out one
+      # GitHub skipped.
+      def passed: () -> Array[String]
+
       @connection: Connection
       @path: String
 
@@ -729,7 +732,11 @@ module Cutter
       # `repos/acme/invoice`.
       def initialize: (Connection connection, String repository, Integer | String run, Integer attempt) -> void
 
+      # Returns what RunJobs#all returns, asking GitHub once.
+      def all: () -> Array[Hash[String, untyped]]
+
       @attempt: Integer
+      @all: Array[Hash[String, untyped]]?
 
       private def listing: () -> String
     end

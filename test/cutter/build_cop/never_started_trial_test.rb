@@ -28,13 +28,21 @@ class BuildCopNeverStartedTrialTest < BisectTestCase
     assert_equal [THIRD.sha, 0], [decision.commit, github.changes.size]
   end
 
-  def test_counts_a_trial_that_never_started_as_failing_when_the_branch_ran_jobs
-    failing(THIRD)
-    unstarted(SECOND)
-    passing(FIRST)
-    passing(PARENT)
+  def test_reports_a_trial_that_never_started_when_the_branch_ran_jobs
+    without_test(SECOND, [1, "failure"])
+    hold(passed: { 10 => [] })
 
-    assert_equal ["revert", SECOND.sha], [decision.action, decision.commit]
+    assert_equal [["report", "", "2"], []], [outputs, github.changes]
+  end
+
+  def test_reverts_the_last_commit_untried_when_every_commit_before_it_let_ci_start
+    # GitHub refuses to start a workflow at a commit that breaks it, so a trial
+    # there shows nothing more.
+    hold_never_started
+    passing(SECOND)
+    passing(THIRD)
+
+    assert_equal ["revert", BROKE.sha, "2"], outputs
   end
 
   private

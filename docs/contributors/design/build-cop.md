@@ -35,6 +35,8 @@ Each run of the build cop takes one step of a bisection, and learns the earlier 
 - **A trial's red run is rerun by the same rule as the branch's,** so the build cop never blames a commit for a flaky job on a trial. A new run of the whole workflow lost: it would drop the jobs that passed, and the build cop would judge it as a first attempt again.
 - **The trials' branches are deleted once the bisection finds its commit.** Deleting each trial's branch once its CI run ends lost: a branch left while the bisection goes on shows a person reading the repository what the build cop is doing.
 - **The first suspect's parent is tried too,** since it last passed on the branch, perhaps long ago.
+- **The last suspect is tried too, once every other passes** ([setdef/Cutter#169](https://github.com/setdef/Cutter/issues/169)). The build cop blames a commit only for a failure it saw again where it tried the commit, and until then only the branch's run has shown this one to fail. A failure from outside the code, or of a job that does its work on trunk alone, would otherwise be blamed on it. Trying it before the others lost: every bisection would cost a CI run and a step more, and this way only one that ends at the last suspect does. For a run that never started it isn't tried, since GitHub answers 422 to a dispatch of a workflow it can't parse ([cli/cli#12610](https://github.com/cli/cli/issues/12610)), and the build cop would take that for a fault of the caller's setup.
+- **A job that didn't run in a trial is no pass.** A trial passes a commit only when each job that failed on the branch ran there and passed. Trying a neighbor of a commit whose trial skipped the job, as `git bisect skip` does, lost: a job that never runs on a `bisect/` branch would cost a CI run for every suspect, and end in the same report. So did counting a job as passed when the workflow at the commit lacks it: a job inside a called workflow is as absent when GitHub skips the call, and the two look the same in GitHub's answer.
 
 ## A per-push workflow
 
@@ -105,7 +107,7 @@ Facts about GitHub that more than one part of the build cop depends on. The prob
 - GitHub doesn't send a `workflow_run` event when a CI run that the run's token started with `workflow_dispatch` ends. It sends one when a rerun of a push's run ends, and keeps the pusher as that run's `actor` ([setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48)).
 - `workflow_dispatch` takes a branch or a tag, not a commit, and the run tests the branch's tip at the time. So each trial gets a branch.
 - GitHub refuses a push made with the run's token that changes a file in `.github/workflows/`, and a reference made with that token at a commit whose workflow files differ from the default branch's ([setdef/Cutter#8](https://github.com/setdef/Cutter/issues/8), [setdef/Cutter#15](https://github.com/setdef/Cutter/issues/15)).
-- GitHub's endpoint for one attempt of a run gives that attempt's conclusion and jobs, and its list of runs keeps a run's `head_branch` after the branch is deleted ([ADR 0004](../decisions/0004-the-build-cop-keeps-no-state-between-runs-and-decides-each-branchs-next-step-from-githubs-answers-alone.md)).
+- GitHub's endpoint for one attempt of a run gives that attempt's conclusion and jobs, those that a rerun of the failed jobs carried over among them, and its list of runs keeps a run's `head_branch` after the branch is deleted ([ADR 0004](../decisions/0004-the-build-cop-keeps-no-state-between-runs-and-decides-each-branchs-next-step-from-githubs-answers-alone.md)).
 - GitHub cancels a run waiting in a concurrency group when a newer one is queued, unless the group has `queue: max`.
 - GitHub runs a `schedule` or `workflow_run` workflow from the newest commit on the default branch, so the build cop reads its settings file there, and delays or drops scheduled runs under load.
 - GitHub answers a rate limit with 403 or 429, and marks a primary limit with `x-ratelimit-remaining` of 0 but a secondary one only at times ([Rate limits for the REST API](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)). A 403 with neither header can't be told from a refusal without reading the body, whose wording GitHub doesn't document.
@@ -118,7 +120,7 @@ Facts about GitHub that more than one part of the build cop depends on. The prob
 - **A bisection on a release branch.** GitHub compares a new reference's workflow files with the default branch's, so a `bisect/` branch on a `release/X.Y` whose workflow files differ from trunk's is refused, run after run, until a person puts the branch right.
 - **A per-push workflow whose pushes share a group.** GitHub replaces the waiting run with a newer push's, the next run tests several commits, and the build cop leaves its red runs to the CI workflow.
 - **A push between a revert and the run it starts.** The started run tests the branch's tip, so no per-push run tests the revert alone.
-- **A trial's job names.** A trial is judged by the names of the jobs that failed on the branch, so when a person renamed a CI workflow's jobs within the batch, the build cop judges a commit by jobs it may lack.
+- **A trial's job names.** A trial is judged by the names of the jobs that failed on the branch, so when a person renamed a CI workflow's jobs within the batch, or added the failing one, the trials of the commits before lack it, and the build cop reports the run.
 - **A run created a moment before the watch lists.** GitHub may not list it yet; the next run of the build cop picks it up.
 - **Runs that other workflows started with their run's token** have the same `actor`, so the watch watches them too.
 - **A `bisect/` branch made with the App's token.** GitHub starts every caller workflow that runs on a push to any branch for it.
@@ -127,4 +129,4 @@ Facts about GitHub that more than one part of the build cop depends on. The prob
 ## What it doesn't do
 
 - It runs none of the caller's code, and deletes only `bisect/` branches.
-- It leaves a batch's `bisect/` branches where they are when the bisection ends another way than by finding its commit, such as when a person puts the branch right meanwhile, or when the build cop reports a trial because a job of the branch's never got a runner in it.
+- It leaves a batch's `bisect/` branches where they are when the bisection ends another way than by finding its commit, such as when a person puts the branch right meanwhile, or when the build cop reports a trial because a job of the branch's never got a runner, or didn't run, in it.

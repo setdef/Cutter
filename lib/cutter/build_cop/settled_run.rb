@@ -34,7 +34,7 @@ module Cutter
 
       def counted? = @attempt.counted?
 
-      def red_jobs(github) = github.red_jobs(@run.id, @attempt.number)
+      def jobs(github) = github.attempt_jobs(@run.id, @attempt.number)
 
       def to_s
         named = @run.named(@label)

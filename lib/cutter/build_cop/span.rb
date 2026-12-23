@@ -13,6 +13,8 @@ module Cutter
 
       def narrow? = @failed - @passed == 1
 
+      def last_of?(suspects) = @failed == suspects.size - 1
+
       def middle = (@passed + @failed) / 2
 
       def tried? = !@passed.negative?

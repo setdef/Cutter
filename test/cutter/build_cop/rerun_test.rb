@@ -33,7 +33,7 @@ class BuildCopRerunTest < BuildCopTestCase
   def test_asks_only_for_the_red_jobs
     decision.summary
 
-    assert_equal [:red_jobs], github.requests
+    assert_equal [:attempt_jobs], github.requests
   end
 
   def test_names_a_job_as_the_text_it_is_in_markdown

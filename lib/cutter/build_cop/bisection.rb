@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-require_relative "found"
+require_relative "judge"
+require_relative "last_suspect"
 require_relative "span"
 
 module Cutter
@@ -9,7 +10,7 @@ module Cutter
       def initialize(failure, suspects, trials)
         @failure = failure
         @suspects = suspects
-        @trials = trials
+        @judge = Judge.new(failure, suspects, trials)
       end
 
       def decision
@@ -21,35 +22,11 @@ module Cutter
       private
 
       def search(span)
-        return found(span) if span.narrow?
+        return LastSuspect.new(@failure, @suspects, @judge).decision(span) if span.narrow?
 
-        tried = tried(@suspects.fetch(span.middle).sha)
-        case tried.failing
-        when true then search(span.earlier)
-        when false then search(span.later)
-        else tried.pending(@failure, @suspects)
-        end
+        @judge.step(@suspects.fetch(span.middle).sha,
+                    fails: -> { search(span.earlier) }, passes: -> { search(span.later) })
       end
-
-      def found(span)
-        found = Found.new(@failure, @suspects, @suspects.fetch(span.failed))
-        # Each suspect's parent passed in a trial of this bisection but the
-        # first's, which last passed on the branch, perhaps long ago.
-        span.tried? ? found.blamed(branched) : by_parent(found)
-      end
-
-      def by_parent(found)
-        tried = tried(found.parent)
-        case tried.failing
-        when true then found.parent_fails(tried, branched)
-        when false then found.blamed(branched)
-        else tried.pending(@failure, @suspects)
-        end
-      end
-
-      def tried(commit) = @failure.tried(@trials.of(commit))
-
-      def branched = @trials.branched(@suspects)
     end
   end
 end
