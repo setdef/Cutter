@@ -50,7 +50,15 @@ module Cutter
         clone.push_with(@app)
       end
 
+      def start_ci(branch) = start_missing(@workflows.batched, branch)
+
+      def start_per_push(branch) = start_missing(@workflows.per_push, branch)
+
       private
+
+      def start_missing(workflow, branch)
+        started([workflow].compact, branch, "the build cop's next run starts it there")
+      end
 
       def started(workflows, branch, later)
         # What a refusal leaves: the branch is there, and a run of CI on it is
