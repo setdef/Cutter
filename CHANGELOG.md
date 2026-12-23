@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.14] - 2026-12-23
+
 ### Fixed
 
 - The build cop's watch keeps following a run when GitHub answers with a status of 5xx or 429, or doesn't answer: it asks again a minute later, within its 50 minutes. Before, it stopped at the first such answer and left the run to the build cop's schedule: [Watching the runs it started](docs/reference/build-cop.md#watching-the-runs-it-started).
@@ -505,7 +507,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.13...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.14...HEAD
+[0.10.14]: https://github.com/setdef/Cutter/releases/tag/v0.10.14
 [0.10.13]: https://github.com/setdef/Cutter/releases/tag/v0.10.13
 [0.10.12]: https://github.com/setdef/Cutter/releases/tag/v0.10.12
 [0.10.11]: https://github.com/setdef/Cutter/releases/tag/v0.10.11
