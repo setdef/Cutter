@@ -1,7 +1,10 @@
 # frozen_string_literal: true
 
-require "cutter/new_changes"
+require "cutter/changelog_file"
+require "cutter/history"
+require "cutter/late_entries"
 require "cutter/project"
+require "cutter/project_tags"
 require "support/late_trunk"
 
 class LateEntriesTestCase < Minitest::Test
@@ -35,7 +38,13 @@ class LateEntriesTestCase < Minitest::Test
 
   def documentation(...) = trunk.commit("README.md", ...)
 
-  def news(github = trunk.github) = Cutter::NewChanges.at(github, Cutter::Project.new("CHANGELOG.md"), trunk.tip)
+  def changelog(github = trunk.github) = Cutter::ChangelogFile.new(github, LateTrunk::PATH, trunk.tip)
 
-  def told_apart = news.then { [it.changes.map(&:text), it.doubted.map(&:to_s)] }
+  def history(github = trunk.github)
+    Cutter::History.new(github, trunk.tip, Cutter::ProjectTags.new(github, Cutter::Project.new(LateTrunk::PATH)))
+  end
+
+  def late(github = trunk.github) = Cutter::LateEntries.new(changelog(github), history(github))
+
+  def told_apart = late.then { [it.fresh.map(&:text), it.doubted.map(&:to_s)] }
 end

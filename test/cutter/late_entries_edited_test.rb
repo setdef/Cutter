@@ -33,7 +33,7 @@ class LateEntriesEditedTest < LateEntriesTestCase
     recorded
     code(["Export."], RECORDED)
     github = trunk.github
-    news(github).doubted
+    late(github).doubted
 
     refute_includes github.requests, :commits
   end
