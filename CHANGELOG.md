@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The build cop reverts a commit whose lines have a later commit's lines right beside them, such as a changelog entry with the next commit's entry below it. The revert takes out the lines the commit added and keeps every later line. Before, it reported the conflict and left the branch red for a person: [A revert beside later lines](docs/reference/build-cop.md#a-revert-beside-later-lines).
+
 ## [0.10.18] - 2026-12-23
 
 ### Fixed

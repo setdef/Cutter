@@ -19,17 +19,15 @@ module Cutter
 
       def revert(commit, message)
         @fetch.call(commit)
-        _, applied = @git.try(["revert", "--no-commit", commit])
-        return conflicts unless applied
-
-        @checkout.commit(message)
-        []
+        paths = unreverted(commit)
+        @checkout.commit(message) if paths.empty?
+        paths
       end
 
       def undoes?(later, commit)
         @fetch.call(later, commit)
-        # A commit that undoes another holds the tree that git's revert of the
-        # other makes on the commit's own parent.
+        # A commit that undoes another holds the tree that the revert of
+        # the other makes on the commit's own parent.
         Reversal.new(@git, commit, "#{later}^").tree == @git.run(["rev-parse", "#{later}^{tree}"]).strip
       rescue FetchDenied
         # Every run gets the same answer, which a commit the remote lacks
@@ -45,6 +43,21 @@ module Cutter
       def push_with(credentials) = landed(@checkout.push_with(credentials))
 
       private
+
+      def unreverted(commit)
+        _, applied = @git.try(["revert", "--no-commit", commit])
+        return [] if applied
+
+        paths = conflicts
+        take_out(commit) ? [] : paths
+      end
+
+      def take_out(commit)
+        # git conflicts where a later commit's lines touch the commit's, even
+        # when it can revert the commit without changing them.
+        tree = Reversal.new(@git, commit, "HEAD").tree
+        @git.run(["read-tree", tree]) if tree
+      end
 
       def landed(answer)
         # A person's push that came first may be the fix, and a push that

@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "conflicts"
 require_relative "../git"
 
 module Cutter
@@ -17,13 +18,19 @@ module Cutter
       end
 
       def tree
-        # git reverts a commit by merging its parent into the branch, with the
-        # commit as the merge's base.
-        answer, status = @git.attempt(["merge-tree", "--write-tree", "--merge-base=#{@commit}", @onto, "#{@commit}^"])
+        answer, status = @git.attempt(merge)
         # Without the option, the run would judge every revert as no revert.
         raise OldGit, TOO_OLD if status.exitstatus == USAGE
 
-        answer.lines.first&.strip if status.success?
+        status.success? ? answer.delete_suffix("\0") : Conflicts.new(@git, answer).tree
+      end
+
+      private
+
+      def merge
+        # git reverts a commit by merging its parent into the branch, with the
+        # commit as the merge's base.
+        ["merge-tree", "--write-tree", "-z", "--merge-base=#{@commit}", @onto, "#{@commit}^"]
       end
     end
   end

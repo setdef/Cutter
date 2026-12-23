@@ -40,9 +40,26 @@ Each run of the build cop takes one step of a bisection, and learns the earlier 
 
 A caller may name a workflow that runs once for each push, so a red run there shows its commit ([setdef/Cutter#37](https://github.com/setdef/Cutter/issues/37)). Its step comes first, and when that step acts on GitHub it is the branch's only step in the run. The build cop can blame one commit for both workflows' red runs, and two reverts of it in one run would make the second push lose the race and fail the run. A step that pushes, reruns, or starts nothing can't lose that race, so the CI workflow's step follows a per-push `Clear` or `Report` in the same run.
 
+## Reverting beside later lines
+
+git reports a conflict when two changes touch, even when neither changed the other's lines, so in a changelog that gets an entry per commit, git can revert only the last commit ([setdef/Cutter#154](https://github.com/setdef/Cutter/issues/154)). For a file that conflicts, the build cop asks git for two diffs with no context, one of what the commit changed and one of what later commits changed since. Together they show where each of the commit's lines stands on the branch and whether a later commit touched it, and the lines come out by those places.
+
+`Reversal` makes that tree both for the revert the build cop pushes and for [telling a revert](#telling-a-revert), so a later run knows the revert by making it again. No sign beyond the line `This reverts commit SHA.` is needed. A trailer that says how the revert was made lost: anyone can write one, and it says nothing about what the commit undid.
+
+The ways to make the revert that lost:
+
+- **`git revert` with `-X ours` or `-X theirs`, or a `union` merge.** `-X theirs` drops the later commit's lines, and the other two keep the reverted commit's.
+- **`git apply --reverse --unidiff-zero`.** With no context, git looks for the lines by their text near a line number, so it can take out the same text that another commit wrote elsewhere in the file.
+- **`git blame`,** to find the lines the commit wrote. It needs every commit since, and the clone fetches only the branch's tip and the commit with its parent.
+- **A merge driver of Cutter's.** git would call it for every file both sides changed, and not only those that conflict, and through a shell.
+- **`CommonLines`,** which compares entries for the release workflow, in place of git's diff. Its table grows with the product of the two files' lengths.
+- **Reading the changelog as a changelog.** It would leave the same conflict in every other file that commits add lines to, such as a list of pins.
+
+A line that a later commit added among the reverted commit's lines is a conflict, though the lines around it could come out: it may be the body of a method or the entry under a heading that the revert would take away. The build cop sees that only by position, so a heading added at the end of a file goes, and a later entry under it stays.
+
 ## Telling a revert
 
-A commit counts as a revert of a suspect only when its message has the line `This reverts commit SHA.` with the suspect's SHA and `git merge-tree` finds that its tree is what `git revert` makes of the suspect there ([setdef/Cutter#47](https://github.com/setdef/Cutter/issues/47)). git judges what git made, so a revert of a binary file or of a commit with thousands of files counts, and a commit that only mentions the SHA, or undoes part of the change, doesn't.
+A commit counts as a revert of a suspect only when its message has the line `This reverts commit SHA.` with the suspect's SHA and `git merge-tree` finds that its tree is what the build cop's revert of the suspect makes there ([setdef/Cutter#47](https://github.com/setdef/Cutter/issues/47)). git judges what git made, so a revert of a binary file or of a commit with thousands of files counts, and a commit that only mentions the SHA, or undoes part of the change, doesn't.
 
 - **GitHub's patches lost:** GitHub leaves out the patch of a diff with binary data, lists at most 3,000 files of a commit, and Ruby's standard library can't read a unified diff.
 - **`git patch-id` lost:** a patch ID covers the lines around each change, so a revert made after a nearby change gets another ID.

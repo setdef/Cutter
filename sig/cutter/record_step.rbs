@@ -7,6 +7,10 @@ module Cutter
   # reads git's answer. It is never in the message, which goes to a log that
   # other people read.
   class GitFailure < StandardError
+    # Returns the failure of the git command `arguments`, which wrote `stderr`
+    # on standard error.
+    def self.of: (Array[String] arguments, String stderr) -> GitFailure
+
     # Returns what git wrote on standard error, or an empty String for a
     # failure that came from no command, as a revert that reverts nothing.
     def stderr: () -> String
@@ -61,12 +65,17 @@ module Cutter
     # (129) from one that failed (128).
     def attempt: (Array[String] arguments) -> [String, Process::Status]
 
+    # Runs git as #run does, with no settings, gives it `input` on standard
+    # input, and returns what it wrote on standard output, both byte for byte
+    # on every system. Raises GitFailure as #run does.
+    def bytes: (Array[String] arguments, ?String input) -> String
+
     @folder: String
     @log: IO | StringIO
     @variables: Hash[String, String]
 
     private def command: (Array[String] settings, Array[String] words) -> Array[String]
-    private def capture: (Array[String] line, Hash[String, String] variables) -> [String, String, Process::Status]
+    private def capture: (Array[String] line, Hash[String, String] variables, **untyped) -> [String, String, Process::Status]
   end
 
   # What gives git a token, as Credentials does.

@@ -83,13 +83,13 @@ module Cutter
       def branch: () -> String
 
       # Fetches the branch's tip and the commit `commit`, reverts the commit
-      # on the tip, and commits the revert with `message`. Returns the path
-      # of each file the revert conflicts in, and commits nothing then, or an
-      # empty Array when the revert applied.
+      # on the tip, as Reversal does, and commits the revert with `message`.
+      # Returns the path of each file the revert conflicts in, and commits
+      # nothing then, or an empty Array when the revert applied.
       def revert: (String commit, String message) -> Array[String]
 
       # Returns true when the commit `later`, by its full SHA, undoes the
-      # commit `commit`: its tree is the one `git revert` makes of `commit` on
+      # commit `commit`: its tree is the one that #revert makes of `commit` on
       # `later`'s parent. Returns false when it undoes part of the change or
       # none of it, or when either commit can't be fetched. Raises
       # Cutter::OldGit when the clone's git is older than 2.40. It fetches and
@@ -1722,15 +1722,233 @@ module Cutter
       # `git` can read, in a repository that holds both with their parents.
       def initialize: (Git git, String commit, String onto) -> void
 
-      # Returns the ID of the tree that `git revert` leaves, or nil when the
-      # revert conflicts or git can't make it, as for a commit with no
-      # parent. Needs git 2.40 or later: raises OldGit when git doesn't know
-      # the option of `git merge-tree` that it needs.
+      # Returns the ID of the tree that the revert leaves: `git revert`'s, or,
+      # when that conflicts only in lines, the one Conflicts#tree gives.
+      # Returns nil when the revert conflicts otherwise or git can't make it,
+      # as for a commit with no parent. Changes the repository's index when
+      # `git revert` conflicts. Needs git 2.40 or later: raises OldGit when
+      # git doesn't know the option of `git merge-tree` that it needs.
       def tree: () -> String?
 
       @git: Git
       @commit: String
       @onto: String
+
+      private def merge: () -> Array[String]
+    end
+
+    # The files in which `git revert` of a commit conflicts.
+    class Conflicts
+      # What git's message for a conflict starts with.
+      CONFLICT: String
+
+      # What git's message for a conflict in the lines of a file starts with.
+      IN_LINES: String
+
+      # Reads `answer`, what `git merge-tree --write-tree -z` wrote for a
+      # merge that conflicts, or nothing. `git` runs in the repository.
+      def initialize: (Git git, String answer) -> void
+
+      # Returns the ID of the tree of the revert when every conflict is in the
+      # lines of a file and ConflictedFile#entry can revert every such file,
+      # with the other files as git merged them, and nil otherwise. Replaces
+      # the repository's index with that tree.
+      def tree: () -> String?
+
+      @git: Git
+      @merged: String
+      @stages: Array[String]
+      @messages: Array[String]
+
+      private def only_in_lines?: () -> bool
+      private def written: (Array[String] entries) -> String
+    end
+
+    # A file in which `git revert` of a commit conflicts.
+    class ConflictedFile
+      # Returns the files of `stages`, git's lines for the files of a merge
+      # that conflict, each `MODE BLOB STAGE`, a tab, and the file's path.
+      def self.all: (Blobs blobs, Array[String] stages) -> Array[ConflictedFile]
+
+      # Makes the file at `path` from `versions`, the mode, blob, and stage of
+      # each version of it that git lists, in the order of their stages.
+      def initialize: (Blobs blobs, String path, Array[Array[String]] versions) -> void
+
+      # Returns the line that `git update-index -z --index-info` reads for the
+      # file with the commit's change to it undone, and stores that file in
+      # the repository. The lines the commit added are gone, the lines it
+      # removed are back, and every other line is as the branch has it.
+      # Returns nil when a later commit changed a line the commit added, or
+      # added one among them; when a later commit changed or added a line
+      # beside one the commit changed or removed; and when one of the
+      # versions lacks the file, or its mode differs between them.
+      def entry: () -> String?
+
+      @path: String
+      @modes: Array[String]
+      @versions: FileVersions
+    end
+
+    # The versions of a file that a conflicting merge started from.
+    class FileVersions
+      # The stage of the reverted commit's version of a file, which is the
+      # base of the merge that git reverts the commit with.
+      COMMIT: String
+
+      # The stage of the branch's version.
+      BRANCH: String
+
+      # The stage of the version from before the reverted commit.
+      PARENT: String
+
+      # Holds `stages`, the blob of each version by its stage, which `blobs`
+      # reads.
+      def initialize: (Blobs blobs, Hash[String, String] stages) -> void
+
+      # Stores the branch's version with the commit's changes undone, as
+      # RevertedText does, and returns its blob's ID. Returns nil when it
+      # can't undo every change, or one of the versions lacks the file.
+      def reverted: () -> String?
+
+      @blobs: Blobs
+      @stages: Hash[String, String]
+
+      private def hunks: (String from, String to) -> Array[Hunk]
+      private def lines: (String stage) -> Array[String]
+    end
+
+    # The versions of files that a repository stores, as git's blobs.
+    class Blobs
+      # Reads and stores blobs in the repository `git` runs in.
+      def initialize: (Git git) -> void
+
+      # Returns the changes between the blobs `from` and `to`.
+      def hunks: (String from, String to) -> Array[Hunk]
+
+      # Returns the lines of the blob `blob`, each with its line ending, byte
+      # for byte.
+      def lines: (String blob) -> Array[String]
+
+      # Stores the file whose lines are `lines`, and returns its blob's ID.
+      def store: (Array[String] lines) -> String
+
+      @git: Git
+    end
+
+    # A branch's version of a file with one commit's changes to it undone.
+    class RevertedText
+      # Undoes `changes`, the commit's changes to the file, beneath `later`,
+      # the later commits' changes to it.
+      def initialize: (Array[Hunk] changes, LaterHunks later) -> void
+
+      # Returns true when every change can be undone, as LaterHunks#spare?
+      # says.
+      def whole?: () -> bool
+
+      # Returns the lines of `branch`, the branch's version, with the lines
+      # the commit added gone, and the lines it removed back from `parent`,
+      # the version before the commit. Ask only when #whole? is true.
+      def lines: (Array[String] parent, Array[String] branch) -> Array[String]
+
+      @changes: Array[Hunk]
+      @later: LaterHunks
+    end
+
+    # The changes later commits made to a file since a commit.
+    class LaterHunks
+      # Holds `hunks`, from the commit's version of the file to the branch's.
+      def initialize: (Array[Hunk] hunks) -> void
+
+      # Returns true when no later commit changed a line within the reach of
+      # `change`, a change the commit made, or added one inside that reach.
+      def spare?: (Hunk change) -> bool
+
+      # Returns where the lines that `change` added stand in the branch's
+      # version. Ask only when #spare? is true.
+      def place: (Hunk change) -> LineSpan
+
+      @hunks: Array[Hunk]
+    end
+
+    # One change in a diff of two versions of a file.
+    class Hunk
+      # Matches the first line of a hunk, with the span of each version.
+      HEADER: Regexp
+
+      # Returns the hunks of `diff`, which git made with no lines of context.
+      def self.all: (String diff) -> Array[Hunk]
+
+      # Makes the change that replaced the lines `removed` of the earlier
+      # version with the lines `added` of the later one. A span with no lines
+      # is where they would be.
+      def initialize: (LineSpan removed, LineSpan added) -> void
+
+      # The lines the change removed, in the earlier version.
+      attr_reader removed: LineSpan
+
+      # The lines the change added, in the later version.
+      attr_reader added: LineSpan
+
+      # Returns how many lines longer the change made the file.
+      def growth: () -> Integer
+
+      # Returns true when the change is above `span`, lines of the earlier
+      # version.
+      def above?: (LineSpan span) -> bool
+
+      # Returns true when the change is above or below `span`, lines of the
+      # earlier version, and neither changed one of them nor added one among
+      # them.
+      def clear_of?: (LineSpan span) -> bool
+
+      # Returns the lines of the later version that have to be unchanged for
+      # the change to be undone: the added ones, and also one line on each side
+      # when the change removed a line.
+      def reach: () -> LineSpan
+
+      @removed: LineSpan
+      @added: LineSpan
+    end
+
+    # Lines of a file that follow one another, by their place from 0.
+    class LineSpan
+      # Returns the span that a hunk's first line gives as `text`, such as
+      # `8`, `8,2`, or `8,0`.
+      def self.at: (String text) -> LineSpan
+
+      # Makes the span of `size` lines from the place `first` on.
+      def initialize: (Integer first, Integer size) -> void
+
+      # The place of the first line.
+      attr_reader first: Integer
+
+      # How many lines there are.
+      attr_reader size: Integer
+
+      # Returns the place after the last line.
+      def after: () -> Integer
+
+      # Returns true when the span has no lines.
+      def empty?: () -> bool
+
+      # Returns true when every line is above `other`. A span with no lines is
+      # above the lines that start at its place.
+      def above?: (LineSpan other) -> bool
+
+      # Returns the span `count` lines further down.
+      def moved: (Integer count) -> LineSpan
+
+      # Returns the span with one more line on each side.
+      def widened: () -> LineSpan
+
+      # Returns `lines`, a file's, with `others` in place of the span's.
+      def replaced: (Array[String] lines, Array[String] others) -> Array[String]
+
+      # Returns the lines of `lines`, a file's, that the span holds.
+      def among: (Array[String] lines) -> Array[String]
+
+      @first: Integer
+      @size: Integer
     end
 
     # A clone of a branch, made with git in a folder of its own.
@@ -1743,27 +1961,27 @@ module Cutter
       def branch: () -> String
 
       # Fetches the branch's tip, and the commit `commit` with its parent, by
-      # their full SHAs, reverts the commit on the tip, and commits the revert
-      # with `message`, as Checkout::IDENTITY. Returns the path of each file
-      # the revert conflicts in, and commits nothing then, or an empty Array
-      # when the revert applied. Raises FetchDenied when GitHub refused the
-      # fetch for want of access, as FetchAnswer#denied says. Raises
-      # GitFailure when git fails otherwise, with `git revert failed` when it
-      # reverts nothing and names no conflict, as for a merge commit.
+      # their full SHAs, reverts the commit on the tip, as Reversal does, and
+      # commits the revert with `message`, as Checkout::IDENTITY. Returns the
+      # path of each file the revert conflicts in, and commits nothing then, or
+      # an empty Array when the revert applied. Raises FetchDenied when GitHub
+      # refused the fetch for want of access, as FetchAnswer#denied says.
+      # Raises GitFailure when git fails otherwise, with `git revert failed`
+      # when it reverts nothing and names no conflict, as for a merge commit,
+      # and OldGit when `git revert` conflicts and git is older than 2.40.
       def revert: (String commit, String message) -> Array[String]
 
       # Fetches the branch's tip, and the commits `later` and `commit` with
       # their parents, by their full SHAs. Returns true when `later`'s tree is
-      # the one `git revert` makes of `commit` on `later`'s parent, with no
-      # conflict: true for a revert git made, whatever its message says, and
-      # false for a commit that undoes part of `commit`'s change, or none of
-      # it. Returns false, too, when the remote lacks either commit, or
-      # `commit` has no parent. Needs git 2.40 or later: raises OldGit when
-      # git doesn't know the option of `git merge-tree` that it needs.
-      # Raises FetchDenied when GitHub refused the fetch for want of access,
-      # as every run does until the setup changes. It
-      # checks out the branch's tip, so it discards a revert not yet pushed:
-      # ask a clone that makes no revert.
+      # the one #revert makes of `commit` on `later`'s parent: true for a
+      # revert that git or #revert made, whatever its message says, and false
+      # for a commit that undoes part of `commit`'s change, or none of it.
+      # Returns false, too, when the remote lacks either commit, or `commit`
+      # has no parent. Needs git 2.40 or later: raises OldGit when git doesn't
+      # know the option of `git merge-tree` that it needs. Raises FetchDenied
+      # when GitHub refused the fetch for want of access, as every run does
+      # until the setup changes. It checks out the branch's tip, so it discards
+      # a revert not yet pushed: ask a clone that makes no revert.
       def undoes?: (String later, String commit) -> bool
 
       # Pushes the revert to the branch, never forcing. Returns nil when it
@@ -1781,6 +1999,8 @@ module Cutter
       @fetch: Fetch
       @git: Git
 
+      private def unreverted: (String commit) -> Array[String]
+      private def take_out: (String commit) -> String?
       private def conflicts: () -> Array[String]
       private def landed: (PushAnswer answer) -> problem?
     end

@@ -4,6 +4,8 @@ require "open3"
 
 module Cutter
   class GitFailure < StandardError
+    def self.of(arguments, stderr) = new("git #{arguments.first} failed", stderr:)
+
     # @dynamic stderr
     attr_reader :stderr
 
@@ -32,7 +34,7 @@ module Cutter
 
     def run(arguments, config: [], variables: {})
       out, ok, err = try(arguments, config:, variables:)
-      ok ? out : raise(GitFailure.new("git #{arguments.first} failed", stderr: err))
+      ok ? out : raise(GitFailure.of(arguments, err))
     end
 
     def try(arguments, config: [], variables: {})
@@ -45,12 +47,17 @@ module Cutter
       [out, status]
     end
 
+    def bytes(arguments, input = "")
+      out, err, status = capture(command([], arguments), {}, stdin_data: input, binmode: true)
+      status.success? ? out : raise(GitFailure.of(arguments, err))
+    end
+
     private
 
     def command(settings, words) = ["git", "-C", @folder, *settings, *words]
 
-    def capture(line, variables)
-      out, err, status = Open3.capture3(VARIABLES.merge(@variables, variables), *line)
+    def capture(line, variables, **)
+      out, err, status = Open3.capture3(VARIABLES.merge(@variables, variables), *line, **)
       @log.write(err)
       [out, err, status]
     end

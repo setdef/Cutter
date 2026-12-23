@@ -101,18 +101,45 @@ When GitHub fails to start one of your workflows after a push, because it answer
 
 In a run's summary, every name from your repository shows as the text it is, with any Markdown in it shown literally and each run of whitespace in it as a single space: a job's name, a branch's name, the path of a changed workflow file, a file a revert conflicts in, the `ci-workflow`, `per-push-workflow`, and `branches` inputs, and the paths and branches in a message about a failed request or a refused push.
 
+### A revert beside later lines
+
+`git revert` conflicts when a later commit changed the lines right beside the ones it takes out, even when the later commit left those lines as they were. A changelog to which each commit adds an entry at the end of a list conflicts this way for every commit but the last. The build cop reverts such a commit without a person. In this list, the commit to revert added the second entry, and a later commit added the third:
+
+```markdown
+- Reads TSV files.
+- Writes CSV files.
+- Reads gzip files.
+```
+
+The revert takes out the second entry and keeps the third:
+
+```markdown
+- Reads TSV files.
+- Reads gzip files.
+```
+
+The build cop makes such a revert only when all of these hold for every file in which `git revert` conflicts:
+
+- Every line the commit added is in the file as the commit wrote it, and no later commit added a line among those that the commit added together.
+- Where the commit changed or removed a line, no later commit changed that line or the ones right beside it.
+- The file was there before the commit and still is, and its mode, such as whether it is executable, is the same in all versions.
+
+The revert then takes out the lines the commit added, puts back the ones it removed, and keeps every later commit's lines. Any other conflict leaves the commit to a person, as [What it never reverts](#what-it-never-reverts) says.
+
+The build cop compares lines and doesn't read what they mean. When the commit added a heading with its entry, and later entries came under that heading, the revert takes the heading out too when the entries follow the commit's last line. It then leaves them under the heading before it. CI runs on the revert, as on any other.
+
 ### How the build cop tells a revert
 
 A commit is a revert of another, for the build cop, only when both of these hold:
 
 1. Its message has the line `This reverts commit SHA.`, with the other commit's full SHA, as `git revert` writes it.
-2. Its files are exactly what `git revert` makes of the other commit on the commit's parent, with no conflict.
+2. Its files are exactly what the build cop's revert of the other commit makes on the commit's parent: what `git revert` makes, or, where that conflicts, what [a revert beside later lines](#a-revert-beside-later-lines) makes.
 
 The build cop checks the second with git, in a clone of the branch, and needs git 2.40 or later ([Git on the runner](#git-on-the-runner)). So a revert that `git revert` made counts, whatever a person wrote in its message around the line, and so does a revert of a change to a binary file. These don't count:
 
 - A commit whose line only holds another's SHA, such as a fix whose author wrote the line to say which commit the fix replaces.
 - A revert that undid part of the other commit's change.
-- A revert that `git revert` couldn't make without a conflict, even when a person resolved the conflict to undo the whole change. The build cop can't tell such a revert from one that undid part of the change.
+- A revert that conflicted, with the conflict resolved in any other way than [a revert beside later lines](#a-revert-beside-later-lines) resolves it, even when a person undid the whole change. The build cop can't tell such a revert from one that undid part of the change.
 - A revert made with `git revert --reference`, or with git's `revert.reference` setting on, for which git doesn't write such a line.
 
 The build cop judges a branch with such a commit as if the commit weren't a revert. To have it leave a branch alone while CI runs on your revert, make the revert with `git revert`, and edit its message as you like.
@@ -185,7 +212,7 @@ Your build cop workflow needs `workflow_dispatch:` in its `on:` for the watch. W
 - A version commit from Cutter's release workflow, `chore: write vX.Y.Z into the version files`, or, for packages, the tags of each, as in `chore: write invoice/v0.4.0, receipt/v1.3.0 into the version files`. Reverting it brings it back: the next passing run finds that the declared files don't state the version it previews, and writes the commit again. The report says a person puts the cause right, in the `version-files` declarations or in what the version broke, such as a lockfile that a locked install refuses.
 - A commit whose message has the line `This reverts commit SHA.`, for any commit, whatever its subject. It may be a revert with a subject that a person rewrote, and reverting it would bring back the change it reverted. The build cop goes by the line alone: it doesn't ask git or fetch anything, and it reports the commit as a possible revert, even when the line only mentions the commit.
 - A merge commit.
-- A commit whose revert doesn't apply cleanly to the branch as it stands.
+- A commit whose revert conflicts with the branch as it stands, unless the build cop can make [a revert beside later lines](#a-revert-beside-later-lines). The report lists the files that conflict.
 - A commit that changes a file in `.github/workflows/`. GitHub refuses a push made with the run's token that creates or changes a workflow file, and reverting such a commit changes that file back. With a GitHub App, the build cop reverts such a commit: [GitHub App](#github-app). GitHub lists at most 3,000 files of a commit, and its list doesn't say when it left files out. A commit with 3,000 files or more, none of them in `.github/workflows/`, may change a workflow file that the list lacks, so the build cop treats it as one that does.
 
 For each of these, the run reports the commit and the reason, and fails, so the failed run shows in your Actions tab, or, with issues, files an issue and succeeds, as [Issues for a person](#issues-for-a-person) says. The branch stays red until a person fixes or reverts it, unless another step of the run puts it right, as [A per-push workflow](#a-per-push-workflow) says. With `revert: false`, the run reports the same, and succeeds.
@@ -369,9 +396,9 @@ With `revert: false`, the build cop doesn't push, create, start, or file anythin
 
 ## Git on the runner
 
-The build cop needs git 2.40 or later on its runner. It runs `git merge-tree` with the `--merge-base` option to tell whether a commit undoes another, as [How the build cop tells a revert](#how-the-build-cop-tells-a-revert) describes. The `ubuntu-24.04` runners that `build-cop.yml` runs on have it.
+The build cop needs git 2.40 or later on its runner. It runs `git merge-tree` with the `--merge-base` option to tell whether a commit undoes another, as [How the build cop tells a revert](#how-the-build-cop-tells-a-revert) describes, and to revert a commit when `git revert` conflicts, as [A revert beside later lines](#a-revert-beside-later-lines) describes. The `ubuntu-24.04` runners that `build-cop.yml` runs on have it.
 
-When a run has to judge whether a commit reverts a commit the run tested, because the commit's message has the line `This reverts commit SHA.` with that commit's SHA, and the runner's git is older, git refuses the option and the run stops. It files the `build-cop setup` issue and succeeds, or, with `revert: false`, fails, and its `action` output is `none`, and its summary and error say that the build cop needs git 2.40 or later. It doesn't guess whether the commit is a revert, and it doesn't say that running it again helps: another run stops the same way until the runner's git is newer. A run that judges no such pair doesn't use the option.
+When a run has to judge whether a commit reverts a commit the run tested, because the commit's message has the line `This reverts commit SHA.` with that commit's SHA, or `git revert` of a commit conflicts, and the runner's git is older, git refuses the option and the run stops. It files the `build-cop setup` issue and succeeds, or, with `revert: false`, fails, and its `action` output is `none`, and its summary and error say that the build cop needs git 2.40 or later. It doesn't guess whether the commit is a revert, and it doesn't say that running it again helps: another run stops the same way until the runner's git is newer. A run that meets neither doesn't use the option.
 
 ## What it needs from your CI
 

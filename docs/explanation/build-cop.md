@@ -48,7 +48,7 @@ The build cop reverts only what it can revert safely and push with the token it 
 
 - **A commit that changes a workflow file.** The run's token can't push a change to `.github/workflows/`, and reverting such a commit changes that file back. Without a GitHub App, the build cop reports the commit instead. A GitHub App lets it revert such a commit.
 - **A merge commit,** whose revert needs a choice of parent.
-- **A commit whose revert doesn't apply cleanly,** because later commits changed the same lines.
+- **A commit whose lines later commits changed,** because its revert would have to choose what to keep of them. A later commit that only added lines beside the commit's, as the next entry in a changelog does, doesn't stop the build cop: it takes the commit's lines out and keeps the later ones, as [A revert beside later lines](../reference/build-cop.md#a-revert-beside-later-lines) describes.
 - **A commit whose message has the line `This reverts commit SHA.`,** which may be a revert whose subject a person rewrote. Reverting it would bring back the change it reverted.
 - **A revert,** and Cutter's record commits, which nobody should need to undo.
 - **Cutter's version commit.** Cutter's release workflow writes a release's version into your version files in this commit, and a revert of it comes back: the next passing run finds that the files don't state the version it previews, and writes the commit again. A person fixes the cause, in the `version-files` declarations or in what the version broke, such as a lockfile that a locked install refuses.
