@@ -47,7 +47,7 @@ GitHub refuses the push, and the last command deletes the tag from your clone. I
 ## Release 1.0.0
 
 1. Make a commit whose changelog's `## [Unreleased]` section lists something the last release didn't, such as that the public interface is stable from here on. Cutter takes the release notes from it. Write `1.0.0` into your version files in the same commit, whether your settings file lists them or Cutter finds them: Cutter never lowers a version in them, so their runs release nothing as the next `0.X.Y` ([Release a version you tag yourself](check-version-file.md#release-a-version-you-tag-yourself)).
-2. As an admin, tag that commit, and push the commit and the tag in one push, so that the tag is on the commit before its run for trunk ends:
+2. As an admin, tag that commit, and push the commit and the tag in one push, so that the tag is on the commit before its run for trunk ends. These commands push only when the tag is on the commit at the tip of your `trunk`:
 
    <!--
    SPDX-SnippetBegin
@@ -56,9 +56,18 @@ GitHub refuses the push, and the last command deletes the tag from your clone. I
    -->
    ```zsh
    git tag -a v1.0.0 -m "v1.0.0"
-   git push --atomic origin trunk v1.0.0
+   if [ "$(git rev-parse 'v1.0.0^{commit}')" = "$(git rev-parse trunk)" ]; then
+     git push --atomic origin trunk v1.0.0
+   else
+     echo "v1.0.0 is not on the tip of trunk: make the tag again"
+   fi
    ```
    <!-- SPDX-SnippetEnd -->
+
+   When GitHub refuses the push because trunk has moved, rebase, and then make the tag again on the rebased commit, with `git tag -f -a v1.0.0 -m "v1.0.0"`, before you run the `if` command again.
+
+   > [!WARNING]
+   > A rebase leaves your tag on the commit from before it. Pushed like that, `v1.0.0` is on a commit that is on no branch: the tag's run releases nothing, and where no one can delete the tag, 1.0.0 is used up.
 
    The run for trunk finds the tag on its commit and leaves the release to the run for the tag, with a notice. Without the tag on it, that run would release the commit as the next `0.X.Y`: Cutter never picks 1.0.0. The run for the tag builds your project as 1.0.0, since the version job outputs the tag's version, and its `release` job publishes the release. With `release-without-tag` set to `false`, tag any commit whose run passed instead, as [Release by pushing a tag](release.md#release-by-pushing-a-tag) says.
 3. Once it is published and recorded, Cutter creates the branch `stable` at the released commit, and the run's summary says so. When the released commit's workflow files differ from those on trunk, GitHub doesn't let the run's token create that branch, so Cutter creates it only with a [GitHub App](../reference/release.md#a-github-app); without one, the summary and a warning say that it didn't create `stable`, and you create it yourself: [Moving `stable`](../reference/release.md#moving-stable). Make `stable` your repository's default branch: in **Settings**, under **Default branch**, choose the switch icon to the right of the branch's name, select `stable`, choose **Update**, and confirm. Give the release workflow a [GitHub App](../reference/release.md#a-github-app) before you do: once `stable` is the default branch, every commit on trunk after a change to a workflow file has workflow files that differ from it, GitHub doesn't let the run's token create a tag at such a commit, and no run for trunk releases its commit without the App.
