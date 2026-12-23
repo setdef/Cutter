@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "draft"
+
 module Cutter
   module GitHub
     class Drafts
@@ -10,6 +12,16 @@ module Cutter
       end
 
       def discard = left.map { |release| delete(release.fetch("id")) }
+
+      def create(page)
+        # A draft takes its assets before anyone can see it, and so does a
+        # repository whose releases GitHub keeps immutable once published. No
+        # target_commitish: GitHub refuses one from the run's token at a commit
+        # whose workflow files differ from the default branch's. GitHub never
+        # makes a prerelease the latest release.
+        body = { tag_name: @tag, name: page.title, body: page.notes, draft: true, prerelease: page.prerelease? }
+        Draft.new(@connection, @repository, @connection.request("POST", "#{@repository}/releases", body:).json)
+      end
 
       private
 

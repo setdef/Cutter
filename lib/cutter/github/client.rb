@@ -2,8 +2,8 @@
 
 require "uri"
 require_relative "branch_ref"
-require_relative "draft"
 require_relative "drafts"
+require_relative "history_reads"
 require_relative "repository"
 require_relative "run_questions"
 require_relative "workflow_folder"
@@ -11,6 +11,7 @@ require_relative "workflow_folder"
 module Cutter
   module GitHub
     class Client < Repository
+      include HistoryReads
       include RunQuestions
 
       def initialize(connection, repository, run_id)
@@ -28,18 +29,13 @@ module Cutter
 
       def workflows_differ?(commit) = WorkflowFolder.new(connection, repository).differs?(commit)
 
-      def discard_drafts(tag) = Drafts.new(connection, repository, tag).discard
+      def discard_drafts(tag) = drafts(tag).discard
 
-      def publish_release(tag:, page:, assets:, &)
-        # A draft takes its assets before anyone can see it, and so does a
-        # repository whose releases GitHub keeps immutable once published. No
-        # target_commitish: GitHub refuses one from the run's token at a commit
-        # whose workflow files differ from the default branch's. GitHub never
-        # makes a prerelease the latest release.
-        draft = call("POST", "releases", tag_name: tag, name: page.title, body: page.notes, draft: true,
-                                         prerelease: page.prerelease?)
-        Draft.new(connection, repository, draft).release(assets, &)
-      end
+      def publish_release(tag:, page:, assets:, &) = drafts(tag).create(page).release(assets, &)
+
+      private
+
+      def drafts(tag) = Drafts.new(connection, repository, tag)
     end
   end
 end

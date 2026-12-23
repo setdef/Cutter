@@ -177,6 +177,21 @@ module Cutter
       private def comparison: (String base, String head) -> String
     end
 
+    # The requests about a repository's commits that several clients make.
+    module HistoryReads : Repository
+      # Returns the commits in the history of `head`, a commit or a branch,
+      # that aren't in the history of the commit `base`, oldest first, with
+      # their messages. One request for each page of 100 commits.
+      def commits: (String base, String head) -> Array[BuildCop::Commit]
+
+      # Returns the files the commit `commit` adds, changes, or deletes,
+      # compared with its first parent, with the path each file it renames
+      # had before. One request for each page of 100 files.
+      def changed_files: (String commit) -> BuildCop::ChangedFiles
+
+      private def history: () -> HistoryBetween
+    end
+
     # A workflow's runs for one commit.
     class SeenRuns
       # Returns the run that `json`, one of GitHub's answers, describes.
@@ -217,6 +232,7 @@ module Cutter
     # The repository and the CI run a release is for, on GitHub: Cutter's
     # _GitHub, over a Connection.
     class Client < Repository
+      include HistoryReads
       include RunQuestions
 
       # Answers for the repository `repository`, as `owner/name`, and its run
@@ -261,6 +277,8 @@ module Cutter
       def discard_drafts: (String tag) -> Array[Integer]
 
       @run_id: String
+
+      private def drafts: (String tag) -> Drafts
     end
 
     # The repository a release is published and recorded in, on GitHub,
@@ -324,10 +342,6 @@ module Cutter
       # Returns true when the commit `commit` has commits in its history that
       # the commit `tip` lacks. One request.
       def lacks?: (String tip, String commit) -> bool
-
-      # Returns the commits that `head`, a commit or a branch, has and
-      # `base`, a commit, lacks, oldest first, with their messages.
-      def commits: (String base, String head) -> Array[BuildCop::Commit]
     end
 
     # What the CI run on a commit says of it: `:passed`, `:failed`,
@@ -421,6 +435,8 @@ module Cutter
     # The repository whose branches the build cop guards, on GitHub: the
     # build cop's _GitHub, over a Connection.
     class BuildCopClient < Repository
+      include HistoryReads
+
       # Why the build cop can't ask GitHub anything without a token.
       TOKENLESS: String
 
@@ -457,16 +473,6 @@ module Cutter
       # page of 30 jobs.
       def red_jobs: (Integer run, Integer attempt) -> Array[BuildCop::RedJob]
 
-      # Returns the commits in the history of `head`, a commit or a branch,
-      # that aren't in the history of the commit `base`, oldest first. One
-      # request for each page of 100 commits.
-      def commits: (String base, String head) -> Array[BuildCop::Commit]
-
-      # Returns the files the commit `commit` adds, changes, or deletes, with
-      # the path each file it renames had before. One request for each page
-      # of 100 files.
-      def changed_files: (String commit) -> BuildCop::ChangedFiles
-
       # Runs the failed jobs of the run `run` again, with GitHub's endpoint
       # for that. Raises Error unless GitHub answers 2xx, and Denied, a kind
       # of Rejected, for 401 and 403, which a token that may not rerun gets
@@ -493,7 +499,6 @@ module Cutter
       # and unless GitHub answers 2xx. One request.
       def delete_branch: (String branch) -> void
 
-      private def history: () -> HistoryBetween
       private def refs: (?Connection through) -> BisectBranches
     end
 
@@ -796,6 +801,10 @@ module Cutter
       # list. One request for each page of the list, which GitHub gives 100
       # releases at a time, and one for each draft.
       def discard: () -> Array[Integer]
+
+      # Creates a draft release of the tag with the title and notes of `page`,
+      # as a prerelease when `page` is one. One request.
+      def create: (Page page) -> Draft
 
       @connection: Connection
       @repository: String
