@@ -62,7 +62,7 @@ namespace :rdoc do
 end
 
 namespace :docs do
-  desc "Fail on a comment directly above a def, class, or module in any Ruby file git tracks"
+  desc "Fail on a comment directly above a def, class, or module in any Ruby file git tracks or doesn't ignore"
   task :placement do
     misplaced = ProjectRubyFiles.new(Dir.pwd).paths.flat_map { |path| DocPlacement.new(path).misplaced }
     abort misplaced.join("\n") unless misplaced.empty?

@@ -11,15 +11,17 @@ class ProjectRubyFiles
   end
 
   def paths
-    tracked.select { |path| File.file?(File.join(@directory, path)) && ruby?(path) }
+    listed.select { |path| File.file?(File.join(@directory, path)) && ruby?(path) }
   end
 
   private
 
-  def tracked
-    # Git, not a glob, so that a new folder is covered and nothing untracked,
-    # such as a bundle or a build, is read.
-    listing, error, status = Open3.capture3("git", "-C", @directory, "ls-files", "-z")
+  def listed
+    # Git, not a glob, so that a new folder is covered and nothing ignored, such
+    # as a build, is read. Untracked files count because the gate runs before
+    # `git add` too, and a commit can hold any of them.
+    listing, error, status =
+      Open3.capture3("git", "-C", @directory, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
     # An empty list would pass every check that reads these files.
     raise "git ls-files failed in #{@directory}: #{error}" unless status.success?
 

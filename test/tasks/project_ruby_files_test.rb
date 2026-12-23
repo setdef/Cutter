@@ -32,9 +32,14 @@ class ProjectRubyFilesTest < Minitest::Test
     assert_selects [], NOT_RUBY
   end
 
-  def test_leaves_out_a_file_that_git_does_not_track
-    assert_selects %w[lib/a.rb], { "lib/a.rb" => "" },
-                   untracked: { "vendor/bundle/gem.rb" => "", "build/tool" => "#!/usr/bin/env ruby\n" }
+  def test_lists_a_file_that_git_neither_tracks_nor_ignores
+    assert_selects %w[lib/deep/new.rb tool lib/a.rb], { "lib/a.rb" => "" },
+                   untracked: { "lib/deep/new.rb" => "", "tool" => "#!/usr/bin/env ruby\n" }
+  end
+
+  def test_leaves_out_an_untracked_file_that_git_ignores
+    assert_selects %w[lib/a.rb], { ".gitignore" => "/build/\n", "lib/a.rb" => "" },
+                   untracked: { "build/out.rb" => "", "build/tool" => "#!/usr/bin/env ruby\n" }
   end
 
   def test_leaves_out_a_tracked_file_that_is_no_longer_in_the_folder
