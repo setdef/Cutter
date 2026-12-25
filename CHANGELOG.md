@@ -9,11 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The changelog of a release branch keeps the release the branch was cut at. Recording the first patch, such as `v1.0.1` on `release/1.0`, writes the dated section and the link of `v1.0.0` too, where before its entries left `## [Unreleased]` and no section listed them. In a branch whose first patch is recorded already, add the section by hand: [The record commit](docs/reference/release.md#the-record-commit).
+
+## [0.10.23] - 2026-12-25
+
+### Fixed
+
 - A `version-files` entry of `kind: Gemfile.lock` no longer holds every release when the `Gemfile.lock` has no `CHECKSUMS` section, as an older Bundler writes one. Cutter writes the version into the gem's line under `PATH`: [Version files](docs/reference/release.md#version-files).
 - `cutter lint` reports a tracked `Gemfile.lock` that locks a gem whose version file `version-files` lists, when no entry there writes it. Without the entry, Bundler refuses to install once Cutter raises the version: [`cutter lint`](docs/reference/cli.md#cutter-lint).
 - The run for trunk of the commit you tag `v1.0.0` no longer warns that a later commit's run releases its changes when the run for the tag has already published 1.0.0. It names 1.0.0 as the commit's version, in the `version` outputs too, and says that the run for the tag releases it or that GitHub has published it: [Release 1.0.0](docs/how-to/release-1.0.md#release-100).
 - A patch released from an older line, such as `v1.0.1` after `v1.1.1`, no longer becomes GitHub's latest release, so links to `releases/latest` keep downloading your highest version. When such a patch is marked as the latest already, edit your highest release on GitHub and select **Set as latest release**: [GitHub's latest release](docs/reference/release.md#githubs-latest-release).
-- The changelog of a release branch keeps the release the branch was cut at. Recording the first patch, such as `v1.0.1` on `release/1.0`, writes the dated section and the link of `v1.0.0` too, where before its entries left `## [Unreleased]` and no section listed them. In a branch whose first patch is recorded already, add the section by hand: [The record commit](docs/reference/release.md#the-record-commit).
 
 ## [0.10.22] - 2026-12-25
 
@@ -566,7 +571,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.22...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.23...HEAD
+[0.10.23]: https://github.com/setdef/Cutter/releases/tag/v0.10.23
 [0.10.22]: https://github.com/setdef/Cutter/releases/tag/v0.10.22
 [0.10.21]: https://github.com/setdef/Cutter/releases/tag/v0.10.21
 [0.10.20]: https://github.com/setdef/Cutter/releases/tag/v0.10.20
