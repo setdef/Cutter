@@ -1,0 +1,29 @@
+// The settings of Cutter's documentation site at
+// https://cutter.setdef.com/docs/, which RDoculous builds from trunk and from
+// the newest release. This file, as trunk has it, applies to both.
+name "Cutter"
+theme "folio"
+
+versions "latest-and-trunk"
+
+// A reader arrives at the newest release's README, which says what Cutter is,
+// not at a list of versions.
+root "latest"
+
+// AGENTS.md and CLAUDE.md are instructions for AI agents, and
+// docs/contributors is for the people who change Cutter. People use Cutter
+// through its workflows and its command line and never call its Ruby, so lib/
+// and sig/ would add an API reference that none of them needs.
+exclude "AGENTS.md" "CLAUDE.md" "docs/contributors" "lib" "sig"
+
+// Hidden rather than excluded, because the README links to it and a link to an
+// excluded page fails the build.
+hide "CONTRIBUTING.md"
+
+// Folders sort by name, which would put the explanations first.
+call "docs/*/README.md" "Overview"
+section "Where to start" path="{README,docs/README,docs/getting-started}.md"
+section "How-to guides" path="docs/how-to/**"
+section "Reference" path="docs/reference/**"
+section "Explanation" path="docs/explanation/**"
+section "The project"
