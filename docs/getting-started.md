@@ -69,7 +69,7 @@ version-files:
 With `kind: version.rb`, Cutter finds the line `VERSION = "0.0.0"`, in the form `bundle gem` writes. With `kind: Gemfile.lock`, it finds the lines for the gem called `name` in your `Gemfile.lock`: [Version files](reference/release.md#version-files).
 
 > [!WARNING]
-> **Match the `Gemfile.lock` entry to your repository.** When git tracks `Gemfile.lock` and the entry is missing, the `test` job fails after Cutter raises the version, because Bundler refuses to install from a `Gemfile.lock` that states the old one. When git doesn't track `Gemfile.lock`, delete the entry's three lines, or Cutter releases nothing, because it can't find the file. The entry keeps a `Gemfile.lock` with or without a `CHECKSUMS` section. Not in v0.10.21 or earlier: [setdef/Cutter#177](https://github.com/setdef/Cutter/issues/177).
+> **Match the `Gemfile.lock` entry to your repository.** When git tracks `Gemfile.lock` and the entry is missing, the `test` job fails after Cutter raises the version, because Bundler refuses to install from a `Gemfile.lock` that states the old one. When git doesn't track `Gemfile.lock`, delete the entry's three lines, or Cutter releases nothing, because it can't find the file. The entry keeps a `Gemfile.lock` with or without a `CHECKSUMS` section. Not in v0.10.22 or earlier: [setdef/Cutter#177](https://github.com/setdef/Cutter/issues/177).
 
 ## 3. Add the CI workflow
 
