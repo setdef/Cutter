@@ -227,7 +227,7 @@ If the run failed instead, read the failed job's log for the reason. When `test`
 
 ## 5. Release the next version
 
-From now on, each change your users would notice lands with its entry under `## [Unreleased]`, and the next run for trunk that passes releases it: [Release a version](how-to/release.md). 1.0.0 is the one release you tag yourself: [Release 1.0.0](how-to/release-1.0.md).
+From now on, each change your users would notice lands with its entry under `## [Unreleased]`, and once CI passes on trunk, Cutter writes the new version into your version files, and the run of that commit releases it: [Release a version](how-to/release.md). 1.0.0 is the one release you tag yourself: [Release 1.0.0](how-to/release-1.0.md).
 
 ## 6. Add the build cop
 
@@ -266,4 +266,4 @@ With `revert: false`, the build cop only reads your CI runs and your commits, so
 
 ## What's next
 
-You now release by landing changelog entries on trunk, and each passing run releases them. Next, [Release a version](how-to/release.md) covers each later release, and [How Cutter picks a version](explanation/versions.md) explains how your changelog entries become a version.
+You now release by landing changelog entries on trunk, and Cutter releases them once CI passes. Next, [Release a version](how-to/release.md) covers each later release, and [How Cutter picks a version](explanation/versions.md) explains how your changelog entries become a version.

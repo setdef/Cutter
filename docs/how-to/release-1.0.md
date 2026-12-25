@@ -115,7 +115,7 @@ Cutter moves `stable` with each release that is the highest so far, as [Moving `
 
 ## Releases after 1.0.0
 
-Go on as before: land each change with its entry, and each passing run releases it, with no tag pushed ([Release a version](release.md)). Two things differ:
+Go on as before: land each change with its entry, and Cutter releases it once CI passes, with no tag pushed. With version files, a version commit comes first, and its run releases ([Release a version](release.md)). Two things differ:
 
 - **The version.** A breaking entry raises the major version, an addition the minor version, and a fix the patch version. Mark every breaking entry `**Breaking:**`: without the marker, your users' version constraints let the breaking change in.
 - **Fixes for older versions.** Cutter carries a fix that releases from trunk onto a branch for the minor version before it too. After 1.1.0, the first such fix goes onto `release/1.0`, and Cutter releases it from there as 1.0.1: [Release a fix for an older version](patch-release.md).

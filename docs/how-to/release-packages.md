@@ -182,17 +182,24 @@ To choose each release yourself, set `release-without-tag: false` in `.config/cu
 
 From 1.0.0 on, Cutter carries each fix of a package that releases from trunk onto the package's release branches that the backport policy keeps living, as it does for a repository of one project, with one policy for every package, each package's lines judged among that package's tags: [Release a fix for an older version](patch-release.md) has each step and the reasons for it. A package's release branch is named with its tag prefix and then `release/X.Y`, such as `invoice/release/1.0` for `invoice/` and `gems/invoice/release/1.0` for `gems/invoice/`. A tag of `invoice` on another package's branch, or on `release/1.0` with no prefix, stops the run.
 
-In this example, `invoice` released 1.1.0 from trunk, and the backport policy keeps its 1.0 line living. You fix a bug on trunk, with a test and an entry under `### Fixed` in `gems/invoice/CHANGELOG.md`, and push it. Trunk's passing run for that commit publishes `invoice/v1.1.1`, and carries the fix onto `invoice/release/1.0`:
+In this example, `invoice` released 1.1.0 from trunk, and the backport policy keeps its 1.0 line living. You fix a bug on trunk, with a test and an entry under `### Fixed` in `gems/invoice/CHANGELOG.md`, and push it. Once CI passes, Cutter writes `1.1.1` into `invoice`'s version file in a version commit, `chore: write invoice/v1.1.1 into the version files`. The passing run of that commit publishes `invoice/v1.1.1`, and carries the fix onto `invoice/release/1.0`:
 
 ```text
 Cut invoice/release/1.0 from invoice/v1.0.1 with 7c1e5ab carried onto it in 3d9e0f2, and started ci.yml there.
 ```
 
-The branch's CI run releases `invoice/v1.0.2` once it passes, with no tag pushed, since a run for a package's release branch is of that package alone:
+The branch's version file still states `1.0.1`, so the branch's CI run releases nothing. Once it passes, Cutter writes `1.0.2` into the file on the branch. A run for a package's release branch is of that package alone:
 
 ```text
 3d9e0f2 would release as invoice/v1.0.2: gems/invoice/CHANGELOG.md lists 1 new entry under Unreleased, under Fixed.
-Published the release invoice/v1.0.2 of 3d9e0f2a4c6e8b0d1f3a5c7e9b1d3f5a7c9e1b3d.
+the version files at 3d9e0f2 don't all state 1.0.2: gems/invoice/lib/invoice/version.rb states 1.0.1, so Cutter releases nothing from 3d9e0f2: it wrote invoice/v1.0.2 into them in 8a4b6c2 on invoice/release/1.0, and started ci.yml there
+```
+
+The CI run of the version commit releases `invoice/v1.0.2` once it passes, with no tag pushed:
+
+```text
+8a4b6c2 would release as invoice/v1.0.2: gems/invoice/CHANGELOG.md lists 1 new entry under Unreleased, under Fixed.
+Published the release invoice/v1.0.2 of 8a4b6c2d1f0e9a8b7c6d5e4f3a2b1c0d9e8f7a6b.
 ```
 
 The build cop's `branches` input guards `release/*` by default, which a package's branches don't match, since `*` matches no slash: add each package's, such as `trunk release/* invoice/release/* receipt/release/*`, so that it reverts a fix whose CI run fails there. As on a project's release branch, GitHub refuses a push or a tag made with the run's token at a commit whose workflow files differ from trunk's, so those runs need a [GitHub App](../reference/release.md#a-github-app) once trunk has changed a workflow file.

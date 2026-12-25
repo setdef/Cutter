@@ -4,29 +4,36 @@ In this guide, you release the next version of a project whose CI workflow calls
 
 ## Land what the release brings
 
-A run of your CI workflow for trunk that passes releases its commit when your changelog lists something new, so releasing is landing the entries your users should read:
+Once your CI passes on trunk, Cutter releases what your changelog lists as new, so releasing is landing the entries your users should read:
 
 1. In the commit that makes a change your users would notice, add an entry under `## [Unreleased]` in your changelog, under `### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed`, or `### Security`. Start it with `**Breaking:**` when it breaks what a user relies on: [How Cutter picks a version](../explanation/versions.md).
 2. Push the commit to trunk.
 
-Nobody pushes a tag. The run for that push tests and builds the commit, and when every other job passes, its `release` job:
+Nobody pushes a tag. The run for that push tests and builds the commit.
+
+When a [version file](../reference/release.md#version-files), such as a gem's `lib/invoice/version.rb`, states a lower version than the one to release, that run releases nothing, whether you list the file in `.config/cutter.yml` or Cutter finds it. Once every other job passes, its `release` job writes the version into the files in a commit on trunk, `chore: write v0.4.0 into the version files`, and starts your CI workflow there: [Keep the version files of a project installed from its tag in step](check-version-file.md). The run's summary says so:
+
+```text
+4f2a9c1 would release as v0.4.0: CHANGELOG.md lists 3 new entries under Unreleased, one of them under Added, one under Changed, and one under Fixed.
+the version files at 4f2a9c1 don't all state 0.4.0: lib/invoice/version.rb states 0.3.2, so Cutter releases nothing from 4f2a9c1: it wrote v0.4.0 into them in 9c8b7a6 on trunk, and started ci.yml there
+```
+
+The run of the version commit releases it. With no version files, the run for your push releases your commit. In the run that releases, when every other job passes, its `release` job:
 
 1. tags the commit `v0.4.0`, the version the changelog calls for;
 2. publishes the GitHub release `v0.4.0`, with the files that run built and a `SHA256SUMS` file;
 3. pushes a commit to trunk, `chore: record v0.4.0 in the changelog`, that dates the release in your changelog.
 
-The run's summary says so:
+The run's summary says so, here for a project with no version files:
 
 ```text
 4f2a9c1 would release as v0.4.0: CHANGELOG.md lists 3 new entries under Unreleased, one of them under Added, one under Changed, and one under Fixed.
 Published the release v0.4.0 of 4f2a9c1e0b7d3a5c8f6e2d1b9a0c7e5f3d2b1a09.
 ```
 
-The release's page lists the files and the notes from your changelog. Several commits pushed together are tested in one run, and released as one version, from the newest of them.
+The release's page lists the files and the notes from your changelog. Several commits pushed together are tested in one run, and released as one version, from the newest of them or from its version commit.
 
 The run of the record commit releases nothing, since its changelog lists nothing new.
-
-When `.config/cutter.yml` lists your `version-files`, and one states a lower version than the one the run would release, that run writes the version into the files in a commit on trunk, `chore: write v0.4.0 into the version files`, and releases nothing. The run of that commit releases the version, from a tree that states it: [Keep the version files of a project installed from its tag in step](check-version-file.md).
 
 ## When a run releases nothing
 
@@ -53,7 +60,7 @@ You push a tag yourself for 1.0.0, which Cutter never picks ([Release 1.0.0](rel
    4f2a9c1 would release as v0.4.0: CHANGELOG.md lists 3 new entries under Unreleased, one of them under Added, one under Changed, and one under Fixed.
    ```
 
-   Any passing run on trunk will do; the newest gives your users the most.
+   Any passing run on trunk will do; the newest gives your users the most. With [version files](../reference/release.md#version-files), pick a run whose commit's files state the version, such as the run of a version commit: Cutter doesn't release a tag whose tree states another version.
 
 If the summary says the changelog lists nothing new, there is nothing to release: add the entries your users should read under `## [Unreleased]`, push them, and wait for that commit's run.
 
