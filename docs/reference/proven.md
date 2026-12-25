@@ -13,7 +13,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```yaml
   proven:
-    uses: setdef/Cutter/.github/workflows/proven.yml@d9b56d0126007afeb4174603c441f21969c9fdf0 # v0.10.24
+    uses: setdef/Cutter/.github/workflows/proven.yml@2018733e35ee359a2bdc1794199975573237ddfd # v0.10.25
     permissions:
       contents: read
       actions: read
@@ -60,13 +60,13 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
 jobs:
   proven:
-    uses: setdef/Cutter/.github/workflows/proven.yml@d9b56d0126007afeb4174603c441f21969c9fdf0 # v0.10.24
+    uses: setdef/Cutter/.github/workflows/proven.yml@2018733e35ee359a2bdc1794199975573237ddfd # v0.10.25
     permissions:
       contents: read
       actions: read
 
   version:
-    uses: setdef/Cutter/.github/workflows/version.yml@d9b56d0126007afeb4174603c441f21969c9fdf0 # v0.10.24
+    uses: setdef/Cutter/.github/workflows/version.yml@2018733e35ee359a2bdc1794199975573237ddfd # v0.10.25
     permissions:
       contents: read
 
@@ -113,7 +113,7 @@ jobs:
   release:
     needs: [version, test, build]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@d9b56d0126007afeb4174603c441f21969c9fdf0 # v0.10.24
+    uses: setdef/Cutter/.github/workflows/release.yml@2018733e35ee359a2bdc1794199975573237ddfd # v0.10.25
     permissions:
       contents: write
       actions: write
