@@ -23,6 +23,13 @@ class ProjectTagsTest < Minitest::Test
     assert_empty above("2.0.0")
   end
 
+  def test_finds_a_published_release_above_a_version
+    @github = FakeGitHub.new(tags: TAGS, releases: %w[v1.1.0])
+
+    assert released_above?("1.0.1")
+    refute released_above?("1.1.0")
+  end
+
   def test_asks_for_the_tags_once
     tags = Cutter::ProjectTags.new(@github, Cutter::Project.new("CHANGELOG.md"))
     tags.above(Cutter::Version.parse("1.0.0"))
@@ -33,8 +40,9 @@ class ProjectTagsTest < Minitest::Test
 
   private
 
-  def above(version)
-    tags = Cutter::ProjectTags.new(@github, Cutter::Project.new("CHANGELOG.md"))
-    tags.above(Cutter::Version.parse(version)).map { it.tag.to_s }
-  end
+  def tags = Cutter::ProjectTags.new(@github, Cutter::Project.new("CHANGELOG.md"))
+
+  def above(version) = tags.above(Cutter::Version.parse(version)).map { it.tag.to_s }
+
+  def released_above?(version) = tags.released_above?(Cutter::Version.parse(version))
 end

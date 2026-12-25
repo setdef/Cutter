@@ -39,6 +39,8 @@ module Cutter
 
     def published?(github) = github.release?(@tag.to_s)
 
+    def fully_released?(github) = !@tag.prerelease? && published?(github)
+
     def first_stable? = version == Version::STABLE
 
     def unpublished_stable?(github) = first_stable? && !published?(github)

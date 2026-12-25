@@ -1304,7 +1304,12 @@ module Cutter
 
     # Returns true when `github` has a published release of the tag. Asks
     # `github` each time.
-    def published?: (_GitHub github) -> bool
+    def published?: (_Tags github) -> bool
+
+    # Returns true when the tag's version has no prerelease part and
+    # `github` has a published release of the tag. Asks `github` only for
+    # such a tag.
+    def fully_released?: (_Tags github) -> bool
 
     # Returns true when the tag is of 1.0.0, which only the run for a tag
     # that a person pushed releases. Asks GitHub nothing.
@@ -1407,6 +1412,10 @@ module Cutter
     # Returns the full SHA of the commit each tag of the repository points
     # at, keyed by the tag's name.
     def tags: () -> Hash[String, String]
+
+    # Returns true when GitHub has a published release of the tag named
+    # `tag`.
+    def release?: (String tag) -> bool
   end
 
   # The tags of one project, `v` plus a version, or of one package, its tag
@@ -1428,6 +1437,12 @@ module Cutter
     # Returns each tag of the project whose version is lower than
     # `version`, the highest first, asking GitHub as #above does.
     def below: (Version version) -> Array[Tagged]
+
+    # Returns true when GitHub has a published release of a tag of the
+    # project whose version is higher than `version` and has no prerelease
+    # part. Asks GitHub as #above does, and for a release of each such tag,
+    # the highest first, until it has one.
+    def released_above?: (Version version) -> bool
 
     # Returns true when the project has a tag of the version of `tag` on
     # another commit than `commit`, a full SHA. A tag of that version on

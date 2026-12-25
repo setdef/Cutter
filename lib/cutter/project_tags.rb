@@ -15,6 +15,12 @@ module Cutter
 
     def below(version) = sorted.drop_while { it.first >= version }.map(&:last)
 
+    def released_above?(version)
+      # A higher tag counts only once GitHub has its release: a tag whose run
+      # stopped released nothing.
+      above(version).any? { it.fully_released?(@github) }
+    end
+
     def elsewhere?(tag, commit) = highest_first.any? { it.version == tag.version && it.commit != commit }
 
     private
