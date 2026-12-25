@@ -1,16 +1,19 @@
-# The Ruby that runs Fledge, which builds the cutter app. Fledge needs Ruby 4.1,
-# and the app carries the Ruby that runs it. Cutter's own pin, in ../mise.toml,
-# stays on 4.0: the workflows install it on every caller's runner. ci.yml's
-# app job reads this pin with setup-ruby, which reads the line that names ruby,
-# and a contributor's mise reads it in this folder.
+# The Ruby that runs Fledge, which builds the cutter app: Outfit's build of
+# Ruby 4.1. Fledge stops unless its Ruby has the minor version of the Ruby it
+# puts in the app, which is one that Fledge releases, not this one. Cutter's
+# pin, in ../mise.toml, stays on 4.0: the workflows install it on every
+# caller's runner. In this folder, disable_tools keeps mise from using it too.
 #
-# jdx/ruby marks its build of a preview as a prerelease, which mise doesn't
-# look for, so precompiled_url names the asset mise downloads for a release.
-# compile = false makes a missing download fail, where mise would otherwise
-# compile Ruby from source for minutes.
+# mise's ruby tool has no preview for Windows, so each platform's archive is
+# pinned here by its URL and the SHA-256 in the release's SHA256SUMS. The
+# version is that release's, because each release builds Ruby again and mise
+# keeps one install of a version.
 [settings]
-ruby.precompiled_url = "https://github.com/jdx/ruby/releases/download/{version}/ruby-{version}.{platform}.tar.gz"
-ruby.compile = false
+disable_tools = ["ruby"]
 
-[tools]
-ruby = "4.1.0-preview1"
+[tools."http:outfit-ruby"]
+version = "0.5.3"
+platforms.linux-x64 = { url = "https://github.com/outfit-rb/builds/releases/download/v0.5.3/ruby-4.1.0-preview2.x86_64_linux.tar.gz", checksum = "sha256:9a0c1504505db3dec31875bd2afc7ba0e96157b9c498862a8bf502569102049c" }
+platforms.linux-arm64 = { url = "https://github.com/outfit-rb/builds/releases/download/v0.5.3/ruby-4.1.0-preview2.arm64_linux.tar.gz", checksum = "sha256:348220054747a0bbc3583f53742c1ccd02ad7c519b014d2fa0003f623fcb56ac" }
+platforms.macos-arm64 = { url = "https://github.com/outfit-rb/builds/releases/download/v0.5.3/ruby-4.1.0-preview2.macos.tar.gz", checksum = "sha256:4a6cb712e441dac829fb06ebdaeaf895d53d7562d61688ed36b9dc8b4d378fce" }
+platforms.windows-x64 = { url = "https://github.com/outfit-rb/builds/releases/download/v0.5.3/ruby-4.1.0-preview2.x86_64_windows.tar.gz", checksum = "sha256:05e5ac5153087917dbf16e6c7fc422cf14c49118d85943b3b45584e7909153ba" }

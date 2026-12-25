@@ -75,9 +75,9 @@ jobs:
       - run: bundle install
       - run: bundle exec rake
 
-  # The cutter apps run Cutter's code on the Ruby that builds them, which is
-  # newer than the Ruby that the gates run. The tests here are the same on
-  # every system, so one Linux job shows what they show on any.
+  # The cutter apps run Cutter's code on a Ruby 4.1, which is newer than the
+  # Ruby that the gates run. The tests here are the same on every system, so
+  # one Linux job shows what they show on any.
   ruby-4-1-tests:
     name: Tests on Ruby 4.1
     runs-on: ubuntu-24.04
@@ -88,12 +88,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # setup-ruby reads the Ruby version from build/mise.toml, the pin that
-      # the app jobs build with, and leaves the bundle to the step below,
-      # because Cutter's bundle is not Fledge's.
-      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+      # The Ruby in build/mise.toml, which the app jobs build with. mise's
+      # shims would run the Ruby in mise.toml in this folder, so they stay off
+      # the PATH.
+      - uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
         with:
-          working-directory: build
+          version: 2026.11.7
+          working_directory: build
+          install_args: http:outfit-ruby
+          add_shims_to_path: false
       - run: bundle install
       - run: bundle exec rake test
 
@@ -124,11 +127,6 @@ jobs:
           path: ${{ runner.temp }}/release/cutter-*.tar.gz
           if-no-files-found: error
 
-  windows-ruby:
-    name: Windows Ruby
-    uses: ./.github/workflows/windows-ruby.yml
-    permissions: {}
-
   # Fledge builds the cutter app for the computer it runs on, so each
   # platform's app is built on a runner of that platform. The app holds a copy
   # of Cutter's code, stamped with the version the version job names, or the
@@ -136,7 +134,7 @@ jobs:
   # cutter init pins.
   app:
     name: App (${{ matrix.platform }})
-    needs: [version, gate, windows-gate, ruby-4-1-tests, windows-ruby]
+    needs: [version, gate, windows-gate, ruby-4-1-tests]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
@@ -154,12 +152,9 @@ jobs:
           - os: macos-26
             platform: arm64-darwin
             archive: tar.gz
-          # RubyInstaller builds no Ruby preview, so this runner runs Fledge on
-          # the Ruby 4.1 that the windows-ruby job keeps in the cache.
           - os: windows-2025
             platform: x64-mingw-ucrt
             archive: zip
-            ruby: 4.1.0-head
             exe: .exe
     defaults:
       run:
@@ -170,34 +165,24 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Restore the Ruby kept for Windows
-        if: matrix.ruby
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.tool_cache }}\Ruby\${{ matrix.ruby }}
-          key: windows-ruby-${{ matrix.ruby }}
-          fail-on-cache-miss: true
-      # setup-ruby installs no compiler with a Ruby from the tool cache, and
-      # gems in Fledge's bundle need one. So this step installs the Ruby in
-      # mise.toml for the MSYS2 that setup-ruby puts beside it, and the kept
-      # Ruby finds that MSYS2 through MSYS2_PATH.
-      - id: msys2
-        if: matrix.ruby
+      # Gems in Fledge's bundle compile C, and the Windows runner's MSYS2 has
+      # no compiler. setup-ruby puts one on the PATH, with the Ruby in
+      # mise.toml, which the next step puts Outfit's Ruby ahead of.
+      - if: runner.os == 'Windows'
         uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
           bundler: none
-      # setup-ruby reads the Ruby version from build/mise.toml, unless the
-      # platform names its own, and installs Fledge's bundle, apart from
-      # Cutter's. With self-hosted, it takes the platform's Ruby from the tool
-      # cache, whatever its version, and never downloads one.
-      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+      # The Ruby in build/mise.toml. mise's shims would run the Ruby in
+      # mise.toml outside that folder, so they stay off the PATH.
+      - uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
         with:
-          working-directory: build
-          ruby-version: ${{ matrix.ruby || 'default' }}
-          self-hosted: ${{ matrix.ruby && 'true' || 'false' }}
-          bundler-cache: true
-        env:
-          MSYS2_PATH: ${{ matrix.ruby && format('{0}\msys64', steps.msys2.outputs.ruby-prefix) || '' }}
+          version: 2026.11.7
+          working_directory: build
+          install_args: http:outfit-ruby
+          add_shims_to_path: false
+      - name: Install Fledge
+        working-directory: build
+        run: bundle install
       - name: Write the folder Fledge builds from
         env:
           VERSION: ${{ needs.version.outputs.version }}
