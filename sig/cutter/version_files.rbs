@@ -407,9 +407,9 @@ module Cutter
     @name: VersionLine
   end
 
-  # A gem's gemspec, or its `lib/NAME/version.rb`, which Bundler locks in
-  # the `Gemfile.lock` at the gem's root.
-  class GemManifest < FoundManifest
+  # A gem in a repository: the folder of its root, from the repository's
+  # root, the empty string for the repository's, and its name.
+  class GemPlace
     # The lockfile's name and kind.
     LOCKFILE: String
 
@@ -419,14 +419,32 @@ module Cutter
     # The extension of a gemspec's file name.
     GEMSPEC: String
 
+    # Returns the gem of the version file at `path`: a gemspec's, named as
+    # the file, or a `lib/NAME/version.rb`'s. Returns nil for any other
+    # file.
+    def self.of: (String path) -> GemPlace?
+
+    # Holds `root` and `name`.
+    def initialize: (String root, String name) -> void
+
+    # The folder of the gem's root.
+    attr_reader root: String
+
+    # The gem's name.
+    attr_reader name: String
+
+    # Returns the declaration of the `Gemfile.lock` at the gem's root, with
+    # the gem's name, or nil when `tree` has none there.
+    def lock: (FoundTree tree) -> Hash[String, String]?
+  end
+
+  # A gem's gemspec, or its `lib/NAME/version.rb`, which Bundler locks in
+  # the `Gemfile.lock` at the gem's root.
+  class GemManifest < FoundManifest
     # Returns the `Gemfile.lock` at the gem's root, with the gem's name, or
     # nil when there is none, or the manifest is a `version.rb` outside a
     # gem's `lib`.
     def lock: (String _text, FoundTree tree) -> Hash[String, String]?
-
-    private def gemspec?: () -> bool
-    private def root: () -> String?
-    private def name: () -> String
   end
 
   # The check that a tag's tree states the tag's version in every file its

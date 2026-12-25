@@ -23,7 +23,7 @@ module Cutter
 
     def self.at(path)
       name = File.basename(path)
-      return GemManifest.new(path, "gemspec") if name.end_with?(GemManifest::GEMSPEC)
+      return GemManifest.new(path, "gemspec") if name.end_with?(GemPlace::GEMSPEC)
 
       BY_NAME[name]&.call(path)
     end
