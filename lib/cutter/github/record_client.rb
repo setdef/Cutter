@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "time"
 require_relative "branch_ref"
 require_relative "client"
 require_relative "new_tag"
@@ -11,6 +12,8 @@ module Cutter
         super(connection, repository, run_id)
         @app = app
       end
+
+      def published_at(tag) = get("releases/tags/#{tag}").found_json&.then { Time.iso8601(it.fetch("published_at")) }
 
       def app? = @app.given?
 

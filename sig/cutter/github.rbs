@@ -291,6 +291,10 @@ module Cutter
       # for it.
       def initialize: (Connection connection, String repository, String run_id, AppToken app) -> void
 
+      # Returns when GitHub published the release of the tag named `tag`,
+      # or nil when the tag has no published release. One request.
+      def published_at: (String tag) -> Time?
+
       # Returns true when the caller named a GitHub App. Asks GitHub nothing.
       def app?: () -> bool
 
@@ -330,10 +334,6 @@ module Cutter
       # then `release`, such as `invoice/release/1.0` for the prefix
       # `invoice/`, by its name. One request for each 100 branches.
       def line_tips: (String prefix) -> Hash[String, String]
-
-      # Returns when GitHub published the release of the tag named `tag`,
-      # or nil when the tag has no published release. One request.
-      def published_at: (String tag) -> Time?
 
       # Returns what the newest run of the workflow whose file is named
       # `workflow`, on the branch named `branch`, for the commit `commit`,
