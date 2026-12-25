@@ -194,6 +194,13 @@ It commits with git from a fresh checkout of the branch's tip on each try, since
 
 A tag on `release/X.Y` is recorded on the release branch first, then on trunk. Trunk's heading is the sign that a release is recorded, so when the release branch's record stops, a rerun records both.
 
+A line is cut at a release's tagged commit, and the commit that records that release is on trunk alone, so the line's changelog lists the release's entries under `## [Unreleased]` until the line's first patch is recorded ([setdef/Cutter#180](https://github.com/setdef/Cutter/issues/180)). The record of a patch therefore writes the sections of the releases before it that the line's changelog lacks, each from its tagged commit, as its release's notes were. The ways that lost:
+
+- **Copying the sections from trunk's changelog.** Trunk's record may have stopped, and a person or a rebase may have added entries to the section since, which the line doesn't have.
+- **Recording the release on the line in the push that cuts it.** It would miss a branch that a person cut, and a release whose record on the line stopped.
+- **Leaving the entries of the earlier release under `## [Unreleased]`.** The next patch's version and notes would still be right, since Cutter compares them with the release before, but the changelog would call a released entry unreleased for as long as the line lives.
+- **Looking at every tag before the patch.** A project whose old releases have no section, from before it kept a changelog, would get one for each. So Cutter goes back only to the newest release with a heading, and a gap below that one stays.
+
 A record that stops warns, adds a line to the summary, and succeeds, and a later run records the release. A red run reaches nobody who doesn't open it, and the next run for the branch finishes the work anyway.
 
 When GitHub doesn't start the caller's workflow on a record commit, the step warns and succeeds too, and the branch's next run tests the commit with those pushed after it. Failing the step lost: it leaves to a person work the next run does anyway. Starting the workflow from a later run of Cutter lost: that run would have to find a record commit with no run among the branch's runs, and a run started on a branch tests its tip, not the record commit, once anyone has pushed after it.

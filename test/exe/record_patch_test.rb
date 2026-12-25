@@ -21,6 +21,10 @@ class RecordPatchExeTest < Minitest::Test
                          .start_with?("## [Unreleased]\n\n## [1.0.1] - ")
   end
 
+  def test_dates_the_release_the_branch_was_cut_at_on_the_release_branch
+    assert_includes PatchRecordRun.run.changelogs.fetch(PatchRepository::BRANCH), "\n## [1.0.0] - 2026-11-01\n"
+  end
+
   def test_adds_the_dated_section_to_trunk_below_its_unreleased_fix
     assert_match TRUNK_START, PatchRecordRun.run.changelogs.fetch("trunk")
   end

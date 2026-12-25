@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require_relative "new_changes"
 require_relative "release_branch"
+require_relative "release_record"
 require_relative "stable_branch"
 
 module Cutter
@@ -9,6 +9,7 @@ module Cutter
     def initialize(project, tagged)
       @project = project
       @tagged = tagged
+      @news = nil
     end
 
     # @dynamic project, tagged
@@ -18,7 +19,15 @@ module Cutter
 
     def branch(github) = ReleaseBranch.new(github, tag, @tagged.commit)
 
-    def news(github) = NewChanges.at(github, @project, @tagged.commit)
+    def news(github) = @news ||= @project.news_at(github, @tagged.commit, tag)
+
+    def record(github, date, repository_url)
+      ReleaseRecord.new(tag:, date:, news: news(github), repository_url:)
+    end
+
+    def before(github) = news(github).released&.then { ProjectRelease.new(@project, it) }
+
+    def listed_in?(changelog) = changelog.released?(@tagged.version)
 
     def stable(github) = StableBranch.new(github, @tagged, @project)
   end

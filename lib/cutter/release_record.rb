@@ -18,6 +18,8 @@ module Cutter
 
     def section = ["## [#{version}] - #{@date.utc.strftime('%F')}", "", *@news.changes.notes.lines(chomp: true)]
 
+    def with_missing(_changelog) = [self]
+
     def match(unreleased, commit)
       moves_unreleased? ? @news.matched(unreleased, commit) : EntriesSince.nothing(unreleased)
     end
@@ -30,7 +32,24 @@ module Cutter
 
     def command(caller) = RecordCommand.of(caller, @tag.version, @news.previous&.version)
 
+    def on_line(earlier) = LineRecord.new(earlier, tag: @tag, date: @date, news: @news, repository_url: @url)
+
     def copy = CopiedRecord.new(tag: @tag, date: @date, news: @news, repository_url: @url)
+  end
+
+  class LineRecord < ReleaseRecord
+    def initialize(earlier, tag:, date:, news:, repository_url:)
+      super(tag:, date:, news:, repository_url:)
+      @earlier = earlier
+    end
+
+    def with_missing(changelog)
+      # A line is cut at a release's tagged commit, before the commit that
+      # records it on trunk, so the line's changelog still lists that
+      # release's entries under `## [Unreleased]`, and this record takes them
+      # out of there with its own.
+      [self, *@earlier.missing_from(changelog)]
+    end
   end
 
   class CopiedRecord < ReleaseRecord

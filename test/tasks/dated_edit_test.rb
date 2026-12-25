@@ -46,10 +46,6 @@ class DatedEditTest < Minitest::Test
     assert_kind_of String, DatedEdit.new(OLDER, [*NEW_SECTION, *EDITED_OLDER], "0.2.0").problem
   end
 
-  def test_finds_a_record_that_adds_two_headings
-    assert_kind_of String, DatedEdit.new(OLDER, [*NEW_SECTION, "## [0.1.5] - 2026-01-05", "", *OLDER], "0.2.0").problem
-  end
-
   def test_finds_a_record_that_adds_no_heading_at_all
     assert_kind_of String, DatedEdit.new(OLDER, [*OLDER, "- Another."], "0.2.0").problem
   end

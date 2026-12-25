@@ -39,6 +39,10 @@ module Cutter
     # notes have them.
     def section: () -> Array[String]
 
+    # Returns the records to write into `changelog`, the branch's: this one
+    # alone.
+    def with_missing: (Changelog changelog) -> Array[ReleaseRecord]
+
     # Returns which of `unreleased`, the entries under `## [Unreleased]` at
     # the commit `commit`, are the release's, to take away from that section,
     # and which are new. Every one is new when #moves_unreleased? is false.
@@ -63,6 +67,10 @@ module Cutter
     # highest tag before the tagged commit, or empty when there is none.
     def command: (_Command caller) -> RecordCommand
 
+    # Returns the record of the same release in the changelog of the release
+    # branch it is from, with the releases before it that `earlier` finds.
+    def on_line: (EarlierRecords earlier) -> LineRecord
+
     # Returns the record of the same release in trunk's changelog, for a
     # release from a release branch.
     def copy: () -> CopiedRecord
@@ -71,6 +79,44 @@ module Cutter
     @date: Time
     @news: _News
     @url: String
+  end
+
+  # A release from a release branch, as that branch's changelog records it:
+  # together with each release before it that the changelog has no heading for.
+  class LineRecord < ReleaseRecord
+    # Records the release that `release` describes, as ReleaseRecord does, with
+    # the ones that `earlier` finds.
+    def initialize: (EarlierRecords earlier, tag: Tag, date: Time, news: _News, repository_url: String) -> void
+
+    # Returns this record, and after it the records that
+    # EarlierRecords#missing_from finds for `changelog`, the newest first.
+    def with_missing: (Changelog changelog) -> Array[ReleaseRecord]
+
+    @earlier: EarlierRecords
+  end
+
+  # The records of the releases in the history of one release, back to the
+  # newest one that a changelog has a heading for.
+  class EarlierRecords
+    # Looks through `github` for the releases before `release`, from the
+    # repository whose page is at `repository_url`.
+    def initialize: (_RecordGitHub github, ProjectRelease release, String repository_url) -> void
+
+    # Returns the records of the releases before this one that `changelog` has
+    # no dated heading for, the newest first, each dated with the day GitHub
+    # published it and with the entries it released. Stops at the first
+    # release that `changelog` has a heading for, and at one whose changelog
+    # at its tagged commit lists nothing or can't be read. Returns none when
+    # the release just before this one has its heading, having asked GitHub
+    # only which release that is.
+    def missing_from: (Changelog changelog) -> Array[ReleaseRecord]
+
+    @github: _RecordGitHub
+    @release: ProjectRelease
+    @url: String
+
+    private def before: (ProjectRelease release, Changelog changelog) -> Array[ReleaseRecord]
+    private def record: (ProjectRelease release) -> ReleaseRecord?
   end
 
   # A release from a release branch, as trunk's changelog records it: its
@@ -133,15 +179,17 @@ module Cutter
     # `## [Unreleased]`, takes away each entry that is the release's, as
     # EntriesSince#released says, with the blank and indented lines after it, and each `###` heading left with nothing
     # under it. Lines in a comment or a fenced code block stay. Then a blank
-    # line, the release's section, and the older sections and other text as
-    # they were. At the foot, the `[Unreleased]` link compares from the
-    # release's tag, and a link to the release follows it. Call it only when
+    # line, the release's section, the section of each release that
+    # ReleaseRecord#with_missing gives after it, and the older sections and
+    # other text as they were. At the foot, the `[Unreleased]` link compares
+    # from the release's tag, and a link to each of those releases follows
+    # it. Call it only when
     # #problem is nil.
     def to_s: () -> String
 
     @match: EntriesSince
     @changelog: ChangelogText
-    @record: ReleaseRecord
+    @records: Array[ReleaseRecord]
 
     private def unreleased: () -> Array[String]
     private def footer: () -> Array[String]
@@ -304,23 +352,25 @@ module Cutter
     # when it defines none.
     def self.label: (String line) -> String?
 
-    # Reads the footer's `lines`, to write the links of `record` in.
-    def initialize: (Array[String] lines, ReleaseRecord record) -> void
+    # Reads the footer's `lines`, to write the links of `records` in, the
+    # newest release's first.
+    def initialize: (Array[String] lines, Array[ReleaseRecord] records) -> void
 
     # Returns the footer with the `[Unreleased]` link, whatever the case of
-    # its label, comparing from the release's tag, and the release's link
-    # after it, unless a link of that version is there already. Without an
-    # `[Unreleased]` link, puts both before the first link of a version, or
+    # its label, comparing from the newest release's tag, and each release's
+    # link after it, unless a link of that version is there already. Without
+    # an `[Unreleased]` link, puts them all before the first link of a version, or
     # at the end. For a record that doesn't move the `[Unreleased]` link,
     # leaves that link as it is, and adds none.
     def lines: () -> Array[String]
 
     @lines: Array[String]
+    @records: Array[ReleaseRecord]
     @record: ReleaseRecord
 
     private def around: (Integer at, String? link, Integer replaced) -> Array[String]
     private def unreleased_link: (String? line) -> String?
-    private def release_link: () -> Array[String]
+    private def release_links: () -> Array[String]
     private def place: () { (String label) -> bool } -> Integer?
   end
 

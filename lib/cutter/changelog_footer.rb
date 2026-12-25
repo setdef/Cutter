@@ -11,9 +11,10 @@ module Cutter
 
     def self.label(line) = DEFINITION.match(line)&.[](:label)
 
-    def initialize(lines, record)
+    def initialize(lines, records)
       @lines = lines
-      @record = record
+      @records = records
+      @record = records.fetch(0)
     end
 
     def lines
@@ -26,7 +27,7 @@ module Cutter
 
     private
 
-    def around(at, link, replaced) = [*@lines.take(at), *[link].compact, *release_link, *@lines.drop(at + replaced)]
+    def around(at, link, replaced) = [*@lines.take(at), *[link].compact, *release_links, *@lines.drop(at + replaced)]
 
     def unreleased_link(line)
       return line unless @record.moves_unreleased?
@@ -34,7 +35,9 @@ module Cutter
       @record.unreleased_link(line&.then { ChangelogFooter.label(it) } || "Unreleased")
     end
 
-    def release_link = place { it == @record.version } ? [] : [@record.release_link]
+    def release_links
+      @records.reject { |record| place { it == record.version } }.map(&:release_link)
+    end
 
     def place = @lines.index { |line| ChangelogFooter.label(line)&.then { yield it } }
   end

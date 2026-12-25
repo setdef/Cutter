@@ -9,7 +9,7 @@ class RecordStepBranchTest < PatchRecordTestCase
                  [record, started]
   end
 
-  def test_dates_the_fix_on_the_release_branch_and_takes_every_listed_entry_out_of_unreleased
+  def test_dates_the_fix_and_the_release_the_branch_was_cut_at_on_the_release_branch
     record
 
     assert_equal <<~MARKDOWN, pushed_file("CHANGELOG.md")
@@ -21,8 +21,15 @@ class RecordStepBranchTest < PatchRecordTestCase
 
       #{PatchChangelog::VOID}
 
+      ## [1.0.0] - 2026-11-01
+
+      ### Added
+
+      - `invoice export` writes a CSV file.
+
       [Unreleased]: https://github.com/acme/invoice/compare/v1.0.1...HEAD
       [1.0.1]: https://github.com/acme/invoice/releases/tag/v1.0.1
+      [1.0.0]: https://github.com/acme/invoice/releases/tag/v1.0.0
     MARKDOWN
   end
 

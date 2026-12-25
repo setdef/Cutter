@@ -13,7 +13,7 @@ class DatedChangelogCheckReleaseLineTest < Minitest::Test
   # changelog still lists v1.0.0's entries, since trunk records them later.
   TAGGED = ReleaseLineChangelog.new([:feature], "0.9.0")
   FIX = StreamCommit.new(changelog: ReleaseLineChangelog.new(%i[feature first], "0.9.0"), subject: "fix: a first fix")
-  RECORD = StreamCommit.new(changelog: ReleaseLineChangelog.new([], "1.0.1", "0.9.0"), author: RecordCommit::AUTHOR,
+  RECORD = StreamCommit.new(changelog: ReleaseLineChangelog.new([], "1.0.1", "1.0.0", "0.9.0"), author: RecordCommit::AUTHOR,
                             committer_email: RecordCommit::EMAIL,
                             subject: "chore: record v1.0.1 in the changelog")
 
@@ -32,9 +32,9 @@ class DatedChangelogCheckReleaseLineTest < Minitest::Test
   end
 
   def test_finds_nothing_in_a_second_patch_after_a_persons_fix_and_a_carried_one
-    persons = FIX.with(changelog: ReleaseLineChangelog.new([:second], "1.0.1", "0.9.0"))
-    carried = persons.with(changelog: ReleaseLineChangelog.new(%i[second third], "1.0.1", "0.9.0"))
-    second = RECORD.with(changelog: ReleaseLineChangelog.new([], "1.0.2", "1.0.1", "0.9.0"),
+    persons = FIX.with(changelog: ReleaseLineChangelog.new([:second], "1.0.1", "1.0.0", "0.9.0"))
+    carried = persons.with(changelog: ReleaseLineChangelog.new(%i[second third], "1.0.1", "1.0.0", "0.9.0"))
+    second = RECORD.with(changelog: ReleaseLineChangelog.new([], "1.0.2", "1.0.1", "1.0.0", "0.9.0"),
                          subject: "chore: record v1.0.2 in the changelog")
 
     assert_empty ChangelogRepository.problems_of(EARLIER, TAGGED, FIX, RECORD, persons, carried, second, trunk: 1)

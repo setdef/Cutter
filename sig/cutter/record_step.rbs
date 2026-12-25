@@ -898,11 +898,13 @@ module Cutter
     # highest of its tags before the tagged commit, or empty when there is
     # none, and `CUTTER_CHANGELOG`, the path of that changelog, whether or
     # not the record step's environment holds it, and for a package
-    # `CUTTER_TAG_PREFIX` too. For a release branch, the second adds the
+    # `CUTTER_TAG_PREFIX` too. For a release branch, the first also adds the
+    # section and the link of each release before this one that the branch's
+    # changelog has no heading for, as LineRecord says, and the second adds the
     # release's dated section and link to trunk's changelog, leaves
     # `## [Unreleased]` and its link as they are, and runs no command. Call
     # it only once #problem is nil.
-    def recordings: (_GitHub github, _Checkouts checkouts, ^(String text) -> _Command commands) -> Array[Recording]
+    def recordings: (_RecordGitHub github, _Checkouts checkouts, ^(String text) -> _Command commands) -> Array[Recording]
 
     # Returns `stable`, as a release of the tag, on the commit the run
     # built, of the package the settings' packages name, or of the
@@ -914,6 +916,7 @@ module Cutter
     @date: Time
     @branch: ReleaseBranch?
 
+    private def record: (_RecordGitHub github) -> ReleaseRecord
     private def release: () -> ProjectRelease
     private def branch: (_GitHub github) -> ReleaseBranch
   end
@@ -937,8 +940,21 @@ module Cutter
     def branch: (_GitHub github) -> ReleaseBranch
 
     # Returns the changelog's new entries at the tagged commit, as
-    # NewChanges.at reads them through `github`.
+    # Project#news_at reads them for the tag through `github`, the same ones
+    # each time.
     def news: (_GitHub github) -> NewChanges
+
+    # Returns the record of the release, published at `date`, from the
+    # repository whose page is at `repository_url`.
+    def record: (_GitHub github, Time date, String repository_url) -> ReleaseRecord
+
+    # Returns the release of the project that GitHub has published of the
+    # highest version before the tagged commit, or nil when there is none, as
+    # NewChanges#released finds it.
+    def before: (_GitHub github) -> ProjectRelease?
+
+    # Returns true when `changelog` has a dated heading for the release.
+    def listed_in?: (Changelog changelog) -> bool
 
     # Returns `stable`, as StableBranch moves it to this release through
     # `github`.
@@ -946,6 +962,7 @@ module Cutter
 
     @project: Project
     @tagged: Tagged
+    @news: NewChanges?
   end
 
   # The caller's repository.
@@ -966,6 +983,10 @@ module Cutter
     # minted the token. Raises Cutter::GitHub::Error when GitHub refuses to
     # mint it.
     def branch_with_app: (String name) -> _Branch
+
+    # Returns when GitHub published the release of the tag named `tag`, or
+    # nil when the tag has no published release.
+    def published_at: (String tag) -> Time?
   end
 
   # The move of `stable` to a released commit, the last thing the record step

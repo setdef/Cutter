@@ -10,16 +10,17 @@ require_relative "unreleased_section"
 module Cutter
   class RecordedChangelog
     def initialize(text, record, commit)
-      @match = record.match(Changelog.new(text).changes, commit)
+      changelog = Changelog.new(text)
+      @match = record.match(changelog.changes, commit)
       @changelog = ChangelogText.new(text)
-      @record = record
+      @records = record.with_missing(changelog)
     end
 
     def problem = @changelog.problem
 
-    def doubt(changelog) = @match.doubt(@record.tag, changelog).taken
+    def doubt(changelog) = @match.doubt(@records.fetch(0).tag, changelog).taken
 
-    def to_s = @changelog.rewritten([unreleased, @record.section], footer)
+    def to_s = @changelog.rewritten([unreleased, *@records.map(&:section)], footer)
 
     private
 
@@ -29,6 +30,6 @@ module Cutter
       UnreleasedSection.new(@changelog.lines, layout.visible, layout.unreleased).without(listed)
     end
 
-    def footer = ChangelogFooter.new(LineBlocks.trim(@changelog.footer), @record).lines
+    def footer = ChangelogFooter.new(LineBlocks.trim(@changelog.footer), @records).lines
   end
 end
