@@ -40,6 +40,8 @@ The line `if: ${{ !cancelled() }}` makes GitHub start the job when a job in its 
 
 The workflow that calls it runs for pushes to `trunk`, to `release/**`, and of `v*` tags, and for `workflow_dispatch`. With the [`packages`](#packages) input, it also runs for pushes to each package's release branches, which `*/release/*` matches for `invoice/`, and `*/*/release/*` for `gems/invoice/`, since `*` doesn't match a slash in GitHub's filter. [Getting started](../getting-started.md) shows such a workflow in full. The calling workflow may run for other branches too, as when it runs on every branch, or on the `bisect/` branches that the [build cop](build-cop.md) makes: the release job then passes with a notice and does nothing, so it doesn't turn such a run red.
 
+It may run for `pull_request` too. In a pull request's run, the release job passes with the notice `Cutter does nothing in a run for a pull request.`, without reading your repository, publishing anything, or naming the `app-environment`. Not in v0.10.21 or earlier: [setdef/Cutter#175](https://github.com/setdef/Cutter/issues/175).
+
 ## What a run does
 
 | The run is for | What the job does |
@@ -747,7 +749,7 @@ The carry step reads the key too, and mints such a token only when it pushes fix
 
 When the move needs the App, the record step doesn't move `stable` and says why, once the release is recorded, if you gave `app-id` without `app-private-key`, `app-private-key` without `app-id`, or a key that isn't an RSA private key in PEM form. When GitHub refuses to mint the token, as it does for an App that isn't installed on your repository, the move stops with GitHub's status and the request GitHub refused. Either way, `stable` stays where it is, and the release stays published and recorded.
 
-With the key in an environment, only the jobs that reference that environment can read it. The release job references the environment that `app-environment` holds in every run, with the option `deployment: false`, as the build cop's job does, so GitHub doesn't create a deployment for it. Pass the secret by name, which works even when the secret exists only in that environment:
+With the key in an environment, only the jobs that reference that environment can read it. The release job references the environment that `app-environment` holds in every run but a pull request's, with the option `deployment: false`, as the build cop's job does, so GitHub doesn't create a deployment for it. Pass the secret by name, which works even when the secret exists only in that environment:
 
 <!--
 SPDX-SnippetBegin
@@ -997,7 +999,7 @@ Each message gives what Cutter found and what to do. With issues, a message for 
 | `the packages input's tag prefix invoice?/ is not letters, digits, and . _ - @, in parts between slashes that don't start with a period` | A prefix has another character, an empty part, or a part that starts with a period, such as `../`. |
 | `the packages input's tag prefix -/ has no letter or digit to title its releases with` | A prefix has no letter or digit, such as `-/` or `_/`, so the package's releases would have no title. |
 | `Cutter can't use .config/cutter.yml at 4f2a9c1: title is not a string` | [The settings file](#the-settings-file) at the commit holds something Cutter can't use. After the colon, the message gives the key's path and what is wrong with its value, or where in the file a YAML problem is. |
-| `this workflow runs for a branch or a tag, not for EVENT` | The calling workflow ran for another event than `push` or `workflow_dispatch`, such as `pull_request`. |
+| `this workflow runs for a branch or a tag, not for EVENT` | The calling workflow ran for another event than `push`, `workflow_dispatch`, or `pull_request`, such as `schedule`. |
 | `v0.4.0 is released by a push of its tag, not by workflow_dispatch; push the tag, or rerun the run its push started` | The calling workflow ran for a tag by another event than `push`, such as `workflow_dispatch`. Cutter releases a tag only for the push that created it. |
 | `trunk moved under every try to record v0.4.0; a later run of the release job records it` | Three pushes of the record commit to the branch in the message lost races. The release is published, and a later run records it. |
 | `the record-command exited with 1` | Your `record-command` failed. The release is published, and nothing is pushed. |

@@ -11,7 +11,9 @@ module Cutter
       @env = env
     end
 
-    def admit(stopped:)
+    def admit(passed:, stopped:)
+      return passed.call("Cutter does nothing in a run for a pull request.") if event == "pull_request"
+
       reason = refusal
       reason ? stopped.call(reason) : yield
     end

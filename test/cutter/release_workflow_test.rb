@@ -22,7 +22,10 @@ class ReleaseWorkflowTest < Minitest::Test
   end
 
   def test_the_release_job_names_that_environment_and_creates_no_deployment_for_it
-    assert_equal({ "name" => "${{ inputs.app-environment }}", "deployment" => false }, JOB.fetch("environment"))
+    # An environment's branch rules refuse a pull request's run, which needs no key.
+    name = "${{ github.event_name != 'pull_request' && inputs.app-environment || '' }}"
+
+    assert_equal({ "name" => name, "deployment" => false }, JOB.fetch("environment"))
   end
 
   def test_hands_the_token_and_the_key_to_the_record_step_on_standard_input_and_out_of_its_environment

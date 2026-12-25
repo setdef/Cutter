@@ -158,7 +158,7 @@ Five parts of these files matter to Cutter:
 - **`version-files` in `.config/cutter.yml`** lists the files that state the version, so Cutter commits each version to them before it releases it, and the tree that `package` builds, and the tree of the tag, state the version they release. The run that passes with an older version in the files releases nothing, and the run of Cutter's commit releases the version: [The version commit](reference/release.md#the-version-commit). Your workflow doesn't write the version anywhere.
 - **`if: ${{ !cancelled() }}` on `release`** makes GitHub start the job in a run where `test` or `package` failed. Without it, GitHub skips a job that needs a failed job, so Cutter would never check the run, and a tag whose tests failed would stay unreleased with no issue to tell you. With it, Cutter stops the release and, for a tag, files the issue: [Calling it](reference/release.md#calling-it).
 - **`tags: ["v*"]`** runs CI for each version tag you push, such as `v1.0.0`, which you push yourself, and that run releases the tag.
-- **`on:` has no `pull_request`,** because the `version` and `release` jobs stop with an error in a run for one. To test pull requests, add a second workflow file with a `test` job.
+- **To test pull requests,** add `pull_request:` to `on:`. The `version` and `release` jobs pass with a notice in a pull request's run, and do nothing. Not in v0.10.21 or earlier: [setdef/Cutter#175](https://github.com/setdef/Cutter/issues/175).
 
 Commit all three files, and push them to trunk.
 

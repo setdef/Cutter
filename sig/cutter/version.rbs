@@ -26,7 +26,10 @@ module Cutter
     # none when it couldn't read them. An event the workflow doesn't run for,
     # or settings with a problem, such as a `packages` input Packages can't
     # read or a settings file Cutter can't use, is an error annotation and a
-    # line of the summary, records nothing, and returns 1.
+    # line of the summary, records nothing, and returns 1. A run for a pull
+    # request is no such error: it sets the outputs to empty and `versions`
+    # to `{}`, says so in a notice annotation and in the summary,
+    # asks `github` nothing, records nothing, and returns 0.
     def run: (_GitHub github) -> Integer
 
     @env: _Env
@@ -36,6 +39,8 @@ module Cutter
     private def write: (StepEnv env, _GitHub github) -> Integer
     private def unread: (String why) -> Integer
     private def stop: (String message) -> Integer
+    private def pass: (String message) -> Integer
+    private def build: () -> BuildVersion
   end
 
   # The tags a run of the version step names for the build, as BuildVersion
@@ -94,11 +99,15 @@ module Cutter
     # line in the summary.
     def lost: (String why) -> Array[Tag]
 
+    # Sets the `commit`, `version`, and `tag` outputs to empty, and `versions`
+    # to a JSON object of `tags`, as #name_each does, `{}` for none, and
+    # writes nothing in the summary. Returns `tags`.
+    def unnamed: (Array[Tag] tags) -> Array[Tag]
+
     @step: Step
     @commit: String
 
     private def one: (Tag tag) -> Array[Tag]
-    private def unnamed: (Array[Tag] tags) -> Array[Tag]
     private def versions: (Array[Tag] tags) -> String
     private def short: () -> String
   end

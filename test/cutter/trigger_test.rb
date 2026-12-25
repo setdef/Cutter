@@ -39,9 +39,14 @@ class TriggerTest < TriggerTestCase
     assert_nil trigger("v0.4.0", "GITHUB_REF_TYPE" => "tag").notice(Cutter::Packages.read("", "CHANGELOG.md"))
   end
 
+  def test_passes_a_run_for_a_pull_request
+    assert_equal [:passed, "Cutter does nothing in a run for a pull request."],
+                 outcome("7/merge", "GITHUB_EVENT_NAME" => "pull_request")
+  end
+
   def test_stops_any_other_event_before_looking_at_the_branch
-    assert_equal [:stopped, "this workflow runs for a branch or a tag, not for pull_request"],
-                 outcome("feature/csv", "GITHUB_EVENT_NAME" => "pull_request")
+    assert_equal [:stopped, "this workflow runs for a branch or a tag, not for schedule"],
+                 outcome("feature/csv", "GITHUB_EVENT_NAME" => "schedule")
   end
 
   def test_stops_a_tag_by_any_event_but_push

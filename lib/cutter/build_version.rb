@@ -31,6 +31,11 @@ module Cutter
       none(message)
     end
 
+    def unnamed(tags)
+      @step.output(**Step::UNNAMED, versions: versions(tags))
+      tags
+    end
+
     private
 
     def one(tag)
@@ -38,11 +43,6 @@ module Cutter
       @step.output(commit: @commit, version:, tag:, versions: versions([tag]))
       @step.summarize("Build #{short} with the version #{version}: it would release as #{tag}.")
       [tag]
-    end
-
-    def unnamed(tags)
-      @step.output(**Step::UNNAMED, versions: versions(tags))
-      tags
     end
 
     def versions(tags)

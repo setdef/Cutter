@@ -18,7 +18,7 @@ module Cutter
 
     def run(github, checkouts)
       # Nothing is asked of GitHub until the run is one Cutter looks at.
-      Trigger.new(@env).admit(stopped: method(:stop)) { proceed(github, checkouts) }
+      Trigger.new(@env).admit(passed: method(:pass), stopped: method(:stop)) { proceed(github, checkouts) }
     end
 
     private
@@ -35,6 +35,11 @@ module Cutter
     def released(github)
       problem = github.problem
       problem ? stop(problem) : TagRun.new(@env, @step, @desk, @err).release(github)
+    end
+
+    def pass(message)
+      @step.pass(message)
+      0
     end
 
     def stop(message)

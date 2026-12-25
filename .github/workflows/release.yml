@@ -118,8 +118,9 @@ on:
           only the jobs that reference it can read the key, as a secret of that environment. The calling workflow
           still passes the secret by name, as the app-private-key secret, even when the secret exists only in that
           environment. GitHub creates an environment that doesn't exist yet, with no secrets. The release job
-          references it with deployment: false, on every run, so GitHub creates no deployment, and the
-          environment's protection rules, such as required reviewers and wait timers, still apply to that job.
+          references it with deployment: false, on every run but a pull request's, so
+          GitHub creates no deployment, and the environment's protection rules, such as required reviewers and wait
+          timers, still apply to that job.
           Empty, the default, means none.
         required: false
         type: string
@@ -195,9 +196,10 @@ jobs:
       issues: write
     # A key kept in this environment reaches this job, and its three steps
     # that run Cutter read it. With deployment: false, GitHub creates no
-    # deployment object.
+    # deployment object. A pull request's run does nothing, and names none, so
+    # that the environment's branch rules can't turn it red.
     environment:
-      name: ${{ inputs.app-environment }}
+      name: ${{ github.event_name != 'pull_request' && inputs.app-environment || '' }}
       deployment: false
     # One release at a time in a repository. A run for a second tag waits for
     # the first, and neither cancels the other, and so does a run for a
@@ -340,7 +342,8 @@ jobs:
       - name: Carry fixes to the release lines
         if: >-
           steps.release.outputs.published == 'true' || steps.ruby.outcome == 'success' &&
-          github.ref_type == 'branch' && contains(github.ref_name, 'release/')
+          github.event_name != 'pull_request' && github.ref_type == 'branch' &&
+          contains(github.ref_name, 'release/')
         env:
           CUTTER_GITHUB_TOKEN: ${{ github.token }}
           CUTTER_CHANGELOG: ${{ inputs.changelog }}

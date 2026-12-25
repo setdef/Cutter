@@ -46,9 +46,9 @@ class VersionCommandQuietTest < VersionTestCase
   end
 
   def test_stops_and_records_nothing_for_an_event_it_doesnt_look_at
-    run_with("GITHUB_EVENT_NAME" => "pull_request")
+    run_with("GITHUB_EVENT_NAME" => "schedule")
 
-    assert_equal [1, "::error::this workflow runs for a branch or a tag, not for pull_request\n", nil],
+    assert_equal [1, "::error::this workflow runs for a branch or a tag, not for schedule\n", nil],
                  [status, annotations, record]
   end
 end

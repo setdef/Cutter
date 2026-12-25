@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A CI workflow that also runs for `pull_request` no longer turns pull requests red. The `version` and `release` jobs pass with a notice there, and do nothing: [Calling it](docs/reference/release.md#calling-it).
+
 ## [0.10.21] - 2026-12-23
 
 ### Fixed

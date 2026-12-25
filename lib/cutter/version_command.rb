@@ -22,7 +22,7 @@ module Cutter
     end
 
     def run(github)
-      Trigger.new(@env).admit(stopped: method(:stop)) do
+      Trigger.new(@env).admit(passed: method(:pass), stopped: method(:stop)) do
         github.problem ? unread(TOKENLESS) : named(Settings.read(@env, github), github)
       end
     rescue GitHub::Error
@@ -46,9 +46,17 @@ module Cutter
     def unread(why)
       # Without the settings, the record holds none, so that the release job
       # says the build was told no version, not that the settings differ.
-      VersionRecord.unread(@env).write(BuildVersion.new(@step, @env.fetch("GITHUB_SHA")).lost(why))
+      VersionRecord.unread(@env).write(build.lost(why))
       0
     end
+
+    def pass(message)
+      @step.notice(message)
+      build.unnamed([])
+      0
+    end
+
+    def build = BuildVersion.new(@step, @env.fetch("GITHUB_SHA"))
 
     def stop(message)
       @step.error(message)

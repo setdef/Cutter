@@ -47,6 +47,8 @@ The `changelog` and `packages` inputs are deprecated, and a later major version 
 | A push to, or `workflow_dispatch` on, `trunk` or a `release/X.Y` branch, or a package's release branch | The version the commit would release as, when the changelog lists something new and a tag of that version could be released from the commit. Otherwise empty, as the release workflow's [summary of a run on a branch](release.md#the-summary-of-a-run-on-a-branch) says why. With two or more packages, empty, and `versions` holds each package's. |
 | Any other branch, or a tag whose name isn't a version's | Empty. |
 
+In a `pull_request` run, the job succeeds with the notice `Cutter does nothing in a run for a pull request.`, outputs `{}` for `versions` and empty for every other output, and doesn't upload a `cutter-version` artifact. Not in v0.10.21 or earlier: [setdef/Cutter#175](https://github.com/setdef/Cutter/issues/175).
+
 When `version` is empty, build with the version your project has. When GitHub answers a request with an error, the run writes a warning, outputs `{}` for `versions` and empty for every other output, and succeeds.
 
 The run writes one line to its summary, such as `Build 4f2a9c1 with the version 0.4.0: it would release as v0.4.0.`
@@ -72,7 +74,7 @@ GitHub evaluates a key the object doesn't hold to an empty string, so `VERSION` 
 
 In a run for a package's tag, or for its release branch, `versions` holds that package alone, and `version`, `tag`, and `commit` hold its version too. In a repository of one project, the one key is the empty string, as in `{"":"0.4.0"}`, and `version` holds the same version.
 
-A run for an event other than `push` and `workflow_dispatch`, a tag by any event but `push`, a `packages` input that Cutter can't read, or a [settings file](release.md#the-settings-file) it can't use, stops with the error that [the release workflow](release.md#why-a-run-stops) gives for it, and doesn't upload a `cutter-version` artifact.
+A run for an event other than `push`, `workflow_dispatch`, and `pull_request`, a tag by any event but `push`, a `packages` input that Cutter can't read, or a [settings file](release.md#the-settings-file) it can't use, stops with the error that [the release workflow](release.md#why-a-run-stops) gives for it, and doesn't upload a `cutter-version` artifact.
 
 ## The `cutter-version` artifact
 

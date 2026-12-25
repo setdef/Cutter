@@ -4,8 +4,8 @@ require "test_helper"
 require "support/command_test_case"
 
 class ReleaseCommandRefusalTest < CommandTestCase
-  OTHER_EVENT = { "GITHUB_EVENT_NAME" => "pull_request", "GITHUB_REF_TYPE" => "branch",
-                  "GITHUB_REF_NAME" => "7/merge" }.freeze
+  OTHER_EVENT = { "GITHUB_EVENT_NAME" => "schedule", "GITHUB_REF_TYPE" => "branch",
+                  "GITHUB_REF_NAME" => "trunk" }.freeze
   DISPATCH_ON_TAG = { "GITHUB_EVENT_NAME" => "workflow_dispatch" }.freeze
 
   def test_stops_a_run_for_another_event_and_asks_github_nothing
@@ -15,7 +15,7 @@ class ReleaseCommandRefusalTest < CommandTestCase
   def test_says_which_event_it_does_not_run_for
     run_with(OTHER_EVENT)
 
-    message = "this workflow runs for a branch or a tag, not for pull_request\n"
+    message = "this workflow runs for a branch or a tag, not for schedule\n"
 
     assert_equal ["::error::#{message}", message, "published=false\nrecord=false\n"], [annotations, summary, outputs]
   end
