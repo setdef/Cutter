@@ -10,8 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `cutter lint` reports a tracked `Gemfile.lock` that locks a gem whose version file `version-files` lists, when no entry there writes it. Without the entry, Bundler refuses to install once Cutter raises the version: [`cutter lint`](docs/reference/cli.md#cutter-lint).
-- A CI workflow that also runs for `pull_request` no longer turns pull requests red. The `version` and `release` jobs pass with a notice there, and do nothing: [Calling it](docs/reference/release.md#calling-it).
 - The run for trunk of the commit you tag `v1.0.0` no longer warns that a later commit's run releases its changes when the run for the tag has already published 1.0.0. It names 1.0.0 as the commit's version, in the `version` outputs too, and says that the run for the tag releases it or that GitHub has published it: [Release 1.0.0](docs/how-to/release-1.0.md#release-100).
+
+## [0.10.22] - 2026-12-25
+
+### Fixed
+
+- A CI workflow that also runs for `pull_request` no longer turns pull requests red. The `version` and `release` jobs pass with a notice there, and do nothing: [Calling it](docs/reference/release.md#calling-it).
 
 ## [0.10.21] - 2026-12-23
 
@@ -558,7 +563,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.21...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.22...HEAD
+[0.10.22]: https://github.com/setdef/Cutter/releases/tag/v0.10.22
 [0.10.21]: https://github.com/setdef/Cutter/releases/tag/v0.10.21
 [0.10.20]: https://github.com/setdef/Cutter/releases/tag/v0.10.20
 [0.10.19]: https://github.com/setdef/Cutter/releases/tag/v0.10.19
