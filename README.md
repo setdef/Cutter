@@ -15,9 +15,9 @@ Cutter is for maintainers who practice [trunk-based development](https://trunkba
 - **`stable` is your newest stable release.** From 1.0.0 on, Cutter moves a `stable` branch to each newest stable release, and you make it your repository's default branch. Once it is, a run on trunk releases its commit only with a GitHub App, as [Release 1.0.0](docs/how-to/release-1.0.md) says.
 - **Work Cutter can't finish reaches a person.** When a run leaves work that no later run does by itself, such as a red trunk Cutter can't revert or a release it can't record, Cutter files an issue in your repository that says what happened and what to do, updates it while the problem lasts, and closes it once a later run finds the problem gone. A red run reaches nobody who doesn't open it.
 
-Neither workflow needs a stored credential: every job uses the token GitHub gives each run, with only the permissions you grant it.
+Before 1.0.0, you store no credential for Cutter: every job uses the token GitHub gives each run, with only the permissions you grant it. From 1.0.0 on, once `stable` is your default branch, the release workflow needs a GitHub App.
 
-The build cop can take a GitHub App to also revert changes to your workflow files. The release workflow can take the same App to tag, and move `stable` to, a commit whose workflow files differ from your default branch's, and to carry fixes onto a release branch whose workflow files differ from it: [Tokens and permissions](docs/explanation/security.md).
+The build cop can take that App too, to revert changes to your workflow files. The release workflow uses it to tag, and move `stable` to, a commit whose workflow files differ from your default branch's, and to carry fixes onto a release branch whose workflow files differ from it: [Tokens and permissions](docs/explanation/security.md).
 
 If you know these tools, here is how Cutter differs:
 
@@ -70,6 +70,7 @@ jobs:
           persist-credentials: false
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
+          ruby-version: "4.0"
           bundler-cache: true
       - run: bundle exec rake test
 
@@ -81,6 +82,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          ruby-version: "4.0"
       # Build the gem with the version this run would release, if any.
       - if: needs.version.outputs.version != ''
         env:
@@ -105,7 +108,7 @@ jobs:
 ```
 <!-- SPDX-SnippetEnd -->
 
-This project is a Ruby gem, `invoice`; the `test` and `package` jobs are yours to write for your project, and [Getting started](docs/getting-started.md) walks through them. The `version` and `release` jobs pin Cutter by the full commit SHA of its newest release's tag, both at the same commit, with the tag in a comment; a tag can be moved, and a SHA can't: [Pinning Cutter](docs/reference/README.md#pinning-cutter).
+This project is a Ruby gem, `invoice`, whose `lib/invoice/version.rb` always says `VERSION = "0.0.0"`: the `package` job writes the release's version over it before it builds. When your files state your project's real version instead, Cutter commits each new version to them before it releases it: [Version files](docs/reference/release.md#version-files). The `test` and `package` jobs are yours to write for your project, and [Getting started](docs/getting-started.md) walks through them. The `version` and `release` jobs pin Cutter by the full commit SHA of its newest release's tag, both at the same commit, with the tag in a comment; a tag can be moved, and a SHA can't: [Pinning Cutter](docs/reference/README.md#pinning-cutter).
 
 When a run on trunk passes, and the changelog lists something new, its `release` job tags the commit `v0.4.0`, publishes the GitHub release `v0.4.0` with the files that run built, pushes one commit to trunk that dates the release in `CHANGELOG.md`, and writes in its summary:
 
@@ -121,10 +124,11 @@ A tag you push, such as `v1.0.0`, starts a CI run for the tag, which releases it
 | What | Needs |
 | - | - |
 | Where it runs | GitHub Actions on github.com. The jobs in Cutter's workflows run on GitHub-hosted Linux runners (`ubuntu-24.04`). The jobs of your CI workflow that build your release files may run on any runner, GitHub-hosted or self-hosted, on any operating system, since Cutter reads only the artifact they upload and whether each job passed. The build cop needs git 2.40 or later on the runner, as the `ubuntu-24.04` runners have: [Git on the runner](docs/reference/build-cop.md#git-on-the-runner) |
-| Your branches | `trunk`, and from 1.0.0 on, `release/X.Y` branches |
+| Your branches | `trunk`, by that name, and from 1.0.0 on, `release/X.Y` branches. To rename a `main` branch, see [Renaming a branch](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-branches-in-your-repository/renaming-a-branch). |
 | Your versions | [Semantic Versioning](https://semver.org/): `0.X.Y` before 1.0.0, then `X.Y.Z`; tags are `v` plus the version, or, in a repository of several packages, a package's tag prefix, `v`, and the version, such as `invoice/v0.4.0` |
 | Your changelog | `CHANGELOG.md`, or one for each package, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form, with an `## [Unreleased]` section |
-| Your CI | A workflow that runs on every push to `trunk`, to `release/**`, and of a `v*` tag or each package's tag, can be started with `workflow_dispatch`, never cancels a run in progress (a newer push may replace a run still waiting), and builds your project with the version its version job outputs. |
+| Your CI | A workflow that runs on every push to `trunk`, to `release/**`, and of a `v*` tag or each package's tag, can be started with `workflow_dispatch`, never cancels a run in progress (a newer push may replace a run still waiting), and builds your project with the version its version job outputs. Test pull requests in a separate workflow: Cutter's version and release jobs stop with an error in a run for `pull_request`. |
+| Where releases go | GitHub Releases. For a Ruby gem, Cutter can also push each release after 1.0.0 to RubyGems.org, and you push 1.0.0 and anything before it yourself: [Push your gem to RubyGems.org](docs/how-to/push-gems.md). For any other registry, you write the job. |
 | The command line | Optional. `cutter` runs on Linux on x86-64 or ARM64, macOS 26 or later on Apple silicon, and Windows on x64, from the archive a release of Cutter publishes for each, with no Ruby to install: [Get the command line](docs/how-to/get-cutter.md) |
 | Your repository | A branch rule or ruleset on `trunk` or a `release/X.Y` branch that stops a direct push lets `github-actions[bot]` push, and a tag ruleset that restricts the tags of your releases lets it create them: [Let Cutter push to trunk](docs/reference/README.md#let-cutter-push-to-trunk). From 1.0.0 on, `stable` is the repository's default branch, and the release workflow has a GitHub App. Issues are turned on. Before your 1.0.0 release, a tag ruleset that lets only admins create the tag `v1.0.0`. |
 
