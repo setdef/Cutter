@@ -4,6 +4,8 @@
 
 Reusable GitHub Actions workflows that release each commit a project's CI passes on trunk, from the files that run built and tested, and revert the commit that turns its trunk red.
 
+https://github.com/user-attachments/assets/07d9ee5c-4bfa-447f-90cb-e38b5da0fedc
+
 ## Introduction
 
 Cutter is for maintainers who practice [trunk-based development](https://trunkbaseddevelopment.com/) on GitHub: everyone commits straight to one branch, `trunk`, and any commit CI has passed can become a release. You add two jobs to your CI workflow and one short workflow file to your repository, each calling a workflow in Cutter, pinned at a commit you choose. With them:
