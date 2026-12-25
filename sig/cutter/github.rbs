@@ -254,7 +254,8 @@ module Cutter
       # that maps each name GitHub stored a file under, which its answer to
       # the upload gives and which may differ from the name sent, to the
       # file's path; uploads each file the block returns, a Hash that maps a
-      # name to its content; and then publishes the draft. One request for
+      # name to its content; and then publishes the draft, as the
+      # repository's latest release when `page` is that. One request for
       # the draft, one for each file, and one to publish it. When an upload
       # or the publishing fails, raises Error, as Draft#release says, with
       # the release's fate at the end of its message.
@@ -856,14 +857,16 @@ module Cutter
       # under, which its answer gives and which may differ from the name
       # sent, to the file's path; uploads each file the block returns, a
       # Hash that maps a name to its content; and publishes the draft, which
-      # becomes a release. One request for each file, and one to publish.
+      # becomes a release, and the repository's latest one when `latest` is
+      # true. When it is false, the latest release stays the one it was. One
+      # request for each file, and one to publish.
       #
       # When a request fails, raises Error, whose message ends with what
       # became of the release. When GitHub answered the failed request, the
       # release is not published, and the draft is deleted by one more
       # request, as far as it can be; when the request got no answer while
       # publishing, the release may be published, and nothing is deleted.
-      def release: (Hash[String, String] files) { (Hash[String, String] stored) -> Hash[String, String] } -> untyped
+      def release: (Hash[String, String] files, bool latest) { (Hash[String, String] stored) -> Hash[String, String] } -> untyped
 
       @connection: Connection
       @path: String
@@ -871,7 +874,7 @@ module Cutter
       @upload_url: String
 
       private def upload: (Hash[String, String] files) { (Hash[String, String] stored) -> Hash[String, String] } -> untyped
-      private def publish: () -> untyped
+      private def publish: (bool latest) -> untyped
       private def discarded: () -> String
       private def upload_files: (Hash[String, String] files) -> Hash[String, String]
       private def upload_contents: (Hash[String, String] contents) -> untyped

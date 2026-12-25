@@ -21,9 +21,9 @@ module Cutter
         [name, path]
       end
 
-      def release(files, &)
+      def release(files, latest, &)
         upload(files, &)
-        publish
+        publish(latest)
       end
 
       private
@@ -34,8 +34,10 @@ module Cutter
         raise Error, "#{$ERROR_INFO}; #{discarded}"
       end
 
-      def publish
-        @connection.request("PATCH", @path, body: { draft: false }).json
+      def publish(latest)
+        # Unless it is told otherwise, GitHub makes the release it publishes
+        # the latest, whatever its version. It takes the answer as text.
+        @connection.request("PATCH", @path, body: { draft: false, make_latest: latest.to_s }).json
       rescue Unanswered
         # The release may be published, and deleting a published release
         # would undo what this run set out to do.

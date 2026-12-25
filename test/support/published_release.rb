@@ -8,4 +8,6 @@ PublishedRelease = Data.define(:tag, :page, :assets) do
   def notes = page.notes
 
   def prerelease? = page.prerelease?
+
+  def latest? = page.latest?
 end

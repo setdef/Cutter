@@ -107,7 +107,8 @@ module Cutter
     def app_credentials: () -> _Credentials
 
     # Publishes a release of the existing tag named `tag`, with the title
-    # and notes of `page`, as a prerelease when `page` is one, and with each
+    # and notes of `page`, as a prerelease when `page` is one, as the
+    # repository's latest release when `page` is that, and with each
     # file of `assets`, which maps the name each file is sent
     # under to its path. Gives GitHub no target commit, so GitHub releases the
     # commit the tag points at. GitHub may store a file under another name,
@@ -187,15 +188,21 @@ module Cutter
     # The release's notes, in Markdown.
     attr_reader notes: String
 
-    # Makes the page of the release of `tag`, titled `title`, with `notes`.
-    def initialize: (String title, String notes, Tag tag) -> void
+    # Makes the page of the release of `tag`, titled `title`, with `notes`,
+    # which is GitHub's latest release when `latest` is true.
+    def initialize: (String title, String notes, Tag tag, bool latest) -> void
 
     # Returns true when the release is a prerelease, as Tag#prerelease? says
     # of its tag. GitHub marks such a release as one, and never makes it the
     # latest release.
     def prerelease?: () -> bool
 
+    # Returns true when GitHub is to make the release the repository's latest
+    # one once it is published, as Tag#latest? says.
+    def latest?: () -> bool
+
     @tag: Tag
+    @latest: bool
   end
 
   # One reason a tag may not be released.
@@ -241,6 +248,13 @@ module Cutter
     # `-beta.1`, and false for any other version, or a name that is no
     # version.
     def prerelease?: () -> bool
+
+    # Returns true when a release of the tag is the project's highest, and so
+    # GitHub's latest: when its version has no prerelease part, and GitHub
+    # has a published release of no higher version of `tags`, the project's.
+    # Returns false for a name that is no version. Asks GitHub as
+    # ProjectTags#released_above? does.
+    def latest?: (ProjectTags tags) -> bool
 
     # Returns what to say of a commit on no branch the tag may be released
     # from, after `which is`: `on no branch Cutter releases from`.
@@ -349,6 +363,11 @@ module Cutter
 
     # Returns false: a package's release moves no `stable` branch.
     def moves_stable?: () -> bool
+
+    # Returns true when the tag's version has no prerelease part, whatever
+    # the package has released: GitHub's one latest release is the newest of
+    # any package. Asks GitHub nothing.
+    def latest?: (ProjectTags tags) -> bool
   end
 
   # One job of a CI run, on its latest attempt.

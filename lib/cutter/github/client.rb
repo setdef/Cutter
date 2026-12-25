@@ -31,7 +31,7 @@ module Cutter
 
       def discard_drafts(tag) = drafts(tag).discard
 
-      def publish_release(tag:, page:, assets:, &) = drafts(tag).create(page).release(assets, &)
+      def publish_release(tag:, page:, assets:, &) = drafts(tag).create(page).release(assets, page.latest?, &)
 
       private
 

@@ -43,7 +43,7 @@ class GitHubClientPublishTest < ClientTestCase
     assert_equal "PATCH #{REPO}/releases/5", request(3).line
   end
 
-  def test_publishes_by_turning_the_draft_into_a_release
-    assert_equal({ "draft" => false }, request(3).json)
+  def test_publishes_by_turning_the_draft_into_the_latest_release
+    assert_equal({ "draft" => false, "make_latest" => "true" }, request(3).json)
   end
 end

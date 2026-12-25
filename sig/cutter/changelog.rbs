@@ -1359,6 +1359,9 @@ module Cutter
     # The full SHA of the commit.
     attr_reader commit: String
 
+    # The project's tags, whether or not they are before the commit.
+    attr_reader tags: ProjectTags
+
     # Returns the history of `commit`, a full SHA, among the same tags.
     def at: (String commit) -> History
 

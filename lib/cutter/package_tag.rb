@@ -14,6 +14,13 @@ module Cutter
 
     def moves_stable? = false
 
+    def latest?(_tags)
+      # GitHub has one latest release for the whole repository, and the
+      # versions of two packages can't be compared, so the newest release of
+      # any package is the latest, as GitHub makes it.
+      !prerelease?
+    end
+
     def uncalled(news, called) = "#{news} calls for #{lead}#{called}, not #{self}"
   end
 end

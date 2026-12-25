@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A `version-files` entry of `kind: Gemfile.lock` no longer holds every release when the `Gemfile.lock` has no `CHECKSUMS` section, as an older Bundler writes one. Cutter writes the version into the gem's line under `PATH`: [Version files](docs/reference/release.md#version-files).
 - `cutter lint` reports a tracked `Gemfile.lock` that locks a gem whose version file `version-files` lists, when no entry there writes it. Without the entry, Bundler refuses to install once Cutter raises the version: [`cutter lint`](docs/reference/cli.md#cutter-lint).
 - The run for trunk of the commit you tag `v1.0.0` no longer warns that a later commit's run releases its changes when the run for the tag has already published 1.0.0. It names 1.0.0 as the commit's version, in the `version` outputs too, and says that the run for the tag releases it or that GitHub has published it: [Release 1.0.0](docs/how-to/release-1.0.md#release-100).
+- A patch released from an older line, such as `v1.0.1` after `v1.1.1`, no longer becomes GitHub's latest release, so links to `releases/latest` keep downloading your highest version. When such a patch is marked as the latest already, edit your highest release on GitHub and select **Set as latest release**: [GitHub's latest release](docs/reference/release.md#githubs-latest-release).
 
 ## [0.10.22] - 2026-12-25
 

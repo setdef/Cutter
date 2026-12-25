@@ -19,7 +19,7 @@ class ClientTestCase < Minitest::Test
   REPO = CannedRelease::REPO
   # A SHA256SUMS that holds each stored name, one to a line.
   SUMS = ->(names) { { "SHA256SUMS" => "#{names.keys.join("\n")}\n" } }
-  PAGE = Cutter::Page.new("Invoice 0.4.0", "### Added\n\n- Reads CSV.\n", Cutter::Tag.new("v0.4.0"))
+  PAGE = Cutter::Page.new("Invoice 0.4.0", "### Added\n\n- Reads CSV.\n", Cutter::Tag.new("v0.4.0"), true)
 
   def initialize(name)
     super

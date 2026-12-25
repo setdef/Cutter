@@ -11,8 +11,8 @@ module Cutter
       @ancestry = Ancestry.new(github, commit)
     end
 
-    # @dynamic commit
-    attr_reader :commit
+    # @dynamic commit, tags
+    attr_reader :commit, :tags
 
     def at(commit) = History.new(@github, commit, @tags)
 

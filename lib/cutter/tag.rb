@@ -27,6 +27,10 @@ module Cutter
 
     def prerelease? = version&.prerelease? || false
 
+    def latest?(tags)
+      version&.then { !it.prerelease? && !tags.released_above?(it) } || false
+    end
+
     def off_branch = "on no branch Cutter releases from"
 
     def uncalled(news, called) = "#{news} calls for #{called}, not #{version}"
