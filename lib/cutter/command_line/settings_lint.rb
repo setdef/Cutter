@@ -12,8 +12,9 @@ module Cutter
         # Settings Cutter can't use list no changelog, since the workflows
         # stop before they read one.
         case (settings = source.settings)
-        when UnusableSettings then new([Finding.new(source.name, settings.problem, place(settings, source))], [])
-        else new([], settings.packages.to_a.map(&:changelog))
+        when UnusableSettings
+          new(source, [Finding.new(source.name, settings.problem, place(settings, source))], [])
+        else new(source, [], settings.packages.to_a)
         end
       end
 
@@ -24,13 +25,28 @@ module Cutter
         line ? Place.new(line, settings.column) : YamlPlaces.new(source.text).at(settings.path&.steps.to_a)
       end
 
-      def initialize(findings, changelogs)
+      def initialize(source, findings, projects)
+        @source = source
         @findings = findings
-        @changelogs = changelogs
+        @projects = projects
       end
 
-      # @dynamic findings, changelogs
-      attr_reader :findings, :changelogs
+      # @dynamic findings, projects
+      attr_reader :findings, :projects
+
+      def changelogs = @projects.map(&:changelog)
+
+      def problems(lockfiles)
+        [*@findings, *@projects.each_with_index.flat_map { |project, index| left_out(lockfiles, project, index) }]
+      end
+
+      private
+
+      def left_out(lockfiles, project, index)
+        lockfiles.messages(project.declared_files).map do |message|
+          Finding.new(@source.name, message, YamlPlaces.new(@source.text).at(project.version_files_steps(index)))
+        end
+      end
     end
   end
 end

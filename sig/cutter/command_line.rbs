@@ -652,10 +652,10 @@ module Cutter
       @operands: Array[String]
       @options: Options
       @console: Console
-      @root: String?
+      @repository: Repository?
 
-      private def root: () -> String
-      private def sources: () -> Array[_SettingsSource]
+      private def repository: () -> Repository
+      private def sources: (String root) -> Array[_SettingsSource]
     end
 
     # How `cutter lint` writes its Report, by the name `--format` gives.
@@ -846,10 +846,12 @@ module Cutter
     # the changelogs they list.
     class Inspection
       # Reads `sources`, and each changelog they list, by its path from
-      # `root`, the repository's root.
-      def initialize: (String root, Array[_SettingsSource] sources) -> void
+      # `root`, the repository's root, and checks each source's version files
+      # against the lockfiles with `lockfiles`.
+      def initialize: (String root, Array[_SettingsSource] sources, LockfileLint lockfiles) -> void
 
-      # Returns the Report: each problem in the sources, in order, then each
+      # Returns the Report: each problem in the sources, in order, with the
+      # lockfiles each leaves out, then each
       # problem in their changelogs, each changelog once, in the order they
       # list them. Settings Cutter can't use list no changelog. Raises
       # Refusal when a source can't be read.
@@ -857,8 +859,10 @@ module Cutter
 
       @root: String
       @sources: Array[_SettingsSource]
+      @lockfiles: LockfileLint
       @linted: Array[SettingsLint]?
 
+      private def settings_problems: () -> Array[Finding]
       private def linted: () -> Array[SettingsLint]
     end
 
@@ -868,18 +872,29 @@ module Cutter
       # Returns the lint of `source`: its problem, when Cutter can't use the
       # settings, as a Finding under the source's name, and no changelog,
       # since the workflows stop before they read one; and otherwise no
-      # problem, and the changelog of each project the settings list.
+      # problem, and each project the settings list.
       def self.of: (_SettingsSource source) -> SettingsLint
 
-      # Holds `findings` and `changelogs`.
-      def initialize: (Array[Finding] findings, Array[String] changelogs) -> void
+      # Holds `source`, `findings`, and `projects`.
+      def initialize: (_SettingsSource source, Array[Finding] findings, Array[Project] projects) -> void
+
+      # Returns the findings, then a Finding under the source's name, at the
+      # project's `version-files`, for each of LockfileLint#messages of the
+      # files each project declares.
+      def problems: (LockfileLint lockfiles) -> Array[Finding]
+
+      @source: _SettingsSource
+      private def left_out: (LockfileLint lockfiles, Project project, Integer index) -> Array[Finding]
 
       # The problems found in the settings.
       attr_reader findings: Array[Finding]
 
-      # The path of each changelog the settings list, from the root of the
-      # repository.
-      attr_reader changelogs: Array[String]
+      # Each project the settings list.
+      attr_reader projects: Array[Project]
+
+      # Returns the path of each changelog the settings list, from the root
+      # of the repository.
+      def changelogs: () -> Array[String]
 
       # Returns where the problem of unusable `settings` is in the text of
       # `source`: the line and column libyaml gives for text that isn't
@@ -925,6 +940,30 @@ module Cutter
       # Returns the last pair of a key node and its value node in `mapping`
       # whose key is the scalar `name`, or nil.
       def self.pair: (Psych::Nodes::Mapping mapping, String | Integer name) -> Array[Psych::Nodes::Node]?
+    end
+
+    # The `Gemfile.lock` files that a settings file leaves out of a gem's
+    # version files, though git tracks them and they state the gem's version.
+    class LockfileLint
+      # Reads the lockfiles git tracks in `repository`, whose root is `root`.
+      def initialize: (String root, Repository repository) -> void
+
+      # Returns a message for each gem version file among `files`, one that
+      # GemPlace.of gives a gem for, and each tracked `Gemfile.lock` that
+      # locks that gem and none of `files` writes. A lockfile the checkout
+      # has no plain file for is left out. Asks git for the files only when
+      # a gem's version file is among them.
+      def messages: (Array[VersionFile] files) -> Array[String]
+
+      @root: String
+      @repository: Repository
+      @lockfiles: Hash[String, String]?
+
+      private def left_out: (Array[VersionFile] files, String path, GemPlace gem) -> Array[String]
+      private def message: (String path, String lockfile, String name) -> String
+      private def lockfiles: () -> Hash[String, String]
+      private def tracked: () -> Array[String]
+      private def read: (String path) -> [String, String]?
     end
 
     # The problems `cutter lint` finds in one changelog.

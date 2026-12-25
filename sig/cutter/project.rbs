@@ -13,6 +13,13 @@ module Cutter
     # `CHANGELOG.md`.
     attr_reader changelog: String
 
+    # Returns the files the settings declare for the project.
+    def declared_files: () -> Array[VersionFile]
+
+    # Returns the keys, from the settings file's top, to the project's
+    # `version-files`. A project of no package list ignores `_index`.
+    def version_files_steps: (Integer _index) -> Array[String | Integer]
+
     # Returns the files that state the project's version at the commit of
     # `news`, to read through `github`, as its version files give them for
     # the project's folder, for the release before that commit that `news`
@@ -83,6 +90,10 @@ module Cutter
     # The start of the name of each of the package's tags, such as
     # `ferro-url/`.
     attr_reader prefix: String
+
+    # Returns the keys to the `version-files` of the package, the entry of
+    # `packages` at `index`.
+    def version_files_steps: (Integer index) -> Array[String | Integer]
 
     # Returns true when the tag named `name` starts with the prefix.
     def claims?: (String name) -> bool

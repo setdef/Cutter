@@ -18,6 +18,8 @@ module Cutter
       end
     end
 
+    def declared = []
+
     def none? = true
   end
 end

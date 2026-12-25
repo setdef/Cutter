@@ -282,6 +282,8 @@ Cutter writes a version of three numbers, such as `2.0.0`, alike in every file. 
 | `uv.lock` | `version = "0.4.0"`, below `name = "invoice-tools"`, for the `name` `Invoice_Tools` or `invoice-tools`: uv writes a project's name in lowercase, with `-` for each run of `-`, `_`, and `.`, and Cutter writes the `name` so before it looks for it. |
 | `package-lock.json` | Two lines: `"version": "0.4.0"`, the first in the file, and `"version": "0.4.0"` below `"": {`, your package's entry in `packages`, however the file is indented. It doesn't take a `name`. |
 
+[`cutter lint`](cli.md#cutter-lint) reports a tracked `Gemfile.lock` that a gem's `version-files` leaves out. Not in v0.10.21 or earlier: [setdef/Cutter#176](https://github.com/setdef/Cutter/issues/176).
+
 Bundler, Cargo, and uv refuse a locked install whose lockfile states another version of your package than its manifest: `BUNDLE_FROZEN=true bundle install`, `cargo build --locked`, and `uv sync --locked` fail. npm's `npm ci` passes, and `npm install` writes both lines again. So declare a lockfile beside the manifest it locks, and Cutter writes both in one version commit.
 
 Each kind is a declaration Cutter ships, or two for a kind of two lines, so a kind it lacks is one you write yourself, as the `README.md` entry in the example does. A file that states the version on several lines needs one declaration for each line that a `before`, an `after`, and a `below` can tell apart; one that states it across several lines, or on a line no such texts tell apart, can't be declared.

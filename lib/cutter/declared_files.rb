@@ -16,6 +16,8 @@ module Cutter
       @files = files
     end
 
+    def declared = @files
+
     def at(github, news, _folder) = StatedFiles.read(github, @files, news.commit)
 
     def none? = @files.empty?

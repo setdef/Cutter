@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "inspection"
+require_relative "lockfile_lint"
 require_relative "repository"
 require_relative "settings_sources"
 require_relative "formats"
@@ -12,11 +13,12 @@ module Cutter
         @operands = operands
         @options = options
         @console = console
-        @root = nil
+        @repository = nil
       end
 
       def answer
-        report = Inspection.new(root, sources).report
+        root = repository.root
+        report = Inspection.new(root, sources(root), LockfileLint.new(root, repository)).report
         out = @console.out
         Formats::ALL.fetch(@options.format).new(out, @options.quiet?, @console.palette(out, @options)).write(report)
         report.status
@@ -24,9 +26,9 @@ module Cutter
 
       private
 
-      def root = @root ||= Repository.new(@options.directory, @console.trace(@options), "lint").root
+      def repository = @repository ||= Repository.new(@options.directory, @console.trace(@options), "lint")
 
-      def sources
+      def sources(root)
         named = [*@options.config_files, *@operands]
         named.empty? ? [SettingsSources.at(root)] : SettingsSources.named(named, @options.directory, @console.input)
       end

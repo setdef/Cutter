@@ -171,6 +171,10 @@ module Cutter
     # StatedFiles is asked.
     def at: (_Tree github, _Before news, String folder) -> StatedFiles
 
+    # Returns the files the settings declare, none when they say nothing of
+    # the project's files.
+    def declared: () -> Array[VersionFile]
+
     # Returns true when the settings declare no file for the project, by an
     # empty list or by none.
     def none?: () -> bool
@@ -191,6 +195,9 @@ module Cutter
     # wherever they are. Asks GitHub nothing until the StatedFiles is asked.
     def at: (_Tree github, _Before news, String _folder) -> StatedFiles
 
+    # Returns the files.
+    def declared: () -> Array[VersionFile]
+
     # Returns true when the project declares an empty list.
     def none?: () -> bool
 
@@ -209,6 +216,9 @@ module Cutter
     # find it. Finds once for each commit and folder, and asks GitHub
     # nothing until the StatedFiles is asked.
     def at: (_Tree github, _Before news, String folder) -> StatedFiles
+
+    # Returns none, since the settings declare none.
+    def declared: () -> Array[VersionFile]
 
     # Returns true.
     def none?: () -> bool
@@ -1100,5 +1110,30 @@ module Cutter
     @encoding: Encoding
     @at: Integer
     @size: Integer
+  end
+  # The `PATH` sections of a `Gemfile.lock`, each of the gems of a folder.
+  class PathGems
+    # The first line of a `PATH` section.
+    SECTION: Regexp
+
+    # The line of a section that gives its folder.
+    REMOTE: Regexp
+
+    # The blank line between two sections.
+    BETWEEN_SECTIONS: Regexp
+
+    # Reads `text`, the lockfile at `lockfile`, a path from the repository's
+    # root.
+    def initialize: (String lockfile, String text) -> void
+
+    # Returns the section that locks `gem`, one of the folder of its root and
+    # that lists its name, or nil when the lockfile has none.
+    def section: (GemPlace gem) -> String?
+
+    @folder: String
+    @text: String
+
+    private def sections: () -> Array[String]
+    private def at?: (String section, String root) -> bool
   end
 end

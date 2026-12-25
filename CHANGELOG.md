@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `cutter lint` reports a tracked `Gemfile.lock` that locks a gem whose version file `version-files` lists, when no entry there writes it. Without the entry, Bundler refuses to install once Cutter raises the version: [`cutter lint`](docs/reference/cli.md#cutter-lint).
 - A CI workflow that also runs for `pull_request` no longer turns pull requests red. The `version` and `release` jobs pass with a notice there, and do nothing: [Calling it](docs/reference/release.md#calling-it).
 
 ## [0.10.21] - 2026-12-23

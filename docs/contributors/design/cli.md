@@ -6,6 +6,8 @@ This page is for the people who change `cutter`, Cutter's command line ([setdef/
 
 `cutter lint` exists so that a file it passes is one the workflows can use. So it reads the settings, the changelogs, and their paths with the code the workflow steps use, and `cutter init` checks the file it would write with the same code. A rule written twice drifts, and a file `lint` passed would then stop a tag's run. Where the command line needs more than a run does, such as every problem of a changelog instead of the first, the workflows' code gained it without changing what a run does.
 
+One problem `lint` reports is none a run stops at: a `Gemfile.lock` that a gem's `version-files` leaves out ([setdef/Cutter#176](https://github.com/setdef/Cutter/issues/176)). The run writes the version commit, and the project's locked install then fails on it. The same check in a run lost: it would ask GitHub for the commit's tree and each lockfile on every run, where `lint` reads the checkout. `PathGems` finds the gem in a lockfile by the folder its `PATH` section gives, so a gem in a folder below its lockfile counts, as with one lockfile at the root of a repository of several gems.
+
 `exe/cutter` only wires the words, the environment, and the streams to `lib/cutter/command_line/`, so all the code that decides runs in the tests' process.
 
 ## Parsing a command line

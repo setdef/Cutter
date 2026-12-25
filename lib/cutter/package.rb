@@ -25,6 +25,8 @@ module Cutter
 
     def name = TagPrefix.new(@prefix).title
 
+    def version_files_steps(index) = ["packages", index, "version-files"]
+
     def variables = super.merge("CUTTER_TAG_PREFIX" => @prefix)
 
     private

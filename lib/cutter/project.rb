@@ -19,6 +19,10 @@ module Cutter
     # @dynamic changelog
     attr_reader :changelog
 
+    def declared_files = @version_files.declared
+
+    def version_files_steps(_index) = ["version-files"]
+
     def files_at(github, news) = @version_files.at(github, news, folder)
 
     def tag(name) = Tag.new(name, prefix, @form)
