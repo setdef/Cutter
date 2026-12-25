@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.24] - 2026-12-25
+
 ### Fixed
 
 - The changelog of a release branch keeps the release the branch was cut at. Recording the first patch, such as `v1.0.1` on `release/1.0`, writes the dated section and the link of `v1.0.0` too, where before its entries left `## [Unreleased]` and no section listed them. In a branch whose first patch is recorded already, add the section by hand: [The record commit](docs/reference/release.md#the-record-commit).
@@ -571,7 +573,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.23...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.24...HEAD
+[0.10.24]: https://github.com/setdef/Cutter/releases/tag/v0.10.24
 [0.10.23]: https://github.com/setdef/Cutter/releases/tag/v0.10.23
 [0.10.22]: https://github.com/setdef/Cutter/releases/tag/v0.10.22
 [0.10.21]: https://github.com/setdef/Cutter/releases/tag/v0.10.21
