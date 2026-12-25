@@ -166,7 +166,7 @@ Cutter's command line, `cutter`, is optional. Download the archive for your comp
 
 Ask questions and report problems on the [Cutter forum](https://forum.setdef.com/c/cutter). Include the workflow that went wrong, the tag or commit you ran it on, and its run's log. GitHub Issues are open to the project's collaborators only.
 
-To send a patch, post it on the forum, or email it with `git send-email` to `replies+cutter@forum.setdef.com`. [git-send-email.io](https://git-send-email.io) shows how to set that up.
+To send a patch, email it with `git send-email` to `replies+cutter@forum.setdef.com`. [git-send-email.io](https://git-send-email.io) shows how to set that up.
 
 Report a vulnerability privately, never on the forum: [SECURITY.md](SECURITY.md).
 
