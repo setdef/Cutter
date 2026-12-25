@@ -20,7 +20,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@7800a95b8165a196a0bde4c21ae0d5e76c99b605 # v0.10.21
+    uses: setdef/Cutter/.github/workflows/release.yml@e075a6646ae1c857a6bd35fb2cf4718eb6facf1f # v0.10.22
     permissions:
       contents: write
       actions: write
@@ -40,7 +40,7 @@ The line `if: ${{ !cancelled() }}` makes GitHub start the job when a job in its 
 
 The workflow that calls it runs for pushes to `trunk`, to `release/**`, and of `v*` tags, and for `workflow_dispatch`. With the [`packages`](#packages) input, it also runs for pushes to each package's release branches, which `*/release/*` matches for `invoice/`, and `*/*/release/*` for `gems/invoice/`, since `*` doesn't match a slash in GitHub's filter. [Getting started](../getting-started.md) shows such a workflow in full. The calling workflow may run for other branches too, as when it runs on every branch, or on the `bisect/` branches that the [build cop](build-cop.md) makes: the release job then passes with a notice and does nothing, so it doesn't turn such a run red.
 
-It may run for `pull_request` too. In a pull request's run, the release job passes with the notice `Cutter does nothing in a run for a pull request.`, without reading your repository, publishing anything, or naming the `app-environment`. Not in v0.10.21 or earlier: [setdef/Cutter#175](https://github.com/setdef/Cutter/issues/175).
+It may run for `pull_request` too. In a pull request's run, the release job passes with the notice `Cutter does nothing in a run for a pull request.`, without reading your repository, publishing anything, or naming the `app-environment`.
 
 ## What a run does
 
@@ -76,7 +76,7 @@ While [`release-without-tag`](#release-without-tag) is `true`, you can't mark a 
 
 The run goes through these steps in order. A step that holds the release back writes why, as a notice or a warning and in the summary, doesn't publish anything, and the job succeeds, since nobody asked for this release. First, when a file that states the version, as [Version files](#version-files) lists them, states another, the run writes the version into the files in a commit, and releases nothing: the run of that commit releases it.
 
-1. When GitHub has a published release of the tag already, as after you run the job again, the run records it, as [Finishing a release on a later run](#finishing-a-release-on-a-later-run) describes, or, when it is recorded, has nothing left to do, and says `GitHub has published v0.4.0, and its record is finished.` A tag on the commit that GitHub has published is the commit's release, whatever the changelog calls for: a pre-release that an earlier run released, or a tag you pushed, such as `v1.0.0`, once the run for it has published it. The run names that tag in its summary and outputs, the version workflow outputs its version, and the run goes on from this step with it, whatever version its build carries. A run names `v1.0.0` for the commit it is on before GitHub has published it too. Not in v0.10.21 or earlier: [setdef/Cutter#181](https://github.com/setdef/Cutter/issues/181).
+1. When GitHub has a published release of the tag already, as after you run the job again, the run records it, as [Finishing a release on a later run](#finishing-a-release-on-a-later-run) describes, or, when it is recorded, has nothing left to do, and says `GitHub has published v0.4.0, and its record is finished.` A tag on the commit that GitHub has published is the commit's release, whatever the changelog calls for: a pre-release that an earlier run released, or a tag you pushed, such as `v1.0.0`, once the run for it has published it. The run names that tag in its summary and outputs, the version workflow outputs its version, and the run goes on from this step with it, whatever version its build carries. A run names `v1.0.0` for the commit it is on before GitHub has published it too.
 2. No tag of the project is on a commit that comes after this one, and no other tag of the project that GitHub has no published release of is on this commit. Runs end out of order, so a run for an older commit that ends after a newer commit's release releases nothing, and a tag you pushed on the commit, such as `v1.0.0`, is released by the run for that tag. Even when `v1.0.0` is the version this run names, it leaves that release to the run for the tag. When that run stops, the tag's version is used up, and a later commit's run releases the commit's changes, unless the tag is [`v1.0.0`](#a-v100-tag-with-no-release). With [`breaking: pre-release`](#breaking), a tag of a pre-release that GitHub has no published release of doesn't count, since no run releases it.
 3. Your CI workflow has a job that calls [the version workflow](version.md), at the same commit of Cutter as the release workflow and with the same `changelog` and `packages` inputs, and that job output the version this run would release. Your build jobs built with its `version` output, so the files carry that version.
 4. Every other job of this run succeeded, on its latest attempt, and this run uploaded the artifact you name, with at least one file, as steps 4 and 7 of a run for a tag check.
@@ -1062,7 +1062,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@7800a95b8165a196a0bde4c21ae0d5e76c99b605 # v0.10.21
+    uses: setdef/Cutter/.github/workflows/release.yml@e075a6646ae1c857a6bd35fb2cf4718eb6facf1f # v0.10.22
     permissions:
       contents: write
       actions: write
@@ -1100,7 +1100,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@7800a95b8165a196a0bde4c21ae0d5e76c99b605 # v0.10.21
+    uses: setdef/Cutter/.github/workflows/release.yml@e075a6646ae1c857a6bd35fb2cf4718eb6facf1f # v0.10.22
     permissions:
       contents: write
       actions: write
@@ -1143,7 +1143,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@7800a95b8165a196a0bde4c21ae0d5e76c99b605 # v0.10.21
+    uses: setdef/Cutter/.github/workflows/release.yml@e075a6646ae1c857a6bd35fb2cf4718eb6facf1f # v0.10.22
     permissions:
       contents: write
       actions: write
@@ -1212,7 +1212,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@7800a95b8165a196a0bde4c21ae0d5e76c99b605 # v0.10.21
+    uses: setdef/Cutter/.github/workflows/release.yml@e075a6646ae1c857a6bd35fb2cf4718eb6facf1f # v0.10.22
     permissions:
       contents: write
       actions: write

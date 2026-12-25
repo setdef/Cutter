@@ -13,7 +13,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```yaml
   version:
-    uses: setdef/Cutter/.github/workflows/version.yml@7800a95b8165a196a0bde4c21ae0d5e76c99b605 # v0.10.21
+    uses: setdef/Cutter/.github/workflows/version.yml@e075a6646ae1c857a6bd35fb2cf4718eb6facf1f # v0.10.22
     permissions:
       contents: read
 ```
@@ -44,10 +44,10 @@ The `changelog` and `packages` inputs are deprecated, and a later major version 
 | The run is for | `version` |
 | - | - |
 | A push of a tag named `v` plus a version, or a package's tag prefix, `v`, and a version, or the same without the `v` with [`tags-without-v`](release.md#tags-without-v) | The tag's version. The run asks GitHub for nothing but [the settings file](release.md#the-settings-file), whose packages say which package the tag is of. |
-| A push to, or `workflow_dispatch` on, `trunk` or a `release/X.Y` branch, or a package's release branch | The version the commit would release as, when the changelog lists something new and a tag of that version could be released from the commit. For a commit that the tag `v1.0.0` is on, that is 1.0.0, before the run for that tag has published it and after. Not in v0.10.21 or earlier: [setdef/Cutter#181](https://github.com/setdef/Cutter/issues/181). Otherwise empty, as the release workflow's [summary of a run on a branch](release.md#the-summary-of-a-run-on-a-branch) says why. With two or more packages, empty, and `versions` holds each package's. |
+| A push to, or `workflow_dispatch` on, `trunk` or a `release/X.Y` branch, or a package's release branch | The version the commit would release as, when the changelog lists something new and a tag of that version could be released from the commit. For a commit that the tag `v1.0.0` is on, that is 1.0.0, before the run for that tag has published it and after. Otherwise empty, as the release workflow's [summary of a run on a branch](release.md#the-summary-of-a-run-on-a-branch) says why. With two or more packages, empty, and `versions` holds each package's. |
 | Any other branch, or a tag whose name isn't a version's | Empty. |
 
-In a `pull_request` run, the job succeeds with the notice `Cutter does nothing in a run for a pull request.`, outputs `{}` for `versions` and empty for every other output, and doesn't upload a `cutter-version` artifact. Not in v0.10.21 or earlier: [setdef/Cutter#175](https://github.com/setdef/Cutter/issues/175).
+In a `pull_request` run, the job succeeds with the notice `Cutter does nothing in a run for a pull request.`, outputs `{}` for `versions` and empty for every other output, and doesn't upload a `cutter-version` artifact.
 
 When `version` is empty, build with the version your project has. When GitHub answers a request with an error, the run writes a warning, outputs `{}` for `versions` and empty for every other output, and succeeds.
 

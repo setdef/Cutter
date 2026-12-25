@@ -58,7 +58,7 @@ concurrency:
 
 jobs:
   version:
-    uses: setdef/Cutter/.github/workflows/version.yml@7800a95b8165a196a0bde4c21ae0d5e76c99b605 # v0.10.21
+    uses: setdef/Cutter/.github/workflows/version.yml@e075a6646ae1c857a6bd35fb2cf4718eb6facf1f # v0.10.22
     permissions:
       contents: read
 
@@ -98,7 +98,7 @@ jobs:
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@7800a95b8165a196a0bde4c21ae0d5e76c99b605 # v0.10.21
+    uses: setdef/Cutter/.github/workflows/release.yml@e075a6646ae1c857a6bd35fb2cf4718eb6facf1f # v0.10.22
     permissions:
       contents: write
       actions: write
@@ -127,7 +127,7 @@ A tag you push, such as `v1.0.0`, starts a CI run for the tag, which releases it
 | Your branches | `trunk`, by that name, and from 1.0.0 on, `release/X.Y` branches. To rename a `main` branch, see [Renaming a branch](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-branches-in-your-repository/renaming-a-branch). |
 | Your versions | [Semantic Versioning](https://semver.org/): `0.X.Y` before 1.0.0, then `X.Y.Z`; tags are `v` plus the version, or, in a repository of several packages, a package's tag prefix, `v`, and the version, such as `invoice/v0.4.0` |
 | Your changelog | `CHANGELOG.md`, or one for each package, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form, with an `## [Unreleased]` section |
-| Your CI | A workflow that runs on every push to `trunk`, to `release/**`, and of a `v*` tag or each package's tag, can be started with `workflow_dispatch`, never cancels a run in progress (a newer push may replace a run still waiting), and builds your project with the version its version job outputs. It may run for `pull_request` too, where Cutter's version and release jobs pass and do nothing. Not in v0.10.21 or earlier: [setdef/Cutter#175](https://github.com/setdef/Cutter/issues/175). |
+| Your CI | A workflow that runs on every push to `trunk`, to `release/**`, and of a `v*` tag or each package's tag, can be started with `workflow_dispatch`, never cancels a run in progress (a newer push may replace a run still waiting), and builds your project with the version its version job outputs. It may run for `pull_request` too, where Cutter's version and release jobs pass and do nothing. |
 | Where releases go | GitHub Releases. For a Ruby gem, Cutter can also push each release after 1.0.0 to RubyGems.org, and you push 1.0.0 and anything before it yourself: [Push your gem to RubyGems.org](docs/how-to/push-gems.md). For any other registry, you write the job. |
 | The command line | Optional. `cutter` runs on Linux on x86-64 or ARM64, macOS 26 or later on Apple silicon, and Windows on x64, from the archive a release of Cutter publishes for each, with no Ruby to install: [Get the command line](docs/how-to/get-cutter.md) |
 | Your repository | A branch rule or ruleset on `trunk` or a `release/X.Y` branch that stops a direct push lets `github-actions[bot]` push, and a tag ruleset that restricts the tags of your releases lets it create them: [Let Cutter push to trunk](docs/reference/README.md#let-cutter-push-to-trunk). From 1.0.0 on, `stable` is the repository's default branch, and the release workflow has a GitHub App. Issues are turned on. Before your 1.0.0 release, a tag ruleset that lets only admins create the tag `v1.0.0`. |

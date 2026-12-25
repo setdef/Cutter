@@ -13,7 +13,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```yaml
   version:
-    uses: setdef/Cutter/.github/workflows/version.yml@7800a95b8165a196a0bde4c21ae0d5e76c99b605 # v0.10.21
+    uses: setdef/Cutter/.github/workflows/version.yml@e075a6646ae1c857a6bd35fb2cf4718eb6facf1f # v0.10.22
     permissions:
       contents: read
 ```
@@ -132,7 +132,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package, merge]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@7800a95b8165a196a0bde4c21ae0d5e76c99b605 # v0.10.21
+    uses: setdef/Cutter/.github/workflows/release.yml@e075a6646ae1c857a6bd35fb2cf4718eb6facf1f # v0.10.22
     permissions:
       contents: write
       actions: write
@@ -173,7 +173,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@7800a95b8165a196a0bde4c21ae0d5e76c99b605 # v0.10.21
+    uses: setdef/Cutter/.github/workflows/release.yml@e075a6646ae1c857a6bd35fb2cf4718eb6facf1f # v0.10.22
 ```
 <!-- SPDX-SnippetEnd -->
 

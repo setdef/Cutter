@@ -28,7 +28,7 @@ permissions: {}
 
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@7800a95b8165a196a0bde4c21ae0d5e76c99b605 # v0.10.21
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@e075a6646ae1c857a6bd35fb2cf4718eb6facf1f # v0.10.22
     permissions:
       contents: read
       actions: read
