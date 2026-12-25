@@ -75,6 +75,8 @@ Your workflow runs whatever Cutter code its `uses:` line points at, with the per
 
 A run checks out Cutter's Ruby at the same commit you pinned, so the workflow file and the code it runs come from one commit.
 
+Each of Cutter's jobs also downloads the Ruby it runs that code with, from a release of [outfit-rb/builds](https://github.com/outfit-rb/builds) on GitHub. The commit you pinned holds the archive's URL and its SHA-256, in `mise.toml`. The job checks the archive's SHA-256 against that one, and doesn't unpack or run an archive that differs. So the Ruby, too, changes only when you change your pin.
+
 ## What Cutter doesn't protect against
 
 - A person or agent with the admin role, or the App's key, can do anything those allow, with Cutter or without it.

@@ -5,7 +5,7 @@ plugins:
 
 AllCops:
   NewCops: enable
-  TargetRubyVersion: 4.0
+  TargetRubyVersion: 4.1
 
 # Cutter keeps every doc comment in the .rbs declarations in sig/, where
 # rdoc:coverage measures it, and docs:placement fails on a doc comment in a

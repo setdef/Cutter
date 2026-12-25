@@ -1,5 +1,4 @@
 [tools]
-ruby = "4.0.9"
 "aqua:rhysd/actionlint" = "1.7.12"
 # actionlint checks each run: script with shellcheck when it finds one, so a
 # pinned shellcheck makes that check the same on every machine.
@@ -11,3 +10,19 @@ uv = "0.13.8"
 # On Windows, reuse finds no libmagic, so it needs a pure-Python module to
 # detect file encodings.
 "pipx:reuse" = { version = "6.3.0", python = "3.14.10", extras = "charset-normalizer" }
+
+# The Ruby that runs Cutter in callers' jobs, Cutter's gates, and Fledge, which
+# builds the cutter app: Outfit's default build. Fledge stops unless its Ruby
+# has the minor version of the Ruby it puts in the app, which is one that
+# Fledge releases, not this one.
+#
+# exe/install-ruby reads the linux-x64 line, so keep each platform on one line,
+# with its url before its checksum. Each checksum is the SHA-256 in the
+# release's SHA256SUMS. The version is that release's, because each release
+# builds Ruby again and mise keeps one install of a version.
+[tools."http:outfit-ruby"]
+version = "0.5.4"
+platforms.linux-x64 = { url = "https://github.com/outfit-rb/builds/releases/download/v0.5.4/ruby-4.1.0.x86_64_linux.tar.gz", checksum = "sha256:e0f7abc6c93ea732748096d3ae5b38f5ed5646fbad385875928b27f12581b549" }
+platforms.linux-arm64 = { url = "https://github.com/outfit-rb/builds/releases/download/v0.5.4/ruby-4.1.0.arm64_linux.tar.gz", checksum = "sha256:8a6bce598960ee29acc4c14833cb3a7243fb4117b1f3a8567734294b80bfb703" }
+platforms.macos-arm64 = { url = "https://github.com/outfit-rb/builds/releases/download/v0.5.4/ruby-4.1.0.macos.tar.gz", checksum = "sha256:5736027a4f02713f2fe8f0d4aa5ee613a1b8493e239dfc60b4370043a6aeb8f1" }
+platforms.windows-x64 = { url = "https://github.com/outfit-rb/builds/releases/download/v0.5.4/ruby-4.1.0.x86_64_windows.tar.gz", checksum = "sha256:eb5394142e57a232f33a03e55c62e942590bf6bec643c0d27fbb47b99645f862" }

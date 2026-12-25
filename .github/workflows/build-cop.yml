@@ -130,11 +130,8 @@ jobs:
           ref: ${{ job.workflow_sha }}
           path: cutter
           persist-credentials: false
-      # setup-ruby reads the Ruby version from Cutter's mise.toml.
-      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
-        with:
-          working-directory: cutter
-          bundler: none
+      - name: Install Ruby
+        run: cutter/exe/install-ruby
       - name: Build cop
         id: build-cop
         env:
@@ -175,10 +172,8 @@ jobs:
           ref: ${{ job.workflow_sha }}
           path: cutter
           persist-credentials: false
-      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
-        with:
-          working-directory: cutter
-          bundler: none
+      - name: Install Ruby
+        run: cutter/exe/install-ruby
       - name: Watch the runs the build cop started
         env:
           CUTTER_GITHUB_TOKEN: ${{ github.token }}

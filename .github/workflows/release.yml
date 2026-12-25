@@ -237,16 +237,11 @@ jobs:
           ref: ${{ job.workflow_sha }}
           path: cutter
           persist-credentials: false
-      # setup-ruby reads the Ruby version from Cutter's mise.toml, so the one
-      # pin serves Cutter's development and its workflows.
       - name: Install Ruby
         id: ruby
         if: steps.cutter.outcome == 'success'
         continue-on-error: ${{ github.ref_type == 'branch' }}
-        uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
-        with:
-          working-directory: cutter
-          bundler: none
+        run: cutter/exe/install-ruby
       - name: Leave the release to a later run
         if: steps.ruby.outcome != 'success'
         run: |

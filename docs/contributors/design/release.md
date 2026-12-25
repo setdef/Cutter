@@ -63,7 +63,7 @@ An edit of a dated section is followed as a rewording is, but through commits of
 
 The release step and the record step ask one object which entries are new and which are the release's, and both read the commits through GitHub's API, though the record step has a checkout. If they disagreed, an entry could be taken out with a release whose notes lack it.
 
-Cutter diffs the two listings in its Ruby, because Ruby 4.0's standard library has no diff and ADR 0002 rules out a gem. GitHub's compare patch lost: it lists at most 300 changed files.
+Cutter diffs the two listings in its Ruby, because Ruby 4.1's standard library has no diff and ADR 0002 rules out a gem. GitHub's compare patch lost: it lists at most 300 changed files.
 
 ## The changelog reader and writer
 
@@ -98,7 +98,15 @@ The ways to keep such a failure from blaming a commit that lost:
 
 A desk that can't file an issue fails its run, so that nothing is lost in silence. In the caller's CI on a branch that would be the same red run for GitHub's failure, so there `Issues.ci_desk` gives a desk that only warns.
 
-The steps that download Cutter and its Ruby run before any of Cutter's code, so the workflow itself keeps them from failing a run for a branch.
+The steps that download Cutter and its Ruby run before any of Cutter's Ruby code, so the workflow itself keeps them from failing a run for a branch.
+
+### The Ruby a job runs Cutter on
+
+`exe/install-ruby` downloads Outfit's Ruby in each job, by the URL and SHA-256 in `mise.toml`, so callers' jobs, Cutter's gates, and contributors use one pin. The ways that lost:
+
+- **`ruby/setup-ruby`.** It doesn't install Outfit's builds.
+- **`jdx/mise-action`,** which Cutter's CI uses. It would run a third party's action and download mise in every job that holds a caller's token, to do what `curl`, `sha256sum`, and `tar` do on the runner.
+- **The URL and SHA-256 in each workflow file.** Six steps would need the same edit for each new Ruby.
 
 ### Finishing a release on a later run
 

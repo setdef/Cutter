@@ -43,12 +43,11 @@ jobs:
           # the commit it reverts and that commit's parent, which may be
           # anywhere in the history.
           fetch-depth: 0
-      # setup-ruby reads the Ruby version from mise.toml.
-      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
       - uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
         with:
           version: 2026.11.7
-          install_args: aqua:rhysd/actionlint shellcheck uv pipx:reuse
+          install_args: http:outfit-ruby aqua:rhysd/actionlint shellcheck uv pipx:reuse
+          add_shims_to_path: false
       - run: bundle install
       - run: bundle exec rake
 
@@ -66,39 +65,20 @@ jobs:
           # the commit it reverts and that commit's parent, which may be
           # anywhere in the history.
           fetch-depth: 0
-      # setup-ruby reads the Ruby version from mise.toml.
+      # Gems with extensions compile C, and the Windows runner's MSYS2 has no
+      # compiler. setup-ruby puts one on the PATH, with a Ruby that the next
+      # step puts Outfit's ahead of.
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          ruby-version: "4.0"
+          bundler: none
       - uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
         with:
           version: 2026.11.7
-          install_args: aqua:rhysd/actionlint shellcheck uv pipx:reuse
-      - run: bundle install
-      - run: bundle exec rake
-
-  # The cutter apps run Cutter's code on a Ruby 4.1, which is newer than the
-  # Ruby that the gates run. The tests here are the same on every system, so
-  # one Linux job shows what they show on any.
-  ruby-4-1-tests:
-    name: Tests on Ruby 4.1
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    env:
-      BUNDLE_FROZEN: "true"
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      # The Ruby in build/mise.toml, which the app jobs build with. mise's
-      # shims would run the Ruby in mise.toml in this folder, so they stay off
-      # the PATH.
-      - uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
-        with:
-          version: 2026.11.7
-          working_directory: build
-          install_args: http:outfit-ruby
+          install_args: http:outfit-ruby aqua:rhysd/actionlint shellcheck uv pipx:reuse
           add_shims_to_path: false
       - run: bundle install
-      - run: bundle exec rake test
+      - run: bundle exec rake
 
   package:
     name: Package
@@ -134,7 +114,7 @@ jobs:
   # cutter init pins.
   app:
     name: App (${{ matrix.platform }})
-    needs: [version, gate, windows-gate, ruby-4-1-tests]
+    needs: [version, gate, windows-gate]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
@@ -166,18 +146,16 @@ jobs:
         with:
           persist-credentials: false
       # Gems in Fledge's bundle compile C, and the Windows runner's MSYS2 has
-      # no compiler. setup-ruby puts one on the PATH, with the Ruby in
-      # mise.toml, which the next step puts Outfit's Ruby ahead of.
+      # no compiler. setup-ruby puts one on the PATH, with a Ruby that the
+      # next step puts Outfit's ahead of.
       - if: runner.os == 'Windows'
         uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
+          ruby-version: "4.0"
           bundler: none
-      # The Ruby in build/mise.toml. mise's shims would run the Ruby in
-      # mise.toml outside that folder, so they stay off the PATH.
       - uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
         with:
           version: 2026.11.7
-          working_directory: build
           install_args: http:outfit-ruby
           add_shims_to_path: false
       - name: Install Fledge
@@ -233,7 +211,7 @@ jobs:
 
   release:
     name: Release
-    needs: [version, gate, windows-gate, ruby-4-1-tests, release-files]
+    needs: [version, gate, windows-gate, release-files]
     # A run whose gate failed still starts this job, so that Cutter's check of
     # the run's jobs stops the release, and files its issue for a tag.
     if: ${{ !cancelled() }}
@@ -265,10 +243,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # setup-ruby reads the Ruby version from mise.toml.
-      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
-        with:
-          bundler: none
+      - name: Install Ruby
+        run: exe/install-ruby
       - name: Raise the pins
         env:
           CUTTER_GITHUB_TOKEN: ${{ github.token }}

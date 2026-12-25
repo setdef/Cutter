@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Installs the Ruby that Cutter's workflows run Cutter with, and puts it first
+# on the PATH of the job's later steps. It runs in other people's jobs, before
+# any Ruby of Cutter's is there, so it needs only what a Linux runner has.
+# Nothing in the archive is unpacked or run before its SHA-256 matches the one
+# in mise.toml, which comes from the commit of Cutter that the caller pinned.
+set -euo pipefail
+
+pins="$(cd "$(dirname "$0")/.." && pwd)/mise.toml"
+pattern='^platforms\.linux-x64 = \{ url = "(https://[^"]+)", checksum = "sha256:([0-9a-f]{64})" \}$'
+if ! [[ "$(grep '^platforms\.linux-x64 ' "$pins")" =~ $pattern ]]; then
+  echo "::error::mise.toml has no URL and SHA-256 of a Ruby for linux-x64"
+  exit 1
+fi
+url="${BASH_REMATCH[1]}"
+sha256="${BASH_REMATCH[2]}"
+
+cd "$RUNNER_TEMP"
+echo "Downloading $url" >&2
+curl --fail --silent --show-error --location --proto '=https' \
+  --connect-timeout 10 --max-time 120 --retry 2 --retry-all-errors \
+  --output cutter-ruby.tar.gz "$url"
+downloaded="$(sha256sum < cutter-ruby.tar.gz | cut -d ' ' -f 1)"
+if [[ "$downloaded" != "$sha256" ]]; then
+  rm cutter-ruby.tar.gz
+  echo "::error::The SHA-256 of $url is $downloaded, not $sha256, so Cutter doesn't run it"
+  exit 1
+fi
+
+mkdir cutter-ruby
+tar --extract --gzip --file cutter-ruby.tar.gz --directory cutter-ruby --strip-components 1
+rm cutter-ruby.tar.gz
+cutter-ruby/bin/ruby --version
+echo "$RUNNER_TEMP/cutter-ruby/bin" >> "$GITHUB_PATH"

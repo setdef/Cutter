@@ -598,6 +598,8 @@ Any other variable whose name starts with `CUTTER_` is internal to Cutter, and m
 
 The command also sees the environment that GitHub gives the record step, such as `GITHUB_REF_NAME` and `GITHUB_SHA`. In a run for a branch that [finishes a release](#finishing-a-release-on-a-later-run), those hold the run's branch and commit, not the release's tag and its commit, so read the release's version from `CUTTER_VERSION`. Neither the run's token nor a GitHub App's key is in it: Cutter reads both from standard input, and leaves them out of the environment.
 
+The first `ruby`, `gem`, and `bundle` on the command's `PATH` are those of the Ruby that Cutter runs on, Ruby 4.1.
+
 Whatever files the command changes go into the record commit with the changelog. A command that exits with a status other than 0 stops the record, and the release stays published. The record step then warns and succeeds, and a later run runs the command again, as [Why a run stops](#why-a-run-stops) says. For a gem whose version lives in `lib/invoice/version.rb` and `Gemfile.lock`:
 
 <!--

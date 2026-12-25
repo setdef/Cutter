@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Cutter's jobs in your runs use Ruby 4.1.0, in place of 4.0.9: the default Ruby of [outfit-rb/builds](https://github.com/outfit-rb/builds/releases/tag/v0.5.4). Each job downloads it from that release, and doesn't unpack an archive whose SHA-256 isn't the one in the commit of Cutter you pin. A `record-command` finds this Ruby first on its `PATH`, so a command that runs `ruby`, `gem`, or `bundle` runs 4.1.0: [`record-command`](docs/reference/release.md#record-command).
+
 ## [0.10.24] - 2026-12-25
 
 ### Fixed
