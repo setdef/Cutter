@@ -13,7 +13,13 @@ module Cutter
 
     def lines(lines)
       start = lines.index { it.unindented.start_with?(@below) }
-      start ? within(lines.drop(start + 1), lines.fetch(start).indentation + @ending) : []
+      start ? within(lines.drop(start + 1), lines.fetch(start).indentation + @ending) : without(lines)
+    end
+
+    class Optional < VersionSection
+      private
+
+      def without(lines) = lines
     end
 
     class Whole
@@ -23,6 +29,8 @@ module Cutter
     WHOLE = Whole.new
 
     private
+
+    def without(_lines) = []
 
     def within(lines, boundary)
       # A section ends where the next one of its depth starts, as a TOML

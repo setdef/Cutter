@@ -23,11 +23,15 @@ module Cutter
               "package.json" => VersionKind.new(QUOTED),
               "Cargo.toml" => VersionKind.new(TOML.merge("below" => "[package]")),
               "pyproject.toml" => VersionKind.new(TOML.merge("below" => "[project]"), spelling: VersionSpelling::PEP440),
-              # The gem's line under PATH, and under CHECKSUMS.
+              # The gem's line under PATH, and under CHECKSUMS. An older
+              # Bundler writes no CHECKSUMS section, and the second line's
+              # text is then found in the gem's line under PATH, which holds
+              # it, so both lines read and write that one.
               "Gemfile.lock" => NamedKind.new(NamedKind::AS_GIVEN,
                                               { "before" => "    #{VersionKind::NAME} (", "after" => ")" },
-                                              { "below" => "CHECKSUMS", "before" => "  #{VersionKind::NAME} (",
-                                                "after" => ")" }, spelling: VersionSpelling::RUBYGEMS),
+                                              { "below" => "CHECKSUMS", "optional" => "yes",
+                                                "before" => "  #{VersionKind::NAME} (", "after" => ")" },
+                                              spelling: VersionSpelling::RUBYGEMS),
               "Cargo.lock" => NamedKind.new(NamedKind::AS_GIVEN, LOCKED),
               "uv.lock" => NamedKind.new(NamedKind::NORMALIZED, LOCKED, spelling: VersionSpelling::PEP440),
               # The package's own version, which npm writes first, and its

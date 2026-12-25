@@ -277,7 +277,7 @@ Cutter writes a version of three numbers, such as `2.0.0`, alike in every file. 
 | `package.json` | `"version": "0.4.0"`. |
 | `Cargo.toml` | `version = "0.4.0"`, below `[package]`. Cutter finds no version's line in a `Cargo.toml` whose `[package]` has `version.workspace = true`: declare the workspace's root, below `[workspace.package]`. |
 | `pyproject.toml` | `version = "0.4.0"`, below `[project]`. |
-| `Gemfile.lock` | Two lines: `    invoice (0.4.0)`, your gem's line under `PATH`, and `  invoice (0.4.0)` under `CHECKSUMS`, for the `name` `invoice`. A `Gemfile.lock` with no `CHECKSUMS` section has no line for the second: declare its `PATH` line yourself, with `before: "    invoice ("` and `after: ")"`. |
+| `Gemfile.lock` | Two lines: `    invoice (0.4.0)`, your gem's line under `PATH`, and `  invoice (0.4.0)` under `CHECKSUMS`, for the `name` `invoice`. In a `Gemfile.lock` with no `CHECKSUMS` section, as an older Bundler writes one, it finds the line under `PATH` alone. Not in v0.10.21 or earlier: [setdef/Cutter#177](https://github.com/setdef/Cutter/issues/177). |
 | `Cargo.lock` | `version = "0.4.0"`, below `name = "invoice"`, for the `name` `invoice`. |
 | `uv.lock` | `version = "0.4.0"`, below `name = "invoice-tools"`, for the `name` `Invoice_Tools` or `invoice-tools`: uv writes a project's name in lowercase, with `-` for each run of `-`, `_`, and `.`, and Cutter writes the `name` so before it looks for it. |
 | `package-lock.json` | Two lines: `"version": "0.4.0"`, the first in the file, and `"version": "0.4.0"` below `"": {`, your package's entry in `packages`, however the file is indented. It doesn't take a `name`. |

@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "optional_section_line"
 require_relative "version_line"
 
 module Cutter
@@ -19,7 +20,12 @@ module Cutter
     private
 
     def lines_of(name)
-      @lines.map { |line| VersionLine.declared(line.transform_values { it.gsub(NAME, name) }, @spelling) }
+      @lines.map { |line| line_of(line.transform_values { it.gsub(NAME, name) }) }
+    end
+
+    def line_of(texts)
+      form = texts.key?("optional") ? OptionalSectionLine : VersionLine
+      form.declared(texts, @spelling)
     end
   end
 

@@ -881,6 +881,7 @@ module Cutter
     @spelling: VersionSpelling
 
     private def lines_of: (String name) -> Array[VersionLine]
+    private def line_of: (Hash[String, String] texts) -> VersionLine
   end
 
   # A kind of lockfile whose lines name the package they state the version
@@ -1060,10 +1061,27 @@ module Cutter
     # The section of every line.
     WHOLE: Whole
 
+    # A section that a file may leave out.
+    # Its #lines returns every line of a file with no line that starts with
+    # `below`, and otherwise the section's lines.
+    class Optional < VersionSection
+      private def without: (Array[ByteLine] lines) -> Array[ByteLine]
+    end
+
     @below: String
     @ending: String
 
+    private def without: (Array[ByteLine] lines) -> Array[ByteLine]
     private def within: (Array[ByteLine] lines, String boundary) -> Array[ByteLine]
+  end
+
+  # A VersionLine whose section a file may leave out, as a `Gemfile.lock`
+  # does its `CHECKSUMS` section. In such a file, it is the first line of the
+  # file that holds its texts.
+  class OptionalSectionLine < VersionLine
+    # As VersionLine#initialize, with `below` the line that starts a section
+    # the file may leave out.
+    def initialize: (before: String, after: String, below: String, spelling: VersionSpelling) -> void
   end
 
   # The literal texts before and after a version on one line.

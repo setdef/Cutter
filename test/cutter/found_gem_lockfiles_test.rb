@@ -25,7 +25,8 @@ class FoundGemLockfilesTest < FoundFilesTestCase
   end
 
   def test_takes_only_the_lines_of_a_lockfile_that_state_the_release_before
-    hold("lib/invoice/version.rb" => ruby("0.3.2"), "Gemfile.lock" => GEMFILE_LOCK.sub(/^CHECKSUMS.*\z/m, ""))
+    hold("lib/invoice/version.rb" => ruby("0.3.2"),
+         "Gemfile.lock" => GEMFILE_LOCK.sub("  invoice (0.3.2)\n  rake", "  invoice (0.3.1)\n  rake"))
 
     assert_equal ["lib/invoice/version.rb", "Gemfile.lock"], found
   end
