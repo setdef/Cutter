@@ -3,6 +3,7 @@
 require "fileutils"
 require "open3"
 require "shellwords"
+require "support/child_ruby"
 require "support/scratch_repository"
 
 class HookedCheckout
@@ -44,8 +45,10 @@ class HookedCheckout
 
   def commit
     # `--all` has git hand the hook a temporary index, which the commit is made
-    # from afterward.
-    Open3.capture2e("git", *IDENTITY, "commit", "--all", "--allow-empty", "-m", "Add", chdir: @folder)
+    # from afterward. The hook's Ruby needs no gem, and loads its files before
+    # Bundler could choose the versions of the default gems they require.
+    Open3.capture2e(ChildRuby::UNBUNDLED, "git", *IDENTITY, "commit", "--all", "--allow-empty", "-m", "Add",
+                    chdir: @folder)
   end
 
   def state = [output("config", "core.bare"), output("ls-files")]
