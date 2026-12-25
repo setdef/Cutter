@@ -133,6 +133,7 @@ jobs:
           persist-credentials: false
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
+          ruby-version: "4.0"
           bundler-cache: true
       - run: bundle exec rake test
 ```

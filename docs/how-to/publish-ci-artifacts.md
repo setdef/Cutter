@@ -103,6 +103,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
           persist-credentials: false
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
+          ruby-version: "4.0"
           bundler-cache: true
       # Build the gem with the version this run would release, if any.
       # Bash runs the step on every runner, and `-i.bak` works with GNU and

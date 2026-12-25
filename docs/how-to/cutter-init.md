@@ -81,7 +81,7 @@ Delete each input that `cutter init` listed to delete, and keep each one it list
 > [!WARNING]
 > **Pin Cutter v0.6.2 or later first.** Before v0.6.2, Cutter's workflows read the file in ways that can drop the settings you delete from `with:`, or ignore the inputs you keep, with no warning. `cutter init` can't learn which release a pin is, since it doesn't ask GitHub: [Pinning Cutter](../reference/README.md#pinning-cutter).
 
-For a project whose workflows call none of Cutter's, `cutter init` shows the version job and the release job instead, pinned at the commit of the `cutter` you ran, with `if: ${{ !cancelled() }}` on the release job. Add them under `jobs:` in your CI workflow, and put every job that builds or tests in the release job's `needs:`. [Getting started](../getting-started.md#3-add-the-ci-workflow) shows a whole CI workflow around them: the triggers, the concurrency group, and a build that writes the version the version job outputs.
+For a project whose workflows call none of Cutter's, `cutter init` shows the version job and the release job instead, pinned at the commit of the `cutter` you ran, with `if: ${{ !cancelled() }}` on the release job. Add them under `jobs:` in your CI workflow, and put every job that builds or tests in the release job's `needs:`. [Getting started](../getting-started.md#3-add-the-ci-workflow) shows a whole CI workflow around them: the triggers, the concurrency group, and the jobs that test and build. For a build that writes the version the version job outputs, see [Publish your CI's build artifacts](publish-ci-artifacts.md).
 
 ## 5. Check, commit, and push
 
