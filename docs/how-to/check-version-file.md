@@ -67,13 +67,13 @@ Cutter writes the files, so nothing else should raise them:
 
 ## What happens on trunk
 
-Say the last release is `v0.4.0`, and you land a commit, `4f2a9c1`, with a `### Added` entry. Its run passes, and its summary says `4f2a9c1 would release as v0.5.0`. `lib/invoice/version.rb` still states `0.4.0`, so the release job writes `0.5.0` into it in a commit on trunk, `chore: write v0.5.0 into the version files`, starts your CI workflow there, and writes a notice:
+Say the last release is `v0.4.0`, and you land a commit, `4f2a9c1`, with a `### Added` entry. Its run passes, and its summary says `4f2a9c1 would release as v0.4.1`. `lib/invoice/version.rb` still states `0.4.0`, so the release job writes `0.4.1` into it in a commit on trunk, `chore: write v0.4.1 into the version files`, starts your CI workflow there, and writes a notice:
 
 ```text
-the version files at 4f2a9c1 don't all state 0.5.0: lib/invoice/version.rb states 0.4.0, so Cutter releases nothing from 4f2a9c1: it wrote v0.5.0 into them in 9c8b7a6 on trunk, and started ci.yml there
+the version files at 4f2a9c1 don't all state 0.4.1: lib/invoice/version.rb states 0.4.0, so Cutter releases nothing from 4f2a9c1: it wrote v0.4.1 into them in 9c8b7a6 on trunk, and started ci.yml there
 ```
 
-The run of `9c8b7a6` finds the file stating `0.5.0`, and releases `v0.5.0` from it. Each new version costs one CI run more than a release without version files, and its release waits for that run. When someone lands a commit after `4f2a9c1` before the version commit, Cutter writes on top of it, and the run of the newest commit releases.
+The run of `9c8b7a6` finds the file stating `0.4.1`, and releases `v0.4.1` from it. Each new version costs one CI run more than a release without version files, and its release waits for that run. When someone lands a commit after `4f2a9c1` before the version commit, Cutter writes on top of it, and the run of the newest commit releases.
 
 Cutter pushes the version commit with the run's token, as it pushes the record commit, so a rule on trunk has to let `github-actions[bot]` push: [Let Cutter push to trunk](../reference/README.md#let-cutter-push-to-trunk). On a release branch whose workflow files differ from your default branch's, it needs a [GitHub App](../reference/release.md#a-github-app).
 
@@ -86,7 +86,7 @@ Cutter never picks 1.0.0, so a version commit never writes it, and it never lowe
 A run for a tag whose tree doesn't state the tag's version in every listed file releases nothing, files the release's issue, and says what each file states:
 
 ```text
-the version files at 4f2a9c1 don't all state 1.0.0: lib/invoice/version.rb states 0.5.0; tag the next version on a commit whose version files state it
+the version files at 4f2a9c1 don't all state 1.0.0: lib/invoice/version.rb states 0.4.0; tag the next version on a commit whose version files state it
 ```
 
 The tag's version is used up once you push it, so write the next version into the files, and tag that one.
