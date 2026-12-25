@@ -1,0 +1,77 @@
+# Only Cutter's CI calls this workflow.
+#
+# Fledge builds the cutter app only on a Ruby 4.1. Until RubyInstaller releases
+# one, setup-ruby's only Ruby 4.1 for Windows is head, RubyInstaller's build of
+# Ruby's development branch. RubyInstaller replaces that build daily, and it
+# becomes a 4.2 when the branch does. So this job keeps one build of 4.1 in the
+# GitHub Actions cache, and CI's Windows app job runs Fledge on it.
+#
+# Never delete that cache, windows-ruby-4.1.0-head. This job fills it again
+# only while head is still a 4.1, and CI releases nothing without it.
+#
+# When setup-ruby has a RubyInstaller release of 4.1, name that release as the
+# Windows app job's ruby in ci.yml, and delete this workflow, its job there,
+# and what the app job does only for a Ruby from the tool cache.
+name: Windows Ruby
+
+on:
+  workflow_call:
+  # GitHub deletes a cache that no run has read for 7 days, and once head is a
+  # 4.2 nothing can fill this one again, so a run reads it every day.
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  keep:
+    name: Keep a Ruby 4.1
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      # The path is where setup-ruby looks for a Ruby 4.1.0-head in the tool
+      # cache. The app job in ci.yml restores the same path and key.
+      - id: kept
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.tool_cache }}\Ruby\4.1.0-head
+          key: windows-ruby-4.1.0-head
+      # Without the toolchain, the Ruby's folder holds the Ruby alone.
+      - id: head
+        if: steps.kept.outputs.cache-hit != 'true'
+        uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          ruby-version: head
+          bundler: none
+          windows-toolchain: none
+      # setup-ruby takes a Ruby from the tool cache only when a .complete file
+      # is beside its folder.
+      - name: Put head in the tool cache as 4.1.0-head
+        if: steps.kept.outputs.cache-hit != 'true'
+        shell: bash
+        env:
+          HEAD: ${{ steps.head.outputs.ruby-prefix }}
+        run: |
+          version="$("$HEAD/bin/ruby" -e 'print RUBY_VERSION')"
+          if [[ "$version" != 4.1.* ]]; then
+            echo "::error::The cache has no Ruby 4.1 for Windows, and setup-ruby's head is now Ruby $version"
+            exit 1
+          fi
+          kept="$RUNNER_TOOL_CACHE/Ruby/4.1.0-head"
+          mkdir -p "$kept"
+          cp -R "$HEAD" "$kept/x64"
+          touch "$kept/x64.complete"
+      - if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.tool_cache }}\Ruby\4.1.0-head
+          key: windows-ruby-4.1.0-head
+      # When actions/cache/save can't save, it only warns, and its step passes.
+      - name: Check that the cache has it
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.tool_cache }}\Ruby\4.1.0-head
+          key: windows-ruby-4.1.0-head
+          lookup-only: true
+          fail-on-cache-miss: true
