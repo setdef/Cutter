@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.25] - 2026-12-25
+
 ### Changed
 
 - Cutter's jobs in your runs use Ruby 4.1.0, in place of 4.0.9: the default Ruby of [outfit-rb/builds](https://github.com/outfit-rb/builds/releases/tag/v0.5.4). Each job downloads it from that release, and doesn't unpack an archive whose SHA-256 isn't the one in the commit of Cutter you pin. A `record-command` finds this Ruby first on its `PATH`, so a command that runs `ruby`, `gem`, or `bundle` runs 4.1.0: [`record-command`](docs/reference/release.md#record-command).
@@ -577,7 +579,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.24...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.25...HEAD
+[0.10.25]: https://github.com/setdef/Cutter/releases/tag/v0.10.25
 [0.10.24]: https://github.com/setdef/Cutter/releases/tag/v0.10.24
 [0.10.23]: https://github.com/setdef/Cutter/releases/tag/v0.10.23
 [0.10.22]: https://github.com/setdef/Cutter/releases/tag/v0.10.22
