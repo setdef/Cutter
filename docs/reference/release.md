@@ -20,7 +20,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@e075a6646ae1c857a6bd35fb2cf4718eb6facf1f # v0.10.22
+    uses: setdef/Cutter/.github/workflows/release.yml@be56a4fc90aec97a2da817c1c5edc2027a410bea # v0.10.23
     permissions:
       contents: write
       actions: write
@@ -76,7 +76,7 @@ While [`release-without-tag`](#release-without-tag) is `true`, you can't mark a 
 
 The run goes through these steps in order. A step that holds the release back writes why, as a notice or a warning and in the summary, doesn't publish anything, and the job succeeds, since nobody asked for this release. First, when a file that states the version, as [Version files](#version-files) lists them, states another, the run writes the version into the files in a commit, and releases nothing: the run of that commit releases it.
 
-1. When GitHub has a published release of the tag already, as after you run the job again, the run records it, as [Finishing a release on a later run](#finishing-a-release-on-a-later-run) describes, or, when it is recorded, has nothing left to do, and says `GitHub has published v0.4.0, and its record is finished.` A tag on the commit that GitHub has published is the commit's release, whatever the changelog calls for: a pre-release that an earlier run released, or a tag you pushed, such as `v1.0.0`, once the run for it has published it. The run names that tag in its summary and outputs, the version workflow outputs its version, and the run goes on from this step with it, whatever version its build carries. A run names `v1.0.0` for the commit it is on before GitHub has published it too. Not in v0.10.22 or earlier: [setdef/Cutter#181](https://github.com/setdef/Cutter/issues/181).
+1. When GitHub has a published release of the tag already, as after you run the job again, the run records it, as [Finishing a release on a later run](#finishing-a-release-on-a-later-run) describes, or, when it is recorded, has nothing left to do, and says `GitHub has published v0.4.0, and its record is finished.` A tag on the commit that GitHub has published is the commit's release, whatever the changelog calls for: a pre-release that an earlier run released, or a tag you pushed, such as `v1.0.0`, once the run for it has published it. The run names that tag in its summary and outputs, the version workflow outputs its version, and the run goes on from this step with it, whatever version its build carries. A run names `v1.0.0` for the commit it is on before GitHub has published it too.
 2. No tag of the project is on a commit that comes after this one, and no other tag of the project that GitHub has no published release of is on this commit. Runs end out of order, so a run for an older commit that ends after a newer commit's release releases nothing, and a tag you pushed on the commit, such as `v1.0.0`, is released by the run for that tag. Even when `v1.0.0` is the version this run names, it leaves that release to the run for the tag. When that run stops, the tag's version is used up, and a later commit's run releases the commit's changes, unless the tag is [`v1.0.0`](#a-v100-tag-with-no-release). With [`breaking: pre-release`](#breaking), a tag of a pre-release that GitHub has no published release of doesn't count, since no run releases it.
 3. Your CI workflow has a job that calls [the version workflow](version.md), at the same commit of Cutter as the release workflow and with the same `changelog` and `packages` inputs, and that job output the version this run would release. Your build jobs built with its `version` output, so the files carry that version.
 4. Every other job of this run succeeded, on its latest attempt, and this run uploaded the artifact you name, with at least one file, as steps 4 and 7 of a run for a tag check.
@@ -277,12 +277,12 @@ Cutter writes a version of three numbers, such as `2.0.0`, alike in every file. 
 | `package.json` | `"version": "0.4.0"`. |
 | `Cargo.toml` | `version = "0.4.0"`, below `[package]`. Cutter finds no version's line in a `Cargo.toml` whose `[package]` has `version.workspace = true`: declare the workspace's root, below `[workspace.package]`. |
 | `pyproject.toml` | `version = "0.4.0"`, below `[project]`. |
-| `Gemfile.lock` | Two lines: `    invoice (0.4.0)`, your gem's line under `PATH`, and `  invoice (0.4.0)` under `CHECKSUMS`, for the `name` `invoice`. In a `Gemfile.lock` with no `CHECKSUMS` section, as an older Bundler writes one, it finds the line under `PATH` alone. Not in v0.10.22 or earlier: [setdef/Cutter#177](https://github.com/setdef/Cutter/issues/177). |
+| `Gemfile.lock` | Two lines: `    invoice (0.4.0)`, your gem's line under `PATH`, and `  invoice (0.4.0)` under `CHECKSUMS`, for the `name` `invoice`. In a `Gemfile.lock` with no `CHECKSUMS` section, as an older Bundler writes one, it finds the line under `PATH` alone. |
 | `Cargo.lock` | `version = "0.4.0"`, below `name = "invoice"`, for the `name` `invoice`. |
 | `uv.lock` | `version = "0.4.0"`, below `name = "invoice-tools"`, for the `name` `Invoice_Tools` or `invoice-tools`: uv writes a project's name in lowercase, with `-` for each run of `-`, `_`, and `.`, and Cutter writes the `name` so before it looks for it. |
 | `package-lock.json` | Two lines: `"version": "0.4.0"`, the first in the file, and `"version": "0.4.0"` below `"": {`, your package's entry in `packages`, however the file is indented. It doesn't take a `name`. |
 
-[`cutter lint`](cli.md#cutter-lint) reports a tracked `Gemfile.lock` that a gem's `version-files` leaves out. Not in v0.10.22 or earlier: [setdef/Cutter#176](https://github.com/setdef/Cutter/issues/176).
+[`cutter lint`](cli.md#cutter-lint) reports a tracked `Gemfile.lock` that a gem's `version-files` leaves out.
 
 Bundler, Cargo, and uv refuse a locked install whose lockfile states another version of your package than its manifest: `BUNDLE_FROZEN=true bundle install`, `cargo build --locked`, and `uv sync --locked` fail. npm's `npm ci` passes, and `npm install` writes both lines again. So declare a lockfile beside the manifest it locks, and Cutter writes both in one version commit.
 
@@ -900,7 +900,7 @@ The commit's message is `chore: record vX.Y.Z in the changelog`, or for a packag
 
 When GitHub refuses to start your CI workflow, as it does for a workflow without a `workflow_dispatch` trigger, the record step writes a warning and a line of the summary that identify the record commit, and succeeds. The record commit stays untested until the next run of your CI workflow on that branch, which tests it with the commits pushed after it.
 
-On a `release/X.Y` branch, the commit also adds each release before this one that the branch's changelog has no heading for, below this one's section and newest first. The first patch of a line adds the release the branch was cut at that way, since the branch starts at that release's tagged commit, before the commit that records it on trunk. Each gets a `## [X.Y.Z]` heading, dated with the day in UTC that GitHub published it, its release's notes, and an `[X.Y.Z]` link, and its entries leave `## [Unreleased]` with this release's. Cutter goes back from this release and stops at the first one that the changelog has a heading for, or whose tagged commit's changelog lists nothing new or can't be read. Not in v0.10.22 or earlier: [setdef/Cutter#180](https://github.com/setdef/Cutter/issues/180).
+On a `release/X.Y` branch, the commit also adds each release before this one that the branch's changelog has no heading for, below this one's section and newest first. The first patch of a line adds the release the branch was cut at that way, since the branch starts at that release's tagged commit, before the commit that records it on trunk. Each gets a `## [X.Y.Z]` heading, dated with the day in UTC that GitHub published it, its release's notes, and an `[X.Y.Z]` link, and its entries leave `## [Unreleased]` with this release's. Cutter goes back from this release and stops at the first one that the changelog has a heading for, or whose tagged commit's changelog lists nothing new or can't be read.
 
 For a tag on a `release/X.Y` branch, Cutter also adds the dated section to trunk's changelog, in a second commit with the same message, and doesn't run a `record-command` there. Trunk's `## [Unreleased]` keeps the fix's entry: the next release from trunk brings the fix to people on other versions, and its notes list it for them. The `[Unreleased]` link at the foot of trunk's changelog still compares from trunk's last release, and an `[X.Y.Z]` link to the release's page follows it. The dated section goes right after `## [Unreleased]`, so trunk's changelog lists releases newest first by date. Cutter records on the release branch first and on trunk after it, so a record that stops on the release branch doesn't push anything to trunk. When your CI workflow doesn't start on the release branch, Cutter still records the release on trunk. The step then succeeds with a warning.
 
@@ -908,7 +908,7 @@ A package's tag on the package's release branch, such as `invoice/v1.0.1` on `in
 
 ## GitHub's latest release
 
-GitHub marks one release of a repository as the latest. It shows that release on the repository's page, and links such as `https://github.com/acme/invoice/releases/latest/download/invoice.gem` download its files. Cutter makes the release it publishes the latest one unless GitHub has a published release of a higher version of your project, so a `v1.0.1` released from `release/1.0` after `v1.1.1` leaves `v1.1.1` the latest. A higher tag that GitHub has no release of doesn't count, and neither does a pre-release, which GitHub never makes the latest. This holds before 1.0.0 too. Not in v0.10.22 or earlier: [setdef/Cutter#179](https://github.com/setdef/Cutter/issues/179).
+GitHub marks one release of a repository as the latest. It shows that release on the repository's page, and links such as `https://github.com/acme/invoice/releases/latest/download/invoice.gem` download its files. Cutter makes the release it publishes the latest one unless GitHub has a published release of a higher version of your project, so a `v1.0.1` released from `release/1.0` after `v1.1.1` leaves `v1.1.1` the latest. A higher tag that GitHub has no release of doesn't count, and neither does a pre-release, which GitHub never makes the latest. This holds before 1.0.0 too.
 
 Cutter sets the mark only on the release it publishes. When an older version is marked as the latest already, as after a patch that Cutter released before it compared versions, it stays the latest until Cutter releases a version higher than every other. To put it right sooner, edit your highest release on GitHub and select **Set as latest release**.
 
@@ -1072,7 +1072,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@e075a6646ae1c857a6bd35fb2cf4718eb6facf1f # v0.10.22
+    uses: setdef/Cutter/.github/workflows/release.yml@be56a4fc90aec97a2da817c1c5edc2027a410bea # v0.10.23
     permissions:
       contents: write
       actions: write
@@ -1110,7 +1110,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@e075a6646ae1c857a6bd35fb2cf4718eb6facf1f # v0.10.22
+    uses: setdef/Cutter/.github/workflows/release.yml@be56a4fc90aec97a2da817c1c5edc2027a410bea # v0.10.23
     permissions:
       contents: write
       actions: write
@@ -1153,7 +1153,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@e075a6646ae1c857a6bd35fb2cf4718eb6facf1f # v0.10.22
+    uses: setdef/Cutter/.github/workflows/release.yml@be56a4fc90aec97a2da817c1c5edc2027a410bea # v0.10.23
     permissions:
       contents: write
       actions: write
@@ -1222,7 +1222,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@e075a6646ae1c857a6bd35fb2cf4718eb6facf1f # v0.10.22
+    uses: setdef/Cutter/.github/workflows/release.yml@be56a4fc90aec97a2da817c1c5edc2027a410bea # v0.10.23
     permissions:
       contents: write
       actions: write
