@@ -23,7 +23,12 @@ class SettingsYamlRefusalsTest < Minitest::Test
     assert_equal "#{REFUSES}invalid value for Float(): \"secret\"", PROBLEM.call("title: !!float secret\n")
   end
 
-  def test_refuses_nesting_that_runs_psych_out_of_stack
-    assert_equal "#{REFUSES}stack level too deep", PROBLEM.call("#{'[' * 30_000}#{']' * 30_000}\n")
+  def test_refuses_nesting_too_deep_for_psych_or_libyaml
+    # libyaml 0.2.7 stops at 1,000 levels of nesting, before Psych runs out of
+    # stack. libyaml 0.2.5 has no limit.
+    refusals = ["#{REFUSES}stack level too deep",
+                "it is not YAML: exceeded maximum nesting depth while increasing flow level at line 1 column 1001"]
+
+    assert_includes refusals, PROBLEM.call("#{'[' * 30_000}#{']' * 30_000}\n")
   end
 end
