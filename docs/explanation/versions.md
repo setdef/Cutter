@@ -148,11 +148,23 @@ Semantic Versioning says that a `0.y.z` version "is for initial development. Any
 
 ### 1.0.0
 
-Cutter never picks 1.0.0. Going from `0.X.Y` to `1.0.0` is a one-time promise to your users that the public interface is stable, and a person settles what goes with it, such as your gem's name on a registry. So only a person makes it. You push the tag `v1.0.0` on a commit whose changelog lists something new since the last release, and Cutter releases it. A run for trunk never makes that tag, since Cutter never picks 1.0.0, and it leaves a commit that the tag is on to the run for the tag. Until GitHub publishes that release, [no later commit is released](../reference/release.md#a-v100-tag-with-no-release). With a tag ruleset that targets exactly `v1.0.0`, GitHub lets only your repository's admins push it, so the step stays a person's: [Release 1.0.0](../how-to/release-1.0.md). After 1.0.0, Cutter picks each version by the rules above, and each passing run releases it, as before 1.0.0.
+From 1.0.0 on, a breaking change raises the major version. The same entry therefore gets a different version after `0.9.2` than after `1.0.0`:
+
+| What `## [Unreleased]` lists | After `0.9.2` | After `1.0.0` |
+| - | - | - |
+| An entry marked `**Breaking:**` | `0.10.0` | `2.0.0` |
+| An entry under `### Added`, and nothing breaking | `0.9.3` | `1.1.0` |
+| Entries under `### Fixed` alone | `0.9.3` | `1.0.1` |
+
+Each kind of change raises the number one place further left after 1.0.0 than before it, except a fix, which raises the last number in both. So from 1.0.0 on, your users can tell an addition from a fix by the version, and can allow both and keep breaking changes out with `~> 1.0`, or `>=1.0.0, <2.0.0`.
+
+No entry calls for 1.0.0: after `0.9.2`, even a breaking one calls for `0.10.0`. So Cutter never picks 1.0.0. A person does, and settles what goes with it, such as your gem's name on a registry.
+
+To release it, you push the tag `v1.0.0` on a commit whose changelog lists something new since the last release. A run for trunk leaves a commit that the tag is on to the run for the tag. Until GitHub publishes that release, [no later commit is released](../reference/release.md#a-v100-tag-with-no-release). With a tag ruleset that targets exactly `v1.0.0`, GitHub lets only your repository's admins push it: [Release 1.0.0](../how-to/release-1.0.md). After 1.0.0, Cutter picks each version by the rules above, and each passing run releases it, as before 1.0.0.
 
 ### Pre-releases toward a major version
 
-From 1.0.0 on, you may want people to try 2.0.0 before you promise its interface. With `breaking: pre-release` in [the settings file](../reference/release.md#breaking), a passing run for trunk whose changelog calls for a new major version releases the next pre-release of it instead: `v2.0.0-beta.1`, then `v2.0.0-beta.2` for the next passing run with new entries. Cutter numbers each pre-release from your tags, so a tag whose run stopped uses its number up, as a stopped tag uses its version up, and so does a tag of a pre-release that you push, which Cutter doesn't release: the run for trunk at its commit releases the next number. Cutter orders the numbers as numbers, so `v2.0.0-beta.10` comes after `v2.0.0-beta.9`.
+From 1.0.0 on, you may want people to try 2.0.0 before you release it. With `breaking: pre-release` in [the settings file](../reference/release.md#breaking), a passing run for trunk whose changelog calls for a new major version releases the next pre-release of it instead: `v2.0.0-beta.1`, then `v2.0.0-beta.2` for the next passing run with new entries. Cutter numbers each pre-release from your tags, so a tag whose run stopped uses its number up, as a stopped tag uses its version up, and so does a tag of a pre-release that you push, which Cutter doesn't release: the run for trunk at its commit releases the next number. Cutter orders the numbers as numbers, so `v2.0.0-beta.10` comes after `v2.0.0-beta.9`.
 
 A pre-release is not a release of the major version:
 
@@ -173,7 +185,7 @@ When `## [Unreleased]` lists nothing that the last release didn't, and no [entry
 
 Cutter takes the version from the changelog at the commit, and a run for trunk tags the commit with that version. When you push a tag yourself whose version differs from the one the changelog calls for, the run stops before it publishes anything, and its message says which version the changelog calls for. Push a tag of that version on the same commit, or change the changelog in a new commit and release that one.
 
-Cutter checks, and doesn't just follow the tag, because the version is a promise to everyone who installs the release: by hand, you can pick a version that says nothing broke when something did.
+Cutter checks, and doesn't just follow the tag, because by hand you can pick a version that says nothing broke when something did.
 
 ## The release notes
 

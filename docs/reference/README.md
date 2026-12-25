@@ -42,6 +42,6 @@ To find the commit of a release, run `git rev-parse 'v0.10.24^{commit}'` in a cl
 
 At a release's tag, the examples pin the release before it. A release is a tag on a commit that already exists, and a commit can't hold its SHA, so the pages at the tag can't pin the release they describe; CHANGELOG.md at the tag has no section for it either. The commit that raises the pins comes after the tag. To pin the release whose tag you are reading, find its commit as above, and use that SHA.
 
-To upgrade, change the SHA to a newer release's, and read [CHANGELOG.md](../../CHANGELOG.md) for what changed. Before 1.0.0, any release may change an input, an output, or a permission. From 1.0.0 on, only a major release does.
+To upgrade, change the SHA to a newer release's, and read [CHANGELOG.md](../../CHANGELOG.md) for what changed. Before 1.0.0, any release may change an input, an output, or a permission. From 1.0.0 on, a breaking change to any of them raises the major version.
 
 A run of a Cutter workflow checks out Cutter at the same commit you pinned, so the workflow and the code it runs always come from one commit.

@@ -59,7 +59,7 @@ RubyGems.org doesn't let anyone push a version twice, so a release once pushed c
 
 Anyone who may push to trunk releases: a commit whose changelog lists something new is released by the run that tests it, once every job of that run passes. The same holds for a `release/X.Y` branch. That includes an automated agent whose account has the write role, before 1.0.0 and after it. Anyone who may push tags can also release every version but 1.0.0 by pushing its tag. With `release-without-tag` set to `false`, only a pushed tag releases.
 
-1.0.0 alone is a person's. Going from `0.X.Y` to `1.0.0` is a one-time promise to your users that the public interface is stable, and a person settles what goes with it, such as your gem's name on a registry. Cutter never picks 1.0.0, so no run releases it without its tag. Every release after it is made as the releases before it are.
+1.0.0 alone is a person's: no changelog entry calls for it, so [Cutter never picks it](versions.md#100), and no run releases it without its tag. A person also settles what goes with it, such as your gem's name on a registry. Every release after it is made as the releases before it are.
 
 A [tag ruleset](../how-to/release-1.0.md) that targets exactly `v1.0.0` lists the accounts that may push that tag, and GitHub refuses the push from anyone else. GitHub matches that list by role, so an account with the admin role passes it, whether a person or an agent uses it.
 

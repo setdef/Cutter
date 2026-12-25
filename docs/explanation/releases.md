@@ -16,7 +16,7 @@ Cutter avoids the chase. The run that passes a commit releases that commit, wher
 
 ## Only a proven commit gets a version
 
-A version is a promise to everyone who installs it: this is a release of the project, and it works. Cutter gives a version only to a commit whose CI run passed every job. A skipped job counts as not passed, since nothing ran there. When your CI tests several commits in one run, only the newest of them counts as proven, because only its whole tree was tested, so that one is released.
+Cutter gives a version only to a commit whose CI run passed every job. A skipped job counts as not passed, since nothing ran there. When your CI tests several commits in one run, only the newest of them counts as proven, because only its whole tree was tested, so that one is released.
 
 Runs end out of order: a run for an older commit can end after a newer commit's run has released. Cutter then releases nothing from the older commit, since a release after a newer one would carry a version and notes from before it. The newer release holds its changes already.
 

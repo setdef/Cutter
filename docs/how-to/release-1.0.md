@@ -1,8 +1,14 @@
 # Release 1.0.0
 
-In this guide, you set up your repository so that only a person can release 1.0.0, and then you release 1.0.0. Every other release, before 1.0.0 and after it, comes from a passing CI run on trunk, or on a release branch, with no tag pushed. 1.0.0 is a one-time promise that the public interface is stable, and a person settles what goes with it, such as your gem's name on a registry: [Who may release](../explanation/security.md#who-may-release).
+In this guide, you release 1.0.0 by pushing its tag, once you have set up your repository so that only an admin can push it. You do this once. Every other release, before 1.0.0 and after it, comes from a passing CI run on trunk, or on a release branch, with no tag pushed.
 
-You need admin access to the repository, and a project that already releases `0.X.Y` versions with Cutter: [Release a version](release.md).
+From 1.0.0 on, a breaking change raises the major version: with an entry marked `**Breaking:**`, the release after `1.0.0` is `2.0.0`, where the release after `0.9.2` is `0.10.0`. [1.0.0](../explanation/versions.md#100) shows the version each kind of entry gets before and after, and why Cutter leaves 1.0.0 to you.
+
+You need:
+
+- Admin access to the repository.
+- A project that already releases `0.X.Y` versions with Cutter: [Release a version](release.md).
+- A [GitHub App](../reference/release.md#a-github-app) for the release workflow, by the time you [make `stable` the default branch](#make-stable-the-default-branch).
 
 ## Let only admins push `v1.0.0`
 
@@ -46,8 +52,24 @@ GitHub refuses the push, and the last command deletes the tag from your clone. I
 
 ## Release 1.0.0
 
-1. Make a commit whose changelog's `## [Unreleased]` section lists something the last release didn't, such as that the public interface is stable from here on. Cutter takes the release notes from it. Write `1.0.0` into your version files in the same commit, whether your settings file lists them or Cutter finds them: Cutter never lowers a version in them, so their runs release nothing as the next `0.X.Y` ([Release a version you tag yourself](check-version-file.md#release-a-version-you-tag-yourself)).
-2. As an admin, tag that commit, and push the commit and the tag in one push, so that the tag is on the commit before its run for trunk ends. These commands push only when the tag is on the commit at the tip of your `trunk`:
+1. Write an entry in your changelog. Cutter takes the release notes from `## [Unreleased]`, and releases 1.0.0 only when that section lists something the last release didn't. When you have no other change to list, tell your users what 1.0.0 changes for them:
+
+   <!--
+   SPDX-SnippetBegin
+   SPDX-License-Identifier: MIT-0
+   SPDX-SnippetCopyrightText: 2026 setdef
+   -->
+   ```markdown
+   ## [Unreleased]
+
+   ### Changed
+
+   - From this release on, a breaking change raises the major version.
+   ```
+   <!-- SPDX-SnippetEnd -->
+
+2. Write `1.0.0` into your version files, if your project has any, whether your settings file lists them or Cutter finds them. Commit them with the changelog. Cutter never lowers a version in them, so no run releases that commit as the next `0.X.Y`: [Release a version you tag yourself](check-version-file.md#release-a-version-you-tag-yourself).
+3. As an admin, tag that commit, and push the commit and the tag in one push, so that the tag is on the commit before its run for trunk ends. These commands push only when the tag is on the commit at the tip of your `trunk`:
 
    <!--
    SPDX-SnippetBegin
@@ -69,15 +91,34 @@ GitHub refuses the push, and the last command deletes the tag from your clone. I
    > [!WARNING]
    > A rebase leaves your tag on the commit from before it. Pushed like that, `v1.0.0` is on a commit that is on no branch: the tag's run releases nothing, and where no one can delete the tag, 1.0.0 is used up.
 
-   The run for trunk finds the tag on its commit, builds your project as 1.0.0, and leaves the release to the run for the tag. When it ends first, a notice says that the run for the tag releases the commit. When the run for the tag ends first, its summary says that GitHub has published `v1.0.0`. Without the tag on it, that run would release the commit as the next `0.X.Y`: Cutter never picks 1.0.0. The run for the tag builds your project as 1.0.0, since the version job outputs the tag's version, and its `release` job publishes the release. Until GitHub has published it, runs for trunk release nothing from later commits, so when the tag's run stops, run its `release` job again: [A `v1.0.0` tag with no release](../reference/release.md#a-v100-tag-with-no-release). With `release-without-tag` set to `false`, tag any commit whose run passed instead, as [Release by pushing a tag](release.md#release-by-pushing-a-tag) says.
-3. Once it is published and recorded, Cutter creates the branch `stable` at the released commit, and the run's summary says so. When the released commit's workflow files differ from those on trunk, GitHub doesn't let the run's token create that branch, so Cutter creates it only with a [GitHub App](../reference/release.md#a-github-app); without one, the summary and a warning say that it didn't create `stable`, and you create it yourself: [Moving `stable`](../reference/release.md#moving-stable). Make `stable` your repository's default branch: in **Settings**, under **Default branch**, choose the switch icon to the right of the branch's name, select `stable`, choose **Update**, and confirm. Give the release workflow a [GitHub App](../reference/release.md#a-github-app) before you do: once `stable` is the default branch, every commit on trunk after a change to a workflow file has workflow files that differ from it, GitHub doesn't let the run's token create a tag at such a commit, and no run for trunk releases its commit without the App.
+   With `release-without-tag` set to `false`, tag any commit whose run passed instead, as [Release by pushing a tag](release.md#release-by-pushing-a-tag) says.
+4. Watch the two CI runs that the push starts. Both build your project as 1.0.0, and either may end first:
 
-From then on, Cutter works out each version from the changelog by the rules for 1.0.0 and later, and each passing run releases it as before 1.0.0: [Release a version](release.md).
+   - **The run for the tag** publishes the release from its `release` job.
+   - **The run for trunk** leaves the release to the run for the tag. A notice says so, or, when GitHub has published `v1.0.0` already, the run's summary says that.
+
+   If the run for the tag stops, run its `release` job again. Until GitHub has published 1.0.0, runs for trunk release nothing from later commits: [A `v1.0.0` tag with no release](../reference/release.md#a-v100-tag-with-no-release).
+5. Check that your repository's **Releases** page has 1.0.0, with the entries from step 1 as its notes. Cutter then moves them under a dated `## [1.0.0]` heading in your changelog on trunk.
+
+## Make `stable` the default branch
+
+`stable` is the branch Cutter keeps at your highest release from 1.0.0 on, so visitors to your repository see the code and documentation of the version they can install. Skip this section in a repository of several packages, where Cutter doesn't create `stable`.
+
+1. Check that the branch `stable` exists. Once 1.0.0 is published and recorded, Cutter creates the branch at the released commit, and the run's summary says so. When the released commit's workflow files differ from those on trunk, GitHub doesn't let the run's token create that branch, so Cutter creates it only with a [GitHub App](../reference/release.md#a-github-app); without one, the summary and a warning say that it didn't create `stable`, and you create it yourself: [Moving `stable`](../reference/release.md#moving-stable).
+2. Give the release workflow a [GitHub App](../reference/release.md#a-github-app), if it has none. Once `stable` is the default branch, every commit on trunk after a change to a workflow file has workflow files that differ from it. GitHub doesn't let the run's token create a tag at such a commit, so no run for trunk releases its commit without the App.
+3. In **Settings**, under **Default branch**, choose the switch icon to the right of the branch's name, select `stable`, choose **Update**, and confirm.
 
 Cutter moves `stable` with each release that is the highest so far, as [Moving `stable`](../reference/release.md#moving-stable) describes.
 
 > [!WARNING]
 > GitHub runs a scheduled or `workflow_run` workflow, such as the [build cop](build-cop.md), from the newest commit on your default branch. Once `stable` is the default, those workflows run as your newest stable release has them, so a change to them on trunk takes effect with the next stable release.
+
+## Releases after 1.0.0
+
+Go on as before: land each change with its entry, and each passing run releases it, with no tag pushed ([Release a version](release.md)). Two things differ:
+
+- **The version.** A breaking entry raises the major version, an addition the minor version, and a fix the patch version. Mark every breaking entry `**Breaking:**`: without the marker, your users' version constraints let the breaking change in.
+- **Fixes for older versions.** Cutter carries a fix that releases from trunk onto a branch for the minor version before it too. After 1.1.0, the first such fix goes onto `release/1.0`, and Cutter releases it from there as 1.0.1: [Release a fix for an older version](patch-release.md).
 
 ## What this guide doesn't cover
 

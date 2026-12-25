@@ -27,7 +27,7 @@ module Cutter
     STABLE = new(1, 0, 0).freeze
 
     def stable?
-      # A prerelease of 1.0.0 or later promises no stable interface, so it is
+      # Semantic Versioning lets a prerelease break compatibility, so it is
       # released from trunk alone and moves no `stable`.
       @major.positive? && @prerelease.empty?
     end
