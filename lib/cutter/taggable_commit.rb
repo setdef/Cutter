@@ -17,9 +17,11 @@ module Cutter
       # A release GitHub published of a tag on this commit, a pre-release
       # Cutter made or a tag a person pushed, is this commit's release, so a
       # run again at the commit finds it finished, as for any release, and
-      # never names a version the commit doesn't release.
-      published = news.history.on_commit.find { it.published?(@github) }
-      published ? published.tag : project.tag_of(ChangelogCalls.of(news).version)
+      # never names a version the commit doesn't release. A tag of 1.0.0 is
+      # that before its release too, so a run that ends before the run for
+      # the tag names the same version as one that ends after it.
+      named = news.history.on_commit.find { it.first_stable? || it.published?(@github) }
+      named ? named.tag : project.tag_of(ChangelogCalls.of(news).version)
     end
 
     def problem(tag, news)

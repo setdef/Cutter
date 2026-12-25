@@ -39,7 +39,9 @@ module Cutter
 
     def published?(github) = github.release?(@tag.to_s)
 
-    def unpublished_stable?(github) = version == Version::STABLE && !published?(github)
+    def first_stable? = version == Version::STABLE
+
+    def unpublished_stable?(github) = first_stable? && !published?(github)
 
     def said = "Published the release #{@tag} of #{@commit}."
 

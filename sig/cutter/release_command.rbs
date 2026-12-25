@@ -419,13 +419,14 @@ module Cutter
     # the release but its record isn't finished, which the run goes on to
     # record. The Hold is a notice when the run releases nothing by design,
     # as when the version workflow left no record, another tag has the commit
-    # or comes after it, or the caller gave no GitHub App to make the tag
+    # or comes after it, a tag of 1.0.0 with no release is on it, or the
+    # caller gave no GitHub App to make the tag
     # where GitHub refuses the run's token. It is a warning when the run
     # could have released and can't, as when a job of the run didn't pass,
     # the artifact is missing, the version workflow's record doesn't fit the
     # run, or the App has a problem. It is a line of the summary, with no
     # annotation, when GitHub has published the release and its record is
-    # finished.
+    # finished, whatever else holds for the run.
     def problem: (Publication publication) -> Hold?
 
     @env: StepEnv
@@ -446,12 +447,13 @@ module Cutter
     # Returns a notice when a tag of the project is on a later commit, as
     # History#later finds, since no release comes after a newer one, or
     # when another tag of the project that `github` has no published release
-    # of is on the commit, since the run for that tag releases it. The notice
+    # of is on the commit, since the run for that tag releases it, and so
+    # when `tagged` itself is of 1.0.0 and has no release. The notice
     # says what becomes of the commit's changes when that run stops: for a
     # tag of 1.0.0, no later commit is released until GitHub publishes it,
     # and otherwise a later commit's run releases them.
     # Returns nil otherwise. Asks `github` whether it has a release of each
-    # other tag on the commit.
+    # other tag on the commit, and of one of 1.0.0.
     def problem: (_GitHub github) -> Hold?
 
     @news: NewChanges

@@ -77,6 +77,10 @@ A run for `trunk` or a release branch asks the same objects a run for a tag asks
 
 A tag on the run's commit that GitHub has published is that commit's release, a pre-release Cutter made or a tag a person pushed, and the run names it, so a run again at the commit ends as it does after any release ([setdef/Cutter#147](https://github.com/setdef/Cutter/issues/147)). Every tag counts toward the next pre-release's number, so without this rule a run again at a pre-release's commit called for the next one. Naming that number and holding the release lost: the summary and the version workflow's output would name a version the commit never releases, and a build would stamp it into files nobody publishes.
 
+A tag of 1.0.0 is its commit's release before GitHub has published it too ([setdef/Cutter#181](https://github.com/setdef/Cutter/issues/181)). The run for trunk and the run for the tag start together, and either may end first, so what the run for trunk names can't depend on whether the other has published. Another tag names nothing until it is published, since its run may stop, and a later commit then releases the changes. The version workflow could output nothing for such a commit, as it does for the commits after it. That lost: a build that takes its version from the output would build 1.0.0's commit under the version before it.
+
+So the first thing the release step asks of a commit's release is whether it is published. The version the build carries, a tag on a later commit, and the run's other jobs matter only to a release the run would still make, and asked first, each holds back a release that is out already and says that something else releases the changes.
+
 A run for a pull request passes the same way, before Cutter asks GitHub for anything, since one CI workflow often tests both pushes and pull requests ([setdef/Cutter#175](https://github.com/setdef/Cutter/issues/175)). An `if:` on each job lost: GitHub shows a skipped job and says nothing of why, and a build that reads `versions` with `fromJSON` needs `{}` from a job that ran.
 
 ### A failure in a run for a branch

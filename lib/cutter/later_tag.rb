@@ -24,9 +24,11 @@ module Cutter
 
     def other(github)
       # A tag GitHub published is the commit's release, which the run names
-      # as its own, so only a tag with no release yet waits for its run.
+      # as its own, so only a tag with no release yet waits for its run. The
+      # run may release a tag of the version it calls for itself, except
+      # 1.0.0, which only the run for a person's tag releases.
       name = @tagged.tag.to_s
-      found = @news.history.on_commit.find { it.tag.to_s != name && !it.published?(github) }
+      found = @news.history.on_commit.find { (it.first_stable? || it.tag.to_s != name) && !it.published?(github) }
       Hold.notice(taken(found.tag)) if found
     end
 

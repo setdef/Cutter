@@ -1306,6 +1306,10 @@ module Cutter
     # `github` each time.
     def published?: (_GitHub github) -> bool
 
+    # Returns true when the tag is of 1.0.0, which only the run for a tag
+    # that a person pushed releases. Asks GitHub nothing.
+    def first_stable?: () -> bool
+
     # Returns true when the tag is of 1.0.0 and `github` has no published
     # release of it. Asks `github` only for a tag of 1.0.0.
     def unpublished_stable?: (_GitHub github) -> bool

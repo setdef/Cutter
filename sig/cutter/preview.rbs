@@ -30,11 +30,12 @@ module Cutter
     def initialize: (_GitHub github, String sha) -> void
 
     # Returns the tag `project` releases the commit as: the highest tag of
-    # the project on the commit that GitHub has a published release of, a
-    # pre-release Cutter made or a tag a person pushed, and otherwise the
-    # tag of the version that `news`, the changelog's new entries at the
-    # commit, calls for. Asks GitHub whether it has a release of each tag on
-    # the commit, highest first, until one has, which costs nothing when no
+    # the project on the commit that is of 1.0.0 or that GitHub has a
+    # published release of, a pre-release Cutter made or a tag a person
+    # pushed, and otherwise the tag of the version that `news`, the
+    # changelog's new entries at the commit, calls for. A tag of 1.0.0 counts
+    # before GitHub has its release, since the run for it makes one. Asks GitHub whether it has a release of each other tag
+    # on the commit, highest first, until one has, which costs nothing when no
     # tag is on the commit.
     def release_tag: (NewChanges news, Project project) -> Tag
 

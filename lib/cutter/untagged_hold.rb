@@ -14,16 +14,18 @@ module Cutter
     end
 
     def problem(publication)
+      # What the run built, and what else is tagged, matter only to a release
+      # it would still make.
+      return finished(publication) if publication.published?
+
       tagged = @tagging.tagged
-      VersionRecord.from(@env).built.problem(tagged.tag) || LaterTag.new(@tagging.news, tagged).problem(@github) ||
+      LaterTag.new(@tagging.news, tagged).problem(@github) || VersionRecord.from(@env).built.problem(tagged.tag) ||
         waiting(publication)
     end
 
     private
 
     def waiting(publication)
-      return finished(publication) if publication.published?
-
       problem = PassedJobs.new(@github, Integer(@env.fetch("CUTTER_CHECK_RUN_ID")), @tagging.tagged.tag).problem ||
                 publication.problem
       problem ? Hold.warning(problem) : @tagging.problem

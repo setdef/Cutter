@@ -31,6 +31,7 @@ class ReleaseCommandUntaggedHoldTest < UntaggedTestCase
 
     assert_released_nothing_and_notes("v1.0.0 points at 4f2a9c1 already, so the run for that tag releases it, " \
                                       "and until GitHub publishes that release, Cutter releases no later commit")
+    assert_match(/\A4f2a9c1 would release as v1\.0\.0: /, summary)
   end
 
   def test_tags_nothing_when_another_job_of_the_run_failed

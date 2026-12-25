@@ -15,6 +15,14 @@ class AwaitedStableVersionCommitTest < VersionCommitTestCase
 
     assert_equal [[], []], [written, github.published]
   end
+
+  def test_writes_nothing_on_the_commit_of_a_1_0_0_tag_that_is_not_published
+    tags = { "v0.3.2" => InvoiceRepository::RELEASED, "v1.0.0" => SHA }
+    declare(version("0.3.2"), tags:)
+    run_untagged
+
+    assert_equal [[], []], [written, github.published]
+  end
 end
 
 class AwaitedStableVersionCommandTest < VersionTestCase
@@ -23,6 +31,14 @@ class AwaitedStableVersionCommandTest < VersionTestCase
     run_with(TRUNK)
 
     assert_equal "commit=\nversion=\ntag=\nversions={}\n", outputs
+  end
+
+  def test_names_1_0_0_for_the_commit_of_its_tag_before_github_has_published_it
+    tags = { "v0.3.2" => InvoiceRepository::RELEASED, "v1.0.0" => SHA }
+    @github = FakeGitHub.new(**InvoiceRepository::HELD, tags:)
+    run_with(TRUNK)
+
+    assert_includes summary, "Build 4f2a9c1 with the version 1.0.0: it would release as v1.0.0.\n"
   end
 end
 
