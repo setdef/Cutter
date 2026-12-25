@@ -2,9 +2,9 @@
 
 module Cutter
   class PathGems
-    SECTION = /\APATH\r?\n/
-    REMOTE = /^  remote: (.*?)\r?$/
-    BETWEEN_SECTIONS = /(?:\r?\n){2,}/
+    SECTION = /\APATH\n/
+    REMOTE = /^  remote: (.*)$/
+    BETWEEN_SECTIONS = /\n{2,}/
 
     def initialize(lockfile, text)
       @folder = File.dirname(lockfile)
@@ -18,7 +18,10 @@ module Cutter
 
     private
 
-    def sections = @text.split(BETWEEN_SECTIONS).grep(SECTION)
+    def sections
+      # Git on Windows checks a lockfile out with CRLF line ends.
+      @text.delete("\r").split(BETWEEN_SECTIONS).grep(SECTION)
+    end
 
     def at?(section, root)
       # A remote is a path from the lockfile's folder, so both are read as
