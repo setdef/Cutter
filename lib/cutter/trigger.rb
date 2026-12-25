@@ -11,10 +11,9 @@ module Cutter
       @env = env
     end
 
-    def refusal
-      return "this workflow runs for a branch or a tag, not for #{event}" unless EVENTS.include?(event)
-
-      tag_refusal if tag?
+    def admit(stopped:)
+      reason = refusal
+      reason ? stopped.call(reason) : yield
     end
 
     def notice(packages)
@@ -25,6 +24,12 @@ module Cutter
     end
 
     private
+
+    def refusal
+      return "this workflow runs for a branch or a tag, not for #{event}" unless EVENTS.include?(event)
+
+      tag_refusal if tag?
+    end
 
     def event = @env.fetch("GITHUB_EVENT_NAME")
 

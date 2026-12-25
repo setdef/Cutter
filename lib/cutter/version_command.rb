@@ -22,10 +22,9 @@ module Cutter
     end
 
     def run(github)
-      reason = Trigger.new(@env).refusal
-      return stop(reason) if reason
-
-      github.problem ? unread(TOKENLESS) : named(Settings.read(@env, github), github)
+      Trigger.new(@env).admit(stopped: method(:stop)) do
+        github.problem ? unread(TOKENLESS) : named(Settings.read(@env, github), github)
+      end
     rescue GitHub::Error
       unread($ERROR_INFO.to_s)
     end

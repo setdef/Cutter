@@ -31,22 +31,24 @@ class TriggerTest < TriggerTestCase
                  notices(%w[invoice/release/1.0]).first
   end
 
-  def test_does_not_refuse_a_branch_it_previews_nothing_on
-    assert_nil trigger("feature/csv").refusal
+  def test_admits_a_branch_it_previews_nothing_on
+    assert_equal :admitted, outcome("feature/csv")
   end
 
   def test_has_no_notice_for_a_tag
     assert_nil trigger("v0.4.0", "GITHUB_REF_TYPE" => "tag").notice(Cutter::Packages.read("", "CHANGELOG.md"))
   end
 
-  def test_refuses_any_other_event_before_looking_at_the_branch
-    assert_equal "this workflow runs for a branch or a tag, not for pull_request",
-                 trigger("feature/csv", "GITHUB_EVENT_NAME" => "pull_request").refusal
+  def test_stops_any_other_event_before_looking_at_the_branch
+    assert_equal [:stopped, "this workflow runs for a branch or a tag, not for pull_request"],
+                 outcome("feature/csv", "GITHUB_EVENT_NAME" => "pull_request")
   end
 
-  def test_refuses_a_tag_by_any_event_but_push
-    assert_equal "v0.4.0 is released by a push of its tag, not by workflow_dispatch; " \
-                 "push the tag, or rerun the run its push started",
-                 trigger("v0.4.0", "GITHUB_REF_TYPE" => "tag", "GITHUB_EVENT_NAME" => "workflow_dispatch").refusal
+  def test_stops_a_tag_by_any_event_but_push
+    message = "v0.4.0 is released by a push of its tag, not by workflow_dispatch; " \
+              "push the tag, or rerun the run its push started"
+
+    assert_equal [:stopped, message],
+                 outcome("v0.4.0", "GITHUB_REF_TYPE" => "tag", "GITHUB_EVENT_NAME" => "workflow_dispatch")
   end
 end

@@ -794,18 +794,24 @@ module Cutter
 
   # What a workflow run is for: its event, and the branch or tag it ran for.
   class Trigger
+    # What a run is told with: a lambda or a method that takes a message.
+    interface _Told[T]
+      # Takes the message, and returns what #admit returns.
+      def call: (String message) -> T
+    end
+
     # The events whose runs Cutter looks at: `push` and `workflow_dispatch`.
     EVENTS: Array[String]
 
     # Reads the run's event and ref from `env`.
     def initialize: (_Env env) -> void
 
-    # Returns why Cutter stops the run, or nil when it doesn't. A run for any
-    # other event than `push` and `workflow_dispatch`, or for a tag by any
-    # other event than `push`, is one it stops, whatever branch it is for.
-    # Needs nothing but the run, so that Cutter asks GitHub nothing, the
-    # settings file included, for a run it stops.
-    def refusal: () -> String?
+    # Calls `stopped` with why it stops a run for any other event than `push`
+    # and `workflow_dispatch`, or for a tag by any other event than `push`,
+    # whatever branch it is for. Yields for any other run. Returns what the
+    # call or the block returns. Needs nothing but the run, so that Cutter
+    # asks GitHub nothing, the settings file included, for a run it stops.
+    def admit: [T] (stopped: _Told[T]) { () -> T } -> T
 
     # Returns what Cutter tells of a run for a branch that it previews
     # nothing on, which it doesn't stop, or nil for any other run. Trunk, a
@@ -821,6 +827,7 @@ module Cutter
     private def name: () -> String
     private def tag?: () -> bool
     private def tag_refusal: () -> String?
+    private def refusal: () -> String?
   end
 
   # The branches a run for a branch previews: trunk, a release branch such

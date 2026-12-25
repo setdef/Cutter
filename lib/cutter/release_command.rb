@@ -18,8 +18,7 @@ module Cutter
 
     def run(github, checkouts)
       # Nothing is asked of GitHub until the run is one Cutter looks at.
-      reason = Trigger.new(@env).refusal
-      reason ? stop(reason) : proceed(github, checkouts)
+      Trigger.new(@env).admit(stopped: method(:stop)) { proceed(github, checkouts) }
     end
 
     private
