@@ -134,7 +134,7 @@ The revert comes as soon as the build cop has seen the three. When GitHub starts
 
 GitHub doesn't send a `workflow_run` event when a run on a `bisect/` branch ends, so without `watch: true`, a run of the build cop that has to wait for that try learns its result at the schedule's pace.
 
-When the commit passes after all, the build cop stops the try, and deletes its `bisect/` branch. It does the same once a later run on the branch passes, or the branch holds a revert of the commit.
+When the commit passes after all, the build cop stops the try, and deletes its `bisect/` branch. It does the same once a later run on the branch passes, or the branch holds a revert of the commit. When two branches it guards have the commit before in common, it leaves the try alone as long as either branch waits for it.
 
 What the tries have shown stays known, in the jobs of their runs, after the build cop has stopped a run and deleted its branch. When another push beats the revert, when GitHub refuses it, or when the commit is one the build cop never reverts, its next run comes to the same answer without trying either commit again.
 

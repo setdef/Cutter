@@ -35,12 +35,12 @@ module Cutter
       end
 
       def decision(github, clones)
-        # A run GitHub canceled, as it does a waiting run that a newer push
-        # replaced, neither passed nor failed, so its commits belong to the
-        # next run that did.
-        run = @runs.newest { settle(it, github) }
-        run&.failed? ? Judgment.new(Failure.new(self, run, github, clones)).decision : undisturbed(run, github)
+        step = step(github, clones)
+        claim(github) if step.pending?
+        step
       end
+
+      def claim(github) = @trials.claim(self, github)
 
       def judge(failure) = failed_jobs(failure)&.decision || Report.new(failure, unbased)
 
@@ -51,6 +51,14 @@ module Cutter
       end
 
       private
+
+      def step(github, clones)
+        # A run GitHub canceled, as it does a waiting run that a newer push
+        # replaced, neither passed nor failed, so its commits belong to the
+        # next run that did.
+        run = @runs.newest { settle(it, github) }
+        run&.failed? ? Judgment.new(Failure.new(self, run, github, clones)).decision : undisturbed(run, github)
+      end
 
       def failed_jobs(failure) = @runs.pass_before(failure.run)&.then { FailedJobs.new(failure, failure.settle(it)) }
 

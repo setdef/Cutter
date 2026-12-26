@@ -6,6 +6,7 @@ module Cutter
       def initialize(github)
         @github = github
         @stopped = []
+        @claims = Hash.new { |claims, owner| claims[owner] = [] }
       end
 
       def any? = names.any?
@@ -22,6 +23,10 @@ module Cutter
         going.each { github.cancel_run(it) }
         @stopped += going
       end
+
+      def claim(owner, claim) = @claims[owner] << claim
+
+      def claimed?(name, owner) = @claims.except(owner).values.flatten.any? { it.on?(name) }
 
       private
 

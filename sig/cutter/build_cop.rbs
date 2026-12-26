@@ -947,8 +947,13 @@ module Cutter
       # failed, passing over every run that did neither: when it passed, there
       # is nothing to do but to stop the tries that a red run before it left,
       # and when no run did either, nothing at all; when it failed,
-      # Judgment#decision decides.
+      # Judgment#decision decides. Claims the tries, as #claim does, for a step
+      # that leaves the branch to a later run.
       def decision: (_GitHub github, _Clones clones) -> _Decision
+
+      # Claims the tries that the branch's red run asked for, so that no step for
+      # another branch ends them. Asks `github` which ones once such a step would.
+      def claim: (_GitHub github) -> void
 
       # Returns the next step for `failure`, the branch's newest counted run,
       # which failed, after its reruns: a Report when no earlier run on the
@@ -969,6 +974,7 @@ module Cutter
       @trials: Trials
       @runner_wait: RunnerWait
 
+      private def step: (_GitHub github, _Clones clones) -> _Decision
       private def failed_jobs: (Failure failure) -> FailedJobs?
       private def undisturbed: (SettledRun? run, _GitHub github) -> _Decision
       private def unbased: () -> String
@@ -2374,15 +2380,16 @@ module Cutter
       # same trials.
       def beside: (_Decision? step) -> Bisected
 
-      # Takes the step with `hands`, then ends the trials, whether or not the
-      # step could be taken, and returns why either couldn't, or nil.
+      # Takes the step with `hands`, then ends each trial that no other branch has
+      # claimed, whether or not the step could be taken, and returns why either
+      # couldn't, or nil.
       def take: (_Hands hands) -> (problem? | Instead)
 
       @decision: _Decision
       @trials: Array[Trial]
 
       private attr_reader decision: _Decision
-      private attr_reader trials: Array[Trial]
+      private def ended: () -> Array[Trial]
     end
 
     # The step for a branch with nothing to put right, on which trials are left.
@@ -2814,6 +2821,10 @@ module Cutter
       # Returns true when GitHub has the branch.
       def there?: () -> bool
 
+      # Returns true when a guarded branch other than the one named `owner` claims
+      # the try, as TrialBranches#claimed? says.
+      def claimed?: (String owner) -> bool
+
       # Returns the branch's name.
       def to_s: () -> String
 
@@ -2850,37 +2861,52 @@ module Cutter
       # Returns nil: GitHub refuses the branch only for the caller's setup.
       def barrier: () -> String?
 
-      # A branch at a commit before one that changes or may change a workflow
-      # file, which GitHub may refuse the run's token.
-      class Barred < TrialBranch
-        # The commit after it that changes or may change a workflow file, and
-        # what it changes, as a clause.
-        attr_reader barrier: String
-
-        # Makes the branch as TrialBranch does, behind `barrier`. `app` says
-        # whether the build cop has a GitHub App, whose token makes the branch
-        # once GitHub refuses the run's with 403.
-        def initialize: (String commit, TrialBranches branches, String barrier, bool app) -> void
-
-        # Returns the branch's name in backticks, and, with an App, when its
-        # token makes the branch.
-        def shown: () -> String
-
-        # Returns, without an App, a sentence that says GitHub may refuse the
-        # branch, and that the build cop then leaves the commits to a person.
-        def caveat: () -> String
-
-        @app: bool
-
-        private def push: (_GitHub github) -> void
-        private def push_with_app: (_GitHub github) -> void
-      end
-
       @commit: String
       @branches: TrialBranches
 
       private attr_reader commit: String
       private def push: (_GitHub github) -> void
+    end
+
+    # A branch at a commit before one that changes or may change a workflow
+    # file, which GitHub may refuse the run's token.
+    class BarredBranch < TrialBranch
+      # The commit after it that changes or may change a workflow file, and
+      # what it changes, as a clause.
+      attr_reader barrier: String
+
+      # Makes the branch as TrialBranch does, behind `barrier`. `app` says
+      # whether the build cop has a GitHub App, whose token makes the branch
+      # once GitHub refuses the run's with 403.
+      def initialize: (String commit, TrialBranches branches, String barrier, bool app) -> void
+
+      # Returns the branch's name in backticks, and, with an App, when its
+      # token makes the branch.
+      def shown: () -> String
+
+      # Returns, without an App, a sentence that says GitHub may refuse the
+      # branch, and that the build cop then leaves the commits to a person.
+      def caveat: () -> String
+
+      @app: bool
+
+      private def push: (_GitHub github) -> void
+      private def push_with_app: (_GitHub github) -> void
+    end
+
+    # The tries that one guarded branch may still wait for.
+    class Claim
+      # Claims what the Leftovers of `guarded` find, asking `github`.
+      def initialize: (Branch guarded, _GitHub github) -> void
+
+      # Returns true when the claim holds the try on the branch named `name`, or
+      # GitHub fails to answer which it holds. Asks GitHub once.
+      def on?: (String name) -> bool
+
+      @leftovers: Leftovers
+      @names: Array[String]?
+
+      private def names: () -> Array[String]
     end
 
     # The `bisect/` branches GitHub has, which the steps of one run change as they
@@ -2906,6 +2932,15 @@ module Cutter
       def stop: (_GitHub github, Array[CIRun] runs) -> void
 
       @stopped: Array[Integer]
+
+      # Notes `claim`, of the guarded branch named `owner`.
+      def claim: (String owner, Claim claim) -> void
+
+      # Returns true when a branch other than the one named `owner` claims the try
+      # on the branch named `name`.
+      def claimed?: (String name, String owner) -> bool
+
+      @claims: Hash[String, Array[Claim]]
       @github: _GitHub
       @names: Array[String]?
 
@@ -2955,12 +2990,16 @@ module Cutter
       # each trial's branch with `kind`.
       def initialize: (Hash[String, Array[CIRun]] runs, Followed followed, TrialBranches branches, ?(^(String commit, TrialBranches branches) -> TrialBranch) kind) -> void
 
-      # Returns these trials, each on a TrialBranch::Barred, for `barrier`
+      # Returns these trials, each on a BarredBranch, for `barrier`
       # and whether the build cop has a GitHub App, `app`.
       def barred: (String barrier, bool app) -> Trials
 
       # Returns the trial of `commit`, a full SHA.
       def of: (String commit) -> Trial
+
+      # Keeps the steps for branches other than `guarded` from ending the tries that
+      # it may still wait for, as a Claim finds them, asking `github`.
+      def claim: (Branch guarded, _GitHub github) -> void
 
       # Returns true when a try is left: its branch is there, or a run on it
       # hasn't ended. Asks GitHub nothing when no commit was ever tried, as far as
@@ -4104,6 +4143,8 @@ module Cutter
 
       @per_push: Branch?
       @batched: Branch?
+
+      private def alone: (_Decision step, _GitHub github, ^() -> _Decision? rest) -> Turn
     end
 
     # The branches the build cop guards, made from both workflows' runs.

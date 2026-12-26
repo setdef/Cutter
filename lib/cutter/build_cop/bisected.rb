@@ -30,14 +30,19 @@ module Cutter
         problem = @decision.take(hands)
         # The trials' runs outlast their branches, so a run of the build cop
         # after a revert that didn't land finds the same culprit.
-        unfinished = hands.finish(@trials)
+        unfinished = hands.finish(ended)
         problem || unfinished
       end
 
       private
 
-      # @dynamic decision, trials
-      attr_reader :decision, :trials
+      # @dynamic decision
+      attr_reader :decision
+
+      def ended
+        # Another branch with a commit in common may wait for the same try.
+        @trials.reject { it.branch.claimed?(branch) }
+      end
     end
   end
 end
