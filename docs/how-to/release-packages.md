@@ -85,7 +85,7 @@ concurrency:
 
 jobs:
   version:
-    uses: setdef/Cutter/.github/workflows/version.yml@v1.1.0
+    uses: setdef/Cutter/.github/workflows/version.yml@v1.2.0
     permissions:
       contents: read
 
@@ -126,7 +126,7 @@ jobs:
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@v1.1.0
+    uses: setdef/Cutter/.github/workflows/release.yml@v1.2.0
     permissions:
       contents: write
       actions: write
@@ -157,14 +157,14 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release-invoice:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@v1.1.0
+    uses: setdef/Cutter/.github/workflows/release.yml@v1.2.0
     with:
       artifact: release
       packages: invoice/ gems/invoice/CHANGELOG.md
   release-receipt:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@v1.1.0
+    uses: setdef/Cutter/.github/workflows/release.yml@v1.2.0
     with:
       artifact: release
       packages: receipt/ gems/receipt/CHANGELOG.md
