@@ -222,3 +222,11 @@ jobs:
       issues: write
     with:
       artifact: release
+      # GitHub refuses the run's token some refs, such as a release line cut at
+      # a tag whose workflow files trunk has changed since. The App's key is a
+      # secret of the environment `release`, which only these refs may use, so
+      # a run for any other, such as a bisect/ branch, goes without the App.
+      app-id: ${{ (github.ref == 'refs/heads/trunk' || startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/tags/v')) && vars.RELEASE_APP_ID || '' }}
+      app-environment: ${{ (github.ref == 'refs/heads/trunk' || startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/tags/v')) && 'release' || '' }}
+    secrets:
+      app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
