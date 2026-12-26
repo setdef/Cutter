@@ -12,14 +12,11 @@ class BuildCopBisectReportTest < BisectTestCase
 
   def test_says_the_parent_fails_too
     found_first_with_failing_parent
-    first, parent = [FIRST, PARENT].map(&:short)
 
     assert_equal "**trunk**: CI run [2](#{PAGE}/2) failed. Bisecting the 4 commits it tested since the last passing " \
-                 "run found that #{first} is the first that fails test, in CI run [11](#{PAGE}/11), but its parent, " \
-                 "#{parent}, fails test too in CI run [12](#{PAGE}/12), so the failure isn't #{first}'s: it began " \
-                 "before it, or outside the repository, and the build cop reverts nothing. It runs the failed jobs " \
-                 "at #{parent} again, less and less often, until the run is 24 hours old, or has had the 50 reruns " \
-                 "GitHub allows.", decision.summary
+                 "run found that #{FIRST.short} is the first that fails test, and its parent, #{PARENT.short}, " \
+                 "fails them too, so the break came from before it, or from outside the code, and the build cop " \
+                 "reverts nothing. trunk stays red until a person fixes it.", decision.summary
   end
 
   def test_reports_a_batch_with_a_commit_that_changes_a_workflow_file
@@ -45,6 +42,6 @@ class BuildCopBisectReportTest < BisectTestCase
   def found_first_with_failing_parent
     failing(SECOND)
     failing(FIRST)
-    failing_lately(PARENT)
+    failing(PARENT)
   end
 end

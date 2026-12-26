@@ -28,7 +28,7 @@ class BuildCopBisectRightTest < BisectTestCase
 
   def reported
     deleted = branched(FIRST, PARENT)
-    first_failing_as_its_parent
+    [SECOND, FIRST, PARENT].each { failing(it) }
     deleted
   end
 end

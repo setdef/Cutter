@@ -8,8 +8,7 @@ class TrialRuns
   # A failing trial failed again on its rerun.
   ENDINGS = { true => Cutter::BuildCop::Attempt.new(2, "failure"),
               false => Cutter::BuildCop::Attempt.new(1, "success") }.freeze
-  # It failed so late that no look at it is due yet.
-  TEST = Cutter::BuildCop::RedJob.new("test", :failed, BuildCopClock::LATELY)
+  TEST = BuildCopTestCase::TEST
 
   def initialize(suspects, first_bad)
     @order = suspects.each_with_index.to_h { |suspect, index| [suspect.sha, index] }

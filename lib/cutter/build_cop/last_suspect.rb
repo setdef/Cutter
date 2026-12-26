@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "narrowed"
-require_relative "retrial"
-require_relative "unrepeated"
+require_relative "found"
 
 module Cutter
   module BuildCop
@@ -14,27 +12,34 @@ module Cutter
       end
 
       def decision(span)
-        suspect = @suspects.fetch(span.failed)
-        blaming = -> { retried(suspect, span.before(@suspects)) }
-        span.tried? && span.last_of?(@suspects) ? tried_last(suspect, blaming) : blaming.call
+        found = Found.new(@failure, @suspects, @suspects.fetch(span.failed))
+        # Each suspect's parent passed in a trial of this bisection but the
+        # first's, which last passed on the branch, perhaps long ago.
+        return by_parent(found) unless span.tried?
+
+        span.last_of?(@suspects) && repeatable? ? by_trial(found) : found.blamed(branches)
       end
 
       private
 
-      def tried_last(suspect, blaming)
+      def by_parent(found)
+        @judge.step(found.parent, fails: -> { found.parent_fails(branches) }, passes: -> { found.blamed(branches) })
+      end
+
+      def by_trial(found)
         # Only the branch has shown the newest suspect to fail, so its trial
         # tells its failure from one that no commit made or no trial can repeat.
-        @judge.step(suspect.sha, fails: blaming, passes: -> { unrepeated(suspect) })
+        @judge.step(@suspects.fetch(-1).sha,
+                    fails: -> { found.blamed(branches) }, passes: -> { found.unrepeated(branches) })
       end
 
-      def retried(suspect, before)
-        found = Narrowed.new(@failure, @suspects, suspect, @judge)
-        Retrial.new(@failure, found, @judge.tried(before)).decision
+      def repeatable?
+        # GitHub refuses to start a workflow at a commit that leaves it unable
+        # to start (cli/cli#12610), so no trial can repeat such a failure.
+        @failure.red_jobs.started?
       end
 
-      def unrepeated(suspect)
-        Unrepeated.new(@failure, Found.new(@failure, @suspects, suspect), @judge).decision
-      end
+      def branches = @judge.branches
     end
   end
 end

@@ -42,7 +42,7 @@ class BuildCopFilesAtLimitTest < BuildCopTestCase
 
   def assert_reported(reason)
     assert_equal "**trunk**: CI run [2](#{PAGE}/2) failed. #{BROKE.short} is the only commit it tested since the " \
-                 "last passing run, though the commit before it, #{PASSED.short}, wasn't tried again, and the build " \
-                 "cop doesn't revert it: #{reason}. trunk stays red until a person fixes it.", decision.summary
+                 "last passing run, and the build cop doesn't revert it: #{reason}. trunk stays red until a " \
+                 "person fixes it.", decision.summary
   end
 end

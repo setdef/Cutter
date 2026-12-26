@@ -3,8 +3,6 @@
 module Cutter
   module BuildCop
     class Standing
-      def self.of(commits, reverts) = commits.reduce(new(reverts)) { |standing, commit| standing.after(commit) }
-
       def initialize(reverts, commits = [])
         @reverts = reverts
         @commits = commits

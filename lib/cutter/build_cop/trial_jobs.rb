@@ -22,23 +22,13 @@ module Cutter
         @run.passed? || @run.rerun? || !started?
       end
 
-      def failed = @red.failed.among(@wanted)
-
-      def failed? = failed.any?
-
-      def passed = @jobs.passed
-
-      def missing?
-        # No rerun runs a job that GitHub skips for its `if:`, or that the
-        # workflow lacks at this commit.
-        final? && unrun.any? && [stranded, canceled].none?(&:any?)
-      end
+      def failed? = @red.failed.among(@wanted).any?
 
       def stranded = @red.stranded.among(@wanted)
 
       def canceled = @red.canceled.among(@wanted)
 
-      def unrun = @wanted.beyond([*@red.names, *passed.map(&:to_s)])
+      def unrun = @wanted.beyond([*@red.names, *@jobs.passed.map(&:to_s)])
 
       def seen? = [stranded, canceled, unrun].none?(&:any?)
     end

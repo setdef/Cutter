@@ -44,10 +44,6 @@ module Cutter
       # it. Raises Cutter::GitHub::Error when GitHub refuses.
       def rerun_failed_jobs: (Integer run) -> void
 
-      # Cancels the run `run`. Raises Cutter::GitHub::Error when GitHub refuses,
-      # as it does for a run that has ended.
-      def cancel_run: (Integer run) -> void
-
       # Starts a run of the workflow whose file is named `workflow` on the
       # branch named `branch`, as a `workflow_dispatch` event. Raises
       # Cutter::GitHub::Rejected when GitHub answers with a status of 4xx, as
@@ -198,14 +194,8 @@ module Cutter
       # it. Returns nil, or a Later when GitHub refused to start CI.
       def bisect: (Trial trial) -> problem?
 
-      # Pushes the branch of `trial` unless it is there, and starts the trial's
-      # workflow on it. Returns nil, a Later when GitHub fails to, or what the
-      # block returns when GitHub refuses the branch or the start.
-      def try: (Trial trial) { () -> problem? } -> problem?
-
-      # Cancels the runs of each of `trials` that haven't ended, and deletes
-      # its branch. Returns nil, or a Later when GitHub fails to.
-      def finish: (Array[Trial] trials) -> problem?
+      # Deletes the branches named `branches`. Returns nil.
+      def delete: (Array[String] branches) -> problem?
 
       # Starts the CI workflow on `branch`. Returns nil, or a Later when
       # GitHub refused to start it.
@@ -300,14 +290,6 @@ module Cutter
       # attempt did, the run counts as neither passed nor failed. The
       # summary calls the run `label`, LABEL when none is given.
       def settled: (_GitHub github, ?String label) -> SettledRun
-
-      # Returns the run as its latest attempt judges it, whether or not that has
-      # ended. The summary calls the run `label`.
-      def latest: (String label) -> SettledRun
-
-      # Returns true when the run's latest attempt failed or timed out, or is a
-      # rerun, which a run gets only once it has failed.
-      def red?: () -> bool
 
       # Returns `label`, such as `CI run`, and the ID, linked to the run's
       # page, in Markdown.
@@ -442,11 +424,6 @@ module Cutter
       # Returns the job's name as it is in the caller's workflow.
       def to_s: () -> String
 
-      # Returns true when `pass` is of the job of the same name, and started
-      # before this one ended: the two ran at once, or this one ran later.
-      # Returns false when GitHub gives no time for either.
-      def outlasts?: (PassedJob pass) -> bool
-
       # Returns the job's name with each run of whitespace and control
       # characters, line breaks included, as one space, and none at either
       # end, so that it stays one line of a commit message.
@@ -488,17 +465,6 @@ module Cutter
       # Returns the jobs whose names are also those of jobs in `list`.
       def among: (JobList list) -> JobList
 
-      # Returns the jobs whose names are also those of jobs in `passes`.
-      def passed_in: (Array[PassedJob] passes) -> JobList
-
-      # Returns the jobs that outlast the job of the same name in `passes`, as
-      # RedJob#outlasts? says.
-      def outlasting: (Array[PassedJob] passes) -> JobList
-
-      # Returns when the last of the jobs ended, or nil when GitHub gives no
-      # time for any.
-      def ended: () -> Time?
-
       # Returns the jobs whose names aren't among `names`.
       def beyond: (Array[String] names) -> JobList
 
@@ -511,8 +477,6 @@ module Cutter
       def to_s: () -> String
 
       @jobs: Array[RedJob]
-
-      private def among_names: (Array[String] names) -> JobList
     end
 
     # The red jobs of one CI run, in GitHub's order.
@@ -772,28 +736,19 @@ module Cutter
       # The branch's name.
       attr_reader name: String
 
-      # The branch's runs, newest first.
-      attr_reader runs: RunList
-
-      # The commits the branch's workflow tried on `bisect/` branches.
-      attr_reader trials: Trials
-
-      # How long a run of the branch whose failed jobs never got a runner is
-      # run again, and how long a failure from outside the repository is
-      # looked at again.
-      attr_reader runner_wait: RunnerWait
-
       # Makes the branch named `name`, whose CI runs are `runs`, newest
-      # first, which tries commits with `trials`, and waits for a runner as
-      # `wait` says.
+      # first, which bisects with `trials`, and waits for a runner as `wait`
+      # says.
       def initialize: (String name, Array[CIRun] runs, Trials trials, RunnerWait wait) -> void
+
+      # The branch's CI runs, newest first.
+      attr_reader runs: Array[CIRun]
 
       # Returns the next step for the branch, asking `github`, and making a
       # revert in a clone from `clones` when the step is one. Judges each run
       # as CIRun#settled does, and looks at the newest run that passed or
-      # failed, passing over every run that did neither: when it passed, there
-      # is nothing to do but to stop the tries that a red run before it left,
-      # and when no run did either, nothing at all; when it failed,
+      # failed, passing over every run that did neither: when it passed, or
+      # no run did either, there is nothing to do; when it failed,
       # Failure#decision decides.
       def decision: (_GitHub github, _Clones clones) -> _Decision
 
@@ -803,72 +758,28 @@ module Cutter
       # commits the run tested since the newest earlier run that passed.
       def judge: (Failure failure) -> _Decision
 
-      # Returns what Batch#beside does with `rerun`, the step that runs the
-      # failed jobs of `failure` again, or `rerun` when no earlier run on the
-      # branch passed.
-      def paired: (Failure failure, _Decision rerun) -> _Decision
-
       # Returns the next step for `suspects`, several commits that `failure`
       # tested, one of which broke the branch, as Unbranchable#decision
       # decides it with the branch's trials.
       def several: (Failure failure, Array[Commit] suspects) -> _Decision
 
+      # How long a run of the branch whose failed jobs never got a runner is
+      # run again.
+      attr_reader runner_wait: RunnerWait
+
       # Returns `run`, one of the branch's runs, as CIRun#settled judges it,
       # asking `github`, with the label of the branch's class, LABEL.
       def settle: (CIRun run, _GitHub github) -> SettledRun
 
-      @runs: RunList
+      @runs: Array[CIRun]
       @trials: Trials
       @runner_wait: RunnerWait
 
-      private def batch: (Failure failure) -> Batch?
-      private def undisturbed: (SettledRun? run, _GitHub github) -> _Decision
+      private def older: (SettledRun run) -> Array[CIRun]
+      private def pass_before: (SettledRun run) -> CIRun?
+      private def shown: () -> Verbatim
       private def unbased: () -> String
-    end
-
-    # A branch's runs of one workflow, newest first.
-    class RunList
-      # Holds `runs`, newest first.
-      def initialize: (Array[CIRun] runs) -> void
-
-      # Returns the newest run that passed or failed, as the block judges it, or
-      # nil.
-      def newest: () { (CIRun run) -> SettledRun } -> SettledRun?
-
-      # Returns the newest run that failed at least once, as CIRun#red? says,
-      # or nil.
-      def newest_red: () -> CIRun?
-
-      # Returns true when a run is of `commit`.
-      def tested?: (Commit commit) -> bool
-
-      # Returns the newest run before `run` that passed, or nil.
-      def pass_before: (CIRun | SettledRun run) -> CIRun?
-
-      # Returns the newest run before `run` that is of another commit, or nil.
-      def parent_of: (SettledRun run) -> CIRun?
-
-      @runs: Array[CIRun]
-
-      private def older: (CIRun | SettledRun run) -> Array[CIRun]
-    end
-
-    # The tries that a red run of a branch left once a run of it passed.
-    class Leftovers
-      # Looks for the tries in `trials` that the newest red run of `runs` asked
-      # for, asking `github`.
-      def initialize: (RunList runs, Trials trials, _GitHub github) -> void
-
-      # Returns the trial of each commit that run tested, and of the commit
-      # before them, that has a branch or a run that hasn't ended. Asks GitHub
-      # nothing when no commit was ever tried.
-      def trials: () -> Array[Trial]
-
-      @runs: RunList
-      @trials: Trials
-      @github: _GitHub
-
-      private def between: (String pass, String red) -> Array[Trial]
+      private def quiet: () -> Quiet
     end
 
     # The newest counted CI run of a branch, which failed, as the attempt
@@ -891,10 +802,9 @@ module Cutter
       # Verbatim.
       def shown_branch: () -> String
 
-      # Returns the next step: what the branch's judge decides, as Branch#judge
-      # does, once Reruns#decision decides nothing, and otherwise what that
-      # decides. A step that runs jobs that failed again goes through
-      # Branch#paired, which tries the commit before at the same time.
+      # Returns the next step: what Reruns#decision decides, or, when it
+      # decides nothing, what the branch's judge decides, as Branch#judge
+      # does.
       def decision: () -> _Decision
 
       # Returns the branch's Branch#runner_wait.
@@ -963,16 +873,10 @@ module Cutter
       # Judges runs as of `now`.
       def initialize: (Time now) -> void
 
-      # Returns true when it is time to look again at `run`, whose failed jobs
-      # last ended at `ended`: once as long has gone by since as from its
-      # creation until then, and the run has waited out neither limit.
-      def due?: (SettledRun run, Time? ended) -> bool
-
       # Returns true when `run` was created AGE seconds or more before `now`,
       # or has had RERUNS reruns, whoever asked for them.
       def over?: (SettledRun run) -> bool
 
-      @now: Time
       @cutoff: Time
       @last_attempt: Integer
     end
@@ -1019,10 +923,6 @@ module Cutter
     # The commits of a batch whose change is still in place, as far as the
     # commits seen so far go: those that no later commit has reverted.
     class Standing
-      # Returns the commits in place once each of `commits`, oldest first, has
-      # landed, judging which revert which with `reverts`.
-      def self.of: (Array[Commit] commits, Reverts reverts) -> Standing
-
       # Makes the commits `commits`, oldest first, whose change is in place,
       # judging which revert which with `reverts`.
       def initialize: (Reverts reverts, ?Array[Commit] commits) -> void
@@ -1048,235 +948,31 @@ module Cutter
     # The commits a failed run tested since the newest earlier run on its
     # branch that passed.
     class Batch
-      # Returns the batch that `failure`'s run tested since `pass`.
-      def self.since: (CIRun | SettledRun pass, Failure failure) -> Batch
-
       # Makes the batch of `commits`, oldest first, that `failure`'s run
       # tested since `pass`, the run that passed.
       def initialize: (Failure failure, Array[Commit] commits, CIRun | SettledRun pass) -> void
 
-      # Returns the next step for the batch's Suspects: what HeldRevert#decision
-      # decides, when a commit on the branch after the run's reverts a suspect,
-      # after which the build cop stops the tries of the batch's commits; a
-      # Report when there is no suspect; what Sole#decision decides for one;
-      # and, for several, what Failure#several decides.
+      # Returns the next step for the batch's suspects. Each commit of the
+      # batch is one, except a commit that a later commit of the batch
+      # reverts, as Failure#reverts judges, and that revert. A revert of such
+      # a revert, and a second revert of a commit, are suspects. The next
+      # step is what HeldRevert#decision decides, when a commit on the branch
+      # after the run's reverts a suspect, as Failure#reverts judges too; a
+      # Report when there is no suspect; what Culprit#decision decides for
+      # one; and, for several, what Failure#several decides.
       def decision: () -> _Decision
 
-      # Returns what Sole#beside does with `rerun`, or `rerun` when there isn't
-      # one suspect alone, or the branch holds a revert of it.
-      def beside: (_Decision rerun) -> _Decision
-
       @failure: Failure
       @commits: Array[Commit]
-      @suspects: Suspects
       @pass: CIRun | SettledRun
-
-      private def tried: () -> Array[Trial]
-      private def by_size: (Array[Commit] suspects) -> _Decision
-      private def none: () -> String
-      private def sole: () -> Sole?
-    end
-
-    # The commits of a batch that may have broken the branch: each, except a
-    # commit that a later commit of the batch reverts, as Failure#reverts
-    # judges, and that revert. A revert of such a revert, and a second revert
-    # of a commit, are suspects.
-    class Suspects
-      # Finds the suspects among `commits`, oldest first, that `failure`'s run
-      # tested.
-      def initialize: (Failure failure, Array[Commit] commits) -> void
-
-      # Returns the suspects, oldest first.
-      def to_a: () -> Array[Commit]
-
-      # Returns the first commit on the branch after the run's that reverts a
-      # suspect, or nil.
-      def revert: () -> Commit?
-
-      # Returns the blame of the one suspect, or nil when there are none or
-      # several.
-      def alone: () -> Blame?
-
-      @failure: Failure
-      @commits: Array[Commit]
       @standing: Standing?
 
+      private def suspects: () -> Array[Commit]
       private def standing: () -> Standing
-    end
-
-    # The one commit a failed run may have been broken by, judged by a new try
-    # of the commit before it.
-    class Sole
-      # Judges the commit `blame` names, for `failure`. `before` is the full
-      # SHA of the commit whose run passed last before it.
-      def initialize: (Failure failure, Blame blame, String before) -> void
-
-      # Returns what Culprit#decision decides for a run that never started, and
-      # when GitHub refuses the run's token a branch at the commit before; and
-      # otherwise what Retrial#decision decides.
-      def decision: () -> _Decision
-
-      # Returns a Pair, which runs the failed jobs again and tries the commit
-      # before at once, or `rerun` when something has tried that commit, or
-      # GitHub refuses the run's token a branch there.
-      def beside: (_Decision rerun) -> _Decision
-
-      @failure: Failure
-      @blame: Blame
-      @before: String
-      @trial: Trial?
-      @reached: Trials?
-
-      private def trials: () -> Trials
-      private def trial: () -> Trial
-      private def reached: () -> Trials?
-    end
-
-    # A commit that fails, as Retrial judges it.
-    interface _Finding
-      # Returns the commit.
-      def commit: () -> Commit
-
-      # Returns the jobs that failed at the commit, as they last did.
-      def failing: () -> JobList
-
-      # Returns the trials to end once the commit is judged.
-      def trials: () -> Array[Trial]
-
-      # Returns the step for a commit that fails `jobs`, which the commit
-      # before it passes in `run`.
-      def broke: (JobList jobs, SettledRun? run) -> _Decision
-
-      # Returns the step that runs the commit's failed jobs again, since the
-      # commit before it passed `jobs` in `run` only after they failed.
-      def again: (JobList jobs, SettledRun? run) -> _Decision
-
-      # Returns why the failure isn't the commit's, in sentences, when the
-      # commit before it fails too, as `tried` shows.
-      def outside: (Tried tried) -> String
-
-      # Returns the step for a commit when the commit before it, as `tried`
-      # shows, didn't run the jobs that failed.
-      def unrun: (Tried tried) -> _Decision
-
-      # Returns what steps come next while the commit before is untried.
-      def steps: () -> _Steps
-    end
-
-    # The steps for a commit that no run has shown to pass or fail.
-    interface _Steps
-      # Returns the failure of the branch the commit is tried for.
-      def failure: () -> Failure
-
-      # Returns the step that waits for `run`, of `trial`.
-      def wait: (SettledRun run, Trial trial) -> _Decision
-
-      # Returns the step that starts `trial`.
-      def start: (Trial trial) -> _Decision
-    end
-
-    # Judges a commit that fails by a try of the commit before it, so that a
-    # failure from outside the repository blames no commit.
-    class Retrial
-      # Judges the commit of `finding`, for `failure`. `before` is what the
-      # trial of the commit before it showed.
-      def initialize: (Failure failure, _Finding finding, Tried | Untried before) -> void
-
-      # Returns _Finding#broke, ending the trials after it, when a job that
-      # failed at the commit passed before it, and the two ran at once or the
-      # one that failed ran later. When it ran only earlier, the failure may
-      # have ended in between, so it returns _Finding#again. When no job that
-      # failed passed before it, returns what Tried#unpassed or
-      # Untried#unpassed decides.
-      def decision: () -> _Decision
-
-      # Returns what Lasting#decision decides for `tried`, the commit before,
-      # which fails too.
-      def lasting: (Tried tried) -> _Decision
-
-      # Returns _Finding#unrun for `tried`.
-      def unrun: (Tried tried) -> _Decision
-
-      # Returns the finding's steps.
-      def steps: () -> _Steps
-
-      @failure: Failure
-      @finding: _Finding
-      @before: Tried | Untried
-
-      private def failing: () -> JobList
-      private def unblamed: () -> _Decision
-    end
-
-    # A failure that isn't the commit's, since the commit before it fails too.
-    class Lasting
-      # Judges the failure of `finding`'s commit, which `tried`, the commit
-      # before it, has too.
-      def initialize: (Failure failure, _Finding finding, Tried tried) -> void
-
-      # Returns a Look when one is due, as RunnerWait#due? says of the run at
-      # the commit before; a Report that ends the trials, once that run has
-      # waited out its RunnerWait; and an Outside until then.
-      def decision: () -> _Decision
-
-      @failure: Failure
-      @finding: _Finding
-      @tried: Tried
-
-      private def report: () -> Outside
-    end
-
-    # The one commit a failed run tested, judged by the try of the commit before
-    # it. It is the _Finding of that commit, and the _Steps of the try.
-    class Alone
-      # The failure of the branch.
-      attr_reader failure: Failure
-
-      # Makes the finding of `failure` that `blame` names. `trial` is of the
-      # commit before it.
-      def initialize: (Failure failure, Blame blame, Trial trial) -> void
-
-      # Returns the commit.
-      def commit: () -> Commit
-
-      # Returns the jobs that failed in the branch's run.
-      def failing: () -> JobList
-
-      # Returns the trial of the commit before, when something is left of it.
-      def trials: () -> Array[Trial]
-
-      # Returns what Culprit#decision decides for the commit.
-      def broke: (JobList jobs, SettledRun? run) -> _Decision
-
-      # Returns a Repeat of the branch's run.
-      def again: (JobList jobs, SettledRun? run) -> Repeat
-
-      # Returns that the commit before fails too, and that the build cop
-      # reverts nothing.
-      def outside: (Tried tried) -> String
-
-      # Returns itself.
-      def steps: () -> Alone
-
-      # Returns what #untried decides, and ends the trial.
-      def unrun: (Tried _tried) -> _Decision
-
-      # Returns a Waiting.
-      def wait: (SettledRun run, Trial trial) -> Waiting
-
-      # Returns a TryBefore, which reverts the commit as #untried does when
-      # GitHub refuses the try.
-      def start: (Trial trial) -> TryBefore
-
-      # Returns what Culprit#decision decides for the commit, whose revert's
-      # message says that the commit before it wasn't tried again.
-      def untried: () -> _Decision
-
-      @blame: Blame
-      @trial: Trial
-
-      private def before: () -> String
-      private def culprit: (Blame blame) -> _Decision
+      private def held_revert: () -> Commit?
+      private def by_size: () -> _Decision
+      private def none: () -> String
+      private def alone: (Commit commit) -> Blame
     end
 
     # The step for a branch that holds, after a failed run's commit, a
@@ -1350,25 +1046,13 @@ module Cutter
 
     # A commit the build cop holds to blame for a branch's failure, and why.
     class Blame
-      # Returns the blame of `commit`, the one suspect of the commits `among`
-      # that a run tested.
-      def self.alone: (Commit commit, among: Array[Commit]) -> Blame
-
       # The commit.
       attr_reader commit: Commit
-
-      # What the message of the commit's revert says besides, as a paragraph and
-      # the blank line after it, or an empty string.
-      attr_reader note: String
 
       # Blames `commit`, for the reason `why`: a clause that names the commit
       # and says how the build cop found it, such as that it is the only
       # commit a failed run tested.
-      def initialize: (Commit commit, String why, ?String note) -> void
-
-      # Returns the blame of the same commit, with `more` at the end of the
-      # reason, and `note`.
-      def with: (String more, ?String note) -> Blame
+      def initialize: (Commit commit, String why) -> void
 
       # Returns the reason.
       def to_s: () -> String
@@ -1378,16 +1062,16 @@ module Cutter
 
     # The message of the build cop's revert of a commit.
     class RevertMessage
-      # Makes the message of the revert of the commit `blame` names, which
-      # broke the branch of `failure`.
-      def initialize: (Blame blame, Failure failure) -> void
+      # Makes the message of the revert of `commit`, which broke the branch
+      # of `failure`.
+      def initialize: (Commit commit, Failure failure) -> void
 
       # Returns `revert:` and the commit's subject, then a blank line, the
-      # line `This reverts commit SHA.`, the blame's note, and the failed run's
-      # red jobs, one to a line, after its page's URL.
+      # line `This reverts commit SHA.`, and the failed run's red jobs, one
+      # to a line, after its page's URL.
       def to_s: () -> String
 
-      @blame: Blame
+      @commit: Commit
       @failure: Failure
     end
 
@@ -1553,98 +1237,6 @@ module Cutter
       def take: (_Hands hands) -> problem?
     end
 
-    # Runs a failed run's failed jobs again, and tries the commit before it at
-    # the same time, so that the two runs can be compared.
-    class Pair < Rerun
-      # Makes the step for `failure`, which starts `trial`, the commit before's,
-      # and runs the failed jobs again for the reason `why`, a clause.
-      def initialize: (Failure failure, Trial trial, ?String why) -> void
-
-      # Returns what the build cop runs, and why.
-      def summary: () -> String
-
-      # Does what #both does. When GitHub refuses the trial, the failed jobs run
-      # again alone.
-      def take: (_Hands hands) -> problem?
-
-      # Starts the trial with `hands`, calling the block when GitHub refuses it,
-      # and then runs the failed jobs again. Returns why it couldn't, or nil.
-      def both: (_Hands hands) { () -> problem? } -> problem?
-
-      @trial: Trial
-      @why: String
-    end
-
-    # A Pair for a commit that failed again, which gives way to another step
-    # when GitHub refuses to try the commit before it.
-    class TryBefore
-      # Makes the step `pair`, in whose place comes the step that `untried`
-      # returns.
-      def initialize: (Pair pair, ^() -> _Decision untried) -> void
-
-      # Returns the step's action.
-      def action: () -> String
-
-      # Returns the step's commit.
-      def commit: () -> String
-
-      # Returns the step's run.
-      def run: () -> String
-
-      # Returns the step's branch.
-      def branch: () -> String
-
-      # Returns the step's summary.
-      def summary: () -> String
-
-      # Returns whether the step acts.
-      def acts?: () -> bool
-
-      # Returns whether the step leaves the branch red.
-      def stops?: () -> bool
-
-      # Returns whether the step leaves the branch to a later run.
-      def pending?: () -> bool
-
-      # Returns itself.
-      def beside: (_Decision? _step) -> self
-
-      # Takes the step with `hands`. When GitHub refuses the try, this becomes
-      # the other step, and takes that. Returns why the step couldn't be taken,
-      # or nil.
-      def take: (_Hands hands) -> problem?
-
-      @step: _Decision
-      @pair: Pair
-      @untried: ^() -> _Decision
-
-      private def give_up: () -> _Decision
-    end
-
-    # Runs failed jobs again that failed before the same jobs passed at the
-    # commit before, since the failure may have ended in between.
-    class Repeat < Rerun
-      # Makes the step for `failure`, which runs the failed jobs of each of
-      # `runs` again, for the reason `why`, a clause.
-      def initialize: (Failure failure, Array[SettledRun] runs, String why) -> void
-
-      # Returns what the build cop runs again, and why.
-      def summary: () -> String
-
-      # Runs the failed jobs of each run again with `hands`.
-      def take: (_Hands hands) -> problem?
-
-      @runs: Array[SettledRun]
-      @why: String
-    end
-
-    # Runs the failed jobs again at a commit whose failure isn't its own, to
-    # see whether the failure has ended.
-    class Look < Rerun
-      # Returns what the build cop runs again, and why.
-      def summary: () -> String
-    end
-
     # Leaves a red branch to a person, and says why.
     class Report < Decision
       # Makes the report of `failure`, for the reason `why`, a sentence or
@@ -1675,7 +1267,6 @@ module Cutter
       @reported: Commit?
 
       private attr_reader why: String
-      private attr_reader reported: Commit?
 
       # A report of a branch that another step of the run put right.
       class PutRight < Report
@@ -1687,35 +1278,17 @@ module Cutter
       end
     end
 
-    # The report of a failure that isn't the commit's, at which the build cop
-    # looks again by itself.
-    class Outside < Report
-      # The limits of the looks, in words.
-      LOOKS: String
-
-      # Makes the report of `failure`, for the reason `why`, sentences, and of
-      # `commit`. `before` is the first 7 characters of the SHA of the commit
-      # before it.
-      def initialize: (Failure failure, String why, String before, commit: Commit) -> void
-
-      # Returns the branch's name in bold, the failed run, the reason, and that
-      # the build cop looks again.
-      def summary: () -> String
-
-      # Returns the Report for once the build cop has stopped looking, which
-      # leaves the branch to a person.
-      def over: () -> Report
-
-      @before: String
-    end
-
     # Tries a commit on a `bisect/` branch, to find the commit that broke a
     # branch among several a run tested.
     class Bisect < Decision
+      # Returns a Waiting while `trial` has a run that hasn't ended,
+      # and a Bisect that tries it otherwise, for `failure`, whose run tested
+      # `commits`.
+      def self.next: (Failure failure, Array[Commit] commits, Trial trial) -> (Bisect | Waiting)
+
       # Makes the step that tries `trial`, for `failure`, whose run tested
-      # `commits`, oldest first, and runs the failed jobs of `child` again at
-      # the same time: the run of the commit after the trial's, or nil.
-      def initialize: (Failure failure, Array[Commit] commits, Trial trial, SettledRun? child) -> void
+      # `commits`, oldest first.
+      def initialize: (Failure failure, Array[Commit] commits, Trial trial) -> void
 
       # Returns `bisect`.
       def action: () -> String
@@ -1728,43 +1301,20 @@ module Cutter
       # Returns true.
       def pending?: () -> bool
 
-      # Pushes the trial's branch and starts CI there with `hands`, and then
-      # runs the failed jobs of the child again. Returns why it couldn't, or
-      # nil.
+      # Pushes the trial's branch and starts CI there with `hands`, and
+      # returns nil.
       def take: (_Hands hands) -> problem?
 
       @commits: Array[Commit]
       @trial: Trial
-      @child: SettledRun?
-
-      private def beside_it: () -> String?
     end
 
-    # The _Steps of a bisection.
-    class Halving
-      # The failure of the branch.
-      attr_reader failure: Failure
-
-      # Makes the steps for `commits`, oldest first, which the run of `failure`
-      # tested. `child` is the run of the commit after the one to try, when that
-      # commit is to blame if the try passes, or nil.
-      def initialize: (Failure failure, Array[Commit] commits, ?SettledRun? child) -> void
-
-      # Returns a Waiting.
-      def wait: (SettledRun run, Trial trial) -> Waiting
-
-      # Returns a Bisect.
-      def start: (Trial trial) -> Bisect
-
-      @commits: Array[Commit]
-      @child: SettledRun?
-    end
-
-    # A step after which the build cop needs some trials no more.
+    # A step that ends a bisection, which deletes the bisection's branches
+    # once it is taken.
     class Bisected
-      # Makes the step `decision`, after which the build cop ends `trials`: it
-      # stops their runs and deletes their branches.
-      def initialize: (_Decision decision, Array[Trial] trials) -> void
+      # Makes the step `decision`, after which the build cop deletes the
+      # branches named `branches`.
+      def initialize: (_Decision decision, Array[String] branches) -> void
 
       # Returns the action of the step.
       def action: () -> String
@@ -1781,8 +1331,8 @@ module Cutter
       # Returns the summary of the step.
       def summary: () -> String
 
-      # Returns true when the step acts, or when a trial is left for it to end,
-      # whatever the step is.
+      # Returns true when the step acts, or when a branch of the bisection is
+      # left for it to delete, whatever the step is.
       def acts?: () -> bool
 
       # Returns whether the step leaves the branch red.
@@ -1791,31 +1341,16 @@ module Cutter
       # Returns whether the step leaves the branch to a later run.
       def pending?: () -> bool
 
-      # Returns the same step with its own step beside `step`, which ends the
-      # same trials.
+      # Returns the same step with its own step beside `step`, which deletes
+      # the same branches.
       def beside: (_Decision? step) -> Bisected
 
-      # Takes the step with `hands`, then ends the trials, whether or not the
-      # step could be taken, and returns why either couldn't, or nil.
+      # Takes the step with `hands`, then deletes the branches, whether or
+      # not the step could be taken, and returns why it couldn't, or nil.
       def take: (_Hands hands) -> problem?
 
       @decision: _Decision
-      @trials: Array[Trial]
-
-      private attr_reader trials: Array[Trial]
-    end
-
-    # The step for a branch with nothing to put right, on which trials are left.
-    class Tidied < Bisected
-      # Returns `decision` when `trials` is empty, and otherwise the step that
-      # ends them after it.
-      def self.of: (_Decision decision, Array[Trial] trials) -> _Decision
-
-      # Returns the summary of the step, and that the build cop ends the trials.
-      def summary: () -> String
-
-      # Returns false: ending the trials puts no branch right.
-      def acts?: () -> bool
+      @branches: Array[String]
     end
 
     # The jobs that failed on a branch, as they went in a trial's run.
@@ -1835,16 +1370,6 @@ module Cutter
       # Returns true when a job that failed on the branch failed in the trial
       # too.
       def failed?: () -> bool
-
-      # Returns the jobs that failed on the branch and in the trial too.
-      def failed: () -> JobList
-
-      # Returns the jobs that passed in the trial.
-      def passed: () -> Array[PassedJob]
-
-      # Returns true when a job that failed on the branch didn't run in the
-      # trial, and no rerun of the trial would run it.
-      def missing?: () -> bool
 
       # Returns the jobs that failed on the branch and never got a runner in
       # the trial.
@@ -1886,30 +1411,11 @@ module Cutter
       # in a run that passed or whose rerun failed.
       def verdict: () -> (:fails | :passes | :untold)
 
-      # The trial's run.
-      attr_reader run: SettledRun
-
       # Returns the step for a trial whose verdict is `:untold`, as
-      # Untold#decision decides it for the failure of `steps`.
-      def pending: (_Steps steps) -> _Decision
-
-      # Returns the step for a trial in which no job that failed at the commit
-      # after passed: Retrial#lasting of `retrial` when one failed, in an
-      # attempt after the first; Retrial#unrun when one didn't run and no rerun
-      # would run it; and #pending otherwise.
-      def unpassed: (Retrial retrial) -> _Decision
-
-      # Returns the jobs that passed.
-      def passes: () -> Array[PassedJob]
-
-      # Returns the jobs that failed on the branch and here too.
-      def failed: () -> JobList
-
-      # Returns the first 7 characters of the commit's SHA.
-      def short: () -> String
-
-      # Returns the run, which the summary also says ran on the trial's branch.
-      def placed: () -> SettledRun
+      # Untold#decision decides it. `failure` is the failure of the branch the
+      # trial bisects; `suspects`, the commits it bisects, is no part of that
+      # step.
+      def pending: (Failure failure, Array[Commit] suspects) -> _Decision
 
       @trial: Trial
       @run: SettledRun
@@ -1997,98 +1503,37 @@ module Cutter
     # A trial that no run has shown the commit of: its run hasn't ended, it
     # has none, or each was canceled.
     class Untried
-      # The trial's newest run that hasn't ended, or nil.
-      attr_reader run: SettledRun?
-
-      # No job, since one that has failed so far may pass on a rerun.
-      attr_reader failed: JobList
-
-      # Makes what `trial` shows so far, asking `github` for the jobs of a run
-      # that hasn't ended.
-      def initialize: (Trial trial, _GitHub github) -> void
+      # Makes what `trial` shows so far.
+      def initialize: (Trial trial) -> void
 
       # Returns `:untold`.
       def verdict: () -> :untold
 
-      # Returns the jobs that have passed so far.
-      def passes: () -> Array[PassedJob]
-
-      # Returns what #pending does for the steps of `retrial`.
-      def unpassed: (Retrial retrial) -> _Decision
-
-      # Returns the wait of `steps` while a run is going, and its start
-      # otherwise.
-      def pending: (_Steps steps) -> _Decision
+      # Returns what Bisect.next gives for the trial: a wait while a run is
+      # going, and otherwise the push of its branch and the start of CI
+      # there.
+      def pending: (Failure failure, Array[Commit] suspects) -> _Decision
 
       @trial: Trial
-      @github: _GitHub
     end
 
-    # A commit the build cop tries on its own branch, `bisect/SHA`, with one
-    # workflow.
+    # A commit the build cop tries on its own branch, `bisect/SHA`, and the
+    # CI runs there.
     class Trial
-      # The trial's branch.
-      attr_reader branch: TrialBranch
-
-      # Makes the trial on `branch`, whose runs there are `tries`, of the
-      # workflow whose file is named `workflow`.
-      def initialize: (TrialBranch branch, Tries tries, String workflow) -> void
-
-      # Creates the branch through `github`, unless it is there, starts the
-      # workflow on it with `starts`, and returns what Starts#call does, for
-      # `later`.
-      def start: (_GitHub github, Starts starts, String later) -> problem?
-
-      # Creates the branch through `github`, unless it is there, and starts the
-      # workflow on it. Returns nil. Deletes the branch and raises
-      # GitHub::Rejected when GitHub refuses the start.
-      def attempt: (_GitHub github) -> nil
-
-      # Returns the newest run whose latest attempt hasn't ended, as that
-      # attempt judges it, or nil.
-      def running: () -> SettledRun?
-
-      # Returns true when the trial has no run.
-      def fresh?: () -> bool
-
-      # Returns true when the branch is there, or a run hasn't ended.
-      def left?: () -> bool
-
-      # Cancels each run that hasn't ended, and deletes the branch when it is
-      # there, through `github`.
-      def finish: (_GitHub github) -> void
-
-      # Returns the newest run that passed or failed, judged as CIRun#settled
-      # judges it, as a Tried against `jobs`, the jobs that ran and failed on
-      # the branch it is tried for; or an Untried while a run hasn't ended, or
-      # when none passed or failed. Asks `github` as CIRun#settled does.
-      def tried: (_GitHub github, RedJobs jobs) -> (Tried | Untried)
-
-      @tries: Tries
-      @workflow: String
-
-      private def dispatch: (_GitHub github, String name) -> nil
-    end
-
-    # A trial's branch.
-    class TrialBranch
       # The start of the name of each branch the build cop pushes to try a
       # commit: `bisect/`.
       PREFIX: String
 
-      # Returns the name of the branch that tries `commit`: `bisect/` and the
-      # full SHA.
-      def self.name: (String commit) -> String
+      # The full SHA of the commit.
+      attr_reader commit: String
 
-      # Makes the branch that tries `commit`, a full SHA, which GitHub has when
-      # `there` is true.
-      def initialize: (String commit, bool there) -> void
+      # Makes the trial of `commit`, a full SHA, whose runs of the workflow
+      # `followed` on its branch are `runs`, newest first, and whose branch is
+      # there when `branched` is true.
+      def initialize: (String commit, Array[CIRun] runs, Followed followed, branched: bool) -> void
 
-      # Returns true when GitHub has the branch.
-      def there?: () -> bool
-
-      # Returns the branch's name.
-      def to_s: () -> String
+      # Returns the name of the branch: `bisect/` and the full SHA.
+      def branch: () -> String
 
       # Returns the first 7 characters of the commit's SHA.
       def short: () -> String
@@ -2097,20 +1542,33 @@ module Cutter
       # commit it tests.
       def place: () -> String
 
-      # Returns the branch's name in backticks, for a sentence that says the
-      # build cop pushes it.
+      # Returns true when the branch is there.
+      def branched?: () -> bool
+
+      # Returns the name of the branch in backticks, for a sentence that says
+      # the build cop pushes it.
       def shown: () -> String
 
       # Creates the branch at the commit through `github`, with the run's
       # token, unless it is there.
       def create: (_GitHub github) -> void
 
-      # Deletes the branch through `github`, when it is there.
-      def delete: (_GitHub github) -> void
+      # Starts the trial's workflow on the branch with `starts`, and returns
+      # what Starts#call does, for `later`.
+      def start: (Starts starts, String later) -> problem?
 
-      # A branch the build cop creates with a GitHub App's token, since its
-      # workflow files may differ from the default branch's.
-      class WithApp < TrialBranch
+      # Returns the newest run whose latest attempt hasn't ended, or nil.
+      def running: () -> CIRun?
+
+      # Returns the newest run that passed or failed, judged as CIRun#settled
+      # judges it, as a Tried against `jobs`, the jobs that ran and failed on
+      # the branch it bisects; or an Untried while a run hasn't ended, or when
+      # none passed or failed. Asks `github` as CIRun#settled does.
+      def tried: (_GitHub github, RedJobs jobs) -> (Tried | Untried)
+
+      # A trial whose branch the build cop creates with a GitHub App's token,
+      # since its workflow files may differ from the default branch's.
+      class WithApp < Trial
         # Returns the branch's name in backticks, and that the build cop
         # pushes it with the App's token.
         def shown: () -> String
@@ -2118,66 +1576,35 @@ module Cutter
         private def push: (_GitHub github) -> void
       end
 
-      @commit: String
-      @there: bool
-
-      private attr_reader commit: String
-      private def push: (_GitHub github) -> void
-    end
-
-    # A trial's runs.
-    class Tries
-      # Holds `runs`, newest first, which the summary calls `label`.
-      def initialize: (Array[CIRun] runs, String label) -> void
-
-      # Returns true when there is no run.
-      def none?: () -> bool
-
-      # Returns true when a run hasn't ended.
-      def going?: () -> bool
-
-      # Returns the newest run that hasn't ended, as its latest attempt judges
-      # it, or nil.
-      def running: () -> SettledRun?
-
-      # Returns the newest run that passed or failed, as CIRun#settled judges
-      # it, asking `github`, or nil while a run hasn't ended or when none did.
-      def settled: (_GitHub github) -> SettledRun?
-
-      # Cancels each run that hasn't ended, through `github`.
-      def cancel: (_GitHub github) -> void
-
       @runs: Array[CIRun]
-      @label: String
+      @followed: Followed
+      @branched: bool
 
-      private def going: () -> Array[CIRun]
+      private def settled: (_GitHub github) -> SettledRun?
+      private def push: (_GitHub github) -> void
     end
 
     # What the build cop learns, in one run, from the commits it tried.
     class Trials
       # Takes the runs of the workflow `followed`, keyed by branch as
       # _GitHub#runs gives them, and asks `github` once, when first needed, for
-      # the `bisect/` branches. Makes each trial's branch a `kind`.
-      def initialize: (Hash[String, Array[CIRun]] runs, _GitHub github, Followed followed, ?singleton(TrialBranch) kind) -> void
+      # the `bisect/` branches. Makes each trial a `kind`.
+      def initialize: (Hash[String, Array[CIRun]] runs, _GitHub github, Followed followed, ?singleton(Trial) kind) -> void
 
-      # Returns these trials, each on a TrialBranch::WithApp.
+      # Returns these trials, each a Trial::WithApp.
       def with_app: () -> Trials
 
       # Returns the trial of `commit`, a full SHA.
       def of: (String commit) -> Trial
 
-      # Returns true when a commit was ever tried, as far as the runs go. Asks
-      # GitHub nothing.
-      def any?: () -> bool
-
-      # Returns the trial of each of `commits`, full SHAs, that has a branch or
-      # a run that hasn't ended.
-      def left: (Array[String] commits) -> Array[Trial]
+      # Returns the name of the branch of each of `suspects`, a bisection's
+      # commits, oldest first, and of the first one's parent, that is there.
+      def branched: (Array[Commit] suspects) -> Array[String]
 
       @runs: Hash[String, Array[CIRun]]
       @github: _GitHub
       @followed: Followed
-      @kind: singleton(TrialBranch)
+      @kind: singleton(Trial)
       @branches: Array[String]?
 
       private def branches: () -> Array[String]
@@ -2201,20 +1628,12 @@ module Cutter
       # the bisected commits.
       def last_of?: (Array[Commit] suspects) -> bool
 
-      # Returns true when the suspect after the middle is the one known to
-      # fail, so that it is to blame if the middle passes.
-      def last_step?: () -> bool
-
       # Returns the index of the suspect to try next, halfway along.
       def middle: () -> Integer
 
       # Returns true when the suspect at `passed` was tried, and false while
       # it is the one before the first suspect.
       def tried?: () -> bool
-
-      # Returns the full SHA of the commit before the suspect known to fail:
-      # the one of `suspects` that was tried, or the first one's parent.
-      def before: (Array[Commit] suspects) -> String
 
       # Returns the span up to the middle, for a middle that failed.
       def earlier: () -> Span
@@ -2234,8 +1653,7 @@ module Cutter
       def initialize: (Failure failure, Array[Commit] suspects, Trials trials) -> void
 
       # Returns the next step: what Judge#step gives for the next commit to
-      # try, and, once one suspect is left, what LastSuspect#decision decides,
-      # or Unstartable#decision for a run that never started.
+      # try, and, once one suspect is left, what LastSuspect#decision decides.
       def decision: () -> _Decision
 
       @failure: Failure
@@ -2243,9 +1661,6 @@ module Cutter
       @judge: Judge
 
       private def search: (Span span) -> _Decision
-      private def started?: () -> bool
-      private def last: () -> (singleton(LastSuspect) | singleton(Unstartable))
-      private def child: (Span span) -> SettledRun?
     end
 
     # What the trials of a bisection say of one commit.
@@ -2257,24 +1672,16 @@ module Cutter
       # Returns what the one of `steps` named for the verdict on `commit`, a
       # full SHA, returns: `fails:` or `passes:`. Until its trial tells, or
       # when it can't, returns the trial's step: what Untried#pending or
-      # Tried#pending gives for #steps with `child`.
-      def step: (String commit, ?SettledRun? child, **^() -> _Decision steps) -> _Decision
+      # Tried#pending gives.
+      def step: (String commit, **^() -> _Decision steps) -> _Decision
 
-      # Returns what the trial of `commit`, a full SHA, showed, asking GitHub
-      # once for each commit.
-      def tried: (String commit) -> (Tried | Untried)
-
-      # Returns the bisection's steps, which run `child` again beside a try.
-      def steps: (?SettledRun? child) -> Halving
-
-      # Returns the trials of the suspects and of the first one's parent, as
-      # Trials#left does.
-      def branches: () -> Array[Trial]
+      # Returns the bisection's `bisect/` branches that are there, as
+      # Trials#branched does.
+      def branches: () -> Array[String]
 
       @failure: Failure
       @suspects: Array[Commit]
       @trials: Trials
-      @tried: Hash[String, Tried | Untried]
     end
 
     # The one suspect a bisection has left, which it hasn't blamed yet.
@@ -2283,32 +1690,12 @@ module Cutter
       # tested, with what `judge` says of their trials.
       def initialize: (Failure failure, Array[Commit] suspects, Judge judge) -> void
 
-      # Returns the step for the suspect left in `span`: what Retrial#decision
-      # decides by the trial of the commit before it, which for the first
-      # suspect is its parent. The newest suspect, which only the branch has
-      # shown to fail, is tried first: when it passes, returns what
-      # Unrepeated#decision decides.
-      def decision: (Span span) -> _Decision
-
-      @failure: Failure
-      @suspects: Array[Commit]
-      @judge: Judge
-
-      private def tried_last: (Commit suspect, ^() -> _Decision blaming) -> _Decision
-      private def retried: (Commit suspect, String before) -> _Decision
-      private def unrepeated: (Commit suspect) -> _Decision
-    end
-
-    # The one suspect left of a bisection of a run that never started, which no
-    # trial of the newest suspect can repeat.
-    class Unstartable
-      # Decides for one of `suspects`, as LastSuspect does.
-      def initialize: (Failure failure, Array[Commit] suspects, Judge judge) -> void
-
-      # Returns the step for the suspect left in `span`, which ends the
-      # bisection: what Found#blamed decides, after a trial of its parent
-      # passed, or Found#parent_fails, after it failed. The parent of the first
-      # suspect is tried for this.
+      # Returns the step for the suspect left in `span`: what Found#blamed
+      # decides, after a trial of its parent passed, or Found#parent_fails,
+      # after it failed. The parent of the first suspect is tried for this.
+      # The newest suspect, which only the branch has shown to fail, is tried
+      # too, unless the branch's run never started, which no trial can repeat:
+      # when it passes, returns what Found#unrepeated decides.
       def decision: (Span span) -> _Decision
 
       @failure: Failure
@@ -2316,111 +1703,38 @@ module Cutter
       @judge: Judge
 
       private def by_parent: (Found found) -> _Decision
-      private def cleaned: (_Decision decision) -> Bisected
-    end
-
-    # A bisection in which every suspect passed, the newest included.
-    class Unrepeated
-      # Judges `found`, the newest suspect, by its trial, as `judge` has it.
-      def initialize: (Failure failure, Found found, Judge judge) -> void
-
-      # Returns a Repeat of the branch's run, when it last failed before that
-      # trial passed, since the failure may have ended; and otherwise a Report,
-      # which ends the bisection, that the failure comes only on the branch.
-      def decision: () -> _Decision
-
-      @failure: Failure
-      @found: Found
-      @judge: Judge
-
-      private def last: () -> (Tried | Untried)
-      private def finding: () -> String
-      private def report: () -> Report
+      private def by_trial: (Found found) -> _Decision
+      private def repeatable?: () -> bool
+      private def branches: () -> Array[String]
     end
 
     # The commit a bisection found, the first of its suspects that fails.
     class Found
-      # The commit.
-      attr_reader commit: Commit
+      # Makes the finding of `culprit` among `suspects`, for `failure`.
+      def initialize: (Failure failure, Array[Commit] suspects, Commit culprit) -> void
 
-      # Makes the finding of `commit` among `suspects`, for `failure`.
-      def initialize: (Failure failure, Array[Commit] suspects, Commit commit) -> void
-
-      # Returns the full SHA of the commit's parent.
+      # Returns the full SHA of the culprit's parent.
       def parent: () -> String
 
-      # Returns what Culprit#decision decides for the commit.
-      def blamed: () -> _Decision
+      # Returns what Culprit#decision decides for the culprit, which ends the
+      # bisection, and after which the build cop deletes `branches`.
+      def blamed: (Array[String] branches) -> Bisected
 
-      # Returns a Report that the commit's parent fails the same.
-      def parent_fails: () -> Report
+      # Returns a Report, which ends the bisection, that the culprit's parent
+      # fails the same jobs, after which the build cop deletes `branches`.
+      def parent_fails: (Array[String] branches) -> Bisected
 
-      # Returns the start of the sentence that says what the bisection found.
-      def bisecting: () -> String
+      # Returns a Report, which ends the bisection, that no suspect fails in a
+      # trial, not even the culprit, the last, after which the build cop
+      # deletes `branches`.
+      def unrepeated: (Array[String] branches) -> Bisected
 
       @failure: Failure
       @suspects: Array[Commit]
+      @culprit: Commit
 
-      private attr_reader failure: Failure
-      private def sentence: () -> String
       private def finding: () -> String
-    end
-
-    # The _Finding of the commit a bisection found, by its trial.
-    class Narrowed < Found
-      # Makes the finding of `commit` among `suspects`, for `failure`, with what
-      # `judge` says of its trial.
-      def initialize: (Failure failure, Array[Commit] suspects, Commit commit, Judge judge) -> void
-
-      # Returns the jobs that failed in the commit's trial.
-      def failing: () -> JobList
-
-      # Returns the bisection's trials.
-      def trials: () -> Array[Trial]
-
-      # Returns the bisection's steps, which run the commit's failed jobs again
-      # beside a try of its parent.
-      def steps: () -> Halving
-
-      # Returns what #blamed does.
-      def broke: (JobList _jobs, SettledRun? _run) -> _Decision
-
-      # Returns a Repeat of the commit's trial and of the branch's run.
-      def again: (JobList jobs, SettledRun? run) -> Repeat
-
-      # Returns that the parent fails too, and that the build cop reverts
-      # nothing.
-      def outside: (Tried before) -> String
-
-      # Returns the step of the parent's trial, a Report.
-      def unrun: (Tried before) -> _Decision
-
-      @judge: Judge
-      @tried: Tried | Untried
-    end
-
-    # Which commits the build cop can make a `bisect/` branch at. GitHub refuses
-    # the run's token a branch whose workflow files differ from the default
-    # branch's, as they do at a commit before one that changes a workflow file.
-    class Reach
-      # Looks for a change to `files` in `commits`, which come after the commits
-      # to try.
-      def initialize: (WorkflowFiles files, Array[Commit] commits) -> void
-
-      # Returns the first of the commits that changes or may change a workflow
-      # file, and what it changes, as a clause, or nil. Asks for the files of
-      # each commit until it finds one.
-      def barrier: () -> String?
-
-      # Returns `trials` when nothing is in the way, Trials#with_app of them
-      # when the build cop has a GitHub App, and otherwise nil.
-      def trials: (Trials trials) -> Trials?
-
-      @files: WorkflowFiles
-      @commits: Array[Commit]
-      @barrier: String?
-
-      private def said: (Commit commit) -> String?
+      private def bisecting: () -> String
     end
 
     # The check that every `bisect/` branch of a bisection can be pushed
@@ -2431,15 +1745,22 @@ module Cutter
       # `trials`.
       def initialize: (Failure failure, Array[Commit] suspects, Trials trials) -> void
 
-      # Returns a Report when Reach#trials gives none, and otherwise what
-      # Bisection#decision decides with them.
+      # Returns a Report when one of those commits changes or may change a
+      # workflow file and the build cop has no GitHub App, since a branch at
+      # a commit before it would then hold workflow files that differ from
+      # the branch's. Otherwise returns what Bisection#decision decides, with
+      # the trials, or with Trials#with_app of them when one of those commits
+      # changes or may change a workflow file. Asks for the files of each
+      # commit until one changes or may change a workflow file.
       def decision: () -> _Decision
 
       @failure: Failure
       @suspects: Array[Commit]
       @trials: Trials
 
-      private def refused: (String? barrier) -> String
+      private def bisected: (Trials trials) -> _Decision
+      private def refusal: () -> String?
+      private def refused: (Commit commit, _WorkflowChange change) -> String
     end
 
     # Reverts the one commit a failed run tested.
@@ -2523,15 +1844,8 @@ module Cutter
       # again, or a Refused when GitHub answered with a status of 4xx.
       def bisect: (Trial trial) -> problem?
 
-      # Creates the branch of `trial` at its commit, unless the branch is
-      # there, and starts the trial's workflow on it. Returns nil, or a Later
-      # when GitHub fails to. When GitHub refuses either, no branch is left, and
-      # it returns what the block does.
-      def try: (Trial trial) { () -> problem? } -> problem?
-
-      # Cancels the runs of each of `trials` that haven't ended, and deletes its
-      # branch when it is there. Returns nil, or a Later when GitHub fails to.
-      def finish: (Array[Trial] trials) -> Later?
+      # Deletes each branch named in `branches`. Returns nil.
+      def delete: (Array[String] branches) -> nil
 
       # Starts the CI workflow on `branch`. Returns nil, a Later when GitHub
       # refused to start it, or a Refused when GitHub answered with a status
@@ -2584,11 +1898,8 @@ module Cutter
       # Does nothing, and returns nil, whatever `_trial` is.
       def bisect: (Trial _trial) -> nil
 
-      # Does nothing, and returns nil, without calling the block.
-      def try: (Trial _trial) ?{ () -> problem? } -> nil
-
-      # Does nothing, and returns nil.
-      def finish: (Array[Trial] _trials) -> nil
+      # Does nothing, and returns nil, whatever `_branches` are.
+      def delete: (Array[String] _branches) -> nil
 
       # Does nothing, and returns nil, whatever `_branch` is.
       def start_ci: (String _branch) -> nil
@@ -3184,10 +2495,6 @@ module Cutter
       # leaves the run to the CI workflow when there is none.
       def judge: (Failure failure) -> _Decision
 
-      # Returns what Pushed#beside does with `rerun`, or `rerun` when no earlier
-      # run is of another commit.
-      def paired: (Failure failure, _Decision rerun) -> _Decision
-
       # Returns a Clear that leaves the run of `failure`, which tested
       # `suspects`, several commits pushed together, to the CI workflow.
       def several: (Failure failure, Array[Commit] suspects) -> _Decision
@@ -3195,8 +2502,6 @@ module Cutter
       # Returns a Clear that leaves the run of `failure` to the CI workflow,
       # because `why`.
       def alone: (Failure failure, String why) -> Clear
-
-      private def pushed: (Failure failure) -> Pushed?
     end
 
     # A red run of the per-push workflow, judged by the run of its commit's
@@ -3208,23 +2513,17 @@ module Cutter
 
       # Returns, when the parent's run passed, what Batch#decision decides for
       # the commits since the parent's; when it failed, the step for the
-      # parent's run, judged first; when it hasn't ended, a Waiting; and when
-      # it ended without passing or failing, a Clear that leaves the run to the
-      # CI workflow, as for a run with no run before it.
+      # parent's run, judged first; when it hasn't ended, a Clear that waits
+      # for it; and when it ended without passing or failing, a Clear that
+      # leaves the run to the CI workflow, as for a run with no run before it.
       def decision: () -> _Decision
 
-      # Returns what Batch#beside does with `rerun` for the commits since the
-      # parent's, when the parent's run passed, and otherwise `rerun`.
-      def beside: (_Decision rerun) -> _Decision
-
       @failure: Failure
-      @parent: SettledRun
+      @parent: CIRun
       @per_push: PerPushBranch
 
-      private def batch: () -> Batch
-      private def shown: () -> String
-      private def unjudged: () -> Clear
-      private def waiting: () -> Waiting
+      private def unjudged: (SettledRun parent) -> Clear
+      private def waiting: (SettledRun parent) -> Clear
     end
 
     # One guarded branch, with its runs of the per-push workflow and of the
@@ -3800,10 +3099,6 @@ module Cutter
       # red, or whose step's work didn't happen, with `lines`, plain text,
       # as what happened.
       def self.branch: (String name, Array[String] lines) -> Issues::Concern
-
-      # Returns what a person does about a red branch, whose name `shown` gives
-      # in Markdown.
-      def self.put_right: (String shown) -> String
 
       # Returns the concern of a request that GitHub refuses every run,
       # through its API or through git, with `message` as what happened.

@@ -12,7 +12,7 @@ class PerPushCommandTestCase < BuildCopCommandTestCase
 
   def initialize(name)
     super
-    hold(jobs: { 2 => [TEST], 12 => [TEST] }, pushes: { "per-push.yml" => { "trunk" => RED, **TRIED } })
+    hold(jobs: { 2 => [TEST], 12 => [TEST] }, pushes: { "per-push.yml" => { "trunk" => RED } })
   end
 
   private
@@ -26,6 +26,6 @@ class PerPushCommandTestCase < BuildCopCommandTestCase
 
   def pushes(run)
     passed = PerPushTestCase.ci_run(11, PASSED, "success")
-    hold(pushes: { "per-push.yml" => { "trunk" => [run, passed], **TRIED } })
+    hold(pushes: { "per-push.yml" => { "trunk" => [run, passed] } })
   end
 end

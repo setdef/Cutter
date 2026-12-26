@@ -8,36 +8,31 @@ module Cutter
     class Pushed
       def initialize(failure, parent, per_push)
         @failure = failure
-        @parent = failure.settle(parent)
+        @parent = parent
         @per_push = per_push
       end
 
       def decision
-        return batch.decision if @parent.passed?
+        parent = @failure.settle(@parent)
+        return Batch.new(@failure, @failure.since(parent.commit), parent).decision if parent.passed?
         # The parent's run, red too, is judged first: its commit may be the
         # one that broke the branch.
-        return @failure.before(@parent).decision if @parent.failed?
+        return @failure.before(parent).decision if parent.failed?
 
-        @parent.ended? ? unjudged : waiting
+        parent.ended? ? unjudged(parent) : waiting(parent)
       end
-
-      def beside(rerun) = @parent.passed? ? batch.beside(rerun) : rerun
 
       private
 
-      def batch = Batch.since(@parent, @failure)
-
-      def shown = "#{@parent}, of its parent, #{@parent.commit[0, 7]},"
-
-      def unjudged
+      def unjudged(parent)
         # A run GitHub canceled never runs again, so waiting for it would wait
         # forever: it is no parent's run.
-        @per_push.alone(@failure, "#{shown} ended without passing or failing")
+        @per_push.alone(@failure, "#{parent}, of its parent, #{parent.commit[0, 7]}, ended without passing or failing")
       end
 
-      def waiting
-        Waiting.new(@failure.branch, "#{@failure.run} failed, and #{shown} hasn't passed or failed, so the build cop " \
-                                     "waits for it.")
+      def waiting(parent)
+        Waiting.new(@failure.branch, "#{@failure.run} failed, and #{parent}, of its parent, #{parent.commit[0, 7]}, " \
+                                     "hasn't passed or failed, so the build cop waits for it.")
       end
     end
   end

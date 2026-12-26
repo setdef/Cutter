@@ -35,8 +35,8 @@ module Cutter
 
       private
 
-      # @dynamic why, reported
-      attr_reader :why, :reported
+      # @dynamic why
+      attr_reader :why
     end
   end
 end

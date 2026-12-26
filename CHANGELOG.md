@@ -18,8 +18,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The build cop never reverts a commit for a failure that began outside your repository and lasts, such as a security advisory. Before it reverts, it tries the commit before again on a `bisect/` branch, beside the rerun of the failed jobs, and reverts only when that one passes. When it fails too, the build cop reverts nothing, says which jobs failed at both, and looks again by itself for 24 hours. A red run may cost one more CI run, which the build cop stops when the rerun passes: [Trying the commit before](docs/reference/build-cop.md#trying-the-commit-before).
-- When every commit of a batch passes on its `bisect/` branch, the build cop runs the failed jobs on your branch once more, and reports the run only if they fail again: [Bisecting a batch](docs/reference/build-cop.md#bisecting-a-batch).
 - `cutter lint` checks your version files as they are on disk, so a project whose release would stop now fails here first. It fails for a file in `version-files` that isn't there or is a symbolic link, one with no line its entry describes, and one whose line states a version Cutter can't read, with the problem at its entry in the settings file and the texts Cutter looked for: [`cutter lint`](docs/reference/cli.md#cutter-lint).
 
 ### Fixed

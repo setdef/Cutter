@@ -43,7 +43,7 @@ Push the file to trunk. GitHub runs `workflow_run` and `schedule` workflows only
 
 ## Watch it report
 
-With `revert: false`, each run writes what it would do in its summary, and changes nothing. After your next red CI run on trunk, open the **Actions** tab, choose **Build cop**, and read the newest run's summary. In it, the build cop names the failed run, and either the jobs it would run again, the commit it would try on a `bisect/` branch, the commit it would revert, or the reason it would leave the branch to you. It reverts a commit only once the commit before it passes, and it tries that one only with `revert: true`, so expect most reports to stop at the try: [Trying the commit before](../reference/build-cop.md#trying-the-commit-before).
+With `revert: false`, each run writes what it would do in its summary, and changes nothing. After your next red CI run on trunk, open the **Actions** tab, choose **Build cop**, and read the newest run's summary. In it, the build cop names the failed run, and either the jobs it would run again, the commit it would revert, or the reason it would leave the branch to you.
 
 When the commit that broke trunk changes a file in `.github/workflows/`, expect the build cop to leave the red trunk to you and say so: it can't revert that commit without a GitHub App. [What it never reverts](../reference/build-cop.md#what-it-never-reverts) lists every such case.
 
@@ -68,7 +68,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 
 If your repository's trunk has a branch rule or a ruleset, it has to let `github-actions[bot]` push, or GitHub refuses each revert: [Let Cutter push to trunk](../reference/README.md#let-cutter-push-to-trunk).
 
-From then on, the build cop pushes reverts, and `bisect/` branches to find the commit that broke a batch and to try the commit before one it may revert. Each revert is a commit whose subject starts with `revert:` and whose body links the failed run.
+From then on, the build cop pushes reverts, and `bisect/` branches to find the commit that broke a batch. Each revert is a commit whose subject starts with `revert:` and whose body links the failed run.
 
 To have the build cop take its next step within minutes of a CI run it started, add `watch: true` too:
 
@@ -171,7 +171,7 @@ build-cop:
 
 The build cop has an input of the same name, but Cutter's release workflow can't read it. The release workflow starts the per-push workflow on each commit it pushes, such as the one that records a release, so that the build cop can judge the next push by its one commit: [The per-push workflow](../reference/release.md#the-per-push-workflow). Once the file has a `build-cop` key, the build cop ignores its `branches` and `days` inputs, so if you give either, move it into the file as [Keep the settings in a file](#keep-the-settings-in-a-file) shows.
 
-Push all three files to trunk. From then on, the build cop judges a red run of `per-push.yml` before a red run of your CI workflow, and reverts the one commit it ran once that commit's parent passes, in its run on the branch and in a try on a `bisect/` branch: [A per-push workflow](../reference/build-cop.md#a-per-push-workflow).
+Push all three files to trunk. From then on, the build cop judges a red run of `per-push.yml` before a red run of your CI workflow, and reverts the one commit it ran once the run of that commit's parent passed: [A per-push workflow](../reference/build-cop.md#a-per-push-workflow).
 
 ## Keep the settings in a file
 

@@ -28,7 +28,6 @@ class BuildCopBranchTest < BuildCopTestCase
 
   def test_asks_github_nothing_when_the_newest_run_passed
     hold(runs: [ci_run(3, LATER, "success"), *RUNS])
-    @tried = {}
     decision
 
     assert_empty github.requests

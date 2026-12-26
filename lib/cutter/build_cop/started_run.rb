@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "trial_branch"
+require_relative "trial"
 
 module Cutter
   module BuildCop
@@ -14,7 +14,7 @@ module Cutter
         @url = url
       end
 
-      def watched?(guarded) = guarded.include?(@branch) || @branch.start_with?(TrialBranch::PREFIX)
+      def watched?(guarded) = guarded.include?(@branch) || @branch.start_with?(Trial::PREFIX)
 
       def to_s = "run [#{@id}](#{@url})"
     end

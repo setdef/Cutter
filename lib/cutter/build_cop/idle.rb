@@ -17,9 +17,7 @@ module Cutter
 
       def start_per_push(_branch) = nil
 
-      def try(_trial) = nil
-
-      def finish(_trials) = nil
+      def delete(_branches) = nil
     end
   end
 end

@@ -1,30 +1,17 @@
 # frozen_string_literal: true
 
-require_relative "job_list"
+require_relative "bisect"
 
 module Cutter
   module BuildCop
     class Untried
-      # @dynamic run, failed
-      attr_reader :run, :failed
-
-      def initialize(trial, github)
+      def initialize(trial)
         @trial = trial
-        @github = github
-        @run = trial.running
-        @failed = JobList.new([])
       end
 
       def verdict = :untold
 
-      def passes = @run&.jobs(@github)&.passed.to_a
-
-      def unpassed(retrial) = pending(retrial.steps)
-
-      def pending(steps)
-        run = @run
-        run ? steps.wait(run, @trial) : steps.start(@trial)
-      end
+      def pending(failure, suspects) = Bisect.next(failure, suspects, @trial)
     end
   end
 end

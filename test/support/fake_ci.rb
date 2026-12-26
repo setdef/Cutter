@@ -7,7 +7,6 @@ class FakeCI
   # GitHub as the build cop asks it, in memory, records each request: a
   # question by its name, and a change by what it asked for.
   Rerun = Data.define(:run)
-  Canceled = Data.define(:run)
   Started = Data.define(:workflow, :branch)
   Listed = Data.define(:workflow, :since)
   Created = Data.define(:branch, :commit)
@@ -57,8 +56,6 @@ class FakeCI
   end
 
   def rerun_failed_jobs(run) = @requests << Rerun.new(run)
-
-  def cancel_run(run) = @requests << Canceled.new(run)
 
   def start_workflow(workflow, branch) = @requests << Started.new(workflow, branch)
 

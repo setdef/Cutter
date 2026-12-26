@@ -3,7 +3,6 @@
 require_relative "branch"
 require_relative "clear"
 require_relative "pushed"
-require_relative "verbatim"
 
 module Cutter
   module BuildCop
@@ -14,11 +13,13 @@ module Cutter
       UNTESTED = Untested::PerPush
 
       def judge(failure)
-        pushed = pushed(failure)
-        pushed ? pushed.decision : alone(failure, "no per-push run came before it on #{Verbatim.new(name)}")
-      end
+        run = failure.run
+        # The run of the commit before, as each push has a run of its own.
+        parent = older(run).find { it.commit != run.commit }
+        return alone(failure, "no per-push run came before it on #{shown}") unless parent
 
-      def paired(failure, rerun) = pushed(failure)&.beside(rerun) || rerun
+        Pushed.new(failure, parent, self).decision
+      end
 
       def several(failure, suspects) = alone(failure, "it tested #{suspects.size} commits, pushed together")
 
@@ -26,10 +27,6 @@ module Cutter
         Clear.new(name, "#{failure.run} failed, and #{why}, so the build cop can't judge its commit alone, and " \
                         "leaves it to the CI workflow's runs.")
       end
-
-      private
-
-      def pushed(failure) = runs.parent_of(failure.run)&.then { Pushed.new(failure, it, self) }
     end
   end
 end

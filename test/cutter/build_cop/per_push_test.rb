@@ -10,9 +10,8 @@ class BuildCopPerPushTest < PerPushTestCase
 
   def test_says_it_reverts_the_commit_the_run_tested
     assert_equal "**trunk**: per-push run [12](#{PAGE}/12) failed. It failed again, and #{BROKE.short} is the only " \
-                 "commit it tested since the last passing run, while the commit before it, #{PASSED.short}, passes " \
-                 "test in per-push run [19](#{PAGE}/19), so the build cop reverts it, pushes the revert to trunk, " \
-                 "and starts CI there.", decision.summary
+                 "commit it tested since the last passing run, so the build cop reverts it, pushes the revert to " \
+                 "trunk, and starts CI there.", decision.summary
   end
 
   def test_runs_the_failed_jobs_of_a_run_on_its_first_attempt_again
@@ -24,7 +23,6 @@ class BuildCopPerPushTest < PerPushTestCase
   def test_judges_the_run_of_the_parent_first_when_it_failed
     pushes(again(12, BROKE, "failure"), again(11, PASSED, "failure"),
            ci_run(10, BEFORE, "success"))
-    tries(BEFORE)
 
     assert_equal ["revert", PASSED.sha, "11"], outputs
   end

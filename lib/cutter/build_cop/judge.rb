@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "halving"
-
 module Cutter
   module BuildCop
     class Judge
@@ -9,19 +7,14 @@ module Cutter
         @failure = failure
         @suspects = suspects
         @trials = trials
-        @tried = {}
       end
 
-      def step(commit, child = nil, **steps)
-        tried = tried(commit)
-        steps.fetch(tried.verdict) { return tried.pending(self.steps(child)) }.call
+      def step(commit, **steps)
+        tried = @failure.tried(@trials.of(commit))
+        steps.fetch(tried.verdict) { return tried.pending(@failure, @suspects) }.call
       end
 
-      def tried(commit) = @tried[commit] ||= @failure.tried(@trials.of(commit))
-
-      def steps(child = nil) = Halving.new(@failure, @suspects, child)
-
-      def branches = @trials.left([*@suspects.map(&:sha), @suspects.fetch(0).parent])
+      def branches = @trials.branched(@suspects)
     end
   end
 end

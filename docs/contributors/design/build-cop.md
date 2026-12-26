@@ -16,7 +16,6 @@ Every run decides from GitHub's answers alone ([ADR 0004](../decisions/0004-the-
 
 - A run's attempts show whether its failed jobs ran again, and whether a rerun is still going.
 - The CI runs on `bisect/` branches show which commits a bisection tried, and how each did. GitHub keeps a run's `head_branch` after the branch is deleted, so the trials' runs outlast their branches.
-- The jobs of those runs, and of the branch's, show when each started and ended, so a later run can tell whether two commits were tried at once, and how long a failure has lasted.
 - A commit on the branch that git finds undoes the culprit, with the line `This reverts commit SHA.`, shows that the branch is put right while CI on it runs.
 
 A new step that spans runs needs such a sign. Cutter's issues are never one: a run reads them only to update or close them.
@@ -44,19 +43,6 @@ Each run of the build cop takes one step of a bisection, and learns the earlier 
 - **The first suspect's parent is tried too,** since it last passed on the branch, perhaps long ago.
 - **The last suspect is tried too, once every other passes** ([setdef/Cutter#169](https://github.com/setdef/Cutter/issues/169)). The build cop blames a commit only for a failure it saw again where it tried the commit, and until then only the branch's run has shown this one to fail. A failure from outside the code, or of a job that does its work on trunk alone, would otherwise be blamed on it. Trying it before the others lost: every bisection would cost a CI run and a step more, and this way only one that ends at the last suspect does. For a run that never started it isn't tried, since GitHub answers 422 to a dispatch of a workflow it can't parse ([cli/cli#12610](https://github.com/cli/cli/issues/12610)), and the build cop would take that for a fault of the caller's setup.
 - **A job that didn't run in a trial is no pass.** A trial passes a commit only when each job that failed on the branch ran there and passed. Trying a neighbor of a commit whose trial skipped the job, as `git bisect skip` does, lost: a job that never runs on a `bisect/` branch would cost a CI run for every suspect, and end in the same report. So did counting a job as passed when the workflow at the commit lacks it: a job inside a called workflow is as absent when GitHub skips the call, and the two look the same in GitHub's answer.
-
-## The commit before
-
-A rerun tells a flaky job from a broken one, and says nothing of a failure that began outside the repository, so the build cop blames a commit only for a job that passes at the commit before it, tried again since the branch went red ([setdef/Cutter#235](https://github.com/setdef/Cutter/issues/235)). One object, `Retrial`, holds that judgment for a run of one commit, for a per-push run, and for the commit a bisection ends at. What differs between them, such as what to do when nothing can try the commit before, is in the finding each hands it.
-
-- **Both are tried at once.** Running the commit before first, and the commit after it passed, is the one order in which an outage's end can't mislead. It lost: every revert of a commit that did break the branch would come later by a CI run. The price is an outage that ends while both run.
-- **Order goes by jobs, not runs.** A try runs the whole workflow and a rerun only the failed jobs, so a try that starts first may reach the failed job last. The build cop compares when the job started at the commit before with when it ended at the commit.
-- **A pass that came too late isn't thrown away.** The commit runs again instead, and one failure after the pass settles it. This also carries a branch through the end of an outage: every failure seen during it is then older than the pass, so each step of a bisection runs again before it counts.
-- **One job that passes before is enough.** With an advisory out, the audit job fails at both commits while a test that the commit broke fails at one. Asking every failed job to pass before would leave that commit on the branch.
-- **A look runs one commit,** the one before. While it fails, whatever the commit does shows nothing. Looks at doubling intervals work without state, since the job's end and the run's `created_at` give the next one. A look at each scheduled run lost, at 48 runs a day for an advisory that lasts.
-- **Running the job again in the commit before's old run on the branch,** through GitHub's endpoint for one job, would do without a `bisect/` branch, and would try jobs that run on the branch alone. It lost: a failure would turn that run red and take away the branch's last pass, and GitHub runs the job's dependents again too, which may publish something.
-- **A refused try reverts as before.** GitHub would refuse the next run too, so the step that asks for the try has the revert to fall back to.
-- **A run that never started** skips the try, since there is no job to compare and GitHub refuses to rerun it.
 
 ## A per-push workflow
 
@@ -131,7 +117,7 @@ Facts about GitHub that more than one part of the build cop depends on. The prob
 - GitHub doesn't send a `workflow_run` event when a CI run that the run's token started with `workflow_dispatch` ends. It sends one when a rerun of a push's run ends, and keeps the pusher as that run's `actor` ([setdef/Cutter#48](https://github.com/setdef/Cutter/issues/48)).
 - `workflow_dispatch` takes a branch or a tag, not a commit, and the run tests the branch's tip at the time. So each trial gets a branch.
 - GitHub refuses a push made with the run's token that changes a file in `.github/workflows/`, and a reference made with that token at a commit whose workflow files differ from the default branch's ([setdef/Cutter#8](https://github.com/setdef/Cutter/issues/8), [setdef/Cutter#15](https://github.com/setdef/Cutter/issues/15)).
-- GitHub's endpoint for one attempt of a run gives that attempt's conclusion and jobs, those that a rerun of the failed jobs carried over among them, with the times at which each ran in the attempt it ran in ([a run of setdef/Cutter](https://github.com/setdef/Cutter/actions/runs/51821390973)), and its list of runs keeps a run's `head_branch` after the branch is deleted ([ADR 0004](../decisions/0004-the-build-cop-keeps-no-state-between-runs-and-decides-each-branchs-next-step-from-githubs-answers-alone.md)).
+- GitHub's endpoint for one attempt of a run gives that attempt's conclusion and jobs, those that a rerun of the failed jobs carried over among them, and its list of runs keeps a run's `head_branch` after the branch is deleted ([ADR 0004](../decisions/0004-the-build-cop-keeps-no-state-between-runs-and-decides-each-branchs-next-step-from-githubs-answers-alone.md)).
 - GitHub's matrix fail-fast ends a sibling that was running with the conclusion `cancelled`, its steps, and its runner's name, as in [a run of encode/httpx](https://github.com/encode/httpx/actions/runs/50755603383). A job past its `timeout-minutes` ends the same way, as in [a run of python/cpython](https://github.com/python/cpython/actions/runs/51248116834), while a step past its own limit fails ([StepsRunner.cs](https://github.com/actions/runner/blob/main/src/Runner.Worker/StepsRunner.cs)).
 - GitHub cancels a run waiting in a concurrency group when a newer one is queued, unless the group has `queue: max`.
 - GitHub runs a `schedule` or `workflow_run` workflow from the newest commit on the default branch, so the build cop reads its settings file there, and delays or drops scheduled runs under load.
@@ -144,7 +130,6 @@ Facts about GitHub that more than one part of the build cop depends on. The prob
 - **A tag's run.** GitHub lists a tag's run under the tag's name as its `head_branch`, so the build cop guards a tag that a `branches` pattern matches as it guards a branch.
 - **A bisection on a release branch.** GitHub compares a new reference's workflow files with the default branch's, so a `bisect/` branch on a `release/X.Y` whose workflow files differ from trunk's is refused, run after run, until a person puts the branch right.
 - **A per-push workflow whose pushes share a group.** GitHub replaces the waiting run with a newer push's, the next run tests several commits, and the build cop leaves its red runs to the CI workflow.
-- **A `bisect/` branch that two judgments share.** The CI workflow and the per-push workflow try a commit on the same branch, and so do two guarded branches with a commit in common. The first to be done with the commit deletes the branch and stops only its workflow's runs there. The other creates the branch again when it needs it.
 - **A push between a revert and the run it starts.** The started run tests the branch's tip, so no per-push run tests the revert alone.
 - **A matrix job canceled before it got a runner.** Its conclusion, empty steps, and missing runner's name are those of a job no runner took, so in a trial it gets the longer limit of reruns.
 - **A trial's job names.** A trial is judged by the names of the jobs that failed on the branch, so when a person renamed a CI workflow's jobs within the batch, or added the failing one, the trials of the commits before lack it, and the build cop reports the run.
@@ -154,12 +139,9 @@ Facts about GitHub that more than one part of the build cop depends on. The prob
 - **What the tests can't show.** The stand-in for GitHub's API answers what each test tells it to. Runs on GitHub have shown the build cop run failed jobs again on trunk, and bisect and revert there with each token. These rest on GitHub alone:
   - **The build cop on a release branch.** No run has shown it put a red `release/X.Y` right ([setdef/Cutter#13](https://github.com/setdef/Cutter/issues/13)). Runs have shown `workflow_dispatch` start CI on such a branch, and GitHub accept the run's token's push to one whose workflow files are the default branch's. Whether GitHub accepts that push where the files differ, as for the revert of a commit that changes none of them, is unknown.
   - **A commit whose list of files is at GitHub's limit,** reverted or bisected with the App's token.
-  - **The end of an outage.** Only the fakes have shown the build cop carry a branch from a failure at both commits to a green one.
-  - **Stopping a try.** GitHub documents that canceling a run answers 202, or 409, and no run has shown the build cop cancel one.
   - **The mask.** Nothing Cutter runs prints the App's token after it is masked, so no job's log shows whether the runner hides it.
 
 ## What it doesn't do
 
 - It runs none of the caller's code, and deletes only `bisect/` branches.
-- It leaves a batch's `bisect/` branches where they are when it reports a trial because a job of the branch's never got a runner, or didn't run, in it. It deletes them once the branch is green or holds a revert.
-- It doesn't say which failure outside the repository it met. The jobs' logs do.
+- It leaves a batch's `bisect/` branches where they are when the bisection ends another way than by finding its commit, such as when a person puts the branch right meanwhile, or when the build cop reports a trial because a job of the branch's never got a runner, or didn't run, in it.

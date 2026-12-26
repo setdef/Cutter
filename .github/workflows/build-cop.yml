@@ -56,7 +56,7 @@ on:
         description: >-
           The ID, or client ID, of a GitHub App installed on the repository with the Contents and Workflows
           permissions, read and write, whose token the build cop pushes a revert that changes a workflow file with,
-          and creates a bisect/ branch at a commit before such a change with. It needs the app-private-key
+          and creates the bisect/ branches of a batch that holds such a change with. It needs the app-private-key
           secret. Empty, the default, means none, and the build cop reports such a commit or batch instead.
         required: false
         type: string
@@ -85,7 +85,7 @@ on:
           What the run's first step that acts on GitHub did, or with revert false would do: none, rerun, bisect,
           revert, or report. A run takes a step for each branch it guards, and two for a branch whose per-push
           workflow's step acts on nothing. A step acts on GitHub when it runs failed jobs again, pushes a revert or
-          a bisect/ branch, or deletes bisect/ branches once it has judged a commit. With revert false, a step that would act
+          a bisect/ branch, or deletes a bisection's bisect/ branches. With revert false, a step that would act
           counts as acting. When no step acts, the first step whose action isn't none gives the outputs. When every
           step is none, the action is none, and the commit and run are empty.
         value: ${{ jobs.build-cop.outputs.action }}
