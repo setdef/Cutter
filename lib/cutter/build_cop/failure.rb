@@ -26,9 +26,9 @@ module Cutter
 
       def red_jobs = @red_jobs ||= RedJobs.of(@run.jobs(@github).red)
 
-      def only(jobs, since = red_jobs.since)
+      def judged
         # A copy keeps what GitHub and git already answered about the branch.
-        dup.tap { it.red_jobs = red_jobs.only(jobs, since) }
+        dup.tap { it.red_jobs = yield(red_jobs) }
       end
 
       def last_passes(pass) = EarlierRuns.new(@guarded, @run, @github).last_passes(red_jobs.failed, pass)

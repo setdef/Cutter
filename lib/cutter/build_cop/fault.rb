@@ -19,11 +19,11 @@ module Cutter
 
       private
 
-      def failed? = @jobs.failed?
+      def failed? = @jobs.failed.any?
 
       def red = @jobs.red
 
-      def barrier = @jobs.started? ? "#{red} didn't pass" : "CI never started"
+      def barrier = red.started? ? "#{red} didn't pass" : "CI never started"
     end
   end
 end

@@ -2,6 +2,7 @@
 
 require_relative "history"
 require_relative "job_list"
+require_relative "listing"
 require_relative "passes"
 
 module Cutter
@@ -28,6 +29,8 @@ module Cutter
       def passes = Passes.new(newest.passed + jobs.passed)
 
       def tells?(wanted) = @run.attempt.told? || passes.first_of(wanted)
+
+      def lacking(list) = Listing.new(jobs).lacking(list)
 
       def twice(list) = History.new(@run, @github).twice(list)
 

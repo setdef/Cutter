@@ -18,6 +18,10 @@ module Cutter
 
       def passed? = job.passed?
 
+      def skipped? = !red? && !passed?
+
+      def name = @json.fetch("name")
+
       def job = Job.new(@json.fetch("id"), name, @conclusion)
 
       def red_job = BuildCop::RedJob.new(name, ending, time("completed_at"), time("started_at"))
@@ -25,8 +29,6 @@ module Cutter
       def passed_job = BuildCop::PassedJob.new(name, time("started_at"), id: @json.fetch("id"))
 
       private
-
-      def name = @json.fetch("name")
 
       def time(field) = @json[field]&.then { Time.iso8601(it) }
 

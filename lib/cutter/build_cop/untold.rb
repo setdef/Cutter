@@ -16,7 +16,7 @@ module Cutter
       end
 
       def decision
-        (Reruns.new(placed.only(@jobs.failed)).decision unless @jobs.final?) || settled
+        (Reruns.new(placed.judged { it.only(@jobs.failed) }).decision unless @jobs.final?) || settled
       end
 
       private

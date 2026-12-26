@@ -31,6 +31,13 @@ class GitHubClientJobTimesTest < ClientTestCase
     assert_equal [["lint", 1, STARTED]], passed
   end
 
+  def test_reads_the_names_of_the_jobs_github_skipped
+    skipped = { **JOB, name: "deploy", conclusion: "skipped" }
+    stand_in.on("GET #{REPO}/actions/runs/12/attempts/2/jobs?per_page=30", { jobs: [*JOBS, skipped] })
+
+    assert_equal ["deploy"], cop.attempt_jobs(12, 2).skipped
+  end
+
   private
 
   def ended = cop.attempt_jobs(12, 1).red.map { [it.to_s, it.ended] }

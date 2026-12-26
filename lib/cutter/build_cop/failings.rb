@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "job_list"
+
 module Cutter
   module BuildCop
     class Failings
@@ -10,6 +12,11 @@ module Cutter
       end
 
       def before?(pass) = attempts.any? { |jobs| jobs.red.any? { it.before?(pass) } }
+
+      def twice(list)
+        failed = JobList.failed(attempts.flat_map(&:red))
+        JobList.new(list.to_a.select { failed.named([it.to_s]).starts.size > 1 })
+      end
 
       private
 

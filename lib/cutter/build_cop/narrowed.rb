@@ -23,7 +23,7 @@ module Cutter
 
       def steps = @judge.halving(child: unspent.first)
 
-      def broke(jobs, _run) = only(jobs).blamed
+      def broke(jobs, _clearing) = only(jobs).blamed
 
       def spent? = unspent.empty?
 

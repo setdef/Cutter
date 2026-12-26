@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "last_pass"
+require_relative "listing"
 require_relative "passes"
 
 module Cutter
@@ -25,18 +27,24 @@ module Cutter
         # It ends at the run that shows the last of the jobs, since the next
         # may cost a request.
         @runs.take(LOOKED).find do |run|
-          jobs = seen_in(run)
-          yield [run, jobs] if jobs.any?
-          @unseen.names.empty?
+          jobs = run.jobs(@github)
+          [passed(jobs), lacking(jobs)].each { yield [run, it] if it.jobs.any? }
+          @unseen.none?
         end
       end
 
       private
 
-      def seen_in(run)
-        passed = Passes.new(run.jobs(@github).passed).among(@unseen)
-        @unseen = @unseen.beyond(passed.names)
-        passed
+      def passed(jobs) = LastPass.new(seen(Passes.new(jobs.passed).among(@unseen)))
+
+      def lacking(jobs)
+        # A commit that came later added the jobs that weren't there.
+        LastPass::None.new(seen(Listing.new(jobs).lacking(@unseen)))
+      end
+
+      def seen(jobs)
+        @unseen = @unseen.beyond(jobs.names)
+        jobs
       end
     end
   end

@@ -45,6 +45,8 @@ module Cutter
 
       def short = @trial.branch.short
 
+      def lacking = @failed
+
       def again(_jobs) = TryAgain.new(@trial)
 
       private

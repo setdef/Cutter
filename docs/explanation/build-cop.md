@@ -62,7 +62,9 @@ A trial says something of a commit only when the jobs that failed on trunk run t
 
 Some jobs run only when certain files change, and GitHub counts a run that skipped such a job as passed. Suppose a commit breaks the job without touching those files. The next runs pass, because the job doesn't run in them. Then somebody changes one of the files, and the job fails. The newest commit looks guilty, since the run before it passed, but the job didn't run there either.
 
-So the build cop doesn't go by the run's result alone. It looks for the last run in which the job itself passed, and searches every commit since. A run that skipped the job says nothing about it, for or against. When the build cop finds no run in which the job passed, any commit may have broken it, or it may never have worked, so a person decides. That holds for a job that the newest commit adds, too: nothing shows that the commit broke something that worked.
+So the build cop doesn't go by the run's result alone. It looks for the last run in which the job itself passed, and searches every commit since. A run that skipped the job says nothing about it, for or against. When the build cop finds no run in which the job passed, any commit may have broken it, or it may never have worked, so a person decides.
+
+A job that wasn't there before is another matter. The commit that adds a job, renames it, or adds a version to a matrix is the one that turned trunk red when the job fails, whether the job tests something new or something that was broken all along. So the build cop reverts that commit, and its author lands it again once the job passes.
 
 A commit that breaks a job which rarely runs may be old by the time the build cop finds it, and later commits may have changed the same lines. The build cop then leaves it to you, as it does for any commit whose revert conflicts.
 

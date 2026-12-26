@@ -7,9 +7,9 @@ require_relative "reach"
 module Cutter
   module BuildCop
     class SkippedBatch < Batch
-      def self.since(run, failure, jobs)
+      def self.since(run, failure, seen)
         # The run may have failed at another job.
-        super(run, failure.only(jobs, "since #{jobs} last passed"), "in which #{jobs} passed")
+        super(run, seen.since(failure), seen.how)
       end
 
       private

@@ -128,6 +128,9 @@ module Cutter
       # Returns each job that ran and succeeded, which leaves out a job GitHub
       # skipped.
       def passed: () -> Array[PassedJob]
+
+      # Returns the name of each job that GitHub skipped, as it lists it.
+      def skipped: () -> Array[String]
     end
 
     # A clone of one branch of the caller's repository, in which the build
@@ -588,6 +591,9 @@ module Cutter
       # Returns each job's name, as RedJob#to_s gives it.
       def names: () -> Array[String]
 
+      # Returns when each job started, each time once.
+      def starts: () -> Array[Time?]
+
       # Returns the jobs whose names are also those of jobs in `list`.
       def among: (JobList list) -> JobList
 
@@ -650,6 +656,9 @@ module Cutter
       # it.
       def before?: (PassedJob pass) -> bool
 
+      # Returns the jobs of `list` that failed twice.
+      def twice: (JobList list) -> JobList
+
       @runs: Array[SettledRun]
       @github: _GitHub
       @attempts: Array[_AttemptJobs]?
@@ -699,15 +708,12 @@ module Cutter
 
       # Returns the same red jobs, of which the build cop judges commits only by
       # those whose names are also those of jobs in `list`, with `since`, or
-      # these red jobs' own #since.
-      def only: (JobList list, ?String since) -> RedJobs
+      # these red jobs' own #since. Makes them a `kind`.
+      def only: (JobList list, ?String since, ?singleton(RedJobs) kind) -> RedJobs
 
       # Returns true when the run these jobs are of started, so that it had
       # jobs: here, true.
       def started?: () -> bool
-
-      # Returns true when there is a red job, and none of them got a runner.
-      def runnerless?: () -> bool
 
       # Returns the word that the summary says of a run whose jobs these
       # are: `failed`.
@@ -730,6 +736,9 @@ module Cutter
       # `Failed jobs, in URL:`, and the name of each that failed on one line, as
       # RedJob#on_a_line gives it, after `- `, one to a line.
       def listed: (String url) -> String
+
+      # Returns the failed jobs that weren't in the branch's runs before: none.
+      def added: () -> JobList
 
       # Returns the jobs that failed and that the build cop judges commits by,
       # which are the only ones a commit is blamed for.
@@ -779,6 +788,87 @@ module Cutter
       # Returns the paragraph of a revert's message about the run at `url`:
       # `CI never started, in URL.`
       def listed: (String url) -> String
+    end
+
+    # The red jobs of a run, judged by those that weren't in an earlier run of the
+    # branch.
+    class NewJobs < RedJobs
+      # Returns what RedJobs#only does, as NewJobs.
+      def only: (JobList list, ?String since, ?singleton(RedJobs) kind) -> RedJobs
+
+      # Returns the failed jobs, as RedJobs#failed does.
+      def added: () -> JobList
+    end
+
+    # Which jobs a run lists.
+    class Listing
+      # Reads them from `jobs`.
+      def initialize: (_AttemptJobs jobs) -> void
+
+      # Returns the jobs of `list` that the run has none of, since its workflow has
+      # none, and not because GitHub skipped them.
+      def lacking: (JobList list) -> JobList
+
+      # The name under which GitHub lists a job it skipped, which may stand for
+      # every job of a matrix or of a called workflow.
+      class SkippedName
+        # Reads `name`.
+        def initialize: (String name) -> void
+
+        # Returns true when the job named `name` may be one of those it stands for.
+        def covers?: (String name) -> bool
+
+        @stem: String
+        @expression: String
+      end
+
+      @listed: Array[String]
+      @skipped: Array[SkippedName]
+    end
+
+    # What a run last showed of failed jobs that passed in it.
+    class LastPass
+      # The jobs.
+      attr_reader jobs: JobList
+
+      # Makes it of `jobs`.
+      def initialize: (JobList jobs) -> void
+
+      # Returns `failure`, judged only by the jobs, for the run that passed last.
+      def judging: (Failure failure) -> Failure
+
+      # Returns the same for an older run, since which it counts the commits.
+      def since: (Failure failure) -> Failure
+
+      # Returns a clause that says what the run showed.
+      def how: () -> String
+
+      # What a run last showed of failed jobs that weren't in it.
+      class None < LastPass
+        # Returns `failure`, judged only by the jobs, as ones that a commit added.
+        def judging: (Failure failure) -> Failure
+
+        # Returns the same for an older run, since which it counts the commits.
+        def since: (Failure failure) -> Failure
+
+        # Returns a clause that says that the run had no such job.
+        def how: () -> String
+      end
+    end
+
+    # Why a commit doesn't share the failure of the commit after it.
+    class Clearing
+      # Reads it for `jobs`, those that the commit after it broke. `before` is
+      # what the trial of the commit showed.
+      def initialize: (JobList jobs, Tried | Untried before) -> void
+
+      # Returns which jobs the commit passes, and which it has none of, and in which
+      # run, as the rest of a sentence about it.
+      def to_s: () -> String
+
+      @lacking: JobList
+      @passed: JobList
+      @run: SettledRun?
     end
 
     # The files a commit changes, as GitHub lists them.
@@ -1084,10 +1174,9 @@ module Cutter
       # GitHub once.
       def red_jobs: () -> RedJobs
 
-      # Returns the same failure, judged only by those of its failed jobs whose
-      # names are also those of jobs in `jobs`, as RedJobs#only gives them with
-      # `since`.
-      def only: (JobList jobs, ?String since) -> Failure
+      # Returns the same failure, judged by the red jobs that the block returns for
+      # its own.
+      def judged: () { (RedJobs red_jobs) -> RedJobs } -> Failure
 
       # Returns what EarlierRuns#last_passes does for the failed jobs, with
       # `pass`, the last run before this one that passed.
@@ -1178,13 +1267,13 @@ module Cutter
     # run back. A run that GitHub skipped a job in, or that lacks it, doesn't
     # show that the job passed.
     class LastPasses
-      include Enumerable[[SettledRun, JobList]]
+      include Enumerable[[SettledRun, LastPass]]
 
       # The most runs it looks at: 50.
       LOOKED: Integer
 
-      # The jobs it has yet to see pass. Once #each has gone through every run,
-      # they passed in none of those it looked at.
+      # The jobs it has yet to see pass, or to find missing. Once #each has gone
+      # through every run, they did neither in those it looked at.
       attr_reader unseen: JobList
 
       # Looks for `jobs` in `runs`, in their order, asking `github` for the jobs
@@ -1192,15 +1281,18 @@ module Cutter
       def initialize: (Enumerable[SettledRun] runs, _GitHub github, JobList jobs) -> void
 
       # Yields each run in which a job passed that passed in none of the runs
-      # before it in the order, with those jobs. Asks GitHub for no run after the
+      # before it in the order, with those jobs, and each that has no such job, as
+      # Listing#lacking says, with those. Asks GitHub for no run after the
       # one in which it has seen the last of the jobs. Goes through the runs
       # once: a second call looks only for the jobs left.
-      def each: () { ([SettledRun, JobList]) -> void } -> void
+      def each: () { ([SettledRun, LastPass]) -> void } -> void
 
       @runs: Enumerable[SettledRun]
       @github: _GitHub
 
-      private def seen_in: (SettledRun run) -> JobList
+      private def passed: (_AttemptJobs jobs) -> LastPass
+      private def lacking: (_AttemptJobs jobs) -> LastPass::None
+      private def seen: (JobList jobs) -> JobList
     end
 
     # The jobs that failed in a red run, each judged by the commits since it last
@@ -1215,7 +1307,7 @@ module Cutter
       # person, the step for those that passed in an older run, as
       # SkippedBatch#decision decides it, and so on. When every step leaves the
       # branch to a person, returns the first, and names in it the jobs that
-      # passed in no run. A run that never started, and one whose suspect the
+      # passed in no run and were in each. A run that never started, and one whose suspect the
       # branch holds a revert of, is judged by the commits since `pass`.
       def decision: () -> _Decision
 
@@ -1228,7 +1320,7 @@ module Cutter
       private def judged: () -> _Decision
       private def going?: (_Decision step) -> bool
       private def report: (JobList unseen) -> _Decision
-      private def batch: (SettledRun run, JobList jobs) -> Batch
+      private def batch: (SettledRun run, LastPass seen) -> Batch
     end
 
     # What a RunnerWait goes by.
@@ -1331,6 +1423,9 @@ module Cutter
 
     # A failed run whose every red job never got a runner.
     class Runnerless
+      # Returns true when `jobs` has a job, and none of them got a runner.
+      def self.all?: (RedJobs jobs) -> bool
+
       # Judges `failure`.
       def initialize: (Failure failure) -> void
 
@@ -1404,8 +1499,8 @@ module Cutter
       def initialize: (Failure failure, Tested tested) -> void
 
       # Returns the same batch, judged only by those of the failed jobs whose
-      # names are also those of jobs in `jobs`.
-      def only: (JobList jobs) -> Batch
+      # names are also those of jobs that `seen` has, as LastPass#judging says.
+      def only: (LastPass seen) -> Batch
 
       # Returns true when a commit on the branch after the run's reverts a
       # suspect.
@@ -1432,9 +1527,9 @@ module Cutter
     # The commits since a job last passed, which come from more runs than the red
     # one, since GitHub skipped the job in those between.
     class SkippedBatch < Batch
-      # Returns the batch of the commits since `run`, in which `jobs` last
-      # passed, judged only by those of `failure`'s failed jobs.
-      def self.since: (SettledRun run, Failure failure, JobList jobs) -> Batch
+      # Returns the batch of the commits since `run`, judged only by those of
+      # `failure`'s failed jobs that `run` last showed, as `seen` says.
+      def self.since: (SettledRun run, Failure failure, LastPass seen) -> Batch
     end
 
     # The commits of a batch that may have broken the branch: each, except a
@@ -1498,8 +1593,8 @@ module Cutter
       def trials: () -> Array[Trial]
 
       # Returns the step for a commit that fails `jobs`, which the commit
-      # before it passes in `run`.
-      def broke: (JobList jobs, SettledRun? run) -> _Decision
+      # before it doesn't, as `clearing` says.
+      def broke: (JobList jobs, Clearing clearing) -> _Decision
 
       # Returns true when the commit's run gets no more attempts, as
       # RerunLimit.spent? says.
@@ -1590,7 +1685,8 @@ module Cutter
 
       # Returns the jobs that failed at the commit, then started at the commit
       # before and passed there, and then failed at the commit again, in a run of
-      # the job that started no earlier than that pass.
+      # the job that started no earlier than that pass, and those that failed twice
+      # and that the commit before has none of.
       def broken: () -> JobList
 
       # Returns an Overtaken of the jobs that passed at the commit before since they
@@ -1599,11 +1695,12 @@ module Cutter
       def apart: () -> Apart?
 
       @failing: JobList
+      @failings: Failings
       @before: Tried | Untried
-      @passes: Passes
       @since: Passes
       @broken: JobList?
 
+      private def added: () -> JobList
       private def overtaken: () -> Overtaken?
       private def early: () -> Apart?
       private def passed: (Passes passes) -> JobList?
@@ -1735,7 +1832,7 @@ module Cutter
 
       # Returns what Culprit#decision decides for the commit, judged only by
       # `jobs`.
-      def broke: (JobList jobs, SettledRun? run) -> _Decision
+      def broke: (JobList jobs, Clearing clearing) -> _Decision
 
       # Returns true when the branch's run gets no more attempts.
       def spent?: () -> bool
@@ -2471,23 +2568,20 @@ module Cutter
       # trial's run.
       def initialize: (Shown shown, RedJobs wanted) -> void
 
-      # Returns true when the trial's run started, as one that passed did.
-      def started?: () -> bool
-
       # Returns true when the run didn't fail, when an attempt after its first
       # failed and no job that failed on the branch failed only once there, or when
       # it never started, so that no rerun of its failed jobs is due.
       def final?: () -> bool
-
-      # Returns true when a job that failed on the branch failed in the trial
-      # too.
-      def failed?: () -> bool
 
       # Returns those of them that failed twice there, as History#twice says.
       def twice: () -> JobList
 
       # Returns the jobs that failed on the branch and in the trial too.
       def failed: () -> JobList
+
+      # Returns the jobs that a commit added to the branch, as RedJobs#added has
+      # them, and that the trial's run has none of.
+      def lacking: () -> JobList
 
       # Returns the jobs that failed on the branch and never got a runner in
       # the trial.
@@ -2503,9 +2597,10 @@ module Cutter
       def unrun: () -> JobList
 
       @shown: Shown
-      @run: SettledRun
-      @wanted: JobList
+      @wanted: RedJobs
       @twice: JobList?
+
+      private def wanted: () -> JobList
     end
 
     # Whether a trial's run repeats a failure of the branch.
@@ -2526,9 +2621,14 @@ module Cutter
       # trial, and no rerun of the trial would run it.
       def missing?: () -> bool
 
+      # Returns true when it didn't run in a run that failed, where GitHub may have
+      # skipped it for a job it needs, or in one that never started.
+      def blocked?: () -> bool
+
       @jobs: TrialJobs
       @started: bool
 
+      private def red: () -> RedJobs
       private def ended?: () -> bool
     end
 
@@ -2576,6 +2676,9 @@ module Cutter
       # Returns true when the run shows something of its commit: its attempt tells, as
       # Attempt#told? says, or a job of `wanted` has passed.
       def tells?: (JobList wanted) -> boolish
+
+      # Returns the jobs of `list` that the run has none of, as Listing#lacking says.
+      def lacking: (JobList list) -> JobList
 
       # Returns the jobs of `list` that failed twice in the run, as History#twice
       # says.
@@ -2643,6 +2746,9 @@ module Cutter
       # Returns the jobs that passed.
       def passes: () -> Passes
 
+      # Returns the jobs that a commit added to the branch and that aren't there.
+      def lacking: () -> JobList
+
       # Returns the jobs that failed on the branch and here too.
       def failed: () -> JobList
 
@@ -2664,8 +2770,6 @@ module Cutter
       @trial: Trial
       @shown: Shown
       @verdict: Verdict
-
-      private def blocked?: () -> bool
       @jobs: TrialJobs
 
     end
@@ -2808,6 +2912,9 @@ module Cutter
 
       # Returns the first 7 characters of the commit's SHA.
       def short: () -> String
+
+      # Returns the jobs that a commit added to the branch and that aren't there.
+      def lacking: () -> JobList
 
       # Returns what starts the trial.
       def again: (JobList _jobs) -> TryAgain
@@ -3316,7 +3423,7 @@ module Cutter
       def steps: () -> Halving
 
       # Returns what #blamed does, judged only by `jobs`.
-      def broke: (JobList jobs, SettledRun? _run) -> _Decision
+      def broke: (JobList jobs, Clearing _clearing) -> _Decision
 
       # Returns true when the commit's trial gets no more attempts.
       def spent?: () -> bool

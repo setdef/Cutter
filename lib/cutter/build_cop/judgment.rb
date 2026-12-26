@@ -28,7 +28,7 @@ module Cutter
 
       def repeated(reruns)
         # A run that never started has no job that failed.
-        @failure.red_jobs.started? ? @failure.only(reruns.twice) : @failure
+        @failure.judged { it.started? ? it.only(reruns.twice) : it }
       end
     end
   end

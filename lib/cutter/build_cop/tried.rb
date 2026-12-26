@@ -34,11 +34,11 @@ module Cutter
       def surplus = []
 
       def pending(steps)
-        (blocked? ? Blocked.new(steps.failure, self) : Untold.new(@trial, run, @jobs, steps)).decision
+        (@verdict.blocked? ? Blocked.new(steps.failure, self) : Untold.new(@trial, run, @jobs, steps)).decision
       end
 
       def unpassed(retrial)
-        return retrial.lasting(self) if @verdict.fails? || blocked?
+        return retrial.lasting(self) if @verdict.fails? || @verdict.blocked?
 
         @verdict.missing? ? retrial.unrun(self) : pending(retrial.steps)
       end
@@ -47,23 +47,17 @@ module Cutter
 
       def failed = @jobs.failed
 
+      def lacking = @jobs.lacking
+
       def fault = Fault.new(@shown, @jobs).to_s
 
-      def looks = (@jobs.started? ? Looks : Looks::Anew).new(@trial, run, Fault.new(@shown, @jobs))
+      def looks = (@jobs.red.started? ? Looks : Looks::Anew).new(@trial, run, Fault.new(@shown, @jobs))
 
       def short = @trial.branch.short
 
       def spent? = RerunLimit.spent?(run)
 
       def again(jobs) = JobAgain.new(@shown, short, jobs)
-
-      private
-
-      def blocked?
-        # GitHub doesn't say why it skipped a job. In a run that failed, a job
-        # that this one needs may have.
-        run.failed? && @verdict.missing?
-      end
     end
   end
 end

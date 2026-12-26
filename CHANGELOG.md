@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The build cop reverts a commit that adds a job which fails, renames a job which then fails, or gives a matrix another job which fails, since the job wasn't there before it. 2.0.0 reported such a commit and left it to you. It tries the commit before first, as for any other job: [A job that didn't run in the last passing run](docs/reference/build-cop.md#a-job-that-didnt-run-in-the-last-passing-run).
+
 ## [2.0.0] - 2026-12-26
 
 ### Changed

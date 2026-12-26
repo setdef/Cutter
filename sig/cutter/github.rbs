@@ -735,7 +735,12 @@ module Cutter
       @json: Hash[String, untyped]
       @conclusion: String?
 
-      private def name: () -> String
+      # Returns true when GitHub skipped the job.
+      def skipped?: () -> bool
+
+      # Returns the job's name.
+      def name: () -> String
+
       private def time: (String field) -> Time?
       private def ending: () -> BuildCop::RedJob::ending
     end
@@ -762,6 +767,9 @@ module Cutter
 
       @connection: Connection
       @path: String
+
+      # Returns the name of each job that GitHub skipped, as it lists it.
+      def skipped: () -> Array[String]
 
       private def answers: () -> Array[JobAnswer]
       private def listing: () -> String

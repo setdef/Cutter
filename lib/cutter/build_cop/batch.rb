@@ -20,7 +20,7 @@ module Cutter
         @suspects = Suspects.new(failure, tested.commits)
       end
 
-      def only(jobs) = Batch.new(@failure.only(jobs), @tested)
+      def only(seen) = Batch.new(seen.judging(@failure), @tested)
 
       def reverted? = @suspects.revert ? true : false
 

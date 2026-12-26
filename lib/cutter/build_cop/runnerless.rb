@@ -7,6 +7,11 @@ require_relative "runner_wait"
 module Cutter
   module BuildCop
     class Runnerless
+      def self.all?(jobs)
+        names = jobs.names
+        names.any? && jobs.stranded.names == names
+      end
+
       def initialize(failure)
         @failure = failure
       end

@@ -2,6 +2,7 @@
 
 require "test_helper"
 require "cutter/build_cop/red_jobs"
+require "cutter/build_cop/runnerless"
 require "support/client_test_case"
 
 class GitHubClientSkippedRedJobsTest < ClientTestCase
@@ -13,7 +14,8 @@ class GitHubClientSkippedRedJobsTest < ClientTestCase
     stand_in.on(JOBS, { jobs: [NO_RUNNER, SKIPPED] })
     red = cop.attempt_jobs(12, 1).red
 
-    assert_equal [["build (macos)"], true], [red.map(&:to_s), Cutter::BuildCop::RedJobs.new(red).runnerless?]
+    assert_equal ["build (macos)"], red.map(&:to_s)
+    assert Cutter::BuildCop::Runnerless.all?(Cutter::BuildCop::RedJobs.new(red))
   end
 
   def test_lists_only_a_job_that_succeeded_as_passed_and_asks_once

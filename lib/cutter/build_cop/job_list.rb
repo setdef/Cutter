@@ -19,6 +19,11 @@ module Cutter
 
       def names = @jobs.map(&:to_s)
 
+      def starts
+        # A job that didn't run again in a later attempt keeps its times.
+        @jobs.map(&:started).uniq
+      end
+
       def among(list) = named(list.names)
 
       def named(names) = JobList.new(@jobs.select { names.include?(it.to_s) })

@@ -22,6 +22,8 @@ module Cutter
 
       def passed = answers.select(&:passed?).map(&:passed_job)
 
+      def skipped = answers.select(&:skipped?).map(&:name)
+
       private
 
       def answers = all.map { JobAnswer.new(it) }

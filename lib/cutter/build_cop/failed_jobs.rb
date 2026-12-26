@@ -27,7 +27,7 @@ module Cutter
         passes = self.passes
         # A job that is left to a person doesn't keep a commit that broke another
         # job on the branch.
-        passes.lazy.map { |run, jobs| batch(run, jobs).decision }.find { going?(it) } || report(passes.unseen)
+        passes.lazy.map { |run, seen| batch(run, seen).decision }.find { going?(it) } || report(passes.unseen)
       end
 
       def going?(step)
@@ -42,7 +42,7 @@ module Cutter
         unseen.any? ? Unseen.new(reported, unseen) : reported
       end
 
-      def batch(run, jobs) = run.id == @pass.id ? @tested.only(jobs) : SkippedBatch.since(run, @failure, jobs)
+      def batch(run, seen) = run.id == @pass.id ? @tested.only(seen) : SkippedBatch.since(run, @failure, seen)
     end
   end
 end

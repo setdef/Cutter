@@ -28,8 +28,8 @@ module Cutter
 
       def trials = [@trial].select(&:left?)
 
-      def broke(jobs, run)
-        Culprit.new(@failure.only(jobs), @blame.with(", while #{earlier} passes #{jobs} in #{run}")).decision
+      def broke(jobs, clearing)
+        Culprit.new(@failure.judged { it.only(jobs) }, @blame.with(", while #{earlier} #{clearing}")).decision
       end
 
       def spent? = RerunLimit.spent?(@failure.run)

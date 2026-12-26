@@ -19,7 +19,7 @@ module Cutter
 
         jobs = @failure.red_jobs
         # A job that never got a runner has a limit of its own.
-        jobs.runnerless? ? Runnerless.new(@failure).decision : counted(jobs)
+        Runnerless.all?(jobs) ? Runnerless.new(@failure).decision : counted(jobs)
       end
 
       def twice = @twice ||= @failure.history.twice(failed)

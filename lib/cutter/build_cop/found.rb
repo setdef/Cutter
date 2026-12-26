@@ -18,7 +18,7 @@ module Cutter
 
       def parent = @commit.parent
 
-      def only(jobs) = Found.new(@failure.only(jobs), @suspects, @commit)
+      def only(jobs) = Found.new(@failure.judged { it.only(jobs) }, @suspects, @commit)
 
       def blamed = Culprit.new(@failure, Blame.new(@commit, finding)).decision
 

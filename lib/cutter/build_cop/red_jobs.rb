@@ -20,15 +20,17 @@ module Cutter
         @since = since
       end
 
-      def only(list, since = @since) = RedJobs.new(@jobs, @judged.select { list.names.include?(it.to_s) }, since)
+      def only(list, since = @since, kind = RedJobs)
+        kind.new(@jobs, @judged.select { list.names.include?(it.to_s) }, since)
+      end
+
+      def added = failed.named([])
 
       def failed = ended(@judged, :failed)
 
       def canceled = ended(@jobs, :canceled)
 
       def stranded = ended(@jobs, :stranded)
-
-      def runnerless? = @jobs.any? && @jobs.all? { it.ending == :stranded }
 
       def names = @jobs.map(&:to_s)
 
@@ -53,5 +55,7 @@ module Cutter
   end
 end
 
-# NeverStarted is a RedJobs, which makes one, so only this file requires it.
+# NeverStarted and NewJobs are RedJobs, which makes them, so only this file
+# requires them.
 require_relative "never_started"
+require_relative "new_jobs"

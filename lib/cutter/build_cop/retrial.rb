@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "bisected"
+require_relative "clearing"
 require_relative "lasting"
 require_relative "order"
 
@@ -17,7 +18,7 @@ module Cutter
       def blames? = broken.any?
 
       def decision
-        blames? ? Bisected.new(@finding.broke(broken, @before.run), @finding.trials) : unblamed
+        blames? ? Bisected.new(@finding.broke(broken, Clearing.new(broken, @before)), @finding.trials) : unblamed
       end
 
       def lasting(tried) = Lasting.new(@failure, @finding, tried).decision
