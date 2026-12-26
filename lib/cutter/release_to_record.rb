@@ -3,6 +3,7 @@
 require_relative "branch_records"
 require_relative "caller_repository"
 require_relative "earlier_records"
+require_relative "per_push_workflow"
 require_relative "recorded_release"
 require_relative "release_branch"
 
@@ -22,6 +23,8 @@ module Cutter
       BranchRecords.new(record: record(github), project: release.project, log: @log)
                    .on(branch(github).name.to_s, checkouts, command)
     end
+
+    def per_push(github) = PerPushWorkflow.of(@env, github)
 
     def stable(github) = release.stable(github)
 

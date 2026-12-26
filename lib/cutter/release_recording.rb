@@ -27,7 +27,7 @@ module Cutter
       problem = first.problem
       return @report.stopped(first, problem) if problem
 
-      [@report.finish(first, @github), record_each(rest, stable)].max.to_i
+      [@report.finish(first, @github, @release.per_push(@github)), record_each(rest, stable)].max.to_i
     end
 
     def moved(stable)

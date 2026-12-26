@@ -134,6 +134,11 @@ module Cutter
     # default policy for each kind of fix it leaves out.
     def backports: () -> Backports
 
+    # Returns the file name of the build cop's per-push workflow, which
+    # `per-push-workflow` under `build-cop` gives, or an empty string when
+    # there is none.
+    def per_push_workflow: () -> String
+
     # Returns the version files that the `version-files` of `values`
     # declares, as DeclaredFiles.of reads them: those of an entry of the
     # file's `packages`, or by default those of the repository's one
@@ -195,6 +200,10 @@ module Cutter
     # Returns the backport policy the file's `backports` mapping gives,
     # which is the default policy for each kind of fix the file leaves out.
     def backports: () -> Backports
+
+    # Returns the per-push workflow, as FileOnlySettings#per_push_workflow
+    # gives it.
+    def per_push_workflow: () -> String
 
     # Returns the settings the file gives under a key that is none of
     # `keys`, each under its key.

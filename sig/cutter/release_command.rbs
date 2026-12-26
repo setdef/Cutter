@@ -565,8 +565,26 @@ module Cutter
   # The holds of a run for trunk that releases each package of several on
   # its own: each package's release, or what held it back.
   class Holds
+    # What it holds: a Hold, or a PerPushStart beside one.
+    interface _Part
+      # Writes it to `step`. A Hold then yields, unless it is of a release.
+      def tell: (Step step) { () -> void } -> void
+
+      # Returns the problems a person has to put right.
+      def concerns: () -> Array[Issues::Concern]
+
+      # Returns the keys of the issues found gone.
+      def cleared: () -> Array[String]
+
+      # Returns true when a release went out.
+      def released?: () -> bool
+
+      # Returns the level and the message.
+      def said: () -> [Symbol, String]
+    end
+
     # Holds each of `holds` that says something none before it said.
-    def initialize: (Array[Hold] holds) -> void
+    def initialize: (Array[_Part] holds) -> void
 
     # Tells `step` each hold, as Hold#tell does, and then, when no package
     # was released, yields once, for what the run does when it releases
@@ -577,7 +595,7 @@ module Cutter
     # keys each clears, and returns what it returns.
     def settle: (Issues::_Desk desk) -> Integer
 
-    @holds: Array[Hold]
+    @holds: Array[_Part]
   end
 
   # A run for trunk's release of each package of several whose changelog

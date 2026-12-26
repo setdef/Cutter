@@ -3,18 +3,20 @@
 require "English"
 require_relative "github/error"
 require_relative "hold"
+require_relative "holds"
 
 module Cutter
   class VersionStart
     def initialize(github, said)
       @github = github
       @said = said
+      @per_push = said.per_push(github)
     end
 
     def on_pushed(commit)
       short = commit[0, 7].to_s
       wrote = @said.wrote(short)
-      guarding(wrote, short) { start(wrote) }
+      Holds.new([guarding(wrote, short) { start(wrote) }, *@per_push.start(@said.branch)])
     end
 
     def on_untested(tip)
@@ -23,7 +25,8 @@ module Cutter
       # may have no run.
       short = tip[0, 7].to_s
       found = @said.untested(short)
-      guarding(found, short) { start(found) unless tested?(tip) }
+      hold = guarding(found, short) { start(found) unless tested?(tip) }
+      Holds.new([hold, *@per_push.start_untested(@said.branch, tip)]) if hold
     end
 
     private

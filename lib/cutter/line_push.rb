@@ -39,8 +39,7 @@ module Cutter
     def unpushed = answer.unpushed_or_denied(:raced, :failed)
 
     def landed(done)
-      # GitHub starts no workflow for a push made with the run's token.
-      LineStart.new(@line, @carrier).outcome(done)
+      LineStart.new(@line, @carrier).after_push(done)
     end
   end
 

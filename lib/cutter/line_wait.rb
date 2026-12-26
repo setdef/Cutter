@@ -23,7 +23,7 @@ module Cutter
 
     def outcome
       # A line whose tip no run tests would wait forever, so Cutter starts one.
-      LineStart.new(@line, @carrier).outcome("#{@line} has no CI run on its tip, #{@line.short}", LineUnsettled)
+      LineStart.new(@line, @carrier).on_untested("#{@line} has no CI run on its tip, #{@line.short}")
     end
   end
 end

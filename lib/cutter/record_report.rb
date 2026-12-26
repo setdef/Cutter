@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
-require "English"
-require_relative "github/error"
 require_relative "record_again"
+require_relative "record_start"
 require_relative "release_concerns"
 require_relative "stable_move"
 
@@ -36,11 +35,12 @@ module Cutter
 
     def stopped(recording, problem) = recording.later? ? stop(problem) : left(problem)
 
-    def finish(recording, github)
-      return unchanged(recording.branch) unless recording.pushed?
+    def finish(recording, github, per_push)
+      branch = recording.branch
+      return unchanged(branch) unless recording.pushed?
 
-      recording.doubt.each { @step.note("#{it}.", it) }
-      start(github, recording)
+      pushed(recording, github)
+      started(per_push.start(branch))
     end
 
     def stop(message)
@@ -58,21 +58,17 @@ module Cutter
            "there.")
     end
 
-    def start(github, recording)
-      branch = recording.branch
-      github.start_workflow(@workflow, branch)
-      done("Recorded #{@tag} on #{branch} in #{recording.commit}, and started #{@workflow} there.")
-    rescue GitHub::Error
-      # The record commit is on its branch, and the branch's next run of the
-      # workflow tests it with the commits after it.
-      stop("#{$ERROR_INFO}; #{untested(recording)}")
+    def pushed(recording, github)
+      recording.doubt.each { @step.note("#{it}.", it) }
+      RecordStart.new(recording, @tag, @workflow).write(@step, github)
     end
 
-    def untested(recording)
-      branch = recording.branch
-      commit = recording.commit[0, 7]
-      "#{@tag} is recorded on #{branch} in #{commit}, and #{@workflow} did not start there; the next run of " \
-        "#{@workflow} on #{branch} tests #{commit}"
+    def started(starts)
+      starts.each do |start|
+        start.tell(@step)
+        @tally.take(start)
+      end
+      0
     end
 
     def done(summary)

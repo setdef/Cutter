@@ -17,6 +17,7 @@ class CarryAnswers
   def give
     answer_release
     answer_line
+    %w[ci.yml per-push.yml].each { answer_start(it) }
   end
 
   private
@@ -24,12 +25,14 @@ class CarryAnswers
   def answer_release
     # A backport policy that keeps the newest line below trunk's living.
     @stand_in.raw("GET #{REPO}/contents/.config/cutter.yml?ref=#{StepEnvironment::SHA}",
-                  "backports:\n  fixed:\n    - newest-minors: 1\n")
+                  "backports:\n  fixed:\n    - newest-minors: 1\n" \
+                  "build-cop:\n  per-push-workflow: per-push.yml\n")
     answer_tags("v1.0.0" => @line, "v1.1.0" => @released)
     on("compare/#{@released}...trunk?per_page=1", { status: "identical" })
     on("compare/#{@released}...release/1.0?per_page=100", { commits: [] })
-    @stand_in.on("POST #{REPO}/actions/workflows/ci.yml/dispatches", {}, 204)
   end
+
+  def answer_start(workflow) = @stand_in.on("POST #{REPO}/actions/workflows/#{workflow}/dispatches", {}, 204)
 
   def answer_line
     on("git/matching-refs/heads/release/?per_page=100", [{ ref: "refs/heads/release/1.0", object: { sha: @line } }])

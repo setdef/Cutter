@@ -32,7 +32,7 @@ class CarrierTest < CarrierTestCase
     clone_with(fixes: [ROUNDS, escapes])
     line = Cutter::ReleaseLine.new("release/1.0", TIP, Cutter::Version::STABLE, [:security])
 
-    Cutter::Carrier.new(github, clones, "ci.yml", "CHANGELOG.md").onto(line, RELEASED, :passed)
+    outcome(:passed, line)
 
     assert_equal [escapes.sha], clones.clone.carried
   end

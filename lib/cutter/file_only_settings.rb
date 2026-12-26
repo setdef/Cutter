@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "backports"
+require_relative "build_cop/file_settings"
 require_relative "declared_files"
 require_relative "project_files"
 require_relative "read_once"
@@ -15,6 +16,8 @@ module Cutter
     end
 
     def backports = Backports.read(@values["backports"].to_h)
+
+    def per_push_workflow = BuildCop::FileSettings.new(@values["build-cop"].to_h).per_push_workflow
 
     def version_files(values = @values) = ProjectFiles.new(DeclaredFiles.of(values), @reads)
 

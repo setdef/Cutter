@@ -47,6 +47,8 @@ class FakeLines
 
   def tested(_workflow, branch, commit) = @held.verdicts.values_at(commit, branch).compact.first || :passed
 
+  def runs_of(_workflow, _commit) = []
+
   def lacks?(_tip, _commit) = @held.lacking
 
   def commits(_base, head)

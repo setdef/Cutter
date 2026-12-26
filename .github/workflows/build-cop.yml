@@ -14,7 +14,8 @@ on:
           The file name, in .github/workflows/, of a workflow that gives each push a run of its own, whose red run
           the build cop judges by the run of its commit's parent, before the CI workflow's. Empty, the default, means
           none. When the commit the run is for has .config/cutter.yml, the build cop reads this setting from the
-          build-cop mapping's key of the same name there, and ignores this input.
+          build-cop mapping's key of the same name there, and ignores this input. The release workflow reads the name
+          only from that file, and starts the workflow after each commit it pushes with the run's token.
         required: false
         type: string
         default: ""

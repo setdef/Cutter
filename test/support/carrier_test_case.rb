@@ -2,6 +2,7 @@
 
 require "stringio"
 require "tmpdir"
+require "cutter/caller_workflows"
 require "cutter/carrier"
 require "cutter/release_line"
 require "cutter/step"
@@ -34,7 +35,8 @@ class CarrierTestCase < Minitest::Test
   def clone_with(**state) = @clones = FakeLineClones.new(**state)
 
   def outcome(state = :passed, line = LINE)
-    Cutter::Carrier.new(@github, @clones, "ci.yml", "CHANGELOG.md").onto(line, RELEASED, state)
+    workflows = Cutter::CallerWorkflows.new("ci.yml", Cutter::PerPushWorkflow.new("", github))
+    Cutter::Carrier.new(github, clones, workflows, "CHANGELOG.md").onto(line, RELEASED, state)
   end
 
   def said(state = :passed, line = LINE)

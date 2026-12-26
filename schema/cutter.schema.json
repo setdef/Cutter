@@ -65,7 +65,7 @@
           }
         },
         "per-push-workflow": {
-          "description": "The file name, in .github/workflows/, of a workflow that gives each push a run of its own, whose red run the build cop judges by the run of its commit's parent, before the CI workflow's. Empty means none.",
+          "description": "The file name, in .github/workflows/, of a workflow that gives each push a run of its own, whose red run the build cop judges by the run of its commit's parent, before the CI workflow's. The release workflow starts it too, beside the CI workflow, after each commit it pushes with the run's token. Empty means none.",
           "type": "string",
           "default": ""
         },

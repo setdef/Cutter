@@ -14,15 +14,19 @@ module Cutter
     # What Cutter does with a line, by what the CI run on its tip says.
     CASES = { passed: LineFixes, running: LineWait, untested: UntestedLine, failed: RedLine }.freeze
 
-    def initialize(github, clones, workflow, changelog)
+    def initialize(github, clones, workflows, changelog)
       @github = github
       @clones = clones
-      @workflow = workflow
+      @workflows = workflows
       @changelog = changelog
     end
 
-    # @dynamic github, workflow
-    attr_reader :github, :workflow
+    # @dynamic github
+    attr_reader :github
+
+    def workflow = @workflows.batched
+
+    def per_push = @workflows.per_push
 
     def clone_of(line) = @clones.of(line, @changelog)
 

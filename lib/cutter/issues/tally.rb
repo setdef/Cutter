@@ -13,6 +13,11 @@ module Cutter
 
       def gone(key) = @cleared << key
 
+      def take(found)
+        @concerns.concat(found.concerns)
+        @cleared.concat(found.cleared)
+      end
+
       def settle(status) = @desk.settle(@concerns, @cleared, status)
     end
   end

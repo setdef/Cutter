@@ -355,6 +355,10 @@ module Cutter
     # branch named `branch`. Raises Cutter::GitHub::Error when GitHub
     # refuses.
     def start_workflow: (String workflow, String branch) -> void
+
+    # Returns every run of the workflow whose file is named `workflow` for
+    # the commit `commit`, whichever event started it.
+    def runs_of: (String workflow, String commit) -> Array[SeenRun]
   end
 
   # What a carrier makes a clone of a line with: LineClones.
@@ -491,6 +495,19 @@ module Cutter
 
     @tips: Hash[String, String]
     @project: Project
+  end
+
+  # What the carry step writes of a line, and tells a person of it: a
+  # LineOutcome, or a StartedLine.
+  interface _LineOutcome
+    # Returns the problems a person has to put right.
+    def concerns: () -> Array[Issues::Concern]
+
+    # Returns the keys of the issues that close.
+    def cleared: () -> Array[String]
+
+    # Writes what came of the line to `step`.
+    def write: (Step step) -> void
   end
 
   # What carrying fixes onto a line came to, which the step writes: a line
@@ -646,15 +663,18 @@ module Cutter
     # The kind of line for each verdict on its tip.
     CASES: Hash[GitHub::verdict, singleton(LineFixes) | singleton(LineWait) | singleton(UntestedLine) | singleton(RedLine)]
 
-    # Asks `github`, makes clones with `clones`, starts the workflow whose
-    # file is named `workflow`, and reads the changelog at `changelog`.
-    def initialize: (_Lines github, _LineClones clones, String workflow, String changelog) -> void
+    # Asks `github`, makes clones with `clones`, starts `workflows`, and
+    # reads the changelog at `changelog`.
+    def initialize: (_Lines github, _LineClones clones, CallerWorkflows workflows, String changelog) -> void
 
     # What it asks GitHub.
     attr_reader github: _Lines
 
-    # The file name of the workflow it starts on a line.
-    attr_reader workflow: String
+    # Returns the file name of the CI workflow it starts on a line.
+    def workflow: () -> String
+
+    # Returns the per-push workflow it starts on a line, beside that one.
+    def per_push: () -> PerPushWorkflow
 
     # Returns a clone of `line`'s branch.
     def clone_of: (ReleaseLine line) -> _LineClone
@@ -669,11 +689,11 @@ module Cutter
     # LineWait, UntestedLine, or RedLine gives. A fetch that GitHub refused
     # for want of access is an UnreadLine. Any other failure of GitHub's or
     # git's is a warning that a later run carries the fixes.
-    def onto: (ReleaseLine line, Tagged released, GitHub::verdict state) -> LineOutcome
+    def onto: (ReleaseLine line, Tagged released, GitHub::verdict state) -> _LineOutcome
 
     @github: _Lines
     @clones: _LineClones
-    @workflow: String
+    @workflows: CallerWorkflows
     @changelog: String
   end
 
@@ -689,7 +709,7 @@ module Cutter
     # those carried, as LinePush does. Returns a line of the summary that
     # says it lacks no fix otherwise, and a notice when every fix was
     # skipped. Clones the line only when it lacks commits.
-    def outcome: () -> LineOutcome
+    def outcome: () -> _LineOutcome
 
     @line: ReleaseLine
     @released: Tagged
@@ -700,7 +720,7 @@ module Cutter
     private def clone: () -> _LineClone
     private def lacking: () -> Array[Fix]
     private def picked: () -> PickedFixes
-    private def held: () -> LineOutcome
+    private def held: () -> _LineOutcome
   end
 
   # The fixes that the commits of a line name, each in a line
@@ -722,7 +742,7 @@ module Cutter
     def initialize: (ReleaseLine line, Tagged _released, Carrier _carrier) -> void
 
     # Returns a line of the summary that says the line waits for the run.
-    def outcome: () -> LineOutcome
+    def outcome: () -> _LineOutcome
 
     @line: ReleaseLine
   end
@@ -732,8 +752,8 @@ module Cutter
     # The line `line`, whose CI `carrier` starts.
     def initialize: (ReleaseLine line, Tagged _released, Carrier carrier) -> void
 
-    # Starts CI on the line, as LineStart does.
-    def outcome: () -> LineOutcome
+    # Starts CI on the line, as LineStart#on_untested does.
+    def outcome: () -> _LineOutcome
 
     @line: ReleaseLine
     @carrier: Carrier
@@ -780,7 +800,7 @@ module Cutter
     # passed, or the line's own commits end; and otherwise a warning with a
     # concern titled `release/1.0 is red, and fixes wait for it`. Carries
     # nothing, and starts nothing.
-    def outcome: () -> LineOutcome
+    def outcome: () -> _LineOutcome
 
     @line: ReleaseLine
     @commits: Array[BuildCop::Commit]
@@ -788,10 +808,10 @@ module Cutter
 
     private def reverts_carried?: (BuildCop::Commit tip) -> bool
     private def failed: () -> String
-    private def reverted: () -> LineOutcome
-    private def waiting: (BuildCop::Commit tip) -> LineOutcome
-    private def exhausted: () -> LineOutcome
-    private def broken: (?String? why) -> LineOutcome
+    private def reverted: () -> _LineOutcome
+    private def waiting: (BuildCop::Commit tip) -> _LineOutcome
+    private def exhausted: () -> _LineOutcome
+    private def broken: (?String? why) -> _LineOutcome
   end
 
   # The fixes tried on a line, each with why it wasn't carried, or nil.
@@ -808,7 +828,7 @@ module Cutter
 
     # Returns a notice that lists the fixes skipped when none was carried,
     # and otherwise what the block returns.
-    def pushed: () { () -> LineOutcome } -> LineOutcome
+    def pushed: () { () -> _LineOutcome } -> _LineOutcome
 
     # Returns a sentence that lists each fix skipped and why, with a space
     # after it, or an empty string when none was skipped.
@@ -838,7 +858,7 @@ module Cutter
     # warning with the line's issue when GitHub refused it, which it does in
     # every run. Otherwise starts the workflow on the line, as LineStart
     # does.
-    def outcome: (TriedFixes tried) -> LineOutcome
+    def outcome: (TriedFixes tried) -> _LineOutcome
 
     @line: ReleaseLine
     @clone: _LineClone
@@ -849,7 +869,7 @@ module Cutter
     private def github: () -> _Lines
     private def answer: () -> PushAnswer
     private def unpushed: () -> (Symbol | String | nil)
-    private def landed: (String done) -> LineOutcome
+    private def landed: (String done) -> _LineOutcome
   end
 
   # The push of the fixes carried onto a line with the GitHub App's token,
@@ -860,7 +880,7 @@ module Cutter
     # with no workflow started, where a refusal of GitHub's to make the
     # App's token that a GitHub::Error#repeats? says every run gets counts
     # as a refusal of the push.
-    def outcome: (TriedFixes tried) -> LineOutcome
+    def outcome: (TriedFixes tried) -> _LineOutcome
 
     private def unpushed: () -> (Symbol | String | nil)
     private def missing: () -> String?
@@ -888,30 +908,59 @@ module Cutter
     # Returns a warning that says `said` and then what LATER says, for a
     # symbol; for a refusal, a warning with the line's issue, as
     # LineConcerns.refused gives it, since a later run is refused the same.
-    def outcome: () -> LineOutcome
+    def outcome: () -> _LineOutcome
 
     @line: ReleaseLine
     @said: String
     @problem: Symbol | String
 
-    private def later: () -> LineOutcome
-    private def refused: () -> LineOutcome
+    private def later: () -> _LineOutcome
+    private def refused: () -> _LineOutcome
   end
 
-  # The start of CI on a line, after a push with the run's token, which
-  # starts no workflow.
+  # The start of the caller's workflows on a line, whose tip has no run of
+  # CI: the CI workflow, and the per-push workflow beside it.
   class LineStart
-    # Starts the carrier's workflow on `line`.
+    # Starts the carrier's workflows on `line`.
     def initialize: (ReleaseLine line, Carrier carrier) -> void
 
-    # Starts the workflow and returns a line of the summary that says `done`
-    # and that it started it, or, when GitHub refuses, a warning that says
-    # the line's next run tests it. Makes the outcome of the class `kind`,
-    # LineOutcome unless the start follows no passing run.
-    def outcome: (String done, ?singleton(LineOutcome) kind) -> LineOutcome
+    # Starts both workflows, after a push with the run's token that left no
+    # run of either, and returns `done` and what came of the starts: a line
+    # of the summary that says that it started CI, or, when GitHub refuses,
+    # a warning that says the line's next run tests it, beside what
+    # PerPushWorkflow#start returns.
+    def after_push: (String done) -> StartedLine
+
+    # Starts CI on a line whose tip has no run of it, as `found` says, and
+    # the per-push workflow unless the tip has a run of that. Returns what
+    # #after_push does, with a line of the summary that leaves the line's
+    # issue as it is.
+    def on_untested: (String found) -> StartedLine
 
     @line: ReleaseLine
     @carrier: Carrier
+
+    private def per_push: () -> PerPushWorkflow
+    private def ci: (String done, singleton(LineOutcome) kind) -> LineOutcome
+  end
+
+  # What came of a line that Cutter started the caller's workflows on.
+  class StartedLine
+    # Holds `outcome`, what came of the line and its CI workflow, and
+    # `starts`, what came of the start of the per-push workflow there.
+    def initialize: (LineOutcome outcome, Array[PerPushStart] starts) -> void
+
+    # Writes the outcome, and then each start, to `step`.
+    def write: (Step step) -> void
+
+    # Returns the problems of the outcome and of the starts.
+    def concerns: () -> Array[Issues::Concern]
+
+    # Returns the keys that the outcome and the starts clear.
+    def cleared: () -> Array[String]
+
+    @outcome: LineOutcome
+    @starts: Array[PerPushStart]
   end
 
   # The newest release from trunk of a project.
@@ -931,7 +980,7 @@ module Cutter
   # its outcome.
   interface _CarryScope
     # Returns what came of each line the run looked at.
-    def outcomes: () -> Array[LineOutcome]
+    def outcomes: () -> Array[_LineOutcome]
   end
 
   # The carry step's inputs, from the step's environment.
@@ -952,7 +1001,7 @@ module Cutter
     @env: _Env
     @now: Time
 
-    private def carriers: (_Lines github, _LineClones clones) -> ^(Project project) -> Carrier
+    private def carriers: (_Settings settings, _Lines github, _LineClones clones) -> ^(Project project) -> Carrier
   end
 
   # The releases that this run published: one, or in a run for trunk, one
@@ -965,7 +1014,7 @@ module Cutter
 
     # Returns what PublishedRelease#outcomes gives for each release, in the
     # order the output lists them.
-    def outcomes: () -> Array[LineOutcome]
+    def outcomes: () -> Array[_LineOutcome]
 
     @released: Array[Hash[String, String]]
     @packages: _Packages
@@ -992,7 +1041,7 @@ module Cutter
     # for each other branch name that no living line has: a line with no
     # branch that the policy retired, and a branch below the release with no
     # tag of its minor version. Returns nothing for a release from a line.
-    def outcomes: () -> Array[LineOutcome]
+    def outcomes: () -> Array[_LineOutcome]
 
     @project: Project
     @released: Tagged
@@ -1000,8 +1049,8 @@ module Cutter
     @carrier: Carrier
 
     private def github: () -> _Lines
-    private def lines: (Version version, Hash[String, String] tips) -> Array[LineOutcome]
-    private def onto: (ReleaseLine line) -> LineOutcome
+    private def lines: (Version version, Hash[String, String] tips) -> Array[_LineOutcome]
+    private def onto: (ReleaseLine line) -> _LineOutcome
   end
 
   # A run of a line's own CI, which carries onto that line what it lacks of
@@ -1020,7 +1069,7 @@ module Cutter
     # summary that leaves it to the run on its tip. Returns a RetiredLine
     # for a line the policy keeps living for neither kind, and nothing for
     # any other run.
-    def outcomes: () -> Array[LineOutcome]
+    def outcomes: () -> Array[_LineOutcome]
 
     @env: _Env
     @packages: _Packages
@@ -1028,7 +1077,7 @@ module Cutter
     @carriers: ^(Project project) -> Carrier
 
     private def branch: () -> String
-    private def onto: (Project project, Version version) -> Array[LineOutcome]
+    private def onto: (Project project, Version version) -> Array[_LineOutcome]
   end
 
   # The line that a run of the line's own CI is for, of one project.
@@ -1043,14 +1092,14 @@ module Cutter
     # neither kind, a GoneLine for a branch with no tag of its minor version,
     # and nothing for a project with no release from trunk, or a line not
     # below it.
-    def outcomes: (LineJudge judge, Integer own) -> Array[LineOutcome]
+    def outcomes: (LineJudge judge, Integer own) -> Array[_LineOutcome]
 
     @carrier: Carrier
     @project: Project
     @line: ReleaseLine
 
     private def github: () -> _Lines
-    private def carried: (JudgedLines judged, Tagged released, Integer own) -> LineOutcome
+    private def carried: (JudgedLines judged, Tagged released, Integer own) -> _LineOutcome
   end
 
   # Which of a project's lines the backport policy keeps living at the time
@@ -1082,7 +1131,7 @@ module Cutter
     # the run on its tip. When another job of the run ended without
     # passing, returns a line of the summary that says the run carries
     # nothing, with no issue.
-    def outcome: (ReleaseLine line, Tagged released) -> LineOutcome
+    def outcome: (ReleaseLine line, Tagged released) -> _LineOutcome
 
     @carrier: Carrier
     @own: Integer
@@ -1116,7 +1165,7 @@ module Cutter
 
     private def carry: (_Settings | UnusableSettings settings, _Lines github, _LineClones clones) -> Integer
     private def quiet: (String message) -> Integer
-    private def settle: (Array[LineOutcome] outcomes) -> Integer
+    private def settle: (Array[_LineOutcome] outcomes) -> Integer
   end
 
   # A minor version from 1.0.0 on below trunk's newest release's minor that
@@ -1202,20 +1251,20 @@ module Cutter
 
     # Returns a RetiredLine for `line`, a branch that exists, when it is a
     # line by a tag of its minor version, and a GoneLine otherwise.
-    def retired: (ReleaseLine line) -> LineOutcome
+    def retired: (ReleaseLine line) -> _LineOutcome
 
     # Returns an outcome for each line of the tags, and each of `branches`,
     # that the policy keeps living for neither kind: a RetiredLine for one
     # whose branch exists in `tips`, the tip of each branch by its name, and
     # is a line by its tag, and a GoneLine for each other, such as a line
     # with no branch, or a branch with no tag.
-    def gone: (Hash[String, String] tips, Array[ReleaseLine] branches) -> Array[LineOutcome]
+    def gone: (Hash[String, String] tips, Array[ReleaseLine] branches) -> Array[_LineOutcome]
 
     @tagged: TaggedLines
     @living: Array[[TaggedLine, Array[Fix::kind]]]
 
     private def living?: (ReleaseLine line) -> bool
-    private def left: (ReleaseLine line, Hash[String, String] tips) -> LineOutcome
+    private def left: (ReleaseLine line, Hash[String, String] tips) -> _LineOutcome
   end
 
   # The rules a backport policy names living lines by.

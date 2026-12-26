@@ -141,7 +141,7 @@ jobs:
 
 Each push gets a group named for its commit, so no push waits behind another's run or replaces it. A rerun and a run started with `workflow_dispatch` each get a separate group, as in your CI workflow, so that a second run of the same commit doesn't wait behind the first.
 
-Then name the workflow in your build cop's workflow, and list it beside your CI workflow by its `name:`, so that either one's run starts the build cop:
+Then, in your build cop's workflow, list it beside your CI workflow by its `name:`, so that either one's run starts the build cop:
 
 <!--
 SPDX-SnippetBegin
@@ -156,23 +156,26 @@ on:
 ```
 <!-- SPDX-SnippetEnd -->
 
+Give the workflow's file name in `.config/cutter.yml`, at your repository's root:
+
 <!--
 SPDX-SnippetBegin
 SPDX-License-Identifier: MIT-0
 SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```yaml
-    with:
-      revert: false
-      per-push-workflow: per-push.yml
+build-cop:
+  per-push-workflow: per-push.yml
 ```
 <!-- SPDX-SnippetEnd -->
 
-Push both files to trunk. From then on, the build cop judges a red run of `per-push.yml` before a red run of your CI workflow, and reverts the one commit it ran once the run of that commit's parent passed: [A per-push workflow](../reference/build-cop.md#a-per-push-workflow).
+The build cop has an input of the same name, but Cutter's release workflow can't read it. The release workflow starts the per-push workflow on each commit it pushes, such as the one that records a release, so that the build cop can judge the next push by its one commit: [The per-push workflow](../reference/release.md#the-per-push-workflow). Once the file has a `build-cop` key, the build cop ignores its `branches` and `days` inputs, so if you give either, move it into the file as [Keep the settings in a file](#keep-the-settings-in-a-file) shows.
+
+Push all three files to trunk. From then on, the build cop judges a red run of `per-push.yml` before a red run of your CI workflow, and reverts the one commit it ran once the run of that commit's parent passed: [A per-push workflow](../reference/build-cop.md#a-per-push-workflow).
 
 ## Keep the settings in a file
 
-Your repository may already have `.config/cutter.yml` for the release workflow. When the file holds only a `build-cop` key, the release and version workflows keep reading their inputs. The build cop reads its `branches`, `per-push-workflow`, and `days` settings from the same file, under a `build-cop` key, so that you give none of them in the workflow that calls it:
+Your repository may already have `.config/cutter.yml` for the release workflow or the per-push workflow's name. When the file holds only a `build-cop` key, the release and version workflows keep reading their inputs. The build cop reads its `branches`, `per-push-workflow`, and `days` settings from the same file, under a `build-cop` key, so that you give none of them in the workflow that calls it:
 
 <!--
 SPDX-SnippetBegin

@@ -739,9 +739,9 @@ module Cutter
   class VersionCommit
     # The commit that writes `writes` on the run's branch, the run's in
     # `env`, on a checkout `checkouts` makes, asking `github`.
-    def initialize: (_Env env, _GitHub github, Array[VersionWrite] writes, _Checkouts checkouts) -> void
+    def initialize: (StepEnv env, _GitHub github, Array[VersionWrite] writes, _Checkouts checkouts) -> void
 
-    # Holds the release, and returns why, as a Hold. A file that holds no
+    # Holds the release, and returns why. A file that holds no
     # line its declaration describes, or states a version that isn't three
     # numbers, holds it with a warning and an issue, a tag on a later commit
     # or another on this one with a notice, and a job of the run that didn't
@@ -753,14 +753,14 @@ module Cutter
     # says, and returns what it returns. Raises GitFailure when git fails to
     # fetch, or for a git command but the push, and GitHub::Error when
     # `github` fails before the push.
-    def release: (Step step, IO | StringIO _err) -> Hold
+    def release: (Step step, IO | StringIO _err) -> _Held
 
-    @env: _Env
+    @env: StepEnv
     @github: _GitHub
     @writes: Array[VersionWrite]
     @push: VersionPush
 
-    private def settled: (Step step, [Array[VersionWrite], Array[VersionWrite]] split) -> Hold
+    private def settled: (Step step, [Array[VersionWrite], Array[VersionWrite]] split) -> _Held
     private def unpassed: (Array[VersionWrite] behind) -> Hold?
     private def commit: () -> String
   end
@@ -770,19 +770,19 @@ module Cutter
   class VersionPush
     # Pushes on the run's branch, the run's in `env`, on a checkout
     # `checkouts` makes, asking `github`.
-    def initialize: (_Env env, _GitHub github, _Checkouts checkouts) -> void
+    def initialize: (StepEnv env, _GitHub github, _Checkouts checkouts) -> void
 
     # Pushes the commit that writes `writes`, with the token VersionToken
     # gives, trying again on the branch's new tip after a lost race, up to
     # CommitTries::TRIES times, and returns what VersionLanding#hold says of
     # it, or the hold of a token that VersionToken#problem says is missing.
-    def hold: (Array[VersionWrite] writes) -> Hold
+    def hold: (Array[VersionWrite] writes) -> _Held
 
-    @env: _Env
+    @env: StepEnv
     @github: _GitHub
     @checkouts: _Checkouts
 
-    private def tried: (Array[VersionWrite] writes, VersionToken token, _Checkout checkout) -> Hold
+    private def tried: (Array[VersionWrite] writes, VersionToken token, _Checkout checkout) -> _Held
   end
 
   # One project's version, to write into the files it declares.
@@ -992,7 +992,7 @@ module Cutter
   # What a run says of its version commit.
   class VersionSaid
     # Says it of `writes`, for the run in `env`.
-    def initialize: (Array[VersionWrite] writes, _Env env) -> void
+    def initialize: (Array[VersionWrite] writes, StepEnv env) -> void
 
     # Returns what each project's files state, as VersionWrite#to_s says,
     # joined by semicolons.
@@ -1007,6 +1007,9 @@ module Cutter
 
     # Returns the file name of the caller's workflow, such as `ci.yml`.
     def workflow: () -> String
+
+    # Returns the run's per-push workflow, as PerPushWorkflow.of gives it.
+    def per_push: (_GitHub github) -> PerPushWorkflow
 
     # Returns the tags of the versions, joined by commas.
     def tags: () -> String
@@ -1027,7 +1030,7 @@ module Cutter
     def stopped: (String problem) -> Hold
 
     @writes: Array[VersionWrite]
-    @env: _Env
+    @env: StepEnv
   end
 
   # What a run says of a version commit once its tries end.
@@ -1039,7 +1042,7 @@ module Cutter
     # `github`.
     def initialize: (_GitHub github, VersionSaid said) -> void
 
-    # Returns a Hold for the result of the tries, as BranchCommit#result
+    # Returns the hold for the result of the tries, as BranchCommit#result
     # gives it, on `checkout`, pushed by `token`: a notice once the commit
     # landed, which says where, and that the run started the caller's
     # workflow there, after a push with the run's token, or that GitHub
@@ -1050,7 +1053,7 @@ module Cutter
     # files, or every try lost a race; a
     # warning when git failed to push and GitHub gave no refusal; and for
     # any other problem, VersionSaid#stopped.
-    def hold: ((String | Symbol) result, _Checkout checkout, VersionToken token) -> Hold
+    def hold: ((String | Symbol) result, _Checkout checkout, VersionToken token) -> _Held
 
     @said: VersionSaid
     @start: VersionStart
@@ -1058,27 +1061,31 @@ module Cutter
     private def changed: () -> Hold
     private def left: (String | Symbol result) -> Hold?
     private def reasons: () -> Hash[String | Symbol, [String, Symbol, String]]
-    private def landed: (String commit, VersionToken token) -> Hold
+    private def landed: (String commit, VersionToken token) -> _Held
   end
 
-  # Starts the caller's workflow for a version commit.
+  # Starts the caller's workflows for a version commit: the CI workflow, and
+  # the per-push workflow beside it.
   class VersionStart
-    # Starts it through `github`, and says so through `said`.
+    # Starts them through `github`, and says so through `said`.
     def initialize: (_GitHub github, VersionSaid said) -> void
 
-    # Starts the workflow on the branch, where the run pushed `commit` with
+    # Starts both workflows on the branch, where the run pushed `commit` with
     # its token, and returns a notice that says where it wrote and that it
-    # started the workflow, or a warning when the workflow didn't start.
-    def on_pushed: (String commit) -> Hold
+    # started CI, or a warning when CI didn't start, beside what
+    # PerPushWorkflow#start returns.
+    def on_pushed: (String commit) -> Holds
 
-    # Returns nil when GitHub lists a run of the workflow for a push or a
-    # dispatch of `tip`, the branch's tip. Otherwise starts the workflow on
-    # the branch, and returns a notice that says so, or a warning when
-    # GitHub didn't list the runs or start the workflow.
-    def on_untested: (String tip) -> Hold?
+    # Returns nil when GitHub lists a run of CI for a push or a dispatch of
+    # `tip`, the branch's tip. Otherwise starts CI on the branch, and the
+    # per-push workflow unless `tip` has a run of that, and returns a notice
+    # that says it started CI, or a warning when GitHub didn't list the runs
+    # or start it, beside what PerPushWorkflow#start_untested returns.
+    def on_untested: (String tip) -> Holds?
 
     @github: _GitHub
     @said: VersionSaid
+    @per_push: PerPushWorkflow
 
     private def tested?: (String tip) -> bool
     private def start: (String said) -> Hold

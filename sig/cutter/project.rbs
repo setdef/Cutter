@@ -190,6 +190,10 @@ module Cutter
     # settings file has none.
     def backports: () -> Backports
 
+    # Returns the file name of the build cop's per-push workflow that the
+    # settings file gives, or an empty string when it gives none.
+    def per_push_workflow: () -> String
+
     # Returns the start of the title of a project's releases, or an empty
     # string for the repository's name.
     def title: () -> String
@@ -229,6 +233,10 @@ module Cutter
 
     # Returns the backport policy, which no input gives.
     def backports: () -> Backports
+
+    # Returns the per-push workflow, which no input of the release workflow
+    # gives.
+    def per_push_workflow: () -> String
 
     # Returns the packages input's problem, as Packages#problem gives it,
     # or BESIDE_PACKAGES for version files beside a packages input that

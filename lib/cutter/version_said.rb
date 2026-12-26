@@ -2,6 +2,7 @@
 
 require_relative "caller_workflow"
 require_relative "hold"
+require_relative "per_push_workflow"
 require_relative "release_concerns"
 
 module Cutter
@@ -18,6 +19,8 @@ module Cutter
     def branch = @env.fetch("GITHUB_REF_NAME")
 
     def workflow = CallerWorkflow.file(@env)
+
+    def per_push(github) = PerPushWorkflow.of(@env, github)
 
     def tags = @writes.map(&:tag).join(", ")
 

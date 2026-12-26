@@ -20,6 +20,10 @@ class CarryTest < Minitest::Test
                  result.output)
   end
 
+  def test_starts_the_settings_files_per_push_workflow_there_too
+    assert_match(%r{^Started per-push.yml on release/1.0.$}, result.summary)
+  end
+
   def test_cherry_picks_the_fix_with_a_line_that_names_it
     assert_match(/\Afix: round half to even\n\n\(cherry picked from commit \h{40}\)\n/, result.message)
   end

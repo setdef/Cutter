@@ -755,10 +755,11 @@ module Cutter
     # summary, and returns 0. Before that, writes each of Recording#doubt as
     # a warning and in the summary. When the workflow doesn't start, says so as a
     # warning and in the summary, with the record commit and that the
-    # branch's next run of the workflow tests it, and returns 0.
-    # When the branch records the release already, says that Cutter made no
+    # branch's next run of the workflow tests it, and returns 0. Either way,
+    # then starts `per_push` there, writes what came of it, and keeps its
+    # problem, or its key as found gone, in the tally. When the branch records the release already, says that Cutter made no
     # commit and started no workflow there, and returns 0.
-    def finish: (Recording recording, _GitHub github) -> Integer
+    def finish: (Recording recording, _GitHub github, PerPushWorkflow per_push) -> Integer
 
     # Writes `message` as a warning annotation and in the summary, and
     # returns 0.
@@ -769,10 +770,30 @@ module Cutter
     @step: Step
     @tally: Issues::Tally
 
+    private def pushed: (Recording recording, _GitHub github) -> void
+    private def started: (Array[PerPushStart] starts) -> Integer
     private def unchanged: (String branch) -> Integer
-    private def start: (_GitHub github, Recording recording) -> Integer
-    private def untested: (Recording recording) -> String
     private def done: (String summary) -> Integer
+  end
+
+  # The start of the caller's CI workflow on a record commit.
+  class RecordStart
+    # The start of the workflow whose file is named `workflow` on the commit
+    # that `recording` pushed for the release of `tag`.
+    def initialize: (Recording recording, String tag, String workflow) -> void
+
+    # Starts it through `github`, and writes to `step`'s summary where the
+    # release is recorded and that the workflow started, or, when it didn't,
+    # a warning that the branch's next run of it tests the commit.
+    def write: (Step step, _GitHub github) -> void
+
+    @recording: Recording
+    @tag: String
+    @workflow: String
+
+    private def branch: () -> String
+    private def commit: () -> String
+    private def untested: () -> String
   end
 
   # The records of one release on the branches it is recorded on.
@@ -803,6 +824,128 @@ module Cutter
     # the ref in the variable `CUTTER_WORKFLOW_REF` of `env`, which holds the
     # repository, the file's path, and the run's ref.
     def self.file: (_Env env) -> String
+  end
+
+  # The workflow that gives each push a run of its own, which the build cop
+  # judges first: Cutter starts it wherever it starts the caller's CI
+  # workflow, so that the build cop can compare the next push's run with one
+  # of its parent.
+  class PerPushWorkflow
+    # What it asks GitHub.
+    interface _Starting
+      # Starts the workflow whose file is named `workflow` on the branch
+      # named `branch`. Raises Cutter::GitHub::Error when GitHub refuses.
+      def start_workflow: (String workflow, String branch) -> void
+
+      # Returns every run of the workflow whose file is named `workflow` for
+      # the commit `commit`.
+      def runs_of: (String workflow, String commit) -> Array[SeenRun]
+    end
+
+    # Returns the workflow that the settings of `env` give, or none when they
+    # give none or give the workflow that the run is of, which Cutter starts
+    # as the CI workflow. It asks `github`.
+    def self.of: (StepEnv env, _Starting github) -> PerPushWorkflow
+
+    # The workflow whose file is named `file`, or none when it is empty.
+    def initialize: (String file, _Starting github) -> void
+
+    # Starts it on the branch named `branch`, and returns what came of it, or
+    # nothing when there is no workflow. Raises nothing when GitHub refuses.
+    def start: (String branch) -> Array[PerPushStart]
+
+    # Does as #start does unless GitHub lists a run of it for a push or a
+    # dispatch of `tip`, the branch's tip, and returns nothing then.
+    def start_untested: (String branch, String tip) -> Array[PerPushStart]
+
+    @file: String
+    @github: _Starting
+
+    private def trying: (String branch) { () -> Array[PerPushStart] } -> Array[PerPushStart]
+    private def started: (String branch) -> Array[PerPushStart]
+  end
+
+  # The workflows of the caller's that Cutter starts on a branch.
+  class CallerWorkflows
+    # Returns those of the run in `env`, as CallerWorkflow.file and
+    # PerPushWorkflow.of give them, asking `github`.
+    def self.of: (StepEnv env, PerPushWorkflow::_Starting github) -> CallerWorkflows
+
+    # Holds `batched`, the file name of the CI workflow, and `per_push`.
+    def initialize: (String batched, PerPushWorkflow per_push) -> void
+
+    # The file name of the CI workflow, whose run may test several commits.
+    attr_reader batched: String
+
+    # The per-push workflow, or one that starts nothing.
+    attr_reader per_push: PerPushWorkflow
+  end
+
+  # The issue Cutter files for a per-push workflow that GitHub refuses to
+  # start on a branch.
+  module PerPushConcern
+    # What the issue says Cutter tried, with the workflow's file at
+    # `%<file>s` and the branch at `%<branch>s`.
+    TRIED: String
+
+    # What the issue says to do, with the same names in it.
+    TODO: String
+
+    # Returns the key of the issue for the branch named `branch`.
+    def self.key: (String branch) -> String
+
+    # Returns the issue for the workflow whose file is named `workflow` on
+    # the branch named `branch`, with `message` as what happened. It shows
+    # both names as code, so that they mention nobody and link nothing.
+    def self.of: (String workflow, String branch, String message) -> Issues::Concern
+  end
+
+  # The start of the per-push workflow on a branch, which GitHub accepted.
+  class PerPushStart
+    # The start of the workflow whose file is named `workflow` on the branch
+    # named `branch`.
+    def initialize: (String workflow, String branch) -> void
+
+    # Writes a line of `step`'s summary that says it started.
+    def tell: (Step step) ?{ () -> void } -> void
+
+    # Returns the problems a person has to put right: none.
+    def concerns: () -> Array[Issues::Concern]
+
+    # Returns the key of the branch's issue about the workflow, which closes.
+    def cleared: () -> Array[String]
+
+    # Returns the level it is said at, `:summary` or `:warning`, and the
+    # message.
+    def said: () -> [Symbol, String]
+
+    # Returns false: no release went out.
+    def released?: () -> bool
+
+    @workflow: String
+    @branch: String
+
+    private attr_reader workflow: String
+    private attr_reader branch: String
+    private def message: () -> String
+  end
+
+  # A start of the per-push workflow that GitHub refused, or that failed.
+  class FailedPerPushStart < PerPushStart
+    # The start that failed with `error`.
+    def initialize: (String workflow, String branch, GitHub::Error error) -> void
+
+    # Writes the message as a warning and a line of `step`'s summary.
+    def tell: (Step step) ?{ () -> void } -> void
+
+    # Returns PerPushConcern.of when the error repeats in every run,
+    # and otherwise nothing.
+    def concerns: () -> Array[Issues::Concern]
+
+    # Returns no key: the branch's issue stays as it is.
+    def cleared: () -> Array[String]
+
+    @error: GitHub::Error
   end
 
   # The release that a run's record step records, as the step's variables
@@ -905,6 +1048,10 @@ module Cutter
     # `## [Unreleased]` and its link as they are, and runs no command. Call
     # it only once #problem is nil.
     def recordings: (_RecordGitHub github, _Checkouts checkouts, ^(String text) -> _Command commands) -> Array[Recording]
+
+    # Returns the per-push workflow of the settings, as PerPushWorkflow.of
+    # gives it, asking `github`.
+    def per_push: (_GitHub github) -> PerPushWorkflow
 
     # Returns `stable`, as a release of the tag, on the commit the run
     # built, of the package the settings' packages name, or of the
