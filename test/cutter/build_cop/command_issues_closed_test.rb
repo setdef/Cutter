@@ -24,9 +24,9 @@ class BuildCopCommandIssuesClosedTest < BuildCopIssuesTestCase
     assert_equal [13], closed
   end
 
-  def test_files_nothing_for_a_step_that_a_later_run_takes
+  def test_files_and_closes_nothing_for_a_step_that_a_later_run_takes
     @clones = FakeClones.new(problem: Cutter::BuildCop::Later.new("git push failed; the next run decides again"))
 
-    assert_equal [0, [12, 13]], [command(ISSUES), closed.sort]
+    assert_equal [0, [13], []], [command(ISSUES), closed, filed]
   end
 end

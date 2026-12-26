@@ -25,6 +25,8 @@ The body gives the run's messages in a fenced code block. GitHub doesn't link a 
 
 A run edits the body of the open issue while its problem lasts, so the body links the newest run. A comment for each run lost, because GitHub notifies every subscriber of each comment, and the build cop runs twice an hour. The run that closes an issue adds a line to its body in the request that closes it.
 
+The build cop leaves a branch's issue open while it runs jobs again, bisects, or waits there. Closing it then lost: a failure from outside the repository turns each push's run red, and each new red run starts with a rerun, so a person would get a new issue for every push.
+
 The issue about an entry under a dated section stays open until a person closes it. A run compares the changelog with the newest release, so after the next release it finds nothing amiss whether or not anyone dealt with the entry, and closing the issue then would claim that the work was done.
 
 ## Traps

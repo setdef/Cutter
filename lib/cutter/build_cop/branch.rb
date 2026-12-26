@@ -2,8 +2,8 @@
 
 require_relative "batch"
 require_relative "ci_run"
-require_relative "clear"
 require_relative "failure"
+require_relative "quiet"
 require_relative "report"
 require_relative "unbranchable"
 require_relative "untested"
@@ -14,6 +14,8 @@ module Cutter
     class Branch
       # What the summary calls a run of the branch's workflow.
       LABEL = CIRun::LABEL
+      # What it says of a branch with no red run.
+      QUIET = Quiet
       # The step for a tip that none of the branch's runs tests.
       UNTESTED = Untested
 
@@ -32,7 +34,8 @@ module Cutter
         # replaced, neither passed nor failed, so its commits belong to the
         # next run that did.
         run = @runs.lazy.map { settle(it, github) }.find(&:counted?)
-        return Clear.new(@name, quiet(run)) unless run&.failed?
+        return quiet.unread unless run
+        return quiet.green(run) if run.passed?
 
         Failure.new(self, run, github, clones).decision
       end
@@ -56,16 +59,11 @@ module Cutter
 
       def shown = Verbatim.new(@name)
 
+      def quiet = self.class::QUIET.new(@name)
+
       def unbased
         "No earlier CI run on #{shown} passed among the runs the build cop read, so it can't tell which commits " \
           "this run tested."
-      end
-
-      def quiet(run)
-        branch = shown
-        return "no CI run on #{branch} passed or failed among the runs the build cop read." unless run
-
-        "#{branch} is green: #{run} passed on #{run.commit[0, 7]}, so there is nothing to do."
       end
     end
   end

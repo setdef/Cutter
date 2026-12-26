@@ -12,6 +12,8 @@ module Cutter
 
       def branch = @decision.branch
 
+      def pending? = @problem ? true : @decision.pending?
+
       def problems = [@problem].compact
 
       def left

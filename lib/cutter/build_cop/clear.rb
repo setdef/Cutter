@@ -25,6 +25,8 @@ module Cutter
 
       def stops? = false
 
+      def pending? = false
+
       def beside(_step) = self
 
       def take(_hands) = nil

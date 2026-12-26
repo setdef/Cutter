@@ -155,6 +155,11 @@ module Cutter
       # right, which fails a run with `revert: true`.
       def stops?: () -> bool
 
+      # Returns true when a later run of the build cop has yet to find out
+      # whether the branch is right: the step runs jobs again, tries a commit,
+      # or waits for a run. An issue open for the branch stays open.
+      def pending?: () -> bool
+
       # Returns this step for a branch whose other step of the run is `step`,
       # or nil: a step that leaves the branch red isn't red once `step` acts
       # on GitHub to put it right.
@@ -705,6 +710,9 @@ module Cutter
       # What the summary calls a run of the branch's workflow: CIRun::LABEL.
       LABEL: String
 
+      # What says that there is nothing to do for the branch: Quiet.
+      QUIET: singleton(Quiet)
+
       # The step for a branch whose tip none of its runs tests: Untested.
       UNTESTED: singleton(Untested)
 
@@ -754,7 +762,7 @@ module Cutter
       private def pass_before: (SettledRun run) -> CIRun?
       private def shown: () -> Verbatim
       private def unbased: () -> String
-      private def quiet: (SettledRun? run) -> String
+      private def quiet: () -> Quiet
     end
 
     # The newest counted CI run of a branch, which failed, as the attempt
@@ -865,7 +873,7 @@ module Cutter
       # Judges the attempts of the run of `failure`.
       def initialize: (Failure failure) -> void
 
-      # Returns a Clear that waits, when the run's latest attempt is a rerun
+      # Returns a Waiting, when the run's latest attempt is a rerun
       # that hasn't ended; what Runnerless#decision decides, when every red
       # job never got a runner; nil, when an attempt after the first failed or
       # timed out with a job that failed, or the run never started and has no
@@ -879,7 +887,7 @@ module Cutter
       @run: SettledRun
 
       private def counted: (RedJobs jobs) -> (Rerun | Report)?
-      private def waiting: () -> Clear
+      private def waiting: () -> Waiting
       private def exhausted: () -> String
     end
 
@@ -1083,8 +1091,51 @@ module Cutter
       # Does nothing, and returns nil, whatever `_hands` is.
       def take: (_Hands _hands) -> problem?
 
+      # Returns false.
+      def pending?: () -> bool
+
       @branch: String
       @why: String
+    end
+
+    # Nothing to do for a branch until a run of it ends.
+    class Waiting < Clear
+      # Returns true.
+      def pending?: () -> bool
+    end
+
+    # The steps for a branch of which no run is red.
+    class Quiet
+      # Makes the steps for the branch named `branch`.
+      def initialize: (String branch) -> void
+
+      # Returns the step for a branch none of whose runs passed or failed.
+      def unread: () -> Clear
+
+      # Returns the step for a branch whose newest run to pass or fail, `run`,
+      # passed.
+      def green: (SettledRun run) -> Clear
+
+      # The steps for a branch of which no per-push run is red.
+      class PerPush < Quiet
+        # Returns the step for a branch none of whose per-push runs passed or
+        # failed.
+        def unread: () -> Clear
+
+        private def subject: () -> String
+      end
+
+      # The end of the sentence that says why there is nothing to judge.
+      UNREAD: String
+
+      # The end of the sentence that says that nothing is left to do.
+      NOTHING: String
+
+      @branch: String
+
+      private attr_reader branch: String
+      private def shown: () -> Verbatim
+      private def subject: () -> String
     end
 
     # A step for a branch that holds a revert and whose tip no CI run tests.
@@ -1141,6 +1192,9 @@ module Cutter
       # Returns the step itself, since it leaves nothing red.
       def beside: (_Decision? _step) -> self
 
+      # Returns false.
+      def pending?: () -> bool
+
       # Does nothing, and returns nil, whatever `_hands` is.
       def take: (_Hands _hands) -> problem?
 
@@ -1158,6 +1212,9 @@ module Cutter
       # Returns the branch's name in bold, the failed run, and that the build
       # cop runs the failed jobs again, with their names.
       def summary: () -> String
+
+      # Returns true.
+      def pending?: () -> bool
 
       # Runs the failed jobs again with `hands`.
       def take: (_Hands hands) -> problem?
@@ -1207,10 +1264,10 @@ module Cutter
     # Tries a commit on a `bisect/` branch, to find the commit that broke a
     # branch among several a run tested.
     class Bisect < Decision
-      # Returns a Clear that waits while `trial` has a run that hasn't ended,
+      # Returns a Waiting while `trial` has a run that hasn't ended,
       # and a Bisect that tries it otherwise, for `failure`, whose run tested
       # `commits`.
-      def self.next: (Failure failure, Array[Commit] commits, Trial trial) -> (Bisect | Clear)
+      def self.next: (Failure failure, Array[Commit] commits, Trial trial) -> (Bisect | Waiting)
 
       # Makes the step that tries `trial`, for `failure`, whose run tested
       # `commits`, oldest first.
@@ -1223,6 +1280,9 @@ module Cutter
       # it tested, the first and the last, the branch the build cop pushes to
       # try a commit, and the jobs it judges the commit by.
       def summary: () -> String
+
+      # Returns true.
+      def pending?: () -> bool
 
       # Pushes the trial's branch and starts CI there with `hands`, and
       # returns nil.
@@ -1260,6 +1320,9 @@ module Cutter
 
       # Returns whether the step leaves the branch red.
       def stops?: () -> bool
+
+      # Returns whether the step leaves the branch to a later run.
+      def pending?: () -> bool
 
       # Returns the same step with its own step beside `step`, which deletes
       # the same branches.
@@ -2381,6 +2444,9 @@ module Cutter
       # What the summary calls a run of the per-push workflow: `per-push run`.
       LABEL: String
 
+      # What says that there is nothing to do for the branch: Quiet::PerPush.
+      QUIET: singleton(Quiet)
+
       # The step for a branch whose tip no per-push run tests:
       # Untested::PerPush.
       UNTESTED: singleton(Untested)
@@ -3003,6 +3069,10 @@ module Cutter
       # Returns the name of the decision's branch.
       def branch: () -> String
 
+      # Returns true when the decision is pending, or a problem kept its step
+      # from being taken.
+      def pending?: () -> bool
+
       # Returns the problem, or nothing.
       def problems: () -> Array[problem]
 
@@ -3021,14 +3091,17 @@ module Cutter
       def initialize: (Array[Taken] taken) -> void
 
       # Hands `desk` a Concerns.branch for each branch with something left,
-      # the keys of the others and of Concerns::SETUP as found gone, and
-      # `status`, and returns what `desk` settles on.
+      # `status`, and as found gone the keys of Concerns::SETUP and of each
+      # other branch that no step leaves pending, and returns what `desk`
+      # settles on.
       def settle: (Issues::_Desk desk, Integer status) -> Integer
 
+      @taken: Hash[String, Array[Taken]]
       @lines: Hash[String, Array[String]]
 
       private def red: () -> Hash[String, Array[String]]
       private def cleared: () -> Array[String]
+      private def pending: () -> Array[String]
     end
 
     # The summary of a run that decided its branches' steps.

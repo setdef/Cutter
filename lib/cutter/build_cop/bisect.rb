@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require_relative "clear"
 require_relative "decision"
+require_relative "waiting"
 
 module Cutter
   module BuildCop
@@ -10,8 +10,8 @@ module Cutter
         run = trial.running
         return new(failure, commits, trial) unless run
 
-        Clear.new(failure.branch, "#{failure.run} #{failure.red_jobs.outcome}, and the build cop bisects the " \
-                                  "#{commits.size} commits it tested: it waits for #{run}, #{trial.place}.")
+        Waiting.new(failure.branch, "#{failure.run} #{failure.red_jobs.outcome}, and the build cop bisects the " \
+                                    "#{commits.size} commits it tested: it waits for #{run}, #{trial.place}.")
       end
 
       def initialize(failure, commits, trial)
@@ -21,6 +21,8 @@ module Cutter
       end
 
       def action = "bisect"
+
+      def pending? = true
 
       def summary
         shorts = @commits.map(&:short)

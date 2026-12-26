@@ -25,7 +25,7 @@ module Cutter
                  "it stopped.",
           todo: "Put #{shown} right: fix or revert the commit in the lines under What happened, or put right what " \
                 "GitHub refused, such as a branch rule that doesn't let `github-actions[bot]` push. The build cop " \
-                "closes this issue once a run of it leaves nothing on #{shown} for a person."
+                "closes this issue once #{shown} is green or holds a revert of the commit that broke it."
         )
       end
 

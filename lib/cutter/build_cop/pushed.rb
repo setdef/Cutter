@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "batch"
-require_relative "clear"
+require_relative "waiting"
 
 module Cutter
   module BuildCop
@@ -31,8 +31,8 @@ module Cutter
       end
 
       def waiting(parent)
-        Clear.new(@failure.branch, "#{@failure.run} failed, and #{parent}, of its parent, #{parent.commit[0, 7]}, " \
-                                   "hasn't passed or failed, so the build cop waits for it.")
+        Waiting.new(@failure.branch, "#{@failure.run} failed, and #{parent}, of its parent, #{parent.commit[0, 7]}, " \
+                                     "hasn't passed or failed, so the build cop waits for it.")
       end
     end
   end

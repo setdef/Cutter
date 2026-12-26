@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-require_relative "clear"
 require_relative "report"
 require_relative "rerun"
 require_relative "runnerless"
+require_relative "waiting"
 
 module Cutter
   module BuildCop
@@ -39,8 +39,8 @@ module Cutter
       end
 
       def waiting
-        Clear.new(@failure.branch, "#{@run} failed, and its attempt #{@run.attempts} hasn't ended, so the build " \
-                                   "cop waits for it.")
+        Waiting.new(@failure.branch, "#{@run} failed, and its attempt #{@run.attempts} hasn't ended, so the build " \
+                                     "cop waits for it.")
       end
 
       def exhausted

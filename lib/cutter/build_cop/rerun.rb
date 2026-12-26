@@ -7,6 +7,8 @@ module Cutter
     class Rerun < Decision
       def action = "rerun"
 
+      def pending? = true
+
       def summary
         said("A failed job could be flaky, so the build cop runs its failed jobs again: #{failure.red_jobs}.")
       end

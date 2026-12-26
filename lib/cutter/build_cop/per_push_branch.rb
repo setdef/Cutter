@@ -9,6 +9,7 @@ module Cutter
     class PerPushBranch < Branch
       # What the summary calls a run of the per-push workflow.
       LABEL = "per-push run"
+      QUIET = Quiet::PerPush
       UNTESTED = Untested::PerPush
 
       def judge(failure)
@@ -25,14 +26,6 @@ module Cutter
       def alone(failure, why)
         Clear.new(name, "#{failure.run} failed, and #{why}, so the build cop can't judge its commit alone, and " \
                         "leaves it to the CI workflow's runs.")
-      end
-
-      private
-
-      def quiet(run)
-        return "no per-push run on #{shown} passed or failed among the runs the build cop read." unless run
-
-        "the per-push workflow is green: #{run} passed on #{run.commit[0, 7]}, so there is nothing to do."
       end
     end
   end

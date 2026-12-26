@@ -6,7 +6,8 @@ module Cutter
   module BuildCop
     class Left
       def initialize(taken)
-        @lines = taken.group_by(&:branch).transform_values { it.flat_map(&:left) }
+        @taken = taken.group_by(&:branch)
+        @lines = @taken.transform_values { it.flat_map(&:left) }
       end
 
       def settle(desk, status)
@@ -19,7 +20,13 @@ module Cutter
 
       def cleared
         # A run that took its steps got past the requests every run makes.
-        [Concerns::SETUP, *(@lines.keys - red.keys).map { Concerns.key(it) }]
+        [Concerns::SETUP, *(@taken.keys - red.keys - pending).map { Concerns.key(it) }]
+      end
+
+      def pending
+        # The branch may turn red for the same cause again, and a person who
+        # heard of it once would hear of it again in another issue.
+        @taken.select { |_branch, taken| taken.any?(&:pending?) }.keys
       end
     end
   end

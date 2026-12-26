@@ -22,6 +22,8 @@ module Cutter
 
       def stops? = @decision.stops?
 
+      def pending? = @decision.pending?
+
       def beside(step) = Bisected.new(@decision.beside(step), @branches)
 
       def take(hands)
