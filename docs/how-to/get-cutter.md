@@ -8,8 +8,8 @@ You don't need Ruby. Each archive holds `cutter`, the Ruby it runs on, and Cutte
 
 | Your computer | Archive |
 | - | - |
-| Linux on x86-64 | `cutter-x86_64-linux.tar.gz` |
-| Linux on ARM64 | `cutter-aarch64-linux.tar.gz` |
+| Linux on x86-64, with glibc 2.28 or later | `cutter-x86_64-linux.tar.gz` |
+| Linux on ARM64, with glibc 2.39 or later | `cutter-aarch64-linux.tar.gz` |
 | macOS 26 or later, on Apple silicon | `cutter-arm64-darwin.tar.gz` |
 | Windows on x64 | `cutter-x64-mingw-ucrt.zip` |
 

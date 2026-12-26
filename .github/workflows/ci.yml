@@ -139,35 +139,21 @@ jobs:
     defaults:
       run:
         shell: bash
-    env:
-      BUNDLE_FROZEN: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Gems in Fledge's bundle compile C, and the Windows runner's MSYS2 has
-      # no compiler. setup-ruby puts one on the PATH, with a Ruby that the
-      # next step puts Outfit's ahead of.
-      - if: runner.os == 'Windows'
-        uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
-        with:
-          ruby-version: "4.0"
-          bundler: none
       - uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
         with:
           version: 2026.11.7
-          install_args: http:outfit-ruby
+          install_args: http:outfit-ruby github:setdef/Fledge
           add_shims_to_path: false
-      - name: Install Fledge
-        working-directory: build
-        run: bundle install
       - name: Write the folder Fledge builds from
         env:
           VERSION: ${{ needs.version.outputs.version }}
         run: ruby bin/app-source "$RUNNER_TEMP/cutter" "$VERSION" "$GITHUB_SHA"
       - name: Build the app
-        working-directory: build
-        run: bundle exec fledge build "$RUNNER_TEMP/cutter" --out "$RUNNER_TEMP/dist"
+        run: fledge build "$RUNNER_TEMP/cutter" --out "$RUNNER_TEMP/dist"
       # The app runs from the folder Fledge leaves beside the archive. lint
       # checks this repository's changelog, which it finds through git.
       - name: Run the app

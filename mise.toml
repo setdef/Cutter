@@ -10,11 +10,13 @@ uv = "0.13.8"
 # On Windows, reuse finds no libmagic, so it needs a pure-Python module to
 # detect file encodings.
 "pipx:reuse" = { version = "6.3.0", python = "3.14.10", extras = "charset-normalizer" }
+# Fledge builds the cutter app, which carries the Ruby of this release of
+# Fledge, not the one below. Fledge is its release's app, which holds the Ruby
+# it runs on, and it has none for an Intel Mac, so mise skips it there.
+"github:setdef/Fledge" = { version = "0.34.0", strip_components = 1, bin_path = ".", os = ["linux", "macos/arm64", "windows"] }
 
-# The Ruby that runs Cutter in callers' jobs, Cutter's gates, and Fledge, which
-# builds the cutter app: Outfit's default build. Fledge stops unless its Ruby
-# has the minor version of the Ruby it puts in the app, which is one that
-# Fledge releases, not this one.
+# The Ruby that runs Cutter in callers' jobs and Cutter's gates: Outfit's
+# default build.
 #
 # exe/install-ruby reads the linux-x64 line, so keep each platform on one line,
 # with its url before its checksum. Each checksum is the SHA-256 in the

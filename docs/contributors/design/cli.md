@@ -39,7 +39,7 @@ Every option of every command is parsed on every line, because `OptionParser` pe
 
 ## How the app is built
 
-`cutter` ships as a [Fledge](https://github.com/setdef/Fledge) app per platform. `tasks/app_source.rb` writes a copy of what the app needs outside the checkout, with Fledge's settings, and stamps the copy with the version and commit. The copy has no `Gemfile`, so Fledge ships it without gems and the launcher starts the program without Bundler, as the workflows run it. Building the checkout lost: Fledge ships every gem `bundle exec` sets up, which would put RuboCop and Steep in the app.
+`cutter` ships as a [Fledge](https://github.com/setdef/Fledge) app per platform. `tasks/app_source.rb` writes a copy of what the app needs outside the checkout, with Fledge's settings, and stamps the copy with the version and commit. The copy has no `Gemfile`, so Fledge ships it without gems and the launcher starts the program without Bundler, as the workflows run it. Building the checkout lost: Fledge ships the gems of the `Gemfile`'s default group, where Cutter's development and test gems are, which would put RuboCop and Steep in the app. Fledge is an app of its own, on the Ruby it puts in the apps it builds, so that Ruby and the one `mise.toml` pins for the workflows move apart.
 
 ## Traps
 

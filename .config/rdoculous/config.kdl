@@ -1,10 +1,13 @@
 // The settings of Cutter's documentation site at
 // https://cutter.setdef.com/docs/, which RDoculous builds from trunk and from
-// the newest release. This file, as trunk has it, applies to both.
+// the newest release of each minor version. This file, as trunk has it, applies
+// to them all.
 name "Cutter"
 theme "folio"
 
-versions "latest-and-trunk"
+// One set of pages for each minor version. Before 1.0.0 a minor version may
+// break things, and projects still pin those releases.
+versions "minor"
 
 // A reader arrives at the newest release's README, which says what Cutter is,
 // not at a list of versions.
