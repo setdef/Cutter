@@ -25,10 +25,7 @@ module Cutter
       end
 
       def undoes?(later, commit)
-        @fetch.call(later, commit)
-        # A commit that undoes another holds the tree that the revert of
-        # the other makes on the commit's own parent.
-        Reversal.new(@git, commit, "#{later}^").tree == @git.run(["rev-parse", "#{later}^{tree}"]).strip
+        @checkout.undoes?(later, commit)
       rescue FetchDenied
         # Every run gets the same answer, which a commit the remote lacks
         # doesn't give.

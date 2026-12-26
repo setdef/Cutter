@@ -2,6 +2,7 @@
 
 require "test_helper"
 require "cutter/build_cop/clone"
+require "cutter/checkout"
 
 class BuildCopCloneOldGitTest < Minitest::Test
   LATER = "a" * 40
@@ -26,13 +27,18 @@ class BuildCopCloneOldGitTest < Minitest::Test
     def run(*, **) = @tree
   end
 
-  class Checkout
+  class Checkout < Cutter::Checkout
+    def initialize(git) = super(git, "", nil)
+
     def branch = "trunk"
 
     def fetch(*, **) = nil
   end
 
-  def self.clone_on(status) = Cutter::BuildCop::Clone.new(Checkout.new, Git.new(status))
+  def self.clone_on(status)
+    git = Git.new(status)
+    Cutter::BuildCop::Clone.new(Checkout.new(git), git)
+  end
 
   def test_stops_for_a_git_that_doesnt_know_the_option_of_merge_tree
     stopped = assert_raises(Cutter::OldGit) { self.class.clone_on(OLD_GIT).undoes?(LATER, COMMIT) }

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
+require_relative "build_cop/reversal"
 require_relative "checkout_file"
+require_relative "fetch_answer"
 
 module Cutter
   class Checkout
@@ -42,6 +44,14 @@ module Cutter
     def stage
       @git.run(%w[add -A])
       @git.run(%w[diff --cached --name-only -z --no-renames]).split("\0")
+    end
+
+    def undoes?(later, commit)
+      # A commit that undoes another holds the tree that the revert of the
+      # other makes on the commit's own parent, so each is needed with its
+      # parent, which the branch's tip may be far ahead of.
+      FetchAnswer.guarding(branch) { fetch(later, commit, depth: 2) }
+      BuildCop::Reversal.new(@git, commit, "#{later}^").tree == @git.run(["rev-parse", "#{later}^{tree}"]).strip
     end
 
     def commit(message) = @git.run(["commit", "-q", "-m", message], variables: IDENTITY)

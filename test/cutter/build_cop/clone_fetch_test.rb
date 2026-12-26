@@ -2,6 +2,7 @@
 
 require "test_helper"
 require "cutter/build_cop/clone"
+require "cutter/checkout"
 
 class BuildCopCloneFetchTest < Minitest::Test
   LATER = "a" * 40
@@ -10,10 +11,15 @@ class BuildCopCloneFetchTest < Minitest::Test
   FORBIDDEN = "fatal: unable to access '#{URL}': The requested URL returned error: 403\n".freeze
   BAD_GATEWAY = "fatal: unable to access '#{URL}': The requested URL returned error: 502\n".freeze
 
-  Checkout = Struct.new(:err) do
+  class Checkout < Cutter::Checkout
+    def initialize(err)
+      super(nil, "", nil)
+      @err = err
+    end
+
     def branch = "trunk"
 
-    def fetch(*, **) = raise(Cutter::GitFailure.new("git fetch failed", stderr: err))
+    def fetch(*, **) = raise(Cutter::GitFailure.new("git fetch failed", stderr: @err))
   end
 
   def self.fetching(err, ask, *) = Cutter::BuildCop::Clone.new(Checkout.new(err), nil).public_send(ask, *)

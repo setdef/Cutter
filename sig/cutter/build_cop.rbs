@@ -988,6 +988,18 @@ module Cutter
       @parents: Array[String]
     end
 
+    # What judges with git which commit of a branch undoes another.
+    interface _Judge
+      # Returns what _Clone#undoes? returns.
+      def undoes?: (String later, String commit) -> bool
+    end
+
+    # Where Reverts gets what judges the commits of a branch.
+    interface _Judges
+      # Returns what judges the commits of the branch named `branch`.
+      def of: (String branch) -> _Judge
+    end
+
     # Which commits of a branch revert which. A commit reverts another only
     # when a line `This reverts commit SHA.` of its message holds the other's
     # SHA, and it undoes the other's change, as a clone of the branch judges
@@ -1001,20 +1013,20 @@ module Cutter
       # own that it asks `clones` for, only when a line of a commit's message
       # holds the SHA of the commit it judges it against. It never judges in
       # the clone that makes a revert, which each judgment would reset.
-      def initialize: (_Clones clones, String branch) -> void
+      def initialize: (_Judges clones, String branch) -> void
 
       # Returns true when `later` reverts `commit`. Asks the clone only when
       # a line of `later`'s message holds `commit`'s SHA, and once for each
       # pair in a run.
       def of?: (Commit later, Commit commit) -> bool
 
-      @clones: _Clones
+      @clones: _Judges
       @branch: String
-      @clone: _Clone?
+      @clone: _Judge?
       @undone: Hash[Array[Commit], bool]
 
       private def undone?: (Commit later, Commit commit) -> bool
-      private def clone: () -> _Clone
+      private def clone: () -> _Judge
     end
 
     # The branches the build cop guards, as the `branches` input names them.

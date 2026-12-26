@@ -381,6 +381,15 @@ module Cutter
     # it changes, adds, or deletes.
     def stage: () -> Array[String]
 
+    # Fetches as #fetch does, with the commits `later` and `commit`, by their
+    # full SHAs, and returns true when `later`'s tree is the one that a
+    # revert of `commit` makes on `later`'s parent, as BuildCop::Reversal
+    # makes it. Returns false when `commit` has no parent. Raises FetchDenied
+    # when GitHub refused the fetch for want of access, GitFailure when it
+    # failed otherwise, as for a commit the remote lacks, and OldGit when git
+    # is older than 2.40.
+    def undoes?: (String later, String commit) -> bool
+
     # Commits what is staged with `message`, as IDENTITY.
     def commit: (String message) -> void
 
@@ -466,6 +475,10 @@ module Cutter
 
     # Writes `text` to the file at `path`.
     def write: (String path, String text) -> void
+
+    # Fetches as #fetch does, and returns true when the commit `later` undoes
+    # the commit `commit`, both by their full SHAs.
+    def undoes?: (String later, String commit) -> bool
 
     # Stages every change, and returns the path of each file it changes.
     def stage: () -> Array[String]
