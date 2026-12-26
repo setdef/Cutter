@@ -83,7 +83,7 @@ The build cop reverts only what it can revert safely and push with the token it 
 - **A revert,** and Cutter's record commits, which nobody should need to undo.
 - **Cutter's version commit.** Cutter's release workflow writes a release's version into your version files in this commit, and a revert of it comes back: the next passing run finds that the files don't state the version it previews, and writes the commit again. A person fixes the cause, in the `version-files` declarations or in what the version broke, such as a lockfile that a locked install refuses.
 
-Each of these leaves trunk red, and the build cop's run fails with the reason, so it shows in your Actions tab.
+Each of these leaves trunk red. The build cop files an issue in your repository with the reason, or, when GitHub refuses it the issue, its run fails, so you hear of it either way.
 
 ## What it costs
 
