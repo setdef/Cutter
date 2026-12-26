@@ -8,12 +8,11 @@ module Cutter
       @concern = concern
     end
 
-    # @dynamic concern
-    attr_reader :concern
+    def concerns = [@concern].compact
 
     def key = "carry #{@line}"
 
-    def cleared = key
+    def cleared = [key]
 
     def write(step) = step.summarize(summary)
 
@@ -24,7 +23,7 @@ module Cutter
   end
 
   module Unsettled
-    def cleared = nil
+    def cleared = []
   end
 
   class LineUnsettled < LineOutcome

@@ -39,7 +39,7 @@ module Cutter
     def settle(outcomes)
       outcomes.each { it.write(@step) }
       # A line looked at and found well has no open issue.
-      @desk.settle(outcomes.filter_map(&:concern), outcomes.filter_map(&:cleared), 0)
+      @desk.settle(outcomes.flat_map(&:concerns), outcomes.flat_map(&:cleared), 0)
     end
   end
 end

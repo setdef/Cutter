@@ -19,7 +19,7 @@ class CarrierRedTest < CarrierTestCase
   end
 
   def test_waits_with_no_concern_on_a_line_whose_tip_reverts_a_fix_cutter_carried_and_another_is_left_to_revert
-    assert_nil concern(PICK, DUE_PICK, UNDONE, verdicts: PUSHED)
+    assert_empty titles(PICK, DUE_PICK, UNDONE, verdicts: PUSHED)
   end
 
   def test_files_a_concern_for_a_line_whose_tip_reverts_the_last_fix_cutter_carried_since_its_passing_run
@@ -42,10 +42,10 @@ class CarrierRedTest < CarrierTestCase
 
   private
 
-  def concern(*commits, verdicts: {})
+  def titles(*commits, verdicts: {})
     hold(commits: { "release/1.0" => commits }, verdicts:)
-    outcome(:failed).concern
+    outcome(:failed).concerns.map(&:title)
   end
 
-  def title(*, **) = concern(*, **).title
+  def title(*, **) = titles(*, **).fetch(0)
 end

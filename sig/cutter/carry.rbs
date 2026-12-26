@@ -501,16 +501,16 @@ module Cutter
     # problem a person has to put right, or nil.
     def initialize: (ReleaseLine line, String summary, ?Issues::Concern? concern) -> void
 
-    # The problem a person has to put right, or nil.
-    attr_reader concern: Issues::Concern?
+    # Returns the problems a person has to put right.
+    def concerns: () -> Array[Issues::Concern]
 
     # Returns the key of the line's problem, such as `carry release/1.0`,
     # whether or not there is one now.
     def key: () -> String
 
-    # Returns the key of the line's issue, which closes, since the look that
-    # this outcome tells of found the line well.
-    def cleared: () -> String?
+    # Returns the keys of the issues that close: the line's, since the look
+    # that this outcome tells of found the line well.
+    def cleared: () -> Array[String]
 
     # Writes the summary as a line of `step`'s summary.
     def write: (Step step) -> void
@@ -525,8 +525,8 @@ module Cutter
   # What an outcome that says nothing of how its line stands has: a CI run
   # that hasn't ended, a request that failed, or a problem for a person.
   module Unsettled
-    # Returns nil: the line's issue stays as it is.
-    def cleared: () -> nil
+    # Returns no key: the line's issue stays as it is.
+    def cleared: () -> Array[String]
   end
 
   # An outcome of a look that found nothing of how the line stands, a line
@@ -1103,7 +1103,7 @@ module Cutter
 
     # Writes what came of each line the scope of `inputs` looks at, asking
     # `github` and cloning with `clones`, and hands the desk each line's
-    # concern, and the key of each line with none, to close its issue.
+    # concerns, and the keys each line clears, to close their issues.
     # Returns the exit status the desk gives. The packages come from the
     # settings CarryInputs#settings reads. A missing token, settings with a
     # problem, and a failure of GitHub's before any line, are a warning, and
