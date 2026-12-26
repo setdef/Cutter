@@ -4,14 +4,14 @@ require_relative "version"
 
 module Cutter
   class StatedFile
-    def initialize(file, text, entry = nil)
+    def initialize(file, text, declaration = file)
       @file = file
       @text = text
-      @entry = entry
+      @declaration = declaration
     end
 
-    # @dynamic file, entry
-    attr_reader :file, :entry
+    # @dynamic file, declaration
+    attr_reader :file, :declaration
 
     def of(entry) = StatedFile.new(@file, @text, entry)
 

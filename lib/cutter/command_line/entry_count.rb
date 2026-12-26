@@ -12,7 +12,7 @@ module Cutter
       def lacking
         return [] unless @places.zero?
 
-        [["#{@entry} covers no place that states a version Cutter changes", @entry.steps]]
+        [["#{@entry} covers no place that states a version Cutter changes: #{@entry.sought}", @entry.steps]]
       end
 
       def to_h = { entry: @entry.key, pattern: @entry.pattern, places: @places, files: @files }

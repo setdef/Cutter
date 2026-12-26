@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "byte_lines"
+require_relative "sought"
 require_relative "version_around"
 require_relative "version_place"
 require_relative "version_section"
@@ -21,6 +22,11 @@ module Cutter
 
     # @dynamic key
     attr_reader :key
+
+    def sought
+      before, after, below = @key
+      Sought.new(before, after, below)
+    end
 
     def where(_text) = ""
 

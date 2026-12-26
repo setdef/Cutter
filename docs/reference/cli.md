@@ -63,11 +63,19 @@ Each problem is in the words of Cutter's workflows, where they have one, so the 
 - **In a settings file,** each reason [The settings file](release.md#the-settings-file) gives for a file Cutter can't use, and each reason [the build cop's section](build-cop.md#the-settings-file) adds. For a settings file Cutter can't use, `cutter lint` doesn't check a changelog, since the workflows stop before they read one.
 - **In a changelog,** that it doesn't exist, is a symbolic link, or isn't UTF-8, and otherwise every problem the release workflow's reader finds, such as a heading under `## [Unreleased]` that Cutter doesn't read, all in one run, where a run of the release workflow stops at the first.
 
-**The version files the settings list,** as they are on disk. A problem, at the place of the entry or of `version-files`, is:
+**The version files the settings list,** as they are on disk, committed or not. `cutter lint` fails a file that [a release run](release.md#version-files) would stop at, so that you learn of a paragraph you rewrapped or a file you moved before a release does. A problem, at the place of the entry, is:
 
-- a file with a `path` that isn't there, or that has no line its entry describes;
+- a file with a `path` that isn't there or is a symbolic link, that has no line its entry describes, or whose line states a version Cutter can't read, such as `1.02.0` ([A version higher than the preview](release.md#a-version-higher-than-the-preview) lists the ones it reads);
 - an entry with `paths`, or one that [every package shares](release.md#entries-every-package-shares), that covers no place in any package; and
 - entries with `paths` that match more files than Cutter reads in one run: [Places in many files](release.md#places-in-many-files).
+
+A version higher than your last release passes, since you may have raised it on purpose. A project that declares no `version-files`, or an empty list, gets none of these problems, since Cutter leaves out a file it finds by itself when the line is gone.
+
+Each message says which file or entry it is about, what is wrong, in the words of a release run where one has them, and the texts Cutter looked for:
+
+```text
+.config/cutter.yml:3:5: README.md has no line its declaration describes: Cutter looks for a version after "tag: \"v" and before "\"", below a line that starts with "## Install"
+```
 
 **A gem's `Gemfile.lock` left out of `version-files`** is a problem too, at the place of `version-files`. `cutter lint` reports it when a declared file is a gem's version file, a `.gemspec` or a `lib/NAME/version.rb`, and git tracks a `Gemfile.lock` whose `PATH` section locks that gem, and no entry writes the gem's line there. Bundler refuses to install from such a file once Cutter raises the version. [Version files](release.md#version-files) shows how to declare it. A project that declares no `version-files` has its lockfile found by Cutter, so `cutter lint` reports none for it.
 
@@ -370,7 +378,7 @@ A refusal is one line, `cutter:` and what `cutter` found and what to do, such as
 
 An unexpected error is one line that gives its class and says to run `cutter` again with `--debug`. With `--debug`, or `DEBUG` set and not empty, the line says to report it on the [Cutter forum](https://forum.setdef.com/c/cutter), with its address, and the error's trace follows. The help of `cutter` gives the same address for questions and problems.
 
-Without `--debug`, no message holds more of a file than a key's path, or the words of the command line: a refusal's message comes from Cutter's workflows, whose messages hold no more, and an unexpected error shows only its class. A trace from `--debug` can hold more.
+Without `--debug`, no message that stops `cutter` holds more of a file than a key's path, or the words of the command line: a refusal's message comes from Cutter's workflows, whose messages hold no more, and an unexpected error shows only its class. A trace from `--debug` can hold more.
 
 ### Text from your repository
 

@@ -32,14 +32,24 @@ module Cutter
     # Reads `declaration`: its `path`, and either the `kind` of KINDS whose
     # lines it takes, with the `name` of the package for a kind whose lines
     # name it, or its own `before`, `after`, and optional `below`. Returns
-    # one VersionFile for each line, in the kind's order.
-    def self.declared: (Hash[String, untyped] declaration) -> Array[VersionFile]
+    # one VersionFile for each line, in the kind's order. With `place`, the
+    # declaration's place in the settings file, each keeps it.
+    def self.declared: (Hash[String, untyped] declaration, ?KeyPath? place) -> Array[VersionFile]
 
     # The file at `path` whose version stands on `line`.
-    def initialize: (String path, VersionLine | CoveredLines line) -> void
+    def initialize: (String path, VersionLine | CoveredLines line, ?KeyPath? place) -> void
+
+    # Returns the keys and indexes from the settings file's top to the file's
+    # declaration, or nil for a file made without its place.
+    def steps: () -> Array[String | Integer]?
+
+    # Returns the texts the file's line is found by.
+    def sought: () -> Sought
 
     # The file's path, from the repository's root.
     attr_reader path: String
+
+    @place: KeyPath?
 
     # Returns the version that `text`, the file's contents, states, as
     # VersionLine#stated finds it.
@@ -126,6 +136,9 @@ module Cutter
 
     # Returns none.
     def pins: () -> Array[VersionLine]
+
+    # Returns the texts of the line.
+    def sought: () -> Sought
 
     # Returns the covered places in `text`, in order.
     def places: (String text) -> Array[VersionPlace]
@@ -255,21 +268,36 @@ module Cutter
     # Returns the keys and indexes from the settings file's top to the entry.
     def steps: () -> Array[String | Integer]
 
+    # Returns the texts the entry's places are found by, or for an entry with
+    # a `kind`, those of each line of the kind.
+    def sought: () -> (Sought | String)
+
     # Returns the place and the pattern, such as `version-files[0], whose
     # paths are docs/*.md,`.
     def to_s: () -> String
 
     @place: KeyPath
     @whose: String
+    @declaration: Hash[String, untyped]
   end
 
   # What an entry that covers no place says in place of what a file states.
   class Uncovered
-    # Says `words` of `entry`.
-    def initialize: (EntryName entry, String words) -> void
+    # Says `words` of `entry`. `sought` is the texts the entry looked for, or
+    # nil when its words say nothing of them.
+    def initialize: (EntryName entry, String words, ?(Sought | String)? sought) -> void
 
     # The entry.
     attr_reader entry: EntryName
+
+    # The texts the entry looked for, or nil.
+    attr_reader sought: (Sought | String)?
+
+    # Returns the entry's keys and indexes, as EntryName#steps does.
+    def steps: () -> Array[String | Integer]
+
+    # Returns itself, which knows the entry's place and texts.
+    def declaration: () -> Uncovered
 
     # Returns none.
     def places: () -> Array[VersionPlace]
@@ -674,14 +702,15 @@ module Cutter
   # What one version file states.
   class StatedFile
     # The file `file`, whose text is `text`, or nil when it is no file, and
-    # which `entry` covers, or nil for one that no entry with `paths` does.
-    def initialize: (VersionFile file, String? text, ?EntryName? entry) -> void
+    # which `declaration` declares: the entry with `paths`, or that every
+    # package shares, that covers it, or else the file itself.
+    def initialize: (VersionFile file, String? text, ?(EntryName | VersionFile) declaration) -> void
 
     # The file.
     attr_reader file: VersionFile
 
-    # The entry that covers the file, or nil.
-    attr_reader entry: EntryName?
+    # The entry that covers the file, or else the file.
+    attr_reader declaration: EntryName | VersionFile
 
     # Returns the same file, covered by `entry`.
     def of: (EntryName entry) -> StatedFile
@@ -794,10 +823,10 @@ module Cutter
   # The files a project declares, the same at every commit.
   class DeclaredFiles
     # Returns the files that `mapping`, the settings file or an entry of its
-    # `packages`, declares under `version-files`, as VersionFile.list reads
-    # those with a `path`, an empty list included, or UndeclaredFiles when it has no such
-    # key.
-    def self.of: (Hash[String, untyped] mapping) -> _FileSource
+    # `packages`, which stands at `place` in it, declares under
+    # `version-files`, as VersionFile.list reads those with a `path`, an empty
+    # list included, or UndeclaredFiles when it has no such key.
+    def self.of: (Hash[String, untyped] mapping, KeyPath place) -> _FileSource
 
     # The files `files`, in the order the settings file declares them.
     def initialize: (Array[VersionFile] files) -> void
@@ -1687,6 +1716,9 @@ module Cutter
     @around: VersionAround
     @section: VersionSection | VersionSection::Whole
 
+    # Returns the texts the line is found by.
+    def sought: () -> Sought
+
     private def place: (String text) -> VersionPlace?
   end
 
@@ -1920,5 +1952,33 @@ module Cutter
 
     private def sections: () -> Array[String]
     private def at?: (String section, String root) -> bool
+  end
+
+  # The literal texts that describe a version's line.
+  class Sought
+    # The text right before the version, the text right after it, and the
+    # text that starts the line to look below, or nil.
+    def initialize: (String before, String after, ?String? below) -> void
+
+    # Returns a sentence that says Cutter looks for a version between the
+    # texts, such as `Cutter looks for a version after "v" and at the end of
+    # a line`. Each text is quoted and escaped, as a double-quoted value of
+    # the settings file is, so that its own spaces and quotes show.
+    def to_s: () -> String
+
+    @before: String
+    @after: String
+    @below: String?
+
+    private
+
+    # Returns where the version starts.
+    def start: () -> String
+
+    # Returns where the version ends.
+    def finish: () -> String
+
+    # Returns the line the search starts below, or nil.
+    def section: () -> String?
   end
 end

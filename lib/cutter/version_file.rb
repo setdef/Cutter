@@ -45,15 +45,16 @@ module Cutter
 
     def self.list(declarations) = declarations.to_a.flat_map { declared(it) }
 
-    def self.declared(declaration)
+    def self.declared(declaration, place = nil)
       kind = declaration["kind"]
       lines = kind ? KINDS.fetch(kind).lines(declaration["name"]) : [VersionLine.declared(declaration)]
-      lines.map { new(declaration.fetch("path"), it) }
+      lines.map { new(declaration.fetch("path"), it, place) }
     end
 
-    def initialize(path, line)
+    def initialize(path, line, place = nil)
       @path = path
       @line = line
+      @place = place
     end
 
     # @dynamic path
@@ -70,6 +71,10 @@ module Cutter
     def places(text) = @line.places(text)
 
     def where(text) = @line.where(text)
+
+    def steps = @place&.steps
+
+    def sought = @line.sought
 
     def pins(kept, claimed)
       @line.pins.map { VersionFile.new(@path, CoveredLines.new(it, kept, claimed)) }

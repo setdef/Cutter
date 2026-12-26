@@ -10,7 +10,7 @@ class LockfileLintTest < Minitest::Test
   DECLARED = { "version-files" => [{ "path" => "lib/invoice/version.rb", "kind" => "version.rb" }] }.freeze
 
   def test_leaves_out_a_tracked_lockfile_that_the_checkout_has_no_file_for
-    files = Cutter::DeclaredFiles.of(DECLARED).declared
+    files = Cutter::DeclaredFiles.of(DECLARED, Cutter::KeyPath.new).declared
 
     ArtifactFolder.open({}) do |root|
       lint = Cutter::CommandLine::LockfileLint.new(root, Repository.new(["Gemfile.lock"]))

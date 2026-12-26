@@ -3,6 +3,7 @@
 require_relative "backports"
 require_relative "build_cop/file_settings"
 require_relative "declared_files"
+require_relative "key_path"
 require_relative "project_files"
 require_relative "read_once"
 require_relative "sole_project"
@@ -21,9 +22,9 @@ module Cutter
 
     def per_push_workflow = BuildCop::FileSettings.new(@values["build-cop"].to_h).per_push_workflow
 
-    def version_files = files_of(@values, @entries.sole)
+    def version_files = files_of(@values, KeyPath.new, @entries.sole)
 
-    def package_files(entry, at) = files_of(entry, @entries.package(at))
+    def package_files(entry, at) = files_of(entry, KeyPath.new.key("packages").index(at), @entries.package(at))
 
     def tag_form
       mark = @values["tags-without-v"] ? "" : "v"
@@ -34,6 +35,6 @@ module Cutter
 
     private
 
-    def files_of(mapping, entries) = ProjectFiles.new(DeclaredFiles.of(mapping), entries, @reads)
+    def files_of(mapping, place, entries) = ProjectFiles.new(DeclaredFiles.of(mapping, place), entries, @reads)
   end
 end

@@ -2,13 +2,18 @@
 
 module Cutter
   class Uncovered
-    def initialize(entry, words)
+    def initialize(entry, words, sought = nil)
       @entry = entry
       @words = words
+      @sought = sought
     end
 
-    # @dynamic entry
-    attr_reader :entry
+    # @dynamic entry, sought
+    attr_reader :entry, :sought
+
+    def declaration = self
+
+    def steps = entry.steps
 
     def file = nil
 

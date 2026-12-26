@@ -42,7 +42,7 @@ module Cutter
       # project's, unless there is none at all.
       return [] if !before && any?(texts)
 
-      [Uncovered.new(name, "#{name} covers no place that states #{before || 'a version'}")]
+      [Uncovered.new(name, "#{name} covers no place that states #{before || 'a version'}", name.sought)]
     end
   end
 end

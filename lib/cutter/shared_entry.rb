@@ -24,7 +24,7 @@ module Cutter
       # problem only when no package has one.
       return [] if @packages.any? { it.any?(texts) }
 
-      [Uncovered.new(name, "#{name} covers no place that states a version of any package")]
+      [Uncovered.new(name, "#{name} covers no place that states a version of any package", name.sought)]
     end
   end
 end

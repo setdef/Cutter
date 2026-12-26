@@ -17,8 +17,8 @@ module Cutter
         inputs' defaults.
 
         For a settings file with version-files, it checks that each file and
-        line they list is there, and says how many places each entry with
-        paths covers, by the tags of your clone. With --places, it lists
+        line they list is there, states a version Cutter reads, and says how
+        many places each entry with paths covers, by the tags of your clone. With --places, it lists
         every place Cutter keeps in step, those it finds by itself included.
 
         It writes each problem on a line of standard output, as

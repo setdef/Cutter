@@ -76,7 +76,7 @@ version-files:
 
 In every Markdown file below `docs/`, Cutter raises each `gem "invoice", github: "acme/invoice", tag: "v0.4.0"` that states your last release, and leaves one that you set to another version, such as in a page about an upgrade. The entry covers a page you add later too. Give enough text in `before` that only your project's lines hold it: [Places in many files](../reference/release.md#places-in-many-files) has the pattern's rules, and which versions Cutter changes.
 
-Run `cutter lint --places` to see each line Cutter will write your next version in, before you release: [Get the command line](get-cutter.md).
+Before you release, run `cutter lint`, in your CI too. It fails when a file or a line you list is gone, as after someone rewraps a paragraph or moves a file, or when a line states a version Cutter can't read: [`cutter lint`](../reference/cli.md#cutter-lint). Run `cutter lint --places` to see each line Cutter will write your next version in: [Get the command line](get-cutter.md).
 
 A repository of several packages gives each package's files in its entry of `packages`: [Declarations](../reference/release.md#declarations).
 

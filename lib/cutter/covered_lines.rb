@@ -14,6 +14,8 @@ module Cutter
 
     def pins = []
 
+    def sought = @line.sought
+
     def places(text)
       # Found again in each text, since the tip's may have more places, or
       # fewer, than the run's commit has.

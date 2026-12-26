@@ -162,7 +162,7 @@ module Cutter
     @entries: VersionEntries
     @reads: ReadOnce
 
-    private def files_of: (Hash[String, untyped] mapping, ProjectEntries entries) -> ProjectFiles
+    private def files_of: (Hash[String, untyped] mapping, KeyPath place, ProjectEntries entries) -> ProjectFiles
   end
 
   # The settings a settings file gives, once Cutter finds it can use them.

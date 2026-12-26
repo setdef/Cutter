@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "kept_fault"
 require_relative "kept_place"
 
 module Cutter
@@ -14,16 +15,18 @@ module Cutter
 
       def left_out(checkout) = checkout.left_out(@project, @stated.filter_map(&:file))
 
-      def of(entry) = @stated.select { it.entry.equal?(entry) && it.version }
+      def of(entry) = @stated.select { it.declaration.equal?(entry) && it.version }
 
       def places
         @stated.flat_map { |stated| stated.places.map { KeptPlace.new(stated.path, it, @project.name) } }
       end
 
       def lacking(steps)
-        # A file with no entry of its own to name is one the project lists
-        # with a path.
-        @stated.reject(&:version).map { [it.to_s, it.entry&.steps || steps] }
+        # Nobody declared a file Cutter finds, so nobody has an entry to
+        # put right.
+        return [] if @project.unlisted?
+
+        @stated.filter_map { KeptFault.new(it).finding(steps) }
       end
     end
   end

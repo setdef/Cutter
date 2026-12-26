@@ -285,7 +285,7 @@ Cutter writes a version of three numbers, such as `2.0.0`, alike in every file. 
 | `uv.lock` | `version = "0.4.0"`, below `name = "invoice-tools"`, for the `name` `Invoice_Tools` or `invoice-tools`: uv writes a project's name in lowercase, with `-` for each run of `-`, `_`, and `.`, and Cutter writes the `name` so before it looks for it. |
 | `package-lock.json` | Two lines: `"version": "0.4.0"`, the first in the file, and `"version": "0.4.0"` below `"": {`, your package's entry in `packages`, however the file is indented. It doesn't take a `name`. |
 
-[`cutter lint`](cli.md#cutter-lint) reports a tracked `Gemfile.lock` that a gem's `version-files` leaves out, and a file or a line your entries describe that isn't there. `cutter lint --places` lists every place Cutter keeps in step.
+[`cutter lint`](cli.md#cutter-lint) reports a tracked `Gemfile.lock` that a gem's `version-files` leaves out, a file or a line your entries describe that isn't there, and a line that states a version Cutter can't read. `cutter lint --places` lists every place Cutter keeps in step.
 
 Bundler, Cargo, and uv refuse a locked install whose lockfile states another version of your package than its manifest: `BUNDLE_FROZEN=true bundle install`, `cargo build --locked`, and `uv sync --locked` fail. npm's `npm ci` passes, and `npm install` writes both lines again. So declare a lockfile beside the manifest it locks, and Cutter writes both in one version commit.
 

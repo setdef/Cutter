@@ -884,13 +884,35 @@ module Cutter
       # Returns each place Cutter writes.
       def places: () -> Array[KeptPlace]
 
-      # Returns what is wrong with each file that states no version, with the
-      # keys to its entry in the settings, or `steps` for one the project
-      # lists with a `path`.
+      # Returns what is wrong with each file that a run stops at whatever
+      # version it writes, with the texts Cutter looks for and the keys to its
+      # entry or declaration in the settings, or `steps` for a file Cutter
+      # finds. Returns none for a project that declares no version files.
       def lacking: (Array[String | Integer] steps) -> Array[[String, Array[String | Integer]]]
 
       @project: Project
       @stated: Array[stated]
+    end
+
+    # What the lint says of one file a project keeps in step, or of an entry
+    # that covers none.
+    class KeptFault
+      # Judges `stated`.
+      def initialize: (stated stated) -> void
+
+      # Returns what a run would stop at whatever version it wrote, when the
+      # file is none, has no line, or states a version Cutter can't read, with
+      # the texts Cutter looks for and the keys to the declaration in the
+      # settings, or `steps` for a file Cutter finds. Nil for a file with a
+      # version Cutter reads.
+      def finding: (Array[String | Integer] steps) -> [String, Array[String | Integer]]?
+
+      @stated: stated
+
+      private
+
+      # Returns what a run would stop at, or nil.
+      def fault: () -> String?
     end
 
     # A place Cutter writes a version at.
