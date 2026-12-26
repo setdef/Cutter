@@ -35,7 +35,7 @@ class BisectedBatch
   def runs = [BuildCopTestCase.again(2, @suspects.last, "failure"), BuildCopTestCase.ci_run(1, PASSED, "success")]
 
   def decide(world)
-    trials = Cutter::BuildCop::Trials.new(@trials.by_branch, world)
+    trials = Cutter::BuildCop::Followed.new(Cutter::BuildCop::Branch, "ci.yml", @trials.by_branch).trials(world)
     Cutter::BuildCop::Branch.new("trunk", runs, trials, BuildCopClock::WAIT).decision(world, FakeClones.new)
   end
 

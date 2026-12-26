@@ -1,35 +1,25 @@
 # frozen_string_literal: true
 
-require "digest"
-require "cutter/build_cop/attempt"
+require "forwardable"
 require "cutter/build_cop/branch"
-require "cutter/build_cop/ci_run"
-require "cutter/build_cop/commit"
+require "cutter/build_cop/followed"
 require "cutter/build_cop/red_job"
-require "cutter/build_cop/trials"
 require "support/build_cop_clock"
+require "support/ci_records"
 require "support/fake_ci_attempts"
 require "support/fake_clones"
 require "support/held_failures"
 
 class BuildCopTestCase < Minitest::Test
+  extend Forwardable
   include HeldFailures
 
-  PAGE = "https://github.com/acme/invoice/actions/runs"
+  singleton_class.extend(Forwardable)
+  singleton_class.def_delegators(:CIRecords, *CIRecords::MADE)
+  def_delegators(:CIRecords, *CIRecords::MADE)
+  PAGE = CIRecords::PAGE
+
   TEST = Cutter::BuildCop::RedJob.new("test")
-
-  def self.commit(name, message = "feat: #{name}", parents: 1)
-    Cutter::BuildCop::Commit.new(sha: Digest::SHA1.hexdigest(name), message:, parents: Array.new(parents, "0" * 40))
-  end
-
-  def self.ci_run(id, commit, conclusion) = attempted(id, commit, Cutter::BuildCop::Attempt.new(1, conclusion))
-
-  def self.again(id, commit, conclusion) = attempted(id, commit, Cutter::BuildCop::Attempt.new(2, conclusion))
-
-  def self.attempted(id, commit, attempt)
-    Cutter::BuildCop::CIRun.new(id:, commit: commit.sha, attempt:, created: BuildCopClock::CREATED,
-                                url: "#{PAGE}/#{id}")
-  end
 
   # Trunk passed on the first commit, and failed on the second, twice.
   PASSED = commit("reads CSV")
@@ -46,21 +36,15 @@ class BuildCopTestCase < Minitest::Test
 
   attr_reader :clones, :held
 
-  def commit(...) = self.class.commit(...)
-
-  def ci_run(...) = self.class.ci_run(...)
-
-  def again(...) = self.class.again(...)
-
-  def attempted(...) = self.class.attempted(...)
-
   def hold(**held) = @held.merge!(held)
 
   def github = @github ||= FakeCIAttempts.new(**@held, runs: { "trunk" => @held.fetch(:runs) })
 
   def runs_on(branches) = @github = FakeCIAttempts.new(**@held, runs: branches)
 
-  def trials = Cutter::BuildCop::Trials.new({}, github)
+  def trials = tried_in({})
+
+  def tried_in(runs) = Cutter::BuildCop::Followed.new(Cutter::BuildCop::Branch, "ci.yml", runs).trials(github)
 
   def decision
     @decision ||= Cutter::BuildCop::Branch.new("trunk", @held.fetch(:runs), trials, BuildCopClock::WAIT)

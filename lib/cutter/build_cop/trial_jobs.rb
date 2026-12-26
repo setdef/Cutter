@@ -28,7 +28,7 @@ module Cutter
 
       def canceled = @red.canceled.among(@wanted)
 
-      def unrun = @wanted.beyond([*@red.names, *@jobs.passed])
+      def unrun = @wanted.beyond([*@red.names, *@jobs.passed.map(&:to_s)])
 
       def seen? = [stranded, canceled, unrun].none?(&:any?)
     end

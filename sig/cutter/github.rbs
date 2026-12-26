@@ -686,26 +686,40 @@ module Cutter
       private def status: (Integer run) -> String
     end
 
+    # One of GitHub's job objects, read as what Cutter needs to know of a job.
+    class JobAnswer
+      # Reads `json`, the job object.
+      def initialize: (Hash[String, untyped] json) -> void
+
+      # Returns true when the job's conclusion doesn't leave its run green:
+      # any but those in Job::GREEN.
+      def red?: () -> bool
+
+      # Returns true when the job succeeded. One GitHub skipped didn't.
+      def passed?: () -> bool
+
+      # Returns the job, with its ID.
+      def job: () -> Job
+
+      # Returns the job as one that left its run red, with how and when it
+      # ended. One with no steps and no runner's name never got a runner.
+      def red_job: () -> BuildCop::RedJob
+
+      # Returns the job as one that succeeded, with when it started.
+      def passed_job: () -> BuildCop::PassedJob
+
+      @json: Hash[String, untyped]
+      @conclusion: String?
+
+      private def name: () -> String
+      private def time: (String field) -> Time?
+      private def ending: () -> BuildCop::RedJob::ending
+    end
+
     # The jobs of one run, on its latest attempt.
     class RunJobs
-      # The conclusions of a job that leave its run green: `success`,
-      # `skipped`, and `neutral`.
-      PASSED: Array[String]
-
       # How many jobs Cutter asks GitHub for in each page of a run's jobs.
       PAGE_SIZE: Integer
-
-      # Returns how the job that `job`, one of GitHub's job objects,
-      # describes ended, for one whose conclusion isn't in PASSED. One with no
-      # steps and no runner's name never got a runner.
-      def self.ending: (Hash[String, untyped] job) -> BuildCop::RedJob::ending
-
-      # Returns the job that `job`, one of GitHub's job objects, describes, for
-      # one whose conclusion isn't in PASSED.
-      def self.red_job: (Hash[String, untyped] job) -> BuildCop::RedJob
-
-      # Returns the job that `json`, one of GitHub's job objects, describes.
-      def self.job: (Hash[String, untyped] json) -> Job
 
       # Asks through `connection` about the run `run` of the repository whose
       # API path is `repository`, such as `repos/acme/invoice`.
@@ -715,17 +729,17 @@ module Cutter
       # request for each page.
       def all: () -> Array[Hash[String, untyped]]
 
-      # Returns each job whose conclusion isn't in PASSED, such as one that
-      # failed, timed out, or was canceled, with how it ended.
+      # Returns each job that left its run red, such as one that failed, timed
+      # out, or was canceled, with how it ended.
       def red: () -> Array[BuildCop::RedJob]
 
-      # Returns the name of each job that succeeded, which leaves out one
-      # GitHub skipped.
-      def passed: () -> Array[String]
+      # Returns each job that succeeded, which leaves out one GitHub skipped.
+      def passed: () -> Array[BuildCop::PassedJob]
 
       @connection: Connection
       @path: String
 
+      private def answers: () -> Array[JobAnswer]
       private def listing: () -> String
     end
 

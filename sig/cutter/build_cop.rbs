@@ -81,9 +81,9 @@ module Cutter
       # or never got a runner. A skipped job isn't one.
       def red: () -> Array[RedJob]
 
-      # Returns the name of each job that ran and succeeded, which leaves out
-      # a job GitHub skipped.
-      def passed: () -> Array[String]
+      # Returns each job that ran and succeeded, which leaves out a job GitHub
+      # skipped.
+      def passed: () -> Array[PassedJob]
     end
 
     # A clone of one branch of the caller's repository, in which the build
@@ -415,8 +415,11 @@ module Cutter
       # Returns how the job ended.
       attr_reader ending: ending
 
-      # Makes the job named `name`, which ended as `ending`.
-      def initialize: (String name, ?ending ending) -> void
+      # When the job ended, or nil when GitHub gives no time.
+      attr_reader ended: Time?
+
+      # Makes the job named `name`, which ended as `ending` at `ended`.
+      def initialize: (String name, ?ending ending, ?Time? ended) -> void
 
       # Returns the job's name as it is in the caller's workflow.
       def to_s: () -> String
@@ -430,6 +433,20 @@ module Cutter
       # backslash before each character that Markdown could read as markup,
       # so that GitHub shows it as the text it is.
       def in_markdown: () -> String
+
+      @name: String
+    end
+
+    # A job of a CI run that ran and succeeded.
+    class PassedJob
+      # When the job started, or nil when GitHub gives no time.
+      attr_reader started: Time?
+
+      # Makes the job named `name`, which started at `started`.
+      def initialize: (String name, Time? started) -> void
+
+      # Returns the job's name as it is in the caller's workflow.
+      def to_s: () -> String
 
       @name: String
     end
@@ -1510,10 +1527,10 @@ module Cutter
       # The full SHA of the commit.
       attr_reader commit: String
 
-      # Makes the trial of `commit`, a full SHA, whose CI runs on its branch
-      # are `runs`, newest first, and whose branch is there when `branched`
-      # is true.
-      def initialize: (String commit, Array[CIRun] runs, branched: bool) -> void
+      # Makes the trial of `commit`, a full SHA, whose runs of the workflow
+      # `followed` on its branch are `runs`, newest first, and whose branch is
+      # there when `branched` is true.
+      def initialize: (String commit, Array[CIRun] runs, Followed followed, branched: bool) -> void
 
       # Returns the name of the branch: `bisect/` and the full SHA.
       def branch: () -> String
@@ -1533,8 +1550,12 @@ module Cutter
       def shown: () -> String
 
       # Creates the branch at the commit through `github`, with the run's
-      # token.
+      # token, unless it is there.
       def create: (_GitHub github) -> void
+
+      # Starts the trial's workflow on the branch with `starts`, and returns
+      # what Starts#call does, for `later`.
+      def start: (Starts starts, String later) -> problem?
 
       # Returns the newest run whose latest attempt hasn't ended, or nil.
       def running: () -> CIRun?
@@ -1552,23 +1573,23 @@ module Cutter
         # pushes it with the App's token.
         def shown: () -> String
 
-        # Creates the branch at the commit through `github`, with the App's
-        # token.
-        def create: (_GitHub github) -> void
+        private def push: (_GitHub github) -> void
       end
 
       @runs: Array[CIRun]
+      @followed: Followed
       @branched: bool
 
       private def settled: (_GitHub github) -> SettledRun?
+      private def push: (_GitHub github) -> void
     end
 
     # What the build cop learns, in one run, from the commits it tried.
     class Trials
-      # Takes the CI runs keyed by branch, as _GitHub#runs gives them, and
-      # asks `github` once, when first needed, for the `bisect/` branches.
-      # Makes each trial a `kind`.
-      def initialize: (Hash[String, Array[CIRun]] runs, _GitHub github, ?singleton(Trial) kind) -> void
+      # Takes the runs of the workflow `followed`, keyed by branch as
+      # _GitHub#runs gives them, and asks `github` once, when first needed, for
+      # the `bisect/` branches. Makes each trial a `kind`.
+      def initialize: (Hash[String, Array[CIRun]] runs, _GitHub github, Followed followed, ?singleton(Trial) kind) -> void
 
       # Returns these trials, each a Trial::WithApp.
       def with_app: () -> Trials
@@ -1582,6 +1603,7 @@ module Cutter
 
       @runs: Hash[String, Array[CIRun]]
       @github: _GitHub
+      @followed: Followed
       @kind: singleton(Trial)
       @branches: Array[String]?
 
@@ -1790,7 +1812,7 @@ module Cutter
     # Hands that take each step, for `revert: true`.
     class Live
       # Takes steps through `github`, and starts `workflows`: each of them
-      # after a revert, and the CI workflow alone to try a commit. Pushes a
+      # after a revert. Pushes a
       # revert that changes a workflow file with `app`, a GitHub App's
       # credentials.
       def initialize: (_GitHub github, Workflows workflows, _Credentials app) -> void
@@ -1817,7 +1839,7 @@ module Cutter
       def revert_with_app: (_Clone clone) -> problem?
 
       # Creates the branch of `trial` at its commit, unless the branch is
-      # there, and starts the CI workflow on it. Returns nil, a Later when
+      # there, and starts the trial's workflow on it. Returns nil, a Later when
       # GitHub refused to start the workflow, which the next run starts
       # again, or a Refused when GitHub answered with a status of 4xx.
       def bisect: (Trial trial) -> problem?
@@ -1836,9 +1858,25 @@ module Cutter
       @github: _GitHub
       @workflows: Workflows
       @app: _Credentials
+      @starts: Starts
 
       private def start_missing: (String? workflow, String branch) -> problem?
-      private def started: (Array[String] workflows, String branch, String later) -> problem?
+    end
+
+    # Starts the caller's workflows.
+    class Starts
+      # Starts them through `github`.
+      def initialize: (_GitHub github) -> void
+
+      # Starts each of `workflows`, by its file name, on `branch`, the others
+      # too when GitHub refuses one. Returns nil when each started; a Later
+      # that says which didn't, and `later`, what the next run does; or a
+      # Refused when GitHub answered one with a status of 4xx, which every run
+      # would get.
+      def call: (Array[String] workflows, String branch, String later) -> problem?
+
+      @github: _GitHub
+
       private def decline: (String workflow, String branch) -> Declined?
     end
 
@@ -2514,15 +2552,44 @@ module Cutter
       # runner as the RunnerWait of `now` says.
       def initialize: (Guarded guarded, Time now) -> void
 
-      # Returns a Guard for each guarded branch that has runs in `batches`,
-      # the CI workflow's, or `pushes`, the per-push workflow's, each keyed by
-      # branch, sorted by name. Each branch bisects with `trials`.
-      def of: (Hash[String, Array[CIRun]] batches, Hash[String, Array[CIRun]] pushes, Trials trials) -> Array[Guard]
+      # Returns a Guard for each guarded branch that has runs of `pushed`, the
+      # per-push workflow, or `batched`, the CI workflow, sorted by name. Each
+      # branch tries commits through `github` with the workflow it is of.
+      def of: (Followed pushed, Followed batched, _GitHub github) -> Array[Guard]
 
       @guarded: Guarded
       @wait: RunnerWait
 
       private def kept: (Array[String] names) -> Array[String]
+    end
+
+    # A workflow the build cop follows, and its runs.
+    class Followed
+      # The workflow's file name, or an empty string for none.
+      attr_reader workflow: String
+
+      # Makes the workflow whose file is named `workflow`, whose runs are
+      # `runs`, keyed by branch as _GitHub#runs gives them, and each of whose
+      # branches is a `kind`.
+      def initialize: (singleton(Branch) kind, String workflow, Hash[String, Array[CIRun]] runs) -> void
+
+      # Returns the name of each branch that has a run.
+      def names: () -> Array[String]
+
+      # Returns what the summary calls a run of the workflow.
+      def label: () -> String
+
+      # Returns the branch named `name`, which tries commits through `github`
+      # and waits for a runner as `wait` says, or nil when it has no run.
+      def branch: (String name, _GitHub github, RunnerWait wait) -> Branch?
+
+      # Returns the commits the workflow tried on `bisect/` branches, the same
+      # object each time.
+      def trials: (_GitHub github) -> Trials
+
+      @kind: singleton(Branch)
+      @runs: Hash[String, Array[CIRun]]
+      @trials: Trials?
     end
 
     # The workflows the build cop follows, by their file names.

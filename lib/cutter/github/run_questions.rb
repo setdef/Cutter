@@ -9,7 +9,7 @@ module Cutter
     module RunQuestions
       def jobs = run_jobs(@run_id)
 
-      def run_jobs(run) = RunJobs.new(connection, repository, run).all.map { RunJobs.job(it) }
+      def run_jobs(run) = RunJobs.new(connection, repository, run).all.map { JobAnswer.new(it).job }
 
       def runs_of(workflow, commit) = SeenRuns.new(connection, repository, workflow).of(commit)
     end

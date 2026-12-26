@@ -31,7 +31,7 @@ class BisectTestCase < BuildCopTestCase
     @bisects["bisect/#{commit.sha}"] = runs
   end
 
-  def trials = Cutter::BuildCop::Trials.new(@bisects, github)
+  def trials = tried_in(@bisects)
 
   def live = Cutter::BuildCop::Live.new(github, Cutter::BuildCop::Workflows.new("ci.yml", nil), :app)
 

@@ -21,6 +21,7 @@ class GitHubClientSkippedRedJobsTest < ClientTestCase
     stand_in.on(JOBS, { jobs: [NO_RUNNER, SKIPPED, lint] })
     jobs = cop.attempt_jobs(12, 1)
 
-    assert_equal [["build (macos)"], ["lint"], 1], [jobs.red.map(&:to_s), jobs.passed, stand_in.requests.size]
+    assert_equal [["build (macos)"], ["lint"], 1],
+                 [jobs.red.map(&:to_s), jobs.passed.map(&:to_s), stand_in.requests.size]
   end
 end

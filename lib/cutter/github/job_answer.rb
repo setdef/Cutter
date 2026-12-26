@@ -1,0 +1,43 @@
+# frozen_string_literal: true
+
+require "time"
+require_relative "../build_cop/attempt"
+require_relative "../build_cop/passed_job"
+require_relative "../build_cop/red_job"
+require_relative "../job"
+
+module Cutter
+  module GitHub
+    class JobAnswer
+      def initialize(json)
+        @json = json
+        @conclusion = json["conclusion"]
+      end
+
+      def red? = !Job::GREEN.include?(@conclusion)
+
+      def passed? = job.passed?
+
+      def job = Job.new(@json.fetch("id"), name, @conclusion)
+
+      def red_job = BuildCop::RedJob.new(name, ending, time("completed_at"))
+
+      def passed_job = BuildCop::PassedJob.new(name, time("started_at"))
+
+      private
+
+      def name = @json.fetch("name")
+
+      def time(field) = @json[field]&.then { Time.iso8601(it) }
+
+      def ending
+        return :failed if BuildCop::Attempt::FAILED.include?(@conclusion)
+
+        # GitHub cancels a job that no runner took, which has no steps and no
+        # runner's name. It also cancels the rest of a matrix once one of its
+        # jobs fails, and a job that ran past its time limit.
+        @json.fetch("steps").any? || !@json["runner_name"].to_s.empty? ? :canceled : :stranded
+      end
+    end
+  end
+end

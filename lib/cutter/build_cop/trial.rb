@@ -13,9 +13,10 @@ module Cutter
       # @dynamic commit
       attr_reader :commit
 
-      def initialize(commit, runs, branched:)
+      def initialize(commit, runs, followed, branched:)
         @commit = commit
         @runs = runs
+        @followed = followed
         @branched = branched
       end
 
@@ -29,7 +30,9 @@ module Cutter
 
       def shown = "`#{branch}`"
 
-      def create(github) = github.create_branch(branch, @commit)
+      def create(github) = @branched || push(github)
+
+      def start(starts, later) = starts.call([@followed.workflow], branch, later)
 
       def running = @runs.find { !it.ended? }
 
@@ -41,12 +44,16 @@ module Cutter
       class WithApp < Trial
         def shown = "#{super} with the GitHub App's token"
 
-        def create(github) = github.create_branch_with_app(branch, commit)
+        private
+
+        def push(github) = github.create_branch_with_app(branch, commit)
       end
 
       private
 
-      def settled(github) = running ? nil : @runs.lazy.map { it.settled(github) }.find(&:counted?)
+      def push(github) = github.create_branch(branch, @commit)
+
+      def settled(github) = running ? nil : @runs.lazy.map { it.settled(github, @followed.label) }.find(&:counted?)
     end
   end
 end
