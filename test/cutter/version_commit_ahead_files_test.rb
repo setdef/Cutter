@@ -27,8 +27,8 @@ class VersionCommitAheadFilesTest < VersionCommitTestCase
 
     assert_includes annotations, "::notice::lib/invoice/version.rb states 1.0.0, VERSION states 0.5.0, higher than " \
                                  "0.4.0, which this run previews as v0.4.0, so Cutter writes nothing into the " \
-                                 "version files at 4f2a9c1 and releases nothing from 4f2a9c1 as v0.4.0: it never " \
-                                 "lowers a version\n"
+                                 "version files at 4f2a9c1 and releases nothing from 4f2a9c1 as v0.4.0: it " \
+                                 "lowers only a version that it wrote\n"
   end
 
   private

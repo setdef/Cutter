@@ -26,8 +26,8 @@ module Cutter
     def ahead_said(commit)
       short = commit[0, 7]
       "#{StatedFiles.said(ahead)}, higher than #{version}, which this run previews as #{@tag}, so Cutter writes " \
-        "nothing into the version files at #{short} and releases nothing from #{short} as #{@tag}: it never lowers " \
-        "a version"
+        "nothing into the version files at #{short} and releases nothing from #{short} as #{@tag}: it lowers only a " \
+        "version that it wrote"
     end
 
     def unwritable(short) = no_line(short) || unreadable(short)

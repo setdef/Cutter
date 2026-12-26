@@ -12,9 +12,9 @@ module Cutter
     def path = @file.path
 
     def raises?(text)
-      # Cutter writes a version over a lower one, and never lowers one, so
-      # a line that stated a higher version, or one it can't read, was
-      # changed by something else.
+      # Only a version over a lower one is taken for Cutter's here. A
+      # version commit that lowers a version Cutter wrote gets a CI run of
+      # its own.
       version = Version.parse(@version)
       @file.states?(text, version) || @file.reading(text)&.<(version) || false
     end

@@ -9,7 +9,7 @@ class VersionCommitAheadTest < VersionCommitTestCase
 
   STATES_HIGHER = "lib/invoice/version.rb states 1.0.0, higher than 0.4.0, which this run previews as v0.4.0, so " \
                   "Cutter writes nothing into the version files at 4f2a9c1 and releases nothing from 4f2a9c1 as " \
-                  "v0.4.0: it never lowers a version\n"
+                  "v0.4.0: it lowers only a version that it wrote\n"
 
   def test_writes_nothing_and_releases_nothing_when_a_file_states_a_higher_version
     ahead("1.0.0")

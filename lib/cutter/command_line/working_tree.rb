@@ -16,6 +16,8 @@ module Cutter
 
       def file(path, commit) = at(commit).text(path)
 
+      def commits(_base, _head) = []
+
       private
 
       def at(commit) = commit == HERE ? DiskTree.new(@repository) : @repository.tagged(commit)

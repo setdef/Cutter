@@ -97,13 +97,15 @@ module Cutter
 
   # The versions of a project that Cutter moves to the one it writes: the
   # release before, the one it writes, and those the project's version files
-  # state, as after a version commit whose version no run released.
+  # state, as after a version commit whose version no run released, or, with
+  # no such file, the one that commit wrote.
   class KeptVersions
     # Keeps the version of the release before, which `news` knows, `target`,
     # the version a run writes or checks, or nil when none is known, and
-    # those that `own`, the project's files, state. Asks `news` nothing until
-    # a method is asked.
-    def initialize: (_Before news, Version? target, Array[stated] own) -> void
+    # those that `own`, the project's files, state, or, when none of them
+    # states one, `written`. Asks `news` and `written` nothing until a method
+    # is asked.
+    def initialize: (_Before news, Version? target, Array[stated] own, WrittenVersion written) -> void
 
     # Returns the version of the release before, or nil.
     def before: () -> Version?
@@ -118,9 +120,11 @@ module Cutter
     @news: _Before
     @target: Version?
     @own: Array[stated]
+    @written: WrittenVersion
     @versions: Array[Version]?
 
     private def lone?: () -> boolish
+    private def stated: () -> Array[Version?]
     private def versions: () -> Array[Version]
   end
 
@@ -699,6 +703,20 @@ module Cutter
     private def unread_versions: () -> Array[String?]
   end
 
+  # What a project's version files state at a commit, beside the version that
+  # Cutter wrote into them.
+  class KnownFiles < StatedFiles
+    # As StatedFiles, where `written` tells which files state a version that
+    # Cutter wrote.
+    def initialize: (String commit, WrittenVersion written) { () -> Array[stated] } -> void
+
+    @written: WrittenVersion
+
+    # Returns those of StatedFiles#ahead_of in which Cutter didn't write the
+    # version, such as one that a person raised.
+    def ahead_of: (Version version) -> Array[stated]
+  end
+
   # What one version file states.
   class StatedFile
     # The file `file`, whose text is `text`, or nil when it is no file, and
@@ -896,16 +914,15 @@ module Cutter
     # cover.
     def initialize: (_FileSource source, ProjectEntries entries, String folder) -> void
 
-    # Returns the files at the commit of `news`, read through `repository`,
-    # as Coverage#of gives them, for a run that writes or checks `version`,
-    # or nil when it is unknown. Asks for nothing until the StatedFiles is
-    # asked.
-    def at: (_Tree repository, _Before news, Version? version) -> StatedFiles
+    # Returns the files at the commit that `known` is about, as Coverage#of
+    # gives them. Asks for nothing until the StatedFiles is asked.
+    def at: (KnownVersions known) -> StatedFiles
 
     @source: _FileSource
     @entries: ProjectEntries
     @folder: String
 
+    private def covered: (KnownVersions known) -> Array[stated]
     private def coverage: (Array[stated] own) -> Coverage
   end
 
@@ -934,6 +951,9 @@ module Cutter
     # nil when GitHub cuts the listing short.
     def tree: (String commit) -> Array[String]?
 
+    # Returns what _Tree#commits returns.
+    def commits: (String base, String head) -> Array[BuildCop::Commit]
+
     @github: _Tree
     @answers: Hash[Array[String], untyped]
 
@@ -947,6 +967,84 @@ module Cutter
     # Returns the path, from the repository's root, of every file in the
     # tree of the commit `commit`, or nil when GitHub cuts the listing short.
     def tree: (String commit) -> Array[String]?
+
+    # Returns the commits in the history of the commit `head` that aren't in
+    # that of the commit `base`, oldest first.
+    def commits: (String base, String head) -> Array[BuildCop::Commit]
+  end
+
+  # What a run knows of a project's versions at its commit.
+  class KnownVersions
+    # Knows of `project` what `news` says of the release before, and
+    # `target`, the version the run writes or checks, or nil when it is
+    # unknown. Reads `repository`.
+    def initialize: (_Tree repository, Project project, _Before news, Version? target) -> void
+
+    # Returns the files at the commit that `reading` gives, the first time a
+    # method asks.
+    def files: () { () -> Array[stated] } -> KnownFiles
+
+    # Returns the texts of the files at the commit.
+    def texts: () -> CommitTexts
+
+    # Returns the files at the commit that `source` gives for `folder`.
+    def stated: (_FileSource source, String folder) -> StatedFiles
+
+    # Returns the versions whose places Cutter changes, in a project whose
+    # files are `own`.
+    def kept: (Array[stated] own) -> KeptVersions
+
+    @repository: _Tree
+    @news: _Before
+    @target: Version?
+    @written: WrittenVersion
+  end
+
+  # The version that Cutter's newest version commit since a project's
+  # release wrote into the project's files.
+  class WrittenVersion
+    # Looks for a version commit that names a tag of `project` among the
+    # commits from the release before to the commit of `news`, through
+    # `repository`. Asks for them the first time a method is asked, and not
+    # again.
+    def initialize: (_Tree repository, Project project, _Before news) -> void
+
+    # Returns that version alone, or nothing when there is no such commit, as
+    # before a project's first release.
+    def to_a: () -> Array[Version]
+
+    # Returns true when `stated` states that version and didn't before that
+    # commit, so that Cutter wrote it there, and false when it states
+    # another, or stated it already. Reads the file at the commit's parent
+    # when it states the version.
+    def wrote?: (stated stated) -> bool
+
+    @repository: _Tree
+    @project: Project
+    @news: _Before
+    @newest: Array[CommittedVersion]?
+
+    private def newest: () -> Array[CommittedVersion]
+    private def commits: () -> Array[BuildCop::Commit]
+  end
+
+  # The version that one version commit of Cutter's wrote for a project.
+  class CommittedVersion
+    # Returns the version that `commit` wrote for `project`, or nil when it is
+    # no version commit, or one of other packages alone.
+    def self.of: (BuildCop::Commit commit, Project project) -> CommittedVersion?
+
+    # Holds `version`, which the commit after `parent`, a full SHA, wrote.
+    def initialize: (Version version, String parent) -> void
+
+    # The version.
+    attr_reader version: Version
+
+    # Returns true when `stated` states the version, and stated another, or
+    # was no file, at the parent, read through `repository`.
+    def in?: (stated stated, _Contents repository) -> bool
+
+    @parent: String
   end
 
   # How Cutter finds the version files of a project that declares none.
@@ -1305,7 +1403,7 @@ module Cutter
     def needed?: () -> bool
 
     # Returns true when a file states a version higher than the one `tag`
-    # names, which Cutter never lowers.
+    # names, and Cutter didn't write it there, so Cutter never lowers it.
     def ahead?: () -> bool
 
     # Says which files state higher versions than `tag`'s, what each states,
@@ -1358,7 +1456,7 @@ module Cutter
     def files: () -> Array[VersionFile]
 
     # Returns true when a file states a version higher than the one `tag`
-    # names.
+    # names, and Cutter didn't write it there.
     def ahead?: () -> bool
 
     # Says which files state higher versions than `tag`'s, what each states,

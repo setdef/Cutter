@@ -16,7 +16,7 @@ module FakeHistory
 
   def commits(base, head)
     @requests << :commits
-    histories.values.find { it.hold?(head) }.between(base, head)
+    history_of(head).between(base, head, @held.messages)
   end
 
   def changed_files(commit)
@@ -25,6 +25,11 @@ module FakeHistory
   end
 
   private
+
+  def history_of(head)
+    # A test that sets no commits has no history to find `head` in.
+    histories.fetch(head) { histories.values.find(-> { LinearHistory.new([]) }) { it.hold?(head) } }
+  end
 
   def histories = { "trunk" => @held.trunk, **@held.branches }.transform_values { LinearHistory.new(it) }
 end
