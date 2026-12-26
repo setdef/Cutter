@@ -221,59 +221,22 @@ module Cutter
     private def pairs: () -> Array[[String, String]]
   end
 
-  # Reads how deep the lists and mappings of a YAML text nest, from
-  # libyaml's events, without making Ruby values of any of it.
-  class YamlDepth < Psych::Handler
-    @room: Integer
-
-    # Returns whether the first document of `text` nests lists and mappings
-    # more than `most` deep, parsing no further than the first one that
-    # does. A text that stops being YAML before then nests no deeper than
-    # that.
-    def self.over?: (String text, Integer most) -> bool
-
-    # Counts the levels of a text that may nest `most` deep.
-    def initialize: (Integer most) -> void
-
-    # Counts the level a mapping opens.
-    def start_mapping: (*untyped) -> void
-
-    # Counts the level a list opens.
-    def start_sequence: (*untyped) -> void
-
-    # Counts the level a mapping closes.
-    def end_mapping: () -> void
-
-    # Counts the level a list closes.
-    def end_sequence: () -> void
-
-    # Ends the parse, with no level too deep, at the first document's end.
-    def end_document: (*untyped) -> bot
-
-    private def enter: () -> void
-    private def leave: () -> void
-  end
-
   # A settings file's YAML, read as Psych's `safe_load` reads it, with its
   # defaults and no rule of Cutter's beside them.
   class SettingsYaml
     # The most bytes of a file Cutter reads, 512 KiB.
     LIMIT: Integer
 
-    # The deepest that lists and mappings may nest in a file Cutter reads.
-    DEEPEST: Integer
-
     # Reads `text`.
     def initialize: (String text) -> void
 
     # Returns why Cutter can't read the text, or nil, having read it: it is
     # over LIMIT bytes, which Cutter finds before it parses anything; it
-    # nests lists and mappings more than DEEPEST deep, past which Cutter
-    # parses nothing; it
     # isn't YAML, which says where libyaml stopped, in libyaml's words; or
     # Psych refuses it, in Psych's words, as for an alias, a class that
-    # `safe_load` doesn't permit, such as the Date of an unquoted date. A
-    # text of several documents reads as its first, and a text of none as nil. Quotes the text only where Psych's
+    # `safe_load` doesn't permit, such as the Date of an unquoted date, or
+    # nesting too deep for it. A text of several documents reads as its
+    # first, and a text of none as nil. Quotes the text only where Psych's
     # words do.
     def problem: () -> String?
 
@@ -294,7 +257,6 @@ module Cutter
     @syntax: untyped
 
     private def oversized: () -> String?
-    private def too_deep: () -> String?
     private def read: () -> String?
   end
 

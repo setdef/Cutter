@@ -10,7 +10,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Cutter reads a settings file of up to 512 KiB, up from 64 KiB, so a repository with hundreds of `version-files` declarations fits in one: [The settings file](docs/reference/release.md#the-settings-file). `cutter lint` of the same release accepts the same sizes.
-- Cutter stops parsing a settings file at the first list or mapping nested more than 32 deep, and says so. No setting nests more than five deep, so it refused such a file before, after parsing all of it, which could take minutes.
 
 ### Fixed
 

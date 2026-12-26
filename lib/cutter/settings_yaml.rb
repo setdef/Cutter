@@ -2,7 +2,6 @@
 
 require "English"
 require "psych"
-require_relative "yaml_depth"
 
 module Cutter
   class SettingsYaml
@@ -12,18 +11,13 @@ module Cutter
     # contents API supports all of its features.
     LIMIT = 512 * 1024
 
-    # libyaml's time to read brackets grows with the square of how deep they
-    # nest, so the size limit alone lets a file of brackets run for minutes.
-    # A file Cutter can use nests five deep.
-    DEEPEST = 32
-
     def initialize(text)
       @text = text
       @document = nil
       @syntax = nil
     end
 
-    def problem = oversized || too_deep || read
+    def problem = oversized || read
 
     # @dynamic document
     attr_reader :document
@@ -36,10 +30,6 @@ module Cutter
 
     def oversized = ("it is over 512 KiB, the most Cutter reads" if @text.bytesize > LIMIT)
 
-    def too_deep
-      "it nests lists and mappings more than #{DEEPEST} deep, the most Cutter reads" if YamlDepth.over?(@text, DEEPEST)
-    end
-
     def read
       @document = Psych.safe_load(@text)
       nil
@@ -48,11 +38,12 @@ module Cutter
       # never the file's text, after the name of a file it wasn't given.
       @syntax = $ERROR_INFO
       "it is not YAML: #{@syntax.to_s.delete_prefix('(<unknown>): ')}"
-    rescue StandardError
+    rescue StandardError, SystemStackError
       # What safe_load refuses by default, such as an alias or a class it
       # doesn't permit. It also raises an ArgumentError, or another error,
-      # for a tag whose value doesn't fit, as `!!float x` does, so that a
-      # file from the caller's repository can't end the run with a backtrace.
+      # for a tag whose value doesn't fit, as `!!float x` does, and a
+      # SystemStackError for nesting too deep for it, so that a file from
+      # the caller's repository can't end the run with a backtrace.
       "Psych, Ruby's YAML reader, refuses it: #{$ERROR_INFO}"
     end
   end
