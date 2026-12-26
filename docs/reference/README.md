@@ -1,6 +1,6 @@
 # Reference
 
-Cutter has five reusable workflows. A job in your repository calls each one with `uses:`, pinned at a commit of Cutter. Each page gives a workflow's inputs, secrets, outputs, and permissions, what a run does, and every reason a run stops.
+Cutter has five reusable workflows. A job in your repository calls each one with `uses:`, pinned at a release of Cutter. Each page gives a workflow's inputs, secrets, outputs, and permissions, what a run does, and every reason a run stops.
 
 - [The release workflow](release.md): `release.yml`, called by the job of your CI workflow that runs after every job that builds or tests, which shows on trunk the version each passing commit would release as, and releases what a tag's CI run built. On trunk it releases each passing commit whose changelog lists something new, with no tag pushed.
 - [The version workflow](version.md): `version.yml`, a job early in your CI workflow that outputs the version your build should use.
@@ -36,12 +36,14 @@ The default matters to a job only when neither the workflow nor the job has a `p
 
 ## Pinning Cutter
 
-Pin each `uses:` line that calls Cutter to the full 40-character SHA of a release's commit, and write the release's tag after it in a comment, as `setdef/Cutter/.github/workflows/build-cop.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0` does. Anyone with push access to Cutter can move a tag, and nobody can move a commit. Every example shows Cutter's newest release pinned this way.
+Pin each `uses:` line that calls Cutter at the tag of a release, as `setdef/Cutter/.github/workflows/build-cop.yml@v1.0.0` does, and pin them all at the same release. In the pages at a release's tag, every example pins that release.
 
-To find the commit of a release, run `git rev-parse 'v1.0.0^{commit}'` in a clone of Cutter, or open the release's page on GitHub, which links the commit its tag is on. Cutter's tags are annotated, so `git rev-parse v1.0.0` prints the SHA of the tag itself, which isn't the commit's.
+**The tag is safe to pin because GitHub lets nobody move it.** Every release of Cutter from v0.10.0 on is immutable: nobody, with push access to Cutter or without, can move its tag to another commit, delete the tag while the release exists, or use the tag's name again after that ([Immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)). GitHub shows **Immutable** on the page of such a release. Don't pin a branch, such as `trunk`, since its code changes with each push.
 
-At a release's tag, the examples pin the release before it. A release is a tag on a commit that already exists, and a commit can't hold its SHA, so the pages at the tag can't pin the release they describe; CHANGELOG.md at the tag has no section for it either. The commit that raises the pins comes after the tag. To pin the release whose tag you are reading, find its commit as above, and use that SHA.
+**To pin v0.9.3 or an earlier release,** use the full 40-character SHA of its commit, and write its tag after it in a comment, as `setdef/Cutter/.github/workflows/build-cop.yml@722bc85807fa248115a93fe5329187a0811bab37 # v0.9.3` does. Those releases aren't immutable, so anyone with push access to Cutter can move their tags. Nobody can move a commit, so its full SHA is as safe to pin as the tag of an immutable release, for any release of Cutter.
 
-To upgrade, change the SHA to a newer release's, and read [CHANGELOG.md](../../CHANGELOG.md) for what changed. Before 1.0.0, any release may change an input, an output, or a permission. From 1.0.0 on, a breaking change to any of them raises the major version.
+To find the commit of a release, run `git rev-parse 'v0.9.3^{commit}'` in a clone of Cutter, or open the release's page on GitHub, which links the commit its tag is on. Cutter's tags are annotated, so `git rev-parse v0.9.3` prints the SHA of the tag itself, which isn't the commit's.
 
-A run of a Cutter workflow checks out Cutter at the same commit you pinned, so the workflow and the code it runs always come from one commit.
+To upgrade, change the pin to a newer release's, and read [CHANGELOG.md](https://github.com/setdef/Cutter/blob/trunk/CHANGELOG.md) on trunk for what changed: at a release's tag, the file still lists that release's changes under `## [Unreleased]`. Before 1.0.0, any release may change an input, an output, or a permission. From 1.0.0 on, a breaking change to any of them raises the major version.
+
+A run of a Cutter workflow checks out Cutter at the commit your pin points at, so the workflow and the code it runs always come from one commit.

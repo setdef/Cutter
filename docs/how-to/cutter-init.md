@@ -4,7 +4,7 @@ In this guide, you run `cutter init` in your repository. It writes `.config/cutt
 
 The `changelog`, `packages`, `record-command`, `title`, and `release-without-tag` inputs are deprecated, and a later major version of Cutter will remove them, so a run that gives one says so in a notice: [Deprecated settings](../reference/release.md#deprecated-settings). `record-command` is deprecated wherever you give it, in the file too: `version-files` keeps your version files in step before the tag, so list them in the file and delete the command: [Keep the version files of a project installed from its tag in step](check-version-file.md).
 
-You need `cutter` on your `PATH`, from the release of Cutter your workflows pin, or that you mean to pin: [Get the command line](get-cutter.md). Run each command in a clone of your repository. The examples use the gem `invoice`. Its `.github/workflows/ci.yml` is like the one [Getting started](../getting-started.md#3-add-the-ci-workflow) shows, except that its jobs pin Cutter v0.8.3, and its `release` job has `title` and `record-command` in `with:`, the `record-command` writing the version into `lib/invoice/version.rb`. The `ci.yml` of Getting started has neither input, so `cutter init` has nothing to move there.
+You need `cutter` on your `PATH`, from the release of Cutter your workflows pin, or that you mean to pin: [Get the command line](get-cutter.md). Run each command in a clone of your repository. The examples use the gem `invoice`. Its `.github/workflows/ci.yml` is like the one [Getting started](../getting-started.md#3-add-the-ci-workflow) shows, except that its `release` job has `title` and `record-command` in `with:`, the `record-command` writing the version into `lib/invoice/version.rb`. The `ci.yml` of Getting started has neither input, so `cutter init` has nothing to move there.
 
 ## 1. See what it would write
 
@@ -21,7 +21,7 @@ cutter init --dry-run
 ```text
 Would write .config/cutter.yml:
 
-  # yaml-language-server: $schema=https://raw.githubusercontent.com/setdef/Cutter/54e511b06427cc64f63611bb5d41a0a3515a20b1/schema/cutter.schema.json
+  # yaml-language-server: $schema=https://raw.githubusercontent.com/setdef/Cutter/v1.0.0/schema/cutter.schema.json
   title: "Invoice"
   record-command: "sed -i \"s/VERSION = \\\".*\\\"/VERSION = \\\"$CUTTER_VERSION\\\"/\" lib/invoice/version.rb\n"
 
@@ -79,7 +79,7 @@ When `.config/cutter.yml` exists, `cutter init` writes nothing, and exits with 1
 Delete each input that `cutter init` listed to delete, and keep each one it listed to keep.
 
 > [!WARNING]
-> **Pin Cutter v0.6.2 or later first.** Before v0.6.2, Cutter's workflows read the file in ways that can drop the settings you delete from `with:`, or ignore the inputs you keep, with no warning. `cutter init` can't learn which release a pin is, since it doesn't ask GitHub: [Pinning Cutter](../reference/README.md#pinning-cutter).
+> **Pin Cutter v0.6.2 or later first.** Before v0.6.2, Cutter's workflows read the file in ways that can drop the settings you delete from `with:`, or ignore the inputs you keep, with no warning. `cutter init` doesn't check which release you pin, so it doesn't warn you: [Pinning Cutter](../reference/README.md#pinning-cutter).
 
 For a project whose workflows call none of Cutter's, `cutter init` shows the version job and the release job instead, pinned at the tag of the release your `cutter` came from, with `if: ${{ !cancelled() }}` on the release job. Add them under `jobs:` in your CI workflow, and put every job that builds or tests in the release job's `needs:`. [Getting started](../getting-started.md#3-add-the-ci-workflow) shows a whole CI workflow around them: the triggers, the concurrency group, and the jobs that test and build. For a build that writes the version the version job outputs, see [Publish your CI's build artifacts](publish-ci-artifacts.md).
 

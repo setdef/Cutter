@@ -103,7 +103,7 @@ concurrency:
 
 jobs:
   version:
-    uses: setdef/Cutter/.github/workflows/version.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
+    uses: setdef/Cutter/.github/workflows/version.yml@v1.0.0
     permissions:
       contents: read
 
@@ -138,7 +138,7 @@ jobs:
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
+    uses: setdef/Cutter/.github/workflows/release.yml@v1.0.0
     permissions:
       contents: write
       actions: write
@@ -150,7 +150,7 @@ jobs:
 
 Set `ruby-version` in both jobs to a Ruby your gem supports.
 
-The `version` and `release` jobs pin Cutter by the full commit SHA of its newest release's tag, with the tag in a comment, both at the same commit: [Pinning Cutter](reference/README.md#pinning-cutter).
+The `version` and `release` jobs pin Cutter at the tag of one release. The release is immutable, so GitHub lets nobody move its tag: [Pinning Cutter](reference/README.md#pinning-cutter).
 
 Five parts of these files matter to Cutter:
 
@@ -253,7 +253,7 @@ permissions: {}
 
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@v1.0.0
     permissions:
       contents: read
       actions: read

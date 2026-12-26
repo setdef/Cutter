@@ -4,7 +4,7 @@
 
 ## Calling it
 
-Call it from a job that each job you want to skip needs, pinned at the same commit of Cutter as your other Cutter jobs:
+Call it from a job that each job you want to skip needs, pinned at the same release of Cutter as your other Cutter jobs:
 
 <!--
 SPDX-SnippetBegin
@@ -13,14 +13,14 @@ SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```yaml
   proven:
-    uses: setdef/Cutter/.github/workflows/proven.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
+    uses: setdef/Cutter/.github/workflows/proven.yml@v1.0.0
     permissions:
       contents: read
       actions: read
 ```
 <!-- SPDX-SnippetEnd -->
 
-Pin Cutter by commit, as [Pinning Cutter](README.md#pinning-cutter) says. The workflow has no inputs: it reads your settings from [the settings file](release.md#the-settings-file), `.config/cutter.yml`, at the run's commit.
+Pin Cutter at a release's tag, as [Pinning Cutter](README.md#pinning-cutter) says. The workflow has no inputs: it reads your settings from [the settings file](release.md#the-settings-file), `.config/cutter.yml`, at the run's commit.
 
 ## When a commit proves nothing new
 
@@ -60,13 +60,13 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
 jobs:
   proven:
-    uses: setdef/Cutter/.github/workflows/proven.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
+    uses: setdef/Cutter/.github/workflows/proven.yml@v1.0.0
     permissions:
       contents: read
       actions: read
 
   version:
-    uses: setdef/Cutter/.github/workflows/version.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
+    uses: setdef/Cutter/.github/workflows/version.yml@v1.0.0
     permissions:
       contents: read
 
@@ -113,7 +113,7 @@ jobs:
   release:
     needs: [version, test, build]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
+    uses: setdef/Cutter/.github/workflows/release.yml@v1.0.0
     permissions:
       contents: write
       actions: write

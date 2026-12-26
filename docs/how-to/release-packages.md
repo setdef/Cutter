@@ -64,7 +64,7 @@ concurrency:
 
 jobs:
   version:
-    uses: setdef/Cutter/.github/workflows/version.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
+    uses: setdef/Cutter/.github/workflows/version.yml@v1.0.0
     permissions:
       contents: read
 
@@ -105,7 +105,7 @@ jobs:
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
+    uses: setdef/Cutter/.github/workflows/release.yml@v1.0.0
     permissions:
       contents: write
       actions: write
@@ -115,7 +115,7 @@ jobs:
 ```
 <!-- SPDX-SnippetEnd -->
 
-The `version` and `release` jobs pin Cutter at one commit, as [Pinning Cutter](../reference/README.md#pinning-cutter) says, and don't take inputs for the packages, since they read the settings file. Four parts of these files differ from a repository of one project:
+The `version` and `release` jobs pin Cutter at one release, as [Pinning Cutter](../reference/README.md#pinning-cutter) says, and don't take inputs for the packages, since they read the settings file. Four parts of these files differ from a repository of one project:
 
 - **`tags: ["*/v*"]`:** GitHub runs CI for a tag whose prefix is one name and a slash, such as `invoice/v0.4.0`. In GitHub's filter, `*` matches no slash, so a prefix of another form needs another pattern, such as `invoice-v*` for `invoice-`, or `*/*/v*` for `gems/invoice/`. CI doesn't run for a tag that no pattern matches, so no release job starts for it, and nothing is released.
 - **`"*/release/*"` in `branches`:** GitHub runs CI for a push to a package's release branch, such as `invoice/release/1.0`. In GitHub's filter, `*` matches no slash, so a prefix of another form needs another pattern, such as `"*/*/release/*"` for `gems/invoice/`. Cutter's release job runs for such a branch for that package alone: [`packages`](../reference/release.md#packages).
@@ -136,14 +136,14 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release-invoice:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
+    uses: setdef/Cutter/.github/workflows/release.yml@v1.0.0
     with:
       artifact: release
       packages: invoice/ gems/invoice/CHANGELOG.md
   release-receipt:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
+    uses: setdef/Cutter/.github/workflows/release.yml@v1.0.0
     with:
       artifact: release
       packages: receipt/ gems/receipt/CHANGELOG.md

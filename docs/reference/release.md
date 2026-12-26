@@ -20,7 +20,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
+    uses: setdef/Cutter/.github/workflows/release.yml@v1.0.0
     permissions:
       contents: write
       actions: write
@@ -30,7 +30,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```
 <!-- SPDX-SnippetEnd -->
 
-Pin Cutter by commit, as [Pinning Cutter](README.md#pinning-cutter) says.
+Pin Cutter at a release's tag, as [Pinning Cutter](README.md#pinning-cutter) says.
 
 With every other job that builds or tests in its `needs:`, the `release` job starts once they have ended, and [step 4](#what-a-run-does) checks that each of them passed. A job that needs `release`, such as one that publishes the release's files to a package registry, starts after `release` has ended, so it isn't one of the jobs checked.
 
@@ -93,7 +93,7 @@ What a run writes when it holds the release:
 | Message | Kind | Cause |
 | - | - | - |
 | `4f2a9c1 would release as v0.4.0, but this run has no record from Cutter's version workflow, so its build may carry another version, and Cutter releases nothing: add a job that calls setdef/Cutter/.github/workflows/version.yml, build with its version output, and put the job in the needs of your build jobs and your release job` | notice | The run has no job that calls the version workflow. [Publish what your CI builds](../how-to/publish-ci-artifacts.md) shows one. |
-| `the version workflow ran Cutter at c0ffee0, and the release workflow at 1a2b3c4, so Cutter releases nothing: pin both at one commit` | warning | The two `uses:` lines pin different commits of Cutter. |
+| `the version workflow ran Cutter at c0ffee0, and the release workflow at 1a2b3c4, so Cutter releases nothing: pin both at one commit` | warning | The two `uses:` lines pin different releases or commits of Cutter. |
 | `the version workflow's changelog input differs from the release workflow's, so Cutter releases nothing: give both the same changelog input` | warning | The two workflows read different changelogs. The same holds for the `packages` input. |
 | `the version workflow named no v0.4.0 for this run's build, so its files may carry another version, and Cutter releases nothing: a later commit's run releases 4f2a9c1's changes` | warning | The version workflow output another version, or none, as when a tag was pushed between the two jobs, or GitHub failed it. |
 | `the version workflow's record in this run is no JSON object, so Cutter releases nothing` | warning | The artifact `cutter-version` holds something other than the version workflow's record: text that isn't JSON, or JSON that isn't an object, such as an array. |
@@ -547,7 +547,7 @@ Cutter stops every run for such a file, a run for a branch it previews nothing o
 > [!NOTE]
 > Cutter reads the file as Psych reads YAML, which follows YAML 1.1, and an editor that checks it against the schema follows YAML 1.2, so the two read some plain values differently, such as `yes`, `no`, `on`, `off`, and `1:30` (`true`, `false`, and 5400 in YAML 1.1, strings in YAML 1.2) and `0o17` and `1e3` (strings in YAML 1.1, numbers in YAML 1.2): put such a value in quotes to give both the same string. Cutter takes what Psych returns, so for a file with several documents it uses the first, for a key given twice it uses the last value, and a merge key `<<` merges.
 
-Cutter publishes a JSON Schema of the file, `schema/cutter.schema.json`, JSON Schema draft 2020-12, beside its workflows, so that an editor completes and checks the file. Point your editor at the schema at the commit of Cutter you pin, whose raw address is `https://raw.githubusercontent.com/setdef/Cutter/`, that commit's full SHA, and `/schema/cutter.schema.json`. The schema can't say that two packages may not share a prefix, so only Cutter refuses that.
+Cutter publishes a JSON Schema of the file, `schema/cutter.schema.json`, JSON Schema draft 2020-12, beside its workflows, so that an editor completes and checks the file. Point your editor at the schema of the release of Cutter you pin, whose raw address is `https://raw.githubusercontent.com/setdef/Cutter/`, the release's tag, and `/schema/cutter.schema.json`. If you pin a commit, its full SHA goes in the tag's place. The schema can't say that two packages may not share a prefix, so only Cutter refuses that.
 
 ### Deprecated settings
 
@@ -1074,7 +1074,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
+    uses: setdef/Cutter/.github/workflows/release.yml@v1.0.0
     permissions:
       contents: write
       actions: write
@@ -1112,7 +1112,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
+    uses: setdef/Cutter/.github/workflows/release.yml@v1.0.0
     permissions:
       contents: write
       actions: write
@@ -1155,7 +1155,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
+    uses: setdef/Cutter/.github/workflows/release.yml@v1.0.0
     permissions:
       contents: write
       actions: write
@@ -1224,7 +1224,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
+    uses: setdef/Cutter/.github/workflows/release.yml@v1.0.0
     permissions:
       contents: write
       actions: write

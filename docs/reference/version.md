@@ -4,7 +4,7 @@
 
 ## Calling it
 
-Call it from a job that your build jobs and your `release` job need, pinned at the same commit of Cutter as the release workflow:
+Call it from a job that your build jobs and your `release` job need, pinned at the same release of Cutter as the release workflow:
 
 <!--
 SPDX-SnippetBegin
@@ -13,13 +13,13 @@ SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```yaml
   version:
-    uses: setdef/Cutter/.github/workflows/version.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
+    uses: setdef/Cutter/.github/workflows/version.yml@v1.0.0
     permissions:
       contents: read
 ```
 <!-- SPDX-SnippetEnd -->
 
-Pin Cutter by commit, as [Pinning Cutter](README.md#pinning-cutter) says.
+Pin Cutter at a release's tag, as [Pinning Cutter](README.md#pinning-cutter) says.
 
 Keep `changelog` and `packages` in [the settings file](release.md#the-settings-file), `.config/cutter.yml`, which this job and the release job both read, and give this job no inputs. When the file holds at least one of the release workflow's five settings, the job reads `changelog` and `packages` from it, as the release workflow does, and none of its inputs. When the file holds none of the five, such as a file that holds only a `build-cop` key, the job reads its inputs: give it the same `changelog` and `packages` inputs as the release workflow, or leave both out of both.
 

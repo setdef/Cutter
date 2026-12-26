@@ -28,7 +28,7 @@ permissions: {}
 
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@v1.0.0
     permissions:
       contents: write
       actions: write
@@ -39,7 +39,7 @@ jobs:
 ```
 <!-- SPDX-SnippetEnd -->
 
-`workflows: [CI]` lists your CI workflow by its `name:`, not its file name. Pin Cutter by commit, as [Pinning Cutter](README.md#pinning-cutter) says.
+`workflows: [CI]` lists your CI workflow by its `name:`, not its file name. Pin Cutter at a release's tag, as [Pinning Cutter](README.md#pinning-cutter) says.
 
 GitHub doesn't send a `workflow_run` event when a CI run that the build cop started with `workflow_dispatch` ends, such as the run after a revert or a run on a `bisect/` branch. GitHub also runs the build cop on the schedule, for any run that nothing else started it after. GitHub may start a scheduled run late, or drop it when GitHub Actions is busy, so scheduled runs come at most as often as the cron asks. Each run looks at the branches as they stand, so a missed or late run costs only time.
 
@@ -551,7 +551,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@v1.0.0
     permissions:
       contents: write
       actions: write
@@ -574,7 +574,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@v1.0.0
     permissions:
       contents: write
       actions: write

@@ -10,7 +10,7 @@ https://github.com/user-attachments/assets/07d9ee5c-4bfa-447f-90cb-e38b5da0fedc
 
 ## Introduction
 
-Cutter is for maintainers who practice [trunk-based development](https://trunkbaseddevelopment.com/) on GitHub: everyone commits straight to one branch, `trunk`, and any commit CI has passed can become a release. You add two jobs to your CI workflow and one short workflow file to your repository, each calling a workflow in Cutter, pinned at a commit you choose. With them:
+Cutter is for maintainers who practice [trunk-based development](https://trunkbaseddevelopment.com/) on GitHub: everyone commits straight to one branch, `trunk`, and any commit CI has passed can become a release. You add two jobs to your CI workflow and one short workflow file to your repository, each calling a workflow in Cutter, pinned at a release you choose. With them:
 
 - **Every passing CI run on trunk releases its commit.** When your changelog lists something new, an early job asks Cutter for the version, your build writes it into your project, and your tests run. The `release` job, which needs every other job, calls Cutter, which tags the commit, publishes the files that run built, writes the release notes from your changelog, and then dates your changelog on trunk. Nobody pushes a tag, makes a release commit, or waits for a quiet trunk. When files in your repository state the version, such as a gem's `version.rb`, Cutter first commits the version to them, and the run of that commit, or of any later one, releases it.
 - **Only a person releases 1.0.0.** Cutter never picks 1.0.0. You push the tag `v1.0.0`, and with a tag ruleset on your repository, GitHub lets only its admins push it. Every release before it and after it comes from a passing run.
@@ -62,7 +62,7 @@ concurrency:
 
 jobs:
   version:
-    uses: setdef/Cutter/.github/workflows/version.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
+    uses: setdef/Cutter/.github/workflows/version.yml@v1.0.0
     permissions:
       contents: read
 
@@ -102,7 +102,7 @@ jobs:
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
+    uses: setdef/Cutter/.github/workflows/release.yml@v1.0.0
     permissions:
       contents: write
       actions: write
@@ -112,7 +112,7 @@ jobs:
 ```
 <!-- SPDX-SnippetEnd -->
 
-This project is a Ruby gem, `invoice`, whose `lib/invoice/version.rb` always says `VERSION = "0.0.0"`: the `package` job writes the release's version over it before it builds. When your files state your project's real version instead, Cutter commits each new version to them before it releases it: [Version files](docs/reference/release.md#version-files). The `test` and `package` jobs are yours to write for your project, and [Getting started](docs/getting-started.md) walks through them. The `version` and `release` jobs pin Cutter by the full commit SHA of its newest release's tag, both at the same commit, with the tag in a comment; a tag can be moved, and a SHA can't: [Pinning Cutter](docs/reference/README.md#pinning-cutter).
+This project is a Ruby gem, `invoice`, whose `lib/invoice/version.rb` always says `VERSION = "0.0.0"`: the `package` job writes the release's version over it before it builds. When your files state your project's real version instead, Cutter commits each new version to them before it releases it: [Version files](docs/reference/release.md#version-files). The `test` and `package` jobs are yours to write for your project, and [Getting started](docs/getting-started.md) walks through them. The `version` and `release` jobs pin Cutter at the tag of one release. The release is immutable, so GitHub lets nobody move its tag: [Pinning Cutter](docs/reference/README.md#pinning-cutter).
 
 When a run on trunk passes, and the changelog lists something new, its `release` job tags the commit `v0.4.0`, publishes the GitHub release `v0.4.0` with the files that run built, pushes one commit to trunk that dates the release in `CHANGELOG.md`, and writes in its summary:
 
@@ -142,7 +142,7 @@ Cutter's versions follow Semantic Versioning, and Cutter releases itself with it
 
 ## Installation
 
-Cutter's workflows need nothing installed. Add two jobs to your CI workflow and a workflow file for the build cop, each calling Cutter's workflows pinned at a commit, as [Getting started](docs/getting-started.md) shows step by step.
+Cutter's workflows need nothing installed. Add two jobs to your CI workflow and a workflow file for the build cop, each calling Cutter's workflows pinned at a release, as [Getting started](docs/getting-started.md) shows step by step.
 
 Cutter's command line, `cutter`, is optional. Download the archive for your computer from the release you pin, check it against the release's `SHA256SUMS`, unpack it, and run `cutter` from the folder it makes: [Get the command line](docs/how-to/get-cutter.md).
 

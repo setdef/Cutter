@@ -17,4 +17,4 @@ If you aren't sure that a problem is a vulnerability, report it privately anyway
 
 ## Which versions get fixes
 
-Your workflows run the Cutter commit they pin, so a fix reaches you only when you change the pin. A fix ships in a new release, and [CHANGELOG.md](CHANGELOG.md) says which. Pin [the latest release](https://github.com/setdef/Cutter/releases/latest): [Pinning Cutter](docs/reference/README.md#pinning-cutter).
+Your workflows run the release or commit of Cutter they pin, so a fix reaches you only when you change the pin. A fix ships in a new release, and [CHANGELOG.md](CHANGELOG.md) says which. Pin [the latest release](https://github.com/setdef/Cutter/releases/latest): [Pinning Cutter](docs/reference/README.md#pinning-cutter).

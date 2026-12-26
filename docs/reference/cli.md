@@ -398,7 +398,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 {
   "path": ".config/cutter.yml",
   "written": false,
-  "text": "# yaml-language-server: $schema=https://raw.githubusercontent.com/setdef/Cutter/54e511b06427cc64f63611bb5d41a0a3515a20b1/schema/cutter.schema.json\nbuild-cop:\n  days: 5\n",
+  "text": "# yaml-language-server: $schema=https://raw.githubusercontent.com/setdef/Cutter/v1.0.0/schema/cutter.schema.json\nbuild-cop:\n  days: 5\n",
   "delete": [
     {
       "file": ".github/workflows/build-cop.yml",
@@ -451,5 +451,5 @@ SPDX-SnippetCopyrightText: 2026 setdef
 
 - **`cutter lint` checks by the rules of the release it came from.** A `cutter` newer than the release your workflows pin can pass a setting that those workflows refuse, such as a key they don't read. Use the `cutter` of the release you pin: [Get the command line](../how-to/get-cutter.md).
 - **`--force` replaces the release settings and the build cop's in the file it writes over.** `cutter init` builds those from your workflows and your repository, so a setting you put in the file by hand, and then deleted from your workflows, is gone from the file it writes. It keeps `backports`, `version-files`, `tags-without-v`, each package's `version-files` for a package it writes, by its `prefix`, and any other setting it doesn't write. Run it with `--dry-run` first, and compare.
-- **Workflows pinned before v0.6.2 read the file in other ways.** Cutter reads the release settings from the file from v0.4.9 on, and the build cop's from v0.5.0 on, and before v0.6.2, when a file held none of the release settings, the release and version workflows used their inputs' defaults. `cutter init` can't learn which release a pin is without asking GitHub, so it can't warn you. Pin v0.6.2 or later before you delete the inputs it lists.
+- **Workflows pinned before v0.6.2 read the file in other ways.** Cutter reads the release settings from the file from v0.4.9 on, and the build cop's from v0.5.0 on, and before v0.6.2, when a file held none of the release settings, the release and version workflows used their inputs' defaults. `cutter init` doesn't check which release you pin, so it doesn't warn you. Pin v0.6.2 or later before you delete the inputs it lists.
 - **A file another program makes at the path while `cutter init` runs is replaced.** `cutter init` checks that the path is free, and then renames its file over it.

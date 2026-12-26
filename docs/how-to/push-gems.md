@@ -42,7 +42,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   rubygems:
     needs: release
     if: needs.release.outputs.published == 'true'
-    uses: setdef/Cutter/.github/workflows/rubygems.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
+    uses: setdef/Cutter/.github/workflows/rubygems.yml@v1.0.0
     permissions:
       contents: read
       id-token: write
@@ -52,7 +52,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```
 <!-- SPDX-SnippetEnd -->
 
-Pin it at the same commit as your `release` job. Grant all three permissions on this job alone: GitHub refuses to start a run of your CI workflow whose calling job grants less than Cutter's workflow asks for.
+Pin it at the same release of Cutter as your `release` job. Grant all three permissions on this job alone: GitHub refuses to start a run of your CI workflow whose calling job grants less than Cutter's workflow asks for.
 
 ## Check that it works
 

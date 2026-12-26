@@ -111,7 +111,7 @@ jobs:
   # platform's app is built on a runner of that platform. The app holds a copy
   # of Cutter's code, stamped with the version the version job names, or the
   # commit's first seven characters when it names none, and the commit, which
-  # cutter init pins.
+  # cutter init pins when no release names it.
   app:
     name: App (${{ matrix.platform }})
     needs: [version, gate, windows-gate]
@@ -222,38 +222,3 @@ jobs:
       issues: write
     with:
       artifact: release
-
-  # The release workflow gives its outputs to a later job of the caller, so
-  # that what only exists after a release, such as the commit it released,
-  # reaches the caller's files without the release job running the caller's
-  # code. Cutter's pages pin an earlier release than the one they describe, so
-  # each release raises them to itself.
-  pins:
-    name: Raise the pins
-    needs: release
-    if: ${{ needs.release.outputs.published == 'true' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    # contents: write pushes the commit to trunk, and actions: write starts
-    # CI on it, since a push with the run's token starts no workflow.
-    permissions:
-      contents: write
-      actions: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install Ruby
-        run: exe/install-ruby
-      - name: Raise the pins
-        env:
-          CUTTER_GITHUB_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ needs.release.outputs.version }}
-          RELEASE_COMMIT: ${{ needs.release.outputs.commit }}
-          CUTTER_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-          CUTTER_WORKFLOW_REF: ${{ github.workflow_ref }}
-        # The token goes in on standard input; `env -u` leaves it out of the
-        # environment of the Ruby process, which passes it to no child.
-        run: >-
-          printf '%s\n' "$CUTTER_GITHUB_TOKEN" |
-          env -u CUTTER_GITHUB_TOKEN ruby bin/land-pins

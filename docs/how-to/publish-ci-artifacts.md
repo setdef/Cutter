@@ -4,7 +4,7 @@ Cutter publishes the files that your CI run built and uploaded, and nothing else
 
 ## Write the version into your project
 
-Add a job that calls [the version workflow](../reference/version.md), pinned at the same commit of Cutter as your `release` job. Its `version` output is the version this run would release as: on a run for trunk, the version its summary shows, and on a run for a tag you push, the tag's version without its `v`:
+Add a job that calls [the version workflow](../reference/version.md), pinned at the same release of Cutter as your `release` job. Its `version` output is the version this run would release as: on a run for trunk, the version its summary shows, and on a run for a tag you push, the tag's version without its `v`:
 
 <!--
 SPDX-SnippetBegin
@@ -13,7 +13,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```yaml
   version:
-    uses: setdef/Cutter/.github/workflows/version.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
+    uses: setdef/Cutter/.github/workflows/version.yml@v1.0.0
     permissions:
       contents: read
 ```
@@ -132,7 +132,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package, merge]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
+    uses: setdef/Cutter/.github/workflows/release.yml@v1.0.0
     permissions:
       contents: write
       actions: write
@@ -173,7 +173,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [version, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
+    uses: setdef/Cutter/.github/workflows/release.yml@v1.0.0
 ```
 <!-- SPDX-SnippetEnd -->
 

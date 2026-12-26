@@ -51,7 +51,7 @@ Within the build cop's job, Cutter keeps the key and the token it mints from the
 
 Cutter's [RubyGems.org workflow](../reference/rubygems.md) pushes your gem with [trusted publishing](https://guides.rubygems.org/trusted-publishing/), so you store no RubyGems.org key. Its job asks GitHub for a token that GitHub signs for that job, which says which repository, workflow, and environment the job runs in. RubyGems.org gives a key for the token when a trusted publisher of your gem matches it, and the key pushes only to the gems whose publishers match, for 15 minutes. Within the job, the run's token and the token that asks GitHub for the job's token reach Cutter's Ruby on standard input, and the key stays in Cutter's process: it is in no file, environment variable, or argument, and the runner hides it in the job's log.
 
-A trusted publisher for Cutter's workflow holds your repository and `setdef/Cutter/.github/workflows/rubygems.yml`, and RubyGems.org takes the token whichever commit of Cutter a job pins. So any workflow in your repository that calls Cutter's `rubygems.yml` can push your gem, from any branch or tag, as can anyone who may push such a workflow. Cutter's workflow pushes only the `.gem` files of a release that GitHub has published, after 1.0.0, so such a job pushes what your releases' pages list, and anyone who may publish a release on GitHub, or push a workflow that publishes one, can push a gem. To limit pushes to the runs you choose, keep the job in an environment whose rules allow only trunk, your release branches, and your version tags, and enter its name in the trusted publisher: [Let only some runs push](../how-to/push-gems.md#let-only-some-runs-push).
+A trusted publisher for Cutter's workflow holds your repository and `setdef/Cutter/.github/workflows/rubygems.yml`, and RubyGems.org takes the token whichever release or commit of Cutter a job pins. So any workflow in your repository that calls Cutter's `rubygems.yml` can push your gem, from any branch or tag, as can anyone who may push such a workflow. Cutter's workflow pushes only the `.gem` files of a release that GitHub has published, after 1.0.0, so such a job pushes what your releases' pages list, and anyone who may publish a release on GitHub, or push a workflow that publishes one, can push a gem. To limit pushes to the runs you choose, keep the job in an environment whose rules allow only trunk, your release branches, and your version tags, and enter its name in the trusted publisher: [Let only some runs push](../how-to/push-gems.md#let-only-some-runs-push).
 
 RubyGems.org doesn't let anyone push a version twice, so a release once pushed can't be replaced, only yanked.
 
@@ -71,11 +71,13 @@ Cutter doesn't check who pushed a tag. GitHub enforces the ruleset at the push, 
 
 ## Pinning Cutter
 
-Your workflow runs whatever Cutter code its `uses:` line points at, with the permissions you grant. Pin a commit SHA, which nobody can move, and not a tag or a branch, which anyone with push access to Cutter could move to other code: [Pinning Cutter](../reference/README.md#pinning-cutter).
+Your workflow runs whatever Cutter code its `uses:` line points at, with the permissions you grant. Pin the tag of an immutable release. GitHub lets nobody move that tag, with push access to Cutter or without, so your workflow runs the same code until you change the line. Every release of Cutter from v0.10.0 on is immutable.
 
-A run checks out Cutter's Ruby at the same commit you pinned, so the workflow file and the code it runs come from one commit.
+Anyone with push access to Cutter can move a branch, or the tag of a release that isn't immutable, to other code. So don't pin a branch, and for v0.9.3 or an earlier release, pin the full SHA of its commit, which nobody can move: [Pinning Cutter](../reference/README.md#pinning-cutter).
 
-Each of Cutter's jobs also downloads the Ruby it runs that code with, from a release of [outfit-rb/builds](https://github.com/outfit-rb/builds) on GitHub. The commit you pinned holds the archive's URL and its SHA-256, in `mise.toml`. The job checks the archive's SHA-256 against that one, and doesn't unpack or run an archive that differs. So the Ruby, too, changes only when you change your pin.
+A run checks out Cutter's Ruby at the commit your pin points at, so the workflow file and the code it runs come from one commit.
+
+Each of Cutter's jobs also downloads the Ruby it runs that code with, from a release of [outfit-rb/builds](https://github.com/outfit-rb/builds) on GitHub. That commit holds the archive's URL and its SHA-256, in `mise.toml`. The job checks the archive's SHA-256 against that one, and doesn't unpack or run an archive that differs. So the Ruby, too, changes only when you change your pin.
 
 ## What Cutter doesn't protect against
 

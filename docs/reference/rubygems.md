@@ -15,7 +15,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   rubygems:
     needs: release
     if: needs.release.outputs.published == 'true'
-    uses: setdef/Cutter/.github/workflows/rubygems.yml@4286c58d6baa2b3181efb2c840e431c4f9f5cf70 # v1.0.0
+    uses: setdef/Cutter/.github/workflows/rubygems.yml@v1.0.0
     permissions:
       contents: read
       id-token: write
@@ -25,7 +25,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```
 <!-- SPDX-SnippetEnd -->
 
-Pin Cutter by commit, as [Pinning Cutter](README.md#pinning-cutter) says, at the same commit as the `release` job.
+Pin Cutter at a release's tag, as [Pinning Cutter](README.md#pinning-cutter) says, the same one as in the `release` job.
 
 The job starts after `release` has ended, so the `release` job's check of the run's other jobs doesn't count it. Without the `if:` line, the job runs in every run, and pushes nothing when the run published nothing, since `releases` is then `{}`.
 
@@ -42,7 +42,7 @@ RubyGems.org gives a key only for a token that a trusted publisher of the gem ma
 | Workflow Repository Name | `Cutter` |
 | Environment | Empty, or the value of your [`environment`](#inputs) input. |
 
-The workflow filename is Cutter's, not your CI workflow's. RubyGems.org matches the token's `job_workflow_ref` claim, which holds the path of the called workflow, `setdef/Cutter/.github/workflows/rubygems.yml`, and the publisher's workflow repository fields say where that file is. RubyGems.org takes the token whichever commit of Cutter you pin.
+The workflow filename is Cutter's, not your CI workflow's. RubyGems.org matches the token's `job_workflow_ref` claim, which holds the path of the called workflow, `setdef/Cutter/.github/workflows/rubygems.yml`, and the publisher's workflow repository fields say where that file is. RubyGems.org takes the token whichever release or commit of Cutter you pin.
 
 The gem's page lists **Trusted publishers** only once the gem exists, so add the publisher after you push 1.0.0.
 

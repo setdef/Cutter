@@ -1,0 +1,82 @@
+# yaml-language-server: $schema=../schema/cutter.schema.json
+
+# Each entry is one line of a page that shows a release of Cutter, so that the
+# pages at a release's tag show that release. Add an entry with each example:
+# Cutter leaves a line with no entry at the version it was written with. When
+# an entry's line is gone, as after a change to the heading it looks below,
+# Cutter releases nothing.
+version-files:
+  - { path: README.md, before: "setdef/Cutter/.github/workflows/version.yml@v", after: "" }
+  - { path: README.md, before: "setdef/Cutter/.github/workflows/release.yml@v", after: "" }
+
+  - { path: docs/getting-started.md, before: "setdef/Cutter/.github/workflows/version.yml@v", after: "" }
+  - { path: docs/getting-started.md, before: "setdef/Cutter/.github/workflows/release.yml@v", after: "" }
+  - { path: docs/getting-started.md, before: "setdef/Cutter/.github/workflows/build-cop.yml@v", after: "" }
+
+  - { path: docs/how-to/build-cop.md, before: "setdef/Cutter/.github/workflows/build-cop.yml@v", after: "" }
+
+  - { path: docs/how-to/cutter-init.md, before: "setdef/Cutter/v", after: "/schema/" }
+
+  - { path: docs/how-to/publish-ci-artifacts.md, before: "setdef/Cutter/.github/workflows/version.yml@v", after: "" }
+  - { path: docs/how-to/publish-ci-artifacts.md, before: "setdef/Cutter/.github/workflows/release.yml@v", after: "" }
+  - path: docs/how-to/publish-ci-artifacts.md
+    below: "## Make the release job wait for every job"
+    before: "setdef/Cutter/.github/workflows/release.yml@v"
+    after: ""
+
+  - { path: docs/how-to/push-gems.md, before: "setdef/Cutter/.github/workflows/rubygems.yml@v", after: "" }
+
+  - { path: docs/how-to/release-packages.md, before: "setdef/Cutter/.github/workflows/version.yml@v", after: "" }
+  - { path: docs/how-to/release-packages.md, before: "setdef/Cutter/.github/workflows/release.yml@v", after: "" }
+  - path: docs/how-to/release-packages.md
+    below: "release-invoice:"
+    before: "setdef/Cutter/.github/workflows/release.yml@v"
+    after: ""
+  - path: docs/how-to/release-packages.md
+    below: "release-receipt:"
+    before: "setdef/Cutter/.github/workflows/release.yml@v"
+    after: ""
+
+  - { path: docs/reference/README.md, before: "setdef/Cutter/.github/workflows/build-cop.yml@v", after: "`" }
+
+  - { path: docs/reference/build-cop.md, before: "setdef/Cutter/.github/workflows/build-cop.yml@v", after: "" }
+  - path: docs/reference/build-cop.md
+    below: "### Revert workflow changes too, with a GitHub App"
+    before: "setdef/Cutter/.github/workflows/build-cop.yml@v"
+    after: ""
+  - path: docs/reference/build-cop.md
+    below: "### Keep the App's key in an environment"
+    before: "setdef/Cutter/.github/workflows/build-cop.yml@v"
+    after: ""
+
+  - { path: docs/reference/cli.md, before: "setdef/Cutter/v", after: "/schema/" }
+
+  - { path: docs/reference/proven.md, before: "setdef/Cutter/.github/workflows/proven.yml@v", after: "" }
+  - path: docs/reference/proven.md
+    below: "## Skip your work and take the parent's files"
+    before: "setdef/Cutter/.github/workflows/proven.yml@v"
+    after: ""
+  - { path: docs/reference/proven.md, before: "setdef/Cutter/.github/workflows/version.yml@v", after: "" }
+  - { path: docs/reference/proven.md, before: "setdef/Cutter/.github/workflows/release.yml@v", after: "" }
+
+  - { path: docs/reference/release.md, before: "setdef/Cutter/.github/workflows/release.yml@v", after: "" }
+  - path: docs/reference/release.md
+    below: "### Release a Ruby gem"
+    before: "setdef/Cutter/.github/workflows/release.yml@v"
+    after: ""
+  - path: docs/reference/release.md
+    below: "### Release a project that people install from its tag"
+    before: "setdef/Cutter/.github/workflows/release.yml@v"
+    after: ""
+  - path: docs/reference/release.md
+    below: "### Release one package of several"
+    before: "setdef/Cutter/.github/workflows/release.yml@v"
+    after: ""
+  - path: docs/reference/release.md
+    below: "### Move `stable` with a GitHub App"
+    before: "setdef/Cutter/.github/workflows/release.yml@v"
+    after: ""
+
+  - { path: docs/reference/rubygems.md, before: "setdef/Cutter/.github/workflows/rubygems.yml@v", after: "" }
+
+  - { path: docs/reference/version.md, before: "setdef/Cutter/.github/workflows/version.yml@v", after: "" }
