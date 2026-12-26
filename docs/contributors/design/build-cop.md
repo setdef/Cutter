@@ -136,7 +136,10 @@ Facts about GitHub that more than one part of the build cop depends on. The prob
 - **A run created a moment before the watch lists.** GitHub may not list it yet; the next run of the build cop picks it up.
 - **Runs that other workflows started with their run's token** have the same `actor`, so the watch watches them too.
 - **A `bisect/` branch made with the App's token.** GitHub starts every caller workflow that runs on a push to any branch for it.
-- **What the tests can't show.** The stand-in for GitHub's API answers what each test tells it to, so the `revert: true` paths rest on GitHub alone: that the run's token may rerun jobs, create and delete `bisect/` branches, and start workflows as GitHub's docs say; that a `workflow_run` job can call a reusable workflow; that GitHub cancels an older watch in the watch's group; that GitHub mints and accepts the App's token as its docs say, for a revert of a workflow change and a `bisect/` branch whose workflow files differ, and starts the caller's workflows for that push; and that the runner hides the minted token after the mask.
+- **What the tests can't show.** The stand-in for GitHub's API answers what each test tells it to. Runs on GitHub have shown the build cop run failed jobs again on trunk, and bisect and revert there with each token. These rest on GitHub alone:
+  - **The build cop on a release branch.** No run has shown it put a red `release/X.Y` right ([setdef/Cutter#13](https://github.com/setdef/Cutter/issues/13)). Runs have shown `workflow_dispatch` start CI on such a branch, and GitHub accept the run's token's push to one whose workflow files are the default branch's. Whether GitHub accepts that push where the files differ, as for the revert of a commit that changes none of them, is unknown.
+  - **A commit whose list of files is at GitHub's limit,** reverted or bisected with the App's token.
+  - **The mask.** Nothing Cutter runs prints the App's token after it is masked, so no job's log shows whether the runner hides it.
 
 ## What it doesn't do
 
