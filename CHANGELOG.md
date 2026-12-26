@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Cutter stops parsing a settings file at the first list or mapping nested more than 32 deep, and says so. No setting nests more than five deep, so it refused such a file before, after parsing all of it, which could take minutes.
+
 ### Fixed
 
 - `cutter lint` no longer stops with `an unexpected Psych::SyntaxError` on a settings file that is over the size limit and isn't YAML. It reports the size.

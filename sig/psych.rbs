@@ -1,10 +1,26 @@
 # Ruby's YAML reader, of which Cutter declares only what it reads for the
-# places of a key path.
+# places of a key path and for the depth of a text.
 module Psych
   # Returns the parse tree of the YAML `text`, one Nodes::Stream, which
   # holds a Nodes::Document for each document, without making Ruby values
   # of any of it.
   def self.parse_stream: (String text) -> Nodes::Stream
+
+  # What a Parser calls for each thing it reads, as it reads it.
+  class Handler
+    # Makes a handler that reads nothing of what it is called with.
+    def initialize: () -> void
+  end
+
+  # libyaml's reader of a text, which makes no parse tree of it.
+  class Parser
+    # Makes a parser that calls `handler`.
+    def initialize: (Handler handler) -> void
+
+    # Reads `yaml`, calling the handler. Raises SyntaxError where the text
+    # isn't YAML.
+    def parse: (String yaml) -> Parser
+  end
 
   # The nodes of the parse tree that Psych.parse_stream gives.
   module Nodes

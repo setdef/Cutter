@@ -536,8 +536,9 @@ The file also says what a breaking entry releases from 1.0.0 on, under a `breaki
 Cutter can't use a file:
 
 - over 64 KiB, which it refuses before it parses it;
+- whose lists and mappings nest more than 32 deep, which it stops parsing there (no setting nests more than five deep);
 - that isn't YAML, such as one with a syntax error;
-- that Ruby's YAML reader, Psych, refuses when it loads it safely: an alias, a value it would make an object of, such as the date `2027-06-30` or the symbol `:invoice` (put the value in quotes to make it a string), or nesting too deep for it;
+- that Ruby's YAML reader, Psych, refuses when it loads it safely: an alias, a value it would make an object of, such as the date `2027-06-30` or the symbol `:invoice` (put the value in quotes to make it a string);
 - whose document isn't a mapping, as an empty file's isn't, or with a key that isn't a setting, a value of the wrong type, a changelog path that is empty or has an empty part, `.`, or `..`, a tag prefix the `packages` input would refuse, or two packages with one prefix;
 - with a version file that has no `path`, a `kind` Cutter doesn't know, a `kind` together with a `before`, `after`, or `below`, neither a `kind` nor a `before` or `after`, a text with a line break, or an empty `below`, or with `version-files` at the top level beside packages: [Declarations](#declarations);
 - with a backport rule that isn't a mapping of exactly one of `newest-minors`, `newest-majors`, and `released-within-days`, a rule's N that isn't a whole number above 0, an `end-of-life` key that isn't a line's branch, such as `release/1.0` or `invoice/release/1.0`, with a minor version from 1.0 on, or an end-of-life date that isn't a real day written `YYYY-MM-DD`.
