@@ -1,0 +1,26 @@
+# The archives that a release of Cutter publishes: the source of the commit
+# that is checked out, and the `cutter` app for each platform.
+class ReleaseArchives
+  # The app's archives, one for each platform.
+  APPS: Array[AppArchive]
+
+  # Takes the commit's build, what runs Fledge, and the folder to write into,
+  # which may not exist yet.
+  def initialize: (CommitBuild build, Shell shell, String folder) -> void
+
+  # Writes the archives into the folder. Tries the app for `computer`, the
+  # platform this runs on by RubyGems' name for it. Raises RuntimeError, and
+  # leaves the folder as it was, when an app can't be built, when the app fails
+  # its try, and when no app is for `computer`.
+  def write: (String computer) -> void
+
+  @build: CommitBuild
+  @shell: Shell
+  @folder: String
+
+  private def tried: (AppArchive app, String work) -> Array[String]
+
+  private def build_apps: (String copy, String work) -> void
+
+  private def keep: (Array[String] files) -> void
+end

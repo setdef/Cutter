@@ -1,0 +1,32 @@
+# The commit that is checked out, built with one version: the `cutter` app shows
+# the version, or for an empty one the commit's first seven characters, and the
+# archive of the source is named for the same.
+class CommitBuild
+  # Takes the root of the working copy, the version of the release, such as
+  # `1.2.0`, or an empty string for a build that no release publishes, and what
+  # runs the programs.
+  def initialize: (String root, String version, Shell shell) -> void
+
+  # Writes the folder that Fledge builds the app from into `folder`, and
+  # returns its path.
+  def copy: (String folder) -> String
+
+  # Writes the archive of the commit's files into `folder`, and returns its
+  # path.
+  def archive: (String folder) -> String
+
+  # Runs the app at `program`. Raises RuntimeError when it shows another
+  # version, or finds a problem in the working copy's settings or changelog.
+  def try: (String program) -> void
+
+  @root: String
+  @version: String
+  @shell: Shell
+  @commit: String?
+
+  private def name: () -> String
+
+  private def commit: () -> String
+
+  private def git: (*String arguments) -> String
+end

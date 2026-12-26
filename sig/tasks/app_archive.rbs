@@ -1,0 +1,28 @@
+# The archive of the `cutter` app that a release publishes for one platform.
+class AppArchive
+  # Takes the platform by RubyGems' name for it, such as `arm64-darwin`, the
+  # extension of the archive Fledge writes for it, and the name of the program
+  # in it.
+  def initialize: (String platform, ?extension: String, ?program: String) -> void
+
+  # Whether the app is for `computer`, a platform as RubyGems names the one it
+  # runs on, such as `arm64-darwin-27`.
+  def runs_on?: (String computer) -> bool
+
+  # The command that has Fledge build the app from the folder `source` into a
+  # folder of the platform's below `folder`, on any platform.
+  def build: (String source, String folder) -> Array[String]
+
+  # Where `build` with the same `folder` writes the archive.
+  def path: (String folder) -> String
+
+  # Where `build` with the same `folder` leaves the program that the archive
+  # holds.
+  def program: (String folder) -> String
+
+  @platform: String
+  @extension: String
+  @program: String
+
+  private def unpacked: (String folder) -> String
+end

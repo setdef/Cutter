@@ -1,0 +1,10 @@
+# Runs programs, each from an array of arguments that no shell parses.
+class Shell
+  # Runs `command` and returns its standard output. Raises RuntimeError with
+  # the command and its output when it fails.
+  def read: (*String command) -> String
+
+  # Starts every one of `commands` at the same time and waits until all have
+  # ended. Raises RuntimeError with those that failed.
+  def run_at_once: (Array[Array[String]] commands) -> void
+end

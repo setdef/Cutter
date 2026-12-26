@@ -1,0 +1,20 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Makes every archive a release of Cutter publishes, on any computer that one
+# of them is for, and tries the app for that computer:
+#
+#     mise exec -- bin/archives FOLDER [VERSION]
+#
+# CI gives it the version of the release. Without a version, the archives
+# carry the commit, so that nobody takes them for a release's.
+require_relative "../tasks/commit_build"
+require_relative "../tasks/release_archives"
+require_relative "../tasks/shell"
+
+folder, version = ARGV
+abort "usage: bin/archives FOLDER [VERSION]" unless folder
+
+shell = Shell.new
+build = CommitBuild.new(File.expand_path("..", __dir__), version.to_s, shell)
+ReleaseArchives.new(build, shell, File.expand_path(folder)).write(Gem::Platform.local.to_s)
