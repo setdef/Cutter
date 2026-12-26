@@ -13,6 +13,9 @@ class AppSource
   # Fledge's settings for the app, from the root, without the version.
   SETTINGS: String
 
+  # Matches a commit's full SHA.
+  COMMIT: Regexp
+
   # Takes the root of the working copy; `version`, a release's version, such as
   # `0.9.0`, or empty for a build that no release names; and `commit`, the full
   # SHA of the commit the working copy has. Raises ArgumentError for a version

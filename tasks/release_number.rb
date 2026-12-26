@@ -9,11 +9,5 @@ class ReleaseNumber
     @text = text
   end
 
-  def newer_than?(other) = (numbers <=> other.split(".").map(&:to_i)) == 1
-
   def to_s = @text
-
-  private
-
-  def numbers = @text.split(".").map(&:to_i)
 end

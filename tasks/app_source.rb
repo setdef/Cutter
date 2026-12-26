@@ -3,19 +3,19 @@
 require "fileutils"
 require "json"
 require_relative "build_stamp"
-require_relative "pinned_release"
 require_relative "release_number"
 
 class AppSource
   SHIPPED = %w[exe/cutter lib LICENSES].freeze
   DISPATCH = "lib/cutter/command_line/dispatch.rb"
   SETTINGS = "build/fledge.kdl"
+  COMMIT = /\A[0-9a-f]{40}\z/
 
   def initialize(root, version, commit)
     @root = root
     @release = (ReleaseNumber.new(version).to_s unless version.empty?)
     @commit = commit
-    return if PinnedRelease::COMMIT.match?(commit)
+    return if COMMIT.match?(commit)
 
     raise ArgumentError, "a commit is 40 lowercase hexadecimal digits, not #{commit.inspect}"
   end
