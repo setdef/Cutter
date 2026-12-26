@@ -1,8 +1,8 @@
 # Getting started
 
-In this tutorial, we take a Ruby gem from no release workflow to its first release, `v0.1.0`, which Cutter makes from a passing CI run on trunk with no tag pushed, and then add the build cop. It takes about half an hour, most of it waiting for CI.
+In this tutorial, we take a Ruby gem from no release workflow to its first release, `v0.1.0`, which Cutter makes from a passing CI run with no tag pushed, and then add the build cop. It takes about half an hour, most of it waiting for CI.
 
-The gem is `invoice`. Yours will have another name and other files; where a step uses `invoice`, use yours.
+The gem is `invoice`, and the branch that everyone pushes to is `main`. Yours will have another name and other files, and your branch may have another name too; where a step uses `invoice` or `main`, use yours. Cutter calls that branch *trunk*, whatever its name, and so do these pages.
 
 If you get stuck, ask on the [Cutter forum](https://forum.setdef.com/c/cutter), with the step you're on and the run's log.
 
@@ -10,11 +10,11 @@ If you get stuck, ask on the [Cutter forum](https://forum.setdef.com/c/cutter), 
 
 You need:
 
-- A Ruby gem in a GitHub repository whose default branch is `trunk`. Cutter releases from a branch of that name, so if yours is `main`, [rename it](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-branches-in-your-repository/renaming-a-branch).
+- A Ruby gem in a GitHub repository whose default branch is its trunk.
 - Tests that pass when you run `bundle exec rake test`, and a gemspec that `gem build invoice.gemspec` builds. In a gem fresh from `bundle gem`, replace the sample test that fails, and fill in each `TODO` in the gemspec.
 - The gem's version in `lib/invoice/version.rb`, as `VERSION = "0.0.0"`. `bundle gem` writes `0.1.0` there, which works too, and step 4 says what differs.
 - No release yet. If your gem has some, Cutter counts the next version from the highest tag named like `v0.3.2`, so push such a tag on your last release's commit if it has none, and expect other version numbers than the ones here: [The release before it](explanation/versions.md#the-release-before-it).
-- Permission to push to `trunk`.
+- Permission to push to trunk.
 - GitHub Actions and Issues turned on for the repository. Cutter files an issue when it leaves work for you.
 
 Two steps wait for a CI run, which takes a few minutes. Nothing on the repository's front page changes meanwhile; the **Actions** tab shows the run going.
@@ -48,7 +48,7 @@ Cutter reads the entries under `## [Unreleased]` to work out each version and to
 
 ## 2. Add the settings file
 
-Create `.config/cutter.yml`, which Cutter's workflows read. It has the title of each release, and lists the files that state the gem's version, so that Cutter writes each new version into them before it releases:
+Create `.config/cutter.yml`, which Cutter's workflows read. It holds the name of your trunk and the title of each release, and lists the files that state the gem's version, so that Cutter writes each new version into them before it releases:
 
 <!--
 SPDX-SnippetBegin
@@ -56,6 +56,7 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```yaml
+trunk: main
 title: Invoice
 version-files:
   - path: lib/invoice/version.rb
@@ -65,6 +66,8 @@ version-files:
     name: invoice
 ```
 <!-- SPDX-SnippetEnd -->
+
+Change only the name after `trunk:`. If your branch is called `trunk`, the line is `trunk: trunk`.
 
 With `kind: version.rb`, Cutter finds the line `VERSION = "0.0.0"`, in the form `bundle gem` writes. With `kind: Gemfile.lock`, it finds the lines for the gem called `name` in your `Gemfile.lock`: [Version files](reference/release.md#version-files).
 
@@ -85,7 +88,7 @@ name: CI
 
 on:
   push:
-    branches: [trunk, "release/**"]
+    branches: [main, "release/**"]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -152,8 +155,9 @@ Set `ruby-version` in both jobs to a Ruby your gem supports.
 
 The `version` and `release` jobs pin Cutter at the tag of one release. The release is immutable, so GitHub lets nobody move its tag: [Pinning Cutter](reference/README.md#pinning-cutter).
 
-Five parts of these files matter to Cutter:
+Six parts of these files matter to Cutter:
 
+- **`main` in both files** is one name in two places. GitHub runs CI for a push to the branch in `on:`, and Cutter releases from the branch after `trunk:`.
 - **The `version` job** asks Cutter which version this run would release, from your changelog and your tags, and keeps its answer for the `release` job.
 - **`version-files` in `.config/cutter.yml`** lists the files that state the version, so Cutter commits each version to them before it releases it, and the tree that `package` builds, and the tree of the tag, state the version they release. The run that passes with an older version in the files releases nothing, and the run of Cutter's commit releases the version: [The version commit](reference/release.md#the-version-commit). Your workflow doesn't write the version anywhere.
 - **`if: ${{ !cancelled() }}` on `release`** makes GitHub start the job in a run where `test` or `package` failed. Without it, GitHub skips a job that needs a failed job, so Cutter would never check the run, and a tag whose tests failed would stay unreleased with no issue to tell you. With it, Cutter stops the release and, for a tag, files the issue: [Calling it](reference/release.md#calling-it).
@@ -200,7 +204,7 @@ When its `version`, `test`, and `package` jobs pass, its `release` job looks at 
 
 ```text
 5be1d07 would release as v0.1.0: CHANGELOG.md lists 1 new entry under Unreleased, under Added.
-the version files at 5be1d07 don't all state 0.1.0: lib/invoice/version.rb states 0.0.0, Gemfile.lock states 0.0.0, Gemfile.lock states 0.0.0, so Cutter releases nothing from 5be1d07: it wrote v0.1.0 into them in 9c8b7a6 on trunk, and started ci.yml there
+the version files at 5be1d07 don't all state 0.1.0: lib/invoice/version.rb states 0.0.0, Gemfile.lock states 0.0.0, Gemfile.lock states 0.0.0, so Cutter releases nothing from 5be1d07: it wrote v0.1.0 into them in 9c8b7a6 on main, and started ci.yml there
 ```
 
 `Gemfile.lock` is there twice, once for each of its two lines with your gem's version. The run of that commit finds the files stating `0.1.0`, and its `release` job releases the commit. Its summary reads:
@@ -223,7 +227,7 @@ Download `invoice-0.1.0.gem` from the release, and check its version: `gem spec 
 
 The release is on GitHub, not on RubyGems.org. To have `gem install invoice` find it, push the file you downloaded with `gem push invoice-0.1.0.gem`. That first push creates the gem there, and Cutter can push each later version for you: [Push your gem to RubyGems.org](how-to/push-gems.md).
 
-If the run failed instead, read the failed job's log for the reason. When `test` failed, your tests failed; when `release` failed, its log says what Cutter found, as [Why a run stops](reference/release.md#why-a-run-stops) lists. If the run passed and released nothing, the `release` job's summary and a notice or a warning say why: [Releasing a commit with no tag pushed](reference/release.md#releasing-a-commit-with-no-tag-pushed). If the reason doesn't help, ask on the [forum](https://forum.setdef.com/c/cutter) with the run's log.
+If the run failed instead, read the failed job's log for the reason. When `test` failed, your tests failed; when `release` failed, its log says what Cutter found, as [Why a run stops](reference/release.md#why-a-run-stops) lists. If a warning says that GitHub has no branch of some name, the name after `trunk:` in `.config/cutter.yml` isn't your branch's: put it right, and push. If the run passed and released nothing for another reason, the `release` job's summary and a notice or a warning say why: [Releasing a commit with no tag pushed](reference/release.md#releasing-a-commit-with-no-tag-pushed). If the reason doesn't help, ask on the [forum](https://forum.setdef.com/c/cutter) with the run's log.
 
 ## 5. Release the next version
 

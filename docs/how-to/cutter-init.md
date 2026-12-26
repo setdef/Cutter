@@ -22,6 +22,7 @@ cutter init --dry-run
 Would write .config/cutter.yml:
 
   # yaml-language-server: $schema=https://raw.githubusercontent.com/setdef/Cutter/v2.2.3/schema/cutter.schema.json
+  trunk: "main"
   title: "Invoice"
   record-command: "sed -i \"s/VERSION = \\\".*\\\"/VERSION = \\\"$CUTTER_VERSION\\\"/\" lib/invoice/version.rb\n"
 
@@ -31,9 +32,12 @@ Delete these inputs from your workflows, which .config/cutter.yml would hold:
 Next, run cutter init without --dry-run to write .config/cutter.yml.
 ```
 
-The file holds only the settings in which `invoice` differs from the defaults: `changelog` is `CHANGELOG.md` already, so it stays out. Its first line points editors at Cutter's JSON Schema, at the release or commit the workflows pin, so that an editor completes and checks the file. Every string is in double quotes, so YAML reads each as the string it is, a title such as `no` or `1e3` included.
+The file holds only the settings in which `invoice` differs from the defaults: its trunk is `main`, not `trunk`, so the file has the name, and `changelog` is `CHANGELOG.md` already, so it stays out. Its first line points editors at Cutter's JSON Schema, at the release or commit the workflows pin, so that an editor completes and checks the file. Every string is in double quotes, so YAML reads each as the string it is, a title such as `no` or `1e3` included.
 
 When an input can't move into the file, such as a `title` whose value is an expression, `${{ ... }}`, which GitHub works out only in a run, `cutter init` lists it, and the others of its group, under `Keep these inputs`. Cutter reads the release settings all from the file or all from the inputs, and the build cop's the same way, so a group with one input that can't move stays on the workflows whole: [What `cutter init` writes](../reference/cli.md#what-cutter-init-writes).
+
+> [!WARNING]
+> **Check the name of your trunk.** `cutter init` goes by the branches your clone knows. When your trunk isn't called `trunk`, and the file has another name or no `trunk` key, as when the clone leaves more than one answer, put the name in after step 3, such as `trunk: main`. Without it, Cutter releases from the branch called `trunk`, or, when there is none, releases nothing and files an issue: [`trunk` and `stable`](../reference/release.md#trunk-and-stable).
 
 ## 2. Answer its question, if it asks one
 
@@ -72,7 +76,7 @@ Next, delete those inputs, run cutter lint to check .config/cutter.yml, then com
 When `.config/cutter.yml` exists, `cutter init` writes nothing, and exits with 1: run `cutter lint` to check the file you have.
 
 > [!WARNING]
-> **`--force` writes over the file, and keeps only the settings `cutter init` doesn't write.** `cutter init` builds the release settings and the build cop's from your workflows' inputs and your repository, so one you put in the file by hand, and deleted from your workflows, is gone from the file it writes. It keeps `backports`, `version-files`, `tags-without-v`, and `breaking`, which have no workflow input, and, for each package it writes, the `version-files` of the old entry with the same `prefix`. A file Cutter can't use stops it, with exit status 2: fix the file, or delete it. Compare with `cutter init --dry-run` before you give `--force`.
+> **`--force` writes over the file, and keeps only the settings `cutter init` doesn't write.** `cutter init` builds the release settings and the build cop's from your workflows' inputs and your repository, so one you put in the file by hand, and deleted from your workflows, is gone from the file it writes. It keeps `trunk`, `stable`, `backports`, `version-files`, `tags-without-v`, and `breaking`, which have no workflow input, and, for each package it writes, the `version-files` of the old entry with the same `prefix`. A file Cutter can't use stops it, with exit status 2: fix the file, or delete it. Compare with `cutter init --dry-run` before you give `--force`.
 
 ## 4. Change your workflows
 

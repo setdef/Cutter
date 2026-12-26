@@ -6,7 +6,7 @@ The steps are in [Release a version](../how-to/release.md), and the version rule
 
 ## Trunk-based development, briefly
 
-In [trunk-based development](https://trunkbaseddevelopment.com/), everyone commits straight to one branch, and CI tests each commit after it lands. Trunk is meant to be releasable at every commit, and a commit that turns it red is reverted at once. On a busy trunk, many people, or many agents, push all day, and nobody stops for a release.
+In [trunk-based development](https://trunkbaseddevelopment.com/), everyone commits straight to one branch, the trunk, and CI tests each commit after it lands. In your repository, that branch may be called `main`, `trunk`, or anything else: Cutter takes its name from [your settings](../reference/release.md#trunk-and-stable). Trunk is meant to be releasable at every commit, and a commit that turns it red is reverted at once. On a busy trunk, many people, or many agents, push all day, and nobody stops for a release.
 
 ## Why there is no release commit
 
@@ -54,4 +54,4 @@ Releasing from trunk adds three more costs:
 
 - Each commit that lands with a new entry and passes CI is released. To hold changes back, land them without entries, or behind a flag that is off, until they are ready; or set `release-without-tag` to `false`, and push tags yourself. A commit that landed and shouldn't ship can still be stopped until its run makes the tag, with a revert: [Stop a release](../how-to/stop-a-release.md).
 - Each build job reads the version from a job of Cutter's that runs early in each CI run, which costs that job's runner time, and both jobs pin the same release of Cutter.
-- A run for trunk waits for any release in progress before its `release` job runs, since one release runs at a time.
+- A run for trunk waits for any release in progress before its `release` job runs, since one release runs at a time. So does a run for any other branch your CI runs on, apart from the build cop's `bisect/` branches, because GitHub decides whether a job waits before Cutter can read your trunk's name. The job doesn't hold a runner while it waits.

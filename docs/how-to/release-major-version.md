@@ -2,7 +2,7 @@
 
 In this guide, you release the major version that your pre-releases lead to, such as `2.0.0` after `v2.0.0-beta.3`. With [`breaking: pre-release`](../reference/release.md#breaking), Cutter releases each pre-release from trunk, and never releases the major version itself. You release it by pushing its tag, as you release 1.0.0.
 
-You need a project with `breaking: pre-release` in `.config/cutter.yml` that has released at least one pre-release, and an account that may push tags to it. The examples use a gem, `invoice`, whose last release without a prerelease part is `v1.4.0`, and whose last pre-release is `v2.0.0-beta.3`.
+You need a project with `breaking: pre-release` in `.config/cutter.yml` that has released at least one pre-release, and an account that may push tags to it. The examples use a gem, `invoice`, whose last release without a prerelease part is `v1.4.0`, and whose last pre-release is `v2.0.0-beta.3`. Its trunk is `main`: where a command has that name, use your trunk's.
 
 ## Raise the version files, then tag that commit
 
@@ -16,7 +16,7 @@ You need a project with `breaking: pre-release` in `.config/cutter.yml` that has
    -->
    ```zsh
    git tag -a v2.0.0 -m "v2.0.0"
-   git push --atomic origin trunk v2.0.0
+   git push --atomic origin main v2.0.0
    ```
    <!-- SPDX-SnippetEnd -->
 
@@ -52,7 +52,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```zsh
 # Right: the tag goes on a new commit that writes 2.0.0 into every version file.
 git tag -a v2.0.0 -m "v2.0.0"
-git push --atomic origin trunk v2.0.0
+git push --atomic origin main v2.0.0
 ```
 <!-- SPDX-SnippetEnd -->
 

@@ -47,7 +47,25 @@ git tag -d v1.0.0
 ```
 <!-- SPDX-SnippetEnd -->
 
-GitHub refuses the push, and the last command deletes the tag from your clone. If GitHub accepts it, the ruleset isn't active, or that account can bypass it. Delete the tag from GitHub at once with `git push origin --delete v1.0.0`, and check the ruleset again before you add a ruleset that restricts tag deletions. Meanwhile, the tag's CI run doesn't release it: the commit is on no branch, so the `release` job stops at the check that the tagged commit is on `trunk` ([What a run does](../reference/release.md#what-a-run-does)).
+GitHub refuses the push, and the last command deletes the tag from your clone. If GitHub accepts it, the ruleset isn't active, or that account can bypass it. Delete the tag from GitHub at once with `git push origin --delete v1.0.0`, and check the ruleset again before you add a ruleset that restricts tag deletions. Meanwhile, the tag's CI run doesn't release it: the commit is on no branch, so the `release` job stops at the check that the tagged commit is on trunk ([What a run does](../reference/release.md#what-a-run-does)).
+
+## Choose the name of `stable`
+
+Once GitHub has published 1.0.0, Cutter keeps a branch at your highest release, and calls it `stable`. To give it another name, such as `production`, add the name to `.config/cutter.yml`, and push the file to trunk before you tag 1.0.0:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+stable: production
+```
+<!-- SPDX-SnippetEnd -->
+
+Do this when you have a branch called `stable` that you use for something else. Cutter moves a branch only when a tag of your project is on its commit. It would leave yours where it is and file an issue, and your highest release would have no branch.
+
+Where this guide says `stable`, it means the branch you name. Skip this section in a repository of several packages, where Cutter doesn't create the branch.
 
 ## Release 1.0.0
 
@@ -68,7 +86,7 @@ GitHub refuses the push, and the last command deletes the tag from your clone. I
    <!-- SPDX-SnippetEnd -->
 
 2. Write `1.0.0` into your version files, if your project has any, whether your settings file lists them or Cutter finds them. Commit them with the changelog. Cutter never lowers a version in them, so no run releases that commit as the next `0.X.Y`: [Release a version you tag yourself](check-version-file.md#release-a-version-you-tag-yourself).
-3. As an admin, tag that commit, and push the commit and the tag in one push, so that the tag is on the commit before its run for trunk ends. These commands push only when the tag is on the commit at the tip of your `trunk`:
+3. As an admin, tag that commit, and push the commit and the tag in one push, so that the tag is on the commit before its run for trunk ends. These commands push only when the tag is on the commit at the tip of your trunk, here `main`:
 
    <!--
    SPDX-SnippetBegin
@@ -77,10 +95,10 @@ GitHub refuses the push, and the last command deletes the tag from your clone. I
    -->
    ```zsh
    git tag -a v1.0.0 -m "v1.0.0"
-   if [ "$(git rev-parse 'v1.0.0^{commit}')" = "$(git rev-parse trunk)" ]; then
-     git push --atomic origin trunk v1.0.0
+   if [ "$(git rev-parse 'v1.0.0^{commit}')" = "$(git rev-parse main)" ]; then
+     git push --atomic origin main v1.0.0
    else
-     echo "v1.0.0 is not on the tip of trunk: make the tag again"
+     echo "v1.0.0 is not on the tip of main: make the tag again"
    fi
    ```
    <!-- SPDX-SnippetEnd -->

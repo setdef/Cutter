@@ -15,7 +15,7 @@ When a [version file](../reference/release.md#version-files), such as a gem's `l
 
 ```text
 4f2a9c1 would release as v0.4.0: CHANGELOG.md lists 3 new entries under Unreleased, one of them under Added, one under Changed, and one under Fixed.
-the version files at 4f2a9c1 don't all state 0.4.0: lib/invoice/version.rb states 0.3.2, so Cutter releases nothing from 4f2a9c1: it wrote v0.4.0 into them in 9c8b7a6 on trunk, and started ci.yml there
+the version files at 4f2a9c1 don't all state 0.4.0: lib/invoice/version.rb states 0.3.2, so Cutter releases nothing from 4f2a9c1: it wrote v0.4.0 into them in 9c8b7a6 on main, and started ci.yml there
 ```
 
 The run of the version commit releases it. With no version files, the run for your push releases your commit. In the run that releases, when every other job passes, its `release` job:
@@ -55,7 +55,7 @@ You push a tag yourself for 1.0.0, which Cutter never picks ([Release 1.0.0](rel
 ### Pick the commit
 
 1. Open your repository's **Actions** tab, and choose your CI workflow.
-2. Find the newest run on `trunk` that passed. Its summary shows the version its commit would release as:
+2. Find the newest run on trunk that passed. Its summary shows the version its commit would release as:
 
    ```text
    4f2a9c1 would release as v0.4.0: CHANGELOG.md lists 3 new entries under Unreleased, one of them under Added, one under Changed, and one under Fixed.

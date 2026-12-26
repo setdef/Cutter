@@ -1,6 +1,8 @@
 # The build cop
 
-`setdef/Cutter/.github/workflows/build-cop.yml` is a reusable workflow that keeps `trunk`, and from 1.0.0 on each `release/X.Y` branch, releasable. A job in your repository calls it whenever a run of your CI workflow ends, and on a schedule. When a CI run on one of those branches fails, the build cop runs its failed jobs again, and if they fail again, it finds the commit that broke the branch and reverts it. Where it can try the commit before, it reverts a commit only once that one has passed a job that the commit failed, and the commit has failed the job again since, so a failure that began outside your repository and lasts doesn't get a commit reverted there. [Trying the commit before](#trying-the-commit-before) lists the cases in which it reverts without that try.
+`setdef/Cutter/.github/workflows/build-cop.yml` is a reusable workflow that keeps trunk, and from 1.0.0 on each `release/X.Y` branch, releasable. A job in your repository calls it whenever a run of your CI workflow ends, and on a schedule. When a CI run on one of those branches fails, the build cop runs its failed jobs again, and if they fail again, it finds the commit that broke the branch and reverts it. Where it can try the commit before, it reverts a commit only once that one has passed a job that the commit failed, and the commit has failed the job again since, so a failure that began outside your repository and lasts doesn't get a commit reverted there. [Trying the commit before](#trying-the-commit-before) lists the cases in which it reverts without that try.
+
+Trunk is the branch you name in your [settings](release.md#trunk-and-stable), and the messages on this page are of a project that keeps the default name, `trunk`.
 
 The steps to set it up are in [Put a red trunk right](../how-to/build-cop.md).
 
@@ -313,7 +315,7 @@ The same limit applies to bisecting. When a commit in the batch, or one on the b
 | - | - | - | - |
 | `ci-workflow` | string | `ci.yml` | The file name, in `.github/workflows/`, of the CI workflow the build cop follows. |
 | `per-push-workflow` | string | empty | The file name, in `.github/workflows/`, of a workflow that gives each push a separate run, which the build cop judges first, as [A per-push workflow](#a-per-push-workflow) describes. Empty means none. Not read when [the settings file](#the-settings-file) has a `build-cop` key. The release workflow can't read this input, and starts the per-push workflow only when the settings file has its name: [The per-push workflow](release.md#the-per-push-workflow). |
-| `branches` | string | `trunk release/*` | The branches it guards, separated by spaces. `*` matches any characters but `/`. Not read when [the settings file](#the-settings-file) has a `build-cop` key. |
+| `branches` | string | empty | The branches it guards, separated by spaces, such as `main release/*`. `*` matches any characters but `/`. Empty means trunk, by [the name you give it](release.md#trunk-and-stable), and `release/*`. A list you give counts as you write it, so put that name in it. Not read when [the settings file](#the-settings-file) has a `build-cop` key. |
 | `revert` | boolean | `false` | Whether it pushes reverts and `bisect/` branches. With `false`, every run reports what it would do and doesn't change anything. |
 | `watch` | boolean | `false` | With `revert: true`, whether a second job waits for each CI run that the run's token started with `workflow_dispatch` to end, and then starts your build cop workflow again, as [Watching the runs it started](#watching-the-runs-it-started) describes. It needs `workflow_dispatch` in your build cop workflow's `on:`. |
 | `days` | number | `3` | How far back it reads CI runs: a decimal number above 0 and at most 400, such as `3`, `0.5`, or `1e2`, with at most 20 digits on each side of the point and at most 2 in an exponent. Any other value stops the run before it reads anything, and its summary says so: a number outside that range, no finite number, or a form such as `0x10` or `1_0`. Not read when [the settings file](#the-settings-file) has a `build-cop` key. |
@@ -332,12 +334,17 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```yaml
+trunk: main
 build-cop:
-  branches: [trunk, release/*]
+  branches: [main, release/*]
   per-push-workflow: per-push.yml
   days: 3
 ```
 <!-- SPDX-SnippetEnd -->
+
+The `trunk` key, beside `build-cop`, holds the name of your trunk: [`trunk` and `stable`](release.md#trunk-and-stable). A list in `branches` counts as you write it, so a list has to hold that name too. Without `branches`, the build cop guards trunk by its name, and `release/*`.
+
+When you leave out `branches`, both in the file and as an input, and GitHub has no branch of trunk's name, as when the name is mistyped, the build cop doesn't take a step on any branch. It stops as for a file it can't use, with this error: `GitHub has no branch main, which Cutter takes for your mainline branch, so the build cop reverts nothing: give that branch's name as trunk in .config/cutter.yml, such as trunk: main`. With a list, the build cop doesn't look for trunk, and guards the branches in the list.
 
 The `build-cop` job and the `watch` job each read the file through GitHub's API, at the commit the run is for, before they ask GitHub anything else. GitHub runs a `schedule` or `workflow_run` workflow from the newest commit on your default branch, so such a run takes its settings from that commit's file. When the commit has the file:
 
@@ -442,8 +449,8 @@ With `revert: true`, a run files an issue in your repository instead of failing,
 | GitHub refused the `bisect/` branch at the commit before a run's one commit, or the start of the workflow there | Runs the failed jobs again, or reverts the commit without that try, as [Trying the commit before](#trying-the-commit-before) says, and succeeds. When GitHub refused the [GitHub App](#github-app) for the branch, the run also files an issue, or fails, since every run that needs the App gets the same answer. |
 | GitHub failed to start that try, with a status of 5xx or no answer, or to stop a try the build cop no longer needs | Warns, and succeeds. A later run asks again. |
 | Any other request to GitHub failed or GitHub refused it, as a status of 5xx, no answer, or a 4xx to a request outside that list does, or a git command failed for another cause, as a `git fetch` does that GitHub answered with a status of 5xx, a timeout, or a network failure | Warns with GitHub's or git's message, says in its summary that the next run decides again from GitHub's answers, writes `none` as `action`, and succeeds. |
-| The `watch` job's request to GitHub failed, in the same ways. It makes the request again within its 50 minutes where the failure may pass, as [Watching the runs it started](#watching-the-runs-it-started) says | Warns with GitHub's message, says in its summary that the build cop's schedule runs it again, and succeeds. A missing token fails it. A `days` input that isn't a number above 0 and at most 400, or a [settings file](#the-settings-file) Cutter can't use, writes the same error annotation as the `build-cop` job and doesn't file an issue, since that job files the one issue for it, as the next row says: with `revert: true` the `watch` job succeeds. |
-| A `days` input that isn't a number above 0 and at most 400, a [settings file](#the-settings-file) Cutter can't use, an `app-id` without its key or a key without its ID, or a key that isn't an RSA private key, in the `build-cop` job, or a runner whose git is older than 2.40, as [Git on the runner](#git-on-the-runner) says | Files an issue, or fails, before it takes a step, with an error annotation that says what is wrong. No later run changes it until you put your setup right. |
+| The `watch` job's request to GitHub failed, in the same ways. It makes the request again within its 50 minutes where the failure may pass, as [Watching the runs it started](#watching-the-runs-it-started) says | Warns with GitHub's message, says in its summary that the build cop's schedule runs it again, and succeeds. A missing token fails it. A `days` input that isn't a number above 0 and at most 400, a [settings file](#the-settings-file) Cutter can't use, or [a trunk that GitHub has no branch of](#the-settings-file), writes the same error annotation as the `build-cop` job and doesn't file an issue, since that job files the one issue for it, as the next row says: with `revert: true` the `watch` job succeeds. |
+| A `days` input that isn't a number above 0 and at most 400, a [settings file](#the-settings-file) Cutter can't use, [a trunk that GitHub has no branch of](#the-settings-file), an `app-id` without its key or a key without its ID, or a key that isn't an RSA private key, in the `build-cop` job, or a runner whose git is older than 2.40, as [Git on the runner](#git-on-the-runner) says | Files an issue, or fails, before it takes a step, with an error annotation that says what is wrong. No later run changes it until you put your setup right. |
 | No token | Fails before it asks GitHub for anything, and doesn't file an issue, since it has no token to file one with. Your calling job passes the token, so this means the workflow's setup is wrong. |
 
 ### Issues for a person
@@ -504,7 +511,7 @@ When a run has to judge whether a commit reverts a commit the run tested, becaus
 - A rerun of a run's failed jobs, and a run started with `workflow_dispatch`, each have a separate concurrency group. See [A concurrency group for reruns and started runs](#a-concurrency-group-for-reruns-and-started-runs).
 - It runs on pushes to `bisect/**` branches only when started with `workflow_dispatch`, so a `bisect/` branch doesn't start a second run.
 - Its job names stay the same from run to run. The build cop judges a commit by the names of the jobs that failed.
-- Its jobs run on `bisect/` branches as they do on the branches the build cop guards. When a job that your workflow leaves out there fails, such as one whose environment takes only `trunk`, the build cop can't find the commit of a batch that broke it, and reports the run. [Bisecting a batch](#bisecting-a-batch) says so. Let a job that runs only when certain files change run in every run that `workflow_dispatch` started, by adding `github.event_name == 'workflow_dispatch' ||` in front of the condition in its `if:`.
+- Its jobs run on `bisect/` branches as they do on the branches the build cop guards. When a job that your workflow leaves out there fails, such as one whose environment takes only trunk, the build cop can't find the commit of a batch that broke it, and reports the run. [Bisecting a batch](#bisecting-a-batch) says so. Let a job that runs only when certain files change run in every run that `workflow_dispatch` started, by adding `github.event_name == 'workflow_dispatch' ||` in front of the condition in its `if:`.
 
 [Getting started](../getting-started.md) shows a CI workflow that does all six.
 
@@ -616,6 +623,8 @@ SPDX-SnippetCopyrightText: 2026 setdef
 
 ### Guard trunk only, for a project before 1.0.0
 
+`branches` holds the name of your trunk, here `main`:
+
 <!--
 SPDX-SnippetBegin
 SPDX-License-Identifier: MIT-0
@@ -624,7 +633,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
     with:
       revert: true
-      branches: trunk
+      branches: main
 ```
 <!-- SPDX-SnippetEnd -->
 

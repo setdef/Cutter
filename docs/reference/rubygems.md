@@ -68,7 +68,7 @@ A `releases` input that isn't an object of releases with tags stops the run with
 | `releases` | string, required | | The [`releases`](release.md#outputs) output of your `release` job, passed as `needs.release.outputs.releases`. With `{}`, the run pushes nothing. |
 | `environment` | string | empty | The name of an environment of your repository that the job references, with the option `deployment: false`, so GitHub doesn't create a deployment. A trusted publisher with the environment's name matches the job's token only then, and the environment's rules for branches and tags decide which runs may push. GitHub creates an environment that doesn't exist yet. Empty means none. |
 
-The environment's rules apply to every run of the job. With a required reviewer or a wait timer, each run waits, and a deployment branch or tag rule has to allow `trunk`, your `release/X.Y` branches, and your version tags, as for the release workflow's [`app-environment`](release.md#a-github-app).
+The environment's rules apply to every run of the job. With a required reviewer or a wait timer, each run waits, and a deployment branch or tag rule has to allow trunk, your `release/X.Y` branches, and your version tags, as for the release workflow's [`app-environment`](release.md#a-github-app).
 
 ## Permissions
 

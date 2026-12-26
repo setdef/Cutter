@@ -93,7 +93,7 @@ Cutter writes the files, so nothing else should raise them:
 Say the last release is `v0.4.0`, and you land a commit, `4f2a9c1`, with a `### Added` entry. Its run passes, and its summary says `4f2a9c1 would release as v0.4.1`. `lib/invoice/version.rb` still states `0.4.0`, so the release job writes `0.4.1` into it in a commit on trunk, `chore: write v0.4.1 into the version files`, starts your CI workflow there, and writes a notice:
 
 ```text
-the version files at 4f2a9c1 don't all state 0.4.1: lib/invoice/version.rb states 0.4.0, so Cutter releases nothing from 4f2a9c1: it wrote v0.4.1 into them in 9c8b7a6 on trunk, and started ci.yml there
+the version files at 4f2a9c1 don't all state 0.4.1: lib/invoice/version.rb states 0.4.0, so Cutter releases nothing from 4f2a9c1: it wrote v0.4.1 into them in 9c8b7a6 on main, and started ci.yml there
 ```
 
 The run of `9c8b7a6` finds the file stating `0.4.1`, and releases `v0.4.1` from it. Each new version costs one CI run more than a release without version files, and its release waits for that run. When someone lands a commit after `4f2a9c1` before the version commit, Cutter writes on top of it, and the run of the newest commit releases.

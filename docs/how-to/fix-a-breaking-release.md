@@ -4,7 +4,7 @@ In this guide, you put right a release that broke code depending on your project
 
 A published release can't change, so you supersede it in three steps: release a patch that does again what `0.4.0` did, release the change again as `0.5.0`, and mark `0.4.1` in your changelog. [Semantic Versioning's FAQ](https://semver.org/#what-do-i-do-if-i-accidentally-release-a-backward-incompatible-change-as-a-minor-version) says to do the same.
 
-The guide describes a repository's one project, released from trunk with no tag pushed, as Cutter does by default. [If you push tags yourself](#if-you-push-tags-yourself) and [A package of several](#a-package-of-several) say what changes for those.
+The guide describes a repository's one project, released from trunk with no tag pushed, as Cutter does by default. Its trunk is `main`: where a command has that name, use your trunk's. [If you push tags yourself](#if-you-push-tags-yourself) and [A package of several](#a-package-of-several) say what changes for those.
 
 ## Before you start
 
@@ -47,7 +47,7 @@ The guide describes a repository's one project, released from trunk with no tag 
    ```sh
    git add CHANGELOG.md
    git revert --continue
-   git push origin HEAD:trunk
+   git push origin HEAD:main
    ```
 
    With an option instead of a revert, commit the option, off unless a user turns it on, with the same entry, and push that.
@@ -94,7 +94,7 @@ The guide describes a repository's one project, released from trunk with no tag 
    ```sh
    git add CHANGELOG.md
    git revert --continue
-   git push origin HEAD:trunk
+   git push origin HEAD:main
    ```
 
    With an option, turn it on for everyone in this commit, with the same entry.

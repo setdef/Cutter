@@ -1,6 +1,6 @@
 # Release one package of several
 
-In this guide, you set up a repository that holds several packages, each with its changelog, version file, and tags, so that each package releases apart from the others. The example is a repository of two Ruby gems, `invoice` in `gems/invoice/` and `receipt` in `gems/receipt/`. A release of `invoice` is a tag such as `invoice/v0.4.0`, and it says nothing of `receipt`.
+In this guide, you set up a repository that holds several packages, each with its changelog, version file, and tags, so that each package releases apart from the others. The example is a repository of two Ruby gems, `invoice` in `gems/invoice/` and `receipt` in `gems/receipt/`. A release of `invoice` is a tag such as `invoice/v0.4.0`, and it says nothing of `receipt`. The repository's trunk is `main`: where a file has that name, use your trunk's.
 
 You need a repository that already releases with Cutter, or the steps of [Getting started](../getting-started.md) in mind, and for each package:
 
@@ -10,7 +10,7 @@ You need a repository that already releases with Cutter, or the steps of [Gettin
 
 ## List the packages
 
-Each package is an entry of `packages` in `.config/cutter.yml`, which the version and release jobs both read: its tag prefix, its changelog's path, and the files that state its version. Cutter writes each release's version into those files in a commit before the tag, so no command of yours does:
+Each package is an entry of `packages` in `.config/cutter.yml`, which the version and release jobs both read: its tag prefix, its changelog's path, and the files that state its version. Cutter writes each release's version into those files in a commit before the tag, so no command of yours does. `trunk` holds the name of the branch that Cutter releases them from:
 
 <!--
 SPDX-SnippetBegin
@@ -18,6 +18,7 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```yaml
+trunk: main
 packages:
   - prefix: invoice/
     changelog: gems/invoice/CHANGELOG.md
@@ -67,7 +68,7 @@ name: CI
 
 on:
   push:
-    branches: [trunk, "*/release/*"]
+    branches: [main, "*/release/*"]
     tags: ["*/v*"]
   workflow_dispatch:
 
@@ -223,7 +224,7 @@ The CI run of the version commit releases `invoice/v1.0.2` once it passes, with 
 Published the release invoice/v1.0.2 of 8a4b6c2d1f0e9a8b7c6d5e4f3a2b1c0d9e8f7a6b.
 ```
 
-The build cop's `branches` input guards `release/*` by default, which a package's branches don't match, since `*` matches no slash: add each package's, such as `trunk release/* invoice/release/* receipt/release/*`, so that it reverts a fix whose CI run fails there. As for a project's release branch, GitHub can refuse the push that cuts the branch once trunk has changed a workflow file since the package's newest tag: [Workflow files that differ](../reference/release.md#workflow-files-that-differ).
+The build cop's `branches` input guards `release/*` by default, which a package's branches don't match, since `*` matches no slash: add each package's, such as `main release/* invoice/release/* receipt/release/*`, so that it reverts a fix whose CI run fails there. Start the list with your trunk's name, since the build cop then guards only the branches in it. As for a project's release branch, GitHub can refuse the push that cuts the branch once trunk has changed a workflow file since the package's newest tag: [Workflow files that differ](../reference/release.md#workflow-files-that-differ).
 
 The `release` job records `invoice/v1.0.2` twice: first on `invoice/release/1.0`, where it dates the release in `gems/invoice/CHANGELOG.md`, and then on trunk, where it adds the dated section to the same changelog.
 

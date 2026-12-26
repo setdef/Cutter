@@ -2,7 +2,7 @@
 
 In this guide, you keep a commit that is already on trunk from being released, while its CI run is still going. You push one commit, and nobody has to cancel a run. The push counts until the moment Cutter makes the release's tag.
 
-The examples stop the release of `4f2a9c1`, which would go out as `v0.4.0`. For a release branch, such as `release/1.0`, push to that branch in place of trunk.
+The examples stop the release of `4f2a9c1`, which would go out as `v0.4.0`, in a project whose trunk is `main`. Where a command has `main`, use your trunk's name, or, to stop a release from a release branch, that branch's, such as `release/1.0`.
 
 ## Look whether the release is out
 
@@ -19,7 +19,7 @@ When git prints a version's tag, such as `v0.4.0`, go to [When the release is ou
 
 ```zsh
 git revert 4f2a9c1
-git push origin HEAD:trunk
+git push origin HEAD:main
 ```
 
 Leave the line `This reverts commit …` in the message as git writes it, since Cutter tells a revert by that line. Revert the whole commit.
@@ -48,13 +48,13 @@ A fix that you push on top of the bad commit stops nothing, since the run of the
 Open the newest CI run on trunk from before your push: the run of the commit you stopped, of one after it, or of Cutter's commit `chore: write v0.4.0 into the version files`. Once its `release` job has ended, the job is green, and the run's summary says what held the release. After a revert:
 
 ```text
-9d8e7f6 on trunk reverts 4f2a9c1, so Cutter doesn't release v0.4.0 from 4f2a9c1: the run of 9d8e7f6, or of a later commit, releases the other changes when it passes
+9d8e7f6 on main reverts 4f2a9c1, so Cutter doesn't release v0.4.0 from 4f2a9c1: the run of 9d8e7f6, or of a later commit, releases the other changes when it passes
 ```
 
 After a push of the setting:
 
 ```text
-release-without-tag is false in .config/cutter.yml at 9d8e7f6, the tip of trunk, so Cutter doesn't release v0.4.0 from 4f2a9c1: once a push to trunk sets it to true or takes it out, the run of that commit, or of a later one, releases the changes when it passes
+release-without-tag is false in .config/cutter.yml at 9d8e7f6, the tip of main, so Cutter doesn't release v0.4.0 from 4f2a9c1: once a push to main sets it to true or takes it out, the run of that commit, or of a later one, releases the changes when it passes
 ```
 
 When the summary says `Published the release v0.4.0` instead, the tag came before your push: [When the release is out already](#when-the-release-is-out-already).
@@ -69,7 +69,7 @@ When the summary says `Published the release v0.4.0` instead, the tag came befor
 
 ```zsh
 git revert 9c8b7a6
-git push origin HEAD:trunk
+git push origin HEAD:main
 ```
 
 The next run that passes writes the version that the changes left call for.

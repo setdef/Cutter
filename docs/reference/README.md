@@ -14,9 +14,13 @@ Cutter also has a command line, `cutter`, which you run on your computer or in y
 
 ## What they need
 
-- **A branch named `trunk`,** and from 1.0.0 on, a `release/X.Y` branch for each version you still fix.
+- **A trunk,** the one branch that everyone commits to, and from 1.0.0 on, a `release/X.Y` branch for each version you still fix. Cutter takes the branch called `trunk`, unless [the settings file](release.md#trunk-and-stable) holds another name, such as `trunk: main`.
 - **A CI workflow** that runs on every push to those branches and of a `v*` tag, or of each package's tags in a repository of several packages, can be started with `workflow_dispatch`, and has no `cancel-in-progress: true` for runs on those branches, so GitHub never cancels a run in progress there. With a `concurrency:` group, GitHub may cancel a run still waiting when a newer push starts another, so one run can test several commits. The release workflow runs in the `release` job, which needs every other job that builds or tests, and the build cop reads its runs on the branches to find a red one. Its build jobs need a job that calls the version workflow, and build with its `version` output. [Getting started](../getting-started.md) shows one.
 - **A changelog** in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form, for the release workflow: [How Cutter picks a version](../explanation/versions.md).
+
+## Trunk and `stable` on these pages
+
+Trunk is the branch you name in the `trunk` setting, and `stable` is the one you name in the `stable` setting: [`trunk` and `stable`](release.md#trunk-and-stable). The messages, summaries, and issues of a run have the names of your branches. The examples of them on the reference pages are of a project with the default names, `trunk` and `stable`.
 
 ## Let Cutter push to trunk
 

@@ -1,6 +1,6 @@
 # Put a red trunk right
 
-In this guide, you add Cutter's build cop to your repository. When a CI run on trunk fails, the build cop runs the failed jobs again, finds the commit that broke trunk, and reverts it. You start it in a mode that only reports what it would do, and then let it revert.
+In this guide, you add Cutter's build cop to your repository. When a CI run on trunk fails, the build cop runs the failed jobs again, finds the commit that broke trunk, and reverts it. You start it in a mode that only reports what it would do, and then let it revert. The examples' trunk is `main`: where a file has that name, use your trunk's.
 
 You need a CI workflow that runs on every push to trunk, can be started with `workflow_dispatch`, and never cancels a run in progress on trunk (a newer push may replace a run still waiting): [What it needs from your CI](../reference/build-cop.md#what-it-needs-from-your-ci).
 
@@ -110,7 +110,7 @@ name: Per-push
 
 on:
   push:
-    branches: [trunk, "release/**"]
+    branches: [main, "release/**"]
   workflow_dispatch:
 
 permissions:
@@ -175,7 +175,7 @@ Push all three files to trunk. From then on, the build cop judges a red run of `
 
 ## Keep the settings in a file
 
-Your repository may already have `.config/cutter.yml` for the release workflow or the per-push workflow's name. When the file holds only a `build-cop` key, the release and version workflows keep reading their inputs. The build cop reads its `branches`, `per-push-workflow`, and `days` settings from the same file, under a `build-cop` key, so that you give none of them in the workflow that calls it:
+Your repository may already have `.config/cutter.yml` for the release workflow or the per-push workflow's name. When the file holds only a `build-cop` key, with `trunk` or without it, the release and version workflows keep reading their inputs. The build cop reads its `branches`, `per-push-workflow`, and `days` settings from the same file, under a `build-cop` key, so that you give none of them in the workflow that calls it:
 
 <!--
 SPDX-SnippetBegin
@@ -183,11 +183,14 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```yaml
+trunk: main
 build-cop:
-  branches: [trunk, "release/*"]
+  branches: [main, "release/*"]
   per-push-workflow: per-push.yml
 ```
 <!-- SPDX-SnippetEnd -->
+
+The build cop guards the branches in `branches` and no others, so the list has to hold your trunk's name. Without `branches`, it guards trunk, by the name you give in `trunk`, and `release/*`: [`trunk` and `stable`](../reference/release.md#trunk-and-stable).
 
 Take those three inputs out of the calling workflow's `with:`, since the build cop ignores them once the file has a `build-cop` key. For a key the file doesn't have, the build cop uses the input's default, so with this file, `days` is 3. GitHub runs the build cop from the newest commit on your default branch, so push the file there. [The settings file](../reference/build-cop.md#the-settings-file) lists what the build cop refuses.
 

@@ -233,7 +233,7 @@ Writes `.config/cutter.yml` at the root of the git repository, or the file you g
 
 | Option | What it does |
 | - | - |
-| `--force` | Writes over a settings file that exists, and keeps each setting of it that `cutter init` doesn't write, such as `backports`, `version-files`, `tags-without-v`, and `breaking`. Refuses, with exit status 2, a file Cutter can't use. |
+| `--force` | Writes over a settings file that exists, and keeps each setting of it that no input holds: `trunk`, `stable`, `backports`, `version-files`, `tags-without-v`, and `breaking`. Refuses, with exit status 2, a file Cutter can't use. |
 | `-n`, `--dry-run` | Shows the file it would write, and the rest of its answer, and doesn't write any file or make any folder. |
 | `--changelog PATH` | Takes your answer that the repository releases one project, with the changelog at PATH, from the repository's root, and doesn't ask. |
 | `--package PREFIX=CHANGELOG` | Takes your answer that the repository releases packages apart, one of them with the tag prefix PREFIX and the changelog at CHANGELOG, and doesn't ask. Give one for each package. |
@@ -245,8 +245,22 @@ It doesn't take an operand: `cutter init extra` stops with exit status 2.
 
 - **Each `.yml` and `.yaml` file in `.github/workflows`,** and in each, the jobs whose `uses:` holds the path of one of Cutter's three workflows, `setdef/Cutter/.github/workflows/release.yml`, `version.yml`, or `build-cop.yml`, at any ref, with the owner's and the repository's names in any case. From each such job, it takes the inputs the settings file replaces: the release and version workflows' `changelog`, `packages`, `record-command`, `title`, and `release-without-tag`, and the build cop's `branches`, `per-push-workflow`, and `days`.
 - **Each `CHANGELOG.md` that git tracks,** and the repository's tags, to learn what the repository releases, when no workflow says.
+- **The branches your clone knows,** to learn the name of your trunk: those of the remote `origin`, or, when it knows none of them, the clone's local branches.
 
-It reads the settings file it would write over only with `--force`, for the settings it doesn't write, such as `backports`, `version-files`, `tags-without-v`, and `breaking`, which no input holds.
+It reads the settings file it would write over only with `--force`, for the settings that no input holds: `trunk`, `stable`, `backports`, `version-files`, `tags-without-v`, and `breaking`.
+
+### The name of your trunk
+
+`cutter init` passes over a branch called `stable`, and each whose name [`trunk`](release.md#trunk-and-stable) can't have, such as `release/1.0`. Of the branches that are left:
+
+| The branches | The `trunk` key it writes |
+| - | - |
+| One is called `trunk` | None, since that is the default |
+| One is the default branch of `origin`, as the clone has it | That one's name |
+| There is only one | That one's name |
+| There are several, and none of them is the default branch of `origin` | None: add the key yourself, such as `trunk: main` |
+
+It never writes the `stable` key.
 
 ### What the repository releases
 
@@ -272,10 +286,11 @@ It asks again after an answer that isn't a choice's number. You can answer with 
 **The file:** `.config/cutter.yml`, or the file you give with `--config`, read from the folder you give with `-C`. `cutter init` makes each folder of the path that is missing. It writes the file under another name beside it and then renames it, so an interrupted `cutter init` leaves the settings file whole or absent. The file holds:
 
 - a first line that holds the address of Cutter's JSON Schema for editors, `schema/cutter.schema.json`, at the release's tag or the commit's full SHA that every job that calls Cutter pins, when they all pin the same one, and otherwise at the tag of the release `cutter` came from. A `cutter` that came from no release uses the commit it was built from, and with no such commit, the line is left out;
+- `trunk`, when [the clone's branches](#the-name-of-your-trunk) give it a name to write;
 - each setting whose value differs from the default of the input it replaces, every string in double quotes; and
 - `{}`, when no setting differs.
 
-When the file exists, `cutter init` doesn't write it, and exits with 1, unless you give `--force`. With `--force`, `cutter init` reads the file first, and keeps every setting of it that `cutter init` doesn't write, which is every one but the release settings and the build cop's: `backports`, `version-files`, `tags-without-v`, and `breaking`. The file it writes holds those after the settings `cutter init` writes, each string in double quotes. When it writes `packages`, each package keeps the `version-files` of the file's entry with the same `prefix`, and a package the list it writes lacks loses its entry with them. When Cutter can't use the file, `cutter init` stops with exit status 2, since replacing it would drop a setting that Cutter can't read: fix the file, or delete it, and run `cutter init` again. Before it writes, it checks the file by the workflows' rules, and refuses, with exit status 2, a file they couldn't use, such as one with `--changelog ../CHANGELOG.md`. It stops with exit status 2, and doesn't write, when `.config` is a symbolic link, and at a workflow that is one, or is in a folder that is one, since the link could take the read or the write outside the repository.
+When the file exists, `cutter init` doesn't write it, and exits with 1, unless you give `--force`. With `--force`, `cutter init` reads the file first, and keeps every setting of it but the release settings and the build cop's: `trunk`, `stable`, `backports`, `version-files`, `tags-without-v`, and `breaking`. A name that the file has under `trunk` stays, whatever the clone's branches are called. The file it writes holds the others after the settings `cutter init` writes, each string in double quotes. When it writes `packages`, each package keeps the `version-files` of the file's entry with the same `prefix`, and a package the list it writes lacks loses its entry with them. When Cutter can't use the file, `cutter init` stops with exit status 2, since replacing it would drop a setting that Cutter can't read: fix the file, or delete it, and run `cutter init` again. Before it writes, it checks the file by the workflows' rules, and refuses, with exit status 2, a file they couldn't use, such as one with `--changelog ../CHANGELOG.md`. It stops with exit status 2, and doesn't write, when `.config` is a symbolic link, and at a workflow that is one, or is in a folder that is one, since the link could take the read or the write outside the repository.
 
 **The inputs that move.** Cutter reads the release and version workflows' settings all from the file or all from their inputs, and the build cop's the same way, as [The settings file](release.md#the-settings-file) says. So when one input of a group can't move, every input of that group stays on the workflows, and `cutter init` lists them to keep, with the reason by the one that can't. An input can't move when its value is an expression, `${{ ... }}`, which GitHub works out only in a run, when its value is of the wrong type, or when it is a `packages` input Cutter can't read. The other group still moves. When no group can move, and the file would hold nothing else, `cutter init` doesn't write a file, and exits with 1, with the reason.
 
@@ -324,7 +339,7 @@ cutter init --package invoice/=gems/invoice/CHANGELOG.md --package receipt/=gems
 ```
 <!-- SPDX-SnippetEnd -->
 
-The file then holds, after the line for editors:
+In a repository whose trunk is called `trunk`, the file then holds, after the line for editors:
 
 ```yaml
 packages:
@@ -510,6 +525,6 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ## Limits
 
 - **`cutter lint` checks by the rules of the release it came from.** A `cutter` newer than the release your workflows pin can pass a setting that those workflows refuse, such as a key they don't read. Use the `cutter` of the release you pin: [Get the command line](../how-to/get-cutter.md).
-- **`--force` replaces the release settings and the build cop's in the file it writes over.** `cutter init` builds those from your workflows and your repository, so a setting you put in the file by hand, and then deleted from your workflows, is gone from the file it writes. It keeps `backports`, `version-files`, `tags-without-v`, each package's `version-files` for a package it writes, by its `prefix`, and any other setting it doesn't write. Run it with `--dry-run` first, and compare.
+- **`--force` replaces the release settings and the build cop's in the file it writes over.** `cutter init` builds those from your workflows and your repository, so a setting you put in the file by hand, and then deleted from your workflows, is gone from the file it writes. It keeps `trunk`, `stable`, `backports`, `version-files`, `tags-without-v`, each package's `version-files` for a package it writes, by its `prefix`, and any other setting it doesn't write. Run it with `--dry-run` first, and compare.
 - **Workflows pinned before v0.6.2 read the file in other ways.** Cutter reads the release settings from the file from v0.4.9 on, and the build cop's from v0.5.0 on, and before v0.6.2, when a file held none of the release settings, the release and version workflows used their inputs' defaults. `cutter init` doesn't check which release you pin, so it doesn't warn you. Pin v0.6.2 or later before you delete the inputs it lists.
 - **A file another program makes at the path while `cutter init` runs is replaced.** `cutter init` checks that the path is free, and then renames its file over it.
