@@ -8,12 +8,12 @@ deciders: "The maintainer accepted the requirement in [setdef/Cutter#98](https:/
 
 ## Context and Problem Statement
 
-The CI run that tested a commit releases it, and no release commit lands before the tag ([ADR 0017](0017-a-release-runs-in-the-ci-run-that-tested-its-commit-with-an-apps-token-only-where-github-refuses-the-runs-token.md)). Someone who installs a project from its tag reads the tagged tree, and a tag can point only at a commit that exists, so that tree states its version only when a commit before the tag wrote it. Cutter used to raise a project's version files after the release, and a gem installed from the tag `ferro-rfd/v0.7.6` loaded `VERSION == "0.7.5"` ([setdef/Ferro#290](https://github.com/setdef/Ferro/issues/290)). Which commit writes a project's version into its files, and who writes it?
+The CI run that tested a commit releases it, and no release commit lands before the tag ([ADR 0020](0020-the-ci-run-that-tested-a-commit-releases-it-with-an-apps-token-only-where-github-refuses-the-runs-token.md)). Someone who installs a project from its tag reads the tagged tree, and a tag can point only at a commit that exists, so that tree states its version only when a commit before the tag wrote it. Cutter used to raise a project's version files after the release, and a gem installed from the tag `ferro-rfd/v0.7.6` loaded `VERSION == "0.7.5"` ([setdef/Ferro#290](https://github.com/setdef/Ferro/issues/290)). Which commit writes a project's version into its files, and who writes it?
 
 ## Decision Drivers
 
 * A tagged tree states the version it is tagged as, for every project and every package, with no person and no `record-command` ([setdef/Cutter#98](https://github.com/setdef/Cutter/issues/98)).
-* The run that tested a commit releases it, and no second CI run of a commit takes part in its release (ADR 0017).
+* The run that tested a commit releases it, and no second CI run of a commit takes part in its release (ADR 0020).
 * Until a release is published, the release job runs none of the caller's code ([The caller's repository, through the API until the record](../design/release.md#the-callers-repository-through-the-api-until-the-record)).
 * Cutter does routine work without a person, and holds in one place what each project would otherwise copy ([the Tao of Cutter](../../../CONTRIBUTING.md#the-tao-of-cutter)).
 
@@ -52,4 +52,4 @@ These tests fail when the code departs from the decision:
 
 ## More Information
 
-What a calling project does is in [Version files](../../reference/release.md#version-files), in the release workflow's reference. Revisit the decision if GitHub refuses a version commit that Cutter may push by the rule of ADR 0017, or doesn't run CI on one.
+What a calling project does is in [Version files](../../reference/release.md#version-files), in the release workflow's reference. Revisit the decision if GitHub refuses a version commit that Cutter may push by the rule of ADR 0020, or doesn't run CI on one.
