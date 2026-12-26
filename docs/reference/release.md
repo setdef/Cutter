@@ -535,7 +535,7 @@ The file also says what a breaking entry releases from 1.0.0 on, under a `breaki
 
 Cutter can't use a file:
 
-- over 64 KiB, which it refuses before it parses it;
+- over 512 KiB, which it refuses before it parses it;
 - whose lists and mappings nest more than 32 deep, which it stops parsing there (no setting nests more than five deep);
 - that isn't YAML, such as one with a syntax error;
 - that Ruby's YAML reader, Psych, refuses when it loads it safely: an alias, a value it would make an object of, such as the date `2027-06-30` or the symbol `:invoice` (put the value in quotes to make it a string);

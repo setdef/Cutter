@@ -22,6 +22,8 @@ class ArtifactFolder
   def add(path, content)
     file = File.join(@folder, path)
     FileUtils.mkdir_p(File.dirname(file))
-    File.write(file, content)
+    # The bytes a test gives, where Ruby on Windows would write a carriage
+    # return before each line feed.
+    File.binwrite(file, content)
   end
 end

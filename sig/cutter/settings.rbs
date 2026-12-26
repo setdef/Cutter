@@ -257,7 +257,7 @@ module Cutter
   # A settings file's YAML, read as Psych's `safe_load` reads it, with its
   # defaults and no rule of Cutter's beside them.
   class SettingsYaml
-    # The most bytes of a file Cutter reads, 64 KiB.
+    # The most bytes of a file Cutter reads, 512 KiB.
     LIMIT: Integer
 
     # The deepest that lists and mappings may nest in a file Cutter reads.

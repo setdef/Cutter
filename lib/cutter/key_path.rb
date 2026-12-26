@@ -10,7 +10,7 @@ module Cutter
     PLAIN = /\A[\w-]+\z/
 
     # Far longer than any setting's name, so only a key that is no setting
-    # is cut, and a message can't carry most of a 64 KiB file.
+    # is cut, and a message can't carry most of a 512 KiB file.
     LONGEST = 64
 
     def initialize(parts = [], steps = [])

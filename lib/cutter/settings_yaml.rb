@@ -6,9 +6,11 @@ require_relative "yaml_depth"
 
 module Cutter
   class SettingsYaml
-    # A settings file is a few lines long. The limit bounds what Cutter
-    # parses of a file from the caller's repository, before it parses any.
-    LIMIT = 64 * 1024
+    # A repository of many packages declares hundreds of version files. The
+    # limit bounds what Cutter parses of a file from the caller's repository,
+    # before it parses any, and stays under the 1 MB up to which GitHub's
+    # contents API supports all of its features.
+    LIMIT = 512 * 1024
 
     # libyaml's time to read brackets grows with the square of how deep they
     # nest, so the size limit alone lets a file of brackets run for minutes.
@@ -32,7 +34,7 @@ module Cutter
 
     private
 
-    def oversized = ("it is over 64 KiB, the most Cutter reads" if @text.bytesize > LIMIT)
+    def oversized = ("it is over 512 KiB, the most Cutter reads" if @text.bytesize > LIMIT)
 
     def too_deep
       "it nests lists and mappings more than #{DEEPEST} deep, the most Cutter reads" if YamlDepth.over?(@text, DEEPEST)

@@ -21,9 +21,9 @@ class SettingsYamlTest < Minitest::Test
     assert_nil document
   end
 
-  def test_refuses_a_file_over_64_kib_before_it_parses_it
-    assert_equal ["it is over 64 KiB, the most Cutter reads", nil],
-                 [problem("title: A\n#{'#' * 65_528}\n"), problem("title: A\n#{'#' * 65_526}\n")]
+  def test_refuses_a_file_over_512_kib_before_it_parses_it
+    assert_equal ["it is over 512 KiB, the most Cutter reads", nil],
+                 [problem("title: A\n#{'#' * 524_279}\n"), problem("title: A\n#{'#' * 524_278}\n")]
   end
 
   def test_says_where_libyaml_stopped_and_never_quotes_the_file
