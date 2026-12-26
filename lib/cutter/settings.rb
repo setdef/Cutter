@@ -20,11 +20,9 @@ module Cutter
 
     def self.beside(env, file) = file ? inputs(env, file.file_only) : inputs(env)
 
-    def self.file(env, github)
-      # The commit the run is for, through the contents endpoint, as the
-      # changelog is read: nothing of the caller's is checked out before the
-      # record step.
-      commit = env.fetch("GITHUB_SHA")
+    def self.file(env, github, commit = env.fetch("GITHUB_SHA"))
+      # Through the contents endpoint, as the changelog is read: nothing of
+      # the caller's is checked out before the record step.
       text = github.file(SettingsFile::PATH, commit)
       SettingsFile.new(text, commit).settings if text
     end

@@ -41,6 +41,7 @@ A run for trunk that passes releases nothing in these cases, and says why in its
 
 - **The changelog lists nothing new.** The summary says `Nothing to release: CHANGELOG.md at 4f2a9c1 lists nothing new since v0.3.2.` Land an entry with your next change.
 - **No tag of the version could be released from the commit.** The summary says why, as in `4f2a9c1 can't release as v1.0.1: the tag v1.0.1 exists already.`: [The summary of a run on a branch](../reference/release.md#the-summary-of-a-run-on-a-branch).
+- **You stopped it,** with a revert or a setting on trunk: [Stop a release](stop-a-release.md).
 - **Something holds the release back,** such as a missing version job, a release of a newer commit that a run ending first made, or a change to a workflow file on trunk that landed before the run ended, with no GitHub App to tag past it. The run writes a notice or a warning that says what: [Releasing a commit with no tag pushed](../reference/release.md#releasing-a-commit-with-no-tag-pushed) lists each.
 
 A run that holds its release back leaves the entries under `## [Unreleased]`, so the next run that passes releases them with whatever lands meanwhile.
@@ -132,6 +133,7 @@ The wrong tag points at a commit nobody released. Delete it if your rules allow,
 
 ## Related
 
+- Keeping a commit on trunk from its release: [Stop a release](stop-a-release.md).
 - 1.0.0 is a person's choice, and every release after it is made as this one is: [Release 1.0.0](release-1.0.md).
 - Fixing a version people already depend on, after 1.0.0: [Release a fix for an older version](patch-release.md).
 - How the version is worked out: [How Cutter picks a version](../explanation/versions.md).

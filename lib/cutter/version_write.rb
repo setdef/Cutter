@@ -27,6 +27,12 @@ module Cutter
       @stand.unwritable(commit[0, 7].to_s) || LaterTag.new(@preview.news, Tagged.new(@tag, commit)).problem(github)
     end
 
+    def reverted?(step, branch_hold)
+      hold = branch_hold.of_version(@preview.project, @tag)
+      hold&.tell(step) { nil }
+      hold ? true : false
+    end
+
     def to_s = @stand.to_s
 
     def stated_at?(checkout) = TipFiles.new(checkout, @stand.files).states?(Version.parse(@tag.version.to_s))

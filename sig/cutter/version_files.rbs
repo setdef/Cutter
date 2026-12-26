@@ -1208,7 +1208,7 @@ module Cutter
 
   # What a run for a branch releases: a version commit when a project's
   # version files don't state the version its commit would release, and
-  # otherwise what UntaggedReleases.of gives.
+  # otherwise what UntaggedReleases#of gives.
   class BranchRelease
     # Chooses for `previews`, the run's in `env`, through `github`, with a
     # version commit made on a checkout `checkouts` makes.
@@ -1223,6 +1223,7 @@ module Cutter
     @previews: Array[Preview]
     @checkouts: _Checkouts
 
+    private def branch_hold: () -> BranchHold
     private def chosen: () -> (VersionCommit | NoUntaggedRelease | UntaggedRelease | UntaggedPackages)
   end
 
@@ -1255,6 +1256,8 @@ module Cutter
     # file states a version higher than the one the run previews gets a
     # notice on `step` that lists the file, what it states, and that
     # version, and nothing is written for it, nor released from the commit.
+    # A project whose commit holds a change that the branch has reverted since
+    # gets the notice of BranchHold#of_version, and nothing is written for it.
     # For the other projects, if any, pushes the commit as VersionPush#hold
     # says, and returns what it returns. Raises GitFailure when git fails to
     # fetch, or for a git command but the push, and GitHub::Error when
@@ -1264,8 +1267,9 @@ module Cutter
     @env: StepEnv
     @github: _GitHub
     @writes: Array[VersionWrite]
-    @push: VersionPush
+    @checkouts: _Checkouts
 
+    private def pushed: (Step step, Array[VersionWrite] behind) -> _Held
     private def settled: (Step step, [Array[VersionWrite], Array[VersionWrite]] split) -> _Held
     private def unpassed: (Array[VersionWrite] behind) -> Hold?
     private def commit: () -> String
@@ -1317,6 +1321,10 @@ module Cutter
     # VersionStand#unwritable or LaterTag#problem, asking `github`, says,
     # or nil.
     def held: (String commit, _GitHub github) -> Hold?
+
+    # Returns true when the branch has reverted a change of the project, and
+    # tells `step` so, as `branch_hold` finds with BranchHold#of_version.
+    def reverted?: (Step step, BranchHold branch_hold) -> bool
 
     # Returns what the files state at the run's commit, beside the version.
     def to_s: () -> String

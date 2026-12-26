@@ -35,11 +35,11 @@ module FakeStable
     end
   end
 
-  def branch(name) = (refusing? ? RefusedBranch : Branch).new(name, @held.stable, @requests, :run)
+  def branch(name) = (refusing? ? RefusedBranch : Branch).new(name, tip_of(name), @requests, :run)
 
   def branch_with_app(name)
     @requests << :minted
-    Branch.new(name, @held.stable, @requests, :app)
+    Branch.new(name, tip_of(name), @requests, :app)
   end
 
   def workflows_differ?(_commit)
@@ -57,4 +57,8 @@ module FakeStable
   def app_problem = (@held.app unless app?)
 
   def moved = @requests.grep(Moved)
+
+  private
+
+  def tip_of(name) = name == "stable" ? @held.stable : histories.fetch(name, LinearHistory.new([])).tip
 end

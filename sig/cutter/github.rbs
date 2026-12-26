@@ -168,6 +168,11 @@ module Cutter
       # or the repository has no such branch. One request.
       def on_branch?: (String commit, String branch) -> bool
 
+      # Returns true when the commit `commit` is `head`, a commit or a branch,
+      # or comes before it in its history, and false when it isn't or the
+      # repository has no such commit or branch. One request.
+      def contains?: (String head, String commit) -> bool
+
       # Returns the text of the file at `path`, from the repository's root,
       # at the commit `commit`, decoded as UTF-8 with each invalid byte
       # replaced, or nil when GitHub has no such file there, as for a folder.

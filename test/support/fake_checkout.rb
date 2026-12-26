@@ -39,6 +39,8 @@ class FakeCheckout
 
   def write(path, text) = @files[path] = text
 
+  def undoes?(_later, _commit) = true
+
   def stage
     tip = @branch.files
     (@files.keys | tip.keys).reject { @files[it] == tip[it] }

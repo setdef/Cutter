@@ -303,19 +303,184 @@ module Cutter
   end
 
   # Which release of its own commit a run for a branch makes.
-  module UntaggedReleases
+  class UntaggedReleases
+    # Releases with the run and the settings in `env`, through `github`, what
+    # `branch_hold` doesn't hold back.
+    def initialize: (StepEnv env, _GitHub github, BranchHold branch_hold) -> void
+
     # Returns the release of the commit the run is for, as the one preview
-    # of `previews` names its tag, when the settings of `env` release
-    # without a tag, and a tag of a version can release the commit. For two
-    # or more previews, as of the packages a run for trunk previews, returns
+    # of `previews` names its tag, when the settings release without a tag,
+    # and a tag of a version can release the commit. For two or more
+    # previews, as of the packages a run for trunk previews, returns
     # UntaggedPackages, which releases each. Otherwise returns a
     # NoUntaggedRelease.
-    def self.of: (StepEnv env, _GitHub github, Array[Preview] previews) ->
-      (UntaggedRelease | UntaggedPackages | NoUntaggedRelease)
+    def of: (Array[Preview] previews) -> (UntaggedRelease | UntaggedPackages | NoUntaggedRelease)
 
-    # Returns the release of `preview`'s commit, when it names a tag, and
-    # otherwise a NoUntaggedRelease that holds nothing.
-    def self.of_one: (StepEnv env, _GitHub github, Preview preview) -> (UntaggedRelease | NoUntaggedRelease)
+    @env: StepEnv
+    @github: _GitHub
+    @branch_hold: BranchHold
+
+    private def of_one: (Preview preview) -> (UntaggedRelease | NoUntaggedRelease)
+  end
+
+  # What the run's branch says, as GitHub has it now, of the release of the
+  # commit the run is for.
+  class BranchHold
+    # Asks `github` about the branch of the run in `env`, and a checkout that
+    # `checkouts` makes which commit reverts which.
+    def initialize: (StepEnv env, _GitHub github, _Checkouts checkouts) -> void
+
+    # Returns what keeps the run from releasing `project` as `tag`, or nil: the
+    # branch's tip turned releases without a tag off in the settings file, or
+    # has one that Cutter can't use, a commit after the run's reverts a
+    # change of `project` that the run's commit contains, or the branch is
+    # gone. Asks GitHub anew each time. One request while the run's commit is
+    # the tip, and otherwise three, and more only for a commit that names
+    # another as one it reverts. Raises GitHub::Error or GitFailure when
+    # either fails to answer.
+    def of_release: (Project project, Tag tag) -> Hold?
+
+    # Returns the notice of such a revert alone, as #of_release does, or nil,
+    # since a project that tags its releases itself keeps its version files
+    # in step too.
+    def of_version: (Project project, Tag tag) -> Hold?
+
+    @env: StepEnv
+    @github: _GitHub
+    @checkouts: _Checkouts
+
+    private def reverted: (HoldSaid said, BranchTip tip, Project project) -> Hold?
+  end
+
+  # The holds that a BranchHold finds, in words: what holds the release, and
+  # which run releases the changes.
+  class HoldSaid
+    # Speaks of the release `tag` that `tip`, the branch's, holds back.
+    def initialize: (BranchTip tip, Tag tag) -> void
+
+    # Returns a notice that the branch is gone.
+    def gone: () -> Hold
+
+    # Returns what the tip's settings file holds back: a notice when it turns
+    # releases without a tag off, a warning when Cutter can't use it, or nil.
+    def setting: () -> Hold?
+
+    # Returns a notice that `revert` takes back `commit`.
+    def reverted: (BuildCop::Commit revert, BuildCop::Commit commit) -> Hold
+
+    @tip: BranchTip
+    @tag: Tag
+
+    private def reverted_said: (BuildCop::Commit commit) -> String
+    private def set: () -> Hold
+    private def unreadable: (String problem) -> Hold
+    private def unreleased: () -> String
+    private def ran: () -> String
+  end
+
+  # The newest commit of the branch that a run is for.
+  class BranchTip
+    # Asks `github` for the tip of the branch of the run in `env`, the first
+    # time a method needs it, and not again.
+    def initialize: (_Env env, _GitHub github) -> void
+
+    # Returns the branch's name.
+    def branch: () -> String
+
+    # Returns the full SHA of the tip, or an empty string when the
+    # repository has no such branch.
+    def sha: () -> String
+
+    # Returns the full SHA of the commit the run is for.
+    def commit: () -> String
+
+    # Returns true when the tip is another commit than the run's.
+    def moved?: () -> bool
+
+    # Returns true when the repository has no such branch.
+    def gone?: () -> bool
+
+    # Returns the commits on the branch since the run's, oldest first.
+    def later: () -> Array[BuildCop::Commit]
+
+    # Returns the settings at the tip, as Settings.from gives them.
+    def settings: () -> (_Settings | UnusableSettings)
+
+    # Returns the tip's first 7 characters, and which branch it is the tip of.
+    def to_s: () -> String
+
+    @env: _Env
+    @github: _GitHub
+    @sha: String?
+  end
+
+  # The commits on a branch that revert a commit from before them.
+  class LaterReverts
+    # The checkouts in which BuildCop::Reverts judges.
+    class Clones
+      # Checks out with `checkouts`.
+      def initialize: (_Checkouts checkouts) -> void
+
+      # Returns the checkout of the branch named `branch`.
+      def of: (String branch) -> _Checkout
+
+      @checkouts: _Checkouts
+    end
+
+    # Looks among the commits after the run's, up to `tip`, through `github`,
+    # and judges as BuildCop::Reverts does, in a checkout `checkouts` makes.
+    def initialize: (_GitHub github, BranchTip tip, _Checkouts checkouts) -> void
+
+    # Returns the newest commit that reverts one the run's commit contains,
+    # and that one, for which the block, given its full SHA, returns true, or
+    # nil. Leaves out a revert that a later commit reverts, unless that one is
+    # reverted in turn. Raises GitFailure when git fails, and OldGit for a git
+    # older than 2.40.
+    def find: () { (String commit) -> bool } -> [BuildCop::Commit, BuildCop::Commit]?
+
+    @github: _GitHub
+    @tip: BranchTip
+    @reverts: BuildCop::Reverts
+
+    private def standing: () -> Array[BuildCop::Commit]
+    private def pairs_of: (BuildCop::Commit revert) -> Array[[BuildCop::Commit, BuildCop::Commit]]
+    private def contained?: (BuildCop::Commit commit) -> bool
+  end
+
+  # Which changes to a repository are one project's.
+  class PackageChanges
+    # Tells the changes of `project`, one of `packages`.
+    def initialize: (_Packages packages, Project project) -> void
+
+    # Returns true when one of `files` is the project's: its changelog, a
+    # file whose innermost package folder is the project's, or a file outside
+    # every package's folder, which may be any package's. Returns true, too,
+    # when GitHub may have listed the files in part.
+    def in?: (BuildCop::ChangedFiles files) -> bool
+
+    @folders: Array[PackageFolder]
+    @prefix: String
+
+    private def owners: (String path) -> Array[String]
+  end
+
+  # The folder of one project's changelog, which holds the project's files.
+  class PackageFolder
+    # The folder of `project`.
+    def initialize: (Project project) -> void
+
+    # What the names of the project's release lines start with, which no other
+    # project's do.
+    attr_reader prefix: String
+
+    # Returns how far in the folder is around the file at `path`, from the
+    # repository's root: 0 when the folder is the root, more for one further
+    # in, infinite for the changelog itself, and -1 for a file outside the
+    # folder.
+    def depth_of: (String path) -> (Integer | Float)
+
+    @changelog: String
+    @folder: String
   end
 
   # The release of the commit a run for trunk or a release branch is for,
@@ -324,8 +489,8 @@ module Cutter
   class UntaggedRelease
     # Releases `tag`, the tag that `preview` says a release of the commit the
     # run is for would have, with the run and the settings in `env`,
-    # through `github`.
-    def initialize: (StepEnv env, _GitHub github, Preview preview, Tag tag) -> void
+    # through `github`, unless `branch_hold` holds it back.
+    def initialize: (StepEnv env, _GitHub github, Preview preview, Tag tag, BranchHold branch_hold) -> void
 
     # As #release_to, to a SoleRelease that writes to `step`.
     def release: (Step step, IO | StringIO err) -> Hold
@@ -337,7 +502,7 @@ module Cutter
     # does, published the release as Release#publish does, writing to
     # `err`, and told `report` it published it. The release takes the files
     # of the artifact that `share` gives it, as ReleaseInputs#release does.
-    # When a request to GitHub fails, returns a Hold too: what
+    # When a request to GitHub, or git, fails, returns a Hold too: what
     # BranchFailure#caught gives for one before or at the tag, and for one after
     # it, a warning with ReleaseConcerns.unpublished, since no later commit's
     # run makes the release of that tag.
@@ -348,7 +513,7 @@ module Cutter
     @preview: Preview
     @tagging: CommitTag
 
-    private def commit_tag: (Tag tag) -> CommitTag
+    private def commit_tag: (Tagged tagged, BranchHold branch_hold) -> CommitTag
     private def candidate: (_Share share) -> Release
   end
 
@@ -468,11 +633,9 @@ module Cutter
   # The annotated tag that a run for a branch makes of its commit, before it
   # releases it.
   class CommitTag
-    # Makes `tagged`, through `github`, unless `news` shows its tag on the
-    # commit already. `workflows` says whether GitHub refused the run's token
-    # the tag for the commit's workflow files, and what the run says when it
-    # did and the caller gave no App.
-    def initialize: (_GitHub github, Tagged tagged, NewChanges news, DifferingWorkflows workflows) -> void
+    # Makes `tagged` with `maker`, unless `news` shows its tag on the commit
+    # already.
+    def initialize: (Tagged tagged, NewChanges news, TagMaker maker) -> void
 
     # The tag and the commit.
     attr_reader tagged: Tagged
@@ -480,7 +643,27 @@ module Cutter
     # The changelog's new entries at the commit.
     attr_reader news: NewChanges
 
-    # Tags the commit, unless the tag is on it already, and returns nil: with
+    # Returns nil when the tag is on the commit already, and otherwise what
+    # TagMaker#make returns.
+    def make: () -> Hold?
+
+    @tagged: Tagged
+    @news: NewChanges
+    @maker: TagMaker
+
+    private def made?: () -> bool
+  end
+
+  # Makes the tag of a commit, with the token that GitHub takes it from.
+  class TagMaker
+    # Makes `tagged` through `github`. `workflows` says whether GitHub refused
+    # the run's token the tag for the commit's workflow files, and what the
+    # run says when it did and the caller gave no App. The block returns what
+    # holds the tag back, or nil.
+    def initialize: (_GitHub github, Tagged tagged, DifferingWorkflows workflows) { () -> Hold? } -> void
+
+    # Asks the block, right before it makes the tag, and returns the hold when
+    # there is one. Otherwise tags the commit, and returns nil: with
     # the run's token, or with the App's where GitHub refuses the run's for
     # the commit's workflow files. Without an App there, makes no tag and
     # returns `workflows`' hold, and with an App that has a problem, a warning
@@ -490,14 +673,14 @@ module Cutter
 
     @github: _GitHub
     @tagged: Tagged
-    @news: NewChanges
     @workflows: DifferingWorkflows
+    @held: ^() -> Hold?
 
+    private def made: () -> Hold?
     private def make_past_refusal: () -> Hold?
     private def make_with_app: () -> nil
     private def name: () -> String
     private def commit: () -> String
-    private def made?: () -> bool
   end
 
   # A try, with the run's token, at a branch or a tag at a commit.
@@ -615,8 +798,8 @@ module Cutter
   # of the one artifact under the package's tag prefix.
   class UntaggedPackages
     # Releases what `previews` say, with the run and the settings in `env`,
-    # through `github`.
-    def initialize: (StepEnv env, _GitHub github, Array[Preview] previews) -> void
+    # through `github`, but the packages that `branch_hold` holds back.
+    def initialize: (StepEnv env, _GitHub github, Array[Preview] previews, BranchHold branch_hold) -> void
 
     # Releases each package that a preview names a tag for, as
     # UntaggedRelease#release_to does, with a SharedArtifact, writes what
@@ -626,6 +809,7 @@ module Cutter
     @env: StepEnv
     @github: _GitHub
     @previews: Array[Preview]
+    @branch_hold: BranchHold
 
     private def released: (PackageReleases report, IO | StringIO err) -> Array[Hold]
   end

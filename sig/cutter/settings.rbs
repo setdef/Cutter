@@ -26,11 +26,12 @@ module Cutter
     # `env` beside it, as .beside reads them.
     def self.from: (_Env env, (FileSettings | UnusableSettings)? file) -> (_Settings | UnusableSettings)
 
-    # Returns the settings of the settings file at the commit the run is for,
-    # `GITHUB_SHA` in `env`, read through `github`'s contents endpoint, as
-    # SettingsFile#settings gives them, or nil when the commit has none.
+    # Returns the settings of the settings file at `commit`, by default the
+    # commit the run is for, `GITHUB_SHA` in `env`, read through `github`'s
+    # contents endpoint, as SettingsFile#settings gives them, or nil when the
+    # commit has none.
     # Raises Cutter::GitHub::Error when GitHub fails.
-    def self.file: (_Env env, _Contents github) -> (FileSettings | UnusableSettings)?
+    def self.file: (_Env env, _Contents github, ?String commit) -> (FileSettings | UnusableSettings)?
 
     # Returns the step's inputs in `env`, as .inputs reads them, beside the
     # settings that only `file` gives, a settings file that holds none of

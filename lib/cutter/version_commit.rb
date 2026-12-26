@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "branch_hold"
 require_relative "hold"
 require_relative "no_untagged_release"
 require_relative "passed_jobs"
@@ -12,7 +13,7 @@ module Cutter
       @env = env
       @github = github
       @writes = writes
-      @push = VersionPush.new(env, github, checkouts)
+      @checkouts = checkouts
     end
 
     def release(step, _err)
@@ -28,7 +29,14 @@ module Cutter
       # lowers it.
       ahead, behind = split
       ahead.each { step.notice(it.ahead_said(commit)) }
-      behind.empty? ? NoUntaggedRelease::QUIET : unpassed(behind) || @push.hold(behind)
+      behind.empty? ? NoUntaggedRelease::QUIET : unpassed(behind) || pushed(step, behind)
+    end
+
+    def pushed(step, behind)
+      # A package whose change is reverted holds back no other.
+      branch_hold = BranchHold.new(@env, @github, @checkouts)
+      kept = behind.reject { it.reverted?(step, branch_hold) }
+      kept.empty? ? NoUntaggedRelease::QUIET : VersionPush.new(@env, @github, @checkouts).hold(kept)
     end
 
     def unpassed(behind)

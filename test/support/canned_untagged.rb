@@ -14,6 +14,11 @@ class CannedUntagged < CannedRelease
     repository
     tag(tree)
     CannedApp.answer(stand_in)
+    tip(InvoiceRepository::TAGGED)
+  end
+
+  def tip(sha)
+    stand_in.on("GET #{REPO}/git/ref/heads/trunk", { object: { type: "commit", sha: } })
   end
 
   private

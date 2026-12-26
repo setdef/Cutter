@@ -8,14 +8,16 @@ class LinearHistory
     @shas = shas
   end
 
+  def tip = @shas.last
+
   def hold?(commit) = @shas.include?(commit)
 
   def before?(commit, descendant) = @shas.take(@shas.index(descendant) || 0).include?(commit)
 
-  def between(base, head)
+  def between(base, head, messages = {})
     first, last = [base, head].map { @shas.index(it) }
     @shas[first..last].each_cons(2).map do |parent, sha|
-      Cutter::BuildCop::Commit.new(sha:, message: "", parents: [parent])
+      Cutter::BuildCop::Commit.new(sha:, message: messages.fetch(sha, ""), parents: [parent])
     end
   end
 end

@@ -30,8 +30,8 @@ github = Cutter::GitHub::RecordClient.new(connection, repository, ENV.fetch("GIT
 issues = Cutter::GitHub::IssueTracker.new(connection, repository)
 credentials = Cutter::Credentials.new(token, ENV.fetch("GITHUB_SERVER_URL"))
 command = Cutter::ReleaseCommand.new(ENV, $stdout, $stderr, issues)
-# git runs only for a version commit, in a folder of its own, and runs none
-# of the caller's code.
+# git runs only for a version commit, and to tell whether a commit reverts
+# another, in a folder of its own, and runs none of the caller's code.
 exit(Dir.mktmpdir("cutter-release") do |folder|
   url = "#{Cutter::CallerRepository.url(ENV)}.git"
   command.run(github, Cutter::Checkouts.new(url:, folder:, credentials:, log: $stderr))

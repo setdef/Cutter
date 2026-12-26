@@ -7,10 +7,11 @@ require_relative "untagged_release"
 
 module Cutter
   class UntaggedPackages
-    def initialize(env, github, previews)
+    def initialize(env, github, previews, branch_hold)
       @env = env
       @github = github
       @previews = previews
+      @branch_hold = branch_hold
     end
 
     def release(step, err)
@@ -28,7 +29,7 @@ module Cutter
       # holds back no other.
       @previews.filter_map do |preview|
         tag = preview.releasable
-        UntaggedRelease.new(@env, @github, preview, tag).release_to(report, err, share) if tag
+        UntaggedRelease.new(@env, @github, preview, tag, @branch_hold).release_to(report, err, share) if tag
       end
     end
   end

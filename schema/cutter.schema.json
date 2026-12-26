@@ -106,7 +106,7 @@
       }
     },
     "release-without-tag": {
-      "description": "Whether a run for trunk or a release branch releases the commit it is for, with no tag pushed.",
+      "description": "Whether a run for trunk or a release branch releases the commit it is for, with no tag pushed. Once the branch's newest commit has false, no run for the branch releases its commit, whatever that commit has.",
       "type": "boolean",
       "default": true
     },

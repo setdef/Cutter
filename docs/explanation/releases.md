@@ -52,6 +52,6 @@ An application you deploy continuously doesn't need release branches: it ships t
 
 Releasing from trunk adds three more costs:
 
-- Each commit that lands with a new entry and passes CI is released. To hold changes back, land them without entries, or behind a flag that is off, until they are ready; or set `release-without-tag` to `false`, and push tags yourself.
+- Each commit that lands with a new entry and passes CI is released. To hold changes back, land them without entries, or behind a flag that is off, until they are ready; or set `release-without-tag` to `false`, and push tags yourself. A commit that landed and shouldn't ship can still be stopped until its run makes the tag, with a revert: [Stop a release](../how-to/stop-a-release.md).
 - Each build job reads the version from a job of Cutter's that runs early in each CI run, which costs that job's runner time, and both jobs pin the same release of Cutter.
 - A run for trunk waits for any release in progress before its `release` job runs, since one release runs at a time.

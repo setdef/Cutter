@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- You can stop a release that is on its way with one push, until the moment Cutter makes its tag. Revert the commit on the branch, and Cutter doesn't release a commit that contains it; or push `release-without-tag: false` in `.config/cutter.yml`, and no run for that branch makes a release until you take the line out. The held run succeeds, its summary says what held the release, and the other changes come out with the next commit whose run passes. A revert by the build cop counts too: [Stop a release](docs/how-to/stop-a-release.md).
+
 ## [2.1.2] - 2026-12-26
 
 ### Fixed
