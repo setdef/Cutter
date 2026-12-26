@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - While a failure from outside your repository lasts, the build cop goes on looking for its end when GitHub cancels the failed job because another job of its matrix failed first. Before, it left the branch to you once the run at the commit before had 3 attempts: [A failure from outside the repository](docs/reference/build-cop.md#a-failure-from-outside-the-repository).
+- When a run releases nothing, and so its build uploads nothing, its page no longer shows the error `Unable to download artifact(s): Artifact not found for name: release` from the release job. A run that would release its commit still warns that the artifact is missing, and a run for a tag still stops: [`artifact`](docs/reference/release.md#artifact).
 
 ## [2.1.1] - 2026-12-26
 

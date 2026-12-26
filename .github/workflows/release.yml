@@ -247,10 +247,14 @@ jobs:
           message="Cutter or its Ruby could not be downloaded; a later run of the release job releases what this one left"
           echo "::warning::$message"
           echo "$message" >> "$GITHUB_STEP_SUMMARY"
-      # A missing artifact fails this step; the release step then stops the
-      # run with Cutter's message, in the order of its checks. With no
-      # artifact named, the action downloads every artifact of the run, so
-      # an empty input skips the step, and nothing reads its folder then.
+      # The release step says that an artifact is missing, in the order of its
+      # checks and only in a run that would release, so this step passes
+      # without one. For a name that the run has no artifact of, the action
+      # fails, with an error on the run's page; for a pattern that matches
+      # none, it passes. A name with a character that means something else in
+      # a pattern goes in as a name too, and the action then ignores the
+      # pattern. With neither, the action downloads every artifact of the run,
+      # so an empty input skips the step, and nothing reads its folder then.
       - name: Download the artifact
         if: >-
           (github.ref_type == 'tag' || inputs.release-without-tag && (github.ref_name == 'trunk' ||
@@ -258,7 +262,12 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ${{ inputs.artifact }}
+          name: >-
+            ${{ (contains(inputs.artifact, '*') || contains(inputs.artifact, '?') ||
+            contains(inputs.artifact, '[') || contains(inputs.artifact, '{') ||
+            contains(inputs.artifact, '(') || contains(inputs.artifact, '\') ||
+            startsWith(inputs.artifact, '!') || startsWith(inputs.artifact, '#')) && inputs.artifact || '' }}
+          pattern: ${{ inputs.artifact }}
           path: ${{ runner.temp }}/cutter-artifact
       # The version workflow's record of what the run's build was told; a run
       # without one releases nothing of its branch.
