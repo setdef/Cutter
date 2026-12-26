@@ -26,8 +26,8 @@ module Cutter
 
       def to_s
         "Its #{@attempts - 1} reruns didn't show whether its failed jobs fail again. The build cop stops running " \
-          "them again once GitHub has canceled #{CANCELED} reruns in a row, or none of #{ATTEMPTS} attempts shows a job " \
-          "that failed, so it reverts nothing."
+          "them again once GitHub has canceled #{CANCELED} reruns in a row, or none of #{ATTEMPTS} attempts shows a " \
+          "job that failed, so it reverts nothing."
       end
     end
   end
