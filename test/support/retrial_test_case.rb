@@ -14,6 +14,11 @@ class RetrialTestCase < BuildCopTestCase
 
   private
 
+  def assert_spares_the_commit
+    # The build cop reports the commit, and changes nothing on GitHub.
+    assert_equal [["report", BROKE.sha, "2"], []], [outputs, taken]
+  end
+
   def failed_once = hold(runs: [ci_run(2, BROKE, "failure"), RUNS.last])
 
   def never_tried = @tried = {}

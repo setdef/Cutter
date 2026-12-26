@@ -11,7 +11,7 @@ class BuildCopRetrialStoppedLookTest < RetrialTestCase
   def test_reverts_nothing_when_the_job_failed_again_there
     failed_again_at(BuildCopClock::LATELY)
 
-    assert_equal [["report", BROKE.sha, "2"], []], [outputs, taken]
+    assert_spares_the_commit
   end
 
   def test_says_that_it_fails_there_too

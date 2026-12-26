@@ -13,7 +13,7 @@ class BuildCopRetrialNeverStartedTest < NeverStartedTestCase
   def test_waits_as_long_as_it_has_lasted_before_it_starts_ci_there_again
     never_started(NOW - (2 * HOUR), NOW - HOUR + 1)
 
-    assert_equal [["report", BROKE.sha, "2"], []], [outputs, taken]
+    assert_spares_the_commit
   end
 
   def test_leaves_the_branch_to_a_person_a_day_after_the_first_try

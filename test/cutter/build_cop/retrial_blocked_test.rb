@@ -12,7 +12,7 @@ class BuildCopRetrialBlockedTest < RetrialTestCase
   def test_doesnt_revert_when_the_outage_fails_a_job_the_failed_one_needs
     build_fails_at(BuildCopClock::LATELY)
 
-    assert_equal [["report", BROKE.sha, "2"], []], [outputs, taken]
+    assert_spares_the_commit
   end
 
   def test_says_how_far_the_commit_before_got
