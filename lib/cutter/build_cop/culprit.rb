@@ -35,7 +35,7 @@ module Cutter
 
       def revert
         clone = @failure.clone
-        conflicts = clone.revert(@commit.sha, RevertMessage.new(@commit, @failure).to_s)
+        conflicts = clone.revert(@commit.sha, RevertMessage.new(@blame, @failure).to_s)
         return yield(clone) if conflicts.empty?
 
         refused("its revert doesn't apply cleanly to #{@failure.shown_branch} as it stands: it conflicts in " \

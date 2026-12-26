@@ -3,10 +3,15 @@
 class CannedBuildCop
   # The answers are shaped like those GitHub's REST API documents, cut to the
   # fields Cutter reads, for a trunk that passed on the commit `passed` and
-  # failed twice on the commit after it, `broke`.
+  # failed twice on the commit after it, `broke`. The build cop tried `passed`
+  # again on its `bisect/` branch, where it passed while `broke` failed.
   REPO = "/repos/acme/invoice"
   PAGE = "https://github.com/acme/invoice/actions/runs"
   DISPATCH = "POST #{REPO}/actions/workflows/ci.yml/dispatches".freeze
+
+  # The job that failed on `broke` and, at the same time, passed on `passed`.
+  TEST = { id: 1, name: "test", steps: [{}], runner_name: "GitHub Actions 2", started_at: "2026-11-28T14:20:00Z",
+           completed_at: "2026-11-28T14:25:00Z" }.freeze
 
   def self.ci_run(id, sha, **fields)
     { id:, head_branch: "trunk", head_sha: sha, run_attempt: 1, conclusion: "success",
@@ -34,12 +39,16 @@ class CannedBuildCop
     failed = CannedBuildCop.ci_run(2, @broke, conclusion: "failure", run_attempt: 2)
     # The query holds the time the run started, so any query gets the runs.
     @stand_in.on("GET #{REPO}/actions/workflows/ci.yml/runs?",
-                 { workflow_runs: [failed, CannedBuildCop.ci_run(1, @passed)] })
+                 { workflow_runs: [tried, failed, CannedBuildCop.ci_run(1, @passed)] })
+    @stand_in.on("GET #{REPO}/git/matching-refs/heads/bisect/?per_page=100", [])
   end
 
+  def tried = CannedBuildCop.ci_run(3, @passed, head_branch: "bisect/#{@passed}")
+
   def jobs
-    @stand_in.on("GET #{REPO}/actions/runs/2/attempts/2/jobs?per_page=30",
-                 { jobs: [{ name: "test", conclusion: "failure", steps: [{}], runner_name: "GitHub Actions 2" }] })
+    { "2/attempts/2" => "failure", "3/attempts/1" => "success" }.each do |attempt, conclusion|
+      @stand_in.on("GET #{REPO}/actions/runs/#{attempt}/jobs?per_page=30", { jobs: [{ **TEST, conclusion: }] })
+    end
   end
 
   def commits

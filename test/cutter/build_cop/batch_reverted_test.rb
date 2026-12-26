@@ -22,9 +22,8 @@ class BuildCopBatchRevertedTest < BuildCopTestCase
   end
 
   def test_says_the_commit_is_the_only_one_that_none_of_the_others_undoes
-    assert_equal "**trunk**: CI run [2](#{PAGE}/2) failed. It failed again, and #{BROKE.short} is the only commit " \
-                 "it tested since the last passing run that none of the others undoes, so the build cop reverts " \
-                 "it, pushes the revert to trunk, and starts CI there.", decision.summary
+    assert_includes decision.summary, "#{BROKE.short} is the only commit it tested since the last passing run that " \
+                                      "none of the others undoes, #{BESIDE}, so the build cop reverts it"
   end
 
   def test_still_reverts_the_commit_left_when_a_later_commit_reverts_one_set_aside

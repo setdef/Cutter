@@ -3,14 +3,15 @@
 module Cutter
   module BuildCop
     class RevertMessage
-      def initialize(commit, failure)
-        @commit = commit
+      def initialize(blame, failure)
+        @blame = blame
         @failure = failure
       end
 
       def to_s
         jobs = @failure.red_jobs.listed(@failure.run.url)
-        "revert: #{@commit.subject}\n\nThis reverts commit #{@commit.sha}.\n\n#{jobs}"
+        commit = @blame.commit
+        "revert: #{commit.subject}\n\nThis reverts commit #{commit.sha}.\n\n#{@blame.note}#{jobs}"
       end
     end
   end

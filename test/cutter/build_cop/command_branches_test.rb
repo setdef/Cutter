@@ -20,7 +20,7 @@ class BuildCopCommandBranchesTest < BuildCopCommandTestCase
   end
 
   def test_outputs_the_step_of_the_first_branch_with_one
-    runs_on("release/1.0" => GREEN, "trunk" => RUNS)
+    runs_on("release/1.0" => GREEN, "trunk" => RUNS, **TRIED)
     command
 
     assert_equal "action=revert\ncommit=#{BROKE.sha}\nrun=2\n", outputs

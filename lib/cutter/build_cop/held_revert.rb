@@ -19,7 +19,7 @@ module Cutter
 
       def guarded = @failure.guarded
 
-      def tested?(tip) = guarded.runs.any? { it.commit == tip.sha }
+      def tested?(tip) = guarded.runs.tested?(tip)
 
       def untested(tip)
         # A run that the build cop started right after its revert can test

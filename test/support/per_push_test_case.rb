@@ -12,11 +12,21 @@ class PerPushTestCase < BuildCopTestCase
     super
     hold(trunk: [BEFORE, PASSED, BROKE], jobs: { 12 => [TEST], 11 => [TEST] })
     pushes(again(12, BROKE, "failure"), ci_run(11, PASSED, "success"))
+    tries(PASSED)
   end
 
   private
 
   def pushes(*runs) = @pushes = runs
+
+  def tries(commit)
+    # The per-push workflow passed on the commit's `bisect/` branch.
+    @tried = { "bisect/#{commit.sha}" => [ci_run(19, commit, "success")] }
+  end
+
+  def jobs = { 19 => [], **super }
+
+  def followed = [Cutter::BuildCop::PerPushBranch, "per-push.yml"]
 
   def decision
     @decision ||= Cutter::BuildCop::PerPushBranch.new("trunk", @pushes, trials, BuildCopClock::WAIT)

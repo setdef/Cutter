@@ -10,8 +10,8 @@ class BuildCopCulpritTest < BuildCopTestCase
 
   def test_says_it_reverts_the_commit
     assert_equal "**trunk**: CI run [2](#{PAGE}/2) failed. It failed again, and #{BROKE.short} is the only commit it " \
-                 "tested since the last passing run, so the build cop reverts it, pushes the revert to trunk, and " \
-                 "starts CI there.", decision.summary
+                 "tested since the last passing run, #{BESIDE}, so the build cop reverts it, pushes the revert to " \
+                 "trunk, and starts CI there.", decision.summary
   end
 
   def test_makes_the_revert_in_a_clone_of_the_branch

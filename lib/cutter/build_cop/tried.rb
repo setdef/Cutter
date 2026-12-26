@@ -6,6 +6,9 @@ require_relative "untold"
 module Cutter
   module BuildCop
     class Tried
+      # @dynamic run
+      attr_reader :run
+
       def initialize(trial, run, github, wanted)
         @trial = trial
         @run = run
@@ -21,7 +24,21 @@ module Cutter
         passed? ? :passes : :untold
       end
 
-      def pending(failure, _suspects) = Untold.new(@trial, @run, @jobs, failure).decision
+      def pending(steps) = Untold.new(@trial, @run, @jobs, steps.failure).decision
+
+      def unpassed(retrial)
+        return retrial.lasting(self) if failed?
+
+        @jobs.missing? ? retrial.unrun(self) : pending(retrial.steps)
+      end
+
+      def passes = @jobs.passed
+
+      def failed = @jobs.failed
+
+      def short = @trial.branch.short
+
+      def placed = @run.placed(@trial.branch.place)
 
       private
 

@@ -16,6 +16,13 @@ module Cutter
 
       def to_s = @name
 
+      def outlasts?(pass)
+        # A job that ended before the other started didn't run beside it.
+        started = pass.started
+        ended = @ended
+        pass.to_s == @name && started && ended ? started < ended : false
+      end
+
       def on_a_line = Verbatim.new(@name).on_a_line
 
       def in_markdown = Verbatim.new(@name).to_s

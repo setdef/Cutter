@@ -3,13 +3,21 @@
 module Cutter
   module BuildCop
     class Blame
-      # @dynamic commit
-      attr_reader :commit
+      def self.alone(commit, among:)
+        set_aside = " that none of the others undoes" if among.size > 1
+        new(commit, "#{commit.short} is the only commit it tested since the last passing run#{set_aside}")
+      end
 
-      def initialize(commit, why)
+      # @dynamic commit, note
+      attr_reader :commit, :note
+
+      def initialize(commit, why, note = "")
         @commit = commit
         @why = why
+        @note = note
       end
+
+      def with(more, note = "") = Blame.new(@commit, "#{@why}#{more}", note)
 
       def to_s = @why
     end

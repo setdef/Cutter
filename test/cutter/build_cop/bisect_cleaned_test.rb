@@ -23,7 +23,7 @@ class BuildCopBisectCleanedTest < BisectTestCase
   end
 
   def test_deletes_the_branches_after_a_report
-    assert_cleaned(FIRST, PARENT) { [SECOND, FIRST, PARENT].each { failing(it) } }
+    assert_cleaned(FIRST, PARENT) { first_failing_as_its_parent }
   end
 
   def test_deletes_the_branches_after_a_report_that_no_commit_fails

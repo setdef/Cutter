@@ -23,10 +23,17 @@ module Cutter
           tried: "The build cop judged the CI runs of #{shown}: it ran their failed jobs again where they could " \
                  "be flaky, and looked for the commit that broke #{shown} to revert it. What happened says where " \
                  "it stopped.",
-          todo: "Put #{shown} right: fix or revert the commit in the lines under What happened, or put right what " \
-                "GitHub refused, such as a branch rule that doesn't let `github-actions[bot]` push. The build cop " \
-                "closes this issue once #{shown} is green or holds a revert of the commit that broke it."
+          todo: put_right(shown)
         )
+      end
+
+      def self.put_right(shown)
+        "Put #{shown} right: fix or revert the commit in the lines under What happened, or put right what " \
+          "GitHub refused, such as a branch rule that doesn't let `github-actions[bot]` push. When the lines " \
+          "say that the failure isn't the commit's, reverting it doesn't help: put right what the failed jobs " \
+          "met outside it, such as a dependency's advisory, or, while the build cop looks again by itself, " \
+          "wait for the failure to end. The build cop closes this issue once #{shown} is green or holds a " \
+          "revert of the commit that broke it."
       end
 
       def self.refused(message)

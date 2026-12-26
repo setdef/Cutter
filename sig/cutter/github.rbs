@@ -479,6 +479,10 @@ module Cutter
       # in every run. One request.
       def rerun_failed_jobs: (Integer run) -> void
 
+      # Cancels the run `run`. Raises Error when GitHub refuses, as it does for
+      # a run that has ended.
+      def cancel_run: (Integer run) -> void
+
       # Returns the name of each of the repository's branches named `bisect/`
       # and a full SHA of lowercase hexadecimal digits, from GitHub's list of
       # matching references. A branch with any other name, such as

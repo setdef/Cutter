@@ -1,27 +1,30 @@
 # frozen_string_literal: true
 
 require_relative "trial"
+require_relative "trial_branch"
+require_relative "tries"
 
 module Cutter
   module BuildCop
     class Trials
-      def initialize(runs, github, followed, kind = Trial)
+      def initialize(runs, github, followed, kind = TrialBranch)
         @runs = runs
         @github = github
         @followed = followed
         @kind = kind
       end
 
-      def with_app = Trials.new(@runs, @github, @followed, Trial::WithApp)
+      def with_app = Trials.new(@runs, @github, @followed, TrialBranch::WithApp)
 
       def of(commit)
-        branch = "#{Trial::PREFIX}#{commit}"
-        @kind.new(commit, @runs.fetch(branch, []), @followed, branched: branches.include?(branch))
+        name = TrialBranch.name(commit)
+        branch = @kind.new(commit, branches.include?(name))
+        Trial.new(branch, Tries.new(@runs.fetch(name, []), @followed.label), @followed.workflow)
       end
 
-      def branched(suspects)
-        [*suspects.map(&:sha), suspects.fetch(0).parent].map { of(it) }.select(&:branched?).map(&:branch)
-      end
+      def any? = @runs.keys.any? { it.start_with?(TrialBranch::PREFIX) }
+
+      def left(commits) = commits.uniq.map { of(it) }.select(&:left?)
 
       private
 

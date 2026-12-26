@@ -17,8 +17,8 @@ class BuildCopBatchStandingTest < BuildCopTestCase
 
     assert_equal [["report", redone.sha, "2"], "**trunk**: CI run [2](#{PAGE}/2) failed. #{redone.short} is the " \
                                                "only commit it tested since the last passing run that none of the " \
-                                               "others undoes, and the build cop doesn't revert it: it is a " \
-                                               "revert. trunk stays red until a person fixes it."],
+                                               "others undoes, #{BESIDE}, and the build cop doesn't revert it: it is " \
+                                               "a revert. trunk stays red until a person fixes it."],
                  [outputs, decision.summary]
   end
 

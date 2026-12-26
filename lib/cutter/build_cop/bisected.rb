@@ -3,9 +3,9 @@
 module Cutter
   module BuildCop
     class Bisected
-      def initialize(decision, branches)
+      def initialize(decision, trials)
         @decision = decision
-        @branches = branches
+        @trials = trials
       end
 
       def action = @decision.action
@@ -18,21 +18,26 @@ module Cutter
 
       def summary = @decision.summary
 
-      def acts? = !@branches.empty? || @decision.acts?
+      def acts? = @trials.any? || @decision.acts?
 
       def stops? = @decision.stops?
 
       def pending? = @decision.pending?
 
-      def beside(step) = Bisected.new(@decision.beside(step), @branches)
+      def beside(step) = self.class.new(@decision.beside(step), @trials)
 
       def take(hands)
         problem = @decision.take(hands)
         # The trials' runs outlast their branches, so a run of the build cop
         # after a revert that didn't land finds the same culprit.
-        hands.delete(@branches)
-        problem
+        unfinished = hands.finish(@trials)
+        problem || unfinished
       end
+
+      private
+
+      # @dynamic trials
+      attr_reader :trials
     end
   end
 end

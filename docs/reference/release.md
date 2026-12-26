@@ -113,7 +113,7 @@ A run that holds its release then finishes an older release, as [Finishing a rel
 
 ### When GitHub fails a run for a branch
 
-No commit makes a request to GitHub fail, and [the build cop](build-cop.md) reverts a commit for a job that fails twice on a branch. So a run for a branch doesn't fail when a request to GitHub or a git command fails: the job succeeds, with `false` for `published` and `record`, and writes a warning and a line of the summary. What becomes of the release depends on the failure:
+No commit makes a request to GitHub fail, and [the build cop](build-cop.md) reverts a commit for a job that fails twice on a branch and passes at the commit before. So a run for a branch doesn't fail when a request to GitHub or a git command fails: the job succeeds, with `false` for `published` and `record`, and writes a warning and a line of the summary. What becomes of the release depends on the failure:
 
 | What failed | What the run writes | What releases the changes |
 | - | - | - |

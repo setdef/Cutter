@@ -25,7 +25,7 @@ module Cutter
 
       private
 
-      def placed = @failure.before(@run.placed(@trial.place))
+      def placed = @failure.before(@run.placed(@trial.branch.place))
 
       def settled
         stall = [Unplaced.new(@jobs.stranded, @failure.runner_wait), CutShort.new(@jobs.canceled)].find(&:any?)
@@ -33,14 +33,14 @@ module Cutter
         return Rerun.new(placed) unless stall.over?(@run)
 
         # The report says where the trial ran itself.
-        Report.new(@failure.before(@run), "#{stall} #{@trial.place}, #{RESULT} It runs such a job again only " \
+        Report.new(@failure.before(@run), "#{stall} #{@trial.branch.place}, #{RESULT} It runs such a job again only " \
                                           "#{stall.limits}.")
       end
 
       def unrun
         # A rerun runs no job that GitHub skips for its `if:`, or that the
         # workflow lacks at this commit.
-        Report.new(@failure, "Its job #{@jobs.unrun} didn't run in #{@run}, #{@trial.place}, #{RESULT}")
+        Report.new(@failure, "Its job #{@jobs.unrun} didn't run in #{@run}, #{@trial.branch.place}, #{RESULT}")
       end
     end
   end

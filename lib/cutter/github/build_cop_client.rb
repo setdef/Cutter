@@ -31,6 +31,8 @@ module Cutter
 
       def rerun_failed_jobs(run) = FailedJobsRerun.new(connection, repository).request(run)
 
+      def cancel_run(run) = connection.request("POST", "#{repository}/actions/runs/#{run}/cancel").check
+
       def bisect_branches = refs.names
 
       def create_branch(branch, commit) = refs.create(branch, commit)

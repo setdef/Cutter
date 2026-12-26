@@ -1,23 +1,15 @@
 # frozen_string_literal: true
 
 require_relative "decision"
-require_relative "waiting"
 
 module Cutter
   module BuildCop
     class Bisect < Decision
-      def self.next(failure, commits, trial)
-        run = trial.running
-        return new(failure, commits, trial) unless run
-
-        Waiting.new(failure.branch, "#{failure.run} #{failure.red_jobs.outcome}, and the build cop bisects the " \
-                                    "#{commits.size} commits it tested: it waits for #{run}, #{trial.place}.")
-      end
-
-      def initialize(failure, commits, trial)
+      def initialize(failure, commits, trial, child)
         super(failure)
         @commits = commits
         @trial = trial
+        @child = child
       end
 
       def action = "bisect"
@@ -26,13 +18,23 @@ module Cutter
 
       def summary
         shorts = @commits.map(&:short)
-        tried = @trial.short
+        branch = @trial.branch
         said("It tested #{shorts.size} commits since the last passing run, from #{shorts.first} to #{shorts.last}, " \
-             "and one of them broke #{failure.shown_branch}. To find it, the build cop pushes #{@trial.shown} and " \
-             "starts CI there, to judge #{tried} by #{failure.red_jobs.judging}.")
+             "and one of them broke #{failure.shown_branch}. To find it, the build cop pushes #{branch.shown} and " \
+             "starts CI there, to judge #{branch.short} by #{failure.red_jobs.judging}.#{beside_it}")
       end
 
-      def take(hands) = hands.bisect(@trial)
+      def take(hands)
+        # The try starts first, so that its jobs run while the others do.
+        child = @child
+        hands.bisect(@trial) || (hands.rerun(child) if child)
+      end
+
+      private
+
+      def beside_it
+        " At the same time, it runs the failed jobs of #{@child} again, at the commit after it." if @child
+      end
     end
   end
 end
