@@ -393,7 +393,7 @@ When you add a package, or a pin between two, these entries cover it. Quote a va
 
 When one gem of your repository requires another at exactly its version, `Gemfile.lock` states that version again under the gem that requires it, as `      invoice (= 0.4.0)` under `    receipt (1.2.0)`. In each `Gemfile.lock` you list with its kind or Cutter finds, Cutter writes the version there too, in the same commit, so `BUNDLE_FROZEN=true bundle install` keeps working. You don't list these lines.
 
-Cutter changes such a line only when it states the version of the release before, or the version your version files state at that commit, as they do when Cutter wrote one that isn't released yet. A gem that requires another version of yours, such as `invoice (= 0.2.0)` or `invoice (~> 0.4)`, keeps it. When you list such a line yourself, with its `before` and `after`, that entry alone decides what happens to it.
+Cutter changes such a line only when it states the version of the release before, or the version your version files state at that commit, as they do when Cutter wrote one that isn't released yet. A gem that requires another version of yours, such as `invoice (= 0.2.0)` or `invoice (~> 0.4)`, keeps it. When you list such a line yourself, with its `before` and `after`, Cutter goes by that entry alone.
 
 The gem that requires yours also states the version in its gemspec, and Cutter doesn't look for it there: have the gemspec read the version, or list its line.
 

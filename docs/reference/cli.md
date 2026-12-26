@@ -93,7 +93,7 @@ Gemfile.lock:10:18: invoice 0.4.0
 gems/receipt/needs.yml:3:11: invoice 0.4.0
 ```
 
-`cutter lint` reads the files on disk, and learns each project's last release from the tags of your clone on the commit you have checked out and those before it. A run learns it from GitHub's tags in the same way, before the commit it is for. In a clone without the tags, as `actions/checkout` makes by default, `cutter lint` goes by the version that the files with a `path` state, counts every version for an entry when no file states one, and finds no file by itself. Fetch the tags for the exact answer: `git fetch --tags --unshallow`.
+`cutter lint` reads the files on disk, and learns each project's last release from the tags of your clone on the commit you have checked out and those before it. A run learns it from GitHub's tags in the same way, before the commit it is for. In a clone without the tags, as `actions/checkout` makes by default, `cutter lint` goes by the version that the files with a `path` state, counts every version for an entry when no file states one, and doesn't find any file by itself. Fetch the tags for the exact answer: `git fetch --tags --unshallow`.
 
 ### What `cutter lint` writes
 

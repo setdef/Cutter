@@ -49,7 +49,7 @@ version-files:
 ```
 <!-- SPDX-SnippetEnd -->
 
-Say `receipt`'s gemspec reads the gems it requires from `gems/receipt/needs.yml`, which holds `invoice: "0.4.0"`. The commit that writes `invoice`'s version 0.4.1 writes it there too. A package you add later, or another pin, needs no other entry. A pin that states another version than `invoice`'s last release stays as it is. [Entries every package shares](../reference/release.md#entries-every-package-shares) has every rule.
+Say `receipt`'s gemspec reads the gems it requires from `gems/receipt/needs.yml`, which holds `invoice: "0.4.0"`. The commit that writes `invoice`'s version 0.4.1 writes it there too. The entry covers a package you add later, or another pin, too. A pin that states another version than `invoice`'s last release stays as it is. [Entries every package shares](../reference/release.md#entries-every-package-shares) has every rule.
 
 Cutter raises the pin, and not `receipt`'s version: `receipt` releases when its changelog lists a change, so add an entry there when its users should get the raised requirement.
 

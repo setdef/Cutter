@@ -74,7 +74,7 @@ version-files:
 ```
 <!-- SPDX-SnippetEnd -->
 
-In every Markdown file below `docs/`, Cutter raises each `gem "invoice", github: "acme/invoice", tag: "v0.4.0"` that states your last release, and leaves one that you set to another version, such as in a page about an upgrade. A page you add later needs no entry. Give enough text in `before` that only your project's lines hold it: [Places in many files](../reference/release.md#places-in-many-files) has the pattern's rules, and which versions Cutter changes.
+In every Markdown file below `docs/`, Cutter raises each `gem "invoice", github: "acme/invoice", tag: "v0.4.0"` that states your last release, and leaves one that you set to another version, such as in a page about an upgrade. The entry covers a page you add later too. Give enough text in `before` that only your project's lines hold it: [Places in many files](../reference/release.md#places-in-many-files) has the pattern's rules, and which versions Cutter changes.
 
 Run `cutter lint --places` to see each line Cutter will write your next version in, before you release: [Get the command line](get-cutter.md).
 
