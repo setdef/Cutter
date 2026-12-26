@@ -26,13 +26,15 @@ A flaky test that fails twice in a row still gets a commit reverted. Fix such a 
 
 A test can also fail twice in a row for a reason that no commit made. A dependency gets a security advisory, and the audit job fails from then on. A service your tests reach goes down for an hour. The commit that happened to be tested next looks broken, and reverting it wouldn't make trunk green.
 
-Such a failure turns the commit before red too, although it passed when it was pushed. So the build cop doesn't go by that old pass. It runs the commit before again, on a `bisect/` branch, at the same time as it runs the commit's failed jobs again. When a job passes at the commit before while the commit fails it, the commit made the difference, and the build cop reverts it. When the job fails at both, no revert would help, and the build cop reverts nothing.
+Such a failure turns the commit before red too, although it passed when it was pushed. So the build cop doesn't go by that old pass. Once the commit has failed twice, it runs the commit before again, on a `bisect/` branch, and the commit's failed jobs right after. When a job passes at the commit before and then fails at the commit once more, the commit made the difference, and the build cop reverts it. When the job fails at both, no revert would help, and the build cop reverts nothing.
 
-"At the same time" matters. If the commit failed at noon and the commit before passed at one, an outage that ended at half past twelve would look like a broken commit. If the commit before passed at noon and the commit failed at one, an outage that began at half past twelve would too. So when the two didn't run at once, the build cop runs both again before it blames the commit. An outage that begins or ends in the few minutes both are running can still mislead it. Running the two in turn would close that gap, at the price of leaving trunk red longer for every commit that did break it.
+The order matters. Suppose the commit failed at noon, and the commit before passed at one. An outage that ended at half past twelve would look like a broken commit. If the commit before passed at noon and the commit failed at one, an outage that began at half past twelve would too. A failure on each side of the pass rules both out. The commit's first failure is the one that turned trunk red, so the build cop needs a pass after that, and one more failure from a job that started no earlier than the passing one. When the last two came the other way around, it runs the commit's failed jobs again, and nothing else.
 
-Starting both at once costs a CI run that a flaky test turns out not to need, so the build cop stops that run as soon as the flaky test passes.
+An outage that ends in the few minutes when the last two jobs both run can still mislead the build cop. Waiting for the passing job to end before the commit runs again would close that gap, at the price of leaving trunk red longer for every commit that did break it.
 
-A job that never runs at both at once, because GitHub has no runner for one of them or cancels it, would keep the build cop comparing forever. After a few attempts it stops, and leaves the commit to a person rather than guess.
+The run at the commit before takes runners that your other work waits for. Starting it beside the first rerun would settle a broken commit sooner, and would spend that run on every flaky test. So the build cop waits for the second failure, and stops the run once the failed jobs have passed there.
+
+When GitHub has no runner for one of the jobs, or keeps canceling it, the build cop stops after the limits in [the reference](../reference/build-cop.md#trying-the-commit-before), and leaves the commit to a person rather than guess.
 
 When the failure is outside your code, somebody would have to watch for its end and run CI again. The build cop does that by itself for 24 hours, less and less often, so that a failure that lasts all day costs a handful of runs. Each look runs the failed jobs at one commit. After that a person decides, for example to update the dependency that has the advisory.
 
@@ -42,7 +44,7 @@ When pushes come faster than CI runs, a run tests several commits at once: every
 
 The build cop finds the first one that fails. It pushes a branch, `bisect/SHA`, at a commit in the middle of the batch, starts your CI there, and judges the commit by the jobs that failed on trunk, after running its failed jobs again. Then it halves the part of the batch that holds the break, and repeats, until one commit is left. A batch of 8 commits takes 3 such runs, and a batch of 30 takes 5. When the commit left is the first or the last of the batch, it takes one run more.
 
-The build cop keeps nothing between its runs, and a run of it doesn't wait for a CI run to end. Each of its runs takes one step: it starts CI on a `bisect/` branch, or finds that run still going and leaves it, or reads its result and starts the next. A bisection of 8 commits takes at least four of its runs: three that start CI, and one that reads the last result and reverts, and two more for each CI run that fails, one to run its failed jobs again and one to read the result. When the commit it finds and its parent didn't run at the same time, it takes one more, to run both again.
+The build cop keeps nothing between its runs, and a run of it doesn't wait for a CI run to end. Each of its runs takes one step: it starts CI on a `bisect/` branch, or finds that run still going and leaves it, or reads its result and starts the next. A bisection of 8 commits takes at least four of its runs: three that start CI, and one that reads the last result and reverts, and two more for each CI run that fails, one to run its failed jobs again and one to read the result. When the commit it finds last ran before its parent passed, it takes one more, to run the commit again.
 
 GitHub doesn't start a workflow when a run that the build cop started ends, so something else has to start the build cop's next run. GitHub starts it on the build cop's schedule, so a bisection takes one step for each scheduled run, and GitHub may start a scheduled run late or skip it.
 
@@ -54,7 +56,7 @@ If the commit's parent fails the same jobs too, the break came from before the b
 
 When the one commit left is the last of the batch, no trial has failed: every commit before it passed, and only the run on trunk says that it broke anything. So the build cop tries it too. If it passes, the failure has ended, or it comes only on trunk, as from a job that releases there. The build cop runs the failed jobs on trunk again to tell the two apart, and reports a failure that comes only there.
 
-A trial says something of a commit only when the jobs that failed on trunk run there. When GitHub skips one, for its `if:` or because a job it needs failed, the build cop can't tell a commit that breaks the job from one that doesn't. Counting the skip as a pass would get a later, innocent commit reverted, so the build cop reports the run instead.
+A trial says something of a commit only when the jobs that failed on trunk run there. When GitHub skips one, for its `if:` or because a job it needs failed, the build cop can't tell a commit that breaks the job from one that doesn't. Counting the skip as a pass would get a later, innocent commit reverted, so the build cop reports the run instead. When another job failed there, it looks again by itself first, as for [an outage](#telling-a-broken-commit-from-an-outage), since the job may run once that one passes.
 
 ## Blaming a commit for a job that rarely runs
 
@@ -66,7 +68,7 @@ A commit that breaks a job which rarely runs may be old by the time the build co
 
 ## A workflow that judges each push alone
 
-Bisecting takes a CI run for each half, and a run of the build cop for each step. A second workflow that runs once for every push, with the checks that finish in minutes, shows the commit that broke trunk in its first red run. The build cop judges such a run before a red run of your CI workflow, by the run of the commit's parent: when the parent's run passed, the commit's failed twice, and the parent passes again beside it, the commit broke trunk, and the build cop reverts it without bisecting. Only for a job that the parent's run skipped does it bisect, as for [a job that rarely runs](#blaming-a-commit-for-a-job-that-rarely-runs).
+Bisecting takes a CI run for each half, and a run of the build cop for each step. A second workflow that runs once for every push, with the checks that finish in minutes, shows the commit that broke trunk in its first red run. The build cop judges such a run before a red run of your CI workflow, by the run of the commit's parent: when the parent's run passed, and the commit's fails again after the parent has passed once more, the commit broke trunk, and the build cop reverts it without bisecting. Only for a job that the parent's run skipped does it bisect, as for [a job that rarely runs](#blaming-a-commit-for-a-job-that-rarely-runs).
 
 When the parent's run failed too, the parent may be the commit that broke trunk, so the build cop judges the parent's run first. When the parent's run hasn't finished, the build cop waits for it. A commit pushed together with others has no run of its parent, and neither does the first commit after a revert that the build cop pushed, unless a run of the workflow starts there, which one does after each revert: the build cop starts it, or, for a revert pushed with a GitHub App's token, GitHub does. Cutter's release workflow starts one the same way after each commit it pushes, so the first push after a release has a run of its parent too, when the workflow's name is in [the settings file](../reference/release.md#the-per-push-workflow). The CI workflow's runs judge what the per-push workflow can't.
 
@@ -87,6 +89,6 @@ Each of these leaves trunk red, and the build cop's run fails with the reason, s
 
 - A revert can surprise the commit's author, who finds their change gone from trunk. The revert's message links the failed run, which says why.
 - Bisecting a batch starts extra CI runs, on top of trunk's.
-- A red run may cost one more CI run, at the commit before, to tell whether the failure began outside your code.
+- A job that fails twice costs one more CI run, at the commit before, to tell whether the failure began outside your code.
 - The build cop runs on a schedule as well as after each CI run, which adds to your Actions usage.
 - With `watch: true`, a job holds a runner while each CI run that the build cop started is queued or in progress.

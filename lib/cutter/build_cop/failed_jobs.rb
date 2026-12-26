@@ -19,10 +19,6 @@ module Cutter
         @tested.reverted? || !@failure.red_jobs.started? ? @tested.decision : judged
       end
 
-      def beside(rerun)
-        passes.first&.then { |run, jobs| batch(run, jobs).beside(rerun) } || rerun
-      end
-
       private
 
       def passes = @failure.last_passes(@pass)

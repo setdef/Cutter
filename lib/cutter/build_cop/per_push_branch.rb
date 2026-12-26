@@ -18,8 +18,6 @@ module Cutter
         pushed ? pushed.decision : alone(failure, "no per-push run came before it on #{Verbatim.new(name)}")
       end
 
-      def paired(failure, rerun) = pushed(failure)&.beside(rerun) || rerun
-
       def several(failure, suspects) = alone(failure, "it tested #{suspects.size} commits, pushed together")
 
       def alone(failure, why)

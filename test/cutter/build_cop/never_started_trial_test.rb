@@ -28,11 +28,11 @@ class BuildCopNeverStartedTrialTest < BisectTestCase
     assert_equal [THIRD.sha, 0], [decision.commit, github.changes.size]
   end
 
-  def test_reports_a_trial_that_never_started_when_the_branch_ran_jobs
-    without_test(SECOND, [1, "failure"])
+  def test_starts_a_trial_again_that_never_started_when_the_branch_ran_jobs
+    unstarted(SECOND)
     hold(passed: { 10 => [] })
 
-    assert_equal [["report", "", "2"], []], [outputs, github.changes]
+    assert_equal [["rerun", "", "10"], starts.of(SECOND)], [outputs, taken]
   end
 
   def test_reverts_the_last_commit_untried_when_every_commit_before_it_let_ci_start

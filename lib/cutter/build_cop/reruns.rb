@@ -12,10 +12,11 @@ module Cutter
       ATTEMPTS = 3
 
       def self.spent?(run)
-        # GitHub canceled the newest attempt, and the run gets no more.
-        attempts = run.attempts
-        attempts >= ATTEMPTS && attempts > run.attempt.number
+        # GitHub canceled each rerun since the attempt that judges the run.
+        run.attempts - run.attempt.number >= ATTEMPTS - 1
       end
+
+      def self.unspent(runs) = runs.compact.reject { spent?(it) }
 
       def initialize(failure)
         @failure = failure

@@ -19,9 +19,7 @@ module Cutter
 
       def tried(commit) = @tried[commit] ||= @failure.tried(@trials.of(commit))
 
-      def idle(commit) = tried(commit).then { it unless it.going? }
-
-      def halving(child: nil, before: nil) = Halving.new(@failure, @suspects, child:, before:)
+      def halving(child: nil) = Halving.new(@failure, @suspects, child:)
 
       def branches = @trials.left([*@suspects.map(&:sha), @suspects.fetch(0).parent])
     end

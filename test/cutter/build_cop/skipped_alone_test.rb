@@ -18,9 +18,9 @@ class BuildCopSkippedAloneTest < RetrialTestCase
                  [outputs, decision.summary.include?("is the only commit it tested since test last passed, while")]
   end
 
-  def test_tries_the_commit_before_beside_the_rerun
+  def test_tries_the_commit_before
     never_tried
-    hold(runs: [ci_run(2, BROKE, "failure"), RERUN, RUNS.last])
+    hold(runs: [again(2, BROKE, "failure"), RERUN, RUNS.last])
 
     assert_equal [*STARTED, FakeCI::Rerun.new(2)], taken
   end

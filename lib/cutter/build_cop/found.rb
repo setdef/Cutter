@@ -27,6 +27,13 @@ module Cutter
                              "before it, or from outside the code, and the build cop reverts nothing.", commit: @commit)
       end
 
+      def overruled(apart) = "#{sentence}, but its parent, #{apart}"
+
+      def blameless(run, before)
+        "#{sentence}, in #{run}, but its parent, #{before.short}, #{before.fault}, so the failure isn't " \
+          "#{commit.short}'s: it began before it, or outside the repository, and the build cop reverts nothing."
+      end
+
       def bisecting = "bisecting the #{@suspects.size} commits it tested #{@failure.red_jobs.since} found"
 
       private

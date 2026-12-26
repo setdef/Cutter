@@ -2,24 +2,26 @@
 
 require "test_helper"
 require "support/bisect_test_case"
+require "support/canceled_reruns"
 
 class BuildCopBisectBranchLimitTest < BisectTestCase
-  # GitHub canceled the third attempt of the branch's run, whose second failed.
+  # GitHub canceled the last two attempts of the branch's run, whose second
+  # failed.
   LATE = [JobTimes.passed_after(60)].freeze
 
   def initialize(name)
     super
-    hold(runs: [attempted(2, BROKE, Cutter::BuildCop::Attempt.new(3, "cancelled")), RUNS.last],
-         attempts: { [2, 2] => Cutter::BuildCop::Attempt.new(2, "failure") })
+    hold(runs: [attempted(2, BROKE, Cutter::BuildCop::Attempt.new(4, "cancelled")), RUNS.last],
+         attempts: CanceledReruns.of(2, 4))
   end
 
-  def test_leaves_the_branchs_run_alone_once_its_third_attempt_was_canceled
+  def test_leaves_the_branchs_run_alone_once_its_reruns_were_canceled
     first_apart
 
     assert_equal [FakeCI::Rerun.new(11)], taken.grep(FakeCI::Rerun)
   end
 
-  def test_runs_the_branch_again_no_more_when_every_commit_passes_and_its_third_attempt_was_canceled
+  def test_runs_the_branch_again_no_more_when_every_commit_passes_and_its_reruns_were_canceled
     every_commit_passes
 
     assert_equal [["report", "", "2"], []], [outputs, taken]

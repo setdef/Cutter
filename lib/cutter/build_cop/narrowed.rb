@@ -2,8 +2,9 @@
 
 require_relative "abreast"
 require_relative "found"
-require_relative "incomparable"
+require_relative "repeat"
 require_relative "reruns"
+require_relative "unsettled"
 
 module Cutter
   module BuildCop
@@ -16,28 +17,23 @@ module Cutter
 
       def failing = @tried.failed
 
+      def failings = failure.failings(tried || failure.run)
+
       def trials = @judge.branches
 
-      def steps = @judge.halving(child: (tried unless spent?))
+      def steps = @judge.halving(child: unspent.first)
 
       def broke(jobs, _run) = only(jobs).blamed
 
-      def spent? = [tried].compact.any? { Reruns.spent?(it) }
+      def spent? = unspent.empty?
 
-      def again(apart)
-        # Once a failure that kept the branch red has ended, the branch's own
-        # run shows it at once, and the search goes on only when it fails.
-        Abreast.new(failure, [tried, failure.run].compact.reject { Reruns.spent?(it) },
-                    "#{passed(apart)} at another time", apart.again)
-      end
+      def again(apart) = Abreast.new(failure, runs, overruled(apart), apart.again)
 
-      def incomparable(apart) = Incomparable.new(failure, passed(apart), commit:)
+      def repeat(apart) = Repeat.new(failure, runs, overruled(apart))
 
-      def outside(before)
-        "#{sentence}, in #{@tried.run}, but its parent, #{before.short}, fails #{before.failed} too in " \
-          "#{before.run}, so the failure isn't #{commit.short}'s: it began before it, or outside the repository, and " \
-          "the build cop reverts nothing."
-      end
+      def unsettled(apart) = Unsettled.new(failure, overruled(apart), commit:)
+
+      def outside(before) = blameless(tried, before)
 
       def unrun(before) = before.pending(steps)
 
@@ -45,7 +41,13 @@ module Cutter
 
       def tried = @tried.run
 
-      def passed(apart) = "#{sentence}, but its parent, #{apart}"
+      def unspent(*others) = Reruns.unspent([tried, *others])
+
+      def runs
+        # Once a failure that kept the branch red has ended, the branch's own
+        # run shows it at once, and the search goes on only when it fails.
+        unspent(failure.run)
+      end
     end
   end
 end

@@ -25,10 +25,10 @@ class GitHubClientJobTimesTest < ClientTestCase
     assert_equal [STARTED, STARTED], cop.attempt_jobs(12, 1).red.map(&:started)
   end
 
-  def test_reads_the_id_of_each_job_that_passed_and_when_it_ran
-    passed = cop.attempt_jobs(12, 1).passed.map { [it.to_s, it.id, it.started, it.stretch.ended] }
+  def test_reads_the_id_of_each_job_that_passed_and_when_it_started
+    passed = cop.attempt_jobs(12, 1).passed.map { [it.to_s, it.id, it.started] }
 
-    assert_equal [["lint", 1, STARTED, ENDED]], passed
+    assert_equal [["lint", 1, STARTED]], passed
   end
 
   private

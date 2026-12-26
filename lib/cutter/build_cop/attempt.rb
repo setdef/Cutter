@@ -21,6 +21,12 @@ module Cutter
 
       def counted? = passed? || failed?
 
+      def told?
+        # GitHub ends a run `skipped` when it skipped each of its jobs, which
+        # shows that none of them runs there.
+        counted? || @conclusion == "skipped"
+      end
+
       def again? = @number > 1
 
       def ended? = !@conclusion.to_s.empty?

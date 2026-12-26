@@ -38,10 +38,4 @@ class BuildCopRetrialAppRefusedTest < RetrialTestCase
 
     assert_kind_of Cutter::BuildCop::Revert::WithApp, decision.take(live).decision
   end
-
-  def test_tells_a_person_after_a_first_failure_too_and_runs_the_failed_jobs_again
-    failed_once
-
-    assert_equal [true, [FakeCI::Rerun.new(2)]], [decision.take(live).left?, github.changes]
-  end
 end

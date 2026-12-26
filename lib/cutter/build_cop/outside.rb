@@ -9,7 +9,7 @@ module Cutter
       LOOKS = RunnerWait::LIMITS
       private_constant :LOOKS
 
-      def initialize(failure, why, before, commit:)
+      def initialize(failure, why, before, commit: nil)
         super(failure, why, commit:)
         @before = before
       end

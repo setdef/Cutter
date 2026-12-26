@@ -1,37 +1,33 @@
 # frozen_string_literal: true
 
-require_relative "stretch"
 require_relative "verbatim"
 
 module Cutter
   module BuildCop
     class RedJob
-      # @dynamic ending
-      attr_reader :ending
+      # @dynamic ending, ended, started
+      attr_reader :ending, :ended, :started
 
       def initialize(name, ending = :failed, ended = nil, started = nil)
         @name = name
         @ending = ending
-        @stretch = Stretch.new(started, ended)
+        @ended = ended
+        @started = started
       end
-
-      def started = @stretch.started
-
-      def ended = @stretch.ended
 
       def to_s = @name
 
-      def beside?(pass) = pass.to_s == @name && @stretch.beside?(pass.stretch)
+      def before?(pass) = @ending == :failed && of?(pass) && pass.since?(@ended)
 
-      def outlasts?(pass)
-        started = pass.started
-        last = ended
-        pass.to_s == @name && started && last ? started < last : false
-      end
+      def since?(pass) = of?(pass) && pass.by?(@started)
 
       def on_a_line = Verbatim.new(@name).on_a_line
 
       def in_markdown = Verbatim.new(@name).to_s
+
+      private
+
+      def of?(pass) = pass.to_s == @name
     end
   end
 end

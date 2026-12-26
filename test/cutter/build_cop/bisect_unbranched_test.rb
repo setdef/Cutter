@@ -28,7 +28,7 @@ class BuildCopBisectUnbranchedTest < BisectTestCase
 
   def test_reports_the_batch_when_github_refuses_the_branch_of_the_first_commits_parent
     failing(SECOND)
-    tried_with(FIRST, [1, "failure"])
+    failing(FIRST)
 
     assert_includes instead.summary, "the build cop needs `#{BRANCHES.fetch(PARENT)}`"
     assert_empty github.changes

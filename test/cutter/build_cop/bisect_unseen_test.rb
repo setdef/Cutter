@@ -20,13 +20,6 @@ class BuildCopBisectUnseenTest < BisectTestCase
                  "commit fails it, and reverts nothing. trunk stays red until a person fixes it.", decision.summary
   end
 
-  def test_reports_a_trial_whose_needed_job_failed_again_so_that_github_skipped_the_job
-    without_test(SECOND, [2, "failure"], [LINT])
-    hold(passed: { 10 => [] })
-
-    assert_match(/Its job test didn't run .* reverts nothing/, decision.summary)
-  end
-
   def test_runs_the_needed_job_of_a_trial_again_first
     without_test(SECOND, [1, "failure"], [LINT])
 

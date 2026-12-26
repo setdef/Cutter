@@ -26,8 +26,6 @@ module Cutter
         trying(untried.again(@failure.red_jobs.failed), "It failed again, and #{@blame}")
       end
 
-      def beside(rerun, _failure) = rerun
-
       def trying(again, why) = TryBefore.new(Pair.new(@failure, again, why), -> { untried })
 
       def untried

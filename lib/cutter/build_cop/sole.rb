@@ -3,7 +3,6 @@
 require_relative "alone"
 require_relative "culprit"
 require_relative "blame"
-require_relative "pair"
 require_relative "reach"
 require_relative "retrial"
 
@@ -21,14 +20,10 @@ module Cutter
         # its commit.
         return Culprit.new(@failure, @blame).decision unless @failure.red_jobs.started?
 
-        Retrial.new(@failure, Alone.new(@failure, @blame, trial), tried).decision
+        Retrial.new(@failure, Alone.new(@failure, @blame, trial), @failure.tried(trial)).decision
       end
 
-      def beside(rerun) = tried.going? ? rerun : Pair.new(@failure, tried.again(@failure.red_jobs.failed))
-
       private
-
-      def tried = @tried ||= @failure.tried(trial)
 
       def trial = @trial ||= Reach.of(@failure, [@blame.commit]).trials(@failure.guarded.trials).of(@before)
     end

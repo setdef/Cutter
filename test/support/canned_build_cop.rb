@@ -9,9 +9,12 @@ class CannedBuildCop
   PAGE = "https://github.com/acme/invoice/actions/runs"
   DISPATCH = "POST #{REPO}/actions/workflows/ci.yml/dispatches".freeze
 
-  # The job that failed on `broke` and, at the same time, passed on `passed`.
+  # The job that failed on `broke`, and again from when it passed on `passed`.
   TEST = { id: 1, name: "test", steps: [{}], runner_name: "GitHub Actions 2", started_at: "2026-11-28T14:20:00Z",
            completed_at: "2026-11-28T14:25:00Z" }.freeze
+
+  # When it failed first.
+  FIRST = { started_at: "2026-11-28T14:10:00Z", completed_at: "2026-11-28T14:15:00Z" }.freeze
 
   def self.ci_run(id, sha, **fields)
     { id:, head_branch: "trunk", head_sha: sha, run_attempt: 1, conclusion: "success",
@@ -46,8 +49,11 @@ class CannedBuildCop
   def tried = CannedBuildCop.ci_run(3, @passed, head_branch: "bisect/#{@passed}")
 
   def jobs
-    { "1/attempts/1" => "success", "2/attempts/2" => "failure", "3/attempts/1" => "success" }.each do |of, conclusion|
-      @stand_in.on("GET #{REPO}/actions/runs/#{of}/jobs?per_page=30", { jobs: [{ **TEST, conclusion: }] })
+    passes = { **TEST, conclusion: "success" }
+    fails = { **TEST, conclusion: "failure" }
+    { "1/attempts/1" => passes, "2/attempts/1" => { **fails, **FIRST }, "2/attempts/2" => fails,
+      "3/attempts/1" => passes }.each do |of, job|
+      @stand_in.on("GET #{REPO}/actions/runs/#{of}/jobs?per_page=30", { jobs: [job] })
     end
   end
 

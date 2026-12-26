@@ -7,7 +7,6 @@ require "cutter/github/error"
 class BuildCopRetrialLaterTest < RetrialTestCase
   def initialize(name)
     super
-    failed_once
     never_tried
     github.define_singleton_method(:start_workflow) { |*| raise Cutter::GitHub::Error, "GitHub answered 502" }
   end

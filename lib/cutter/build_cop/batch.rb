@@ -29,8 +29,6 @@ module Cutter
         revert ? Tidied.of(HeldRevert.new(@failure, revert).decision, tried) : by_size(@suspects.to_a)
       end
 
-      def beside(rerun) = @suspects.revert ? rerun : sole&.beside(rerun) || rerun
-
       private
 
       # @dynamic failure

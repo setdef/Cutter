@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require_relative "bisected"
-require_relative "look"
 require_relative "outside"
 
 module Cutter
@@ -14,11 +13,7 @@ module Cutter
       end
 
       def decision
-        wait = @failure.guarded.runner_wait
-        run = @tried.run
-        return Look.new(@failure.before(@tried.placed)) if wait.due?(run, @tried.ended)
-
-        wait.over?(run) ? Bisected.new(report.over, @finding.trials) : report
+        @tried.looks.decision(@failure) { |over| over ? Bisected.new(report.over, @finding.trials) : report }
       end
 
       private

@@ -13,18 +13,14 @@ module Cutter
 
       def among(list) = list.named(names)
 
-      def beside(list) = kept(list) { |job, pass| job.beside?(pass) }
+      def since(failings) = Passes.new(@jobs.select { failings.before?(it) })
 
-      def outlasted_by(list) = kept(list) { |job, pass| job.outlasts?(pass) }
+      def failed_since(list) = JobList.new(list.to_a.select { |job| @jobs.any? { job.since?(it) } })
 
-      def of(list)
+      def first_of(list)
         wanted = list.names
-        @jobs.find { wanted.include?(it.to_s) }
+        @jobs.select { wanted.include?(it.to_s) }.min_by { it.started.to_i }
       end
-
-      private
-
-      def kept(list) = JobList.new(list.to_a.select { |job| @jobs.any? { yield(job, it) } })
     end
   end
 end

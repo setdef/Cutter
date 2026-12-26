@@ -5,6 +5,7 @@ module Cutter
     class TrialBranches
       def initialize(github)
         @github = github
+        @stopped = []
       end
 
       def any? = names.any?
@@ -14,6 +15,13 @@ module Cutter
       def created(name) = names << name
 
       def deleted(name) = names.delete(name)
+
+      def stop(github, runs)
+        # GitHub refuses to cancel a run that a step before this one stopped.
+        going = runs.map(&:id) - @stopped
+        going.each { github.cancel_run(it) }
+        @stopped += going
+      end
 
       private
 

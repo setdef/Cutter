@@ -1,20 +1,27 @@
 # frozen_string_literal: true
 
-require_relative "stretch"
-
 module Cutter
   module BuildCop
     class PassedJob
-      # @dynamic stretch, id
-      attr_reader :stretch, :id
+      # @dynamic started, id
+      attr_reader :started, :id
 
-      def initialize(name, started, ended = nil, id: 0)
+      def initialize(name, started, id: 0)
         @name = name
-        @stretch = Stretch.new(started, ended)
+        @started = started
         @id = id
       end
 
-      def started = @stretch.started
+      def since?(time)
+        # GitHub may give no time for a job, and then nothing shows the order.
+        started = @started
+        time && started ? time <= started : false
+      end
+
+      def by?(time)
+        started = @started
+        time && started ? started <= time : false
+      end
 
       def to_s = @name
     end

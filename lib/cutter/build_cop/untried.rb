@@ -39,7 +39,9 @@ module Cutter
         @trial.spent? ? canceled(steps.failure) : steps.start(self)
       end
 
-      def spent?(_jobs) = @trial.spent?
+      def surplus = going? && verdict == :passes ? [@trial] : []
+
+      def spent? = @trial.spent?
 
       def short = @trial.branch.short
 

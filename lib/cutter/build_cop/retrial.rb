@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-require_relative "apart"
 require_relative "bisected"
 require_relative "lasting"
+require_relative "order"
 
 module Cutter
   module BuildCop
@@ -11,13 +11,13 @@ module Cutter
         @failure = failure
         @finding = finding
         @before = before
+        @order = Order.new(finding, before)
       end
 
+      def blames? = broken.any?
+
       def decision
-        # A failure from outside the repository may begin or end between two
-        # tries, so only jobs that ran at both at once tell the commits apart.
-        blamed = @before.passes.beside(failing)
-        blamed.any? ? Bisected.new(@finding.broke(blamed, @before.run), @finding.trials) : unblamed
+        blames? ? Bisected.new(@finding.broke(broken, @before.run), @finding.trials) : unblamed
       end
 
       def lasting(tried) = Lasting.new(@failure, @finding, tried).decision
@@ -28,19 +28,17 @@ module Cutter
 
       private
 
-      def failing = @finding.failing
+      def broken = @order.broken
 
       def unblamed
-        both = @before.passes.among(failing)
-        # The job may still run beside the commit's, in a try that goes on.
-        both.any? && !@before.going? ? compared(both) : @before.unpassed(self)
+        apart = @order.apart
+        apart ? compared(apart) : @before.unpassed(self)
       end
 
-      def compared(both)
-        apart = Apart.new(@before, both)
-        return @finding.again(apart) unless @finding.spent? || apart.spent?
+      def compared(apart)
+        return apart.step(@finding) unless @finding.spent? || apart.spent?
 
-        Bisected.new(@finding.incomparable(apart), @finding.trials)
+        Bisected.new(@finding.unsettled(apart), @finding.trials)
       end
     end
   end

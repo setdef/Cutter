@@ -7,8 +7,8 @@ require_relative "../github/error"
 module Cutter
   module BuildCop
     class Trial
-      # @dynamic branch
-      attr_reader :branch
+      # @dynamic branch, tries
+      attr_reader :branch, :tries
 
       def initialize(branch, tries, workflow)
         @branch = branch
@@ -33,13 +33,13 @@ module Cutter
       def left? = @branch.there? || @tries.going?
 
       def finish(github)
-        @tries.cancel(github)
+        @branch.stop(github, @tries.going)
         @branch.delete(github)
       end
 
       def tried(github, jobs)
         shown = @tries.shown(github, jobs.failed)
-        shown.run&.counted? ? Tried.new(self, shown, jobs) : Untried.new(self, shown, jobs)
+        shown.run&.attempt&.told? ? Tried.new(self, shown, jobs) : Untried.new(self, shown, jobs)
       end
 
       private

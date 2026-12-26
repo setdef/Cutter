@@ -15,15 +15,25 @@ class HeldCI < Data.define(:runs, :jobs, :trunk, :files, :error, :branches, :pus
               passed: {} }.freeze
 
   # How the jobs of one attempt of a run ended.
-  Ended = Data.define(:red, :passed)
+  Ended = Data.define(:red, :passed) do
+    # The jobs of an attempt before the newest, which failed first.
+    def earlier = with(red: JobTimes.first(red))
+  end
 
-  def jobs_of(run)
+  def jobs_of(run, attempt)
     # A run whose red jobs a test gives has two jobs, and those that aren't red
     # passed, and those whose passed jobs a test gives has those too. Any other
     # has none yet.
     red = jobs.fetch(run, [])
-    names = passed.fetch(run) { jobs.key?(run) ? %w[test lint] - red.map(&:to_s) : [] }
-    Ended.new(JobTimes.ended(red), JobTimes.started(names))
+    ended = Ended.new(JobTimes.ended(red), JobTimes.started(names_of(run, red)))
+    attempt < attempts_of(run) ? ended.earlier : ended
+  end
+
+  def names_of(run, red) = passed.fetch(run) { jobs.key?(run) ? %w[test lint] - red.map(&:to_s) : [] }
+
+  def attempts_of(run)
+    # A run that the test lists nowhere has had two attempts.
+    runs.values.flatten.to_h { [it.id, it.attempts] }.fetch(run, 2)
   end
 
   def changed(commit) = Cutter::BuildCop::ChangedFiles.new(files.fetch(commit, []))

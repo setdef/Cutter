@@ -5,7 +5,7 @@ require "support/bisect_test_case"
 
 class BuildCopBisectOrderTest < BisectTestCase
   # The first suspect failed, and then its parent, PARENT, passed.
-  LATE = Cutter::BuildCop::PassedJob.new("test", JobTimes::ENDED + 60, nil, id: 4)
+  LATE = Cutter::BuildCop::PassedJob.new("test", JobTimes::ENDED + 60, id: 4)
 
   def initialize(name)
     super
@@ -15,15 +15,15 @@ class BuildCopBisectOrderTest < BisectTestCase
     hold(passed: { 12 => [LATE] })
   end
 
-  def test_runs_the_job_the_commit_and_the_branchs_run_again_when_its_parent_passed_only_later
-    assert_equal ["rerun", [FakeCIAttempts::JobRerun.new(4), FakeCI::Rerun.new(11), FakeCI::Rerun.new(2)]],
+  def test_runs_the_commit_and_the_branchs_run_again_when_its_parent_passed_only_later
+    assert_equal ["rerun", [FakeCI::Rerun.new(11), FakeCI::Rerun.new(2)]],
                  [decision.action, taken]
   end
 
-  def test_says_that_the_two_never_ran_at_once
+  def test_says_that_its_parent_passed_only_later
     assert_includes decision.summary, "Bisecting the 4 commits it tested since the last passing run found that " \
                                       "#{FIRST.short} is the first that fails test, but its parent, " \
-                                      "#{PARENT.short}, passed test in CI run [12](#{PAGE}/12) at another time, so"
+                                      "#{PARENT.short}, passed test in CI run [12](#{PAGE}/12) only after the failure"
   end
 
   def test_goes_on_to_later_commits_when_the_commit_then_passes
@@ -34,8 +34,8 @@ class BuildCopBisectOrderTest < BisectTestCase
     assert_equal "rerun", decision.action
   end
 
-  def test_reverts_the_commit_when_it_fails_beside_its_parent
-    hold_jobs(11 => [Cutter::BuildCop::RedJob.new("test", :failed, JobTimes::ENDED + 120)])
+  def test_reverts_the_commit_when_it_fails_again_after_that
+    hold_jobs(11 => [Cutter::BuildCop::RedJob.new("test", :failed, JobTimes::ENDED + 60 + JobTimes::LENGTH)])
 
     assert_equal ["revert", FIRST.sha], [decision.action, decision.commit]
   end

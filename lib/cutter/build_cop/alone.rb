@@ -2,9 +2,10 @@
 
 require_relative "bisected"
 require_relative "culprit"
-require_relative "incomparable"
+require_relative "repeat"
 require_relative "reruns"
 require_relative "sole_steps"
+require_relative "unsettled"
 
 module Cutter
   module BuildCop
@@ -23,6 +24,8 @@ module Cutter
 
       def failing = @failure.red_jobs.failed
 
+      def failings = @failure.failings(@failure.run)
+
       def trials = [@trial].select(&:left?)
 
       def broke(jobs, run)
@@ -31,13 +34,15 @@ module Cutter
 
       def spent? = Reruns.spent?(@failure.run)
 
-      def again(apart) = @steps.trying(apart.again, "#{passed(apart)} at another time")
+      def again(apart) = @steps.trying(apart.again, passed(apart))
 
-      def incomparable(apart) = Incomparable.new(@failure, passed(apart), commit:)
+      def repeat(apart) = Repeat.new(@failure, [@failure.run], passed(apart))
+
+      def unsettled(apart) = Unsettled.new(@failure, passed(apart), commit:)
 
       def outside(tried)
-        "It failed again, and #{@blame}, but #{earlier} fails #{tried.failed} too in #{tried.run}, so the failure " \
-          "isn't #{commit.short}'s, and the build cop reverts nothing."
+        "It failed again, and #{@blame}, but #{earlier} #{tried.fault}, so the failure isn't #{commit.short}'s, and " \
+          "the build cop reverts nothing."
       end
 
       def unrun(_tried) = Bisected.new(@steps.untried, trials)

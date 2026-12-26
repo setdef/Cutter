@@ -17,7 +17,7 @@ module Cutter
       def decision
         # The branch's run may have failed before the failure ended, and it
         # tells one that has ended from one that comes only on the branch.
-        return ended(report) if last.passes.outlasted_by(@failure.red_jobs.failed).any?
+        return ended(report) if last.passes.failed_since(@failure.red_jobs.failed).any?
 
         run = @failure.run
         Reruns.spent?(run) ? ended(untold) : Repeat.new(@failure, [run], finding)

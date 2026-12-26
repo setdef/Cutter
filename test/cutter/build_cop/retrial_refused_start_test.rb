@@ -17,11 +17,4 @@ class BuildCopRetrialRefusedStartTest < RetrialTestCase
 
     assert_equal [STARTED.first, FakeCI::Deleted.new(BRANCH), FakeCI::Started.new("ci.yml", "trunk")], taken
   end
-
-  def test_only_reruns_after_a_first_failure_when_github_refuses_the_branch
-    failed_once
-    refuse(:create_branch)
-
-    assert_equal [nil, [FakeCI::Rerun.new(2)]], [decision.take(live), github.changes]
-  end
 end

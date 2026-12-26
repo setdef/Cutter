@@ -16,8 +16,7 @@ module Cutter
       end
 
       def decision
-        step = Reruns.new(placed).decision unless @jobs.final?
-        step ? beside(step) : settled
+        (Reruns.new(placed).decision unless @jobs.final?) || settled
       end
 
       private
@@ -25,8 +24,6 @@ module Cutter
       def failure = @steps.failure
 
       def place = @trial.branch.place
-
-      def beside(step) = step.acts? && @jobs.failed? ? @steps.beside(step, placed) : step
 
       def placed = failure.before(@run.placed(place))
 

@@ -8,11 +8,20 @@ module Cutter
         @jobs = jobs
       end
 
-      def spent? = @before.spent?(@jobs)
+      def spent? = before.spent?
 
-      def again = @before.again(@jobs)
+      def step(finding) = finding.again(self)
 
-      def to_s = "#{@before.short}, passed #{@jobs} in #{@before.run}"
+      def again = before.again(@jobs)
+
+      def to_s = "#{passed} only before the failure"
+
+      private
+
+      # @dynamic before
+      attr_reader :before
+
+      def passed = "#{before.short}, passed #{@jobs} in #{before.run}"
     end
   end
 end

@@ -24,9 +24,9 @@ class TrialRuns
   def jobs = { 1 => [], 2 => [TEST], **@runs.values.flatten.to_h { [it.id, it.failed? ? [TEST] : []] } }
 
   def passed
-    # Each job that passed ran beside the last failure.
+    # Each job that passed started when the last failure did.
     ended = @runs.values.flatten.select(&:passed?)
-    ended.to_h { [it.id, [Cutter::BuildCop::PassedJob.new("test", BuildCopClock::LATELY - 60)]] }
+    ended.to_h { [it.id, [Cutter::BuildCop::PassedJob.new("test", BuildCopClock::LATELY - JobTimes::LENGTH)]] }
   end
 
   def end_run_of(commit)

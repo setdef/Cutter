@@ -11,11 +11,11 @@ class BuildCopPerPushRetrialTest < PerPushTestCase
 
   def initialize(name)
     super
-    pushes(ci_run(12, BROKE, "failure"), ci_run(11, PASSED, "success"))
+    pushes(again(12, BROKE, "failure"), ci_run(11, PASSED, "success"))
     @tried = {}
   end
 
-  def test_tries_the_parent_with_the_per_push_workflow_beside_the_rerun
+  def test_tries_the_parent_with_the_per_push_workflow
     assert_equal [FakeCI::Created.new(BRANCH, PASSED.sha), FakeCI::Started.new("per-push.yml", BRANCH),
                   FakeCI::Rerun.new(12)], taken
   end

@@ -4,48 +4,46 @@ require "test_helper"
 require "support/retrial_test_case"
 
 class BuildCopRetrialOrderTest < RetrialTestCase
-  def test_reverts_when_the_commit_before_passed_while_the_commit_failed
-    before([1, "success"], passed: [JobTimes.passed_after(-1)])
+  # The commit's job failed until JobTimes::STARTED, and failed again from then
+  # to JobTimes::ENDED.
+
+  def test_reverts_when_the_commit_failed_again_from_when_the_commit_before_passed
+    passed_at(JobTimes::STARTED)
 
     assert_equal ["revert", BROKE.sha, "2"], outputs
   end
 
-  def test_runs_both_again_when_the_commit_before_passed_only_after_it_failed
-    assert_runs_both_again(JobTimes::ENDED)
+  def test_runs_the_commit_alone_again_when_the_commit_before_passed_only_after_that
+    passed_at(JobTimes::STARTED + 1)
+
+    assert_equal [["rerun", "", "2"], [FakeCI::Rerun.new(2)]], [outputs, taken]
   end
 
-  def test_runs_both_again_when_the_commit_before_passed_only_before_it_failed
-    assert_runs_both_again(JobTimes::ENDED - (2 * JobTimes::LENGTH))
+  def test_runs_both_again_when_the_commit_before_passed_only_before_the_commit_failed
+    passed_at(JobTimes::STARTED - 1)
+
+    assert_equal [["rerun", "", "2"], [FakeCIAttempts::JobRerun.new(5), FakeCI::Rerun.new(2)]], [outputs, taken]
   end
 
-  def test_waits_while_another_failed_job_may_still_pass_beside_the_commits
+  def test_runs_the_commit_again_at_once_while_other_jobs_of_the_commit_before_run
     before([1, nil], passed: [JobTimes.passed_after(60)])
+
+    assert_equal FakeCI::Rerun.new(2), taken.first
+  end
+
+  def test_waits_for_the_commit_before_when_it_passed_too_early_and_goes_on
+    before([1, nil], passed: [JobTimes.passed("test", JobTimes::STARTED - 1)])
 
     assert_equal "none", decision.action
   end
 
-  def test_says_why_it_runs_both_again
-    before([1, "success"], passed: [JobTimes.passed_after(60)])
-    short = PASSED.short
-
-    assert_equal "**trunk**: CI run [2](#{PAGE}/2) failed. It failed again, but the commit before it, " \
-                 "#{short}, passed test in CI run [9](#{PAGE}/9) at another time, so the build cop runs its " \
-                 "failed jobs again: test. At the same time, to tell whether the failure began outside the " \
-                 "repository, it runs test again at the commit before, #{short}, in CI run [9](#{PAGE}/9).",
-                 decision.summary
-  end
-
-  def test_blames_nothing_on_a_job_with_no_time
-    before([1, "success"], passed: [Cutter::BuildCop::PassedJob.new("test", nil)])
+  def test_reverts_nothing_on_a_job_with_no_time
+    passed_at(nil)
 
     assert_equal "rerun", decision.action
   end
 
   private
 
-  def assert_runs_both_again(started)
-    before([1, "success"], passed: [JobTimes.passed("test", started, 5)])
-
-    assert_equal [["rerun", "", "2"], [FakeCIAttempts::JobRerun.new(5), FakeCI::Rerun.new(2)]], [outputs, taken]
-  end
+  def passed_at(started) = before([1, "success"], passed: [JobTimes.passed("test", started, 5)])
 end

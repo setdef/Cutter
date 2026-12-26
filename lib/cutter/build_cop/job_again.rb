@@ -9,8 +9,9 @@ module Cutter
       def initialize(shown, commit, wanted)
         @run = shown.run
         @commit = commit
-        # A job that the newest attempt didn't pass is among its failed jobs.
-        @pass = Passes.new(shown.newest.passed).of(wanted)
+        # The first to start needs none of the others, and GitHub runs those that
+        # need it again too. A job that the newest attempt didn't pass is among its failed jobs.
+        @pass = Passes.new(shown.newest.passed).first_of(wanted)
       end
 
       def to_s

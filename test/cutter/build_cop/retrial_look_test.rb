@@ -22,9 +22,8 @@ class BuildCopRetrialLookTest < RetrialTestCase
   def test_says_what_it_looks_for
     fails_at(CREATED + 60)
 
-    assert_equal "**trunk**: CI run [9](#{PAGE}/9) (on `#{BRANCH}`, which tests #{PASSED.short}) failed. The commit " \
-                 "after it fails the same, so the failure isn't that commit's. The build cop runs the failed jobs " \
-                 "here again, to see whether the failure has ended: test.", decision.summary
+    assert_equal "**trunk**: CI run [9](#{PAGE}/9) (on `#{BRANCH}`, which tests #{PASSED.short}) failed. The failure " \
+                 "may have ended, so the build cop runs the failed jobs here again: test.", decision.summary
   end
 
   def test_keeps_the_branchs_issue_open_while_it_looks

@@ -22,8 +22,6 @@ module Cutter
         @parent.ended? ? unjudged : waiting
       end
 
-      def beside(rerun) = @parent.passed? ? failed_jobs.beside(rerun) : rerun
-
       private
 
       def failed_jobs = FailedJobs.new(@failure, @parent)

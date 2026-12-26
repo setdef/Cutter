@@ -14,25 +14,25 @@ module Cutter
       end
 
       def decision(span)
-        blaming = -> { retried(span) }
-        span.tried? && span.last_of?(@suspects) ? tried_last(span, blaming) : blaming.call
+        retrial = retrial(span)
+        # The branch's run has shown the newest suspect to fail, so one failure
+        # of its trial since the commit before passed is enough.
+        retrial.blames? || !span.last_of?(@suspects) ? retrial.decision : tried_last(suspect(span), retrial)
       end
 
       private
 
       def suspect(span) = @suspects.fetch(span.failed)
 
-      def tried_last(span, blaming)
+      def tried_last(last, retrial)
         # Only the branch has shown the newest suspect to fail, so its trial
         # tells its failure from one that no commit made or no trial can repeat.
-        last = suspect(span)
-        @judge.step(last.sha, @judge.halving(before: @judge.idle(span.before(@suspects))),
-                    fails: blaming, passes: -> { unrepeated(last) })
+        @judge.step(last.sha, fails: -> { retrial.decision }, passes: -> { unrepeated(last) })
       end
 
-      def retried(span)
+      def retrial(span)
         found = Narrowed.new(@failure, @suspects, suspect(span), @judge)
-        Retrial.new(@failure, found, @judge.tried(span.before(@suspects))).decision
+        Retrial.new(@failure, found, @judge.tried(span.before(@suspects)))
       end
 
       def unrepeated(suspect)

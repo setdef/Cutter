@@ -10,7 +10,7 @@ class BuildCopBisectApartTest < BisectTestCase
     super
     passing(SECOND)
     tried_with(THIRD, [2, "failure"], [JobTimes.red(BuildCopClock::CREATED + 3000)])
-    hold(passed: { 10 => [Cutter::BuildCop::PassedJob.new("test", BuildCopClock::CREATED + 60, nil, id: 7)] })
+    hold(passed: { 10 => [Cutter::BuildCop::PassedJob.new("test", BuildCopClock::CREATED + 60, id: 7)] })
   end
 
   def test_doesnt_blame_a_commit_for_a_failure_that_began_after_its_parents_trial
@@ -26,9 +26,9 @@ class BuildCopBisectApartTest < BisectTestCase
 
     assert_equal "**trunk**: CI run [2](#{PAGE}/2) failed. Bisecting the 4 commits it tested since the last passing " \
                  "run found that #{THIRD.short} is the first that fails test, but its parent, #{parent}, passed test " \
-                 "in CI run [10](#{PAGE}/10) at another time, so the build cop runs the failed jobs of CI run " \
-                 "[11](#{PAGE}/11) and CI run [2](#{PAGE}/2) again. At the same time, to tell whether the failure " \
-                 "began outside the repository, it runs test again at the commit before, #{parent}, in CI run " \
-                 "[10](#{PAGE}/10).", decision.summary
+                 "in CI run [10](#{PAGE}/10) only before the failure, so the build cop runs the failed jobs of CI " \
+                 "run [11](#{PAGE}/11) and CI run [2](#{PAGE}/2) again. At the same time, to tell whether the " \
+                 "failure began outside the repository, it runs test again at the commit before, #{parent}, in CI " \
+                 "run [10](#{PAGE}/10).", decision.summary
   end
 end

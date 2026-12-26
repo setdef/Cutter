@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "abreast"
 require_relative "bisect"
 require_relative "waiting"
 
@@ -10,11 +9,10 @@ module Cutter
       # @dynamic failure
       attr_reader :failure
 
-      def initialize(failure, commits, child: nil, before: nil)
+      def initialize(failure, commits, child: nil)
         @failure = failure
         @commits = commits
         @child = child
-        @before = before
       end
 
       def wait(run, trial)
@@ -23,13 +21,6 @@ module Cutter
       end
 
       def start(untried) = Bisect.new(@failure, @commits, untried.trial, @child)
-
-      def beside(rerun, failure)
-        # A commit that is to blame if it fails again gets its rerun beside a
-        # try of its parent.
-        again = @before&.again(@failure.red_jobs.failed)
-        again ? Abreast.new(failure, [failure.run], "A failed job could be flaky", again) : rerun
-      end
     end
   end
 end

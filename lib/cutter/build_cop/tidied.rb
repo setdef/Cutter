@@ -13,7 +13,7 @@ module Cutter
         "#{super} The build cop needs #{branches} no more: it deletes each, and stops its runs."
       end
 
-      def acts? = false
+      def acts? = decision.acts?
     end
   end
 end

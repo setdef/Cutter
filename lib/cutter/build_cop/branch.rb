@@ -44,8 +44,6 @@ module Cutter
 
       def judge(failure) = failed_jobs(failure)&.decision || Report.new(failure, unbased)
 
-      def paired(failure, rerun) = failed_jobs(failure)&.beside(rerun) || rerun
-
       def settle(run, github) = run.settled(github, self.class::LABEL)
 
       def several(failure, suspects)

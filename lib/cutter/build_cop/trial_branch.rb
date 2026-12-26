@@ -36,6 +36,8 @@ module Cutter
         @branches.created(to_s)
       end
 
+      def stop(github, runs) = @branches.stop(github, runs)
+
       def delete(github)
         return unless there?
 
