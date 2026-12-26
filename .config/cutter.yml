@@ -23,7 +23,3 @@ version-files:
   - { paths: "docs/**/*.md", before: ".yml@v", after: "" }
   - { paths: "docs/**/*.md", before: ".yml@v", after: "`" }
   - { paths: "docs/**/*.md", before: "setdef/Cutter/v", after: "/schema/" }
-
-# Holds every release of trunk while 456d9fda is reviewed. A push that takes
-# this line out lets them go on.
-release-without-tag: false
