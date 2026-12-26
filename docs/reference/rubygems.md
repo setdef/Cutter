@@ -15,7 +15,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   rubygems:
     needs: release
     if: needs.release.outputs.published == 'true'
-    uses: setdef/Cutter/.github/workflows/rubygems.yml@v1.2.0
+    uses: setdef/Cutter/.github/workflows/rubygems.yml@v2.0.0
     permissions:
       contents: read
       id-token: write
