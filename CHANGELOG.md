@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-26
+
 ### Changed
 
 - From this release on, a breaking change raises the major version.
@@ -594,7 +596,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.26...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/setdef/Cutter/releases/tag/v1.0.0
 [0.10.26]: https://github.com/setdef/Cutter/releases/tag/v0.10.26
 [0.10.25]: https://github.com/setdef/Cutter/releases/tag/v0.10.25
 [0.10.24]: https://github.com/setdef/Cutter/releases/tag/v0.10.24
