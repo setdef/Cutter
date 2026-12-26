@@ -1035,7 +1035,7 @@ module Cutter
 
       # Returns the path, from the repository's root, of every file in the
       # tree of the commit `commit`, a full SHA, at any depth, and of no
-      # folder or submodule. Returns nil when GitHub cuts the listing short,
+      # folder, symbolic link, or submodule. Returns nil when GitHub cuts the listing short,
       # as it does past 100,000 entries or 7 MB. Raises Error when the
       # request fails. One request.
       def paths: (String commit) -> Array[String]?

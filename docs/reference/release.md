@@ -217,7 +217,7 @@ version-files: []
 ```
 <!-- SPDX-SnippetEnd -->
 
-Cutter doesn't find anything in a tree that GitHub lists only in part, past 100,000 entries or 7 MB, or in a project's folder that holds more than 100 files of these names: list your files there. In a repository of more than 100 files named `Gemfile.lock`, it finds only the one at the gem's root.
+Cutter doesn't find a file that is a symbolic link, since it doesn't write through one. It doesn't find anything in a tree that GitHub lists only in part, past 100,000 entries or 7 MB, or in a project's folder that holds more than 100 files of these names: list your files there. In a repository of more than 100 files named `Gemfile.lock`, it finds only the one at the gem's root.
 
 ### The version commit
 

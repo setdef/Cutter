@@ -16,6 +16,13 @@ class GitHubClientTreeTest < ClientTestCase
     assert_equal ["Cargo.toml", "crates/cli/Cargo.toml"], client.tree(TAGGED)
   end
 
+  def test_lists_no_symbolic_link
+    # Cutter writes no file through one, so it finds none to write.
+    tree([*ENTRIES, { path: "docs/README.md", mode: "120000", type: "blob", sha: "e" * 40 }])
+
+    assert_equal ["Cargo.toml", "crates/cli/Cargo.toml"], client.tree(TAGGED)
+  end
+
   def test_gives_each_entry_of_the_commits_tree_by_its_path
     tree(ENTRIES)
 

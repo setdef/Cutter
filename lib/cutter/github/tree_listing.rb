@@ -10,7 +10,7 @@ module Cutter
         @repository = repository
       end
 
-      def paths(commit) = entries(commit)&.filter_map { |path, entry| path if entry.blob? }
+      def paths(commit) = entries(commit)&.filter_map { |path, entry| path if entry.file? }
 
       def entries(commit)
         listing = @connection.request("GET", "#{@repository}/git/trees/#{commit}?recursive=1").json
