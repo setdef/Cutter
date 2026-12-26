@@ -1,6 +1,6 @@
 # The build cop's design
 
-This page is for the people who change Cutter's build cop. It rests on [ADR 0002](../decisions/0002-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md) (Cutter's Ruby, with the standard library alone), [ADR 0004](../decisions/0004-the-build-cop-keeps-no-state-between-runs-and-decides-each-branchs-next-step-from-githubs-answers-alone.md) (no state between runs), and [ADR 0015](../decisions/0015-the-build-cop-uses-a-github-apps-token-only-where-github-refuses-or-may-refuse-the-runs-token.md) (a GitHub App's token only where GitHub refuses, or may refuse, the run's).
+This page is for the people who change Cutter's build cop. It rests on [ADR 0018](../decisions/0018-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md) (Cutter's Ruby, with the standard library alone), [ADR 0004](../decisions/0004-the-build-cop-keeps-no-state-between-runs-and-decides-each-branchs-next-step-from-githubs-answers-alone.md) (no state between runs), and [ADR 0015](../decisions/0015-the-build-cop-uses-a-github-apps-token-only-where-github-refuses-or-may-refuse-the-runs-token.md) (a GitHub App's token only where GitHub refuses, or may refuse, the run's).
 
 ## Deciding apart from acting
 

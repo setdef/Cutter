@@ -1,6 +1,6 @@
 # The command line's design
 
-This page is for the people who change `cutter`, Cutter's command line ([setdef/Cutter#88](https://github.com/setdef/Cutter/issues/88)). Like the workflows, it runs Cutter's Ruby with the standard library alone ([ADR 0002](../decisions/0002-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md)). What it doesn't do is in [the command line's reference](../../reference/cli.md#what-it-doesnt-do).
+This page is for the people who change `cutter`, Cutter's command line ([setdef/Cutter#88](https://github.com/setdef/Cutter/issues/88)). Like the workflows, it runs Cutter's Ruby with the standard library alone ([ADR 0018](../decisions/0018-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md)). What it doesn't do is in [the command line's reference](../../reference/cli.md#what-it-doesnt-do).
 
 ## The workflows' code, not a second copy
 
@@ -12,7 +12,7 @@ One problem `lint` reports is none a run stops at: a `Gemfile.lock` that a gem's
 
 ## Parsing a command line
 
-Options are parsed with Ruby's `OptionParser`, and a dispatcher written for Cutter picks the command. A parsing gem such as Thor or dry-cli lost to ADR 0002: `cutter` would fail without gems installed, where no other code of Cutter's does, for the dispatch of two commands.
+Options are parsed with Ruby's `OptionParser`, and a dispatcher written for Cutter picks the command. A parsing gem such as Thor or dry-cli lost to ADR 0018: `cutter` would fail without gems installed, where no other code of Cutter's does, for the dispatch of two commands.
 
 Every option of every command is parsed on every line, because `OptionParser` permutes the whole line before the command is known. The command then refuses an option it doesn't take, so `cutter lint --force` stops instead of passing in silence.
 

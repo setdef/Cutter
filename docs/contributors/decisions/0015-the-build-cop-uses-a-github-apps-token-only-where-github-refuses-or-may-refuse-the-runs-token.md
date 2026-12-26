@@ -19,7 +19,7 @@ When a caller gives the build cop an App, which of its steps does it take with t
 * A commit that changes a workflow file is reverted with an App and reported without one, and a batch that holds such a commit is bisected with an App (#12).
 * A caller who gives no App keeps what the build cop did before.
 * The App's token is used only where GitHub refuses the run's token.
-* Cutter's Ruby uses only the standard library at run time ([ADR 0002](0002-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md)).
+* Cutter's Ruby uses only the standard library at run time ([ADR 0018](0018-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md)).
 * A secret reaches a program from a file or standard input, never from an argument or an environment variable, and is never printed ([CONTRIBUTING.md's Security](../../../CONTRIBUTING.md#security)).
 
 No other driver is recorded.
@@ -66,7 +66,7 @@ These tests fail when the code departs from the decision:
 * `test_hands_the_token_and_the_key_to_ruby_on_standard_input_and_out_of_its_environment`, in [`test/cutter/build_cop_workflow_test.rb`](../../../test/cutter/build_cop_workflow_test.rb), when the workflow's step hands the key to Ruby any other way, or leaves it in Ruby's environment.
 * `test_never_writes_a_token_or_the_key_in_its_output_its_summary_or_gits_command_lines`, in [`test/exe/build_cop_app_test.rb`](../../../test/exe/build_cop_app_test.rb), when a run writes the run's token, the App's token, or a line of the key in its output, its summary, or a command line of git's, apart from a line on standard output that starts with `::add-mask::`, which tells the runner to hide the value after it in the job's log. `test_masks_the_apps_token_on_standard_output`, in the same file, fails unless a run that mints the App's token writes exactly one such line, and it holds the App's token, and `test_masks_nothing_when_it_mints_no_token` fails when a run that mints none writes one.
 
-The tests in `test/exe/` run `exe/build-cop` in a child Ruby that loads no gem, as [ADR 0002](0002-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md) says, so they fail when minting needs a gem. Nothing automated checks that GitHub accepts the App's token for any of these steps, or that GitHub lists no more than 3,000 of a commit's files.
+The tests in `test/exe/` run `exe/build-cop` in a child Ruby that loads no gem, as [ADR 0018](0018-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md) says, so they fail when minting needs a gem. Nothing automated checks that GitHub accepts the App's token for any of these steps, or that GitHub lists no more than 3,000 of a commit's files.
 
 ## More Information
 
