@@ -6,14 +6,13 @@ module Cutter
   class KeptVersions
     def initialize(news, target, own)
       @news = news
-      @target = target.version
+      @target = target
       @own = own
-      @also = target.also
     end
 
     def before = @news.previous&.version
 
-    def include?(version) = versions.any?(version) || @also.include?(version)
+    def include?(version) = versions.any?(version)
 
     def tries
       # With no file of its own to state it, a project whose version Cutter

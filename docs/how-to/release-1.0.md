@@ -67,7 +67,7 @@ GitHub refuses the push, and the last command deletes the tag from your clone. I
    ```
    <!-- SPDX-SnippetEnd -->
 
-2. Write `1.0.0` into your version files, if your project has any, whether your settings file lists them or Cutter finds them. Commit them with the changelog. Cutter never lowers a version that a person wrote, so no run releases that commit as the next `0.X.Y`: [Release a version you tag yourself](check-version-file.md#release-a-version-you-tag-yourself).
+2. Write `1.0.0` into your version files, if your project has any, whether your settings file lists them or Cutter finds them. Commit them with the changelog. Cutter never lowers a version in them, so no run releases that commit as the next `0.X.Y`: [Release a version you tag yourself](check-version-file.md#release-a-version-you-tag-yourself).
 3. As an admin, tag that commit, and push the commit and the tag in one push, so that the tag is on the commit before its run for trunk ends. These commands push only when the tag is on the commit at the tip of your `trunk`:
 
    <!--

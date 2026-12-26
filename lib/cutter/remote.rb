@@ -24,12 +24,6 @@ module Cutter
       @credentials.with { git.run(["fetch", "-q", "--depth=#{depth}", "--no-tags", @url, *refs], config: LIMIT + it) }
     end
 
-    def fetch_since(git, tag, *commits)
-      @log.puts "Cutter: git fetch #{@url} #{commits.join(' ')}, since #{tag}"
-      since = "--shallow-exclude=refs/tags/#{tag}"
-      @credentials.with { git.run(["fetch", "-q", "--no-tags", since, @url, *commits], config: LIMIT + it) }
-    end
-
     def fetch_lacking(git, released)
       held = @reach.ref
       @log.puts "Cutter: git fetch #{@url} #{released}, leaving out what #{held} holds"

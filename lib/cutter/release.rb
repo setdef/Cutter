@@ -20,8 +20,8 @@ module Cutter
 
     def problem(github, own_job_id) = ReleaseChecks.new(@tagged, @news, @publication).problem(github, own_job_id)
 
-    # @dynamic tagged, publication, news
-    attr_reader :tagged, :publication, :news
+    # @dynamic tagged, publication
+    attr_reader :tagged, :publication
 
     def published? = @publication.published?
 

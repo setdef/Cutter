@@ -1,12 +1,9 @@
 # frozen_string_literal: true
 
 require_relative "stated_files"
-require_relative "target_versions"
 
 module Cutter
   class TaggedFiles
-    def self.of(tag) = new(yield(TargetVersions.new(tag.version)), tag)
-
     def initialize(files, tag)
       @files = files
       @version = tag.version.to_s

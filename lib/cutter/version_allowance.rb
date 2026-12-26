@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require_relative "new_changes"
-require_relative "target_versions"
 require_relative "version_lines"
 require_relative "written_line"
 
@@ -32,8 +31,7 @@ module Cutter
       # The files a version commit on the parent writes: those declared, or
       # those found at the parent, which state the release before it.
       news = NewChanges.at(@github, project, @parent)
-      version = tag.version
-      project.files_at(@github, news, TargetVersions.new(version)).files.map { WrittenLine.new(it, version.to_s) }
+      project.files_at(@github, news, tag).files.map { WrittenLine.new(it, tag.version.to_s) }
     end
   end
 end

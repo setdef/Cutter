@@ -86,7 +86,7 @@ Cutter writes the files, so nothing else should raise them:
 
 - Leave the files out of your `record-command`, and delete a `record-command` that only raises them. `record-command` is deprecated, and a later major version of Cutter will remove it: `version-files` keeps your version files in step before the tag, with no command to run ([Deprecated settings](../reference/release.md#deprecated-settings)). The record step runs the command on the branch as it stands after the release, where a later version commit may have written a higher version.
 - If you copied a job that compares a version file with the version workflow's output, from an earlier version of this guide, delete it, and take it out of the `needs:` of `release`. It fails the run of every commit whose files Cutter hasn't written yet.
-- You needn't raise the files with the changelog entry. A commit whose files state the version its changelog calls for releases with no version commit, and a passing run writes a version that its changelog calls for over a lower one. It writes over a higher one only when Cutter wrote it, for a change that is gone.
+- You needn't raise the files with the changelog entry. A commit whose files state the version its changelog calls for releases with no version commit, and a passing run writes a version that its changelog calls for over a lower one. It never writes over a higher one.
 
 ## What happens on trunk
 
@@ -104,7 +104,7 @@ The build cop never reverts a version commit, even when it turns trunk red, sinc
 
 ## Release a version you tag yourself
 
-Cutter never picks 1.0.0, so a version commit never writes it, and it never lowers a version that a person wrote. Write `1.0.0` into your version files in the commit you tag `v1.0.0`, or in an earlier commit. A run for a commit whose files state a version higher than the one it previews writes nothing and releases nothing from that commit, whether or not the tag is pushed yet, and says so in a notice ([A version higher than the preview](../reference/release.md#a-version-higher-than-the-preview)). The order of your pushes doesn't matter ([Release 1.0.0](release-1.0.md)).
+Cutter never picks 1.0.0, so a version commit never writes it, and it never lowers a version you declared. Write `1.0.0` into your version files in the commit you tag `v1.0.0`, or in an earlier commit. A run for a commit whose files state a version higher than the one it previews writes nothing and releases nothing from that commit, whether or not the tag is pushed yet, and says so in a notice ([A version higher than the preview](../reference/release.md#a-version-higher-than-the-preview)). The order of your pushes doesn't matter ([Release 1.0.0](release-1.0.md)).
 
 A run for a tag whose tree doesn't state the tag's version in every listed file releases nothing, files the release's issue, and says what each file states:
 

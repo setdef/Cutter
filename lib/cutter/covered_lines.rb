@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require_relative "covered_places"
-require_relative "higher_versions"
 
 module Cutter
   class CoveredLines
@@ -23,10 +22,6 @@ module Cutter
       taken = @claimed.flat_map { it.places(text) }.map(&:at)
       @line.every(text).select { @kept.include?(@line.read(it)) && !taken.include?(it.at) }
     end
-
-    def unlimited = CoveredLines.new(@line, HigherVersions::ALL)
-
-    def read(place) = @line.read(place)
 
     def stated(text) = found(text).stated
 

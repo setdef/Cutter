@@ -3,12 +3,11 @@
 require "English"
 require_relative "deprecations"
 require_relative "github/error"
+require_relative "release_concerns"
 require_relative "release_inputs"
 require_relative "settings"
 require_relative "step_env"
-require_relative "tag_delivery"
 require_relative "tag_stop"
-require_relative "tagged_left"
 require_relative "unusable_settings"
 
 module Cutter
@@ -20,11 +19,11 @@ module Cutter
       @err = err
     end
 
-    def release(github, checkouts)
+    def release(github)
       settings = Settings.read(@env, github)
       case settings
       when UnusableSettings then stop.refused(settings.problem)
-      else settle(settings, github, checkouts)
+      else settle(settings, github)
       end
     rescue GitHub::Error
       stop.waiting($ERROR_INFO)
@@ -32,19 +31,39 @@ module Cutter
 
     private
 
-    def settle(settings, github, checkouts)
+    def settle(settings, github)
       Deprecations.new(settings).announce(@step)
-      env = StepEnv.new(@env, settings)
-      judge(ReleaseInputs.of_tag(env, github), github) do |candidate|
-        TaggedLeft.new(github, settings.packages.of_tag(tag), candidate).tell(@step, checkouts)
-      end
+      judge(ReleaseInputs.of_tag(StepEnv.new(@env, settings), github), github)
     end
 
-    def judge(candidate, github, &)
+    def judge(candidate, github)
       problem = candidate.problem(github, Integer(@env.fetch("CUTTER_CHECK_RUN_ID")))
       return stop.held(problem) if problem
 
-      TagDelivery.new(@step, @desk, @err).of(candidate, github, &)
+      candidate.published? ? record(candidate) : publish(candidate, github)
+    end
+
+    def publish(candidate, github)
+      candidate.publish(github, @err)
+      candidate.announce(@step)
+      # A release went out, so a run for a branch needs no App for one.
+      @desk.settle([], [ReleaseConcerns::APP], 0)
+    end
+
+    def record(candidate)
+      # A run for a tag whose release a run for a branch published, or a
+      # rerun of a run that finished its work, has nothing left to do, which
+      # is no failure.
+      publication = candidate.publication
+      return finished(publication.done) if publication.finished?
+
+      candidate.go_on(@step)
+      0
+    end
+
+    def finished(done)
+      @step.pass(done)
+      @desk.settle([], [ReleaseConcerns.key(tag)], 0)
     end
 
     def stop = TagStop.new(tag, @step, @desk)

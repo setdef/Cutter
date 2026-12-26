@@ -4,7 +4,6 @@ require "fileutils"
 require "stringio"
 require "tmpdir"
 require "cutter/build_cop/clones"
-require "cutter/checkouts"
 require "cutter/credentials"
 require "support/bare_trunk"
 require "support/git_itself"
@@ -36,12 +35,6 @@ class CloneTestCase < Minitest::Test
   attr_reader :trunk, :root
 
   def tip = trunk.shas.first
-
-  def checkout
-    credentials = Cutter::Credentials.new("t", trunk.server_url)
-    Cutter::Checkouts.new(url: trunk.url, folder: File.join(root, "work").tap { Dir.mkdir(it) }, credentials:,
-                          log: StringIO.new).call("trunk")
-  end
 
   def clone
     @clone ||= Cutter::BuildCop::Clones.new(root, url: trunk.url, log: StringIO.new,

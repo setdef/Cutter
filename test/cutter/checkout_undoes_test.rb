@@ -21,4 +21,12 @@ class CheckoutUndoesTest < CloneTestCase
   def test_raises_for_a_commit_that_git_cant_fetch
     assert_raises(Cutter::GitFailure) { checkout.undoes?(tip, "f" * 40) }
   end
+
+  private
+
+  def checkout
+    credentials = Cutter::Credentials.new("t", trunk.server_url)
+    Cutter::Checkouts.new(url: trunk.url, folder: File.join(root, "work").tap { Dir.mkdir(it) }, credentials:,
+                          log: StringIO.new).call("trunk")
+  end
 end

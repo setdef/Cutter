@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../unwritable_files"
+require_relative "../version_stand"
 
 module Cutter
   module CommandLine
@@ -23,7 +23,7 @@ module Cutter
         version = @stated.version
         return @stated.to_s unless version
 
-        "#{@stated.path} states #{version}, and #{UnwritableFiles::READS}" if @stated.unreadable?
+        "#{@stated.path} states #{version}, and #{VersionStand::READS}" if @stated.unreadable?
       end
     end
   end

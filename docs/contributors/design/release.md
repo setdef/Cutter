@@ -194,7 +194,7 @@ Cutter reads the file as Psych's `safe_load` reads YAML, and doesn't add rules t
 
 ## The caller's repository, through the API until the record
 
-Until a release is published, the release job reads the caller's repository only through GitHub's API: tags, history, the changelog, the settings file, the commit's tree, and the version files, declared or found. It runs none of the caller's code, so nothing the caller committed runs with the token while the checks decide. The checkouts before then are for a version commit, whose declared lines Cutter writes with git, and for telling whether a commit [reverts another](#what-the-branch-holds-back). A run also fetches history to tell [whose a version is](#whose-a-version-is), and checks nothing out for it. None of these runs anything of the caller's. The record step, after publishing, runs the caller's `record-command`, which the reference documents as the caller's code.
+Until a release is published, the release job reads the caller's repository only through GitHub's API: tags, history, the changelog, the settings file, the commit's tree, and the version files, declared or found. It runs none of the caller's code, so nothing the caller committed runs with the token while the checks decide. The checkouts before then are for a version commit, whose declared lines Cutter writes with git, and for telling whether a commit [reverts another](#what-the-branch-holds-back). Neither runs anything of the caller's. The record step, after publishing, runs the caller's `record-command`, which the reference documents as the caller's code.
 
 ## Publishing through a draft
 
@@ -275,7 +275,7 @@ By [ADR 0019](../decisions/0019-cutter-writes-a-projects-version-into-its-files-
 - **Each place has one writer:** the project's declaration of the line, then an entry with `paths`, then what Cutter finds, then a lockfile's pins. Two writers of one place would each write a pre-release in a spelling the other can't read, and each run would then write it again.
 - **A `Gemfile.lock`'s pins come with its kind** ([setdef/Cutter#189](https://github.com/setdef/Cutter/issues/189)). A gem that another requires at exactly its version is stated once for each such gem, so a list of those lines grows with each pair. Only a line that states a version Cutter moves is a pin of this project's: the version of the release before, or the one the project's files state at the commit. The second is there because Cutter may have written `0.4.1` into the pins when a feature lands and calls for `0.5.0`, before any run released `0.4.1`; without it, the pins would stay at `0.4.1` for good. Taking every version between the two releases lost, since a person may have pinned one of them on purpose.
 - **The release step writes the version commit,** since it decides the hold, and nothing after it needs to know. The record step lost: it would need an output only Cutter reads, and would run for a release that isn't published.
-- **A higher version that a person wrote wins.** Cutter [lowers only its own](#whose-a-version-is), so a person who raises the files to `1.0.0` doesn't have to push the tag before the next run.
+- **A higher version that a person wrote wins.** Cutter never lowers a declared version, so a person who raises the files to `1.0.0` doesn't have to push the tag before the next run.
 - **The tagged tree is checked as part of the publication,** so a run for a tag whose tree states another version stops, since GitHub attaches that tree to every release as its source archives.
 
 A project that declares no version files has them found ([setdef/Cutter#106](https://github.com/setdef/Cutter/issues/106)), and the version commit and the tag's check then use what was found as they use declarations. `UndeclaredFiles` stands for a settings file with no `version-files`, apart from an empty list, which keeps none, as an empty list of rules turns a kind of fix off in `backports`.
@@ -287,22 +287,6 @@ A project that declares no version files has them found ([setdef/Cutter#106](htt
 - **At most 100 manifests are read,** a request each, and a tree with more finds nothing, so a repository of many example projects can't spend the run's requests.
 - **A package's manifests are found under its changelog's folder alone,** so no package takes another's. Its lockfile may be above that folder: a Cargo or uv workspace keeps one lockfile at its root, and raising a member's `Cargo.toml` without it makes `cargo build --locked` refuse the tree, which writing a lockfile with its manifest exists to prevent. A gem's lockfile may be in any folder, the root's or that of another gem that requires it, and its `PATH` section gives the folder of each gem it locks, so `GemPlace` reads each `Gemfile.lock` in the tree, up to 100, and takes those that lock the gem from its folder. Taking the nearest one above, as for a workspace, lost: it misses another gem's lockfile, and Bundler refuses that one just the same. The lockfile counts when its line for the manifest's package name, which `WorkspaceManifest` reads with a `VersionLine` for a name, states the release before.
 - **Each tree is listed once, and each file read once at each commit.** A file found in both trees is one `VersionFile`, by its path and its line's texts, so the version commit writes it once.
-
-### Whose a version is
-
-Once a change is reverted, a version that Cutter wrote for it is wrong in every place, and a version that a person chose is still right ([setdef/Cutter#262](https://github.com/setdef/Cutter/issues/262)). git's history since the last release tells the two apart: `Checkout#past` fetches it, and `PlaceAuthors` follows one file back through it. The ways that lost:
-
-- **GitHub's API.** It costs a list of commits for each file and a request for its text at each of them, at least 400 for the 200 files an entry may match, of the 1,000 that all of a repository's runs share in an hour.
-- **The newest version commit and its parent.** It misreads a version that an earlier version commit wrote, one that a person chose after Cutter's was taken back, and one of a person's that Cutter raised over.
-- **`git blame`.** It gives who last changed a line, which may be somebody who reworded it around the version.
-
-How the judgment works, and why:
-
-- **It counts, and doesn't track lines.** A commit wrote a version into a file when more places state it after than before. So a line that moves keeps its author, and a new file, a renamed one, and a copied example count as a person's. One place judged a person's holds back the whole project anyway, so the file is a fine enough grain.
-- **A wrong answer errs toward a person.** Cutter then holds the release and says where, and a person writes one version. The other way round it would undo a choice in silence.
-- **A merge is followed to a parent that has the version.** After `git pull`, Cutter's commit is the merge's second parent.
-- **Places left behind are looked for apart,** in `LeftPlaces`: those that state a version above the release before, which `KeptVersions` doesn't cover. Their texts are read already, so a project without one costs neither a request nor a fetch. A page that mentions a planned version costs the fetch, and is passed over unless a version commit wrote that version.
-- **One fetch, of the run's commit and the release's together.** With `--shallow-exclude` alone, the release's commit is missing, and deepening by one doesn't bring it when a branch from before the release was merged since. git hides the parents of a commit at the edge of such a fetch, so `PastCommit` reads them from the commit's object.
 
 ## Carrying fixes to release lines
 

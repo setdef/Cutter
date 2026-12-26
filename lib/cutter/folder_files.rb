@@ -2,7 +2,6 @@
 
 require_relative "commit_texts"
 require_relative "coverage"
-require_relative "file_search"
 require_relative "kept_versions"
 require_relative "stated_files"
 
@@ -14,11 +13,11 @@ module Cutter
       @folder = folder
     end
 
-    def at(repository, news, target)
+    def at(repository, news, version)
       commit = news.commit
       StatedFiles.new(commit) do
-        coverage(@source.at(repository, news, FileSearch.new(@folder, target.also)).to_a)
-          .of(CommitTexts.new(repository, commit)) { KeptVersions.new(news, target, it) }
+        coverage(@source.at(repository, news, @folder).to_a)
+          .of(CommitTexts.new(repository, commit)) { KeptVersions.new(news, version, it) }
       end
     end
 

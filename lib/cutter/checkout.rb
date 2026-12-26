@@ -3,7 +3,6 @@
 require_relative "build_cop/reversal"
 require_relative "checkout_file"
 require_relative "fetch_answer"
-require_relative "past"
 
 module Cutter
   class Checkout
@@ -53,15 +52,6 @@ module Cutter
       # parent, which the branch's tip may be far ahead of.
       FetchAnswer.guarding(branch) { fetch(later, commit, depth: 2) }
       BuildCop::Reversal.new(@git, commit, "#{later}^").tree == @git.run(["rev-parse", "#{later}^{tree}"]).strip
-    end
-
-    def past(release, commit)
-      @git.run(%w[init -q])
-      # The release's commit comes along for its files' texts, which are what
-      # the first commit after it changed.
-      released = release.commit
-      FetchAnswer.guarding(branch) { @remote.fetch_since(@git, release.tag, released, commit) }
-      Past.new(@git, released, commit)
     end
 
     def commit(message) = @git.run(["commit", "-q", "-m", message], variables: IDENTITY)

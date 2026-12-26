@@ -70,10 +70,6 @@ module Cutter
 
     def places(text) = @line.places(text)
 
-    def readings(text) = @line.unlimited.places(text).map { read(it) }
-
-    def read(place) = @line.read(place)
-
     def where(text) = @line.where(text)
 
     def steps = @place&.steps
