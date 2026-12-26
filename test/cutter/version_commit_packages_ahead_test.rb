@@ -6,7 +6,7 @@ require "support/version_packages_test_case"
 class VersionCommitPackagesAheadTest < VersionPackagesTestCase
   HIGHER = "::notice::#{INVOICE_GEM} states 1.0.0, higher than 0.4.0, which this run previews as invoice/v0.4.0, " \
            "so Cutter writes nothing into the version files at 4f2a9c1 and releases nothing from 4f2a9c1 as " \
-           "invoice/v0.4.0: it lowers only a version that it wrote\n".freeze
+           "invoice/v0.4.0: it never lowers a version\n".freeze
 
   def test_writes_the_other_package_and_says_why_it_leaves_the_one_whose_file_is_higher
     stating(version("1.0.0"))

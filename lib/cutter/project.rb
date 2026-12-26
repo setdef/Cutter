@@ -3,7 +3,6 @@
 require_relative "changelog_file"
 require_relative "full_tags"
 require_relative "history"
-require_relative "known_versions"
 require_relative "prerelease_news"
 require_relative "project_files"
 require_relative "tag"
@@ -29,7 +28,7 @@ module Cutter
     def version_files_steps(_index) = ["version-files"]
 
     def files_at(github, news, tag)
-      @version_files.under(folder).at(KnownVersions.new(@version_files.through(github), self, news, tag&.version))
+      @version_files.under(folder).at(@version_files.through(github), news, tag&.version)
     end
 
     def tag(name) = Tag.new(name, prefix, @form)

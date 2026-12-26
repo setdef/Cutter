@@ -19,8 +19,6 @@ module Cutter
 
     def tree(commit) = once([commit]) { @github.tree(commit) }
 
-    def commits(base, head) = once([base, head]) { @github.commits(base, head) }
-
     private
 
     def once(question) = @answers.fetch(question) { @answers[question] = yield }

@@ -798,10 +798,6 @@ module Cutter
       # `commit`.
       def file: (String path, String commit) -> String?
 
-      # Returns none: a command here reads what the version files state, and
-      # not which commit wrote it.
-      def commits: (String _base, String _head) -> Array[BuildCop::Commit]
-
       @repository: Repository
 
       private def at: (String commit) -> (DiskTree | TaggedTree)

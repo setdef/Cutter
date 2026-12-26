@@ -4,11 +4,10 @@ require_relative "higher_versions"
 
 module Cutter
   class KeptVersions
-    def initialize(news, target, own, written)
+    def initialize(news, target, own)
       @news = news
       @target = target
       @own = own
-      @written = written
     end
 
     def before = @news.previous&.version
@@ -26,17 +25,10 @@ module Cutter
 
     def lone? = @own.none?(&:reading) && (before || !@target)
 
-    def stated
-      # The places are all that shows what Cutter wrote into a project with no
-      # file of its own, and a revert may have put the release before back
-      # into some of them.
-      lone? ? @written.to_a : @own.map(&:reading)
-    end
-
     def versions
       # Asked for only once a place is found, since the release before costs a
       # run requests.
-      @versions ||= [before, @target, *stated].compact
+      @versions ||= [before, @target, *@own.map(&:reading)].compact
     end
   end
 end
