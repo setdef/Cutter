@@ -14,6 +14,8 @@ module Cutter
       @glob = text.gsub(LITERAL) { "\\#{it}" }.sub(%r{(\A|/)\*\*\z}, '\1**/*')
     end
 
+    def to_s = @glob
+
     def in(paths) = paths.select { File.fnmatch?(@glob, it, FLAGS) }
   end
 end

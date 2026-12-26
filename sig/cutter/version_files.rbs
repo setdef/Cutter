@@ -297,6 +297,9 @@ module Cutter
     # Reads `text`.
     def initialize: (String text) -> void
 
+    # Returns the pattern as File.fnmatch? takes it.
+    def to_s: () -> String
+
     # Returns those of `paths` that the pattern matches whole.
     def in: (Array[String] paths) -> Array[String]
 
@@ -913,6 +916,10 @@ module Cutter
     # the listing short.
     def paths: () -> Array[String]?
 
+    # Returns the path of each file at the commit that `pattern` matches,
+    # matched once for each pattern.
+    def matching: (PathPattern pattern) -> Array[String]
+
     # Returns what each of `files` states at the commit, in their order.
     def stated: (Array[VersionFile] files) -> Array[StatedFile]
 
@@ -922,6 +929,7 @@ module Cutter
 
     @github: _Tree
     @commit: String
+    @matches: Hash[String, Array[String]]
     @texts: Hash[String, String?]
   end
 

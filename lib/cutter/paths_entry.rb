@@ -19,7 +19,7 @@ module Cutter
       @name = name
     end
 
-    def paths(texts) = @pattern.in(texts.paths.to_a)
+    def paths(texts) = texts.matching(@pattern)
 
     def lines(_texts) = []
 
