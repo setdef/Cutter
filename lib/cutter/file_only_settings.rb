@@ -2,6 +2,8 @@
 
 require_relative "backports"
 require_relative "declared_files"
+require_relative "project_files"
+require_relative "read_once"
 require_relative "sole_project"
 require_relative "tag_form"
 
@@ -9,12 +11,12 @@ module Cutter
   class FileOnlySettings
     def initialize(values = {})
       @values = values
-      @version_files = nil
+      @reads = ReadOnce.new
     end
 
     def backports = Backports.read(@values["backports"].to_h)
 
-    def version_files = @version_files ||= DeclaredFiles.of(@values)
+    def version_files(values = @values) = ProjectFiles.new(DeclaredFiles.of(values), @reads)
 
     def tag_form
       mark = @values["tags-without-v"] ? "" : "v"

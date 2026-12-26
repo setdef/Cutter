@@ -18,7 +18,7 @@ module UnrecordedLine
     [["CHANGELOG.md", commit], "## [Unreleased]\n\n### Added\n\n#{ENTRIES.take(index).join("\n")}\n"]
   end.freeze
   # It reads the tags of its pre-releases too.
-  PROJECT = Cutter::Project.new("CHANGELOG.md", Cutter::UndeclaredFiles.new, Cutter::PrereleaseForm.new)
+  PROJECT = Cutter::Project.new("CHANGELOG.md", Cutter::ProjectFiles.new, Cutter::PrereleaseForm.new)
 
   def self.holding(tags = TAGS)
     FakeGitHub.new(trunk: TAGS.values, tags:, releases: tags.keys - ["v1.0.2"], files: CHANGELOGS)

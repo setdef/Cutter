@@ -134,10 +134,12 @@ module Cutter
     # default policy for each kind of fix it leaves out.
     def backports: () -> Backports
 
-    # Returns the version files of the repository's one project that
-    # `version-files` declares, as DeclaredFiles.of reads them, the same
-    # object each time.
-    def version_files: () -> _VersionFiles
+    # Returns the version files that the `version-files` of `values`
+    # declares, as DeclaredFiles.of reads them: those of an entry of the
+    # file's `packages`, or by default those of the repository's one
+    # project. Every project of one settings file reads the repository
+    # through one ReadOnce.
+    def version_files: (?Hash[String, untyped] values) -> _VersionFiles
 
     # Returns how the project's tags, and each package's after its prefix,
     # are named: the version alone when `tags-without-v` is true, and
@@ -150,7 +152,7 @@ module Cutter
     def sole: (String changelog) -> SoleProject
 
     @values: Hash[String, untyped]
-    @version_files: _VersionFiles?
+    @reads: ReadOnce
   end
 
   # The settings a settings file gives, once Cutter finds it can use them.

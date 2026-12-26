@@ -4,13 +4,13 @@ require_relative "changelog_file"
 require_relative "full_tags"
 require_relative "history"
 require_relative "prerelease_news"
+require_relative "project_files"
 require_relative "tag"
 require_relative "tag_form"
-require_relative "undeclared_files"
 
 module Cutter
   class Project
-    def initialize(changelog, version_files = UndeclaredFiles.new, form = TagForm.new)
+    def initialize(changelog, version_files = ProjectFiles.new, form = TagForm.new)
       @changelog = changelog
       @version_files = version_files
       @form = form

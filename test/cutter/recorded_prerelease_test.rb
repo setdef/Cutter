@@ -12,7 +12,7 @@ require "cutter/tag"
 
 class RecordedPrereleaseTest < Minitest::Test
   BETA = Cutter::TagForm.new(versions: Cutter::TagForm::WITH_PRERELEASE)
-  PROJECT = Cutter::Project.new("CHANGELOG.md", Cutter::UndeclaredFiles.new, BETA)
+  PROJECT = Cutter::Project.new("CHANGELOG.md", Cutter::ProjectFiles.new, BETA)
   COMMIT = "a" * 40
 
   def test_counts_a_published_pre_release_as_finished_with_no_heading_on_trunk

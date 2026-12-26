@@ -11,7 +11,7 @@ module PrereleaseScenario
   # InvoiceRepository's RELEASED, then TAGGED, whose changelog adds a
   # breaking entry, or FIRST before both.
   FIRST = "1a0b0c0#{'0' * 33}".freeze
-  PROJECT = Cutter::Project.new("CHANGELOG.md", Cutter::UndeclaredFiles.new, Cutter::PrereleaseForm.new)
+  PROJECT = Cutter::Project.new("CHANGELOG.md", Cutter::ProjectFiles.new, Cutter::PrereleaseForm.new)
   # On a trunk of three commits, v1.4.0 at FIRST lists the fix,
   # v2.0.0-beta.1 at RELEASED adds the breaking change, and TAGGED adds a
   # feature after it.

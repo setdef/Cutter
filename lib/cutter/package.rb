@@ -2,14 +2,14 @@
 
 require_relative "package_tag"
 require_relative "project"
+require_relative "project_files"
 require_relative "tag_form"
 require_relative "tag_prefix"
-require_relative "undeclared_files"
 require_relative "version"
 
 module Cutter
   class Package < Project
-    def initialize(prefix, changelog, version_files = UndeclaredFiles.new, form = TagForm.new)
+    def initialize(prefix, changelog, version_files = ProjectFiles.new, form = TagForm.new)
       super(changelog, version_files, form)
       @prefix = prefix
     end

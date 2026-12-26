@@ -348,10 +348,10 @@ module Cutter
     def self.read: (String text, ?TagForm form) -> PackageLine
 
     # Reads `entry`, an entry of a settings file's `packages` that
-    # SettingsCheck finds no problem in: its `prefix`, its `changelog`, and
-    # its `version-files`, as DeclaredFiles.of reads them. The package's
-    # tags have `form` after the prefix.
-    def self.entry: (Hash[String, untyped] entry, TagForm form) -> PackageLine
+    # SettingsCheck finds no problem in: its `prefix` and its `changelog`,
+    # beside `version_files`, the package's. The package's tags have `form`
+    # after the prefix.
+    def self.entry: (Hash[String, untyped] entry, _VersionFiles version_files, TagForm form) -> PackageLine
 
     # Holds the package whose tag prefix is `prefix`, whose changelog is at
     # `changelog`, or that has no changelog when `changelog` is nil, and

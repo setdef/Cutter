@@ -15,12 +15,12 @@ class ProjectPrereleaseTagsTest < Minitest::Test
 
   def initialize(name)
     super
-    @package = Cutter::Package.new("invoice/", "CHANGELOG.md", Cutter::UndeclaredFiles.new, PRERELEASED)
+    @package = Cutter::Package.new("invoice/", "CHANGELOG.md", Cutter::ProjectFiles.new, PRERELEASED)
   end
 
   def test_orders_a_projects_tags_by_precedence
     tags = { "v4.1.0-1" => "1" * 40, "v4.1.0" => "2" * 40, "v4.1.0-preview2" => "3" * 40, "v4.0.10" => "4" * 40 }
-    project = Cutter::Project.new("CHANGELOG.md", Cutter::UndeclaredFiles.new, PRERELEASED)
+    project = Cutter::Project.new("CHANGELOG.md", Cutter::ProjectFiles.new, PRERELEASED)
     sorted = Cutter::ProjectTags.new(FakeGitHub.new(tags:), project).highest_first
 
     assert_equal(%w[v4.1.0 v4.1.0-preview2 v4.1.0-1 v4.0.10], sorted.map { it.tag.to_s })

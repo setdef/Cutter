@@ -33,9 +33,10 @@ class VersionFilesSettingsTest < Minitest::Test
   end
 
   def test_tells_an_empty_list_from_no_list
-    kept = [{ "version-files" => [] }, {}].map { Cutter::DeclaredFiles.of(it).class }
+    listed, unlisted = [{ "version-files" => [] }, {}].map { Cutter::DeclaredFiles.of(it) }
 
-    assert_equal [Cutter::DeclaredFiles, Cutter::UndeclaredFiles], kept
+    assert_instance_of Cutter::DeclaredFiles, listed
+    assert_equal Cutter::UndeclaredFiles, unlisted
   end
 
   def test_gives_no_file_for_an_empty_list

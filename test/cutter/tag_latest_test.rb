@@ -9,7 +9,7 @@ require "support/fake_github"
 class TagLatestTest < Minitest::Test
   COMMIT = FakeGitHub::COMMIT
   # A project that reads its pre-releases' tags too.
-  PROJECT = Cutter::Project.new("CHANGELOG.md", Cutter::UndeclaredFiles.new, Cutter::PrereleaseForm.new)
+  PROJECT = Cutter::Project.new("CHANGELOG.md", Cutter::ProjectFiles.new, Cutter::PrereleaseForm.new)
   INVOICE = Cutter::Package.new("invoice/", "CHANGELOG.md")
 
   def test_is_latest_when_it_is_the_highest_released

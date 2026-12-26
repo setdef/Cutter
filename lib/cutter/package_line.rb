@@ -1,21 +1,22 @@
 # frozen_string_literal: true
 
-require_relative "declared_files"
 require_relative "package"
+require_relative "project_files"
 require_relative "tag_form"
 require_relative "tag_prefix"
-require_relative "undeclared_files"
 
 module Cutter
   class PackageLine
     def self.read(text, form = TagForm.new)
       prefix, changelog = text.split(/\s+/, 2)
-      new(prefix.to_s, changelog, UndeclaredFiles.new, form)
+      new(prefix.to_s, changelog, ProjectFiles.new, form)
     end
 
-    def self.entry(entry, form) = new(entry.fetch("prefix"), entry.fetch("changelog"), DeclaredFiles.of(entry), form)
+    def self.entry(entry, version_files, form)
+      new(entry.fetch("prefix"), entry.fetch("changelog"), version_files, form)
+    end
 
-    def initialize(prefix, changelog, version_files = UndeclaredFiles.new, form = TagForm.new)
+    def initialize(prefix, changelog, version_files = ProjectFiles.new, form = TagForm.new)
       @prefix = prefix
       @changelog = changelog
       @version_files = version_files

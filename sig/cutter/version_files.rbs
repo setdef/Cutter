@@ -206,24 +206,71 @@ module Cutter
 
   # The files of a project whose settings say nothing of its version
   # files, which Cutter finds in its folder.
-  class UndeclaredFiles
-    # Has found nothing yet.
-    def initialize: () -> void
-
+  module UndeclaredFiles
     # Returns the files Discovery finds at the commit of `news` under
     # `folder`, through `github`, that state the version of the release
     # before that commit, which `news` knows, each with the text read to
-    # find it. Finds once for each commit and folder, and asks GitHub
-    # nothing until the StatedFiles is asked.
-    def at: (_Tree github, _Before news, String folder) -> StatedFiles
+    # find it. Asks GitHub nothing until the StatedFiles is asked.
+    def self.at: (_Tree github, _Before news, String folder) -> StatedFiles
 
     # Returns none, since the settings declare none.
-    def declared: () -> Array[VersionFile]
+    def self.declared: () -> Array[VersionFile]
 
     # Returns true.
+    def self.none?: () -> bool
+  end
+
+  # The files that state a project's version, from `source`, with each file
+  # and tree of a commit read once, however often a run asks.
+  class ProjectFiles
+    # The files that `source` gives, by default those of a project that
+    # declares none, read through `reads`, which the packages of one
+    # repository share.
+    def initialize: (?_VersionFiles source, ?ReadOnce reads) -> void
+
+    # Returns the files at the commit of `news`, as the source gives them,
+    # for a project whose folder is `folder`, read through `github`.
+    def at: (_Tree github, _Before news, String folder) -> StatedFiles
+
+    # Returns the files the settings declare.
+    def declared: () -> Array[VersionFile]
+
+    # Returns true when the settings declare no file for the project.
     def none?: () -> bool
 
-    @found: Hash[[String, String], StatedFiles]
+    @source: _VersionFiles
+    @reads: ReadOnce
+  end
+
+  # What GitHub answered of the files and trees of commits, which never
+  # change, so that each is asked for once.
+  class ReadOnce
+    # Holds no answer yet.
+    def initialize: () -> void
+
+    # Returns what reads `github`, and keeps its answers here.
+    def from: (_Tree github) -> Reads
+
+    @answers: Hash[Array[String], untyped]
+  end
+
+  # A repository read through a ReadOnce.
+  class Reads
+    # Reads `github`, and keeps its answers in `answers`.
+    def initialize: (_Tree github, Hash[Array[String], untyped] answers) -> void
+
+    # Returns the text of the file at `path` at the commit `commit`, or nil
+    # when it is no file there.
+    def file: (String path, String commit) -> String?
+
+    # Returns the path of every file in the tree of the commit `commit`, or
+    # nil when GitHub cuts the listing short.
+    def tree: (String commit) -> Array[String]?
+
+    @github: _Tree
+    @answers: Hash[Array[String], untyped]
+
+    private def once: (Array[String] question) { () -> untyped } -> untyped
   end
 
   # What Cutter reads of a repository to find a project's version files.
