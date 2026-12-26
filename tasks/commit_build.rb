@@ -15,7 +15,7 @@ class CommitBuild
 
   def archive(folder)
     File.join(folder, "cutter-#{name}.tar.gz").tap do |file|
-      git("archive", "--format=tar.gz", "--prefix=cutter-#{name}/", "--output=#{file}", commit)
+      git(["archive", "--format=tar.gz", "--prefix=cutter-#{name}/", "--output=#{file}", commit])
     end
   end
 
@@ -31,7 +31,7 @@ class CommitBuild
 
   def name = @version.empty? ? commit[0, 7].to_s : @version
 
-  def commit = @commit ||= git("rev-parse", "HEAD").chomp
+  def commit = @commit ||= git(%w[rev-parse HEAD]).chomp
 
-  def git(*) = @shell.read("git", "-C", @root, *)
+  def git(command) = @shell.read("git", "-C", @root, *command)
 end

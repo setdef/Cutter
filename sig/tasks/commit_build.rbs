@@ -28,5 +28,5 @@ class CommitBuild
 
   private def commit: () -> String
 
-  private def git: (*String arguments) -> String
+  private def git: (Array[String] command) -> String
 end
