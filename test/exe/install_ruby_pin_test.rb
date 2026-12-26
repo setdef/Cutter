@@ -8,7 +8,10 @@ class InstallRubyPinTest < Minitest::Test
   PIN = RubyPin.new("https://example.com/ruby.tar.gz", RubyArchive::DIGEST)
   UNUSABLE = [PIN.with(url: "http://example.com/ruby.tar.gz"), PIN.with(digest: "0" * 63), ""].freeze
   MISE = File.read(File.expand_path("../../mise.toml", __dir__)).freeze
-  OUTFIT = %r{\Ahttps://github\.com/outfit-rb/builds/releases/download/v[\d.]+/ruby-[\d.]+\.x86_64_linux\.tar\.gz\z}
+  # A release from 1.0.0 on, since before it a breaking change to the rubies
+  # didn't raise the major version.
+  OUTFIT = %r{\Ahttps://github\.com/outfit-rb/builds/releases/download/v[1-9]\d*\.\d+\.\d+/ruby-[\d.]+\.x86_64_linux\.
+              tar\.gz\z}x
 
   def test_downloads_nothing_without_an_https_url_and_a_whole_digest
     outcomes = UNUSABLE.map { RubyInstall.of(it) }.map { [it.status, it.request.none?] }

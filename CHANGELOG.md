@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Cutter reads a settings file of up to 512 KiB, up from 64 KiB, so a repository with hundreds of `version-files` declarations fits in one: [The settings file](docs/reference/release.md#the-settings-file). `cutter lint` of the same release accepts the same sizes.
+- Cutter's jobs in your runs use the default Ruby of [outfit-rb/builds 1.0.0](https://github.com/outfit-rb/builds/releases/tag/v1.0.0), in place of 0.5.4's. It is Ruby 4.1.0, as before. A [`record-command`](docs/reference/release.md#record-command) can call `String#crypt`, which raised `NotImplementedError` in 0.5.4's.
 
 ### Fixed
 

@@ -21,8 +21,8 @@ uv = "0.13.8"
 # release's SHA256SUMS. The version is that release's, because each release
 # builds Ruby again and mise keeps one install of a version.
 [tools."http:outfit-ruby"]
-version = "0.5.4"
-platforms.linux-x64 = { url = "https://github.com/outfit-rb/builds/releases/download/v0.5.4/ruby-4.1.0.x86_64_linux.tar.gz", checksum = "sha256:e0f7abc6c93ea732748096d3ae5b38f5ed5646fbad385875928b27f12581b549" }
-platforms.linux-arm64 = { url = "https://github.com/outfit-rb/builds/releases/download/v0.5.4/ruby-4.1.0.arm64_linux.tar.gz", checksum = "sha256:8a6bce598960ee29acc4c14833cb3a7243fb4117b1f3a8567734294b80bfb703" }
-platforms.macos-arm64 = { url = "https://github.com/outfit-rb/builds/releases/download/v0.5.4/ruby-4.1.0.macos.tar.gz", checksum = "sha256:5736027a4f02713f2fe8f0d4aa5ee613a1b8493e239dfc60b4370043a6aeb8f1" }
-platforms.windows-x64 = { url = "https://github.com/outfit-rb/builds/releases/download/v0.5.4/ruby-4.1.0.x86_64_windows.tar.gz", checksum = "sha256:eb5394142e57a232f33a03e55c62e942590bf6bec643c0d27fbb47b99645f862" }
+version = "1.0.0"
+platforms.linux-x64 = { url = "https://github.com/outfit-rb/builds/releases/download/v1.0.0/ruby-4.1.0.x86_64_linux.tar.gz", checksum = "sha256:791ac8cdc6e718b732f9283848073f130d3779186bdca497262c438f8192a325" }
+platforms.linux-arm64 = { url = "https://github.com/outfit-rb/builds/releases/download/v1.0.0/ruby-4.1.0.arm64_linux.tar.gz", checksum = "sha256:1b332d1bf9947d9c14b152ad0a942cd88f6841e2faae15b4cfe72d5a888d7b47" }
+platforms.macos-arm64 = { url = "https://github.com/outfit-rb/builds/releases/download/v1.0.0/ruby-4.1.0.macos.tar.gz", checksum = "sha256:901c57efb9f77be11b730c9b06dde7788a02f85ea43446bf03fd17ec8620fd81" }
+platforms.windows-x64 = { url = "https://github.com/outfit-rb/builds/releases/download/v1.0.0/ruby-4.1.0.x86_64_windows.tar.gz", checksum = "sha256:7c91cb76420976e031467608aae2cb1a9e64015a5fe3e409978d42a4304d0dd9" }
