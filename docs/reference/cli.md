@@ -458,7 +458,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 {
   "path": ".config/cutter.yml",
   "written": false,
-  "text": "# yaml-language-server: $schema=https://raw.githubusercontent.com/setdef/Cutter/v2.2.0/schema/cutter.schema.json\nbuild-cop:\n  days: 5\n",
+  "text": "# yaml-language-server: $schema=https://raw.githubusercontent.com/setdef/Cutter/v2.3.0/schema/cutter.schema.json\nbuild-cop:\n  days: 5\n",
   "delete": [
     {
       "file": ".github/workflows/build-cop.yml",
