@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-26
+
 ### Changed
 
 - The build cop reverts a commit that adds a job which fails, renames a job which then fails, or gives a matrix another job which fails, since the job wasn't there before it. 2.0.0 reported such a commit and left it to you. It tries the commit before first, as for any other job: [A job that didn't run in the last passing run](docs/reference/build-cop.md#a-job-that-didnt-run-in-the-last-passing-run).
@@ -637,7 +639,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/setdef/Cutter/releases/tag/v2.1.0
 [2.0.0]: https://github.com/setdef/Cutter/releases/tag/v2.0.0
 [1.1.0]: https://github.com/setdef/Cutter/releases/tag/v1.1.0
 [1.0.0]: https://github.com/setdef/Cutter/releases/tag/v1.0.0
