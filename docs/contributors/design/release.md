@@ -210,7 +210,7 @@ The release is created as a draft of the existing tag with no target commit, its
 
 A project that people install from its tag builds nothing to publish, and GitHub attaches the tagged tree to every release as its source archives ([setdef/Cutter#62](https://github.com/setdef/Cutter/issues/62)). So the `artifact` input may be empty, and the release then has its notes alone. A second input, such as `files: false`, lost: it would be a second way to say there is nothing to publish. A named artifact with no file in it still stops the run. Reading it as no files lost: for a build that failed to make its files, with an upload step set to `if-no-files-found: ignore`, Cutter would publish a release with no files and no warning.
 
-The download step doesn't run for an empty input. `actions/download-artifact` downloads every artifact of the run when it isn't given a name, and nothing would read what it downloaded.
+The download step doesn't run for an empty input. `actions/download-artifact` downloads every artifact of the run when it is given neither a name nor a pattern, and nothing would read what it downloaded.
 
 ## One release at a time
 

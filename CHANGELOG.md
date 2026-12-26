@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The build cop takes fewer runners. It stops the run at the commit before once every failed job has ended there, and runs a job that failed there again alone. In a bisection, it stops a trial once every failed job has passed there: [Cost](docs/reference/build-cop.md#cost).
 
+### Fixed
+
+- When a run releases nothing, and so its build uploads nothing, its page no longer shows the error `Unable to download artifact(s): Artifact not found for name: release` from the release job. A run that would release its commit still warns that the artifact is missing, and a run for a tag still stops: [`artifact`](docs/reference/release.md#artifact).
+
 ## [2.1.2] - 2026-12-26
 
 ### Fixed
