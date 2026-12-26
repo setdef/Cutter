@@ -32,7 +32,9 @@ module Cutter
     def release? = @given.keys.intersect?(RELEASE_KEYS)
 
     def packages
-      lines = entries.map { PackageLine.entry(it, @file_only.version_files(it), @file_only.tag_form) }
+      lines = entries.each_with_index.map do |entry, at|
+        PackageLine.entry(entry, @file_only.package_files(entry, at), @file_only.tag_form)
+      end
       lines.empty? ? @file_only.sole(changelog) : Packages.new(lines, changelog)
     end
 

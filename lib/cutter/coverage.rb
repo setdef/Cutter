@@ -1,23 +1,28 @@
 # frozen_string_literal: true
 
-require_relative "stated_file"
+require_relative "claims"
 
 module Cutter
   class Coverage
-    def initialize(own, kept)
+    def initialize(own, entries, kept)
       @own = own
+      @entries = entries
       @kept = kept
     end
 
-    def to_a = [*@own, *pins]
+    def of(texts, declared)
+      # A place is written by the first of these that covers it: the project's
+      # declaration of its line, an entry with `paths`, what Cutter finds, and
+      # a lockfile's pins.
+      covered = [*declared, *@entries.stated(texts, @kept, Claims.new(declared))]
+      pinned(Claims.new(covered).with(@own - declared))
+    end
 
     private
 
-    def pins = @own.flat_map { it.pins(@kept, claimed(it.path)) }.select(&:version)
-
-    def claimed(path)
-      # A project's own declaration of a line is the one that writes it.
-      @own.map(&:file).select { it.path == path }
+    def pinned(stated)
+      claims = Claims.new(stated)
+      [*stated, *stated.flat_map { it.pins(@kept, claims) }.select(&:version)]
     end
   end
 end

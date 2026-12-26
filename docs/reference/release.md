@@ -232,7 +232,7 @@ A passing run for `trunk` or a release branch that would release a version, as [
 
 The run of the version commit, or of any later commit, finds the files stating the version and releases it. So each new version costs one more CI run, and its release waits for that run. A job that calls [the proven-commit workflow](proven.md) lets that run skip the work the parent's run did. The version commit is written whether or not [`release-without-tag`](#release-without-tag) is `true`, and with two or more [packages](#packages) one commit writes every package's version, so a tag you push on it or after it states its version too.
 
-In the version commit, Cutter changes the version on each declared line, and nothing else. Cutter doesn't run a generator or any other command of yours to make it, and doesn't put anything the run built into it, such as a package or a `SHA256SUMS` file. A file you keep in step with the version in another way, such as one a generator writes from it, stays as you last committed it.
+In the version commit, Cutter changes the version on each line you declare, each place an entry with `paths` covers, and each [pin in a lockfile](#pins-in-a-lockfile), and nothing else. Cutter doesn't run a generator or any other command of yours to make it, and doesn't put anything the run built into it, such as a package or a `SHA256SUMS` file. A file you keep in step with the version in another way, such as one a generator writes from it, stays as you last committed it.
 
 ### A version higher than the preview
 
@@ -248,18 +248,19 @@ A run for a tag reads each version file in the tagged tree, declared or found, a
 
 ### Declarations
 
-Each entry of `version-files` has a `path`, from your repository's root, by the rules of `changelog`, and either a `kind` or the texts around the version on its line.
+Each entry of `version-files` has a `path`, from your repository's root, by the rules of `changelog`, and either a `kind` or the texts around the version on its line. An entry with `paths` in place of `path` covers every place in many files: [Places in many files](#places-in-many-files).
 
 | Key | Value |
 | - | - |
 | `path` | The file's path, such as `lib/invoice/version.rb`. Cutter doesn't write a file through a symbolic link. |
+| `paths` | In place of `path`, a pattern of paths, such as `docs/**/*.md`: [Places in many files](#places-in-many-files). |
 | `kind` | One of the kinds in the table that follows, whose line Cutter knows. |
 | `name` | For the kinds `Gemfile.lock`, `Cargo.lock`, and `uv.lock` alone, which state the versions of many packages, and only for them: the name of your package, such as `invoice`, as its gemspec, `Cargo.toml`, or `pyproject.toml` states it. |
 | `before` | The text right before the version on its line, such as `VERSION = "`. Empty means the version starts its line. |
 | `after` | The text right after the version, such as `"`. Empty means the version ends its line. |
 | `below` | Optional: the text a line starts with, after the spaces and tabs that indent it, after which Cutter looks, such as `[package]`. Cutter looks up to the next line, indented as that line is, that starts with this text's first character, so below `[package]` it stops at the next TOML table, below `## Install` at the next heading, and below `"": {` in a JSON file at the next key of the object that holds it. |
 
-Every text is literal, compared byte for byte, and never a regular expression. The version's line is the first line, below the `below` line when there is one, that holds `before`, then a version, then `after`. A version is a digit, then letters, digits, `.`, `+`, and `-`, up to 256 bytes. A declaration has `before` and `after` both, with `below` or without, or a `kind` alone, with a `name` where the kind takes one. No text may hold a line break, and `below` and `name` may not be empty.
+Every text is literal, compared byte for byte, and never a regular expression. The version's line is the first line, below the `below` line when there is one, that holds `before`, then a version, then `after`. A version is a digit, then letters, digits, `.`, `+`, and `-`, up to 256 bytes. A declaration has a `path` or `paths`, never both. With a `path`, it has `before` and `after` both, with `below` or without, or a `kind` alone, with a `name` where the kind takes one. With `paths`, it has `before` and `after` both, with `below` or without. No text may hold a line break, and `below` and `name` may not be empty.
 
 Cutter writes a version of three numbers, such as `2.0.0`, alike in every file. It writes a pre-release of [`breaking: pre-release`](#breaking) as each kind's tool writes it, and reads a pre-release in that spelling alone, whatever your `breaking` setting:
 
@@ -309,6 +310,48 @@ Like `backports`, the top-level `version-files` is read whichever of the file an
 
 Leave the files you declare out of your [`record-command`](#record-command). The record step runs it on the branch as it stands after the release, where a later version commit may have written a higher version.
 
+### Places in many files
+
+An entry with `paths` keeps every place in step that states your version between the same two texts, however many files hold one, such as the install line in each page of your documentation:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+version-files:
+  - path: lib/invoice/version.rb
+    kind: version.rb
+  - paths: docs/**/*.md
+    before: 'tag: "v'
+    after: '"'
+```
+<!-- SPDX-SnippetEnd -->
+
+The two forms differ:
+
+| | An entry with `path` | An entry with `paths` |
+| - | - | - |
+| Files | The one at the path | Every file git tracks that the pattern matches, but no symbolic link |
+| Places | The first line that holds `before`, a version, and `after` | Every such place, of which a line may hold several |
+| Versions | Whichever version the line states | The version of the release before the run's commit, or the one your version files state there |
+
+`paths` is a pattern from your repository's root. `*` stands for any text within the name of one file or folder, and `**` for any number of folders, so `docs/*.md` matches `docs/install.md` alone, and `docs/**/*.md` matches `docs/how-to/install.md` too. A pattern that ends in `**` matches every file below. Every other character stands for itself, `?`, `[`, and `{` included, and `*` matches a name that starts with a period as any other.
+
+With `below`, Cutter looks in each file below the first line that starts with that text, as for a `path`, and in a file with no such line, it finds nothing.
+
+Cutter changes a place only when it states one of two versions, compared as versions of the form it reads: that of your project's release before the run's commit, or one that your version files state at that commit, those you list with a `path` or that Cutter finds. The second is what they state once Cutter wrote a version that isn't released yet. So a place you set to another version on purpose, such as `tag: "v0.1.0"` in a page about upgrading, stays as it is. When no file with a `path` states your version, Cutter also takes a place that states a version higher than the release before, in an entry of which no place states that release. Before your project's first release, Cutter changes only a place that states the same version as your version files.
+
+> [!WARNING]
+> Write texts that only your project's places hold. With `before: "v"`, a page's `v0.4.0` of another project is a place of yours whenever your release before is 0.4.0 too, and Cutter writes your next version there.
+
+A place on a line that an entry with `path` declares is that entry's alone. An entry with `paths` doesn't take a `kind`, and writes a pre-release as `2.0.0-beta.1`.
+
+An entry that covers no place is a problem, as a line that isn't in its file is: a run for a branch releases nothing and files the release's issue, and a run for a tag stops. A run for a tag you push also stops when a place still states the release before, and the message gives the file and the line.
+
+The files that all of your entries with `paths` match may be at most 200 together, a file that two entries match counted once. Cutter reads each with one request to GitHub, once in a run, and GitHub allows your repository's runs 1,000 requests an hour together. With more, Cutter writes nothing and releases nothing, and says how many files the entries match.
+
 ### Pins in a lockfile
 
 When one gem of your repository requires another at exactly its version, `Gemfile.lock` states that version again under the gem that requires it, as `      invoice (= 0.4.0)` under `    receipt (1.2.0)`. In each `Gemfile.lock` you list with its kind or Cutter finds, Cutter writes the version there too, in the same commit, so `BUNDLE_FROZEN=true bundle install` keeps working. You don't list these lines.
@@ -323,6 +366,8 @@ The gem that requires yours also states the version in its gemspec, and Cutter d
 | - | - | - |
 | `the version files at 4f2a9c1 don't all state 0.4.0: lib/invoice/version.rb states 0.3.2, so Cutter releases nothing from 4f2a9c1: it wrote v0.4.0 into them in 9c8b7a6 on trunk, and started ci.yml there` | notice | Cutter pushed the version commit with the run's token. After a push with the App's token, the message ends `where the push starts your workflows`. |
 | `the version files at 4f2a9c1 don't all state 0.4.0: lib/invoice/version.rb has no line its declaration describes, so Cutter can't write 0.4.0 into them, and releases nothing from 4f2a9c1: put the version-files setting right` | warning | A declared file holds no line its declaration describes, or isn't a file at the commit. Cutter files the release's issue. |
+| `the version files at 4f2a9c1 don't all state 0.4.0: version-files[1], whose paths are docs/**/*.md, covers no place that states 0.3.2, so Cutter can't write 0.4.0 into them, and releases nothing from 4f2a9c1: put the version-files setting right` | warning | An entry with `paths` covers no place: [Places in many files](#places-in-many-files). The number counts the entries from 0. Cutter files the release's issue. |
+| `the version files at 4f2a9c1 don't all state 0.4.0: the paths of version-files match 312 files, and Cutter reads at most 200 in one run, so Cutter can't write 0.4.0 into them, and releases nothing from 4f2a9c1: put the version-files setting right` | warning | Your entries with `paths` match too many files. For a tree that GitHub lists only in part, past 100,000 entries or 7 MB, the message says that Cutter can't match the paths. Cutter files the release's issue. |
 | `lib/invoice/version.rb states 1.0.0, higher than 0.4.0, which this run previews as v0.4.0, so Cutter writes nothing into the version files at 4f2a9c1 and releases nothing from 4f2a9c1 as v0.4.0: it never lowers a version` | notice | A declared file states a version higher than the one the run previews: [A version higher than the preview](#a-version-higher-than-the-preview). With several files, the message lists each such file before `higher than`, such as `lib/invoice/version.rb states 1.0.0, VERSION states 0.5.0, higher than 0.4.0`. Cutter doesn't file an issue. |
 | `the version files at 4f2a9c1 don't all state 0.4.0: lib/invoice/version.rb states 1.02.0, and Cutter reads a version only as three numbers, none with a leading zero, or as a pre-release of the form it makes, in the file's spelling, so it can't tell whether 1.02.0 is higher than 0.4.0, and releases nothing from 4f2a9c1: write a version it reads, such as 0.4.0, into the files that state one` | warning | A declared file states a version Cutter doesn't read, such as `1.02.0` or `1.0.0-rc.1`: [A version higher than the preview](#a-version-higher-than-the-preview). With several such files, the message gives each version they state, such as `whether 1.02.0 or 1.0.0-rc.1 is higher`. Cutter files the release's issue. |
 | `…, and a later commit on trunk changed them, so Cutter releases nothing from 4f2a9c1: that commit's run decides` | notice | The files on the branch's tip state another version than at the run's commit. When they state the version the run previews, your CI workflow has a run for the tip. |
@@ -547,7 +592,7 @@ Cutter can't use a file:
 - that isn't YAML, such as one with a syntax error;
 - that Ruby's YAML reader, Psych, refuses when it loads it safely: an alias, a value it would make an object of, such as the date `2027-06-30` or the symbol `:invoice` (put the value in quotes to make it a string), or nesting too deep for it;
 - whose document isn't a mapping, as an empty file's isn't, or with a key that isn't a setting, a value of the wrong type, a changelog path that is empty or has an empty part, `.`, or `..`, a tag prefix the `packages` input would refuse, or two packages with one prefix;
-- with a version file that has no `path`, a `kind` Cutter doesn't know, a `kind` together with a `before`, `after`, or `below`, neither a `kind` nor a `before` or `after`, a text with a line break, or an empty `below`, or with `version-files` at the top level beside packages: [Declarations](#declarations);
+- with a version file that has neither a `path` nor `paths`, or both, or `paths` with a `kind`, a `kind` Cutter doesn't know, a `kind` together with a `before`, `after`, or `below`, neither a `kind` nor a `before` or `after`, a text with a line break, or an empty `below`, or with `version-files` at the top level beside packages: [Declarations](#declarations);
 - with a backport rule that isn't a mapping of exactly one of `newest-minors`, `newest-majors`, and `released-within-days`, a rule's N that isn't a whole number above 0, an `end-of-life` key that isn't a line's branch, such as `release/1.0` or `invoice/release/1.0`, with a minor version from 1.0 on, or an end-of-life date that isn't a real day written `YYYY-MM-DD`.
 
 Cutter stops every run for such a file, a run for a branch it previews nothing on included, as it does for a `packages` input it can't read, and doesn't file an issue. The message gives the key's path, or Psych's words for what it found, with a line and a column for a syntax error, such as `Cutter can't use .config/cutter.yml at 4f2a9c1: packages[0].prefix has no letter or digit to title its releases with`. For a key longer than 64 characters, which no setting has, the message gives its first 64, in quotes and followed by `...`.
@@ -1075,7 +1120,7 @@ Each message gives what Cutter found and what to do. With issues, a message for 
 
 ## Cost
 
-A run on a branch that Cutter previews nothing on doesn't make any. A run on any other branch makes a few GitHub API requests, and a few more for each package of the `packages` input. For a version whose tag exists on no other commit, that includes one request to ask whether the commit is on trunk, and one more for a patch release from 1.0.0 on whose commit isn't. It also reads trunk's changelog, and from 1.0.0 on asks where `stable` points, and a run that [finishes a release](#finishing-a-release-on-a-later-run) makes what a record step makes. When an entry the release before listed is gone from `## [Unreleased]` and another was added, before that release is recorded, a run also asks for the files of each commit since that release, up to 100 commits, and for the changelog around each commit of documentation. A release makes a few dozen, one download of the artifact, and one upload of each of its files. GitHub allows a run's token 1,000 API requests per hour in a repository, shared with your other workflows' runs.
+A run on a branch that Cutter previews nothing on doesn't make any. A run on any other branch makes a few GitHub API requests, and a few more for each package of the `packages` input. For a version whose tag exists on no other commit, that includes one request to ask whether the commit is on trunk, and one more for a patch release from 1.0.0 on whose commit isn't. It also reads trunk's changelog, and from 1.0.0 on asks where `stable` points, and a run that [finishes a release](#finishing-a-release-on-a-later-run) makes what a record step makes. A run that would release a version, and a run for a tag, read each [version file](#version-files) with one request, up to 200 for the entries with `paths`, so a new version costs those requests in the run that writes it and again in the run that releases it. When an entry the release before listed is gone from `## [Unreleased]` and another was added, before that release is recorded, a run also asks for the files of each commit since that release, up to 100 commits, and for the changelog around each commit of documentation. A release makes a few dozen, one download of the artifact, and one upload of each of its files. GitHub allows a run's token 1,000 API requests per hour in a repository, shared with your other workflows' runs.
 
 A run that carries fixes reads the settings file, one request, and asks for your tags and each line's branches, one request each for each hundred, and for each living line with a branch the CI run on its tip, and for each living line whether it lacks anything of the release, one request each. A `released-within-days` rule costs one request for each line whose first version has a tag. A line that lacks commits costs one more request for the commits on the line, a fetch of trunk's commits since the line began, and one push. With a [per-push workflow](#the-per-push-workflow), each start of your CI workflow costs one request more, and one or more to list the runs of a tip that has none of your CI workflow. A run that published nothing from trunk and isn't a run of a line doesn't carry anything or ask for anything.
 

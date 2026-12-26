@@ -139,12 +139,14 @@ module Cutter
     # there is none.
     def per_push_workflow: () -> String
 
-    # Returns the version files that the `version-files` of `values`
-    # declares, as DeclaredFiles.of reads them: those of an entry of the
-    # file's `packages`, or by default those of the repository's one
-    # project. Every project of one settings file reads the repository
-    # through one ReadOnce.
-    def version_files: (?Hash[String, untyped] values) -> _VersionFiles
+    # Returns the version files of the repository's one project, as the
+    # file's `version-files` declares them. Every project of one settings
+    # file reads the repository through one ReadOnce.
+    def version_files: () -> ProjectFiles
+
+    # Returns the version files of the package whose entry of `packages`,
+    # the one at `at`, is `entry`, as its `version-files` declares them.
+    def package_files: (Hash[String, untyped] entry, Integer at) -> ProjectFiles
 
     # Returns how the project's tags, and each package's after its prefix,
     # are named: the version alone when `tags-without-v` is true, and
@@ -157,7 +159,10 @@ module Cutter
     def sole: (String changelog) -> SoleProject
 
     @values: Hash[String, untyped]
+    @entries: VersionEntries
     @reads: ReadOnce
+
+    private def files_of: (Hash[String, untyped] mapping, ProjectEntries entries) -> ProjectFiles
   end
 
   # The settings a settings file gives, once Cutter finds it can use them.
@@ -519,6 +524,30 @@ module Cutter
 
     # The rule of the list.
     VERSION_FILES: ListRule
+  end
+
+  # Which files a declaration is of: the one at its `path`, or those its
+  # `paths` match.
+  class PlaceShape
+    # What is wrong with a declaration of both a `path` and `paths`.
+    BOTH: String
+
+    # What is wrong with a declaration of neither.
+    NEITHER: String
+
+    # What is wrong with a declaration that gives, of `path`, `paths`, and
+    # `kind`, exactly the keys listed, in that order.
+    PROBLEMS: Hash[String, String]
+
+    # The shape of `declaration`, at `path`.
+    def initialize: (Hash[String, untyped] declaration, KeyPath path) -> void
+
+    # Returns why the declaration has neither a `path` nor `paths`, has both,
+    # or has `paths` with a `kind`, or nil.
+    def problem: () -> KeyProblem?
+
+    @given: Array[String]
+    @path: KeyPath
   end
 
   # Whether a declaration of a version file gives its line one way: a kind

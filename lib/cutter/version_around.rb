@@ -16,6 +16,8 @@ module Cutter
       @value = value
     end
 
+    def in?(text) = text.b.include?(@before)
+
     def found(content) = starts(content).filter_map { span(content, it) }
 
     private

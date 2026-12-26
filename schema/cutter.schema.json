@@ -137,13 +137,17 @@
       "type": "array",
       "default": [],
       "items": {
-        "description": "A file that states the version: its path, and either a kind Cutter knows or the literal text around the version on its line.",
+        "description": "A file that states the version: its path, and either a kind Cutter knows or the literal text around the version on its line. Or, with paths in place of path, every place in many files that holds the literal text around the version of the release before.",
         "type": "object",
         "additionalProperties": false,
-        "required": ["path"],
         "properties": {
           "path": {
             "description": "The path of the file, from the repository's root.",
+            "type": "string",
+            "pattern": "^(?!\\.\\.?(?:/|$))[^/]+(?:/(?!\\.\\.?(?:/|$))[^/]+)*$"
+          },
+          "paths": {
+            "description": "A pattern of paths, from the repository's root, in place of path. A * stands for any text within the name of one file or folder, and ** for any number of folders. In every file that git tracks and the pattern matches, Cutter keeps each place in step that holds before, the version of the release before, and after.",
             "type": "string",
             "pattern": "^(?!\\.\\.?(?:/|$))[^/]+(?:/(?!\\.\\.?(?:/|$))[^/]+)*$"
           },
@@ -174,12 +178,13 @@
         },
         "oneOf": [
           {
-            "required": ["kind"],
+            "required": ["path", "kind"],
             "not": { "anyOf": [{ "required": ["before"] }, { "required": ["after"] }, { "required": ["below"] }] }
           },
           {
             "required": ["before", "after"],
-            "not": { "required": ["kind"] }
+            "not": { "required": ["kind"] },
+            "oneOf": [{ "required": ["path"] }, { "required": ["paths"] }]
           }
         ],
         "if": {

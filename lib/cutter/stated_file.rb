@@ -28,7 +28,11 @@ module Cutter
 
     def path = @file.path
 
-    def pins(kept, claimed) = @file.pins(kept, claimed).map { StatedFile.new(it, @text) }
+    def spots = @file.places(@text.to_s).map(&:at)
+
+    def within?(others) = spots.any? && (spots - others.flat_map(&:spots)).empty?
+
+    def pins(kept, claims) = @file.pins(kept, claims.files(path)).map { StatedFile.new(it, @text) }
 
     def to_s
       text = @text or return "#{path} is not a file"

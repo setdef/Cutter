@@ -29,6 +29,9 @@ module Cutter
     def places(text) = [place(text)].compact
 
     def every(text)
+      # Most files an entry's paths match hold none of its texts.
+      return [] unless @around.in?(text)
+
       @section.lines(ByteLines.new(text).to_a)
               .flat_map { it.places(@around) }
               .map { |at, size| VersionPlace.new(text, at, size) }

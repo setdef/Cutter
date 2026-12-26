@@ -23,7 +23,9 @@ module Cutter
 
     def version_files_steps(_index) = ["version-files"]
 
-    def files_at(github, news, tag) = @version_files.under(folder).at(github, news, tag&.version)
+    def files_at(github, news, tag)
+      @version_files.under(folder).at(@version_files.through(github), news, tag&.version)
+    end
 
     def tag(name) = Tag.new(name, prefix, @form)
 

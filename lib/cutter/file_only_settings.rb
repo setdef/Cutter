@@ -7,11 +7,13 @@ require_relative "project_files"
 require_relative "read_once"
 require_relative "sole_project"
 require_relative "tag_form"
+require_relative "version_entries"
 
 module Cutter
   class FileOnlySettings
     def initialize(values = {})
       @values = values
+      @entries = VersionEntries.new(values)
       @reads = ReadOnce.new
     end
 
@@ -19,7 +21,9 @@ module Cutter
 
     def per_push_workflow = BuildCop::FileSettings.new(@values["build-cop"].to_h).per_push_workflow
 
-    def version_files(values = @values) = ProjectFiles.new(DeclaredFiles.of(values), @reads)
+    def version_files = files_of(@values, @entries.sole)
+
+    def package_files(entry, at) = files_of(entry, @entries.package(at))
 
     def tag_form
       mark = @values["tags-without-v"] ? "" : "v"
@@ -27,5 +31,9 @@ module Cutter
     end
 
     def sole(changelog) = SoleProject.new(changelog, version_files, tag_form)
+
+    private
+
+    def files_of(mapping, entries) = ProjectFiles.new(DeclaredFiles.of(mapping), entries, @reads)
   end
 end

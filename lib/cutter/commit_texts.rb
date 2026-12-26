@@ -10,6 +10,8 @@ module Cutter
       @texts = {}
     end
 
+    def paths = @github.tree(@commit)
+
     def stated(files) = files.map { StatedFile.new(it, self[it.path]) }
 
     def [](path) = @texts.fetch(path) { @texts[path] = @github.file(path, @commit) }

@@ -55,6 +55,27 @@ Cutter looks below the first line that starts with `## Install`, up to the next 
 > [!WARNING]
 > Every text is literal, never a regular expression. `before: "VERSION = '"` finds nothing in a file that writes `VERSION = "0.4.0"`, and a run that finds no line for an entry releases nothing, and Cutter names the file in a warning and an issue.
 
+## Keep every example in your pages in step
+
+An entry with a `path` covers one line. To keep each install line of your documentation in step, wherever it is, give `paths`, a pattern, in place of `path`:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+version-files:
+  - path: lib/invoice/version.rb
+    kind: version.rb
+  - paths: docs/**/*.md
+    before: 'gem "invoice", github: "acme/invoice", tag: "v'
+    after: '"'
+```
+<!-- SPDX-SnippetEnd -->
+
+In every Markdown file below `docs/`, Cutter raises each `gem "invoice", github: "acme/invoice", tag: "v0.4.0"` that states your last release, and leaves one that you set to another version, such as in a page about an upgrade. A page you add later needs no entry. Give enough text in `before` that only your project's lines hold it: [Places in many files](../reference/release.md#places-in-many-files) has the pattern's rules, and which versions Cutter changes.
+
 A repository of several packages gives each package's files in its entry of `packages`: [Declarations](../reference/release.md#declarations).
 
 ## Keep your other jobs out of the files

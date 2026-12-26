@@ -144,7 +144,7 @@ module Cutter
   class VersionLines
     # Reads the files of `lines` at the commit `commit` through `github`,
     # each once, the first time it asks.
-    def initialize: (_Contents github, String commit, Array[WrittenLine] lines) -> void
+    def initialize: (_Tree github, String commit, Array[WrittenLine] lines) -> void
 
     # Returns the SHA git names the file at `path` by once each of its
     # lines is written, or nil when no line is at `path`, there is no file

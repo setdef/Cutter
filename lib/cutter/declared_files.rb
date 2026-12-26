@@ -9,7 +9,9 @@ module Cutter
     def self.of(mapping)
       # An empty list declares that the project keeps no file, which is
       # another answer than a mapping that says nothing of its files.
-      mapping.key?("version-files") ? new(VersionFile.list(mapping["version-files"])) : UndeclaredFiles
+      return UndeclaredFiles unless mapping.key?("version-files")
+
+      new(VersionFile.list(mapping["version-files"].to_a.select { it.key?("path") }))
     end
 
     def initialize(files)
