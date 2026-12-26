@@ -39,7 +39,7 @@ Every option of every command is parsed on every line, because `OptionParser` pe
 
 ## How the app is built
 
-`cutter` ships as a [Fledge](https://github.com/setdef/Fledge) app per platform. `tasks/app_source.rb` writes a copy of what the app needs outside the checkout, with Fledge's settings, and stamps the copy with the version and commit. The copy has no `Gemfile`, so Fledge ships it without gems and the launcher starts the program without Bundler, as the workflows run it. Building the checkout lost: Fledge ships the gems of the `Gemfile`'s default group, where Cutter's development and test gems are, which would put RuboCop and Steep in the app. Fledge is an app of its own, on the Ruby it puts in the apps it builds, so that Ruby and the one `mise.toml` pins for the workflows move apart.
+`cutter` ships as a [Fledge](https://github.com/setdef/Fledge) app per platform. `mise exec -- bin/archives FOLDER` makes all of them, and the source's archive, as CI does for a release. `tasks/app_source.rb` writes a copy of what the app needs outside the checkout, with Fledge's settings, and stamps the copy with the version and commit. The copy has no `Gemfile`, so Fledge ships it without gems and the launcher starts the program without Bundler, as the workflows run it. Building the checkout lost: Fledge ships the gems of the `Gemfile`'s default group, where Cutter's development and test gems are, which would put RuboCop and Steep in the app. Fledge is an app of its own, on the Ruby it puts in the apps it builds, so that Ruby and the one `mise.toml` pins for the workflows move apart.
 
 ## Traps
 
@@ -48,4 +48,6 @@ Every option of every command is parsed on every line, because `OptionParser` pe
 - **Windows.** A backslash in a changelog path means another file there, making a symbolic link needs a right an account may lack, and `init --force` renames one file over another. Run the path, link, and file-writing tests on Windows when you change them.
 - **A check, then a rename.** `init` checks that the settings file is absent, then renames its new file into place, so it replaces a file that another program makes between the two.
 - **The stamped lines.** The build replaces the `VERSION` and `COMMIT` lines of `lib/cutter/command_line/dispatch.rb` in the copy as whole lines, and stops when either is missing. Rename or move either and change `tasks/app_source.rb` with it.
-- **What only a release shows.** Only CI's runners build the Windows and `aarch64-linux` apps, and only a release publishes the archives, so only a release shows that the release step publishes all of them with a `SHA256SUMS` that lists them.
+- **A gem in the app.** `bin/archives` builds every platform's app on one computer as long as nothing in it has to be compiled. A gem with an extension would need a Mac to compile it for macOS.
+- **An app that no one ran.** `bin/archives` tries only the app for the computer it runs on, and [a release is made on Linux](release.md#cutters-own-releases). After a change to the pin of Fledge, `tasks/app_source.rb`, or `build/fledge.kdl`, run it on macOS and Windows too.
+- **What only a release shows.** Only a release publishes the archives, so only a release shows that the release step publishes all of them with a `SHA256SUMS` that lists them.

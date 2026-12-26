@@ -328,6 +328,19 @@ Each release costs the caller a CI run on its record commit, and each new versio
 - **A job that succeeded or was skipped, in the parent's newest run.** The release job writes a version commit only after it saw every earlier job succeed, so a job skipped in that run comes after the release job, such as one that pushes gems only when the run published, and its skip says nothing about the tree. The build cop counts a run's jobs the same way. An older run that passed beside a newer one that failed is doubt.
 - **A wait of 15 minutes, a look every 15 seconds.** The release job that writes the commit is still running when the commit's run starts, and jobs after it, such as one that pushes gems, may run for minutes. A longer wait holds a runner, and every job that needs the answer, for a run that may never end.
 
+## Cutter's own releases
+
+Cutter releases itself from `.github/workflows/ci.yml`. setdef's repositories share [20 jobs at once](https://docs.github.com/en/actions/reference/limits), so Cutter's CI spends runner minutes only on what people who use Cutter rely on ([setdef/Cutter#258](https://github.com/setdef/Cutter/issues/258)): the workflows, on the Linux runner they ask for.
+
+- **One kind of runner, and one job after another.** No job starts after a check that failed. A job on Windows for every push lost: it took 12 of a run's 19 minutes to test a system that no workflow of Cutter's runs on. Whoever changes code that behaves otherwise on Windows or macOS runs the gates there before the push.
+- **`version.yml` and `proven.yml` are called, as a project calls them,** though the gate could run their scripts as steps and save two short jobs. Those calls are what shows, before a release, that both workflows run on GitHub.
+- **The gate leaves out what a passing run proved:** the commits `proven.yml` proves, a commit whose whole tree is one that passed, as after a revert or in a run for a tag, and RubyCritic when no file it reads has changed. It asks GitHub for the tree among the 100 newest passing runs. A cache keyed by the tree lost there: a run for a tag can't read what trunk's runs saved.
+- **The build cop's `bisect/` branches leave nothing out.** The build cop compares what a job finds at two commits at the same time. A pass taken from an earlier run would have it revert a good commit during an outage.
+- **The checks run in turn.** Running RubyCritic beside the others would save up to a minute, and lost: RubyCritic failed in each of three tries beside them on four cores.
+- **The archives are made on Linux, in the runs that release their commit.** Fledge builds an app for another platform when nothing in it has to be compiled, and `cutter` has no gems. The version commit's run is the one that releases, so a change that breaks the archives shows there, and no version is used up: Cutter makes the tag only after every job passed, and holds a release whose artifact is missing. A tag that a person pushes comes before its run, so make the archives with `archives.yml` before you push one.
+- **A release tries the app for Linux on x86-64, and none of the others.** The apps for macOS, Windows, and Linux on ARM64 are published without having run. They have the same code of Cutter in them, and Fledge tests the Ruby they carry on each of those systems. Emulating the systems on Linux lost: a release would wait on an emulator that CI downloads, to test Fledge's work again.
+- **`archives.yml` makes the archives without a release.** An input of `ci.yml` for it lost: the build cop and the search for a passing run would take such a run for a run of CI.
+
 ## Traps
 
 - **An entry under a dated section of which the release listed nothing else.** Cutter takes such a section for history that a person wrote later, so it misses an entry added to a section whose every other entry was reworded.

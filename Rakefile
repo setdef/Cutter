@@ -74,6 +74,23 @@ task :actionlint do
   sh "actionlint"
 end
 
-desc "Run every quality gate"
-task default: %w[bundle:frozen changelog:dated test rubocop steep rubycritic reuse rdoc:coverage docs:placement
-                 actionlint]
+namespace :cutter do
+  desc "Fail on a problem cutter lint finds in this project's settings and changelog"
+  task :lint do
+    ruby "exe/cutter", "lint"
+  end
+end
+
+CHECKS = %w[bundle:frozen changelog:dated cutter:lint test rubocop steep rubycritic reuse rdoc:coverage docs:placement
+            actionlint].freeze
+
+desc "Run every quality gate, except those PROVEN_CHECKS lists"
+task :default do
+  (CHECKS - ENV.fetch("PROVEN_CHECKS", "").split).each do |check|
+    Rake::Task[check].invoke
+  rescue StandardError, SystemExit
+    # GitHub shows a line that starts so on the run's page.
+    warn "#{'::error::' if ENV['GITHUB_ACTIONS']}#{check} failed. To run it alone: bundle exec rake #{check}"
+    raise
+  end
+end

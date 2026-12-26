@@ -13,6 +13,8 @@ You don't need Ruby. Each archive holds `cutter`, the Ruby it runs on, and Cutte
 | macOS 26 or later, on Apple silicon | `cutter-arm64-darwin.tar.gz` |
 | Windows on x64 | `cutter-x64-mingw-ucrt.zip` |
 
+Of these, a release of Cutter tries the archive for Linux on x86-64 alone before it publishes them. The other three have the same code of Cutter in them, and the Ruby that [Fledge](https://github.com/setdef/Fledge) builds for the system in the table. If `cutter --version` doesn't print the version on your computer, [open an issue](https://github.com/setdef/Cutter/issues/new).
+
 Other computers, such as an Intel Mac, or Linux with musl, as Alpine has, have no archive.
 
 A release that publishes `cutter` lists the four archives under **Assets**, beside `SHA256SUMS`, which holds each file's SHA-256 checksum. Earlier releases have no archive of `cutter`.
