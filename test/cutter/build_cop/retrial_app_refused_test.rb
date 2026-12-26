@@ -7,14 +7,17 @@ require "support/refused_try"
 class BuildCopRetrialAppRefusedTest < RetrialTestCase
   include RefusedTry
 
-  # The caller gives an App that isn't installed on the repository, and a
-  # commit after the red one changes a workflow file, so the try needs it.
+  # The caller gives an App that isn't installed on the repository, and the
+  # red commit and the one after it change a workflow file, so GitHub refuses
+  # the run's token the try.
   LATER = commit("ci")
 
   def initialize(name)
     super
     never_tried
-    hold(trunk: [PASSED, BROKE, LATER], files: { LATER.sha => [".github/workflows/ci.yml"] }, app: true)
+    hold(trunk: [PASSED, BROKE, LATER], files: [BROKE, LATER].to_h { [it.sha, [".github/workflows/ci.yml"]] },
+         app: true)
+    forbid(:create_branch)
     refuse(:create_branch_with_app)
   end
 
@@ -28,6 +31,12 @@ class BuildCopRetrialAppRefusedTest < RetrialTestCase
     taken
 
     assert_equal ["revert", BROKE.sha, "2"], outputs
+  end
+
+  def test_gives_the_step_to_take_in_place_of_a_revert_that_github_refuses_too
+    @clones = FakeClones.new(refusals: [FakeClones::WORKFLOWS])
+
+    assert_kind_of Cutter::BuildCop::Revert::WithApp, decision.take(live).decision
   end
 
   def test_tells_a_person_after_a_first_failure_too_and_runs_the_failed_jobs_again

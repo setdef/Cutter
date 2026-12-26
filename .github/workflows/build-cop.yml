@@ -55,9 +55,10 @@ on:
       app-id:
         description: >-
           The ID, or client ID, of a GitHub App installed on the repository with the Contents and Workflows
-          permissions, read and write, whose token the build cop pushes a revert that changes a workflow file with,
-          and creates a bisect/ branch at a commit before such a change with. It needs the app-private-key
-          secret. Empty, the default, means none, and the build cop reports such a commit or batch instead.
+          permissions, read and write, whose token the build cop uses only once GitHub has refused the run's token
+          a revert that changes a workflow file, or a bisect/ branch at a commit before such a change. It needs
+          the app-private-key secret. Empty, the default, means none, and the build cop reports the commit or
+          batch that GitHub refused.
         required: false
         type: string
         default: ""

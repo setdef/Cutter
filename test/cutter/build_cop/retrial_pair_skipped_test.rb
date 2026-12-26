@@ -31,18 +31,6 @@ class BuildCopRetrialPairSkippedTest < RetrialTestCase
     assert_only_reruns
   end
 
-  def test_only_reruns_when_a_later_commit_changes_a_workflow_file
-    hold(trunk: [PASSED, BROKE, LATER], files: { LATER.sha => [".github/workflows/ci.yml"] })
-
-    assert_only_reruns
-  end
-
-  def test_pushes_the_branch_with_an_apps_token_when_a_later_commit_changes_a_workflow_file
-    hold(trunk: [PASSED, BROKE, LATER], files: { LATER.sha => [".github/workflows/ci.yml"] }, app: true)
-
-    assert_equal FakeCI::AppCreated.new(BRANCH, PASSED.sha), taken.first
-  end
-
   private
 
   def assert_only_reruns = assert_equal([FakeCI::Rerun.new(2)], taken)

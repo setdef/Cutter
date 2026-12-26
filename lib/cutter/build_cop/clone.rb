@@ -3,8 +3,8 @@
 require_relative "fetch"
 require_relative "../git"
 require_relative "later"
-require_relative "refused"
 require_relative "reversal"
+require_relative "unpushed"
 
 module Cutter
   module BuildCop
@@ -68,7 +68,7 @@ module Cutter
         failed = Later.new("git push failed; the build cop's next run decides again")
         # A token that may not push is refused the same way in every run.
         refusal = answer.unpushed_or_denied(Later::Raced.new(moved), failed)
-        refusal.is_a?(String) ? Refused.new(refusal) : refusal
+        refusal.is_a?(String) ? Unpushed.new(refusal) : refusal
       end
 
       def conflicts

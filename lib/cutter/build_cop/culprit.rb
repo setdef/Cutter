@@ -28,9 +28,17 @@ module Cutter
       end
 
       def by_change(change)
-        return revert { Revert::WithApp.new(@failure, @blame, it, change) } if @failure.workflow_files.changeable?
+        # GitHub takes the push from the run's token where each workflow file
+        # it changes is then as the tip of some branch has it.
+        revert do |clone|
+          Revert::OfWorkflow.new(@failure, @blame, clone, change) { past_refusal(clone, change, it) }
+        end
+      end
 
-        refused("it #{change}, and GitHub refuses a push made with the run's token that changes a workflow file")
+      def past_refusal(clone, change, refusal)
+        return Revert::WithApp.new(@failure, @blame, clone, change) if @failure.workflow_files.changeable?
+
+        refused("it #{change}, and the push of its revert needs a GitHub App: #{Verbatim.new(refusal)}")
       end
 
       def revert

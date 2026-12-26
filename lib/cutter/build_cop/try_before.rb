@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "instead"
+
 module Cutter
   module BuildCop
     class TryBefore
@@ -30,8 +32,9 @@ module Cutter
       def take(hands)
         told = @pair.start(hands) { @other = @untried.call }
         problem = finish(hands)
-        # What a person has to hear of the refusal outlives the other step.
-        told || problem
+        # What a person has to hear of the refusal outlives the other step, but
+        # not a step still to take in its place.
+        problem.is_a?(Instead) ? problem : told || problem
       end
 
       private

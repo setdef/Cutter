@@ -13,7 +13,7 @@ class BuildCopAppExecutableTest < Minitest::Test
   SECRETS = [BuildCopKind::TOKEN, "from-environment", "key-from-environment", CannedApp::TOKEN,
              AppKey::PEM.lines.fetch(1).strip].freeze
 
-  def test_pushes_the_revert_of_a_workflow_change_with_the_apps_token_and_starts_no_ci
+  def test_pushes_the_revert_of_a_workflow_change_with_the_apps_token_once_the_runs_is_refused
     assert_equal [0, REVERTED, [CannedApp::TOKENS], "revert: feat: writes CSV"], BuildCopRun.with_app(true).result
   end
 
@@ -21,7 +21,7 @@ class BuildCopAppExecutableTest < Minitest::Test
     assert_equal [CannedApp::INSTALLATION, CannedApp::TOKENS], BuildCopRun.with_app(true).minted
   end
 
-  def test_reports_a_workflow_change_without_an_app
+  def test_reports_a_workflow_change_that_the_runs_token_cant_push_without_an_app
     assert_equal [1, REPORTED, [], "feat: writes CSV"], BuildCopRun.of_workflow_change(true).result
   end
 

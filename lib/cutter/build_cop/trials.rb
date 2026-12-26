@@ -7,18 +7,21 @@ require_relative "tries"
 module Cutter
   module BuildCop
     class Trials
-      def initialize(runs, followed, branches, kind = TrialBranch)
+      def initialize(runs, followed, branches, kind = ->(commit, all) { TrialBranch.new(commit, all) })
         @runs = runs
         @branches = branches
         @followed = followed
         @kind = kind
       end
 
-      def with_app = Trials.new(@runs, @followed, @branches, TrialBranch::WithApp)
+      def barred(barrier, app)
+        kind = ->(commit, branches) { TrialBranch::Barred.new(commit, branches, barrier, app) }
+        Trials.new(@runs, @followed, @branches, kind)
+      end
 
       def of(commit)
         tries = Tries.new(@runs.fetch(TrialBranch.name(commit), []), @followed.label)
-        Trial.new(@kind.new(commit, @branches), tries, @followed.workflow)
+        Trial.new(@kind.call(commit, @branches), tries, @followed.workflow)
       end
 
       def any?

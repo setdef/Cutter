@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 require_relative "batch"
-require_relative "unbranchable"
+require_relative "bisection"
+require_relative "reach"
 
 module Cutter
   module BuildCop
@@ -16,7 +17,7 @@ module Cutter
       def several(suspects)
         # The commits come from more runs than one, so no workflow's red run
         # shows which of them to blame, not even one that runs for each push.
-        Unbranchable.new(failure, suspects, failure.guarded.trials).decision
+        Bisection.new(failure, suspects, Reach.of(failure, suspects).trials(failure.guarded.trials)).decision
       end
     end
   end

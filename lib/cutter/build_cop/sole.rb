@@ -21,25 +21,16 @@ module Cutter
         # its commit.
         return Culprit.new(@failure, @blame).decision unless @failure.red_jobs.started?
 
-        alone = Alone.new(@failure, @blame, trial)
-        reached ? Retrial.new(@failure, alone, tried).decision : alone.steps.untried
+        Retrial.new(@failure, Alone.new(@failure, @blame, trial), tried).decision
       end
 
-      def beside(rerun) = reached && !tried.going? ? Pair.new(@failure, tried.again(@failure.red_jobs.failed)) : rerun
+      def beside(rerun) = tried.going? ? rerun : Pair.new(@failure, tried.again(@failure.red_jobs.failed))
 
       private
 
-      def trials = @failure.guarded.trials
-
       def tried = @tried ||= @failure.tried(trial)
 
-      def trial = @trial ||= (reached || trials).of(@before)
-
-      def reached
-        # GitHub refuses the run's token a branch at a commit before one that
-        # changes a workflow file.
-        @reached ||= Reach.new(@failure.workflow_files, [@blame.commit, *@failure.later]).trials(trials)
-      end
+      def trial = @trial ||= Reach.of(@failure, [@blame.commit]).trials(@failure.guarded.trials).of(@before)
     end
   end
 end

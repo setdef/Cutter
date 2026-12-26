@@ -5,6 +5,9 @@ require_relative "plain"
 module Cutter
   module BuildCop
     class Taken
+      # @dynamic decision
+      attr_reader :decision
+
       def initialize(decision, problem)
         @decision = decision
         @problem = problem

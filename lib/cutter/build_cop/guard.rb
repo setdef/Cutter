@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "turn"
+
 module Cutter
   module BuildCop
     class Guard
@@ -8,14 +10,12 @@ module Cutter
         @batched = batched
       end
 
-      def decisions(github, clones)
+      def turn(github, clones)
         first = @per_push&.decision(github, clones)
+        rest = -> { @batched&.decision(github, clones) }
         # A step that acts on GitHub comes first, and the CI workflow's red run
         # waits for it: both could revert one commit.
-        return [first] if first&.acts?
-
-        second = @batched&.decision(github, clones)
-        [first&.beside(second), second].compact
+        first&.acts? ? Turn.new([first], &rest) : Turn.beside(first, rest.call)
       end
     end
   end

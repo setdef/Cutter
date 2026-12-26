@@ -31,5 +31,7 @@ class BuildCopGuardRightTest < PerPushTestCase
 
   private
 
-  def steps(other) = Cutter::BuildCop::Guard.new(Workflow.new(decision), Workflow.new(other)).decisions(github, clones)
+  def steps(other)
+    Cutter::BuildCop::Guard.new(Workflow.new(decision), Workflow.new(other)).turn(github, clones).decisions
+  end
 end

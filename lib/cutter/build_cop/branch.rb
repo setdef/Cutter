@@ -1,15 +1,16 @@
 # frozen_string_literal: true
 
+require_relative "bisection"
 require_relative "ci_run"
 require_relative "failed_jobs"
 require_relative "failure"
 require_relative "judgment"
 require_relative "leftovers"
 require_relative "quiet"
+require_relative "reach"
 require_relative "report"
 require_relative "run_list"
 require_relative "tidied"
-require_relative "unbranchable"
 require_relative "untested"
 require_relative "verbatim"
 
@@ -47,7 +48,9 @@ module Cutter
 
       def settle(run, github) = run.settled(github, self.class::LABEL)
 
-      def several(failure, suspects) = Unbranchable.new(failure, suspects, @trials).decision
+      def several(failure, suspects)
+        Bisection.new(failure, suspects, Reach.of(failure, suspects).trials(@trials)).decision
+      end
 
       private
 

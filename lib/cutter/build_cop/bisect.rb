@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "decision"
+require_relative "unbranched"
 
 module Cutter
   module BuildCop
@@ -22,13 +23,13 @@ module Cutter
         jobs = failure.red_jobs
         said("It tested #{shorts.size} commits #{jobs.since}, from #{shorts.first} to #{shorts.last}, and one of " \
              "them broke #{failure.shown_branch}. To find it, the build cop pushes #{branch.shown} and starts CI " \
-             "there, to judge #{branch.short} by #{jobs.judging}.#{beside_it}")
+             "there, to judge #{branch.short} by #{jobs.judging}.#{beside_it}#{branch.caveat}")
       end
 
       def take(hands)
         # The try starts first, so that its jobs run while the others do.
         child = @child
-        hands.bisect(@trial) || (hands.rerun(child) if child)
+        hands.bisect(@trial) { Unbranched.new(failure, @trial).instead(it) } || (hands.rerun(child) if child)
       end
 
       private

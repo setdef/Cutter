@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "repeat"
+require_relative "unbranched"
 
 module Cutter
   module BuildCop
@@ -18,7 +19,7 @@ module Cutter
       def take(hands)
         # The earlier commit starts first, so that its jobs run while the
         # others do.
-        @again.take(hands) { hands.bisect(it) } || super
+        @again.take(hands) { |trial| hands.bisect(trial) { Unbranched.new(failure, trial).instead(it) } } || super
       end
     end
   end

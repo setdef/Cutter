@@ -2,7 +2,7 @@
 
 require "test_helper"
 require "support/clone_test_case"
-require "cutter/build_cop/refused"
+require "cutter/build_cop/unpushed"
 
 class BuildCopCloneRefusalTest < CloneTestCase
   REFUSAL = "GitHub refused the push to trunk: [remote rejected] (pre-receive hook declined)"
@@ -12,7 +12,7 @@ class BuildCopCloneRefusalTest < CloneTestCase
     decline
     pushed = clone.push
 
-    assert_equal [Cutter::BuildCop::Refused, REFUSAL], [pushed.class, pushed.to_s]
+    assert_equal [Cutter::BuildCop::Unpushed, REFUSAL], [pushed.class, pushed.to_s]
   end
 
   private

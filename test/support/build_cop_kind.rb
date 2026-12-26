@@ -5,6 +5,7 @@ require "support/build_cop_child"
 require "support/canned_app"
 require "support/canned_build_cop"
 require "support/canned_issues"
+require "support/refused_push"
 
 # A kind of run of exe/build-cop: whether it reverts, the token on standard
 # input, whether it has a GitHub App, the file GitHub says the commit that
@@ -34,6 +35,8 @@ class BuildCopKind
     BareTrunk.open(CODE => "csv = true\n") do |trunk|
       trunk.push({ CODE => "csv = false\n" }, "feat: writes CSV")
       broke = kind.answer(stand_in, trunk.shas)
+      # GitHub refuses the run's token a workflow file no branch's tip has.
+      RefusedPush.once(trunk.url) if kind.file == WORKFLOW
       [*BuildCopChild.run(stand_in.url, trunk.server_url, kind), stand_in.requests, trunk.log, broke]
     end
   end

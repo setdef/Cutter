@@ -74,7 +74,7 @@ When the parent's run failed too, the parent may be the commit that broke trunk,
 
 The build cop reverts only what it can revert safely and push with the token it has:
 
-- **A commit that changes a workflow file.** The run's token can't push a change to `.github/workflows/`, and reverting such a commit changes that file back. Without a GitHub App, the build cop reports the commit instead. A GitHub App lets it revert such a commit.
+- **A commit that changes a workflow file, where GitHub refuses the revert.** GitHub refuses the run's token a push that leaves a workflow file as no branch's tip has it, and reverting such a commit changes that file back. The build cop tries the push, and when GitHub refuses it, reverts the commit with a GitHub App's token, or without an App reports the commit.
 - **A merge commit,** whose revert needs a choice of parent.
 - **A commit whose lines later commits changed,** because its revert would have to choose what to keep of them. A later commit that only added lines beside the commit's, as the next entry in a changelog does, doesn't stop the build cop: it takes the commit's lines out and keeps the later ones, as [A revert beside later lines](../reference/build-cop.md#a-revert-beside-later-lines) describes.
 - **A commit whose message has the line `This reverts commit SHA.`,** which may be a revert whose subject a person rewrote. Reverting it would bring back the change it reverted.

@@ -30,6 +30,8 @@ module Cutter
 
       def bisect(trial)
         trial.start(@github, @starts, "the build cop's next run starts it there again")
+      rescue GitHub::Rejected
+        yield(GitHub::Error.caught) || raise
       end
 
       def try(trial)

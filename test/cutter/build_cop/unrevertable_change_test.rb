@@ -4,14 +4,6 @@ require "test_helper"
 require "support/build_cop_test_case"
 
 class BuildCopUnrevertableChangeTest < BuildCopTestCase
-  def test_reports_a_commit_that_changes_a_workflow_file
-    hold(files: { BROKE.sha => ["lib/invoice.rb", ".github/workflows/ci.yml"] })
-
-    assert_reported("it changes .github/workflows/ci.yml, and GitHub refuses a push made with the run's token that " \
-                    "changes a workflow file",
-                    "though the commit before it, #{PASSED.short}, wasn't tried again")
-  end
-
   def test_reverts_a_commit_that_changes_a_file_beside_the_workflows
     hold(files: { BROKE.sha => [".github/actionlint.yaml", ".github/workflows.md"] })
 
