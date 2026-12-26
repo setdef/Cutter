@@ -31,6 +31,8 @@ module Cutter
 
       def first_to = "fails #{failed}"
 
+      def since = "since the last passing run"
+
       def listed(url) = "Failed jobs, in #{url}:\n\n#{failed.lines}"
 
       def to_s = JobList.new(@jobs).to_s

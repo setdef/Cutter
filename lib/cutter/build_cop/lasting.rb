@@ -14,7 +14,7 @@ module Cutter
       end
 
       def decision
-        wait = @failure.runner_wait
+        wait = @failure.guarded.runner_wait
         run = @tried.run
         return Look.new(@failure.before(@tried.placed)) if wait.due?(run, @tried.ended)
 

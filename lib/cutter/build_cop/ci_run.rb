@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "attempts"
 require_relative "run_page"
 require_relative "settled_run"
 
@@ -40,9 +41,7 @@ module Cutter
         # attempt failed can end canceled. The run is judged by its latest
         # attempt that ended as success, failure, or timed out, not by the
         # latest.
-        attempt = @attempt
-        attempt = github.attempt(id, attempt.number - 1) until attempt.counted? || !attempt.again?
-        SettledRun.new(self, attempt, label)
+        SettledRun.new(self, Attempts.new(id, @attempt, github).newest(&:counted?), label)
       end
 
       def latest(label) = SettledRun.new(self, @attempt, label)

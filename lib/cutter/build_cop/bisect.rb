@@ -19,9 +19,10 @@ module Cutter
       def summary
         shorts = @commits.map(&:short)
         branch = @trial.branch
-        said("It tested #{shorts.size} commits since the last passing run, from #{shorts.first} to #{shorts.last}, " \
-             "and one of them broke #{failure.shown_branch}. To find it, the build cop pushes #{branch.shown} and " \
-             "starts CI there, to judge #{branch.short} by #{failure.red_jobs.judging}.#{beside_it}")
+        jobs = failure.red_jobs
+        said("It tested #{shorts.size} commits #{jobs.since}, from #{shorts.first} to #{shorts.last}, and one of " \
+             "them broke #{failure.shown_branch}. To find it, the build cop pushes #{branch.shown} and starts CI " \
+             "there, to judge #{branch.short} by #{jobs.judging}.#{beside_it}")
       end
 
       def take(hands)

@@ -3,6 +3,7 @@
 require_relative "batch"
 require_relative "ci_run"
 require_relative "failure"
+require_relative "judgment"
 require_relative "leftovers"
 require_relative "quiet"
 require_relative "report"
@@ -37,7 +38,7 @@ module Cutter
         # replaced, neither passed nor failed, so its commits belong to the
         # next run that did.
         run = @runs.newest { settle(it, github) }
-        run&.failed? ? Failure.new(self, run, github, clones).decision : undisturbed(run, github)
+        run&.failed? ? Judgment.new(Failure.new(self, run, github, clones)).decision : undisturbed(run, github)
       end
 
       def judge(failure) = batch(failure)&.decision || Report.new(failure, unbased)
@@ -50,7 +51,7 @@ module Cutter
 
       private
 
-      def batch(failure) = @runs.pass_before(failure.run)&.then { Batch.since(it, failure) }
+      def batch(failure) = @runs.pass_before(failure.run)&.then { Batch.since(failure.settle(it), failure) }
 
       def undisturbed(run, github)
         quiet = self.class::QUIET.new(@name)

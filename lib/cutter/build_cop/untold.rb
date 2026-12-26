@@ -31,7 +31,7 @@ module Cutter
       def placed = failure.before(@run.placed(place))
 
       def settled
-        stall = Stalled.in(@jobs, failure.runner_wait)
+        stall = Stalled.in(@jobs, failure.guarded.runner_wait)
         return unrun unless stall
 
         # The report says where the trial ran itself.

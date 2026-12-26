@@ -22,7 +22,7 @@ module Cutter
       private
 
       def refused(barrier)
-        "It tested #{@suspects.size} commits since the last passing run, and #{barrier}, so a `bisect/` " \
+        "It tested #{@suspects.size} commits #{@failure.red_jobs.since}, and #{barrier}, so a `bisect/` " \
           "branch at a commit before it would hold a workflow file that #{@failure.shown_branch} doesn't, and GitHub " \
           "refuses to make such a branch with the run's token. The build cop doesn't bisect them."
       end

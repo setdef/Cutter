@@ -261,6 +261,21 @@ module Cutter
       @conclusion: String?
     end
 
+    # The attempts of one run, from its latest back.
+    class Attempts
+      # Takes `run`, the run's ID, and `latest`, its latest attempt, and asks
+      # `github` for each before it.
+      def initialize: (Integer run, Attempt latest, _GitHub github) -> void
+
+      # Returns the newest attempt for which the block returns true, or the first
+      # when it does for none. Asks GitHub for no attempt before it.
+      def newest: () { (Attempt attempt) -> boolish } -> Attempt
+
+      @run: Integer
+      @latest: Attempt
+      @github: _GitHub
+    end
+
     # One run of the caller's CI workflow.
     class CIRun
       # What the summary calls a run of the CI workflow: `CI run`.
@@ -619,6 +634,10 @@ module Cutter
       # `fails`, and the jobs that failed, named.
       def first_to: () -> String
 
+      # Returns what the build cop counts the run's commits from, for a place
+      # after the word "commits": `since the last passing run`.
+      def since: () -> String
+
       # Returns the paragraph of a revert's message about the run at `url`:
       # `Failed jobs, in URL:`, and the name of each that failed on one line, as
       # RedJob#on_a_line gives it, after `- `, one to a line.
@@ -865,7 +884,7 @@ module Cutter
       # failed, passing over every run that did neither: when it passed, there
       # is nothing to do but to stop the tries that a red run before it left,
       # and when no run did either, nothing at all; when it failed,
-      # Failure#decision decides.
+      # Judgment#decision decides.
       def decision: (_GitHub github, _Clones clones) -> _Decision
 
       # Returns the next step for `failure`, the branch's newest counted run,
@@ -966,15 +985,6 @@ module Cutter
       # Verbatim.
       def shown_branch: () -> String
 
-      # Returns the next step: what the branch's judge decides, as Branch#judge
-      # does, once Reruns#decision decides nothing, and otherwise what that
-      # decides. A step that runs jobs that failed again goes through
-      # Branch#paired, which tries the commit before at the same time.
-      def decision: () -> _Decision
-
-      # Returns the branch's Branch#runner_wait.
-      def runner_wait: () -> RunnerWait
-
       # Returns the red jobs of the attempt that judges the run, asking
       # GitHub once.
       def red_jobs: () -> RedJobs
@@ -1003,10 +1013,6 @@ module Cutter
       # first, asking GitHub.
       def since: (String commit) -> Array[Commit]
 
-      # Returns the next step for `suspects`, several commits the run tested,
-      # as the branch decides it in Branch#several.
-      def several: (Array[Commit] suspects) -> _Decision
-
       # Returns `run`, another run of the branch, as Branch#settle judges it.
       def settle: (CIRun run) -> SettledRun
 
@@ -1022,6 +1028,21 @@ module Cutter
       @clone: _Clone?
       @reverts: Reverts?
 
+    end
+
+    # What the build cop does about the failure of a run.
+    class Judgment
+      # Judges `failure`.
+      def initialize: (Failure failure) -> void
+
+      # Returns the next step: what the branch's judge decides, as Branch#judge
+      # does, once Reruns#decision decides nothing, and otherwise what that
+      # decides. A step that runs jobs that failed again goes through
+      # Branch#paired, which tries the commit before at the same time.
+      def decision: () -> _Decision
+
+      @failure: Failure
+      @guarded: Branch
     end
 
     # How long the build cop runs again a run whose failed jobs never got a
@@ -1125,21 +1146,43 @@ module Cutter
       @commits: Array[Commit]
     end
 
+    # The commits that a red run tested since an earlier run.
+    class Tested
+      # The commits, oldest first.
+      attr_reader commits: Array[Commit]
+
+      # Holds `commits`, oldest first, which came after `pass`. `how` is a clause
+      # that says what passed in that run, such as `which passed`.
+      def initialize: (SettledRun pass, Array[Commit] commits, String how) -> void
+
+      # Returns the full SHA of the commit the earlier run tested.
+      def start: () -> String
+
+      # Returns the full SHA of that commit and of each commit since.
+      def shas: () -> Array[String]
+
+      # Returns why none of the commits broke the branch, as a sentence: there
+      # are none, or they undo one another.
+      def unbroken: () -> String
+
+      @pass: SettledRun
+      @how: String
+    end
+
     # The commits a failed run tested since the newest earlier run on its
     # branch that passed.
     class Batch
-      # Returns the batch that `failure`'s run tested since `pass`.
-      def self.since: (CIRun | SettledRun pass, Failure failure) -> Batch
+      # Returns the batch that `failure`'s run tested since `run`, which passed.
+      def self.since: (SettledRun run, Failure failure) -> Batch
 
-      # Makes the batch of `commits`, oldest first, that `failure`'s run
-      # tested since `pass`, the run that passed.
-      def initialize: (Failure failure, Array[Commit] commits, CIRun | SettledRun pass) -> void
+      # Makes the batch of the commits of `tested` that `failure`'s run tested.
+      def initialize: (Failure failure, Tested tested) -> void
 
       # Returns the next step for the batch's Suspects: what HeldRevert#decision
       # decides, when a commit on the branch after the run's reverts a suspect,
       # after which the build cop stops the tries of the batch's commits; a
       # Report when there is no suspect; what Sole#decision decides for one;
-      # and, for several, what Failure#several decides.
+      # and, for several, what Branch#several decides.
       def decision: () -> _Decision
 
       # Returns what Sole#beside does with `rerun`, or `rerun` when there isn't
@@ -1147,13 +1190,12 @@ module Cutter
       def beside: (_Decision rerun) -> _Decision
 
       @failure: Failure
-      @commits: Array[Commit]
+      @tested: Tested
       @suspects: Suspects
-      @pass: CIRun | SettledRun
 
       private def tried: () -> Array[Trial]
       private def by_size: (Array[Commit] suspects) -> _Decision
-      private def none: () -> String
+      private def several: (Array[Commit] suspects) -> _Decision
       private def sole: () -> Sole?
     end
 
@@ -1535,8 +1577,8 @@ module Cutter
     # A commit the build cop holds to blame for a branch's failure, and why.
     class Blame
       # Returns the blame of `commit`, the one suspect of the commits `among`
-      # that a run tested.
-      def self.alone: (Commit commit, among: Array[Commit]) -> Blame
+      # that a run tested. `since` is RedJobs#since of the run's red jobs.
+      def self.alone: (Commit commit, String since, among: Array[Commit]) -> Blame
 
       # The commit.
       attr_reader commit: Commit

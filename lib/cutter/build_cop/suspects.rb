@@ -17,7 +17,7 @@ module Cutter
 
       def alone
         commit, *others = to_a
-        Blame.alone(commit, among: @commits) if commit && others.empty?
+        Blame.alone(commit, @failure.red_jobs.since, among: @commits) if commit && others.empty?
       end
 
       private

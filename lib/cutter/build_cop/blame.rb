@@ -3,9 +3,9 @@
 module Cutter
   module BuildCop
     class Blame
-      def self.alone(commit, among:)
+      def self.alone(commit, since, among:)
         set_aside = " that none of the others undoes" if among.size > 1
-        new(commit, "#{commit.short} is the only commit it tested since the last passing run#{set_aside}")
+        new(commit, "#{commit.short} is the only commit it tested #{since}#{set_aside}")
       end
 
       # @dynamic commit, note

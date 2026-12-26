@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "batch"
+require_relative "judgment"
 require_relative "waiting"
 
 module Cutter
@@ -16,7 +17,7 @@ module Cutter
         return batch.decision if @parent.passed?
         # The parent's run, red too, is judged first: its commit may be the
         # one that broke the branch.
-        return @failure.before(@parent).decision if @parent.failed?
+        return Judgment.new(@failure.before(@parent)).decision if @parent.failed?
 
         @parent.ended? ? unjudged : waiting
       end

@@ -3,19 +3,19 @@
 require_relative "held_revert"
 require_relative "report"
 require_relative "sole"
+require_relative "tested"
 require_relative "suspects"
 require_relative "tidied"
 
 module Cutter
   module BuildCop
     class Batch
-      def self.since(pass, failure) = new(failure, failure.since(pass.commit), pass)
+      def self.since(run, failure) = new(failure, Tested.new(run, failure.since(run.commit), "which passed"))
 
-      def initialize(failure, commits, pass)
+      def initialize(failure, tested)
         @failure = failure
-        @commits = commits
-        @suspects = Suspects.new(failure, commits)
-        @pass = pass
+        @tested = tested
+        @suspects = Suspects.new(failure, tested.commits)
       end
 
       def decision
@@ -27,19 +27,15 @@ module Cutter
 
       private
 
-      def tried = @failure.guarded.trials.left([@pass.commit, *@commits.map(&:sha)])
+      def tried = @failure.guarded.trials.left(@tested.shas)
 
       def by_size(suspects)
-        suspects.empty? ? Report.new(@failure, none) : sole&.decision || @failure.several(suspects)
+        suspects.empty? ? Report.new(@failure, @tested.unbroken) : sole&.decision || several(suspects)
       end
 
-      def none
-        return "It tested no commit since #{@pass}, which passed." if @commits.empty?
+      def several(suspects) = @failure.guarded.several(@failure, suspects)
 
-        "The commits it tested since #{@pass}, which passed, undo one another."
-      end
-
-      def sole = @suspects.alone&.then { Sole.new(@failure, it, @pass.commit) }
+      def sole = @suspects.alone&.then { Sole.new(@failure, it, @tested.start) }
     end
   end
 end

@@ -25,7 +25,7 @@ module Cutter
                              "before it, or from outside the code, and the build cop reverts nothing.", commit: @commit)
       end
 
-      def bisecting = "bisecting the #{@suspects.size} commits it tested since the last passing run found"
+      def bisecting = "bisecting the #{@suspects.size} commits it tested #{@failure.red_jobs.since} found"
 
       private
 

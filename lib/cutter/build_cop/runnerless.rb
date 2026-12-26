@@ -14,7 +14,7 @@ module Cutter
       def decision
         # A job that never got a runner ran none of the commit's code, so its
         # failure is no commit's.
-        return Rerun.new(@failure) unless @failure.runner_wait.over?(@failure.run)
+        return Rerun.new(@failure) unless @failure.guarded.runner_wait.over?(@failure.run)
 
         Report.new(@failure, "#{@failure.red_jobs} never got a runner, which is not a failure of any commit, so the " \
                              "build cop reverts nothing, and it runs such a run's failed jobs again only " \
