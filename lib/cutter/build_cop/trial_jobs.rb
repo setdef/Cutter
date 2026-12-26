@@ -22,24 +22,14 @@ module Cutter
       def final?
         # A rerun of the failed jobs that is still due may run a job that GitHub
         # skipped for them.
-        !@run.failed? || @run.rerun? || !started?
-      end
-
-      def blocked?
-        # GitHub doesn't say why it skipped a job. In a run that failed, a job
-        # that this one needs may have.
-        @run.failed? && missing?
+        !@run.failed? || !started? || (@run.rerun? && failed.beyond(twice.names).none?)
       end
 
       def failed = @red.failed.among(@wanted)
 
       def failed? = failed.any?
 
-      def missing?
-        # No rerun runs a job that GitHub skips for its `if:`, or that the
-        # workflow lacks at this commit.
-        final? && unrun.any? && [stranded, canceled].none?(&:any?)
-      end
+      def twice = @twice ||= @shown.twice(failed)
 
       def stranded = @red.stranded.among(@wanted)
 

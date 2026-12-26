@@ -3,7 +3,7 @@
 require_relative "abreast"
 require_relative "found"
 require_relative "repeat"
-require_relative "reruns"
+require_relative "rerun_limit"
 require_relative "unsettled"
 
 module Cutter
@@ -17,7 +17,7 @@ module Cutter
 
       def failing = @tried.failed
 
-      def failings = failure.failings(tried || failure.run)
+      def failings = failings_in(tried || failure.run)
 
       def trials = @judge.branches
 
@@ -41,7 +41,7 @@ module Cutter
 
       def tried = @tried.run
 
-      def unspent(*others) = Reruns.unspent([tried, *others])
+      def unspent(*others) = RerunLimit.unspent([tried, *others])
 
       def runs
         # Once a failure that kept the branch red has ended, the branch's own

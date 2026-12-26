@@ -6,7 +6,7 @@ require "support/retrial_test_case"
 class BuildCopRetrialCanceledTriesTest < RetrialTestCase
   # GitHub canceled each run of the try, as it does one whose only job hangs past
   # its time limit.
-  LIMIT = Cutter::BuildCop::Reruns::ATTEMPTS
+  LIMIT = Cutter::BuildCop::RerunLimit::ATTEMPTS
 
   def test_counts_the_runs_of_a_try_that_were_canceled
     canceled_tries(LIMIT)

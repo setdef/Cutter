@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "history"
 require_relative "job_list"
 require_relative "passes"
 
@@ -27,6 +28,8 @@ module Cutter
       def passes = Passes.new(newest.passed + jobs.passed)
 
       def tells?(wanted) = @run.attempt.told? || passes.first_of(wanted)
+
+      def twice(list) = History.new(@run, @github).twice(list)
 
       def ended(names) = JobList.new(newest.red + jobs.red).named(names).ended
 

@@ -24,8 +24,9 @@ class BuildCopRerunCanceledTest < BuildCopAttemptTestCase
     after_two_canceled_reruns
 
     assert_equal "**trunk**: CI run [2](#{PAGE}/2) failed. Its 2 reruns didn't show whether its failed jobs fail " \
-                 "again, and the build cop runs a run's failed jobs again only until the run has 3 attempts, so it " \
-                 "reverts nothing. trunk stays red until a person fixes it.", decision.summary
+                 "again. The build cop stops running them again once GitHub has canceled 2 reruns in a row, or none " \
+                 "of 3 attempts shows a job that failed, so it reverts nothing. trunk stays red until a person fixes " \
+                 "it.", decision.summary
   end
 
   def test_reverts_nothing_for_a_run_with_three_attempts

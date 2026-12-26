@@ -34,6 +34,8 @@ module Cutter
           "#{commit.short}'s: it began before it, or outside the repository, and the build cop reverts nothing."
       end
 
+      def failings_in(run) = @failure.history.failings(run)
+
       def bisecting = "bisecting the #{@suspects.size} commits it tested #{@failure.red_jobs.since} found"
 
       private

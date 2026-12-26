@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "rerun"
 require_relative "reruns"
 
 module Cutter
@@ -10,9 +11,24 @@ module Cutter
       end
 
       def decision
-        # A flaky job passes when it runs again, so nothing else runs until the
-        # failed jobs have failed twice.
-        Reruns.new(@failure).decision || @failure.guarded.judge(@failure)
+        # A flaky job passes when it runs again, so nothing else runs until a job
+        # has failed twice.
+        reruns = Reruns.new(@failure)
+        reruns.decision || judged(reruns)
+      end
+
+      private
+
+      def judged(reruns)
+        step = @failure.guarded.judge(repeated(reruns))
+        # A job that failed for the first time in the newest attempt may still show
+        # a commit that broke it.
+        step.stops? && reruns.due? ? Rerun.new(@failure) : step
+      end
+
+      def repeated(reruns)
+        # A run that never started has no job that failed.
+        @failure.red_jobs.started? ? @failure.only(reruns.twice) : @failure
       end
     end
   end

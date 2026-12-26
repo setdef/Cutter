@@ -5,6 +5,8 @@ require_relative "../series"
 module Cutter
   module BuildCop
     class JobList
+      def self.failed(jobs) = new(jobs.select { it.ending == :failed })
+
       def initialize(jobs)
         @jobs = jobs
       end

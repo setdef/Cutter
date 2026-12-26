@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "reruns"
+require_relative "rerun_limit"
 require_relative "shown"
 require_relative "unshown"
 
@@ -22,7 +22,7 @@ module Cutter
 
       def spent?
         # Each run that GitHub canceled shows as little as a canceled attempt.
-        @runs.count { !it.latest(@label).attempt.told? } >= Reruns::ATTEMPTS
+        @runs.count { !it.latest(@label).attempt.told? } >= RerunLimit::ATTEMPTS
       end
 
       def shown(github, wanted) = running(github) || telling(github, wanted) || Unshown.new

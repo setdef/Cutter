@@ -2,7 +2,7 @@
 
 require_relative "job_list"
 require_relative "report"
-require_relative "reruns"
+require_relative "rerun_limit"
 require_relative "try_again"
 
 module Cutter
@@ -50,8 +50,8 @@ module Cutter
       private
 
       def canceled(failure)
-        Report.new(failure, "GitHub canceled #{Reruns::ATTEMPTS} runs or more #{@trial.branch.place}, so the build " \
-                            "cop can't tell whether that commit fails #{@wanted}, and reverts nothing.")
+        Report.new(failure, "GitHub canceled #{RerunLimit::ATTEMPTS} runs or more #{@trial.branch.place}, so the " \
+                            "build cop can't tell whether that commit fails #{@wanted}, and reverts nothing.")
       end
     end
   end

@@ -28,7 +28,9 @@ class HeldCI < Data.define(:runs, :jobs, :trunk, :files, :error, :branches, :pus
     # has none yet.
     red = jobs.fetch(run, [])
     ended = Ended.new(JobTimes.ended(red), JobTimes.started(names_of(run, red)))
-    attempt < attempts_of(run) ? ended.earlier : ended
+    # The first of several attempts failed first.
+    first = attempts_of(run) > 1 ? ended.earlier : ended
+    { 1 => first }.fetch(attempt, ended)
   end
 
   def names_of(run, red) = passed.fetch(run) { jobs.key?(run) ? %w[test lint] - red.map(&:to_s) : [] }

@@ -4,7 +4,7 @@ require_relative "blocked"
 require_relative "fault"
 require_relative "job_again"
 require_relative "looks"
-require_relative "reruns"
+require_relative "rerun_limit"
 require_relative "trial_jobs"
 require_relative "untold"
 require_relative "verdict"
@@ -34,13 +34,13 @@ module Cutter
       def surplus = []
 
       def pending(steps)
-        (@jobs.blocked? ? Blocked.new(steps.failure, self) : Untold.new(@trial, run, @jobs, steps)).decision
+        (blocked? ? Blocked.new(steps.failure, self) : Untold.new(@trial, run, @jobs, steps)).decision
       end
 
       def unpassed(retrial)
-        return retrial.lasting(self) if @verdict.fails? || @jobs.blocked?
+        return retrial.lasting(self) if @verdict.fails? || blocked?
 
-        @jobs.missing? ? retrial.unrun(self) : pending(retrial.steps)
+        @verdict.missing? ? retrial.unrun(self) : pending(retrial.steps)
       end
 
       def passes = @shown.passes
@@ -53,9 +53,17 @@ module Cutter
 
       def short = @trial.branch.short
 
-      def spent? = Reruns.spent?(run)
+      def spent? = RerunLimit.spent?(run)
 
       def again(jobs) = JobAgain.new(@shown, short, jobs)
+
+      private
+
+      def blocked?
+        # GitHub doesn't say why it skipped a job. In a run that failed, a job
+        # that this one needs may have.
+        run.failed? && @verdict.missing?
+      end
     end
   end
 end

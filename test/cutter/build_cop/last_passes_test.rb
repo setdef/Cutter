@@ -15,7 +15,8 @@ class BuildCopLastPassesTest < SkippedTestCase
   def test_looks_no_further
     skip_in(LOOKED)
 
-    assert_equal ["report", LOOKED + 1], [decision.action, github.requests.count(:attempt_jobs)]
+    # It asks for the jobs of both attempts of the red run too.
+    assert_equal ["report", LOOKED + 2], [decision.action, github.requests.count(:attempt_jobs)]
   end
 
   def test_passes_over_a_run_that_neither_passed_nor_failed

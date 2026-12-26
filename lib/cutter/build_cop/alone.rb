@@ -3,7 +3,7 @@
 require_relative "bisected"
 require_relative "culprit"
 require_relative "repeat"
-require_relative "reruns"
+require_relative "rerun_limit"
 require_relative "sole_steps"
 require_relative "unsettled"
 
@@ -24,7 +24,7 @@ module Cutter
 
       def failing = @failure.red_jobs.failed
 
-      def failings = @failure.failings(@failure.run)
+      def failings = @failure.history.failings(@failure.run)
 
       def trials = [@trial].select(&:left?)
 
@@ -32,7 +32,7 @@ module Cutter
         Culprit.new(@failure.only(jobs), @blame.with(", while #{earlier} passes #{jobs} in #{run}")).decision
       end
 
-      def spent? = Reruns.spent?(@failure.run)
+      def spent? = RerunLimit.spent?(@failure.run)
 
       def again(apart) = @steps.trying(apart.again, passed(apart))
 

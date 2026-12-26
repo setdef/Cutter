@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "earlier_runs"
-require_relative "failings"
+require_relative "history"
 require_relative "red_jobs"
 require_relative "reverts"
 require_relative "verbatim"
@@ -33,7 +33,7 @@ module Cutter
 
       def last_passes(pass) = EarlierRuns.new(@guarded, @run, @github).last_passes(red_jobs.failed, pass)
 
-      def failings(run) = Failings.new(run, @run, @github)
+      def history = @history ||= History.new(@run, @github)
 
       def later = @later ||= @github.commits(@run.commit, branch)
 

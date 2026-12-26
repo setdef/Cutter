@@ -9,17 +9,23 @@ module Cutter
       end
 
       def fails?
-        # A job that failed on the branch and again in a rerun on the trial
-        # says the commit fails as the branch did. A run that never started
-        # failed no job, so a trial repeats it only by not starting either.
-        @started ? @jobs.final? && @jobs.failed? : !@jobs.started?
+        # A job that failed on the branch and twice in the trial says the commit
+        # fails as the branch did. A run that never started failed no job, so a
+        # trial repeats it only by not starting either.
+        @started ? @jobs.twice.any? : !@jobs.started?
       end
 
-      def passes? = !@started || (@jobs.final? && seen?)
+      def passes? = !@started || (ended? && @jobs.unrun.none?)
+
+      def missing?
+        # No rerun runs a job that GitHub skips for its `if:`, or that the
+        # workflow lacks at this commit.
+        ended? && @jobs.unrun.any?
+      end
 
       private
 
-      def seen? = [@jobs.stranded, @jobs.canceled, @jobs.unrun].none?(&:any?)
+      def ended? = @jobs.final? && [@jobs.stranded, @jobs.canceled].none?(&:any?)
     end
   end
 end

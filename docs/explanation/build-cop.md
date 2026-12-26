@@ -10,7 +10,7 @@ A fix in a later commit takes as long as its author takes to find the cause, wri
 
 ## Telling a broken commit from a flaky test
 
-A test that fails now and then, for reasons outside the commit, would otherwise get good commits reverted. So the build cop runs a red run's failed jobs once more before it acts. If they pass, it does nothing. If they fail again, either the commit broke them, or something outside your code did, which [the commit before](#telling-a-broken-commit-from-an-outage) tells. It waits for a rerun that is still going, and when a newer push replaced the rerun before it ran, it runs the failed jobs again, up to two times.
+A test that fails now and then, for reasons outside the commit, would otherwise get good commits reverted. So the build cop runs a red run's failed jobs once more before it acts. If they pass, it does nothing. If they fail again, either the commit broke them, or something outside your code did, which [the commit before](#telling-a-broken-commit-from-an-outage) tells. It waits for a rerun that is still going, and when a newer push replaced the rerun before it ran, it runs the failed jobs again, up to two times. Each job needs two failures for itself: one that first ran in a rerun, because a job it needs had failed before, has failed only once.
 
 The build cop judges a run it starts on a `bisect/` branch the same way, so a flaky job doesn't point it at the wrong commit of a batch: a commit fails only when its failed jobs fail again.
 

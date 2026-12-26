@@ -3,7 +3,7 @@
 require_relative "bisected"
 require_relative "repeat"
 require_relative "report"
-require_relative "reruns"
+require_relative "rerun_limit"
 
 module Cutter
   module BuildCop
@@ -20,7 +20,7 @@ module Cutter
         return ended(report) if last.passes.failed_since(@failure.red_jobs.failed).any?
 
         run = @failure.run
-        Reruns.spent?(run) ? ended(untold) : Repeat.new(@failure, [run], finding)
+        RerunLimit.spent?(run) ? ended(untold) : Repeat.new(@failure, [run], finding)
       end
 
       private

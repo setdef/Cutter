@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "reruns"
+require_relative "rerun_limit"
 
 module Cutter
   module BuildCop
@@ -19,7 +19,7 @@ module Cutter
         # again once the middle has started, so the build cop starts both at once.
         return unless span.last_step?
 
-        Reruns.unspent([@judge.tried(@suspects.fetch(span.failed).sha).run]).first
+        RerunLimit.unspent([@judge.tried(@suspects.fetch(span.failed).sha).run]).first
       end
     end
   end

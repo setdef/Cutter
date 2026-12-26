@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "reruns"
+require_relative "rerun_limit"
 
 module Cutter
   module BuildCop
@@ -9,7 +9,7 @@ module Cutter
         @jobs = jobs
         # A rerun in which the job was canceled shows as little as a rerun that
         # was canceled, so the run gets as many attempts.
-        @attempts = Reruns::ATTEMPTS
+        @attempts = RerunLimit::ATTEMPTS
       end
 
       def any? = @jobs.any?

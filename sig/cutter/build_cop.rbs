@@ -570,6 +570,9 @@ module Cutter
 
     # Jobs of a CI run that didn't pass, in GitHub's order.
     class JobList
+      # Returns those of `jobs` that failed.
+      def self.failed: (Array[RedJob] jobs) -> JobList
+
       # Holds `jobs`.
       def initialize: (Array[RedJob] jobs) -> void
 
@@ -652,6 +655,29 @@ module Cutter
       @attempts: Array[_AttemptJobs]?
 
       private def attempts: () -> Array[_AttemptJobs]
+    end
+
+    # How a run's commit failed so far.
+    class History
+      # Reads the attempts of `run` before the one that judges it, asking `github`
+      # once for each, when first needed.
+      def initialize: (SettledRun run, _GitHub github) -> void
+
+      # Returns how the commit of `run` failed, in the attempts of `run`, and in
+      # those of this run when it is of the same commit.
+      def failings: (SettledRun run) -> Failings
+
+      # Returns the jobs of `list`, those that failed in the attempt that judges the
+      # run, that failed in an earlier one too. A job that an attempt didn't run
+      # again counts once.
+      def twice: (JobList list) -> JobList
+
+      @run: SettledRun
+      @github: _GitHub
+      @earlier: JobList?
+
+      private def again?: (RedJob job) -> bool
+      private def earlier: () -> JobList
     end
 
     # The red jobs of one CI run, in GitHub's order.
@@ -1067,9 +1093,8 @@ module Cutter
       # `pass`, the last run before this one that passed.
       def last_passes: (SettledRun pass) -> LastPasses
 
-      # Returns how the commit of `run` failed, in the attempts of `run`, and in
-      # those of this run when it is of the same commit.
-      def failings: (SettledRun run) -> Failings
+      # Returns how the run's commit failed so far, the same object each time.
+      def history: () -> History
 
       # Returns the commits on the branch after the run's commit, oldest
       # first, asking GitHub once.
@@ -1106,6 +1131,7 @@ module Cutter
       @github: _GitHub
       @clones: _Clones
       @red_jobs: RedJobs?
+      @history: History?
       @later: Array[Commit]?
       @clone: _Clone?
       @reverts: Reverts?
@@ -1120,10 +1146,15 @@ module Cutter
       def initialize: (Failure failure) -> void
 
       # Returns the next step: what Reruns#decision decides, and what the branch's
-      # judge does, as Branch#judge says, once that decides nothing.
+      # judge does, as Branch#judge says, for the jobs that failed twice, once that
+      # decides nothing. When that leaves the branch to a person, and another job
+      # has failed only once, returns a Rerun.
       def decision: () -> _Decision
 
       @failure: Failure
+
+      private def judged: (Reruns reruns) -> _Decision
+      private def repeated: (Reruns reruns) -> Failure
     end
 
     # The runs of a branch before a red one.
@@ -1238,39 +1269,64 @@ module Cutter
       @last_attempt: Integer
     end
 
-    # A failed run that no rerun of its failed jobs has judged yet.
-    class Reruns
-      # The attempts a run gets: its first, and two reruns of its failed
-      # jobs.
+    # How often the build cop runs a run's failed jobs again.
+    class RerunLimit
+      # The attempts a run gets while none of them shows a job that failed.
       ATTEMPTS: Integer
 
-      # Returns true when `run` gets no more attempts, since GitHub canceled the
-      # last ATTEMPTS - 1 of them.
+      # How many reruns in a row GitHub cancels before a run gets no more.
+      CANCELED: Integer
+
+      # Returns true when GitHub canceled the last CANCELED attempts of `run`.
       def self.spent?: (SettledRun run) -> bool
 
       # Returns those of `runs` that are a run and get more attempts, as .spent?
       # says.
       def self.unspent: (Array[SettledRun?] runs) -> Array[SettledRun]
 
+      # Limits the reruns of `run`, in which `failed` are the jobs that failed.
+      def initialize: (SettledRun run, JobList failed) -> void
+
+      # Returns true when the run gets more attempts.
+      def left?: () -> bool
+
+      # Returns why it gets no more, as a sentence of a report.
+      def to_s: () -> String
+
+      @run: SettledRun
+      @failed: JobList
+      @attempts: Integer
+    end
+
+    # A failed run that no rerun of its failed jobs has judged yet.
+    class Reruns
       # Judges the attempts of the run of `failure`.
       def initialize: (Failure failure) -> void
 
       # Returns a Waiting, when the run's latest attempt is a rerun
       # that hasn't ended; what Runnerless#decision decides, when every red
-      # job never got a runner; nil, when an attempt after the first failed or
-      # timed out with a job that failed, or the run never started and has no
-      # jobs to run again, so the run's commits judge it; a Rerun, when the run
-      # has fewer than ATTEMPTS attempts; and otherwise a Report, which reverts
-      # nothing. A rerun that was canceled, or whose every red job was, shows
+      # job never got a runner; nil, when a job failed or timed out twice, or the run never started and has no
+      # jobs to run again, so the run's commits judge it; a Rerun, when a job
+      # failed once, until .spent? says that GitHub keeps canceling its reruns, or,
+      # when none failed, while the run has fewer than ATTEMPTS attempts; and
+      # otherwise a Report, which reverts nothing. A rerun that was canceled, or whose every red job was, shows
       # nothing of the commits, so it counts as none.
       def decision: () -> _Decision?
 
+      # Returns the failed jobs that failed twice, as History#twice says.
+      def twice: () -> JobList
+
+      # Returns true when a job has failed only once, and the run gets more attempts.
+      def due?: () -> bool
+
       @failure: Failure
       @run: SettledRun
+      @twice: JobList?
 
+      private def failed: () -> JobList
+      private def limit: () -> RerunLimit
       private def counted: (RedJobs jobs) -> (Rerun | Report)?
       private def waiting: () -> Waiting
-      private def exhausted: () -> String
     end
 
     # A failed run whose every red job never got a runner.
@@ -1446,7 +1502,7 @@ module Cutter
       def broke: (JobList jobs, SettledRun? run) -> _Decision
 
       # Returns true when the commit's run gets no more attempts, as
-      # Reruns.spent? says.
+      # RerunLimit.spent? says.
       def spent?: () -> bool
 
       # Returns the step that runs the failed jobs again at both the commit and the
@@ -2419,25 +2475,19 @@ module Cutter
       def started?: () -> bool
 
       # Returns true when the run didn't fail, when an attempt after its first
-      # failed, or when it never started, so that no rerun of its failed jobs
-      # is due.
+      # failed and no job that failed on the branch failed only once there, or when
+      # it never started, so that no rerun of its failed jobs is due.
       def final?: () -> bool
 
       # Returns true when a job that failed on the branch failed in the trial
       # too.
       def failed?: () -> bool
 
+      # Returns those of them that failed twice there, as History#twice says.
+      def twice: () -> JobList
+
       # Returns the jobs that failed on the branch and in the trial too.
       def failed: () -> JobList
-
-      # Returns true when a job that failed on the branch didn't run in the
-      # trial, and no rerun of the trial would run it.
-      def missing?: () -> bool
-
-      # Returns true when such a job is missing from a run that failed, where
-      # GitHub may have skipped it for a job it needs, or from one that never
-      # started.
-      def blocked?: () -> bool
 
       # Returns the jobs that failed on the branch and never got a runner in
       # the trial.
@@ -2455,6 +2505,7 @@ module Cutter
       @shown: Shown
       @run: SettledRun
       @wanted: JobList
+      @twice: JobList?
     end
 
     # Whether a trial's run repeats a failure of the branch.
@@ -2463,18 +2514,22 @@ module Cutter
       # in the trial.
       def initialize: (TrialJobs jobs, RedJobs wanted) -> void
 
-      # Returns true when a job that failed on the branch failed in the trial too, in
-      # an attempt after the first, or when neither run started.
+      # Returns true when a job that failed on the branch failed in the trial twice,
+      # or when neither run started.
       def fails?: () -> bool
 
       # Returns true when each job that failed on the branch passed, or failed only
       # before a rerun, or when the branch's run never started and this one did.
       def passes?: () -> bool
 
+      # Returns true when a job that failed on the branch didn't run in the
+      # trial, and no rerun of the trial would run it.
+      def missing?: () -> bool
+
       @jobs: TrialJobs
       @started: bool
 
-      private def seen?: () -> bool
+      private def ended?: () -> bool
     end
 
     # Why a trial's run is no pass of its commit.
@@ -2521,6 +2576,10 @@ module Cutter
       # Returns true when the run shows something of its commit: its attempt tells, as
       # Attempt#told? says, or a job of `wanted` has passed.
       def tells?: (JobList wanted) -> boolish
+
+      # Returns the jobs of `list` that failed twice in the run, as History#twice
+      # says.
+      def twice: (JobList list) -> JobList
 
       # Returns when the last job named in `names` that is red in either attempt
       # ended, or nil when GitHub gives no time.
@@ -2572,13 +2631,12 @@ module Cutter
       def surplus: () -> Array[Trial]
 
       # Returns the step for a trial whose verdict is `:untold`: what
-      # Blocked#decision decides for the failure of `steps` when TrialJobs#blocked?
-      # says so, and what Untold#decision decides otherwise.
+      # Blocked#decision decides for the failure of `steps` when #blocked? says so, and what Untold#decision decides otherwise.
       def pending: (_Steps steps) -> _Decision
 
       # Returns the step for a trial in which no job that failed at the commit
       # after passed: Retrial#lasting of `retrial` when one failed, in an
-      # attempt after the first, or when TrialJobs#blocked? says so; Retrial#unrun
+      # attempt after the first, or when the run never got as far as they; Retrial#unrun
       # when one didn't run and no rerun would run it; and #pending otherwise.
       def unpassed: (Retrial retrial) -> _Decision
 
@@ -2597,7 +2655,7 @@ module Cutter
       # Returns the first 7 characters of the commit's SHA.
       def short: () -> String
 
-      # Returns true when the run gets no more attempts, as Reruns.spent? says.
+      # Returns true when the run gets no more attempts, as RerunLimit.spent? says.
       def spent?: () -> bool
 
       # Returns what runs one of `jobs` again here.
@@ -2606,6 +2664,8 @@ module Cutter
       @trial: Trial
       @shown: Shown
       @verdict: Verdict
+
+      private def blocked?: () -> bool
       @jobs: TrialJobs
 
     end
@@ -2641,7 +2701,7 @@ module Cutter
       # Returns true when there is such a job.
       def any?: () -> bool
 
-      # Returns true when `run`, the trial's, has had Reruns::ATTEMPTS attempts.
+      # Returns true when `run`, the trial's, has had RerunLimit::ATTEMPTS attempts.
       def over?: (SettledRun run) -> bool
 
       # Returns the limits in words, for a report.
@@ -2688,7 +2748,7 @@ module Cutter
       # telling. When it never got a runner, returns a Rerun until the run has
       # waited out the branch's RunnerWait, and a Report of the trial's run
       # after. When it was canceled, returns a Rerun while the run has fewer
-      # than Reruns::ATTEMPTS attempts, and a Report of the trial's run after.
+      # than RerunLimit::ATTEMPTS attempts, and a Report of the trial's run after.
       # When it didn't run, returns a Report of the branch's run. Each Report
       # reverts nothing.
       def decision: () -> _Decision
@@ -2964,7 +3024,7 @@ module Cutter
       # Returns how many runs there are.
       def attempts: () -> Integer
 
-      # Returns true when Reruns::ATTEMPTS runs were canceled.
+      # Returns true when RerunLimit::ATTEMPTS runs were canceled.
       def spent?: () -> bool
 
       # Returns the newest run that hasn't ended, as its latest attempt judges it.
@@ -3220,6 +3280,9 @@ module Cutter
       # Returns that the commit failed in `run`, that its parent, as `before` shows,
       # fails too, and that the build cop reverts nothing.
       def blameless: (SettledRun? run, Tried before) -> String
+
+      # Returns how the commit of `run` failed, as History#failings says.
+      def failings_in: (SettledRun run) -> Failings
 
       # Returns the start of the sentence that says what the bisection found.
       def bisecting: () -> String

@@ -21,6 +21,6 @@ class BuildCopPerPushRightTest < PerPushCommandTestCase
     reported_per_push_run
     command(REVERTING)
 
-    assert_equal [true, false], [summary.match?(/ attempts, so it reverts nothing\.$/), summary.include?("stays red")]
+    assert_equal [true, false], [summary.match?(/ failed, so it reverts nothing\.$/), summary.include?("stays red")]
   end
 end
