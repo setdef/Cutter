@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "evidence"
 require_relative "rerun_limit"
-require_relative "shown"
-require_relative "unshown"
 
 module Cutter
   module BuildCop
@@ -25,19 +24,9 @@ module Cutter
         @runs.count { !it.latest(@label).attempt.told? } >= RerunLimit::ATTEMPTS
       end
 
-      def shown(github, wanted) = running(github) || telling(github, wanted) || Unshown.new
+      def shown(github, wanted) = Evidence.new(github, wanted, @label).in(@runs)
 
       def going = @runs.reject(&:ended?)
-
-      private
-
-      def running(github) = going.first&.then { Shown.new(it.latest(@label), github) }
-
-      def telling(github, wanted)
-        # A run that the build cop stopped once a job had passed still shows
-        # that pass.
-        @runs.lazy.map { Shown.new(it.settled(github, @label), github) }.find { it.tells?(wanted) }
-      end
     end
   end
 end

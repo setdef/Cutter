@@ -5,6 +5,7 @@ require_relative "culprit"
 require_relative "blame"
 require_relative "reach"
 require_relative "retrial"
+require_relative "tidied"
 
 module Cutter
   module BuildCop
@@ -20,7 +21,8 @@ module Cutter
         # its commit.
         return Culprit.new(@failure, @blame).decision unless @failure.red_jobs.started?
 
-        Retrial.new(@failure, Alone.new(@failure, @blame, trial), @failure.tried(trial)).decision
+        tried = @failure.tried(trial)
+        Tidied.pending(Retrial.new(@failure, Alone.new(@failure, @blame, trial), tried).decision, tried.surplus)
       end
 
       private

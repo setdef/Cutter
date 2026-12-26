@@ -434,9 +434,8 @@ module Cutter
       # parentheses after its label and ID.
       def placed: (String place) -> SettledRun
 
-      # Returns true when the attempt that judges the run is after the first:
-      # a rerun of the run's failed jobs ended, and failed or timed out.
-      def rerun?: () -> bool
+      # Returns the same run, in which `job` alone runs again.
+      def stopped: (RedJob job) -> StoppedRun
 
       # Returns how many attempts the run has, as CIRun#attempts says.
       def attempts: () -> Integer
@@ -460,11 +459,11 @@ module Cutter
       # out.
       def failed?: () -> bool
 
-      # Returns true when the attempt that judges the run passed or failed.
-      def counted?: () -> bool
-
       # Returns the jobs of the attempt that judges the run, asking `github`.
       def jobs: (_GitHub github) -> _AttemptJobs
+
+      # Runs the run's failed jobs again through `github`.
+      def rerun: (_GitHub github) -> void
 
       # Returns the run's label and its ID, linked to the run's page, in
       # Markdown, as CIRun#named gives them, and in parentheses where it ran,
@@ -474,6 +473,27 @@ module Cutter
       @run: CIRun
       @label: String
       @place: String
+    end
+
+    # A run that the build cop stopped once the jobs it needed had ended, and in
+    # which one job may run again.
+    class StoppedRun < SettledRun
+      include _AttemptJobs
+
+      # Makes the run that SettledRun#initialize makes of the others, in which `job`
+      # runs again.
+      def initialize: (RedJob job, CIRun run, Attempt attempt, String label, String place) -> void
+
+      # Returns the same run, as SettledRun#placed does.
+      def placed: (String place) -> StoppedRun
+
+      # Returns itself: the job is the only one that runs again.
+      def jobs: (_GitHub _github) -> _AttemptJobs
+
+      # Runs the job alone again through `github`, with the jobs that need it.
+      def rerun: (_GitHub github) -> void
+
+      @job: RedJob
     end
 
     # A name from the calling repository, such as a job's, a branch's, or a
@@ -509,15 +529,33 @@ module Cutter
       # Returns how the job ended.
       attr_reader ending: ending
 
-      # Makes the job named `name`, which started at `started`, and ended as
+      # Makes the job named `name`, whose ID is `id`, which started at `started`, and ended as
       # `ending` at `ended`.
-      def initialize: (String name, ?ending ending, ?Time? ended, ?Time? started) -> void
+      def initialize: (String name, ?ending ending, ?Time? ended, ?Time? started, ?id: Integer) -> void
 
-      # When the job started, or nil when GitHub gives no time.
-      attr_reader started: Time?
+      # Returns when the job started, or nil when GitHub gives no time.
+      def started: () -> Time?
 
-      # When the job ended, or nil when GitHub gives no time.
-      attr_reader ended: Time?
+      # Returns when the job ended, or nil when GitHub gives no time.
+      def ended: () -> Time?
+
+      # Returns the job's ID on GitHub, which is another in each attempt of its run.
+      def id: () -> Integer
+
+      # When a job ran, and its ID in that attempt.
+      class Execution < Data
+        # The job's ID.
+        attr_reader id: Integer
+
+        # When it started.
+        attr_reader started: Time?
+
+        # When it ended.
+        attr_reader ended: Time?
+
+        # Makes it.
+        def self.new: (id: Integer, started: Time?, ended: Time?) -> Execution
+      end
 
       # Returns the job's name as it is in the caller's workflow.
       def to_s: () -> String
@@ -541,6 +579,7 @@ module Cutter
       def in_markdown: () -> String
 
       @name: String
+      @execution: Execution
 
       private def of?: (PassedJob pass) -> bool
     end
@@ -587,6 +626,9 @@ module Cutter
 
       # Returns the jobs.
       def to_a: () -> Array[RedJob]
+
+      # Returns the job that started first. Raises IndexError when there is none.
+      def first: () -> RedJob
 
       # Returns each job's name, as RedJob#to_s gives it.
       def names: () -> Array[String]
@@ -866,7 +908,7 @@ module Cutter
     class Clearing
       # Reads it for `jobs`, those that the commit after it broke. `before` is
       # what the trial of the commit showed.
-      def initialize: (JobList jobs, Tried | Untried before) -> void
+      def initialize: (JobList jobs, Tried | Answered | Untried before) -> void
 
       # Returns which jobs the commit passes, and which it has none of, and in which
       # run, as the rest of a sentence about it.
@@ -1212,7 +1254,7 @@ module Cutter
       # Returns what `trial` showed of the commit it tries since the branch went
       # red, as RunList#red_since says, and as Trial#tried gives it, judged
       # against the red jobs of the run.
-      def tried: (Trial trial) -> (Tried | Untried)
+      def tried: (Trial trial) -> (Tried | Answered | Untried)
 
       # Returns the clone of the branch that makes the revert, the same one
       # each time. It judges no commit: see #reverts.
@@ -1615,7 +1657,8 @@ module Cutter
       def initialize: (Failure failure, Blame blame, String before) -> void
 
       # Returns what Culprit#decision decides for a run that never started, and
-      # otherwise what Retrial#decision decides.
+      # otherwise what Retrial#decision decides, with the end of a try of the commit
+      # before that has shown enough, as Tidied.pending says.
       def decision: () -> _Decision
 
       @failure: Failure
@@ -1662,7 +1705,7 @@ module Cutter
 
       # Returns why the failure isn't the commit's, in sentences, when the
       # commit before it fails too, as `tried` shows.
-      def outside: (Tried tried) -> String
+      def outside: (Tried | Answered tried) -> String
 
       # Returns the step for a commit when the commit before it, as `tried`
       # shows, didn't run the jobs that failed.
@@ -1680,6 +1723,10 @@ module Cutter
       # Returns the step that waits for `run`, of `trial`.
       def wait: (SettledRun run, Trial trial) -> _Decision
 
+      # Returns the step for `run`, of `trial`, which goes on after each job that
+      # failed on the branch has ended there, one with a failure.
+      def stop: (SettledRun run, Trial trial) -> _Decision
+
       # Returns the step that starts the trial of `untried`.
       def start: (Untried untried) -> _Decision
     end
@@ -1689,7 +1736,7 @@ module Cutter
     class Retrial
       # Judges the commit of `finding`, for `failure`. `before` is what the
       # trial of the commit before it showed.
-      def initialize: (Failure failure, _Finding finding, Tried | Untried before) -> void
+      def initialize: (Failure failure, _Finding finding, Tried | Answered | Untried before) -> void
 
       # Returns true when a job has failed at the commit, then started at the commit
       # before and passed there, and then failed at the commit again, in a run of
@@ -1707,7 +1754,7 @@ module Cutter
 
       # Returns what Lasting#decision decides for `tried`, the commit before,
       # which fails too.
-      def lasting: (Tried tried) -> _Decision
+      def lasting: (Tried | Answered tried) -> _Decision
 
       # Returns _Finding#unrun for `tried`.
       def unrun: (Tried tried) -> _Decision
@@ -1717,7 +1764,7 @@ module Cutter
 
       @failure: Failure
       @finding: _Finding
-      @before: Tried | Untried
+      @before: Tried | Answered | Untried
       @order: Order
 
       private def broken: () -> JobList
@@ -1729,7 +1776,7 @@ module Cutter
     class Order
       # Reads it from what `finding` says of the commit, and `before`, what the
       # trial of the commit before it showed.
-      def initialize: (_Finding finding, Tried | Untried before) -> void
+      def initialize: (_Finding finding, Tried | Answered | Untried before) -> void
 
       # Returns the jobs that failed at the commit, then started at the commit
       # before and passed there, and then failed at the commit again, in a run of
@@ -1744,7 +1791,7 @@ module Cutter
 
       @failing: JobList
       @failings: Failings
-      @before: Tried | Untried
+      @before: Tried | Answered | Untried
       @since: Passes
       @broken: JobList?
 
@@ -1759,7 +1806,7 @@ module Cutter
     class Apart
       # Makes the finding that `before`, what the trial of the commit before
       # showed, passed `jobs`.
-      def initialize: (Tried | Untried before, JobList jobs) -> void
+      def initialize: (Tried | Answered | Untried before, JobList jobs) -> void
 
       # Returns true when the commit before gets no more attempts, as
       # Tried#spent? and Untried#spent? say.
@@ -1775,10 +1822,10 @@ module Cutter
       # sentence about it.
       def to_s: () -> String
 
-      @before: Tried | Untried
+      @before: Tried | Answered | Untried
       @jobs: JobList
 
-      private attr_reader before: Tried | Untried
+      private attr_reader before: Tried | Answered | Untried
       private def passed: () -> String
     end
 
@@ -1788,9 +1835,7 @@ module Cutter
       # Returns false: the commit before needn't run again.
       def spent?: () -> bool
 
-      # Returns _Finding#repeat of `finding`: the commit alone has to run again. A
-      # run of the commit before that still goes on after each failed job has passed
-      # there ends.
+      # Returns _Finding#repeat of `finding`: the commit alone has to run again.
       def step: (_Finding finding) -> _Decision
 
       # Returns the same as Apart#to_s, with when the jobs passed.
@@ -1843,7 +1888,7 @@ module Cutter
     class Lasting
       # Judges the failure of `finding`'s commit, which `tried`, the commit
       # before it, has too.
-      def initialize: (Failure failure, _Finding finding, Tried tried) -> void
+      def initialize: (Failure failure, _Finding finding, Tried | Answered tried) -> void
 
       # Returns what Looks#decision decides, with an Outside until the next look,
       # and in the end a Report that ends the trials.
@@ -1851,7 +1896,7 @@ module Cutter
 
       @failure: Failure
       @finding: _Finding
-      @tried: Tried
+      @tried: Tried | Answered
 
       private def report: () -> Outside
     end
@@ -1896,7 +1941,7 @@ module Cutter
 
       # Returns that the commit before fails too, and that the build cop
       # reverts nothing.
-      def outside: (Tried tried) -> String
+      def outside: (Tried | Answered tried) -> String
 
       # Returns what SoleSteps#untried decides, and ends the trial.
       def unrun: (Tried _tried) -> _Decision
@@ -1920,6 +1965,9 @@ module Cutter
 
       # Returns a Waiting.
       def wait: (SettledRun run, Trial trial) -> Waiting
+
+      # Returns what #wait does, with the end of the trial.
+      def stop: (SettledRun run, Trial trial) -> _Decision
 
       # Returns what #trying does for the trial of `untried`.
       def start: (Untried untried) -> TryBefore
@@ -2359,7 +2407,7 @@ module Cutter
     # then.
     class Looks
       # Judges `run`, the run of `trial`, which `fault` keeps from passing.
-      def initialize: (Trial trial, SettledRun run, Fault fault) -> void
+      def initialize: (Trial trial, SettledRun run, Fault | Answer fault) -> void
 
       # Returns a Look when one is due, as RunnerWait#due? says, for `failure`, the
       # branch's. Returns what the block does otherwise, given whether the looks are
@@ -2368,7 +2416,7 @@ module Cutter
 
       @trial: Trial
       @run: SettledRun
-      @fault: Fault
+      @fault: Fault | Answer
 
       # The looks at a trial whose run never started. They count from its first
       # run.
@@ -2396,7 +2444,7 @@ module Cutter
       def decision: () -> _Decision
 
       @failure: Failure
-      @tried: Tried
+      @tried: Tried | Answered
 
       private def report: () -> Outside
     end
@@ -2540,6 +2588,9 @@ module Cutter
       # Returns a Waiting.
       def wait: (SettledRun run, Trial trial) -> Waiting
 
+      # Returns what #wait does.
+      def stop: (SettledRun run, Trial trial) -> Waiting
+
       # Returns a Bisect.
       def start: (Untried untried) -> Bisect
 
@@ -2599,6 +2650,10 @@ module Cutter
       # Returns `decision` when `trials` is empty, and otherwise the step that
       # ends them after it.
       def self.of: (_Decision decision, Array[Trial] trials) -> _Decision
+
+      # Returns what .of does for a step that leaves the branch to a later run, and
+      # otherwise `step`.
+      def self.pending: (_Decision step, Array[Trial] trials) -> _Decision
 
       # Returns the summary of the step, and that the build cop ends the trials.
       def summary: () -> String
@@ -2749,6 +2804,10 @@ module Cutter
       # judges the run, the newest first.
       def passes: () -> Passes
 
+      # Returns true when the attempt that judges the run tells, as Attempt#told?
+      # says.
+      def told?: () -> bool
+
       # Returns true when the run shows something of its commit: its attempt tells, as
       # Attempt#told? says, or a job of `wanted` has passed.
       def tells?: (JobList wanted) -> boolish
@@ -2782,6 +2841,113 @@ module Cutter
 
       # Returns nil.
       def run: () -> nil
+    end
+
+    # What the runs of a trial show of its commit.
+    class Evidence
+      # Looks for `wanted`, the jobs that failed on the branch, asking `github`. The
+      # summary calls the runs `label`.
+      def initialize: (_GitHub github, JobList wanted, String label) -> void
+
+      # Returns what the newest of `runs`, newest first, that tells something
+      # shows, as Tries#shown says.
+      def in: (Array[CIRun] runs) -> (Shown | Unshown)
+
+      @github: _GitHub
+      @wanted: JobList
+      @label: String
+
+      private def running: (Array[CIRun] runs) -> Shown?
+      private def telling: (Array[CIRun] runs) -> Shown?
+      private def answering: (CIRun run) -> Shown?
+      private def settled: (CIRun run) -> Shown?
+      private def newest: (CIRun run) -> Shown
+    end
+
+    # Whether each job that failed on the branch has ended in a trial's run that
+    # neither passed nor failed: one that goes on, or one that was canceled.
+    class Answer
+      # Looks for `wanted`, the jobs that failed on the branch, in `shown`.
+      def initialize: (Shown shown, JobList wanted) -> void
+
+      # Returns the run, as SettledRun#stopped gives it for the first of the failed
+      # jobs when one failed.
+      def run: () -> SettledRun
+
+      # Returns the jobs that failed on the branch and failed in the newest attempt
+      # too.
+      def failed: () -> JobList
+
+      # Returns when the last of them ended.
+      def ended: () -> Time?
+
+      # Returns true when each job that failed on the branch has passed or failed
+      # there.
+      def complete?: () -> bool
+
+      # Returns `:passes` when none of them failed, `:fails` when one failed twice and
+      # the run has ended, and otherwise `:untold`.
+      def verdict: () -> (:fails | :passes | :untold)
+
+      @shown: Shown
+      @wanted: JobList
+      @failed: JobList?
+    end
+
+    # A trial whose run needn't run on, since each job that failed on the branch
+    # has ended in it.
+    class Answered
+      # Makes what `shown`, the run of `trial`, showed, as `answer` says.
+      def initialize: (Trial trial, Shown shown, Answer answer) -> void
+
+      # Returns the run, as Answer#run gives it.
+      def run: () -> SettledRun
+
+      # Returns what Answer#verdict does.
+      def verdict: () -> (:fails | :passes | :untold)
+
+      # Returns true while the run hasn't ended.
+      def going?: () -> bool
+
+      # Returns the trial while the run goes on, once the commit has passed.
+      def surplus: () -> Array[Trial]
+
+      # Returns the jobs that passed.
+      def passes: () -> Passes
+
+      # Returns the jobs that failed on the branch and there too.
+      def failed: () -> JobList
+
+      # Returns no job: a run that was canceled doesn't show that it lacks one.
+      def lacking: () -> JobList
+
+      # Returns that the commit fails them too, and in which run, as the rest of a
+      # sentence about it.
+      def fault: () -> String
+
+      # Returns the looks at the run, for a failure that isn't its commit's.
+      def looks: () -> Looks
+
+      # Returns Retrial#lasting of `retrial` when the commit fails, and otherwise
+      # #pending.
+      def unpassed: (Retrial retrial) -> _Decision
+
+      # Returns the stop of `steps` while the run goes on, and otherwise a Rerun of a
+      # job that failed there.
+      def pending: (_Steps steps) -> _Decision
+
+      # Returns the first 7 characters of the commit's SHA.
+      def short: () -> String
+
+      # Returns false: a rerun that GitHub cancels leaves the trial untold.
+      def spent?: () -> bool
+
+      # Returns what runs one of `jobs` again there.
+      def again: (JobList jobs) -> JobAgain
+
+      @trial: Trial
+      @shown: Shown
+      @answer: Answer
     end
 
     # A trial's newest run that passed or failed, as it shows the commit the
@@ -2962,9 +3128,8 @@ module Cutter
       # No job, since one that has failed so far may pass on a rerun.
       attr_reader failed: JobList
 
-      # Returns `:passes` when each job that failed on the branch has passed, and
-      # otherwise `:untold`.
-      def verdict: () -> (:passes | :untold)
+      # Returns `:untold`.
+      def verdict: () -> :untold
 
       # Returns the jobs that have passed so far.
       def passes: () -> Passes
@@ -2979,8 +3144,7 @@ module Cutter
       # otherwise, until the trial gets no more runs. Returns a Report then.
       def pending: (_Steps steps) -> _Decision
 
-      # Returns the trial while its run goes on after each job that failed on the
-      # branch has passed there, and otherwise no trial.
+      # Returns no trial: its run hasn't shown enough.
       def surplus: () -> Array[Trial]
 
       # Returns true when the trial gets no more runs, as Trial#spent? says.
@@ -3038,12 +3202,13 @@ module Cutter
       def finish: (_GitHub github) -> void
 
       # Returns what Tries#shown finds, against `jobs`, the red jobs of the
-      # branch it is tried for: a Tried for a run that passed or failed, and
-      # otherwise an Untried.
-      def tried: (_GitHub github, RedJobs jobs) -> (Tried | Untried)
+      # branch it is tried for: an Answered when Answer#complete? says so, a Tried
+      # for a run that passed or failed, and otherwise an Untried.
+      def tried: (_GitHub github, RedJobs jobs) -> (Tried | Answered | Untried)
 
       @workflow: String
 
+      private def judged: (Shown shown, RedJobs jobs) -> (Tried | Answered | Untried)
       private def dispatch: (_GitHub github) -> nil
     end
 
@@ -3221,9 +3386,6 @@ module Cutter
 
       @runs: Array[CIRun]
       @label: String
-
-      private def running: (_GitHub github) -> Shown?
-      private def telling: (_GitHub github, JobList wanted) -> Shown?
     end
 
     # What the build cop learns, in one run, from the commits it tried.
@@ -3355,10 +3517,14 @@ module Cutter
 
       # Returns what the trial of `commit`, a full SHA, showed, asking GitHub
       # once for each commit.
-      def tried: (String commit) -> (Tried | Untried)
+      def tried: (String commit) -> (Tried | Answered | Untried)
 
       # Returns the bisection's steps, as Halving takes `child`.
       def halving: (?child: SettledRun?) -> Halving
+
+      # Returns `step` with the end of each trial that has shown enough, as
+      # Tidied.pending says.
+      def tidied: (_Decision step) -> _Decision
 
       # Returns the trials of the suspects and of the first one's parent, as
       # Trials#left does.
@@ -3367,7 +3533,7 @@ module Cutter
       @failure: Failure
       @suspects: Array[Commit]
       @trials: Trials
-      @tried: Hash[String, Tried | Untried]
+      @tried: Hash[String, Tried | Answered | Untried]
     end
 
     # The one suspect a bisection has left, which it hasn't blamed yet.
@@ -3429,7 +3595,7 @@ module Cutter
       @judge: Judge
 
       private def ended: (Report report) -> Bisected
-      private def last: () -> (Tried | Untried)
+      private def last: () -> (Tried | Answered | Untried)
       private def finding: () -> String
       private def report: () -> Report
       private def untold: () -> Report
@@ -3462,7 +3628,7 @@ module Cutter
 
       # Returns that the commit failed in `run`, that its parent, as `before` shows,
       # fails too, and that the build cop reverts nothing.
-      def blameless: (SettledRun? run, Tried before) -> String
+      def blameless: (SettledRun? run, Tried | Answered before) -> String
 
       # Returns how the commit of `run` failed, as History#failings says.
       def failings_in: (SettledRun run) -> Failings
@@ -3517,13 +3683,13 @@ module Cutter
 
       # Returns that the parent fails too, and that the build cop reverts
       # nothing.
-      def outside: (Tried before) -> String
+      def outside: (Tried | Answered before) -> String
 
       # Returns the step of the parent's trial, a Report.
-      def unrun: (Tried before) -> _Decision
+      def unrun: (Tried | Answered before) -> _Decision
 
       @judge: Judge
-      @tried: Tried | Untried
+      @tried: Tried | Answered | Untried
 
       private def tried: () -> SettledRun?
       private def unspent: (*SettledRun others) -> Array[SettledRun]

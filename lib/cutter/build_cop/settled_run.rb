@@ -15,13 +15,13 @@ module Cutter
 
       def placed(place) = SettledRun.new(@run, @attempt, @label, place)
 
+      def stopped(job) = StoppedRun.new(job, @run, @attempt, @label, @place)
+
       def id = @run.id
 
       def commit = @run.commit
 
       def url = @run.url
-
-      def rerun? = @attempt.again?
 
       def attempts = @run.attempts
 
@@ -35,9 +35,9 @@ module Cutter
 
       def failed? = @attempt.failed?
 
-      def counted? = @attempt.counted?
-
       def jobs(github) = github.attempt_jobs(id, @attempt.number)
+
+      def rerun(github) = github.rerun_failed_jobs(id)
 
       def to_s
         named = @run.named(@label)
@@ -46,3 +46,6 @@ module Cutter
     end
   end
 end
+
+# StoppedRun is a SettledRun, which makes one, so only this file requires it.
+require_relative "stopped_run"

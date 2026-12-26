@@ -28,7 +28,9 @@ module Cutter
 
       def passes = Passes.new(newest.passed + jobs.passed)
 
-      def tells?(wanted) = @run.attempt.told? || passes.first_of(wanted)
+      def told? = @run.attempt.told?
+
+      def tells?(wanted) = told? || passes.first_of(wanted)
 
       def lacking(list) = Listing.new(jobs).lacking(list)
 

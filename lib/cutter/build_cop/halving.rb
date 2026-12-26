@@ -20,6 +20,12 @@ module Cutter
                                      "#{@commits.size} commits it tested: it waits for #{run}, #{trial.branch.place}.")
       end
 
+      def stop(run, trial)
+        # Once stopped, the run would leave the watch nothing to wait for, and the
+        # bisection would go on only at the schedule's pace.
+        wait(run, trial)
+      end
+
       def start(untried) = Bisect.new(@failure, @commits, untried.trial, @child)
     end
   end

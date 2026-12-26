@@ -8,6 +8,12 @@ module Cutter
     class Tidied < Bisected
       def self.of(decision, trials) = trials.empty? ? decision : new(decision, trials)
 
+      def self.pending(step, trials)
+        # Any other step ends the tries itself, or leaves them to show why it
+        # stops.
+        step.pending? ? of(step, trials) : step
+      end
+
       def summary
         ended = self.ended
         return super if ended.empty?

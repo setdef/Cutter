@@ -17,6 +17,8 @@ module Cutter
 
       def to_a = @jobs
 
+      def first = @jobs.sort_by { it.started.to_i }.fetch(0)
+
       def names = @jobs.map(&:to_s)
 
       def starts

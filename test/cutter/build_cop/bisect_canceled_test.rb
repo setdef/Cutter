@@ -36,7 +36,7 @@ class BuildCopBisectCanceledTest < BisectTestCase
   def canceled_after_failing(attempts)
     # The trial's first attempt failed, and each attempt after it was canceled,
     # as a newer push cancels a rerun that waits.
-    canceled = (2...attempts).to_h { [[10, it], Cutter::BuildCop::Attempt.new(it, "cancelled")] }
+    canceled = (2..attempts).to_h { [[10, it], Cutter::BuildCop::Attempt.new(it, "cancelled")] }
     hold(attempts: { [10, 1] => Cutter::BuildCop::Attempt.new(1, "failure"), **canceled })
     tried_with(SECOND, [attempts, "cancelled"])
   end

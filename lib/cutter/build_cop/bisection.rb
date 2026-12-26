@@ -18,7 +18,7 @@ module Cutter
       def decision
         # The run before this one passed on the first suspect's parent, and
         # this run failed on the last suspect.
-        search(Span.new(-1, @suspects.size - 1))
+        @judge.tidied(search(Span.new(-1, @suspects.size - 1)))
       end
 
       private

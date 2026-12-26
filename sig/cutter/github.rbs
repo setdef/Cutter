@@ -746,6 +746,7 @@ module Cutter
       # Returns the job's name.
       def name: () -> String
 
+      private def id: () -> Integer
       private def time: (String field) -> Time?
       private def ending: () -> BuildCop::RedJob::ending
     end

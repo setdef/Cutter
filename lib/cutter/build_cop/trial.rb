@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "answer"
+require_relative "answered"
 require_relative "tried"
 require_relative "untried"
 require_relative "../github/error"
@@ -39,10 +41,20 @@ module Cutter
 
       def tried(github, jobs)
         shown = @tries.shown(github, jobs.failed)
-        shown.run&.attempt&.told? ? Tried.new(self, shown, jobs) : Untried.new(self, shown, jobs)
+        case shown
+        when Unshown then Untried.new(self, shown, jobs)
+        else judged(shown, jobs)
+        end
       end
 
       private
+
+      def judged(shown, jobs)
+        answer = Answer.new(shown, jobs.failed)
+        return Answered.new(self, shown, answer) if answer.complete?
+
+        shown.told? ? Tried.new(self, shown, jobs) : Untried.new(self, shown, jobs)
+      end
 
       def dispatch(github)
         github.start_workflow(@workflow, @branch.to_s)

@@ -32,7 +32,7 @@ The order matters. Suppose the commit failed at noon, and the commit before pass
 
 An outage that ends in the few minutes when the last two jobs both run can still mislead the build cop. Waiting for the passing job to end before the commit runs again would close that gap, at the price of leaving trunk red longer for every commit that did break it.
 
-The run at the commit before takes runners that your other work waits for. Starting it beside the first rerun would settle a broken commit sooner, and would spend that run on every flaky test. So the build cop waits for the second failure, and stops the run once the failed jobs have passed there.
+The run at the commit before takes runners that your other work waits for. Starting it beside the first rerun would settle a broken commit sooner, and would spend that run on every flaky test. So the build cop waits for the second failure, and stops the run once the failed jobs have ended there. When one of them failed, it runs that job alone again.
 
 When GitHub has no runner for one of the jobs, or keeps canceling it, the build cop stops after the limits in [the reference](../reference/build-cop.md#trying-the-commit-before), and leaves the commit to a person rather than guess.
 

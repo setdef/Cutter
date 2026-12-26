@@ -2,6 +2,7 @@
 
 require_relative "culprit"
 require_relative "pair"
+require_relative "tidied"
 require_relative "try_before"
 require_relative "waiting"
 
@@ -20,6 +21,11 @@ module Cutter
       def wait(run, trial)
         Waiting.new(@failure.branch, "#{@failure.run} failed again, and #{@blame}. To tell whether the failure began " \
                                      "outside the repository, the build cop waits for #{run}, #{trial.branch.place}.")
+      end
+
+      def stop(run, trial)
+        # What the other jobs of the run do shows nothing more.
+        Tidied.of(wait(run, trial), [trial])
       end
 
       def start(untried)

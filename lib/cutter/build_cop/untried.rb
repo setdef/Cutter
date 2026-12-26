@@ -20,11 +20,7 @@ module Cutter
 
       def run = @shown.run
 
-      def verdict
-        # What the other jobs do changes nothing once each job that failed on
-        # the branch has passed.
-        @wanted.any? && @wanted.beyond(passes.names).none? ? :passes : :untold
-      end
+      def verdict = :untold
 
       def passes = @shown.passes
 
@@ -39,7 +35,7 @@ module Cutter
         @trial.spent? ? canceled(steps.failure) : steps.start(self)
       end
 
-      def surplus = going? && verdict == :passes ? [@trial] : []
+      def surplus = []
 
       def spent? = @trial.spent?
 

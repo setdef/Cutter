@@ -18,6 +18,12 @@ class FakeCIAttempts < FakeCI
     held.pushes.fetch(workflow, all)
   end
 
+  def attempt_jobs(run, number)
+    # An attempt that a test says GitHub canceled ran none of its jobs.
+    ended = super
+    @attempts[[run, number]]&.told? == false ? ended.never_ran : ended
+  end
+
   def attempt(run, number)
     requests << :attempt
     @attempts.fetch([run, number])

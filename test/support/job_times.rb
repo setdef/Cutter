@@ -27,12 +27,14 @@ module JobTimes
 
   def self.with_times(job)
     ended = job.ended || ENDED
-    Cutter::BuildCop::RedJob.new(job.to_s, job.ending, ended, job.started || (ended - LENGTH))
+    Cutter::BuildCop::RedJob.new(job.to_s, job.ending, ended, job.started || (ended - LENGTH), id: job.id)
   end
 
   def self.passed(name, started, id = 0) = Cutter::BuildCop::PassedJob.new(name, started, id:)
 
   def self.red(ended) = Cutter::BuildCop::RedJob.new("test", :failed, ended)
+
+  def self.numbered(ended, id) = Cutter::BuildCop::RedJob.new("test", :failed, ended, ended - LENGTH, id:)
 
   def self.passed_after(seconds)
     # A `test` that started that many seconds after the red one ended.

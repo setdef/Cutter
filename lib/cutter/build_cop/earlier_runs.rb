@@ -13,7 +13,7 @@ module Cutter
 
       def last_passes(jobs, pass)
         settled = from(pass).lazy.map { @guarded.settle(it, @github) }
-        LastPasses.new(settled.select(&:counted?), @github, jobs)
+        LastPasses.new(settled.select { it.attempt.counted? }, @github, jobs)
       end
 
       private

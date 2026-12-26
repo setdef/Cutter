@@ -22,13 +22,15 @@ module Cutter
 
       def name = @json.fetch("name")
 
-      def job = Job.new(@json.fetch("id"), name, @conclusion)
+      def job = Job.new(id, name, @conclusion)
 
-      def red_job = BuildCop::RedJob.new(name, ending, time("completed_at"), time("started_at"))
+      def red_job = BuildCop::RedJob.new(name, ending, time("completed_at"), time("started_at"), id:)
 
-      def passed_job = BuildCop::PassedJob.new(name, time("started_at"), id: @json.fetch("id"))
+      def passed_job = BuildCop::PassedJob.new(name, time("started_at"), id:)
 
       private
+
+      def id = @json.fetch("id")
 
       def time(field) = @json[field]&.then { Time.iso8601(it) }
 

@@ -7,7 +7,7 @@ module Cutter
         @runs = runs
       end
 
-      def newest = @runs.lazy.map { yield it }.find(&:counted?)
+      def newest = @runs.lazy.map { yield it }.find { it.attempt.counted? }
 
       def newest_red = @runs.find(&:red?)
 

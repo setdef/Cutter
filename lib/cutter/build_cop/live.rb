@@ -19,7 +19,7 @@ module Cutter
       def summary = "The build cop took each step below."
 
       def rerun(run)
-        @github.rerun_failed_jobs(run.id)
+        run.rerun(@github)
         nil
       end
 
