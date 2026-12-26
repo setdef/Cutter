@@ -17,3 +17,7 @@ version-files:
   - { paths: "docs/**/*.md", before: ".yml@v", after: "" }
   - { paths: "docs/**/*.md", before: ".yml@v", after: "`" }
   - { paths: "docs/**/*.md", before: "setdef/Cutter/v", after: "/schema/" }
+
+# A passing run for trunk only previews its release. A tag pushed by a person
+# releases.
+release-without-tag: false
