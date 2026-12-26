@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `cutter lint` no longer stops with `an unexpected Psych::SyntaxError` on a settings file that is over the size limit and isn't YAML. It reports the size.
+
 ## [0.10.25] - 2026-12-25
 
 ### Changed

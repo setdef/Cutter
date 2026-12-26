@@ -6,8 +6,6 @@ module Cutter
   module CommandLine
     module YamlNodes
       def self.find(node, steps)
-        return if steps.empty?
-
         key, value = child(node, steps.fetch(0))
         steps.size == 1 ? key || value : find(value, steps.drop(1))
       end

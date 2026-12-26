@@ -907,7 +907,7 @@ module Cutter
     # which it reads for places alone: Cutter's settings come from
     # `safe_load`.
     class YamlPlaces
-      # Reads `text`, which `safe_load` has read.
+      # Reads `text`, which `safe_load` has read whenever `at` gets steps.
       def initialize: (String text) -> void
 
       # Returns the place, counted from 1, of the key path `steps`, as
@@ -926,7 +926,7 @@ module Cutter
     module YamlNodes
       # Returns the node that `steps`, as KeyPath#steps gives them, lead to
       # from `node`: the key's own node when the last step is a key, and the
-      # item's when it is an index. Returns nil for no steps, and for steps
+      # item's when it is an index. `steps` holds at least one. Returns nil for steps
       # the nodes have none for.
       def self.find: (Psych::Nodes::Node? node, Array[String | Integer] steps) -> Psych::Nodes::Node?
 

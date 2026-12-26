@@ -11,7 +11,11 @@ module Cutter
         @text = text
       end
 
-      def at(steps) = Place.of_node(YamlNodes.find(document, steps))
+      def at(steps)
+        # No steps stand for the whole file, which Cutter may have refused to
+        # parse.
+        Place.of_node((YamlNodes.find(document, steps) unless steps.empty?))
+      end
 
       private
 
