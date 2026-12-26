@@ -7,18 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `cutter lint` checks your version files as they are on disk, so a project whose release would stop now fails here first. It fails for a file in `version-files` that isn't there or is a symbolic link, one with no line its entry describes, and one whose line states a version Cutter can't read, with the problem at its entry in the settings file and the texts Cutter looked for: [`cutter lint`](docs/reference/cli.md#cutter-lint).
+
+## [1.1.0] - 2026-12-26
+
 ### Added
 
 - Where another gem in a `Gemfile.lock` requires yours at exactly its version, such as `invoice (= 0.4.0)`, Cutter writes the new version there too, in the lockfiles you list with `kind: Gemfile.lock` and in those it finds. So the gems of one repository that pin one another install together at each version commit, with no declaration for each pin: [Pins in a lockfile](docs/reference/release.md#pins-in-a-lockfile).
 - An entry of `version-files` may have `paths`, a pattern such as `docs/**/*.md`, in place of `path`. It keeps in step every place in the matching files that states your last release between its `before` and `after`, so one entry covers each example in your documentation, and leaves a place you set to another version: [Places in many files](docs/reference/release.md#places-in-many-files).
 - In a repository of several packages, `version-files` beside `packages` holds entries that apply to each package, with `{package}` in place of the package's name. So one entry keeps every pin between your packages in step in a file of your project's format, those of a package you add later included: [Entries every package shares](docs/reference/release.md#entries-every-package-shares).
 - `cutter lint` says how many places each entry of `version-files` with `paths` covers, and `cutter lint --places` lists every place Cutter keeps your version in, with its file, line, and column. The JSON document has them under `entries` and `places`: [Places Cutter keeps in step](docs/reference/cli.md#places-cutter-keeps-in-step).
+- `cutter lint` reports a file in `version-files` that isn't there, and one that has no line its entry describes. A run already released nothing for either.
 - When you list no `version-files`, Cutter finds your gem's lines in each `Gemfile.lock` of the repository that locks the gem by its folder, such as the one at the root of a repository of several gems, and no longer only in the one at the gem's root: [Files Cutter finds](docs/reference/release.md#files-cutter-finds).
 - The build cop can judge the first push after a release by its one commit. The release workflow starts your per-push workflow beside your CI workflow after each commit it pushes with the run's token: a record commit, a version commit, or fixes carried to a release line. It takes the workflow's file name from `per-push-workflow`, below `build-cop` in `.config/cutter.yml`, and can't read the build cop's input of that name, so move the name into the file: [The per-push workflow](docs/reference/release.md#the-per-push-workflow). Move the build cop's `branches` and `days` inputs with it, since the build cop ignores all three once the file has a `build-cop` key. If a job of yours starts the per-push workflow after a release, delete the job, so that no commit gets two runs.
-
-### Changed
-
-- `cutter lint` checks your version files as they are on disk, so a project whose release would stop now fails here first. It fails for a file in `version-files` that isn't there or is a symbolic link, one with no line its entry describes, and one whose line states a version Cutter can't read, with the problem at its entry in the settings file and the texts Cutter looked for: [`cutter lint`](docs/reference/cli.md#cutter-lint).
 
 ### Fixed
 
@@ -616,7 +619,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/setdef/Cutter/releases/tag/v1.1.0
 [1.0.0]: https://github.com/setdef/Cutter/releases/tag/v1.0.0
 [0.10.26]: https://github.com/setdef/Cutter/releases/tag/v0.10.26
 [0.10.25]: https://github.com/setdef/Cutter/releases/tag/v0.10.25
