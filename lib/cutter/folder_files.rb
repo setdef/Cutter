@@ -16,15 +16,13 @@ module Cutter
     def at(repository, news, version)
       commit = news.commit
       StatedFiles.new(commit) do
-        own = @source.at(repository, news, @folder).to_a
-        coverage(own, KeptVersions.new(news, version, own)).of(CommitTexts.new(repository, commit), declared(own))
+        coverage(@source.at(repository, news, @folder).to_a)
+          .of(CommitTexts.new(repository, commit)) { KeptVersions.new(news, version, it) }
       end
     end
 
     private
 
-    def coverage(own, kept) = Coverage.new(own, @entries, kept)
-
-    def declared(own) = @source.none? ? [] : own
+    def coverage(own) = Coverage.new(own, @source.none? ? [] : own, @entries)
   end
 end

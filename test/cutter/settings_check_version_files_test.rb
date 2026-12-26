@@ -46,11 +46,13 @@ class SettingsCheckVersionFilesTest < Minitest::Test
     assert_equal "version-files[0].pattern is not a key of a version file", problem(GEM.merge("pattern" => "v"))
   end
 
-  def test_refuses_the_files_of_one_project_beside_packages
-    document = { "version-files" => [GEM], "packages" => [{ "prefix" => "a/", "changelog" => "a.md" }] }
+  def test_refuses_an_entry_beside_packages_that_names_none
+    shared = GEM.merge("path" => "gems/{package}/version.rb")
+    document = { "version-files" => [shared, GEM], "packages" => [{ "prefix" => "a/", "changelog" => "a.md" }] }
 
-    assert_equal "version-files gives the version files of a repository of one project, beside packages: give each " \
-                 "package's version-files in its entry of packages", Cutter::SettingsCheck.problem(document).to_s
+    assert_equal "version-files[1] is beside packages, and has no {package} in its path, paths, before, after, or " \
+                 "below: without it, two packages would write one place, so give it, or put the entry in one " \
+                 "package's version-files", Cutter::SettingsCheck.problem(document).to_s
   end
 
   def test_reads_each_packages_files_in_its_entry

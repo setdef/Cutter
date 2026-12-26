@@ -21,6 +21,12 @@ module VersionFilesDocuments
     "version-files:\n  - {paths: \"**\", below: \"## Install\", before: \"\", after: \"\"}\n",
     "version-files: []\n",
     "packages: []\nversion-files: [{path: VERSION, before: v, after: \"\"}]\n",
+    *["{paths: \"{package}/*.md\", before: v, after: \"\"}", "{paths: a, before: \"{package}\", after: \"\"}",
+      "{paths: a, before: \"\", after: \"{package}\"}", "{path: a, below: \"{package}\", before: \"\", after: \"\"}",
+      "{path: \"{package}/package.json\", kind: package.json}"].map do |entry|
+      "packages: [{prefix: a/, changelog: a.md}]\nversion-files: [#{entry}]\n"
+    end,
+    "packages: [{prefix: a/, changelog: a.md}]\nversion-files: []\n",
     <<~YAML
       packages:
         - prefix: invoice/
@@ -66,6 +72,9 @@ module VersionFilesDocuments
     "version-files: [{path: VERSION, before: v, after: \"\", below: \"a\\nb\"}]\n",
     "version-files: [{path: VERSION, before: v, after: \"\", pattern: x}]\n",
     "packages: [{prefix: a/, changelog: a.md}]\nversion-files: [{path: VERSION, kind: version.rb}]\n",
+    "packages: [{prefix: a/, changelog: a.md}]\nversion-files: [{paths: a, before: \"{pkg}\", after: \"\"}]\n",
+    "packages: [{prefix: a/, changelog: a.md}]\nversion-files: " \
+    "[{path: uv.lock, kind: uv.lock, name: \"{package}\"}]\n",
     "packages: [{prefix: a/, changelog: a.md, version-files: [{path: VERSION}]}]\n"
   ].freeze
 end

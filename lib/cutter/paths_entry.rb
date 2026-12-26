@@ -8,27 +8,37 @@ require_relative "version_line"
 
 module Cutter
   class PathsEntry
-    def initialize(declaration, place)
+    def self.read(declaration, place)
       paths = declaration.fetch("paths")
+      new(paths, VersionLine.declared(declaration), "#{place}, whose paths are #{paths},")
+    end
+
+    def initialize(paths, line, name)
       @pattern = PathPattern.new(paths)
-      @line = VersionLine.declared(declaration)
-      @name = "#{place}, whose paths are #{paths},"
+      @line = line
+      @name = name
     end
 
     def paths(texts) = @pattern.in(texts.paths.to_a)
 
+    def lines(_texts) = []
+
     def stated(texts, kept, claims)
-      files = CoveredFiles.new(@line, texts, paths(texts))
+      files = files(texts)
       versions = kept.tries.find { files.stating(it).any? }
-      versions ? files.stating(versions, claims) : lacking(files, kept.before)
+      versions ? files.stating(versions, claims) : lacking(texts, kept.before)
     end
+
+    def any?(texts) = files(texts).stating(HigherVersions::ALL).any?
 
     private
 
-    def lacking(files, before)
+    def files(texts) = CoveredFiles.new(@line, texts, paths(texts))
+
+    def lacking(texts, before)
       # Before a first release, no version says which places are the
       # project's, unless there is none at all.
-      return [] if !before && files.stating(HigherVersions::ALL).any?
+      return [] if !before && any?(texts)
 
       [Uncovered.new("#{@name} covers no place that states #{before || 'a version'}")]
     end

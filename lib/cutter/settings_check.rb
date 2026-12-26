@@ -4,6 +4,7 @@ require_relative "backports_setting"
 require_relative "build_cop/settings_rules"
 require_relative "key_path"
 require_relative "mapping_rule"
+require_relative "package_name"
 require_relative "packages_rule"
 require_relative "setting_rules"
 require_relative "version_files_setting"
@@ -23,18 +24,22 @@ module Cutter
                                  "version-files" => VersionFilesSetting::VERSION_FILES },
                                stranger: "is not a setting of Cutter's")
 
+    # What is wrong with an entry beside packages that names none.
+    NAMELESS = "is beside packages, and has no #{PackageName::TEXT} in its path, paths, before, after, or below: " \
+               "without it, two packages would write one place, so give it, or put the entry in one package's " \
+               "version-files".freeze
+
     def self.problem(document)
       SETTINGS.call(document, KeyPath.new) || beside_packages(document)
     end
 
     def self.beside_packages(document)
-      # A repository of several packages declares each package's files in
-      # its entry, so the files of one project can't be told whose they are.
-      return unless document.is_a?(Hash) && document.key?("version-files") && !document["packages"].to_a.empty?
+      # An entry there is each package's, so without the package's name in it,
+      # two packages would write their versions in one place.
+      return if !document.is_a?(Hash) || document["packages"].to_a.empty?
 
-      KeyPath.new.key("version-files").problem("gives the version files of a repository of one project, beside " \
-                                               "packages: give each package's version-files in its entry of " \
-                                               "packages")
+      entries = document["version-files"].to_a
+      entries.index { !PackageName.shared?(it) }&.then { KeyPath.new.key("version-files").index(it).problem(NAMELESS) }
     end
   end
 end

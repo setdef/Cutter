@@ -285,12 +285,18 @@ module Cutter
     # Returns why `document`, a loaded settings file, can't be used, as a
     # KeyProblem that names the path of the key whose value is wrong, such as
     # `packages[0].prefix has no letter or digit to title its releases
-    # with`, and nothing else of the file, or that it gives the version
-    # files of one project beside packages. Returns nil when it can be used.
+    # with`, and nothing else of the file, or that an entry of
+    # `version-files` beside packages names no package. Returns nil when it
+    # can be used.
     def self.problem: (untyped document) -> KeyProblem?
 
-    # Returns why `document`, a loaded settings file, gives the version
-    # files of one project beside packages it lists, or nil.
+    # What is wrong with an entry beside packages that has no
+    # PackageName::TEXT.
+    NAMELESS: String
+
+    # Returns the first entry of the `version-files` of `document`, a loaded
+    # settings file that lists packages, that has no PackageName::TEXT, or
+    # nil.
     def self.beside_packages: (untyped document) -> KeyProblem?
   end
 

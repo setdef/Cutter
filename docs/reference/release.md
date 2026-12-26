@@ -289,7 +289,7 @@ Bundler, Cargo, and uv refuse a locked install whose lockfile states another ver
 
 Each kind is a declaration Cutter ships, or two for a kind of two lines, so a kind it lacks is one you write yourself, as the `README.md` entry in the example does. A file that states the version on several lines needs one declaration for each line that a `before`, an `after`, and a `below` can tell apart; one that states it across several lines, or on a line no such texts tell apart, can't be declared.
 
-A repository of one project gives `version-files` at the top level of the file. A repository of several packages gives each package's in its entry of `packages`, and Cutter refuses the top-level key beside `packages`:
+A repository of one project gives `version-files` at the top level of the file. A repository of several packages gives each package's in its entry of `packages`, and at the top level, beside `packages`, those that [every package shares](#entries-every-package-shares):
 
 <!--
 SPDX-SnippetBegin
@@ -306,7 +306,7 @@ packages:
 ```
 <!-- SPDX-SnippetEnd -->
 
-Like `backports`, the top-level `version-files` is read whichever of the file and the inputs holds the other settings, so when a file holds only `version-files`, the five settings come from the inputs. With a [`packages`](#packages) input that lists packages, Cutter refuses the top-level key, since its files aren't any one package's: move the packages into the file.
+Like `backports`, the top-level `version-files` is read whichever of the file and the inputs holds the other settings, so when a file holds only `version-files`, the five settings come from the inputs. With a [`packages`](#packages) input that lists packages, Cutter refuses the top-level key: move the packages into the file.
 
 Leave the files you declare out of your [`record-command`](#record-command). The record step runs it on the branch as it stands after the release, where a later version commit may have written a higher version.
 
@@ -351,6 +351,39 @@ A place on a line that an entry with `path` declares is that entry's alone. An e
 An entry that covers no place is a problem, as a line that isn't in its file is: a run for a branch releases nothing and files the release's issue, and a run for a tag stops. A run for a tag you push also stops when a place still states the release before, and the message gives the file and the line.
 
 The files that all of your entries with `paths` match may be at most 200 together, a file that two entries match counted once. Cutter reads each with one request to GitHub, once in a run, and GitHub allows your repository's runs 1,000 requests an hour together. With more, Cutter writes nothing and releases nothing, and says how many files the entries match.
+
+### Entries every package shares
+
+In a repository of several [packages](#packages), each entry of `version-files` at the top level of the file, beside `packages`, applies to every package. In its `path`, `paths`, `before`, `after`, and `below`, `{package}` stands for the package's tag prefix without its slash, such as `invoice` for `invoice/`, or `gems/invoice` for `gems/invoice/`. With this file, Cutter keeps in step each line of each `needs.yml` that pins a package of the repository, such as `invoice: "0.4.0"`, and the install line in each package's README:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+packages:
+  - prefix: invoice/
+    changelog: gems/invoice/CHANGELOG.md
+  - prefix: receipt/
+    changelog: gems/receipt/CHANGELOG.md
+version-files:
+  - paths: gems/*/needs.yml
+    before: '{package}: "'
+    after: '"'
+  - paths: gems/*/README.md
+    before: 'tag: "{package}/v'
+    after: '"'
+```
+<!-- SPDX-SnippetEnd -->
+
+When you add a package, or a pin between two, these entries cover it. Quote a value that starts with `{package}`, since YAML reads a `{` there as the start of a mapping.
+
+- **Beside each package's files.** The entries add to the package's `version-files`, or, when it has none, to the [files Cutter finds](#files-cutter-finds). A place that one of the package's entries with a `path` declares is that entry's alone.
+- **Each package's versions.** Cutter compares a place with the release before of the package whose name it holds, and with what that package's files state, as [Places in many files](#places-in-many-files) says. An entry with a `path` covers one line for each package, whichever version the line states.
+- **The whole name.** Where a text starts or ends with `{package}`, the name may not go on: `{package}: "` finds `invoice: "` for `invoice`, and not in `pdf-invoice: "0.4.0"`, since a letter, a digit, `_`, or `-` before or after the name makes it another's.
+- **A package with no such place** is no problem, as one that no other requires. An entry of which no package has a place that states a version stops each release, with the message `version-files[0], whose paths are gems/*/needs.yml, covers no place that states a version of any package`.
+- **`{package}` is required.** Cutter refuses a file with an entry here that has none, since two packages would write their versions in one place. An entry in one package's `version-files` is that package's alone, and there, as in a repository of one project, `{package}` stands for itself.
 
 ### Pins in a lockfile
 
@@ -592,7 +625,7 @@ Cutter can't use a file:
 - that isn't YAML, such as one with a syntax error;
 - that Ruby's YAML reader, Psych, refuses when it loads it safely: an alias, a value it would make an object of, such as the date `2027-06-30` or the symbol `:invoice` (put the value in quotes to make it a string), or nesting too deep for it;
 - whose document isn't a mapping, as an empty file's isn't, or with a key that isn't a setting, a value of the wrong type, a changelog path that is empty or has an empty part, `.`, or `..`, a tag prefix the `packages` input would refuse, or two packages with one prefix;
-- with a version file that has neither a `path` nor `paths`, or both, or `paths` with a `kind`, a `kind` Cutter doesn't know, a `kind` together with a `before`, `after`, or `below`, neither a `kind` nor a `before` or `after`, a text with a line break, or an empty `below`, or with `version-files` at the top level beside packages: [Declarations](#declarations);
+- with a version file that has neither a `path` nor `paths`, or both, or `paths` with a `kind`, a `kind` Cutter doesn't know, a `kind` together with a `before`, `after`, or `below`, neither a `kind` nor a `before` or `after`, a text with a line break, or an empty `below`, or with an entry of the top-level `version-files` beside packages that has no `{package}`: [Entries every package shares](#entries-every-package-shares);
 - with a backport rule that isn't a mapping of exactly one of `newest-minors`, `newest-majors`, and `released-within-days`, a rule's N that isn't a whole number above 0, an `end-of-life` key that isn't a line's branch, such as `release/1.0` or `invoice/release/1.0`, with a minor version from 1.0 on, or an end-of-life date that isn't a real day written `YYYY-MM-DD`.
 
 Cutter stops every run for such a file, a run for a branch it previews nothing on included, as it does for a `packages` input it can't read, and doesn't file an issue. The message gives the key's path, or Psych's words for what it found, with a line and a column for a syntax error, such as `Cutter can't use .config/cutter.yml at 4f2a9c1: packages[0].prefix has no letter or digit to title its releases with`. For a key longer than 64 characters, which no setting has, the message gives its first 64, in quotes and followed by `...`.

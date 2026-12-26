@@ -4,25 +4,26 @@ require_relative "claims"
 
 module Cutter
   class Coverage
-    def initialize(own, entries, kept)
+    def initialize(own, declared, entries)
       @own = own
+      @declared = declared
       @entries = entries
-      @kept = kept
     end
 
-    def of(texts, declared)
-      # A place is written by the first of these that covers it: the project's
+    def of(texts)
+      # A place is written by the first of these that covers it: a
       # declaration of its line, an entry with `paths`, what Cutter finds, and
       # a lockfile's pins.
-      covered = [*declared, *@entries.stated(texts, @kept, Claims.new(declared))]
-      pinned(Claims.new(covered).with(@own - declared))
+      lines = Claims.new(@declared).with(@entries.lines(texts))
+      own = [*lines, *(@own - lines)]
+      kept = yield(own)
+      covered = [*lines, *@entries.stated(texts, kept, Claims.new(lines))]
+      Coverage.pinned(Claims.new(covered).with(own - lines), kept)
     end
 
-    private
-
-    def pinned(stated)
+    def self.pinned(stated, kept)
       claims = Claims.new(stated)
-      [*stated, *stated.flat_map { it.pins(@kept, claims) }.select(&:version)]
+      [*stated, *stated.flat_map { it.pins(kept, claims) }.select(&:version)]
     end
   end
 end

@@ -17,6 +17,8 @@ module Cutter
 
     def none? = @entries.empty?
 
+    def lines(texts) = @entries.flat_map { it.lines(texts) }
+
     def stated(texts, kept, claims)
       return [] if none?
 

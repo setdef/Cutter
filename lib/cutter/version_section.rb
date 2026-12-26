@@ -12,7 +12,7 @@ module Cutter
     end
 
     def lines(lines)
-      start = lines.index { it.unindented.start_with?(@below) }
+      start = lines.index { begins?(it.unindented) }
       start ? within(lines.drop(start + 1), lines.fetch(start).indentation + @ending) : without(lines)
     end
 
@@ -29,6 +29,8 @@ module Cutter
     WHOLE = Whole.new
 
     private
+
+    def begins?(line) = line.start_with?(@below)
 
     def without(_lines) = []
 

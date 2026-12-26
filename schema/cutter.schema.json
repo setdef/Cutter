@@ -121,7 +121,7 @@
       "default": false
     },
     "version-files": {
-      "description": "The files that state the version of a repository of one project, which Cutter keeps in step with the version it releases. Without this key, Cutter finds them; an empty list keeps none. A repository with packages gives each package's in its entry instead.",
+      "description": "The files that state the version of a repository of one project, which Cutter keeps in step with the version it releases. Without this key, Cutter finds them; an empty list keeps none. In a repository with packages, each entry here applies to every package, and holds {package}, which stands for the package's tag prefix without its slash; a package's other files are in its entry of packages.",
       "$ref": "#/$defs/versionFiles"
     }
   },
@@ -130,7 +130,20 @@
     "properties": { "packages": { "minItems": 1 } }
   },
   "then": {
-    "not": { "required": ["version-files"] }
+    "properties": {
+      "version-files": {
+        "items": {
+          "description": "An entry that applies to each package, in which {package} stands for the package's tag prefix without its slash.",
+          "anyOf": [
+            { "required": ["path"], "properties": { "path": { "pattern": "\\{package\\}" } } },
+            { "required": ["paths"], "properties": { "paths": { "pattern": "\\{package\\}" } } },
+            { "required": ["before"], "properties": { "before": { "pattern": "\\{package\\}" } } },
+            { "required": ["after"], "properties": { "after": { "pattern": "\\{package\\}" } } },
+            { "required": ["below"], "properties": { "below": { "pattern": "\\{package\\}" } } }
+          ]
+        }
+      }
+    }
   },
   "$defs": {
     "versionFiles": {
