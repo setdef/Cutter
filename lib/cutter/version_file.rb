@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "covered_lines"
 require_relative "version_kind"
 require_relative "version_line"
 
@@ -26,9 +27,12 @@ module Cutter
               # The gem's line under PATH, and under CHECKSUMS. An older
               # Bundler writes no CHECKSUMS section, and the second line's
               # text is then found in the gem's line under PATH, which holds
-              # it, so both lines read and write that one.
+              # it, so both lines read and write that one. A gem that requires
+              # another at one version has a line `invoice (= 0.4.0)` under its
+              # own, two spaces deeper.
               "Gemfile.lock" => NamedKind.new(NamedKind::AS_GIVEN,
-                                              { "before" => "    #{VersionKind::NAME} (", "after" => ")" },
+                                              { "before" => "    #{VersionKind::NAME} (", "after" => ")",
+                                                "pin" => "      #{VersionKind::NAME} (= " },
                                               { "below" => "CHECKSUMS", "optional" => "yes",
                                                 "before" => "  #{VersionKind::NAME} (", "after" => ")" },
                                               spelling: VersionSpelling::RUBYGEMS),
@@ -62,6 +66,14 @@ module Cutter
     def states?(text, version) = @line.states?(text, version)
 
     def written(text, version) = @line.written(text, version)
+
+    def places(text) = @line.places(text)
+
+    def where(text) = @line.where(text)
+
+    def pins(kept, claimed)
+      @line.pins.map { VersionFile.new(@path, CoveredLines.new(it, kept, claimed)) }
+    end
 
     def key = [@path, *@line.key]
   end

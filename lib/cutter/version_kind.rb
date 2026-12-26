@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "locked_line"
 require_relative "optional_section_line"
 require_relative "version_line"
 
@@ -24,6 +25,8 @@ module Cutter
     end
 
     def line_of(texts)
+      return LockedLine.of(texts, @spelling) if texts.key?("pin")
+
       form = texts.key?("optional") ? OptionalSectionLine : VersionLine
       form.declared(texts, @spelling)
     end

@@ -36,7 +36,7 @@ module Cutter
     def self.declared: (Hash[String, untyped] declaration) -> Array[VersionFile]
 
     # The file at `path` whose version stands on `line`.
-    def initialize: (String path, VersionLine line) -> void
+    def initialize: (String path, VersionLine | CoveredLines line) -> void
 
     # The file's path, from the repository's root.
     attr_reader path: String
@@ -57,12 +57,136 @@ module Cutter
     # VersionLine#written writes it.
     def written: (String text, Version version) -> String
 
+    # Returns the places in `text` that this file's version is written at,
+    # as VersionLine#places or CoveredLines#places gives them.
+    def places: (String text) -> Array[VersionPlace]
+
+    # Returns which lines of `text` state the version, as words that follow
+    # it, such as ` on line 14`, or an empty string where one line at most
+    # can.
+    def where: (String text) -> String
+
+    # Returns the places of the same file where another package requires this
+    # one at a version of `kept`, as VersionLine#pins gives them, apart from
+    # those the files `claimed` write.
+    def pins: (_Kept kept, Array[VersionFile] claimed) -> Array[VersionFile]
+
     # Returns the path and VersionLine#key, which are the same for two
     # VersionFile objects of one line of one file, as two finds of it give.
     def key: () -> Array[String | Regexp | nil]
 
     @path: String
+    @line: VersionLine | CoveredLines
+  end
+
+  # The versions that a covered place may state for Cutter to change it.
+  interface _Kept
+    # Returns true when Cutter changes a place that states `version`.
+    def include?: (Version? version) -> bool
+  end
+
+  # The versions of a project that Cutter moves to the one it writes: the
+  # release before, the one it writes, and those the project's version files
+  # state, as after a version commit whose version no run released.
+  class KeptVersions
+    # Keeps the version of the release before, which `news` knows, `target`,
+    # the version a run writes or checks, or nil when none is known, and
+    # those that `own`, the project's files, state. Asks `news` nothing until
+    # #include? is asked.
+    def initialize: (_Before news, Version? target, StatedFiles own) -> void
+
+    # Returns true for each of those versions.
+    def include?: (Version? version) -> bool
+
+    @news: _Before
+    @target: Version?
+    @own: StatedFiles
+    @versions: Array[Version]?
+
+    private def versions: () -> Array[Version]
+  end
+
+  # Every place in a file that holds a line's texts around a version that
+  # Cutter changes, in the form of the one line a VersionLine finds.
+  class CoveredLines
+    # Finds each place where `line` finds a version that `kept` includes,
+    # apart from the places the files `claimed`, of the same path, write.
+    def initialize: (VersionLine line, _Kept kept, ?Array[VersionFile] claimed) -> void
+
+    # Returns the key of the line.
+    def key: () -> [String, String, String?, Regexp]
+
+    # Returns none.
+    def pins: () -> Array[VersionLine]
+
+    # Returns the covered places in `text`, in order.
+    def places: (String text) -> Array[VersionPlace]
+
+    # Returns the lowest version a covered place states, as it is written
+    # there, or nil when `text` has none.
+    def stated: (String text) -> String?
+
+    # Returns the lowest version a covered place states, or nil.
+    def reading: (String text) -> Version?
+
+    # Returns true when `version` is the lowest a covered place states.
+    def states?: (String text, Version version) -> bool
+
+    # Returns `text` with `version` in each covered place, in the line's
+    # spelling, and every other byte as it was.
+    def written: (String text, Version version) -> String
+
+    # Returns the numbers of the lines that state the lowest version, as
+    # ` on line 14` or ` on lines 14 and 20`.
+    def where: (String text) -> String
+
     @line: VersionLine
+    @kept: _Kept
+    @claimed: Array[VersionFile]
+
+    private def found: (String text) -> CoveredPlaces
+  end
+
+  # The covered places of one text.
+  class CoveredPlaces
+    # Holds `places`, whose versions `line` reads.
+    def initialize: (Array[VersionPlace] places, VersionLine line) -> void
+
+    # Returns the lowest version a place states, or nil when there is none.
+    def lowest: () -> Version?
+
+    # Returns the lowest version, as it is written, or nil.
+    def stated: () -> String?
+
+    # Returns the numbers of the lines that state the lowest version, as
+    # `line 14` or `lines 14 and 20`.
+    def lines: () -> String
+
+    # Returns `text` with `version` in each place.
+    def written: (String text, String version) -> String
+
+    @places: Array[VersionPlace]
+    @versions: Array[Version]
+
+    private def behind: () -> Array[VersionPlace]
+  end
+
+  # What a project's files state at a commit, with the places Cutter covers
+  # beside them.
+  class Coverage
+    # Covers what goes with `own`, the files the project declares or Cutter
+    # finds, at the versions of `kept`.
+    def initialize: (Array[StatedFile] own, KeptVersions kept) -> void
+
+    # Returns `own`, then each lockfile's pins, one StatedFile for each file
+    # that has any.
+    def to_a: () -> Array[StatedFile]
+
+    @own: Array[StatedFile]
+    @kept: KeptVersions
+
+    private def pins: () -> Array[StatedFile]
+    private def claimed: (String path) -> Array[VersionFile]
   end
 
   # The files that state a project's version, at one commit, read through
@@ -75,6 +199,12 @@ module Cutter
     # The files at `commit` that `reading` gives, with their texts there, in
     # its order. Calls `reading` once, the first time a method asks.
     def initialize: (String commit) { () -> Array[StatedFile] } -> void
+
+    # Returns the files, each with what it states.
+    def to_a: () -> Array[StatedFile]
+
+    # Returns each version a file states that Cutter reads.
+    def readings: () -> Array[Version]
 
     # Returns the files read.
     def files: () -> Array[VersionFile]
@@ -132,14 +262,23 @@ module Cutter
     # Returns true when the file states a version it can't read.
     def unreadable?: () -> bool
 
-    # Returns what the file states, after its path: `states 0.3.2`, `has no
-    # line its declaration describes`, or `is not a file`.
+    # Returns the version the file states, or nil when it states none that
+    # Cutter reads.
+    def reading: () -> Version?
+
+    # Returns the file's path.
+    def path: () -> String
+
+    # Returns the file's VersionFile#pins, with the same text.
+    def pins: (_Kept kept, Array[VersionFile] claimed) -> Array[StatedFile]
+
+    # Returns what the file states, after its path: `states 0.3.2`, with the
+    # lines where several can, `has no line its declaration describes`, or
+    # `is not a file`.
     def to_s: () -> String
 
     @file: VersionFile
     @text: String?
-
-    private def reading: () -> Version?
   end
 
   # What a release knows of the release before its commit, which tells
@@ -161,9 +300,9 @@ module Cutter
     def commit: () -> String
   end
 
-  # The files that state a project's version, at whichever commit a run
-  # asks about.
-  interface _VersionFiles
+  # The files a project lists, or those Cutter finds in its place, at
+  # whichever commit a run asks about.
+  interface _FileSource
     # Returns the files at the commit of `news`, to read through `github`,
     # for a project whose release before that commit `news` knows, and
     # whose folder, from the repository's root, is `folder`, or the empty
@@ -180,13 +319,29 @@ module Cutter
     def none?: () -> bool
   end
 
+  # The files that state a project's version, at whichever commit a run
+  # asks about.
+  interface _VersionFiles
+    # Returns the files of a project whose folder, from the repository's
+    # root, is `folder`, or the empty string for the whole repository.
+    def under: (String folder) -> FolderFiles
+
+    # Returns the files the settings declare, none when they say nothing of
+    # the project's files.
+    def declared: () -> Array[VersionFile]
+
+    # Returns true when the settings declare no file for the project, by an
+    # empty list or by none.
+    def none?: () -> bool
+  end
+
   # The files a project declares, the same at every commit.
   class DeclaredFiles
     # Returns the files that `mapping`, the settings file or an entry of its
     # `packages`, declares under `version-files`, as VersionFile.list reads
     # them, an empty list included, or UndeclaredFiles when it has no such
     # key.
-    def self.of: (Hash[String, untyped] mapping) -> _VersionFiles
+    def self.of: (Hash[String, untyped] mapping) -> _FileSource
 
     # The files `files`, in the order the settings file declares them.
     def initialize: (Array[VersionFile] files) -> void
@@ -226,11 +381,10 @@ module Cutter
     # The files that `source` gives, by default those of a project that
     # declares none, read through `reads`, which the packages of one
     # repository share.
-    def initialize: (?_VersionFiles source, ?ReadOnce reads) -> void
+    def initialize: (?_FileSource source, ?ReadOnce reads) -> void
 
-    # Returns the files at the commit of `news`, as the source gives them,
-    # for a project whose folder is `folder`, read through `github`.
-    def at: (_Tree github, _Before news, String folder) -> StatedFiles
+    # Returns the files of a project whose folder is `folder`.
+    def under: (String folder) -> FolderFiles
 
     # Returns the files the settings declare.
     def declared: () -> Array[VersionFile]
@@ -238,8 +392,24 @@ module Cutter
     # Returns true when the settings declare no file for the project.
     def none?: () -> bool
 
-    @source: _VersionFiles
+    @source: _FileSource
     @reads: ReadOnce
+  end
+
+  # The files that state the version of a project of a known folder.
+  class FolderFiles
+    # The files that `source` gives for `folder`, read through `reads`.
+    def initialize: (_FileSource source, ReadOnce reads, String folder) -> void
+
+    # Returns the files at the commit of `news`, as the source gives them,
+    # read through `github`, then what Coverage covers beside them for a run
+    # that writes or checks `version`, or nil when it is unknown. Asks GitHub
+    # nothing until the StatedFiles is asked.
+    def at: (_Tree github, _Before news, Version? version) -> StatedFiles
+
+    @source: _FileSource
+    @reads: ReadOnce
+    @folder: String
   end
 
   # What GitHub answered of the files and trees of commits, which never
@@ -980,6 +1150,25 @@ module Cutter
     # lines a kind or a declaration describes alike.
     attr_reader key: [String, String, String?, Regexp]
 
+    # Returns an empty string, since the line is one, wherever it is.
+    def where: (String _text) -> String
+
+    # Returns none, since the line states no other package's requirement.
+    def pins: () -> Array[VersionLine]
+
+    # Returns the place #stated finds, alone, or none.
+    def places: (String text) -> Array[VersionPlace]
+
+    # Returns each place in the section that holds `before`, then a version,
+    # then `after`, in order, of which a line may hold several.
+    def every: (String text) -> Array[VersionPlace]
+
+    # Returns the version at `place`, read in the line's spelling, or nil.
+    def read: (VersionPlace place) -> Version?
+
+    # Returns `version` in the line's spelling.
+    def spelled: (Version version) -> String
+
     # Returns the version on the first line in the section that holds
     # `before`, then a version, then `after`, or nil when no line does. A
     # version is a digit, then letters, digits, `.`, `+`, and `-`, up to
@@ -1081,9 +1270,9 @@ module Cutter
     # that start it.
     def unindented: () -> String
 
-    # Returns where in the whole text `around` finds a version on this line,
-    # as the byte it starts at and its length in bytes, or nil.
-    def place: (VersionAround around) -> [Integer, Integer]?
+    # Returns where in the whole text `around` finds each version on this
+    # line, as the byte it starts at and its length in bytes.
+    def places: (VersionAround around) -> Array[[Integer, Integer]]
 
     @line: String
     @start: Integer
@@ -1131,6 +1320,23 @@ module Cutter
     def initialize: (before: String, after: String, below: String, spelling: VersionSpelling) -> void
   end
 
+  # A lockfile's line for a package's version, in whose form another package
+  # requires that one.
+  class LockedLine < VersionLine
+    # Returns the line of `texts`: its `before` and `after`, and `pin`, the
+    # text before the version where another package requires this one.
+    def self.of: (Hash[String, String] texts, VersionSpelling spelling) -> LockedLine
+
+    # The line of those texts, which writes and reads a version in
+    # `spelling`.
+    def initialize: (String before, String pin, String after, VersionSpelling spelling) -> void
+
+    # Returns the line of a package that requires this one.
+    def pins: () -> Array[VersionLine]
+
+    @pin: VersionLine
+  end
+
   # The literal texts before and after a version on one line.
   class VersionAround
     # What a version is: a digit, then letters, digits, `.`, `+`, and `-`.
@@ -1143,17 +1349,18 @@ module Cutter
     # a text that `value` matches whole, VERSION by default.
     def initialize: (String before, String after, ?Regexp value) -> void
 
-    # Returns where on `content`, a line without its ending, the first
-    # version between the two texts is: the byte it starts at, and its
-    # length in bytes. Returns nil when the line holds none. The time it
-    # takes grows with the line's length times the times the text before
-    # stands on it, and never with the line's length alone past LONGEST.
-    def found: (String content) -> [Integer, Integer]?
+    # Returns where on `content`, a line without its ending, each version
+    # between the two texts is: the byte it starts at, and its length in
+    # bytes. The time each takes grows with the line's length times the times
+    # the text before stands on it, and never with the line's length alone
+    # past LONGEST.
+    def found: (String content) -> Array[[Integer, Integer]]
 
     @before: String
     @after: String
     @value: Regexp
 
+    private def span: (String content, Integer start) -> [Integer, Integer]?
     private def length: (String content, Integer start) -> Integer?
     private def starts: (String content) -> Enumerator[Integer, untyped]
   end
@@ -1164,8 +1371,17 @@ module Cutter
     # long.
     def initialize: (String text, Integer at, Integer size) -> void
 
+    # The byte of the text where the version starts.
+    attr_reader at: Integer
+
     # Returns the version, as UTF-8.
     def version: () -> String
+
+    # Returns the number of the version's line in the text, counted from 1.
+    def line: () -> Integer
+
+    # Returns the same place in `text`.
+    def within: (String text) -> VersionPlace
 
     # Returns the text with `version` in place of the version, every other
     # byte as it was, in the text's encoding.
@@ -1175,6 +1391,8 @@ module Cutter
     @encoding: Encoding
     @at: Integer
     @size: Integer
+
+    private def ahead: () -> String
   end
   # The `PATH` sections of a `Gemfile.lock`, each of the gems of a folder.
   class PathGems

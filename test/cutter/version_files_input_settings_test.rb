@@ -37,7 +37,7 @@ class VersionFilesInputSettingsTest < Minitest::Test
 
   private
 
-  def paths(project) = project.files_at(@github, NO_RELEASE).files.map(&:path)
+  def paths(project) = project.files_at(@github, NO_RELEASE, nil).files.map(&:path)
 
   def inputs(env) = Cutter::InputSettings.new(env, @declared)
 end

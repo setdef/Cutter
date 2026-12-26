@@ -22,22 +22,32 @@ module Cutter
     # @dynamic key
     attr_reader :key
 
+    def where(_text) = ""
+
+    def pins = []
+
+    def places(text) = [place(text)].compact
+
+    def every(text)
+      @section.lines(ByteLines.new(text).to_a)
+              .flat_map { it.places(@around) }
+              .map { |at, size| VersionPlace.new(text, at, size) }
+    end
+
+    def read(place) = @spelling.read(place.version)
+
+    def spelled(version) = @spelling.spelled(version)
+
     def stated(text) = place(text)&.version
 
-    def reading(text) = stated(text)&.then { @spelling.read(it) }
+    def reading(text) = place(text)&.then { read(it) }
 
-    def states?(text, version) = stated(text) == @spelling.spelled(version)
+    def states?(text, version) = stated(text) == spelled(version)
 
-    def written(text, version)
-      found = place(text)
-      found ? found.written(@spelling.spelled(version)) : text
-    end
+    def written(text, version) = place(text)&.written(spelled(version)) || text
 
     private
 
-    def place(text)
-      found = @section.lines(ByteLines.new(text).to_a).lazy.filter_map { it.place(@around) }.first
-      found&.then { |at, size| VersionPlace.new(text, at, size) }
-    end
+    def place(text) = every(text).first
   end
 end

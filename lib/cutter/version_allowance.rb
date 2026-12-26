@@ -31,7 +31,7 @@ module Cutter
       # The files a version commit on the parent writes: those declared, or
       # those found at the parent, which state the release before it.
       news = NewChanges.at(@github, project, @parent)
-      project.files_at(@github, news).files.map { WrittenLine.new(it, tag.version.to_s) }
+      project.files_at(@github, news, tag).files.map { WrittenLine.new(it, tag.version.to_s) }
     end
   end
 end

@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "folder_files"
 require_relative "read_once"
 require_relative "undeclared_files"
 
@@ -10,7 +11,7 @@ module Cutter
       @reads = reads
     end
 
-    def at(github, news, folder) = @source.at(@reads.from(github), news, folder)
+    def under(folder) = FolderFiles.new(@source, @reads, folder)
 
     def declared = @source.declared
 

@@ -277,7 +277,7 @@ Cutter writes a version of three numbers, such as `2.0.0`, alike in every file. 
 | `package.json` | `"version": "0.4.0"`. |
 | `Cargo.toml` | `version = "0.4.0"`, below `[package]`. Cutter finds no version's line in a `Cargo.toml` whose `[package]` has `version.workspace = true`: declare the workspace's root, below `[workspace.package]`. |
 | `pyproject.toml` | `version = "0.4.0"`, below `[project]`. |
-| `Gemfile.lock` | Two lines: `    invoice (0.4.0)`, your gem's line under `PATH`, and `  invoice (0.4.0)` under `CHECKSUMS`, for the `name` `invoice`. In a `Gemfile.lock` with no `CHECKSUMS` section, as an older Bundler writes one, it finds the line under `PATH` alone. |
+| `Gemfile.lock` | Two lines: `    invoice (0.4.0)`, your gem's line under `PATH`, and `  invoice (0.4.0)` under `CHECKSUMS`, for the `name` `invoice`. In a `Gemfile.lock` with no `CHECKSUMS` section, as an older Bundler writes one, it finds the line under `PATH` alone. It also covers each line where another gem in the lockfile requires yours at exactly its version, such as `      invoice (= 0.4.0)`: [Pins in a lockfile](#pins-in-a-lockfile). |
 | `Cargo.lock` | `version = "0.4.0"`, below `name = "invoice"`, for the `name` `invoice`. |
 | `uv.lock` | `version = "0.4.0"`, below `name = "invoice-tools"`, for the `name` `Invoice_Tools` or `invoice-tools`: uv writes a project's name in lowercase, with `-` for each run of `-`, `_`, and `.`, and Cutter writes the `name` so before it looks for it. |
 | `package-lock.json` | Two lines: `"version": "0.4.0"`, the first in the file, and `"version": "0.4.0"` below `"": {`, your package's entry in `packages`, however the file is indented. It doesn't take a `name`. |
@@ -308,6 +308,14 @@ packages:
 Like `backports`, the top-level `version-files` is read whichever of the file and the inputs holds the other settings, so when a file holds only `version-files`, the five settings come from the inputs. With a [`packages`](#packages) input that lists packages, Cutter refuses the top-level key, since its files aren't any one package's: move the packages into the file.
 
 Leave the files you declare out of your [`record-command`](#record-command). The record step runs it on the branch as it stands after the release, where a later version commit may have written a higher version.
+
+### Pins in a lockfile
+
+When one gem of your repository requires another at exactly its version, `Gemfile.lock` states that version again under the gem that requires it, as `      invoice (= 0.4.0)` under `    receipt (1.2.0)`. In each `Gemfile.lock` you list with its kind or Cutter finds, Cutter writes the version there too, in the same commit, so `BUNDLE_FROZEN=true bundle install` keeps working. You don't list these lines.
+
+Cutter changes such a line only when it states the version of the release before, or the version your version files state at that commit, as they do when Cutter wrote one that isn't released yet. A gem that requires another version of yours, such as `invoice (= 0.2.0)` or `invoice (~> 0.4)`, keeps it. When you list such a line yourself, with its `before` and `after`, that entry alone decides what happens to it.
+
+The gem that requires yours also states the version in its gemspec, and Cutter doesn't look for it there: have the gemspec read the version, or list its line.
 
 ### What a run says
 

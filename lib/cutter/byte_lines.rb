@@ -34,6 +34,6 @@ module Cutter
 
     def unindented = ByteLine.unindented(@line)
 
-    def place(around) = around.found(content)&.then { |at, size| [@start + at, size] }
+    def places(around) = around.found(content).map { |at, size| [@start + at, size] }
   end
 end

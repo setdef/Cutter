@@ -24,16 +24,17 @@ module Cutter
 
     def unreadable? = version ? !reading : false
 
+    def reading = (text = @text) && @file.reading(text)
+
+    def path = @file.path
+
+    def pins(kept, claimed) = @file.pins(kept, claimed).map { StatedFile.new(it, @text) }
+
     def to_s
-      path = @file.path
-      return "#{path} is not a file" unless @text
+      text = @text or return "#{path} is not a file"
 
       stated = version
-      stated ? "#{path} states #{stated}" : "#{path} has no line its declaration describes"
+      stated ? "#{path} states #{stated}#{@file.where(text)}" : "#{path} has no line its declaration describes"
     end
-
-    private
-
-    def reading = (text = @text) && @file.reading(text)
   end
 end

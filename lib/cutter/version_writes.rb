@@ -8,7 +8,7 @@ module Cutter
 
     def self.of(github, preview)
       tag = preview.releasable
-      tag && VersionWrite.new(preview, tag, preview.project.files_at(github, preview.news))
+      tag && VersionWrite.new(preview, tag, preview.project.files_at(github, preview.news, tag))
     end
   end
 end

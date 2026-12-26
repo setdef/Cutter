@@ -15,6 +15,10 @@ module Cutter
       @stated = nil
     end
 
+    def to_a = stated
+
+    def readings = stated.filter_map(&:reading)
+
     def files = stated.map(&:file)
 
     def other_than(version) = stated.reject { it.states?(version) }

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Where another gem in a `Gemfile.lock` requires yours at exactly its version, such as `invoice (= 0.4.0)`, Cutter writes the new version there too, in the lockfiles you list with `kind: Gemfile.lock` and in those it finds. So the gems of one repository that pin one another install together at each version commit, with no declaration for each pin: [Pins in a lockfile](docs/reference/release.md#pins-in-a-lockfile).
+
 ### Fixed
 
 - At a release's tag, the examples in the README and the pages under `docs/` pin that release. At v1.0.0's, they pin v0.10.26. The examples pin Cutter at its release's tag, such as `setdef/Cutter/.github/workflows/release.yml@v1.0.0`, which GitHub lets nobody move, since the release is immutable. Workflows that pin a commit's full SHA work as before. For v0.9.3 and earlier releases, whose tags can be moved, keep the full SHA: [Pinning Cutter](docs/reference/README.md#pinning-cutter).

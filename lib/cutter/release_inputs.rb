@@ -38,7 +38,7 @@ module Cutter
     def commit = @env.fetch("GITHUB_SHA")
 
     def publication(tag, share)
-      tree = TaggedFiles.new(@project.files_at(@github, @news), tag)
+      tree = TaggedFiles.new(@project.files_at(@github, @news, tag), tag)
       Publication.new(RecordedTag.new(@github, tag, trunk, stable(tag)), artifact(share), tree)
     end
 

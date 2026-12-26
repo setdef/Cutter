@@ -10,10 +10,19 @@ module Cutter
       @size = size
     end
 
+    # @dynamic at
+    attr_reader :at
+
     def version = @bytes.byteslice(@at, @size).to_s.force_encoding(Encoding::UTF_8)
 
-    def written(version)
-      "#{@bytes.byteslice(0, @at)}#{version}#{@bytes.byteslice((@at + @size)..)}".b.force_encoding(@encoding)
-    end
+    def line = ahead.count("\n") + 1
+
+    def within(text) = VersionPlace.new(text, @at, @size)
+
+    def written(version) = "#{ahead}#{version}#{@bytes.byteslice((@at + @size)..)}".b.force_encoding(@encoding)
+
+    private
+
+    def ahead = @bytes.byteslice(0, @at).to_s
   end
 end

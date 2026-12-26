@@ -16,17 +16,14 @@ module Cutter
       @value = value
     end
 
-    def found(content)
-      # A loop, not a recursion, since a line may hold the text before as
-      # many times as the caller's file likes.
-      starts(content).each do |start|
-        size = length(content, start)
-        return [start, size] if size && size <= LONGEST && @value.match?(content.byteslice(start, size).to_s)
-      end
-      nil
-    end
+    def found(content) = starts(content).filter_map { span(content, it) }
 
     private
+
+    def span(content, start)
+      size = length(content, start)
+      [start, size] if size && size <= LONGEST && @value.match?(content.byteslice(start, size).to_s)
+    end
 
     def length(content, start)
       # An empty text after the version means that the version ends its line.
