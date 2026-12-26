@@ -22,9 +22,11 @@ module Cutter
       class Anew < Looks
         private
 
-        # Each look is another run, and the first of them shows since when the
-        # failure lasts.
-        def lasted = trial.tries
+        def lasted
+          # Each look is another run, and the first of them shows since when the
+          # failure lasts.
+          trial.tries
+        end
 
         def ended = run.created
 

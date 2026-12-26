@@ -16,8 +16,10 @@ class HeldCI < Data.define(:runs, :jobs, :trunk, :files, :error, :branches, :pus
 
   # How the jobs of one attempt of a run ended.
   Ended = Data.define(:red, :passed) do
-    # The jobs of an attempt before the newest, which failed first.
-    def earlier = with(red: JobTimes.first(red))
+    def earlier
+      # The jobs of an attempt before the newest, which failed first.
+      with(red: JobTimes.first(red))
+    end
   end
 
   def jobs_of(run, attempt)

@@ -7,6 +7,7 @@ require "support/ci_records"
 class FailedRuns
   # The CI runs of a commit, each of which failed in the attempt numbered
   # `attempt`.
+
   def initialize(commit, attempt)
     @commit = commit.sha
     @attempt = Cutter::BuildCop::Attempt.new(attempt, "failure")
