@@ -101,6 +101,10 @@ A branch has one issue while it stays red for a person, whatever the reason, and
 
 The build cop mints the App's token the first time it needs it: to push a revert that changes or may change a workflow file, or to make a `bisect/` branch of a batch that holds one. The token covers the repository alone, with Contents and Workflows write. Every other request uses the run's token. The reasons are in [ADR 0015](../decisions/0015-the-build-cop-uses-a-github-apps-token-only-where-github-refuses-or-may-refuse-the-runs-token.md); the release workflow uses the same App and the same code.
 
+When a batch needs the App's token, the build cop makes every `bisect/` branch of it with that token, and not only those whose workflow files differ. Telling them apart would take the files of the commits that the batch sets aside as reverted pairs too, and one token serves the whole run.
+
+A commit may change a workflow file when GitHub's list of its files is at GitHub's limit ([setdef/Cutter#111](https://github.com/setdef/Cutter/issues/111)). Few such commits hide one: every list checked was sorted by path, which GitHub's docs don't promise, so a workflow file is missing only after 3,000 paths that sort before it, or when the commit renamed it to a path that sorts later.
+
 `Step#mask` writes `::add-mask::TOKEN` to standard output as soon as `GitHub::AppToken` mints the token. That is the one place Cutter writes a secret, and it doesn't break CONTRIBUTING.md's rule never to print one: GitHub's runner never echoes that command into the job's log, and shows the value as `***` from then on. Don't remove the mask as a breach of the rule.
 
 The key arrives on standard input after the token, as the token does. A caller may keep it in the environment whose name the `app-environment` input holds, which only the `build-cop` job enters, with `deployment: false` so GitHub doesn't record a deployment. A job's environment can't depend on what its steps find, so the environment's protection rules apply to every run of the job, `revert: false` included.
