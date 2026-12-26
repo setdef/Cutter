@@ -485,8 +485,8 @@ module Cutter
 
     # Returns each file of a manifest that FoundManifests finds under the
     # folder whose every line states `version` at the commit, then each line
-    # of the lockfile that locks such a manifest, as FoundManifest#lock gives
-    # it, that states `version` there. Returns none when GitHub cuts the
+    # of each lockfile that locks such a manifest, as #locks of the manifest
+    # gives it, that states `version` there. Returns none when GitHub cuts the
     # tree short, or the folder holds more than FoundManifests::MOST
     # manifests. Asks for the tree each time, and reads each file once.
     def stating: (String version) -> Array[VersionFile]
@@ -531,6 +531,9 @@ module Cutter
     # Returns each path under the project's folder.
     def under: () -> Array[String]
 
+    # Returns the path of each file `name`, in any folder of the repository.
+    def named: (String name) -> Array[String]
+
     # Returns the path of the file `name` in `folder`, or nil when the tree
     # holds no such file.
     def at: (String folder, String name) -> String?
@@ -562,11 +565,10 @@ module Cutter
     # Returns the manifest's files, one for each line of its kind.
     def files: () -> Array[VersionFile]
 
-    # Returns the declaration of the lockfile in `tree` that locks the
-    # package of the manifest, whose text is `text`: its `path`, its
-    # `kind`, and, for a kind that takes one, the package's `name`. Returns
-    # nil when there is none.
-    def lock: (String text, FoundTree tree) -> Hash[String, String]?
+    # Returns the declaration of each lockfile in `tree` that locks the
+    # package of the manifest, reading files through `texts`: its `path`,
+    # its `kind`, and, for a kind that takes one, the package's `name`.
+    def locks: (CommitTexts texts, FoundTree tree) -> Array[Hash[String, String]]
   end
 
   # The manifests that Cutter finds.
@@ -610,8 +612,8 @@ module Cutter
     # The `package.json` at `path`.
     def initialize: (String path) -> void
 
-    # Returns the `package-lock.json` beside the manifest, or nil.
-    def lock: (String _text, FoundTree tree) -> Hash[String, String]?
+    # Returns the `package-lock.json` beside the manifest, or none.
+    def locks: (CommitTexts _texts, FoundTree tree) -> Array[Hash[String, String]]
   end
 
   # A `Cargo.toml` or `pyproject.toml`, which Cargo or uv locks in the
@@ -627,8 +629,9 @@ module Cutter
     def initialize: (String path, String kind, String lockfile, String below) -> void
 
     # Returns the nearest lockfile at or above the manifest, with the name
-    # that `text` gives, or nil when either is missing.
-    def lock: (String text, FoundTree tree) -> Hash[String, String]?
+    # that the manifest's text in `texts` gives, or none when either is
+    # missing.
+    def locks: (CommitTexts texts, FoundTree tree) -> Array[Hash[String, String]]
 
     @lockfile: String
     @name: VersionLine
@@ -660,18 +663,25 @@ module Cutter
     # The gem's name.
     attr_reader name: String
 
-    # Returns the declaration of the `Gemfile.lock` at the gem's root, with
-    # the gem's name, or nil when `tree` has none there.
-    def lock: (FoundTree tree) -> Hash[String, String]?
+    # The most lockfiles that are read to find those that lock the gem.
+    MOST: Integer
+
+    # Returns the declaration, with the gem's name, of the `Gemfile.lock` at
+    # the gem's root in `tree`, and of each one in the repository whose
+    # `PATH` section locks the gem from its folder, as its text in `texts`
+    # shows. When the repository has more than MOST, returns the one at the
+    # gem's root alone. Returns none when there is none.
+    def locks: (CommitTexts texts, FoundTree tree) -> Array[Hash[String, String]]
+
+    private def locking: (CommitTexts texts, Array[String] lockfiles) -> Array[String]
   end
 
   # A gem's gemspec, or its `lib/NAME/version.rb`, which Bundler locks in
-  # the `Gemfile.lock` at the gem's root.
+  # the `Gemfile.lock` at the gem's root, or in one of another folder.
   class GemManifest < FoundManifest
-    # Returns the `Gemfile.lock` at the gem's root, with the gem's name, or
-    # nil when there is none, or the manifest is a `version.rb` outside a
-    # gem's `lib`.
-    def lock: (String _text, FoundTree tree) -> Hash[String, String]?
+    # Returns what GemPlace#locks does for the gem, or none when the manifest
+    # is a `version.rb` outside a gem's `lib`.
+    def locks: (CommitTexts texts, FoundTree tree) -> Array[Hash[String, String]]
   end
 
   # The check that a tag's tree states the tag's version in every file its

@@ -193,8 +193,8 @@ When the settings file has no `version-files` for a project, or there is no sett
 
 | File | Its lockfile |
 | - | - |
-| `version.rb` | `Gemfile.lock` at the gem's root, for a `version.rb` at `lib/NAME/version.rb` below that root, with each `/` after `lib/` a `-` of the gem's name, as `bundle gem` lays a gem out. |
-| A file whose name ends in `.gemspec` | `Gemfile.lock` beside it, for the gem named as the file is. |
+| `version.rb` | `Gemfile.lock` at the gem's root, for a `version.rb` at `lib/NAME/version.rb` below that root, with each `/` after `lib/` a `-` of the gem's name, as `bundle gem` lays a gem out, and each other `Gemfile.lock` in the repository whose `PATH` section locks the gem from its folder, as one at the root of a repository of several gems does. |
+| A file whose name ends in `.gemspec` | `Gemfile.lock` beside it, for the gem named as the file is, and each other one that locks the gem from its folder. |
 | `package.json` | `package-lock.json` beside it. |
 | `Cargo.toml` | `Cargo.lock` in its folder or the nearest folder above it, for the `name` below `[package]`. |
 | `pyproject.toml` | `uv.lock` in its folder or the nearest folder above it, for the `name` below `[project]`. |
@@ -203,7 +203,7 @@ A file counts when every line its kind describes states the version of the proje
 
 A file you raise by hand above the release before, such as to `1.0.0`, stays found, since it stated that release's version in its tree, and a run treats it as a file you list that states a higher version: it doesn't write anything, and doesn't release the commit as the version it previews ([A version higher than the preview](#a-version-higher-than-the-preview)). A release whose tagged tree doesn't state its version, as one tagged before Cutter wrote your version files, has nothing for Cutter to find there, so a file you raise before your next release isn't found: push the tag with the commit that raises it, as [Release 1.0.0](../how-to/release-1.0.md) does, or list your files.
 
-In a repository of several [packages](#packages), Cutter finds each package's files under the folder of its changelog alone, so no package takes another's. A lockfile above that folder still counts for a package whose manifest it locks, as a Cargo or uv workspace keeps one lockfile at its root.
+In a repository of several [packages](#packages), Cutter finds each package's files under the folder of its changelog alone, so no package takes another's. A lockfile above that folder still counts for a package whose manifest it locks, as a Cargo or uv workspace keeps one lockfile at its root, and so does a `Gemfile.lock` in any folder that locks a package's gem by its path.
 
 What you list replaces what Cutter finds, and with an empty list, Cutter keeps no file in step:
 
@@ -217,7 +217,7 @@ version-files: []
 ```
 <!-- SPDX-SnippetEnd -->
 
-Cutter doesn't find anything in a tree that GitHub lists only in part, past 100,000 entries or 7 MB, or in a project's folder that holds more than 100 files of these names: list your files there.
+Cutter doesn't find anything in a tree that GitHub lists only in part, past 100,000 entries or 7 MB, or in a project's folder that holds more than 100 files of these names: list your files there. In a repository of more than 100 files named `Gemfile.lock`, it finds only the one at the gem's root.
 
 ### The version commit
 

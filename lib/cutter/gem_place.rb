@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "found_tree"
+require_relative "path_gems"
 
 module Cutter
   class GemPlace
@@ -11,6 +12,9 @@ module Cutter
     VERSION_RB = %r{\A(?:(.*)/)?lib/(.+)/version\.rb\z}
     # The extension of a gemspec's file name.
     GEMSPEC = ".gemspec"
+    # The most lockfiles Cutter reads to find those that lock a gem, a
+    # request each. With more, it takes the one at the gem's root alone.
+    MOST = 100
 
     def self.of(path)
       return new(FoundTree.parent(path), File.basename(path, GEMSPEC)) if path.end_with?(GEMSPEC)
@@ -26,9 +30,21 @@ module Cutter
     # @dynamic root, name
     attr_reader :root, :name
 
-    def lock(tree)
-      found = tree.at(@root, LOCKFILE)
-      { "path" => found, "kind" => LOCKFILE, "name" => @name } if found
+    def locks(texts, tree)
+      [tree.at(@root, LOCKFILE), *locking(texts, tree.named(LOCKFILE))].compact.uniq.map do |path|
+        { "path" => path, "kind" => LOCKFILE, "name" => @name }
+      end
+    end
+
+    private
+
+    def locking(texts, lockfiles)
+      # A lockfile anywhere in the repository may lock the gem by its folder,
+      # as one at the root does for the gems of a monorepo, or one of another
+      # gem that requires this one.
+      return [] if lockfiles.size > MOST
+
+      lockfiles.select { PathGems.new(it, texts[it].to_s).section(self) }
     end
   end
 end

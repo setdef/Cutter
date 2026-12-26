@@ -29,7 +29,7 @@ module Cutter
       [*kept.flat_map(&:files), *locks(kept, tree).select { states?([it], version) }]
     end
 
-    def locks(manifests, tree) = VersionFile.list(manifests.filter_map { it.lock(@texts[it.path].to_s, tree) }.uniq)
+    def locks(manifests, tree) = VersionFile.list(manifests.flat_map { it.locks(@texts, tree) }.uniq)
 
     def states?(files, version) = @texts.stated(files).all? { it.states?(Version.parse(version)) }
   end

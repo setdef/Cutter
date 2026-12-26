@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Where another gem in a `Gemfile.lock` requires yours at exactly its version, such as `invoice (= 0.4.0)`, Cutter writes the new version there too, in the lockfiles you list with `kind: Gemfile.lock` and in those it finds. So the gems of one repository that pin one another install together at each version commit, with no declaration for each pin: [Pins in a lockfile](docs/reference/release.md#pins-in-a-lockfile).
+- When you list no `version-files`, Cutter finds your gem's lines in each `Gemfile.lock` of the repository that locks the gem by its folder, such as the one at the root of a repository of several gems, and no longer only in the one at the gem's root: [Files Cutter finds](docs/reference/release.md#files-cutter-finds).
 
 ### Fixed
 

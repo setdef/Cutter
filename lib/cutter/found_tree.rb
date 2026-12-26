@@ -9,6 +9,8 @@ module Cutter
 
     def under = @paths.select { @folder.empty? || it.start_with?("#{@folder}/") }
 
+    def named(name) = @paths.select { File.basename(it) == name }
+
     def at(folder, name) = FoundTree.join(folder, name).then { it if @paths.include?(it) }
 
     def beside(path, name) = at(FoundTree.parent(path), name)

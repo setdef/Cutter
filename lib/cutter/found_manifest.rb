@@ -23,7 +23,7 @@ module Cutter
 
     def initialize(path) = super(path, "package.json")
 
-    def lock(_text, tree) = tree.beside(path, LOCKFILE)&.then { { "path" => it, "kind" => LOCKFILE } }
+    def locks(_texts, tree) = [tree.beside(path, LOCKFILE)].compact.map { { "path" => it, "kind" => LOCKFILE } }
   end
 
   class WorkspaceManifest < FoundManifest
@@ -37,14 +37,14 @@ module Cutter
       @name = VersionLine.new(below:, before: 'name = "', after: '"', value: NAME)
     end
 
-    def lock(text, tree)
-      name = @name.stated(text)
+    def locks(texts, tree)
+      name = @name.stated(texts[path].to_s)
       found = tree.above(path, @lockfile)
-      { "path" => found, "kind" => @lockfile, "name" => name } if name && found
+      name && found ? [{ "path" => found, "kind" => @lockfile, "name" => name }] : []
     end
   end
 
   class GemManifest < FoundManifest
-    def lock(_text, tree) = GemPlace.of(path)&.lock(tree)
+    def locks(texts, tree) = GemPlace.of(path)&.locks(texts, tree).to_a
   end
 end
