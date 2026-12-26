@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.26] - 2026-12-26
+
 ### Changed
 
 - Cutter reads a settings file of up to 512 KiB, up from 64 KiB, so a repository with hundreds of `version-files` declarations fits in one: [The settings file](docs/reference/release.md#the-settings-file). `cutter lint` of the same release accepts the same sizes.
@@ -588,7 +590,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.25...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v0.10.26...HEAD
+[0.10.26]: https://github.com/setdef/Cutter/releases/tag/v0.10.26
 [0.10.25]: https://github.com/setdef/Cutter/releases/tag/v0.10.25
 [0.10.24]: https://github.com/setdef/Cutter/releases/tag/v0.10.24
 [0.10.23]: https://github.com/setdef/Cutter/releases/tag/v0.10.23
