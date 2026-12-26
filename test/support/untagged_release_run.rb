@@ -15,10 +15,10 @@ class UntaggedReleaseRun
   def shown = [out.gsub(MASK, ""), err, summary, outputs].join
 
   def tag_tokens
-    # What authorized the request that made the tag object, and the one that
-    # made its reference.
+    # What authorized each request for a tag object, and each for its
+    # reference, in the order the run made them.
     %w[tags refs].map do |path|
-      requests.find { it.line == "POST #{CannedRelease::REPO}/git/#{path}" }.headers.fetch("authorization")
+      requests.select { it.line == "POST #{CannedRelease::REPO}/git/#{path}" }.map { it.headers.fetch("authorization") }
     end
   end
 end

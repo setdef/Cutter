@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `cutter lint` checks your version files as they are on disk, so a project whose release would stop now fails here first. It fails for a file in `version-files` that isn't there or is a symbolic link, one with no line its entry describes, and one whose line states a version Cutter can't read, with the problem at its entry in the settings file and the texts Cutter looked for: [`cutter lint`](docs/reference/cli.md#cutter-lint).
+- The release workflow needs no GitHub App once `stable` is your default branch, nor to release from a release branch whose workflow files differ from trunk's. Cutter asks GitHub for each tag, move of `stable`, version commit, and carried fix with the run's token, and uses the App's token, if you gave one, only where GitHub refuses. GitHub can still refuse the run's token a commit with a workflow file that no branch's tip has, as when Cutter cuts a release branch after trunk changed a workflow file: [A GitHub App](docs/reference/release.md#a-github-app) lists each such step and how to check a commit.
 
 ## [1.1.0] - 2026-12-26
 

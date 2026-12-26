@@ -6,18 +6,21 @@ require "cutter/push_answer"
 class FakeLineClones
   # What a test sets each clone to do: the fixes it lists, each with the
   # problem that carrying it gives, nil for none; how it pushes, `:pushed`,
-  # `:raced`, `:refused`, `:denied`, or `:failed`; and the one commit since
-  # which a carried fix changes a workflow file, which the push rule asks
-  # about, and the message of the FetchDenied that listing the fixes raises,
-  # or nil.
+  # `:raced`, `:refused`, `:denied`, `:failed`, or `:workflows`, a push that
+  # GitHub refuses the run's token alone; the one commit since which a
+  # carried fix changes a workflow file, which a refused push asks about; and
+  # the message of the FetchDenied that listing the fixes raises, or nil.
   Settings = Data.define(:fixes, :push, :changing, :denied)
 
   # What each push that didn't land writes, on standard output and standard
   # error: another push came first, a rule of GitHub's refused it, GitHub
-  # refused the token, and it failed with no refusal at all.
+  # refused the run's token its workflow files, GitHub refused the token, and
+  # it failed with no refusal at all.
   WRITTEN = {
     raced: ["!\tHEAD:refs/heads/release/1.0\t[rejected] (fetch first)\n", ""],
     refused: ["!\tHEAD:refs/heads/release/1.0\t[remote rejected] (protected branch hook declined)\n", ""],
+    workflows: ["!\tHEAD:refs/heads/release/1.0\t[remote rejected] (refusing to allow a GitHub App to create or " \
+                "update workflow `.github/workflows/ci.yml` without `workflows` permission)\n", ""],
     denied: ["", "fatal: unable to access 'https://github.com/acme/invoice/': The requested URL returned error: 403\n"],
     failed: ["", "fatal: unable to access 'https://github.com/acme/invoice/': Could not resolve host\n"]
   }.freeze
@@ -55,6 +58,7 @@ class FakeLineClones
     def answer(token)
       @log << token
       push = @settings.push
+      push = :pushed if push == :workflows && token != :run
       out, err = WRITTEN.fetch(push, ["", ""])
       Cutter::PushAnswer.new(out, push == :pushed, "release/1.0", err)
     end

@@ -30,11 +30,7 @@ module Cutter
 
     def clone_of(line) = @clones.of(line, @changelog)
 
-    def refuses_run_token?(tip, clone)
-      # GitHub refuses the run's token a ref at a commit whose workflow files
-      # differ from the default branch's.
-      github.workflows_differ?(tip) || clone.workflows_changed?(tip)
-    end
+    def workflows_differ?(tip, clone) = github.workflows_differ?(tip) || clone.workflows_changed?(tip)
 
     def onto(line, released, state)
       CASES.fetch(state).new(line, released, self).outcome

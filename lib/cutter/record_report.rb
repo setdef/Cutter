@@ -4,6 +4,7 @@ require_relative "record_again"
 require_relative "record_start"
 require_relative "release_concerns"
 require_relative "stable_move"
+require_relative "stable_report"
 
 module Cutter
   class RecordReport
@@ -30,7 +31,7 @@ module Cutter
 
     def recorded(stable, github)
       @tally.gone(ReleaseConcerns.key(@tag))
-      StableMove.new(stable, github, @step, @tally).run
+      StableMove.new(stable, github, StableReport.new(@step, @tally)).run
     end
 
     def stopped(recording, problem) = recording.later? ? stop(problem) : left(problem)

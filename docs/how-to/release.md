@@ -41,7 +41,7 @@ A run for trunk that passes releases nothing in these cases, and says why in its
 
 - **The changelog lists nothing new.** The summary says `Nothing to release: CHANGELOG.md at 4f2a9c1 lists nothing new since v0.3.2.` Land an entry with your next change.
 - **No tag of the version could be released from the commit.** The summary says why, as in `4f2a9c1 can't release as v1.0.1: the tag v1.0.1 exists already.`: [The summary of a run on a branch](../reference/release.md#the-summary-of-a-run-on-a-branch).
-- **Something holds the release back,** such as a missing version job, a release of a newer commit that a run ending first made, or workflow files that differ from your default branch's with no GitHub App to tag past them. The run writes a notice or a warning that says what: [Releasing a commit with no tag pushed](../reference/release.md#releasing-a-commit-with-no-tag-pushed) lists each.
+- **Something holds the release back,** such as a missing version job, a release of a newer commit that a run ending first made, or a change to a workflow file on trunk that landed before the run ended, with no GitHub App to tag past it. The run writes a notice or a warning that says what: [Releasing a commit with no tag pushed](../reference/release.md#releasing-a-commit-with-no-tag-pushed) lists each.
 
 A run that holds its release back leaves the entries under `## [Unreleased]`, so the next run that passes releases them with whatever lands meanwhile.
 

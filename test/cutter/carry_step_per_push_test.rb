@@ -19,6 +19,7 @@ class CarryStepPerPushTest < CarryPerPushTestCase
 
   def test_starts_neither_after_a_push_with_the_apps_token
     hold(differing: true, apps: [:app])
+    @clones = FakeLineClones.new(fixes: [CarrierFixtures::ROUNDS], push: :workflows)
     published
 
     assert_empty github.requests

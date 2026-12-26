@@ -1,10 +1,7 @@
 # frozen_string_literal: true
 
-require "cutter/issues"
-require "cutter/issues/tally"
 require "stringio"
 require "cutter/stable_move"
-require "cutter/step"
 require "support/stable_repository"
 
 class StableMoveTestCase < Minitest::Test
@@ -25,12 +22,13 @@ class StableMoveTestCase < Minitest::Test
   def move(name = "v1.1.0", **held)
     @github = FakeGitHub.new(**StableRepository::HELD, **held)
     StepEnvironment.open do |env|
-      status = Cutter::StableMove.new(StableRepository.stable(@github, name), @github, Cutter::Step.new(env, @out),
-                                      Cutter::Issues::Tally.new(Cutter::Issues::NOBODY)).run
+      status = moving(name, StableRepository.report(env, @out)).run
       @summary = File.read(env.fetch("GITHUB_STEP_SUMMARY"))
       status
     end
   end
+
+  def moving(name, report) = Cutter::StableMove.new(StableRepository.stable(github, name), github, report)
 
   def moved = github.moved
 

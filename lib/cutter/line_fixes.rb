@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 require_relative "line_outcome"
-require_relative "line_push"
 require_relative "picked_fixes"
 require_relative "red_line"
+require_relative "run_token_push"
 require_relative "tried_fixes"
 
 module Cutter
@@ -19,7 +19,7 @@ module Cutter
       return held unless @carrier.github.lacks?(@line.tip, @released.commit)
 
       tried = attempts
-      tried.empty? ? held : tried.pushed { LinePush.for(@line, clone, @carrier).outcome(tried) }
+      tried.empty? ? held : tried.pushed { RunTokenPush.new(@line, clone, @carrier).outcome(tried) }
     end
 
     private

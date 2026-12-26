@@ -30,7 +30,7 @@ Once a tag exists, someone may have fetched it, built from it, or pinned it. Cut
 
 ## No stored credential
 
-Anyone who obtains a stored token that can push to your repository, or change its workflow files, has the same power over your trunk as you. Cutter's release workflow uses only the token GitHub gives each run, with the permissions your workflow grants it, and that token expires when the run ends. The release workflow can also take a GitHub App, to move the branch `stable` to a release whose workflow files differ from your default branch's, which that token can't do. It also takes the App to tag a commit that it releases with no tag pushed, where the commit's workflow files differ from your default branch's: [Tokens and permissions](security.md#a-github-app).
+Anyone who obtains a stored token that can push to your repository, or change its workflow files, has the same power over your trunk as you. Cutter's release workflow uses only the token GitHub gives each run, with the permissions your workflow grants it, and that token expires when the run ends. The release workflow can also take a GitHub App, for a tag, a branch, or a push that GitHub refuses that token, as it can at a commit with a workflow file that no branch's tip has: [Tokens and permissions](security.md#a-github-app).
 
 GitHub limits what that token can do. GitHub refuses a release made with that token when the release's target commit changes a workflow file compared with your default branch. A release tool that creates the tag together with the release, by naming the commit to target, fails for any commit behind a trunk that has changed its workflows since. Cutter creates the tag first, in a separate request, and then the release of the tag that exists, with no target commit.
 

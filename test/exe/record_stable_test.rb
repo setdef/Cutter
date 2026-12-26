@@ -18,8 +18,9 @@ class RecordStableExeTest < Minitest::Test
     assert_empty StableRecordRun.of(app: true, differing: false).masks
   end
 
-  def test_moves_stable_with_the_apps_token_when_the_workflow_files_differ
-    assert_equal [0, ["Bearer #{CannedApp::TOKEN}"]], StableRecordRun.of(app: true, differing: true).moved
+  def test_moves_stable_with_the_apps_token_once_github_refused_the_move_to_the_runs
+    assert_equal [0, ["Bearer #{StableRecordKind::TOKEN}", "Bearer #{CannedApp::TOKEN}"]],
+                 StableRecordRun.of(app: true, differing: true).moved
   end
 
   def test_mints_the_apps_token_with_its_key_from_standard_input
@@ -37,7 +38,7 @@ class RecordStableExeTest < Minitest::Test
   end
 
   def test_leaves_stable_without_an_app_when_the_workflow_files_differ
-    assert_equal [0, []], StableRecordRun.of(app: false, differing: true).moved
+    assert_equal [0, ["Bearer #{StableRecordKind::TOKEN}"]], StableRecordRun.of(app: false, differing: true).moved
   end
 
   def test_warns_that_stable_stays_without_an_app

@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "run_branch"
 require_relative "version_change"
 require_relative "version_landing"
 require_relative "version_said"
@@ -15,15 +14,15 @@ module Cutter
     end
 
     def hold(writes)
-      token = VersionToken.new(@github, RunBranch.from(@env))
-      token.problem || tried(writes, token, @checkouts.call(@env.fetch("GITHUB_REF_NAME")))
+      branch = @env.fetch("GITHUB_REF_NAME")
+      pushed(writes, VersionToken.new(@github, branch), @checkouts.call(branch))
     end
 
     private
 
-    def tried(writes, token, checkout)
-      result = VersionChange.new(checkout, writes).tried(token.push)
-      VersionLanding.new(@github, VersionSaid.new(writes, @env)).hold(result, checkout, token)
+    def pushed(writes, token, checkout)
+      result = VersionChange.new(checkout, writes).tried(token)
+      token.problem || VersionLanding.new(@github, VersionSaid.new(writes, @env)).hold(result, checkout, token)
     end
   end
 end

@@ -679,10 +679,10 @@ module Cutter
     # Returns a clone of `line`'s branch.
     def clone_of: (ReleaseLine line) -> _LineClone
 
-    # Returns true when GitHub refuses the run's token a push to `clone`'s
-    # branch, whose tip is `tip`: when the workflow files at `tip` differ
-    # from the default branch's, or the fixes `clone` carried changed one.
-    def refuses_run_token?: (String tip, _LineClone clone) -> bool
+    # Returns true when the workflow files that a push of `clone` puts on its
+    # branch, whose tip is `tip`, may differ from the default branch's: when
+    # those at `tip` do, or the fixes `clone` carried changed one.
+    def workflows_differ?: (String tip, _LineClone clone) -> bool
 
     # Returns what came of `line`, whose tip's CI run says `state`, for the
     # fixes of `released`, a release from trunk: what LineFixes,
@@ -706,7 +706,7 @@ module Cutter
     # carrying each fix among them that the line takes, as
     # ReleaseLine#taken says, and that no commit of the line names in a
     # line `(cherry picked from commit SHA)`, oldest first, and pushing
-    # those carried, as LinePush does. Returns a line of the summary that
+    # those carried, as RunTokenPush does. Returns a line of the summary that
     # says it lacks no fix otherwise, and a notice when every fix was
     # skipped. Clones the line only when it lacks commits.
     def outcome: () -> _LineOutcome
@@ -842,23 +842,11 @@ module Cutter
     @problems: Hash[Fix, String?]
   end
 
-  # The push of the fixes carried onto a line, with the run's token.
+  # A push of the fixes carried onto a line. A subclass gives git's answer,
+  # and what comes after a push that landed.
   class LinePush
-    # Returns an AppPush when GitHub would refuse the run's token the push:
-    # when the workflow files at the line's tip differ from the default
-    # branch's, or the fixes change one. Returns a LinePush otherwise.
-    def self.for: (ReleaseLine line, _LineClone clone, Carrier carrier) -> LinePush
-
     # Pushes `clone`, a clone of `line`, for `carrier`.
     def initialize: (ReleaseLine line, _LineClone clone, Carrier carrier) -> void
-
-    # Pushes the fixes of `tried`, never forcing. Returns what UnpushedLine
-    # says when the push didn't land: a warning when another push came
-    # first or the push failed, both of which a later run puts right, and a
-    # warning with the line's issue when GitHub refused it, which it does in
-    # every run. Otherwise starts the workflow on the line, as LineStart
-    # does.
-    def outcome: (TriedFixes tried) -> _LineOutcome
 
     @line: ReleaseLine
     @clone: _LineClone
@@ -866,23 +854,45 @@ module Cutter
 
     private attr_reader line: ReleaseLine
     private attr_reader clone: _LineClone
-    private def github: () -> _Lines
+    private attr_reader carrier: Carrier
+    private def settled: (TriedFixes tried, (Symbol | String | nil) problem) { (String done) -> _LineOutcome } -> _LineOutcome
+  end
+
+  # The push of the fixes carried onto a line, with the run's token.
+  class RunTokenPush < LinePush
+    # Pushes the fixes of `tried`, never forcing. When GitHub refuses the
+    # push and Carrier#workflows_differ? is true, returns what an AppPush
+    # gives instead. Returns what UnpushedLine says when the push didn't land
+    # for another cause: a warning when another push came first or the push
+    # failed, both of which a later run puts right, and a warning with the
+    # line's issue when GitHub refused it, which it does in every run.
+    # Otherwise starts the workflow on the line, as LineStart does.
+    def outcome: (TriedFixes tried) -> _LineOutcome
+
+    @answer: PushAnswer?
+
+    private def needs_app?: () -> bool
     private def answer: () -> PushAnswer
-    private def unpushed: () -> (Symbol | String | nil)
-    private def landed: (String done) -> _LineOutcome
   end
 
   # The push of the fixes carried onto a line with the GitHub App's token,
   # after which GitHub starts the workflows that run on a push.
   class AppPush < LinePush
+    # Pushes `clone`, a clone of `line`, for `carrier`, after `refusal`, what
+    # GitHub said when it refused the run's token.
+    def initialize: (ReleaseLine line, _LineClone clone, Carrier carrier, String refusal) -> void
+
     # Returns an AppNotice, and pushes nothing, when the caller gave no App
-    # or the App can't be used; and otherwise what LinePush#outcome returns,
+    # or the App can't be used; and otherwise what RunTokenPush#outcome returns,
     # with no workflow started, where a refusal of GitHub's to make the
     # App's token that a GitHub::Error#repeats? says every run gets counts
     # as a refusal of the push.
     def outcome: (TriedFixes tried) -> _LineOutcome
 
-    private def unpushed: () -> (Symbol | String | nil)
+    @refusal: String
+
+    private def github: () -> _Lines
+    private def refused: () -> (Symbol | String | nil)
     private def missing: () -> String?
   end
 

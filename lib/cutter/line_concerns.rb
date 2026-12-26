@@ -9,9 +9,10 @@ module Cutter
     REVERT = "The revert keeps the fix's `(cherry picked from commit SHA)` line on the branch, so Cutter doesn't " \
              "carry that fix there again."
     APP = "Give the release workflow a GitHub App, with the `app-id` input and the `app-private-key` secret, " \
-          "which GitHub needs for any branch whose workflow files differ from the default branch's. Or put the " \
-          "branch right yourself: cut it from the newest tag of its minor version, and cherry-pick each fix onto " \
-          "it with `git cherry-pick -x`."
+          "since GitHub refused the run's token this push. Without one, use an account that may push changes to " \
+          "workflow files. If %<shown>s doesn't exist, cut it from the newest tag of its minor version: the line's " \
+          "next passing run, or the next release from trunk, carries the fixes. If it exists, cherry-pick the fix " \
+          "that changes a workflow file onto it with `git cherry-pick -x`."
 
     # Each issue's words after the line's name, what Cutter tried, and what to
     # do, with the line's name as code at each %<shown>s.

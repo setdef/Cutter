@@ -15,14 +15,6 @@ module Cutter
       def self.call(checkout) = checkout.push
     end
 
-    class PushWith
-      def initialize(credentials)
-        @credentials = credentials
-      end
-
-      def call(checkout) = checkout.push_with(@credentials)
-    end
-
     def initialize(checkout:, change:, message:, push: RunToken)
       @checkout = checkout
       @change = change

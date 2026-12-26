@@ -17,15 +17,15 @@ class ReleaseUntaggedExecutableTest < Minitest::Test
   end
 
   def test_makes_the_tag_object_and_its_reference_with_the_runs_token_where_the_workflow_files_are_the_same
-    assert_equal [RUNS_TOKEN, RUNS_TOKEN], UntaggedExecution.of(UntaggedExecution::SAME).tag_tokens
+    assert_equal [[RUNS_TOKEN], [RUNS_TOKEN]], UntaggedExecution.of(UntaggedExecution::SAME).tag_tokens
   end
 
   def test_mints_no_token_where_the_workflow_files_are_the_same
     assert_empty UntaggedExecution.of(UntaggedExecution::SAME).masks
   end
 
-  def test_makes_the_tag_object_with_the_runs_token_and_the_reference_with_the_apps_where_the_files_differ
-    assert_equal [RUNS_TOKEN, APPS_TOKEN], UntaggedExecution.of(UntaggedExecution::OTHER).tag_tokens
+  def test_makes_the_reference_with_the_apps_token_only_once_github_refused_it_to_the_runs
+    assert_equal [[RUNS_TOKEN, RUNS_TOKEN], [RUNS_TOKEN, APPS_TOKEN]], UntaggedExecution.of(UntaggedExecution::OTHER).tag_tokens
   end
 
   def test_masks_the_apps_token_on_standard_output

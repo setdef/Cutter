@@ -69,7 +69,7 @@ module Cutter
 
     # Creates the annotated tag named `name` of the commit `commit`, with
     # the run's token. Raises Cutter::GitHub::Error when GitHub refuses, as
-    # it does at a commit whose workflow files differ from the default
+    # it may at a commit whose workflow files differ from the default
     # branch's.
     def create_tag: (String name, String commit) -> void
 
@@ -87,8 +87,8 @@ module Cutter
 
     # Returns true when the workflow files at the commit `commit` differ
     # from those at the tip of the repository's default branch: a file
-    # changed, added, or removed under `.github/workflows`. GitHub refuses
-    # the run's token a branch at such a commit.
+    # changed, added, or removed under `.github/workflows`. GitHub may refuse
+    # the run's token a ref at such a commit.
     def workflows_differ?: (String commit) -> bool
 
     # Starts a run of the repository's workflow whose file is named

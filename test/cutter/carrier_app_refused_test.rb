@@ -29,5 +29,6 @@ class CarrierAppRefusedTest < CarrierTestCase
   def hold_app(refusal)
     @github = Class.new(FakeLines) { define_method(:app_credentials) { raise refusal } }
                    .new(differing: true, apps: [:app])
+    clone_with(fixes: [ROUNDS], push: :workflows)
   end
 end

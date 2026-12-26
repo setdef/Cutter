@@ -223,7 +223,7 @@ The CI run of the version commit releases `invoice/v1.0.2` once it passes, with 
 Published the release invoice/v1.0.2 of 8a4b6c2d1f0e9a8b7c6d5e4f3a2b1c0d9e8f7a6b.
 ```
 
-The build cop's `branches` input guards `release/*` by default, which a package's branches don't match, since `*` matches no slash: add each package's, such as `trunk release/* invoice/release/* receipt/release/*`, so that it reverts a fix whose CI run fails there. As on a project's release branch, GitHub refuses a push or a tag made with the run's token at a commit whose workflow files differ from trunk's, so those runs need a [GitHub App](../reference/release.md#a-github-app) once trunk has changed a workflow file.
+The build cop's `branches` input guards `release/*` by default, which a package's branches don't match, since `*` matches no slash: add each package's, such as `trunk release/* invoice/release/* receipt/release/*`, so that it reverts a fix whose CI run fails there. As for a project's release branch, GitHub can refuse the push that cuts the branch once trunk has changed a workflow file since the package's newest tag: [Workflow files that differ](../reference/release.md#workflow-files-that-differ).
 
 The `release` job records `invoice/v1.0.2` twice: first on `invoice/release/1.0`, where it dates the release in `gems/invoice/CHANGELOG.md`, and then on trunk, where it adds the dated section to the same changelog.
 

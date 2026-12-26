@@ -26,5 +26,6 @@ class GitHubStandIn
     end
   end
 
+  FORBIDDEN = Answer.new(403, JSON.generate(message: "Resource not accessible by integration"), {})
   NOT_FOUND = Answer.new(404, JSON.generate(message: "Not Found"), {})
 end

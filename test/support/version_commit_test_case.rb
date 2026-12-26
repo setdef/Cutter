@@ -41,6 +41,16 @@ class VersionCommitTestCase < UntaggedTestCase
     held(files:, **state)
   end
 
+  def behind(**state)
+    # The run's commit has a file that states the release before.
+    declare(version("0.3.2"), **state)
+  end
+
+  def answer_pushes(*answers)
+    # The branch's tip states the release before too.
+    tip({ GEM => version("0.3.2") }, answers:)
+  end
+
   def written = checkout.pushed.map { [it.message, it.files[GEM]] }
 
   def started = github.requests.grep(FakeGitHub::Started).map { [it.workflow, it.branch] }

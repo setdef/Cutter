@@ -13,6 +13,6 @@ class ReleaseConcernsTest < Minitest::Test
   def test_says_that_cutter_tried_to_tag_a_commit_it_cannot_tag_without_an_app
     body = Cutter::ReleaseConcerns.app("no App").body("The run")
 
-    assert_includes body, "A run for a branch tried to tag its commit and release it, and GitHub refuses the run's"
+    assert_includes body, "A run for a branch tried to tag its commit and release it, and GitHub refused the run's"
   end
 end

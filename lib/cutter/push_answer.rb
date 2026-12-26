@@ -32,6 +32,8 @@ module Cutter
 
     def problem = unpushed(RACED, FAILED)
 
+    def refused? = unpushed(nil, nil) ? true : false
+
     def unpushed(raced, failed)
       return if @pushed
       return raced if LOST.match?(@out)

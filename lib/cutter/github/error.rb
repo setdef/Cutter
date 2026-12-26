@@ -42,6 +42,8 @@ module Cutter
         code = @status.to_i
         code.between?(400, 499) && !Rejected::TRY_AGAIN.include?(code)
       end
+
+      def forbidden? = repeats? && @status == 403
     end
 
     class Unanswered < Error; end

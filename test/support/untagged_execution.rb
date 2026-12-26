@@ -14,7 +14,8 @@ module UntaggedExecution
   # The run of exe/release is for a push to trunk, whose commit no tag is on
   # and whose changelog calls for v0.4.0, with the key of a GitHub App on
   # standard input after the token. The workflow folder at the commit has
-  # the tree SAME as the default branch's, or OTHER.
+  # the tree SAME as the default branch's, or OTHER, where GitHub refuses the
+  # run's token the tag.
   TOKEN = "secret-token"
   SAME = "a"
   OTHER = "b"
@@ -26,6 +27,7 @@ module UntaggedExecution
 
   def self.run(tree, stand_in)
     CannedUntagged.new(stand_in).answer(tree)
+    stand_in.refuse("POST #{CannedRelease::REPO}/git/refs", TOKEN) if tree == OTHER
     Dir.mktmpdir { |folder| executed(stand_in, File.join(folder, "version.json")) }
   end
 

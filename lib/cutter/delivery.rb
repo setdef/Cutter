@@ -25,8 +25,7 @@ module Cutter
     private
 
     def stopped(err)
-      @tagging.make
-      unpublished { @candidate.publish(@github, err) }
+      @tagging.make || unpublished { @candidate.publish(@github, err) }
     end
 
     def unpublished

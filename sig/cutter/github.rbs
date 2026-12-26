@@ -48,6 +48,10 @@ module Cutter
       # for another try: GitHub refused the request, and a later run gets the
       # same answer. Returns false for any other status, and with none.
       def repeats?: () -> bool
+
+      # Returns true when the status is 403 and #repeats? is true: GitHub
+      # won't take the request from this token.
+      def forbidden?: () -> bool
     end
 
     # Raised in place of Error when a request got no answer that Cutter can

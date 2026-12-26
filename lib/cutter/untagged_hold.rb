@@ -20,15 +20,15 @@ module Cutter
 
       tagged = @tagging.tagged
       LaterTag.new(@tagging.news, tagged).problem(@github) || VersionRecord.from(@env).built.problem(tagged.tag) ||
-        waiting(publication)
+        unpassed(publication)
     end
 
     private
 
-    def waiting(publication)
+    def unpassed(publication)
       problem = PassedJobs.new(@github, Integer(@env.fetch("CUTTER_CHECK_RUN_ID")), @tagging.tagged.tag).problem ||
                 publication.problem
-      problem ? Hold.warning(problem) : @tagging.problem
+      Hold.warning(problem) if problem
     end
 
     def finished(publication)

@@ -22,6 +22,7 @@ class VersionCommitPerPushTest < VersionPerPushTestCase
 
   def test_starts_neither_after_a_push_with_the_apps_token
     held(files: FILES, differing: true, app: true)
+    tip({ GEM => %(VERSION = "0.3.2"\n) }, answers: [FakeCheckout::WORKFLOWS])
     run_untagged({ "CUTTER_DEFAULT_BRANCH" => "stable" })
 
     assert_equal [[:app], []], [checkout.pushed.map(&:credentials), started]

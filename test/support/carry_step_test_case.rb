@@ -36,6 +36,7 @@ class CarryStepTestCase < Minitest::Test
     super
     @github = FakeLines.new(**HELD)
     @desk = Desk.new
+    @clones = FakeLineClones.new(fixes: [CarrierFixtures::ROUNDS])
   end
 
   private
@@ -57,7 +58,7 @@ class CarryStepTestCase < Minitest::Test
     StepEnvironment.open({ "CUTTER_WORKFLOW_REF" => "acme/invoice/.github/workflows/ci.yml@refs/heads/trunk",
                            **overrides }) do |env|
       step = Cutter::CarryStep.new(Cutter::CarryInputs.new(env, NOW), Cutter::Step.new(env, StringIO.new), @desk)
-      status = step.run(@github, FakeLineClones.new(fixes: [CarrierFixtures::ROUNDS]))
+      status = step.run(@github, @clones)
       [status, File.read(env.fetch("GITHUB_STEP_SUMMARY"))]
     end
   end

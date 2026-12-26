@@ -8,7 +8,6 @@ You need:
 
 - Admin access to the repository.
 - A project that already releases `0.X.Y` versions with Cutter: [Release a version](release.md).
-- A [GitHub App](../reference/release.md#a-github-app) for the release workflow, by the time you [make `stable` the default branch](#make-stable-the-default-branch).
 
 ## Let only admins push `v1.0.0`
 
@@ -104,11 +103,10 @@ GitHub refuses the push, and the last command deletes the tag from your clone. I
 
 `stable` is the branch Cutter keeps at your highest release from 1.0.0 on, so visitors to your repository see the code and documentation of the version they can install. Skip this section in a repository of several packages, where Cutter doesn't create `stable`.
 
-1. Check that the branch `stable` exists. Once 1.0.0 is published and recorded, Cutter creates the branch at the released commit, and the run's summary says so. When the released commit's workflow files differ from those on trunk, GitHub doesn't let the run's token create that branch, so Cutter creates it only with a [GitHub App](../reference/release.md#a-github-app); without one, the summary and a warning say that it didn't create `stable`, and you create it yourself: [Moving `stable`](../reference/release.md#moving-stable).
-2. Give the release workflow a [GitHub App](../reference/release.md#a-github-app), if it has none. Once `stable` is the default branch, every commit on trunk after a change to a workflow file has workflow files that differ from it. GitHub doesn't let the run's token create a tag at such a commit, so no run for trunk releases its commit without the App.
-3. In **Settings**, under **Default branch**, choose the switch icon to the right of the branch's name, select `stable`, choose **Update**, and confirm.
+1. Check that the branch `stable` exists. Once 1.0.0 is published and recorded, Cutter creates the branch at the released commit, and the run's summary says so. When a push changed a workflow file before that, so that no branch's tip has the released commit's version of it, GitHub can refuse the run's token that branch. Without a [GitHub App](../reference/release.md#a-github-app), the summary and a warning then say that Cutter didn't create `stable`, and you create it yourself: [Moving `stable`](../reference/release.md#moving-stable).
+2. In **Settings**, under **Default branch**, choose the switch icon to the right of the branch's name, select `stable`, choose **Update**, and confirm.
 
-Cutter moves `stable` with each release that is the highest so far, as [Moving `stable`](../reference/release.md#moving-stable) describes.
+Cutter moves `stable` with each release that is the highest so far, as [Moving `stable`](../reference/release.md#moving-stable) describes. Runs for trunk go on releasing with the run's token, also after a change to a workflow file on trunk that `stable` doesn't have yet. [A GitHub App](../reference/release.md#a-github-app) lists the few steps that GitHub can refuse that token, and how to check a commit for them.
 
 > [!WARNING]
 > GitHub runs a scheduled or `workflow_run` workflow, such as the [build cop](build-cop.md), from the newest commit on your default branch. Once `stable` is the default, those workflows run as your newest stable release has them, so a change to them on trunk takes effect with the next stable release.

@@ -31,15 +31,17 @@ class CarrierUncutTest < CarrierTestCase
 
   def test_cuts_nothing_without_an_app_where_the_tags_workflow_files_differ
     hold(differing: true)
+    clone_with(fixes: [ROUNDS], push: :workflows)
 
-    assert_match(/GitHub refuses the run's token a push there, so Cutter carried nothing/, said(:passed, UNCUT).first)
-    assert_empty clones.clone.pushes
+    assert_match(/workflow files there differ .* so Cutter carried nothing/, said(:passed, UNCUT).first)
+    assert_equal [:run], clones.clone.pushes
   end
 
   def test_says_it_cut_the_branch_with_the_apps_token_and_starts_nothing
     hold(differing: true, apps: [:app])
+    clone_with(fixes: [ROUNDS], push: :workflows)
 
     assert_equal ["", "Cut release/1.0 from v1.0.3 with 1111111 carried onto it in ccccccc.\n"], said(:passed, UNCUT)
-    assert_equal [:app], clones.clone.pushes
+    assert_equal %i[run app], clones.clone.pushes
   end
 end

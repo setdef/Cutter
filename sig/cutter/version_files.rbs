@@ -1278,17 +1278,17 @@ module Cutter
     # `checkouts` makes, asking `github`.
     def initialize: (StepEnv env, _GitHub github, _Checkouts checkouts) -> void
 
-    # Pushes the commit that writes `writes`, with the token VersionToken
-    # gives, trying again on the branch's new tip after a lost race, up to
+    # Pushes the commit that writes `writes`, as VersionToken#call does,
+    # trying again on the branch's new tip after a lost race, up to
     # CommitTries::TRIES times, and returns what VersionLanding#hold says of
-    # it, or the hold of a token that VersionToken#problem says is missing.
+    # it, or the hold of an App that VersionToken#problem says is missing.
     def hold: (Array[VersionWrite] writes) -> _Held
 
     @env: StepEnv
     @github: _GitHub
     @checkouts: _Checkouts
 
-    private def tried: (Array[VersionWrite] writes, VersionToken token, _Checkout checkout) -> _Held
+    private def pushed: (Array[VersionWrite] writes, VersionToken token, _Checkout checkout) -> _Held
   end
 
   # One project's version, to write into the files it declares.
@@ -1470,29 +1470,32 @@ module Cutter
     private def unwritten: () -> Symbol
   end
 
-  # Which token pushes a version commit on the run's branch.
+  # Pushes a version commit on the run's branch, with whichever token GitHub
+  # takes.
   class VersionToken
-    # Asks `github` about `branch`, the run's.
-    def initialize: (_GitHub github, RunBranch branch) -> void
+    # Asks `github` about `branch`, the name of the run's branch.
+    def initialize: (_GitHub github, String branch) -> void
 
-    # Returns true when the push needs the App's token: the branch isn't
-    # the default branch, and its tip's workflow files differ from the
-    # default branch's. Asks GitHub once, and not for the default branch.
+    # Pushes `checkout` with the run's token, and returns git's answer. When
+    # GitHub refuses that push and the branch's workflow files differ from
+    # the default branch's, pushes with the App's token instead, unless
+    # #problem says that it can't. Asks GitHub about the files only after a
+    # refusal.
+    def call: (_Checkout checkout) -> PushAnswer
+
+    # Returns true when the last push needed the App's token.
     def app?: () -> bool
 
-    # Returns nil when the token #push gives can push. Otherwise returns a
-    # Hold: a warning with the App's problem, or, without an App, Hold.app.
+    # Returns nil when the last push needed no App, or the App can be used.
+    # Otherwise returns a Hold: a warning with the App's problem, or, without
+    # an App, Hold.app with GitHub's refusal.
     def problem: () -> Hold?
 
-    # Returns what pushes a checkout: the App's credentials when #app? is
-    # true, and BranchCommit::RunToken otherwise.
-    def push: () -> _Push
-
     @github: _GitHub
-    @branch: RunBranch
-    @app: Array[bool]?
+    @branch: String
+    @refusal: String
 
-    private def refused: () -> String
+    private def wanting: () -> String
   end
 
   # What a run says of its version commit.

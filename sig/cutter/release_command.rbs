@@ -361,9 +361,10 @@ module Cutter
     # Tags the commit, publishes the release, tells `report`, and returns
     # Hold.released. Writes what drafts it deletes to `err`. For a release
     # GitHub has published already, only tells `report` that the run goes on to
-    # record it. Returns a warning with ReleaseConcerns.unpublished when a
-    # request fails once the tag is made. Raises GitHub::Error when the tag
-    # can't be made.
+    # record it. Returns what CommitTag#make returns when it returns a hold,
+    # and publishes nothing. Returns a warning with
+    # ReleaseConcerns.unpublished when a request fails once the tag is made.
+    # Raises GitHub::Error when the tag can't be made for any other cause.
     def to: (_ReleaseReport report, IO | StringIO err) -> Hold
 
     @env: StepEnv
@@ -414,17 +415,15 @@ module Cutter
     def initialize: (StepEnv env, _GitHub github, CommitTag tagging) -> void
 
     # Returns what keeps a run for a branch from releasing its commit, as a
-    # Hold, or nil when nothing does. Nothing does when the commit can be
-    # tagged and its release published, and also when GitHub has published
+    # Hold, or nil when nothing does, though GitHub may still refuse the tag,
+    # as CommitTag#make says. Nothing does also when GitHub has published
     # the release but its record isn't finished, which the run goes on to
     # record. The Hold is a notice when the run releases nothing by design,
     # as when the version workflow left no record, another tag has the commit
-    # or comes after it, a tag of 1.0.0 with no release is on it, or the
-    # caller gave no GitHub App to make the tag
-    # where GitHub refuses the run's token. It is a warning when the run
-    # could have released and can't, as when a job of the run didn't pass,
-    # the artifact is missing, the version workflow's record doesn't fit the
-    # run, or the App has a problem. It is a line of the summary, with no
+    # or comes after it, or a tag of 1.0.0 with no release is on it. It is a
+    # warning when the run could have released and can't, as when a job of the
+    # run didn't pass, the artifact is missing, or the version workflow's
+    # record doesn't fit the run. It is a line of the summary, with no
     # annotation, when GitHub has published the release and its record is
     # finished, whatever else holds for the run.
     def problem: (Publication publication) -> Hold?
@@ -433,7 +432,7 @@ module Cutter
     @github: _GitHub
     @tagging: CommitTag
 
-    private def waiting: (Publication publication) -> Hold?
+    private def unpassed: (Publication publication) -> Hold?
     private def finished: (Publication publication) -> Hold?
   end
 
@@ -470,9 +469,9 @@ module Cutter
   # releases it.
   class CommitTag
     # Makes `tagged`, through `github`, unless `news` shows its tag on the
-    # commit already. `workflows` says whether the commit's workflow
-    # files differ, and what the run says when they do and the caller gave no
-    # App.
+    # commit already. `workflows` says whether GitHub refused the run's token
+    # the tag for the commit's workflow files, and what the run says when it
+    # did and the caller gave no App.
     def initialize: (_GitHub github, Tagged tagged, NewChanges news, DifferingWorkflows workflows) -> void
 
     # The tag and the commit.
@@ -481,27 +480,40 @@ module Cutter
     # The changelog's new entries at the commit.
     attr_reader news: NewChanges
 
-    # Returns why the tag can't be made, or nil. Where the commit's workflow
-    # files differ from the default branch's, and the tag isn't on the commit
-    # already, returns a warning with the App's problem, or, when the caller gave
-    # no App, `workflows`' hold, since GitHub refuses the run's token the tag
-    # there.
-    # Asks GitHub whether the files differ once, for this method and #make.
-    def problem: () -> Hold?
-
-    # Tags the commit, unless the tag is on it already: with the run's
-    # token, or with the App's where the commit's workflow files differ from
-    # the default branch's. Call it only once #problem has returned nil.
-    def make: () -> void
+    # Tags the commit, unless the tag is on it already, and returns nil: with
+    # the run's token, or with the App's where GitHub refuses the run's for
+    # the commit's workflow files. Without an App there, makes no tag and
+    # returns `workflows`' hold, and with an App that has a problem, a warning
+    # with that problem. Raises GitHub::Error when GitHub refuses the tag for
+    # another cause, or fails.
+    def make: () -> Hold?
 
     @github: _GitHub
     @tagged: Tagged
     @news: NewChanges
     @workflows: DifferingWorkflows
 
+    private def make_past_refusal: () -> Hold?
+    private def make_with_app: () -> nil
     private def name: () -> String
     private def commit: () -> String
     private def made?: () -> bool
+  end
+
+  # A try, with the run's token, at a branch or a tag at a commit.
+  class RunTokenTry
+    # Asks `github` about `commit`, the full SHA of the commit.
+    def initialize: (_GitHub github, String commit) -> void
+
+    # Yields to make or move the ref with the run's token. Returns false when
+    # GitHub took it, and true when GitHub answered 403 and the commit's
+    # workflow files differ from the default branch's, which is what a GitHub
+    # App's token gets past. Raises the block's GitHub::Error otherwise. Asks
+    # GitHub about the workflow files only after a 403.
+    def refused?: () { () -> void } -> bool
+
+    @github: _GitHub
+    @commit: String
   end
 
   # The branch that a run is for, and the repository's default branch.
@@ -524,17 +536,18 @@ module Cutter
     @default_name: String
   end
 
-  # Whether the commit that a run for a branch tags has workflow files that
-  # differ from the default branch's, and what the run says when they do and
-  # the caller gave no GitHub App.
+  # Whether GitHub refuses the run's token the tag of the commit that a run
+  # for a branch is for, whose workflow files differ from the default
+  # branch's, and what the run says when it does and the caller gave no
+  # GitHub App.
   class DifferingWorkflows
     # `commit` is the commit the run is for, and `branch` the branch it is
     # for. Asks `github`.
     def initialize: (_GitHub github, String commit, RunBranch branch) -> void
 
-    # Whether the workflow files at the commit differ from the default
-    # branch's. Asks GitHub once.
-    def differs?: () -> bool
+    # Yields to tag the commit with the run's token, and returns whether
+    # GitHub refused it, as RunTokenTry#refused? does.
+    def refuse?: () { () -> void } -> bool
 
     # Returns a notice alone when `branch` is the default branch, since the
     # next commit's run, whose workflow files are the default branch's,
@@ -545,7 +558,6 @@ module Cutter
     @github: _GitHub
     @commit: String
     @branch: RunBranch
-    @differs: Array[bool]?
 
     private def transient: () -> String
     private def refused: () -> String

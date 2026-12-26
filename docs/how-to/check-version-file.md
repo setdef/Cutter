@@ -98,7 +98,7 @@ the version files at 4f2a9c1 don't all state 0.4.1: lib/invoice/version.rb state
 
 The run of `9c8b7a6` finds the file stating `0.4.1`, and releases `v0.4.1` from it. Each new version costs one CI run more than a release without version files, and its release waits for that run. When someone lands a commit after `4f2a9c1` before the version commit, Cutter writes on top of it, and the run of the newest commit releases.
 
-Cutter pushes the version commit with the run's token, as it pushes the record commit, so a rule on trunk has to let `github-actions[bot]` push: [Let Cutter push to trunk](../reference/README.md#let-cutter-push-to-trunk). On a release branch whose workflow files differ from your default branch's, it needs a [GitHub App](../reference/release.md#a-github-app).
+Cutter pushes the version commit with the run's token, as it pushes the record commit, so a rule on trunk has to let `github-actions[bot]` push: [Let Cutter push to trunk](../reference/README.md#let-cutter-push-to-trunk). The same holds for a release branch.
 
 The build cop never reverts a version commit, even when it turns trunk red, since the next passing run would write it again. It reports the commit instead, and you put the cause right, in the declarations or in what the version broke: [What it never reverts](../reference/build-cop.md#what-it-never-reverts).
 

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "hold"
+require_relative "run_token_try"
 
 module Cutter
   class DifferingWorkflows
@@ -8,10 +9,9 @@ module Cutter
       @github = github
       @commit = commit
       @branch = branch
-      @differs = nil
     end
 
-    def differs? = (@differs ||= [@github.workflows_differ?(@commit)]).first
+    def refuse?(&) = RunTokenTry.new(@github, @commit).refused?(&)
 
     def hold
       # On the default branch the next commit has the default branch's workflow
@@ -30,8 +30,8 @@ module Cutter
 
     def differing
       short = @commit[0, 7]
-      "the workflow files at #{short} differ from those on the default branch, and GitHub refuses the run's " \
-        "token a tag at such a commit, so Cutter releases nothing from #{short}"
+      "GitHub refused the run's token a tag at #{short}, whose workflow files differ from those on the default " \
+        "branch, so Cutter releases nothing from #{short}"
     end
   end
 end

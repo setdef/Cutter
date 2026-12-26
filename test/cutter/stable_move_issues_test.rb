@@ -58,7 +58,7 @@ class StableMoveIssuesTest < Minitest::Test
 
   def kept(github)
     tally = Cutter::Issues::Tally.new(@desk)
-    StepEnvironment.open { Cutter::StableMove.new(StableRepository.stable(github), github, self.class.step(it), tally).run }
+    StepEnvironment.open { Cutter::StableMove.new(StableRepository.stable(github), github, Cutter::StableReport.new(self.class.step(it), tally)).run }
     tally.settle(0)
     @desk.kept
   end

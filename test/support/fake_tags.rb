@@ -5,7 +5,11 @@ module FakeTags
   # these, with the token that asked: `:run` or `:app`.
   Created = Data.define(:tag, :commit, :token)
 
-  def create_tag(tag, commit) = @requests << Created.new(tag, commit, :run)
+  def create_tag(tag, commit)
+    raise Cutter::GitHub::Error.answered("POST /repos/acme/invoice/git/refs", 403) if refusing?
+
+    @requests << Created.new(tag, commit, :run)
+  end
 
   def create_tag_with_app(tag, commit)
     @requests << :minted

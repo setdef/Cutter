@@ -60,6 +60,8 @@ class GitHubStandIn
 
   def limit(line, status, headers) = give(line, Answer.new(status, JSON.generate({}), headers))
 
+  def refuse(line, token) = @answers.refuse(line, token)
+
   def give(line, answer) = @answers[line] = answer
 
   def raw(line, bytes)
@@ -76,6 +78,6 @@ class GitHubStandIn
   def answer(request, response)
     recorded = Request.from(request)
     @requests << recorded
-    @answers.for(recorded.line).write(response)
+    @answers.for(recorded).write(response)
   end
 end

@@ -9,6 +9,9 @@ class FakeCheckout
   # The branch as the server has it: its name, the files at its tip, and
   # git's answers to the pushes still to come, each a refusal.
   Branch = Struct.new(:name, :files, :answers)
+  # What git writes when GitHub refuses a push for the workflow files.
+  WORKFLOWS = "!\tHEAD:refs/heads/trunk\t[remote rejected] (refusing to allow a GitHub App to create or update " \
+              "workflow `.github/workflows/ci.yml` without `workflows` permission)\n"
   LOST = "!\tHEAD:refs/heads/trunk\t[rejected] (fetch first)\n"
 
   def initialize(files, answers: [], branch: "trunk")
