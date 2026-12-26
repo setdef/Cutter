@@ -12,6 +12,8 @@ module Cutter
         @jobs = jobs
       end
 
+      def each_job = @jobs.to_a.map { self.class.new(JobList.new([it])) }
+
       def judging(failure) = failure.judged { it.only(@jobs) }
 
       def since(failure) = failure.judged { it.only(@jobs, "since #{@jobs} last passed") }

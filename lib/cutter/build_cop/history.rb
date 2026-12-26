@@ -2,6 +2,7 @@
 
 require_relative "failings"
 require_relative "job_list"
+require_relative "last_passes"
 
 module Cutter
   module BuildCop
@@ -12,6 +13,8 @@ module Cutter
       end
 
       def failings(run) = Failings.new(run, @run, @github)
+
+      def last_passes(runs, jobs) = LastPasses.new(runs, @github, jobs)
 
       def twice(list) = JobList.new(list.to_a.select { again?(it) })
 

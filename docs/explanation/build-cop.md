@@ -36,6 +36,8 @@ The run at the commit before takes runners that your other work waits for. Start
 
 When GitHub has no runner for one of the jobs, or keeps canceling it, the build cop stops after the limits in [the reference](../reference/build-cop.md#trying-the-commit-before), and leaves the commit to a person rather than guess.
 
+An outage can fail one job at every commit while somebody breaks another. The commits then share a failure, and none of them is to blame for it, but one is to blame for the other job. So when the build cop finds nobody to blame for the failed jobs together, it looks at each job alone.
+
 When the failure is outside your code, somebody would have to watch for its end and run CI again. The build cop does that by itself for 24 hours, less and less often, so that a failure that lasts all day costs a handful of runs. Each look runs the failed jobs at one commit. After that a person decides, for example to update the dependency that has the advisory.
 
 ## Finding the commit in a batch

@@ -156,7 +156,7 @@ For each red run, it asks GitHub for the jobs of the branch's last passing run. 
 2. **Each other job** is judged by the commits since the newest earlier run in which it passed, or that doesn't have it, even when that run failed at another job. When that is one commit, the build cop tries the commit before it, and when it is several, it [bisects](#bisecting-a-batch) them, so it may revert a commit from before the last passing run.
 3. **A job that GitHub skipped in every earlier run,** or that failed in each, leaves the build cop nothing to go by. It reverts nothing for the job, and reports the run with the job's name. It looks only at runs from the last `days` days, and at no more than the last passing run and the 49 other runs before the red one that passed or failed most recently.
 
-The build cop takes the first of these steps that doesn't leave the branch to a person. When each does, it reports the first, and names the jobs of the third kind too.
+The build cop takes the first of these steps that doesn't leave the branch to a person. When each does, and several jobs failed, it judges each failed job alone, by the commits since the newest run in which that job passed. So a failure from outside your repository that fails one job at every commit doesn't keep a commit that broke another job on the branch. When no step is left, it reports the first, and names the jobs of the third kind too. When no run that it reads passed as a whole, it judges each failed job alone at once.
 
 **A commit that adds a job is to blame when the job fails,** and so is one that gives a job another name, or adds a version to a matrix: the job wasn't there before it. The build cop reverts such a commit once the job has failed twice at it and the run at the commit before has no such job. When that run has the job now, as when your CI calls a workflow of another repository at a ref that has moved, the build cop compares the two commits as for any other job. A commit that changes a workflow file to add the job may need a [GitHub App](#github-app).
 
@@ -184,7 +184,7 @@ Then the build cop looks again by itself. Each look runs the failed jobs at the 
 
 In a [bisection](#bisecting-a-batch), the build cop looks again in the same way at any `bisect/` branch whose run can't get as far as the jobs that failed. After 24 hours it leaves such a branch where it is.
 
-A push to the branch while the failure lasts gets a red run too. The build cop judges that run the same way, doesn't blame a commit for it, and keeps the one issue open.
+A push to the branch while the failure lasts gets a red run too. The build cop judges that run the same way, doesn't blame a commit for it, and keeps the one issue open. When a commit breaks another job meanwhile, the build cop finds and reverts that commit, and reports the failure from outside once no such commit is left.
 
 ### A revert beside later lines
 
@@ -249,7 +249,7 @@ With the `per-push-workflow` input, the build cop follows a second workflow, one
 
 1. **A failed job could be flaky.** The build cop runs the failed jobs again, and waits for that rerun, by the same rules as for your CI workflow.
 2. **The parent's run passed.** When a job failed twice, and the newest run of the per-push workflow on the branch before it, for another commit, is the run of the commit's parent and passed, the build cop reverts the commit once the parent has passed again and the commit has failed again since, tried with the per-push workflow: [Trying the commit before](#trying-the-commit-before). When the parent's run skipped the job that failed, the build cop bisects the commits since the job last passed, with the per-push workflow: [A job that didn't run in the last passing run](#a-job-that-didnt-run-in-the-last-passing-run).
-3. **The parent's run failed.** The build cop judges the parent's run first, by these same steps, since the parent may be the commit that broke the branch.
+3. **The parent's run failed.** The build cop judges the parent's run first, by these same steps, since the parent may be the commit that broke the branch. When that leaves the branch to a person, it judges the commit for each failed job that passed in the parent's run.
 4. **The parent's run hasn't ended.** The build cop reverts nothing for the run, and its summary says which run it waits for.
 5. **The parent's run neither passed nor failed, and isn't queued or in progress.** Such a run isn't a parent's run, as [What a run does](#what-a-run-does) says of a run that counts as neither. GitHub canceled it, for one, and it never runs again. The build cop doesn't wait for it, and treats the red run as one with no run before it.
 

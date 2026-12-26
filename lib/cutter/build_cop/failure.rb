@@ -31,7 +31,7 @@ module Cutter
         dup.tap { it.red_jobs = yield(red_jobs) }
       end
 
-      def last_passes(pass) = EarlierRuns.new(@guarded, @run, @github).last_passes(red_jobs.failed, pass)
+      def last_passes(pass = nil) = EarlierRuns.new(@guarded, @run, @github).last_passes(red_jobs.failed, pass)
 
       def history = @history ||= History.new(@run, @github)
 

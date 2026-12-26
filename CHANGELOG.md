@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A failure from outside your repository that fails one job at every commit, such as a security advisory, no longer keeps a commit that broke another job on the branch. When the build cop finds no commit to blame for the failed jobs together, it judges each alone, by the commits since that job last passed, also when no run has passed as a whole for days: [A job that didn't run in the last passing run](docs/reference/build-cop.md#a-job-that-didnt-run-in-the-last-passing-run).
+
 ## [2.1.0] - 2026-12-26
 
 ### Changed

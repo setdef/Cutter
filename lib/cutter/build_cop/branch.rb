@@ -8,11 +8,10 @@ require_relative "judgment"
 require_relative "leftovers"
 require_relative "quiet"
 require_relative "reach"
-require_relative "report"
 require_relative "run_list"
 require_relative "tidied"
+require_relative "unbased"
 require_relative "untested"
-require_relative "verbatim"
 
 module Cutter
   module BuildCop
@@ -42,7 +41,7 @@ module Cutter
 
       def claim(github) = @trials.claim(self, github)
 
-      def judge(failure) = failed_jobs(failure)&.decision || Report.new(failure, unbased)
+      def judge(failure) = (failed_jobs(failure) || Unbased.new(failure)).decision
 
       def settle(run, github) = run.settled(github, self.class::LABEL)
 
@@ -65,11 +64,6 @@ module Cutter
       def undisturbed(run, github)
         quiet = self.class::QUIET.new(@name)
         run ? Tidied.of(quiet.green(run), Leftovers.new(self, github).trials) : quiet.unread
-      end
-
-      def unbased
-        "No earlier CI run on #{Verbatim.new(@name)} passed among the runs the build cop read, so it can't tell " \
-          "which commits this run tested."
       end
     end
   end

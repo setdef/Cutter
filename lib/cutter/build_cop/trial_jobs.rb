@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "cleared"
 require_relative "red_jobs"
 
 module Cutter
@@ -10,7 +11,8 @@ module Cutter
 
       def initialize(shown, wanted)
         @shown = shown
-        @wanted = wanted
+        @wanted = wanted.failed
+        @cleared = Cleared.new(shown, wanted)
         # A run that passed, or whose every job GitHub skipped, has no red job,
         # which RedJobs.of would read as a run that never started.
         @red = shown.run.failed? ? RedJobs.of(shown.jobs.red) : RedJobs.new([])
@@ -22,25 +24,19 @@ module Cutter
         @red.names.none? || (@shown.run.attempt.again? && failed.beyond(twice.names).none?)
       end
 
-      def failed = @red.failed.among(wanted)
+      def failed = @red.failed.among(@wanted)
 
       def twice = @twice ||= @shown.twice(failed)
 
-      def stranded = @red.stranded.among(wanted)
+      def stranded = @red.stranded.among(@wanted)
 
-      def canceled = @red.canceled.among(wanted)
+      def canceled = @red.canceled.among(@wanted)
 
-      def lacking
-        # Only a job that wasn't in the branch's runs before is one that a commit
-        # added. Any other may run on the branch alone.
-        @shown.lacking(@wanted.added)
-      end
+      def lacking = @cleared.lacking
 
-      def unrun = [@red, @shown.passes, lacking].reduce(wanted) { |jobs, seen| jobs.beyond(seen.names) }
+      def unpassed = @cleared.left
 
-      private
-
-      def wanted = @wanted.failed
+      def unrun = unpassed.beyond(@red.names)
     end
   end
 end

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "batch"
+require_relative "jobs_apart"
 require_relative "skipped_batch"
 require_relative "unseen"
 
@@ -27,7 +28,8 @@ module Cutter
         passes = self.passes
         # A job that is left to a person doesn't keep a commit that broke another
         # job on the branch.
-        passes.lazy.map { |run, seen| batch(run, seen).decision }.find { going?(it) } || report(passes.unseen)
+        step = passes.lazy.map { |run, seen| batch(run, seen).decision }.find { going?(it) }
+        step || apart(Unseen.after(@reported, @failure, passes.unseen))
       end
 
       def going?(step)
@@ -35,11 +37,11 @@ module Cutter
         !step.stops?
       end
 
-      def report(unseen)
-        reported = @reported
-        return Unseen.report(@failure, unseen) unless reported
+      def apart(report)
+        return report if @failure.red_jobs.failed.names.one?
 
-        unseen.any? ? Unseen.new(reported, unseen) : reported
+        # The newest run in which a job passed leaves the fewest commits.
+        JobsApart.new(@failure, @failure.last_passes).instead_of(report)
       end
 
       def batch(run, seen) = run.id == @pass.id ? @tested.only(seen) : SkippedBatch.since(run, @failure, seen)

@@ -676,6 +676,9 @@ module Cutter
       # those of this run when it is of the same commit.
       def failings: (SettledRun run) -> Failings
 
+      # Returns where to look among `runs` for the one in which each of `jobs` passed.
+      def last_passes: (Array[SettledRun] runs, JobList jobs) -> LastPasses
+
       # Returns the jobs of `list`, those that failed in the attempt that judges the
       # run, that failed in an earlier one too. A job that an attempt didn't run
       # again counts once.
@@ -833,6 +836,9 @@ module Cutter
 
       # Makes it of `jobs`.
       def initialize: (JobList jobs) -> void
+
+      # Returns the same for each job alone.
+      def each_job: () -> Array[LastPass]
 
       # Returns `failure`, judged only by the jobs, for the run that passed last.
       def judging: (Failure failure) -> Failure
@@ -1072,8 +1078,8 @@ module Cutter
       def claim: (_GitHub github) -> void
 
       # Returns the next step for `failure`, the branch's newest counted run,
-      # which failed, after its reruns: a Report when no earlier run on the
-      # branch passed, and otherwise what FailedJobs#decision decides with the
+      # which failed, after its reruns: what Unbased#decision decides when no
+      # earlier run on the branch passed, and otherwise what FailedJobs#decision decides with the
       # newest earlier run that passed.
       def judge: (Failure failure) -> _Decision
 
@@ -1093,7 +1099,6 @@ module Cutter
       private def step: (_GitHub github, _Clones clones) -> _Decision
       private def failed_jobs: (Failure failure) -> FailedJobs?
       private def undisturbed: (SettledRun? run, _GitHub github) -> _Decision
-      private def unbased: () -> String
     end
 
     # A branch's runs of one workflow, newest first.
@@ -1146,7 +1151,7 @@ module Cutter
       @trials: Trials
       @github: _GitHub
 
-      private def judged: (CIRun red, CIRun pass) -> Array[String]
+      private def judged: (CIRun red, CIRun? pass) -> Array[String]
       private def failed: (CIRun red) -> JobList
     end
 
@@ -1180,7 +1185,7 @@ module Cutter
 
       # Returns what EarlierRuns#last_passes does for the failed jobs, with
       # `pass`, the last run before this one that passed.
-      def last_passes: (SettledRun pass) -> LastPasses
+      def last_passes: (?SettledRun? pass) -> LastPasses
 
       # Returns how the run's commit failed so far, the same object each time.
       def history: () -> History
@@ -1252,15 +1257,15 @@ module Cutter
       def initialize: (Branch guarded, CIRun | SettledRun red, _GitHub github) -> void
 
       # Returns where to look for the runs in which `jobs` last passed: `pass`,
-      # one of the runs, and then the others that passed or failed, as
+      # one of the runs, if given, and then the others that passed or failed, as
       # Branch#settle judges them, newest first.
-      def last_passes: (JobList jobs, CIRun | SettledRun pass) -> LastPasses
+      def last_passes: (JobList jobs, (CIRun | SettledRun)? pass) -> LastPasses
 
       @guarded: Branch
       @red: CIRun | SettledRun
       @github: _GitHub
 
-      private def from: (CIRun | SettledRun pass) -> Array[CIRun]
+      private def from: ((CIRun | SettledRun)? pass) -> Array[CIRun]
     end
 
     # The runs in which the failed jobs of a red run last passed, from the red
@@ -1295,6 +1300,37 @@ module Cutter
       private def seen: (JobList jobs) -> JobList
     end
 
+    # A failed run before which none that the build cop reads passed.
+    class Unbased
+      # Judges `failure`.
+      def initialize: (Failure failure) -> void
+
+      # Returns what JobsApart#instead_of does for a Report that says so.
+      def decision: () -> _Decision
+
+      @failure: Failure
+
+      private def report: () -> Report
+    end
+
+    # The failed jobs of a run, each judged alone.
+    class JobsApart
+      # Judges the jobs of `failure`'s run by `passes`, the runs in which each last
+      # passed.
+      def initialize: (Failure failure, Enumerable[[SettledRun, LastPass]] passes) -> void
+
+      # Returns `step` unless it leaves the branch to a person. Returns then the
+      # first step for one of the jobs that doesn't, as SkippedBatch#decision
+      # decides it, or `step` when each does.
+      def instead_of: (_Decision step) -> _Decision
+
+      @failure: Failure
+      @passes: Enumerable[[SettledRun, LastPass]]
+
+      private def going: () -> _Decision?
+      private def going_for: (SettledRun run, LastPass seen) -> _Decision?
+    end
+
     # The jobs that failed in a red run, each judged by the commits since it last
     # passed.
     class FailedJobs
@@ -1306,8 +1342,8 @@ module Cutter
       # decides it, and when they are none, or their step leaves the branch to a
       # person, the step for those that passed in an older run, as
       # SkippedBatch#decision decides it, and so on. When every step leaves the
-      # branch to a person, returns the first, and names in it the jobs that
-      # passed in no run and were in each. A run that never started, and one whose suspect the
+      # branch to a person, returns what JobsApart#instead_of does for the first, which
+      # names the jobs that passed in no run and were in each. A run that never started, and one whose suspect the
       # branch holds a revert of, is judged by the commits since `pass`.
       def decision: () -> _Decision
 
@@ -1319,7 +1355,7 @@ module Cutter
       private def passes: () -> LastPasses
       private def judged: () -> _Decision
       private def going?: (_Decision step) -> bool
-      private def report: (JobList unseen) -> _Decision
+      private def apart: (_Decision report) -> _Decision
       private def batch: (SettledRun run, LastPass seen) -> Batch
     end
 
@@ -2401,9 +2437,10 @@ module Cutter
       # Returns the sentence that says so of `jobs`.
       def self.why: (JobList jobs) -> String
 
-      # Returns the Report of `failure` that says it of `jobs`, for a branch with
-      # no other step.
-      def self.report: (Failure failure, JobList jobs) -> Report
+      # Returns `reported`, the step for the other failed jobs of `failure`, naming
+      # `jobs` too when there is one, or a Report of `jobs` when there is no such
+      # step.
+      def self.after: (_Decision? reported, Failure failure, JobList jobs) -> _Decision
 
       # Makes the step `decision`, whose summary also names `jobs`.
       def initialize: (_Decision decision, JobList jobs) -> void
@@ -2559,6 +2596,24 @@ module Cutter
       def acts?: () -> bool
     end
 
+    # Which jobs that failed on the branch a trial clears its commit of.
+    class Cleared
+      # Looks for `wanted`, the red jobs of the branch's run, in `shown`, the trial's
+      # run.
+      def initialize: (Shown shown, RedJobs wanted) -> void
+
+      # Returns the jobs that a commit added to the branch, as RedJobs#added has
+      # them, and that the trial's run has none of.
+      def lacking: () -> JobList
+
+      # Returns the jobs that neither passed there nor are ones that #lacking
+      # returns.
+      def left: () -> JobList
+
+      @shown: Shown
+      @wanted: RedJobs
+    end
+
     # The jobs that failed on a branch, as they went in a trial's run.
     class TrialJobs
       # The red jobs of the trial's run.
@@ -2591,16 +2646,19 @@ module Cutter
       # trial and were canceled there.
       def canceled: () -> JobList
 
+      # Returns the jobs that failed on the branch and neither passed there nor are
+      # ones that #lacking returns.
+      def unpassed: () -> JobList
+
       # Returns the jobs that failed on the branch and that the trial's run
       # lists neither as passed nor as red: those GitHub skipped, or that the
       # workflow lacks at the trial's commit.
       def unrun: () -> JobList
 
       @shown: Shown
-      @wanted: RedJobs
+      @wanted: JobList
+      @cleared: Cleared
       @twice: JobList?
-
-      private def wanted: () -> JobList
     end
 
     # Whether a trial's run repeats a failure of the branch.
@@ -4279,7 +4337,8 @@ module Cutter
 
       # Returns, when the parent's run passed, what FailedJobs#decision decides
       # with it; when it failed, the step for the
-      # parent's run, judged first; when it hasn't ended, a Waiting; and when
+      # parent's run, judged first, or, when that leaves the branch to a person, one
+      # for a job that passed there; when it hasn't ended, a Waiting; and when
       # it ended without passing or failing, a Clear that leaves the run to the
       # CI workflow, as for a run with no run before it.
       def decision: () -> _Decision
@@ -4289,6 +4348,7 @@ module Cutter
       @per_push: PerPushBranch
 
       private def failed_jobs: () -> FailedJobs
+      private def red_parent: () -> _Decision
       private def shown: () -> String
       private def unjudged: () -> Clear
       private def waiting: () -> Waiting

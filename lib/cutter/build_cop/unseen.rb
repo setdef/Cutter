@@ -11,7 +11,11 @@ module Cutter
           "it, and reverts nothing for it."
       end
 
-      def self.report(failure, jobs) = Report.new(failure, why(jobs))
+      def self.after(reported, failure, jobs)
+        return Report.new(failure, why(jobs)) unless reported
+
+        jobs.any? ? new(reported, jobs) : reported
+      end
 
       def initialize(decision, jobs)
         super(decision, [])

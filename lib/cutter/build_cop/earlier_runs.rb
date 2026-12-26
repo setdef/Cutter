@@ -21,7 +21,7 @@ module Cutter
       def from(pass)
         # The last run that passed comes first: most often every job that failed
         # passed in it, and then no other run is looked at.
-        @guarded.runs.older(@red).partition { it.id == pass.id }.flatten
+        @guarded.runs.older(@red).partition { it.id == pass&.id }.flatten
       end
     end
   end

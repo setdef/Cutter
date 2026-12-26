@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "failed_jobs"
+require_relative "jobs_apart"
 require_relative "judgment"
 require_relative "waiting"
 
@@ -15,14 +16,20 @@ module Cutter
 
       def decision
         return failed_jobs.decision if @parent.passed?
-        # The parent's run, red too, is judged first: its commit may be the
-        # one that broke the branch.
-        return Judgment.new(@failure.before(@parent)).decision if @parent.failed?
+        return red_parent if @parent.failed?
 
         @parent.ended? ? unjudged : waiting
       end
 
       private
+
+      def red_parent
+        # The parent's run is judged first: its commit may be the one that broke
+        # the branch. When it isn't, this commit may have broken a job that passed
+        # there.
+        passes = @failure.history.last_passes([@parent], @failure.red_jobs.failed)
+        JobsApart.new(@failure, passes).instead_of(Judgment.new(@failure.before(@parent)).decision)
+      end
 
       def failed_jobs = FailedJobs.new(@failure, @parent)
 

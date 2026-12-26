@@ -15,7 +15,7 @@ module Cutter
         @started ? @jobs.twice.any? : !red.started?
       end
 
-      def passes? = !@started || (ended? && @jobs.unrun.none?)
+      def passes? = !@started || @jobs.unpassed.none?
 
       def missing?
         # No rerun runs a job that GitHub skips for its `if:`, or that the
