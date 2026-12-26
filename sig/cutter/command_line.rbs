@@ -178,6 +178,20 @@ module Cutter
       @manual: Manual
     end
 
+    # The words a person or a script gave `cutter`, in UTF-8.
+    class Arguments
+      # Holds `locale`, the encoding of the environment's locale, in which
+      # the words arrive.
+      def initialize: (Encoding locale) -> void
+
+      # Returns `words` in UTF-8: with a `locale` of US-ASCII, as where the
+      # environment names none, each word's bytes as they are, and otherwise
+      # each word converted from its encoding.
+      def read: (Array[String] words) -> Array[String]
+
+      @locale: Encoding
+    end
+
     # The words of a command line, before `cutter` parses them, for what it
     # does even when it can't parse them.
     class Words

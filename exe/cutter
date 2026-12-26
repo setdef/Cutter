@@ -1,6 +1,12 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+require_relative "../lib/cutter/command_line/arguments"
 require_relative "../lib/cutter/command_line/program"
 
-exit Cutter::CommandLine::Program.new(ENV, $stdout, $stderr, $stdin).run(ARGV)
+# Ruby reads files and programs' output as the locale says, which is US-ASCII
+# where the environment names no locale, as under cron.
+Encoding.default_external = Encoding::UTF_8
+words = Cutter::CommandLine::Arguments.new(Encoding.find("locale")).read(ARGV)
+
+exit Cutter::CommandLine::Program.new(ENV, $stdout, $stderr, $stdin).run(words)

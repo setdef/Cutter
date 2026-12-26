@@ -32,6 +32,16 @@ class CutterExecutableTest < Minitest::Test
                  [out.lines.first, err, status.exitstatus, written.lines.last]
   end
 
+  def test_reads_utf8_words_and_files_where_the_locale_is_ascii
+    files = { "é/é.yml" => "changelog: é/CHANGELOG.md\n",
+              "é/CHANGELOG.md" => "## [Unreleased]\n\n### Added\n\n- A café.\n" }
+    out, err, status = ScratchRepository.open(files) do |root|
+      ChildRuby.capture({ "LC_ALL" => "C" }, EXE, "lint", "-C", File.join(root, "é"), "é.yml", stdin_data: "")
+    end
+
+    assert_equal ["No problems in é.yml, é/CHANGELOG.md.\n", "", 0], [out, err, status.exitstatus]
+  end
+
   def test_suggests_a_command_with_the_standard_library_alone
     _, err, status = ChildRuby.capture({}, EXE, "hlep", stdin_data: "")
 
