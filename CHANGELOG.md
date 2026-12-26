@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.3] - 2026-12-26
+
+### Fixed
+
+- When a run releases nothing, and so its build uploads nothing, its page no longer shows the error `Unable to download artifact(s): Artifact not found for name: release` from the release job. A run that would release its commit still warns that the artifact is missing, and a run for a tag still stops: [`artifact`](docs/reference/release.md#artifact).
+
 ## [2.2.0] - 2026-12-26
 
 ### Added
@@ -666,6 +672,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
 [Unreleased]: https://github.com/setdef/Cutter/compare/v2.2.0...HEAD
+[2.1.3]: https://github.com/setdef/Cutter/releases/tag/v2.1.3
 [2.2.0]: https://github.com/setdef/Cutter/releases/tag/v2.2.0
 [2.1.2]: https://github.com/setdef/Cutter/releases/tag/v2.1.2
 [2.1.1]: https://github.com/setdef/Cutter/releases/tag/v2.1.1
