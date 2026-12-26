@@ -25,7 +25,7 @@ class BuildCopBisectTest < BisectTestCase
 
   def test_asks_for_the_branches_once
     failing(SECOND)
-    decision
+    taken
 
     assert_equal 1, github.requests.count(:bisect_branches)
   end

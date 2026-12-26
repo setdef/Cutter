@@ -4,15 +4,18 @@ require "forwardable"
 require "cutter/build_cop/branch"
 require "cutter/build_cop/followed"
 require "cutter/build_cop/red_job"
+require "cutter/build_cop/trial_branches"
 require "support/build_cop_clock"
 require "support/ci_records"
 require "support/fake_ci_attempts"
 require "support/fake_clones"
 require "support/held_failures"
+require "support/tried_before"
 
 class BuildCopTestCase < Minitest::Test
   extend Forwardable
   include HeldFailures
+  include TriedBefore
 
   singleton_class.extend(Forwardable)
   singleton_class.def_delegators(:CIRecords, *CIRecords::MADE)
@@ -22,12 +25,12 @@ class BuildCopTestCase < Minitest::Test
   TEST = Cutter::BuildCop::RedJob.new("test")
 
   # Trunk passed on the first commit, and failed on the second, twice.
-  PASSED = commit("reads CSV")
   BROKE = commit("writes CSV")
   RUNS = [again(2, BROKE, "failure"), ci_run(1, PASSED, "success")].freeze
 
   def initialize(name)
     super
+    @tried = TRIED
     @held = { runs: RUNS, jobs: { 2 => [TEST] }, trunk: [PASSED, BROKE], files: {} }
     @clones = FakeClones.new
   end
@@ -38,13 +41,19 @@ class BuildCopTestCase < Minitest::Test
 
   def hold(**held) = @held.merge!(held)
 
-  def github = @github ||= FakeCIAttempts.new(**@held, runs: { "trunk" => @held.fetch(:runs) })
+  def github = @github ||= FakeCIAttempts.new(**@held, jobs:, runs: { "trunk" => @held.fetch(:runs), **@tried })
 
-  def runs_on(branches) = @github = FakeCIAttempts.new(**@held, runs: branches)
+  def jobs = { 9 => [], **@held.fetch(:jobs) }
 
-  def trials = tried_in({})
+  def runs_on(branches) = @github = FakeCIAttempts.new(**@held, jobs:, runs: branches)
 
-  def tried_in(runs) = Cutter::BuildCop::Followed.new(Cutter::BuildCop::Branch, "ci.yml", runs).trials(github)
+  def trials = tried_in(@tried)
+
+  def tried_in(runs) = Cutter::BuildCop::Followed.new(*followed, runs, branches).trials
+
+  def branches = Cutter::BuildCop::TrialBranches.new(github)
+
+  def followed = [Cutter::BuildCop::Branch, "ci.yml"]
 
   def decision
     @decision ||= Cutter::BuildCop::Branch.new("trunk", @held.fetch(:runs), trials, BuildCopClock::WAIT)

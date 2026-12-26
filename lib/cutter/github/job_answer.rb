@@ -20,9 +20,9 @@ module Cutter
 
       def job = Job.new(@json.fetch("id"), name, @conclusion)
 
-      def red_job = BuildCop::RedJob.new(name, ending, time("completed_at"))
+      def red_job = BuildCop::RedJob.new(name, ending, time("completed_at"), time("started_at"))
 
-      def passed_job = BuildCop::PassedJob.new(name, time("started_at"))
+      def passed_job = BuildCop::PassedJob.new(name, time("started_at"), time("completed_at"), id: @json.fetch("id"))
 
       private
 

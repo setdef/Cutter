@@ -1,11 +1,13 @@
 # frozen_string_literal: true
 
 require "cutter/build_cop/idle"
-require "cutter/build_cop/live"
-require "cutter/build_cop/workflows"
 require "support/build_cop_test_case"
+require "support/live_hands"
+require "support/trial_starts"
 
 class BisectTestCase < BuildCopTestCase
+  include LiveHands
+
   # Trunk passed on PASSED, then took four commits, and the run of the last,
   # BROKE, failed twice: the build cop bisects them. Its first try is SECOND,
   # in the middle.
@@ -19,21 +21,20 @@ class BisectTestCase < BuildCopTestCase
   def initialize(name)
     super
     hold(trunk: [PASSED, FIRST, SECOND, THIRD, BROKE])
-    @bisects = {}
+    @starts = TrialStarts.new(BRANCHES)
+    @bisects = @tried = {}
     @red = {}
   end
 
   private
+
+  attr_reader :starts
 
   def tried(commit, *runs)
     # The CI runs on `bisect/SHA`, newest first, of each commit the build
     # cop tried.
     @bisects["bisect/#{commit.sha}"] = runs
   end
-
-  def trials = tried_in(@bisects)
-
-  def live = Cutter::BuildCop::Live.new(github, Cutter::BuildCop::Workflows.new("ci.yml", nil), :app)
 
   def assert_tries(commit) = assert_match(/judge #{commit.short} by/, decision.summary)
 
@@ -48,6 +49,21 @@ class BisectTestCase < BuildCopTestCase
   end
 
   def failing(commit) = tried_with(commit, [2, "failure"])
+
+  def failing_lately(commit)
+    # As failing, so late that no look at it is due yet.
+    tried_with(commit, [2, "failure"], [Cutter::BuildCop::RedJob.new("test", :failed, BuildCopClock::LATELY)])
+  end
+
+  def failing_to_the_end(commit)
+    # As failing, once the run has had every rerun GitHub allows.
+    tried_with(commit, [Cutter::BuildCop::RunnerWait::RERUNS + 1, "failure"])
+  end
+
+  def first_failing_as_its_parent
+    [SECOND, FIRST].each { failing(it) }
+    failing_to_the_end(PARENT)
+  end
 
   def passing(commit) = tried_with(commit, [1, "success"], [])
 

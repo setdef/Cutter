@@ -11,6 +11,12 @@ module Cutter
       # The attempts a run gets: its first, and two reruns of its failed jobs.
       ATTEMPTS = 3
 
+      def self.spent?(run)
+        # GitHub canceled the newest attempt, and the run gets no more.
+        attempts = run.attempts
+        attempts >= ATTEMPTS && attempts > run.attempt.number
+      end
+
       def initialize(failure)
         @failure = failure
         @run = failure.run

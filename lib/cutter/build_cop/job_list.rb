@@ -11,9 +11,17 @@ module Cutter
 
       def any? = @jobs.any?
 
+      def none? = @jobs.none?
+
+      def to_a = @jobs
+
       def names = @jobs.map(&:to_s)
 
-      def among(list) = JobList.new(@jobs.select { list.names.include?(it.to_s) })
+      def among(list) = named(list.names)
+
+      def named(names) = JobList.new(@jobs.select { names.include?(it.to_s) })
+
+      def ended = @jobs.filter_map(&:ended).max
 
       def beyond(names) = JobList.new(@jobs.reject { names.include?(it.to_s) })
 

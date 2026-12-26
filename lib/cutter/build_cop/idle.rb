@@ -7,6 +7,8 @@ module Cutter
 
       def rerun(_run) = nil
 
+      def rerun_job(_job) = nil
+
       def revert(_clone) = nil
 
       def revert_with_app(_clone) = nil
@@ -17,7 +19,9 @@ module Cutter
 
       def start_per_push(_branch) = nil
 
-      def delete(_branches) = nil
+      def try(_trial) = nil
+
+      def finish(_trials) = nil
     end
   end
 end

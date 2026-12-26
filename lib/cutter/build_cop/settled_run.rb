@@ -3,6 +3,9 @@
 module Cutter
   module BuildCop
     class SettledRun
+      # @dynamic attempt
+      attr_reader :attempt
+
       def initialize(run, attempt, label, place = "")
         @run = run
         @attempt = attempt
@@ -34,7 +37,7 @@ module Cutter
 
       def counted? = @attempt.counted?
 
-      def jobs(github) = github.attempt_jobs(@run.id, @attempt.number)
+      def jobs(github) = github.attempt_jobs(id, @attempt.number)
 
       def to_s
         named = @run.named(@label)

@@ -5,6 +5,8 @@ require "support/build_cop_attempt_test_case"
 
 class BuildCopBranchAttemptsTest < BuildCopAttemptTestCase
   def test_judges_a_run_by_its_attempt_that_failed_when_a_later_attempt_was_canceled
+    @tried = TRYING
+
     assert_equal "**trunk**: CI run [2](#{PAGE}/2) failed. A failed job could be flaky, so the build cop runs its " \
                  "failed jobs again: test.", decision.summary
   end

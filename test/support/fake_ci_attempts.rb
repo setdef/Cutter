@@ -6,6 +6,7 @@ class FakeCIAttempts < FakeCI
   # FakeCI that also holds the attempts of runs, by the run's ID and the
   # attempt's number, and records each question about one, and each
   # question and change about the branches that start with `bisect/`.
+  JobRerun = Data.define(:job)
 
   def initialize(attempts: {}, **held)
     super(**held)
@@ -26,6 +27,8 @@ class FakeCIAttempts < FakeCI
     requests << :bisect_branches
     held.branches
   end
+
+  def rerun_job(job) = requests << JobRerun.new(job)
 
   def create_branch(branch, commit) = requests << Created.new(branch, commit)
 

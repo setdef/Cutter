@@ -1,17 +1,21 @@
 # frozen_string_literal: true
 
+require_relative "job_again"
+require_relative "rounds"
 require_relative "trial_jobs"
 require_relative "untold"
 
 module Cutter
   module BuildCop
     class Tried
-      def initialize(trial, run, github, wanted)
+      def initialize(trial, shown, wanted)
         @trial = trial
-        @run = run
+        @shown = shown
         @wanted = wanted
-        @jobs = TrialJobs.new(run, github, wanted)
+        @jobs = TrialJobs.new(shown, wanted)
       end
+
+      def run = @shown.run
 
       def verdict
         return :fails if failed?
@@ -21,7 +25,29 @@ module Cutter
         passed? ? :passes : :untold
       end
 
-      def pending(failure, _suspects) = Untold.new(@trial, @run, @jobs, failure).decision
+      def going? = false
+
+      def pending(steps) = Untold.new(@trial, run, @jobs, steps).decision
+
+      def unpassed(retrial)
+        return retrial.lasting(self) if failed?
+
+        @jobs.missing? ? retrial.unrun(self) : pending(retrial.steps)
+      end
+
+      def passes = @shown.passes
+
+      def failed = @jobs.failed
+
+      def ended = @shown.ended(@wanted.failed)
+
+      def short = @trial.branch.short
+
+      def placed = run.placed(@trial.branch.place)
+
+      def spent?(jobs) = Rounds.new(@shown, jobs).over?
+
+      def again(jobs) = JobAgain.new(@shown, short, jobs)
 
       private
 

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "cutter/build_cop/changed_files"
+require "support/job_times"
 
 class HeldCI < Data.define(:runs, :jobs, :trunk, :files, :error, :branches, :pushes, :app, :passed)
   # What GitHub holds, which a test sets and FakeCI only reads: the CI runs of
@@ -17,10 +18,11 @@ class HeldCI < Data.define(:runs, :jobs, :trunk, :files, :error, :branches, :pus
   Ended = Data.define(:red, :passed)
 
   def jobs_of(run)
-    # A run that a test says nothing of has two jobs, and those that aren't red
-    # passed.
-    red = jobs.fetch(run)
-    Ended.new(red, passed.fetch(run) { %w[test lint] - red.map(&:to_s) })
+    # A run whose red jobs a test gives has two jobs, and those that aren't red
+    # passed. Any other has none yet.
+    red = jobs.fetch(run) { return Ended.new([], []) }
+    names = passed.fetch(run) { %w[test lint] - red.map(&:to_s) }
+    Ended.new(JobTimes.ended(red), JobTimes.started(names))
   end
 
   def changed(commit) = Cutter::BuildCop::ChangedFiles.new(files.fetch(commit, []))

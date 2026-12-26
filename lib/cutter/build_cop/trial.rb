@@ -2,58 +2,55 @@
 
 require_relative "tried"
 require_relative "untried"
+require_relative "../github/error"
 
 module Cutter
   module BuildCop
     class Trial
-      # The start of the name of each branch the build cop pushes to try a
-      # commit.
-      PREFIX = "bisect/"
+      # @dynamic branch
+      attr_reader :branch
 
-      # @dynamic commit
-      attr_reader :commit
-
-      def initialize(commit, runs, followed, branched:)
-        @commit = commit
-        @runs = runs
-        @followed = followed
-        @branched = branched
+      def initialize(branch, tries, workflow)
+        @branch = branch
+        @tries = tries
+        @workflow = workflow
       end
 
-      def branch = "#{PREFIX}#{@commit}"
+      def start(github, starts, later)
+        @branch.create(github)
+        starts.call([@workflow], @branch.to_s, later)
+      end
 
-      def short = @commit[0, 7].to_s
+      def attempt(github)
+        @branch.create(github)
+        dispatch(github)
+      end
 
-      def place = "on `#{branch}`, which tests #{short}"
+      def since(time) = Trial.new(@branch, @tries.since(time), @workflow)
 
-      def branched? = @branched
+      def spent? = @tries.spent?
 
-      def shown = "`#{branch}`"
+      def left? = @branch.there? || @tries.going?
 
-      def create(github) = @branched || push(github)
-
-      def start(starts, later) = starts.call([@followed.workflow], branch, later)
-
-      def running = @runs.find { !it.ended? }
+      def finish(github)
+        @tries.cancel(github)
+        @branch.delete(github)
+      end
 
       def tried(github, jobs)
-        run = settled(github)
-        run ? Tried.new(self, run, github, jobs) : Untried.new(self)
-      end
-
-      class WithApp < Trial
-        def shown = "#{super} with the GitHub App's token"
-
-        private
-
-        def push(github) = github.create_branch_with_app(branch, commit)
+        shown = @tries.shown(github, jobs.failed)
+        shown.run&.counted? ? Tried.new(self, shown, jobs) : Untried.new(self, shown, jobs)
       end
 
       private
 
-      def push(github) = github.create_branch(branch, @commit)
-
-      def settled(github) = running ? nil : @runs.lazy.map { it.settled(github, @followed.label) }.find(&:counted?)
+      def dispatch(github)
+        github.start_workflow(@workflow, @branch.to_s)
+        nil
+      rescue GitHub::Rejected
+        @branch.delete(github)
+        raise
+      end
     end
   end
 end

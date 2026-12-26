@@ -1,46 +1,47 @@
 # frozen_string_literal: true
 
-require_relative "cut_short"
 require_relative "report"
 require_relative "rerun"
 require_relative "reruns"
-require_relative "unplaced"
+require_relative "stalled"
 
 module Cutter
   module BuildCop
     class Untold
-      RESULT = "so the build cop can't tell whether that commit fails it, and reverts nothing."
-
-      def initialize(trial, run, jobs, failure)
+      def initialize(trial, run, jobs, steps)
         @trial = trial
         @run = run
         @jobs = jobs
-        @failure = failure
+        @steps = steps
       end
 
       def decision
         step = Reruns.new(placed).decision unless @jobs.final?
-        step || settled
+        step ? beside(step) : settled
       end
 
       private
 
-      def placed = @failure.before(@run.placed(@trial.place))
+      def failure = @steps.failure
+
+      def place = @trial.branch.place
+
+      def beside(step) = step.acts? && @jobs.failed? ? @steps.beside(step, placed) : step
+
+      def placed = failure.before(@run.placed(place))
 
       def settled
-        stall = [Unplaced.new(@jobs.stranded, @failure.runner_wait), CutShort.new(@jobs.canceled)].find(&:any?)
+        stall = Stalled.in(@jobs, failure.runner_wait)
         return unrun unless stall
-        return Rerun.new(placed) unless stall.over?(@run)
 
         # The report says where the trial ran itself.
-        Report.new(@failure.before(@run), "#{stall} #{@trial.place}, #{RESULT} It runs such a job again only " \
-                                          "#{stall.limits}.")
+        stall.over?(@run) ? Report.new(failure.before(@run), stall.at(place)) : Rerun.new(placed)
       end
 
       def unrun
         # A rerun runs no job that GitHub skips for its `if:`, or that the
         # workflow lacks at this commit.
-        Report.new(@failure, "Its job #{@jobs.unrun} didn't run in #{@run}, #{@trial.place}, #{RESULT}")
+        Report.new(failure, "Its job #{@jobs.unrun} didn't run in #{@run}, #{place}, #{Stalled::RESULT}")
       end
     end
   end

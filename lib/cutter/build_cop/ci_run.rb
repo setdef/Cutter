@@ -45,6 +45,10 @@ module Cutter
         SettledRun.new(self, attempt, label)
       end
 
+      def latest(label) = SettledRun.new(self, @attempt, label)
+
+      def red? = failed? || @attempt.again?
+
       def named(label) = @page.link(label)
 
       def to_s = named(LABEL)

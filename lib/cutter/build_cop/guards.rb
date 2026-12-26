@@ -11,9 +11,9 @@ module Cutter
         @wait = RunnerWait.new(now)
       end
 
-      def of(pushed, batched, github)
+      def of(pushed, batched)
         kept(batched.names | pushed.names).map do |name|
-          Guard.new(pushed.branch(name, github, @wait), batched.branch(name, github, @wait))
+          Guard.new(pushed.branch(name, @wait), batched.branch(name, @wait))
         end
       end
 

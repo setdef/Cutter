@@ -14,8 +14,8 @@ class BuildCopCommandTest < BuildCopCommandTestCase
 
     assert_equal "With `revert: false`, the build cop changed nothing: each step below is what it would take.\n\n" \
                  "- **trunk**: CI run [2](#{PAGE}/2) failed. It failed again, and #{BROKE.short} is the only commit " \
-                 "it tested since the last passing run, so the build cop reverts it, pushes the revert to trunk, " \
-                 "and starts CI there.\n", summary
+                 "it tested since the last passing run, #{BESIDE}, so the build cop reverts it, pushes the revert to " \
+                 "trunk, and starts CI there.\n", summary
   end
 
   def test_succeeds_for_a_report_without_revert

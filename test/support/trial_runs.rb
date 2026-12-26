@@ -8,7 +8,8 @@ class TrialRuns
   # A failing trial failed again on its rerun.
   ENDINGS = { true => Cutter::BuildCop::Attempt.new(2, "failure"),
               false => Cutter::BuildCop::Attempt.new(1, "success") }.freeze
-  TEST = BuildCopTestCase::TEST
+  # It failed so late that no look at it is due yet.
+  TEST = Cutter::BuildCop::RedJob.new("test", :failed, BuildCopClock::LATELY)
 
   def initialize(suspects, first_bad)
     @order = suspects.each_with_index.to_h { |suspect, index| [suspect.sha, index] }
@@ -21,6 +22,12 @@ class TrialRuns
   def by_branch = @runs
 
   def jobs = { 2 => [TEST], **@runs.values.flatten.to_h { [it.id, it.failed? ? [TEST] : []] } }
+
+  def passed
+    # Each job that passed ran beside the last failure.
+    ended = @runs.values.flatten.select(&:passed?)
+    ended.to_h { [it.id, [Cutter::BuildCop::PassedJob.new("test", BuildCopClock::LATELY - 60)]] }
+  end
 
   def end_run_of(commit)
     id = 10 + size

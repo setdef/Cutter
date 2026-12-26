@@ -23,7 +23,13 @@ module Cutter
 
       def shown_branch = Verbatim.new(branch).to_s
 
-      def decision = Reruns.new(self).decision || @guarded.judge(self)
+      def decision
+        step = Reruns.new(self).decision
+        return @guarded.judge(self) unless step
+
+        # A rerun of jobs that failed starts beside a try of the commit before.
+        step.acts? && red_jobs.failed.any? ? @guarded.paired(self, step) : step
+      end
 
       def runner_wait = @guarded.runner_wait
 
@@ -33,7 +39,10 @@ module Cutter
 
       def workflow_files = WorkflowFiles.new(@github)
 
-      def tried(trial) = trial.tried(@github, red_jobs)
+      def tried(trial)
+        # A try from before the branch went red shows nothing of its failure.
+        trial.since(@guarded.runs.red_since(@run)).tried(@github, red_jobs)
+      end
 
       def clone = @clone ||= @clones.of(branch)
 

@@ -1,44 +1,36 @@
 # frozen_string_literal: true
 
-require_relative "blame"
-require_relative "culprit"
 require_relative "held_revert"
 require_relative "report"
-require_relative "standing"
+require_relative "sole"
+require_relative "suspects"
+require_relative "tidied"
 
 module Cutter
   module BuildCop
     class Batch
+      def self.since(pass, failure) = new(failure, failure.since(pass.commit), pass)
+
       def initialize(failure, commits, pass)
         @failure = failure
         @commits = commits
+        @suspects = Suspects.new(failure, commits)
         @pass = pass
       end
 
       def decision
-        revert = held_revert
-        revert ? HeldRevert.new(@failure, revert).decision : by_size
+        revert = @suspects.revert
+        revert ? Tidied.of(HeldRevert.new(@failure, revert).decision, tried) : by_size(@suspects.to_a)
       end
+
+      def beside(rerun) = @suspects.revert ? rerun : sole&.beside(rerun) || rerun
 
       private
 
-      def suspects = standing.to_a
+      def tried = @failure.guarded.trials.left([@pass.commit, *@commits.map(&:sha)])
 
-      def standing
-        # A commit and the revert that follows it change nothing the run
-        # tested, so neither broke the branch. A revert of that revert, or a
-        # second revert of the commit, changes what the run tested.
-        @standing ||= @commits.reduce(Standing.new(@failure.reverts)) { |standing, commit| standing.after(commit) }
-      end
-
-      def held_revert = standing.revert_among(@failure.later)
-
-      def by_size
-        culprit, *others = suspects
-        return Report.new(@failure, none) unless culprit
-        return Culprit.new(@failure, alone(culprit)).decision if others.empty?
-
-        @failure.several(suspects)
+      def by_size(suspects)
+        suspects.empty? ? Report.new(@failure, none) : sole&.decision || @failure.several(suspects)
       end
 
       def none
@@ -47,10 +39,7 @@ module Cutter
         "The commits it tested since #{@pass}, which passed, undo one another."
       end
 
-      def alone(commit)
-        set_aside = " that none of the others undoes" unless suspects.size == @commits.size
-        Blame.new(commit, "#{commit.short} is the only commit it tested since the last passing run#{set_aside}")
-      end
+      def sole = @suspects.alone&.then { Sole.new(@failure, it, @pass.commit) }
     end
   end
 end

@@ -3,6 +3,7 @@
 require_relative "branch"
 require_relative "followed"
 require_relative "per_push_branch"
+require_relative "trial_branches"
 
 module Cutter
   module BuildCop
@@ -18,9 +19,12 @@ module Cutter
       def all = [@batched, @per_push].compact
 
       def guards(github, since, guards)
-        batched = Followed.new(Branch, @batched, github.runs(@batched, since))
-        pushed = Followed.new(PerPushBranch, @per_push.to_s, @per_push&.then { github.runs(it, since) } || {})
-        guards.of(pushed, batched, github)
+        # Both workflows, and every branch, share one answer of GitHub's about
+        # the `bisect/` branches.
+        trials = TrialBranches.new(github)
+        batched = Followed.new(Branch, @batched, github.runs(@batched, since), trials)
+        pushed = Followed.new(PerPushBranch, @per_push.to_s, @per_push&.then { github.runs(it, since) } || {}, trials)
+        guards.of(pushed, batched)
       end
 
       def started(github, since, guarded)

@@ -8,6 +8,7 @@ require "cutter/build_cop/workflows"
 class BuildCopLiveTest < BuildCopTestCase
   def test_runs_the_failed_jobs_again
     hold(runs: [ci_run(2, BROKE, "failure"), RUNS.last])
+    @tried = TRYING
 
     assert_equal [nil, [FakeCI::Rerun.new(2)]], [decision.take(live), github.changes]
   end

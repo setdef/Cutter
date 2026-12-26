@@ -22,7 +22,8 @@ class BisectedBatch
   def play
     # Returns the step that ends the bisection, and how many commits it tried.
     loop do
-      world = FakeCIAttempts.new(runs: { "trunk" => runs }, jobs: @trials.jobs, trunk: [PASSED, *@suspects])
+      world = FakeCIAttempts.new(runs: { "trunk" => runs }, jobs: @trials.jobs, passed: @trials.passed,
+                                 trunk: [PASSED, *@suspects])
       step = decide(world)
       return [step, @trials.size] unless step.action == "bisect"
 
@@ -35,7 +36,8 @@ class BisectedBatch
   def runs = [BuildCopTestCase.again(2, @suspects.last, "failure"), BuildCopTestCase.ci_run(1, PASSED, "success")]
 
   def decide(world)
-    trials = Cutter::BuildCop::Followed.new(Cutter::BuildCop::Branch, "ci.yml", @trials.by_branch).trials(world)
+    trials = Cutter::BuildCop::Followed.new(Cutter::BuildCop::Branch, "ci.yml", @trials.by_branch,
+                                            Cutter::BuildCop::TrialBranches.new(world)).trials
     Cutter::BuildCop::Branch.new("trunk", runs, trials, BuildCopClock::WAIT).decision(world, FakeClones.new)
   end
 

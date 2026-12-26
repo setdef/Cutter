@@ -87,6 +87,11 @@ module Cutter
       def self.answered: (String request_line, Integer status) -> Error
     end
 
+    # Raised when GitHub refuses a request that takes a GitHub App's token, the
+    # request that mints the token included.
+    class AppRejected < Rejected
+    end
+
     # Raised in place of Rejected for a request that fails in every run only
     # when GitHub says its token may not make it, with 401 or 403, and not
     # for another 4xx, which can come from a run or a branch that changed
@@ -100,19 +105,25 @@ module Cutter
       def self.answered: (String request_line, Integer status) -> Error
     end
 
-    # A request to run the failed jobs of a CI run again.
-    class FailedJobsRerun
+    # Requests to run jobs of CI runs again. Each raises Error unless GitHub
+    # answers 2xx, and Denied for 401 and 403, which a token that may not rerun
+    # gets in every run, and is one request.
+    class JobReruns
       # Asks GitHub for the repository `repository`, as `owner/name`, through
       # `connection`.
       def initialize: (Connection connection, String repository) -> void
 
-      # Runs the failed jobs of the run `run` again. Raises Error unless
-      # GitHub answers 2xx, and Denied for 401 and 403, which a token that may
-      # not rerun gets in every run. One request.
-      def request: (Integer run) -> void
+      # Runs the failed jobs of the run `run` again.
+      def failed: (Integer run) -> void
+
+      # Runs the job `job`, by its ID, again, whether it passed or failed, and the
+      # jobs that need it.
+      def one: (Integer job) -> void
 
       @connection: Connection
-      @repository: String
+      @path: String
+
+      private def request: (String what) -> void
     end
 
     # A repository on GitHub, and the questions Cutter asks of its tags,
@@ -483,6 +494,14 @@ module Cutter
       # in every run. One request.
       def rerun_failed_jobs: (Integer run) -> void
 
+      # Runs the job `job`, by its ID, again, and the jobs that need it, as
+      # #rerun_failed_jobs does a run's. One request.
+      def rerun_job: (Integer job) -> void
+
+      # Cancels the run `run`. Raises Error when GitHub refuses, as it does for
+      # a run that has ended.
+      def cancel_run: (Integer run) -> void
+
       # Returns the name of each of the repository's branches named `bisect/`
       # and a full SHA of lowercase hexadecimal digits, from GitHub's list of
       # matching references. A branch with any other name, such as
@@ -503,6 +522,7 @@ module Cutter
       # and unless GitHub answers 2xx. One request.
       def delete_branch: (String branch) -> void
 
+      private def reruns: () -> JobReruns
       private def refs: (?Connection through) -> BisectBranches
     end
 

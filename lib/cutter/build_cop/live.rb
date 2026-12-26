@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
+require "English"
+require_relative "later"
+require_relative "refused"
 require_relative "starts"
+require_relative "../github/error"
 
 module Cutter
   module BuildCop
@@ -19,14 +23,30 @@ module Cutter
         nil
       end
 
-      def bisect(trial)
-        trial.create(@github)
-        trial.start(@starts, "the build cop's next run starts it there again")
+      def rerun_job(job)
+        @github.rerun_job(job.id)
+        nil
       end
 
-      def delete(branches)
-        branches.each { @github.delete_branch(it) }
+      def bisect(trial)
+        trial.start(@github, @starts, "the build cop's next run starts it there again")
+      end
+
+      def try(trial)
+        trial.attempt(@github)
+      rescue GitHub::Rejected
+        refused = Refused.app($ERROR_INFO)
+        yield
+        refused
+      rescue GitHub::Error
+        Later.new("#{$ERROR_INFO}; a later run of the build cop tries the commit before again")
+      end
+
+      def finish(trials)
+        trials.each { it.finish(@github) }
         nil
+      rescue GitHub::Error
+        Later.new("#{$ERROR_INFO}; the build cop's next run stops the tries it no longer needs")
       end
 
       def revert(clone)

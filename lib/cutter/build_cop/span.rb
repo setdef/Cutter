@@ -15,9 +15,13 @@ module Cutter
 
       def last_of?(suspects) = @failed == suspects.size - 1
 
+      def last_step? = @failed - middle == 1
+
       def middle = (@passed + @failed) / 2
 
       def tried? = !@passed.negative?
+
+      def before(suspects) = tried? ? suspects.fetch(@passed).sha : suspects.fetch(@failed).parent
 
       def earlier = Span.new(@passed, middle)
 

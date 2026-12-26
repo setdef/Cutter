@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
-require_relative "found"
+require_relative "narrowed"
+require_relative "retrial"
+require_relative "unrepeated"
 
 module Cutter
   module BuildCop
@@ -12,34 +14,30 @@ module Cutter
       end
 
       def decision(span)
-        found = Found.new(@failure, @suspects, @suspects.fetch(span.failed))
-        # Each suspect's parent passed in a trial of this bisection but the
-        # first's, which last passed on the branch, perhaps long ago.
-        return by_parent(found) unless span.tried?
-
-        span.last_of?(@suspects) && repeatable? ? by_trial(found) : found.blamed(branches)
+        blaming = -> { retried(span) }
+        span.tried? && span.last_of?(@suspects) ? tried_last(span, blaming) : blaming.call
       end
 
       private
 
-      def by_parent(found)
-        @judge.step(found.parent, fails: -> { found.parent_fails(branches) }, passes: -> { found.blamed(branches) })
-      end
+      def suspect(span) = @suspects.fetch(span.failed)
 
-      def by_trial(found)
+      def tried_last(span, blaming)
         # Only the branch has shown the newest suspect to fail, so its trial
         # tells its failure from one that no commit made or no trial can repeat.
-        @judge.step(@suspects.fetch(-1).sha,
-                    fails: -> { found.blamed(branches) }, passes: -> { found.unrepeated(branches) })
+        last = suspect(span)
+        @judge.step(last.sha, @judge.halving(before: @judge.idle(span.before(@suspects))),
+                    fails: blaming, passes: -> { unrepeated(last) })
       end
 
-      def repeatable?
-        # GitHub refuses to start a workflow at a commit that leaves it unable
-        # to start (cli/cli#12610), so no trial can repeat such a failure.
-        @failure.red_jobs.started?
+      def retried(span)
+        found = Narrowed.new(@failure, @suspects, suspect(span), @judge)
+        Retrial.new(@failure, found, @judge.tried(span.before(@suspects))).decision
       end
 
-      def branches = @judge.branches
+      def unrepeated(suspect)
+        Unrepeated.new(@failure, Found.new(@failure, @suspects, suspect), @judge).decision
+      end
     end
   end
 end

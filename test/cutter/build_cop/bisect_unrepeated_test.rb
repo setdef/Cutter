@@ -10,13 +10,13 @@ class BuildCopBisectUnrepeatedTest < BisectTestCase
     assert_equal [["report", "", "2"], true, []], [outputs, decision.stops?, clones.made]
   end
 
-  def test_says_that_the_failure_didnt_come_again
+  def test_says_that_the_failure_comes_only_on_the_branch
     [SECOND, THIRD, BROKE].each { passing(it) }
 
     assert_equal "**trunk**: CI run [2](#{PAGE}/2) failed. Bisecting the 4 commits it tested since the last passing " \
-                 "run found none that fails test, not even the last, #{BROKE.short}, so the failure comes from " \
-                 "outside the code, or only on trunk, and the build cop reverts nothing. trunk stays red until a " \
-                 "person fixes it.", decision.summary
+                 "run found none that fails test, not even the last, #{BROKE.short}, and it failed on trunk again " \
+                 "after that, so the failure comes only there, and the build cop reverts nothing. trunk stays red " \
+                 "until a person fixes it.", decision.summary
   end
 
   def test_waits_for_the_trial_of_the_last_commit

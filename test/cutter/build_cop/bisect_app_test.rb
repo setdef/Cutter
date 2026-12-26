@@ -40,11 +40,4 @@ class BuildCopBisectAppTest < BisectTestCase
 
     assert_equal deleted, taken.grep(FakeCI::Deleted)
   end
-
-  private
-
-  def taken
-    decision.take(live)
-    github.changes
-  end
 end

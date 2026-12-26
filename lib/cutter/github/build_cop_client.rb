@@ -2,8 +2,8 @@
 
 require_relative "attempt_jobs"
 require_relative "bisect_branches"
-require_relative "failed_jobs_rerun"
 require_relative "history_reads"
+require_relative "job_reruns"
 require_relative "repository"
 require_relative "workflow_runs"
 
@@ -29,7 +29,11 @@ module Cutter
 
       def attempt_jobs(run, attempt) = AttemptJobs.new(connection, repository, run, attempt)
 
-      def rerun_failed_jobs(run) = FailedJobsRerun.new(connection, repository).request(run)
+      def rerun_failed_jobs(run) = reruns.failed(run)
+
+      def rerun_job(job) = reruns.one(job)
+
+      def cancel_run(run) = connection.request("POST", "#{repository}/actions/runs/#{run}/cancel").check
 
       def bisect_branches = refs.names
 
@@ -40,6 +44,8 @@ module Cutter
       def delete_branch(branch) = refs.delete(branch)
 
       private
+
+      def reruns = JobReruns.new(connection, repository)
 
       def refs(through = connection) = BisectBranches.new(through, repository)
     end
