@@ -23,9 +23,14 @@ exclude "AGENTS.md" "CLAUDE.md" "docs/contributors" "lib" "sig"
 // excluded page fails the build.
 hide "CONTRIBUTING.md"
 
+// It lists the pages that the sidebar lists, and would be alone in a folder
+// there. The README links to it.
+hide "docs/README.md"
+
 // Folders sort by name, which would put the explanations first.
 call "docs/*/README.md" "Overview"
-section "Where to start" path="{README,docs/README,docs/getting-started}.md"
+section "Where to start" path="README.md"
+section "Tutorials" path="docs/getting-started.md"
 section "How-to guides" path="docs/how-to/**"
 section "Reference" path="docs/reference/**"
 section "Explanation" path="docs/explanation/**"
