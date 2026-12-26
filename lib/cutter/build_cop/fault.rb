@@ -12,7 +12,7 @@ module Cutter
         run = @shown.run
         return "fails #{@jobs.failed} too in #{run}" if failed?
 
-        "doesn't get as far as #{@jobs.unrun} in #{run}, where #{barrier}"
+        "doesn't get as far as #{@jobs.unpassed} in #{run}, where #{barrier}"
       end
 
       def ended = @shown.ended((failed? ? @jobs.failed : red).names)

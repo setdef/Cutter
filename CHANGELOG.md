@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- While a failure from outside your repository lasts, the build cop goes on looking for its end when GitHub cancels the failed job because another job of its matrix failed first. Before, it left the branch to you once the run at the commit before had 3 attempts: [A failure from outside the repository](docs/reference/build-cop.md#a-failure-from-outside-the-repository).
 - A failure from outside your repository that fails one job at every commit, such as a security advisory, no longer keeps a commit that broke another job on the branch. When the build cop finds no commit to blame for the failed jobs together, it judges each alone, by the commits since that job last passed, also when no run has passed as a whole for days: [A job that didn't run in the last passing run](docs/reference/build-cop.md#a-job-that-didnt-run-in-the-last-passing-run).
 
 ## [2.1.0] - 2026-12-26

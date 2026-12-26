@@ -6,16 +6,22 @@ require "support/bisect_test_case"
 class BuildCopBisectCutShortTest < BisectTestCase
   # GitHub cancels the rest of a matrix once one of its jobs fails.
   CANCELED = Cutter::BuildCop::RedJob.new("test", :canceled)
-  SIBLING = Cutter::BuildCop::RedJob.new("test (windows)")
+  SIBLING = Cutter::BuildCop::RedJob.new("test (windows)", :failed, BuildCopClock::LATELY)
 
   def test_blames_no_commit_for_a_job_that_was_canceled_in_every_attempt_of_its_trial
-    tried_with(SECOND, [3, "failure"], [SIBLING, CANCELED])
+    tried_with(SECOND, [3, "failure"], [CANCELED])
 
     assert_equal [["report", "", "10"], true, []], [outputs, decision.stops?, clones.made]
   end
 
-  def test_says_which_job_was_canceled_and_where
+  def test_goes_on_looking_when_another_job_of_its_matrix_failed_in_the_third
     tried_with(SECOND, [3, "failure"], [SIBLING, CANCELED])
+
+    assert_match(/where test \(windows\) and test didn't pass, .* again, less and less often/, decision.summary)
+  end
+
+  def test_says_which_job_was_canceled_and_where
+    tried_with(SECOND, [3, "failure"], [CANCELED])
 
     assert_match(/GitHub canceled its job test on .*, which tests #{SECOND.short}, .* until the run has 3 attempts\./,
                  decision.summary)

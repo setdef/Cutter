@@ -2642,6 +2642,10 @@ module Cutter
       # the trial.
       def stranded: () -> JobList
 
+      # Returns true when the run has had the attempts that a canceled job gets, as
+      # CutShort#over? says.
+      def over?: () -> bool
+
       # Returns the jobs that failed on the branch and that got a runner in the
       # trial and were canceled there.
       def canceled: () -> JobList
@@ -2680,12 +2684,14 @@ module Cutter
       def missing?: () -> bool
 
       # Returns true when it didn't run in a run that failed, where GitHub may have
-      # skipped it for a job it needs, or in one that never started.
+      # skipped it for a job it needs, or canceled it for another of its matrix, or
+      # in one that never started.
       def blocked?: () -> bool
 
       @jobs: TrialJobs
       @started: bool
 
+      private def cut_short?: () -> bool
       private def red: () -> RedJobs
       private def ended?: () -> bool
     end

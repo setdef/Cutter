@@ -26,10 +26,16 @@ module Cutter
       def blocked?
         # GitHub doesn't say why it skipped a job. In a run that failed, a job
         # that this one needs may have.
-        missing? && (red.names.any? || !red.started?)
+        cut_short? || (missing? && (red.names.any? || !red.started?))
       end
 
       private
+
+      def cut_short?
+        # GitHub cancels the rest of a matrix once one of its jobs fails. In the
+        # first attempts, the job may still come to its end before the other.
+        red.failed.any? && @jobs.canceled.any? && @jobs.over?
+      end
 
       def red = @jobs.red
 

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "cleared"
+require_relative "cut_short"
 require_relative "red_jobs"
 
 module Cutter
@@ -29,6 +30,8 @@ module Cutter
       def twice = @twice ||= @shown.twice(failed)
 
       def stranded = @red.stranded.among(@wanted)
+
+      def over? = CutShort.new(canceled).over?(@shown.run)
 
       def canceled = @red.canceled.among(@wanted)
 
