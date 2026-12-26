@@ -31,7 +31,7 @@ module Cutter
 
     def recorded(stable, github)
       @tally.gone(ReleaseConcerns.key(@tag))
-      StableMove.new(stable, github, StableReport.new(@step, @tally)).run
+      StableMove.new(stable, github, StableReport.new(@step, @tally, stable.name)).run
     end
 
     def stopped(recording, problem) = recording.later? ? stop(problem) : left(problem)

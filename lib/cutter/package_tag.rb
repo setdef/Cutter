@@ -7,9 +7,10 @@ module Cutter
     def release_branch = super&.then { "#{prefix}#{it}" }
 
     def off_branch
-      return "on neither trunk nor #{release_branch}" if release_branch
+      trunk = branches.trunk
+      return "on neither #{trunk} nor #{release_branch}" if release_branch
 
-      "not on trunk, and Cutter releases a package's tag from a release branch only for a patch from 1.0.0 on"
+      "not on #{trunk}, and Cutter releases a package's tag from a release branch only for a patch from 1.0.0 on"
     end
 
     def moves_stable? = false

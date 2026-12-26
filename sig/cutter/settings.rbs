@@ -149,6 +149,9 @@ module Cutter
     # the one at `at`, is `entry`, as its `version-files` declares them.
     def package_files: (Hash[String, untyped] entry, Integer at) -> ProjectFiles
 
+    # Returns the names of the project's branches.
+    def branches: () -> BranchNames
+
     # Returns how the project's tags, and each package's after its prefix,
     # are named: the version alone when `tags-without-v` is true, and
     # otherwise `v` and the version, of three numbers, and with `breaking:
@@ -166,8 +169,31 @@ module Cutter
     private def files_of: (Hash[String, untyped] mapping, KeyPath place, ProjectEntries entries) -> ProjectFiles
   end
 
+  # The settings that no input gives, as a step's settings answer them,
+  # whichever of the file and the inputs gives the others.
+  module OnlyInFile : _FromFile
+    # Returns the backport policy, which is the default policy for each kind
+    # of fix the file leaves out.
+    def backports: () -> Backports
+
+    # Returns the names of the project's branches.
+    def branches: () -> BranchNames
+
+    # Returns the file name of the build cop's per-push workflow, or an empty
+    # string when there is none.
+    def per_push_workflow: () -> String
+  end
+
+  # What OnlyInFile answers from.
+  interface _FromFile
+    # Returns the settings that only a settings file gives.
+    def file_only: () -> FileOnlySettings
+  end
+
   # The settings a settings file gives, once Cutter finds it can use them.
   class FileSettings
+    include OnlyInFile
+
     # Each setting's value when the file leaves its key out: the documented
     # default of the input it replaces. A file with no `packages` key lists
     # no package.
@@ -202,14 +228,6 @@ module Cutter
 
     # Returns false: the file gives the settings, and no input is read.
     def inputs_given?: () -> bool
-
-    # Returns the backport policy the file's `backports` mapping gives,
-    # which is the default policy for each kind of fix the file leaves out.
-    def backports: () -> Backports
-
-    # Returns the per-push workflow, as FileOnlySettings#per_push_workflow
-    # gives it.
-    def per_push_workflow: () -> String
 
     # Returns the settings the file gives under a key that is none of
     # `keys`, each under its key.

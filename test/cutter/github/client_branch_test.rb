@@ -17,4 +17,10 @@ class GitHubClientBranchTest < ClientTestCase
 
     assert_raises(Cutter::GitHub::Error) { client.on_branch?(TAGGED, "trunk") }
   end
+
+  def test_encodes_each_part_of_a_branchs_name_and_keeps_its_slashes
+    stand_in.on("GET #{REPO}/compare/#{TAGGED}...team%231/100%25?per_page=1", { status: "ahead" })
+
+    assert client.on_branch?(TAGGED, "team#1/100%")
+  end
 end

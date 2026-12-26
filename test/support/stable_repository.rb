@@ -24,6 +24,7 @@ module StableRepository
   def self.report(env, out)
     # Tells of a move on `out`, and in the summary that `env` gives, and files
     # no issue.
-    Cutter::StableReport.new(Cutter::Step.new(env, out), Cutter::Issues::Tally.new(Cutter::Issues::NOBODY))
+    Cutter::StableReport.new(Cutter::Step.new(env, out), Cutter::Issues::Tally.new(Cutter::Issues::NOBODY),
+                             "stable")
   end
 end

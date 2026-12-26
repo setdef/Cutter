@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "cutter/packages"
+require "cutter/input_settings"
 require "cutter/trigger"
 
 class TriggerTestCase < Minitest::Test
@@ -8,6 +8,11 @@ class TriggerTestCase < Minitest::Test
 
   PASSED = ->(message) { [:passed, message] }
   STOPPED = ->(message) { [:stopped, message] }
+
+  def self.settings(packages, file = {})
+    env = Cutter::InputSettings::DEFAULTS.merge("CUTTER_PACKAGES" => packages)
+    Cutter::InputSettings.new(env, Cutter::FileOnlySettings.new(file))
+  end
 
   def initialize(name)
     super
@@ -21,7 +26,8 @@ class TriggerTestCase < Minitest::Test
   end
 
   def notices(branches, packages = "")
-    branches.map { |branch| trigger(branch).notice(Cutter::Packages.read(packages, "CHANGELOG.md")) }
+    settings = TriggerTestCase.settings(packages)
+    branches.map { |branch| trigger(branch).notice(settings) }
   end
 
   def outcome(name, env = {}) = trigger(name, env).admit(passed: PASSED, stopped: STOPPED) { :admitted }

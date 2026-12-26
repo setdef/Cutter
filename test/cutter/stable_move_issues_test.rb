@@ -30,9 +30,14 @@ class StableMoveIssuesTest < Minitest::Test
     def branch(_name) = raise(@error)
   end
 
-  STAYS = ["Cutter can't move stable to the highest release"].freeze
+  STAYS = ["Cutter can't move `stable` to the highest release"].freeze
 
-  def self.step(env) = Cutter::Step.new(env, StringIO.new)
+  def self.move(github, tally)
+    StepEnvironment.open do |env|
+      report = Cutter::StableReport.new(Cutter::Step.new(env, StringIO.new), tally, "stable")
+      Cutter::StableMove.new(StableRepository.stable(github), github, report).run
+    end
+  end
 
   def initialize(name)
     super
@@ -58,7 +63,7 @@ class StableMoveIssuesTest < Minitest::Test
 
   def kept(github)
     tally = Cutter::Issues::Tally.new(@desk)
-    StepEnvironment.open { Cutter::StableMove.new(StableRepository.stable(github), github, Cutter::StableReport.new(self.class.step(it), tally)).run }
+    self.class.move(github, tally)
     tally.settle(0)
     @desk.kept
   end

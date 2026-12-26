@@ -5,14 +5,15 @@ require_relative "version"
 
 module Cutter
   class PreviewedBranches
-    def initialize(packages)
-      @packages = packages
+    def initialize(settings)
+      @packages = settings.packages
+      @trunk = settings.branches.trunk
     end
 
     def include?(branch)
-      branch == "trunk" || Version::RELEASE_BRANCH.match?(branch) || @packages.of_branch(branch).any?
+      branch == @trunk || Version::RELEASE_BRANCH.match?(branch) || @packages.of_branch(branch).any?
     end
 
-    def to_s = Series.new(["trunk", "a release/X.Y branch", *@packages.release_branches], "or").to_s
+    def to_s = Series.new([@trunk, "a release/X.Y branch", *@packages.release_branches], "or").to_s
   end
 end

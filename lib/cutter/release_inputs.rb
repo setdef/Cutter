@@ -1,12 +1,10 @@
 # frozen_string_literal: true
 
-require_relative "changelog_file"
 require_relative "folder"
 require_relative "no_artifact"
 require_relative "publication"
 require_relative "recorded_tag"
 require_relative "release"
-require_relative "stable_branch"
 require_relative "tagged"
 require_relative "tagged_files"
 require_relative "whole_artifact"
@@ -39,12 +37,8 @@ module Cutter
 
     def publication(tag, share)
       tree = TaggedFiles.new(@project.files_at(@github, @news, tag), tag)
-      Publication.new(RecordedTag.new(@github, tag, trunk, stable(tag)), artifact(share), tree)
+      Publication.new(RecordedTag.of(@github, Tagged.new(tag, commit), @project), artifact(share), tree)
     end
-
-    def stable(tag) = StableBranch.new(@github, Tagged.new(tag, commit), @project)
-
-    def trunk = ChangelogFile.new(@github, @project.changelog, "trunk")
 
     def title = @project.name || @env.title
 

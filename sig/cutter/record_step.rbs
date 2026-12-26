@@ -805,9 +805,9 @@ module Cutter
 
   # The records of one release on the branches it is recorded on.
   class BranchRecords
-    # Makes the records of `record` in the changelog of `project`, and says
-    # on `log` when a branch records it already.
-    def initialize: (record: ReleaseRecord, project: Project, log: IO | StringIO) -> void
+    # Makes the records of `record` in the changelog of `project`, whose
+    # mainline branch is named `trunk`, and says on `log` when a branch records it already.
+    def initialize: (record: ReleaseRecord, project: Project, trunk: String, log: IO | StringIO) -> void
 
     # Returns the record on `branch`, the branch the tagged commit is on,
     # with `command`, the record-command, run with the record's versions and
@@ -818,6 +818,7 @@ module Cutter
 
     @record: ReleaseRecord
     @project: Project
+    @trunk: String
     @log: IO | StringIO
 
     private def none: () -> CallerCommand
@@ -1073,6 +1074,7 @@ module Cutter
     private def record: (_RecordGitHub github) -> ReleaseRecord
     private def release: () -> ProjectRelease
     private def branch: (_GitHub github) -> ReleaseBranch
+    private def trunk: () -> String
   end
 
   # A release of one project or package: its tag on its commit.
@@ -1161,10 +1163,9 @@ module Cutter
     # nothing, writes why and how to move it as a warning and in the
     # summary, and returns 0. Moves nothing and says so when the branch
     # points at the commit already. When the App's token is needed and the
-    # App has a problem, and when GitHub answers with an error, followed by
-    # StableReport::ADVICE, moves nothing, writes why as a warning and in the summary, and
-    # returns 0, since a later run moves `stable` while it lags. Keeps in
-    # the tally ReleaseConcerns::STABLE as found gone once `stable` points
+    # App has a problem, and when GitHub answers with an error, moves
+    # nothing, writes why as a warning and in the summary, and returns 0,
+    # since a later run moves `stable` while it lags. Keeps in the tally ReleaseConcerns::STABLE as found gone once `stable` points
     # at the commit, and ReleaseConcerns.stable for a move without an App,
     # an App with a problem, and an error GitHub::Error#repeats? says a
     # later run gets too.
@@ -1175,27 +1176,48 @@ module Cutter
     @report: StableReport
 
     private def point: () -> Integer
-    private def take: (String? from) -> Integer
-    private def take_past_refusal: (String? from) -> Integer
-    private def move_with_app: (String? from) -> Integer
-    private def moved: (String? from, String how) -> Integer
-    private def stay: (String? from) -> Integer
+    private def take: (StableSaid said) -> Integer
+    private def take_past_refusal: (StableSaid said) -> Integer
+    private def move_with_app: (StableSaid said) -> Integer
+  end
+
+  # What the record step says of the move of `stable`, which it calls by
+  # the project's name for the branch.
+  class StableSaid
+    # Holds `stable`, the branch as it stands for a release, and `from`, the
+    # full SHA of the commit it points at, or nil when there is none.
+    def initialize: (StableBranch stable, String? from) -> void
+
+    # Returns that the branch points at the release's commit already.
+    def there: () -> String
+
+    # Returns that Cutter moved the branch to the release's commit, or
+    # created it there, followed by `how`.
+    def moved: (String how) -> String
+
+    # Returns that the branch stays where it is for want of a GitHub App,
+    # and how a person moves it.
+    def stays: () -> String
+
+    @stable: StableBranch
+    @from: String?
+
+    private def name: () -> String
+    private def short: () -> String?
   end
 
   # What the record step tells of the move of `stable`.
   class StableReport
-    # The advice that ends a stop that a later run of the release job puts
-    # right: that the later run moves `stable`.
-    ADVICE: String
-
-    # Writes to `step`, and keeps in `tally` what a person hears of.
-    def initialize: (Step step, Issues::Tally tally) -> void
+    # Writes to `step` of the move of the branch named `name`, and keeps in
+    # `tally` what a person hears of.
+    def initialize: (Step step, Issues::Tally tally, String name) -> void
 
     # Says that `stable` is at the release, with `summary`, keeps
     # ReleaseConcerns::STABLE as found gone, and returns 0.
     def there: (String summary) -> Integer
 
-    # Warns of `error` with ADVICE, and returns 0. Keeps
+    # Warns of `error`, says that a later run of the release job moves the
+    # branch, and returns 0. Keeps
     # ReleaseConcerns.stable for an error that GitHub::Error#repeats? says a
     # later run gets too.
     def failed: (GitHub::Error error) -> Integer
@@ -1206,6 +1228,7 @@ module Cutter
 
     @step: Step
     @tally: Issues::Tally
+    @name: String
 
     private def done: (String summary) -> Integer
     private def stop: (String message) -> Integer
@@ -1331,9 +1354,10 @@ module Cutter
     # so that one issue stands for the release whichever left it undone.
     def self.waiting: (Tag | String tag, String message) -> Issues::Concern
 
-    # Returns the concern of `stable` left behind the highest release, with
-    # `message` as what happened.
-    def self.stable: (String message) -> Issues::Concern
+    # Returns the concern of the branch named `name`, the project's
+    # `stable`, left behind the highest release, with `message` as what
+    # happened.
+    def self.stable: (String name, String message) -> Issues::Concern
 
     # Returns the concern of a run for a branch that can't tag its commit
     # for want of a GitHub App, with `message` as what happened and `tried`

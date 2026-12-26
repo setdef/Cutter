@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require_relative "project_tags"
-require_relative "release_branch"
 
 module Cutter
   class TrunkRelease
@@ -14,7 +13,8 @@ module Cutter
       # The highest tag is trunk's, as a line releases patches below it, so
       # this usually asks about one tag.
       ProjectTags.new(@github, @project).highest_first.find do |tagged|
-        @github.release?(tagged.tag.to_s) && @github.on_branch?(tagged.commit, ReleaseBranch::TRUNK)
+        tag = tagged.tag
+        @github.release?(tag.to_s) && @github.on_branch?(tagged.commit, tag.branches.trunk)
       end
     end
   end

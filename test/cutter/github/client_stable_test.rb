@@ -17,6 +17,12 @@ class GitHubClientStableTest < ClientTestCase
     assert_equal [[nil, nil], [REF]], asked_twice
   end
 
+  def test_encodes_each_part_of_a_branchs_name_and_keeps_its_slashes
+    stand_in.on("GET #{REPO}/git/ref/heads/team%231/100%25", { object: { type: "commit", sha: OLDER } })
+
+    assert_equal OLDER, client.branch("team#1/100%").commit
+  end
+
   def test_asks_nothing_until_asked
     client.branch("stable")
 

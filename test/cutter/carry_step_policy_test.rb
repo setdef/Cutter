@@ -56,7 +56,7 @@ class CarryStepPolicyTest < CarryStepTestCase
   def test_carries_onto_a_line_only_the_kinds_of_fix_it_lives_for
     hold(settings: "backports:\n  fixed: []\n  security:\n    - newest-minors: 1\n")
 
-    assert_equal "release/1.0 lacks no fix of the kinds it takes, released from trunk up to v1.1.0.\n",
+    assert_equal "release/1.0 lacks no fix of the kinds it takes, up to v1.1.0.\n",
                  published.last
   end
 

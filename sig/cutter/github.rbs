@@ -422,6 +422,7 @@ module Cutter
       @branch: String
       @commit: Array[String?]?
 
+      private def encoded: () -> String
       private def change: (String method, String path, **untyped body) -> void
     end
 

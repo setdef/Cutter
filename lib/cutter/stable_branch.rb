@@ -4,8 +4,6 @@ require_relative "project_tags"
 
 module Cutter
   class StableBranch
-    NAME = "stable"
-
     def initialize(github, tagged, project)
       @github = github
       @tagged = tagged
@@ -22,7 +20,9 @@ module Cutter
 
     def lags? = due? && branch.commit != commit
 
-    def branch = @branch ||= @github.branch(NAME)
+    def branch = @branch ||= @github.branch(name)
+
+    def name = @tagged.tag.branches.stable
 
     def commit = @tagged.commit
 

@@ -11,8 +11,8 @@ module Cutter
     APP = "Give the release workflow a GitHub App, with the `app-id` input and the `app-private-key` secret, " \
           "since GitHub refused the run's token this push. Without one, use an account that may push changes to " \
           "workflow files. If %<shown>s doesn't exist, cut it from the newest tag of its minor version: the line's " \
-          "next passing run, or the next release from trunk, carries the fixes. If it exists, cherry-pick the fix " \
-          "that changes a workflow file onto it with `git cherry-pick -x`."
+          "next passing run, or the next release from outside the release branches, carries the fixes. If it exists, " \
+          "cherry-pick the fix that changes a workflow file onto it with `git cherry-pick -x`."
 
     # Each issue's words after the line's name, what Cutter tried, and what to
     # do, with the line's name as code at each %<shown>s.
@@ -33,7 +33,7 @@ module Cutter
                 "the repository. Put that right, or cherry-pick each fix onto %<shown>s yourself with " \
                 "`git cherry-pick -x`. #{PUT_RIGHT}"],
       unread: ["can't be read, and fixes wait for you",
-               "Cutter carried no fix onto %<shown>s, since GitHub refused its fetch of trunk's commits.",
+               "Cutter carried no fix onto %<shown>s, since GitHub refused its fetch of the release's commits.",
                "Look at what GitHub answered above. GitHub refuses the fetch every run when the token may not " \
                "read the repository, as when the job that calls the release workflow grants no `contents` " \
                "permission. Put that right, or cherry-pick each fix onto %<shown>s yourself with " \

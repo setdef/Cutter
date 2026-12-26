@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "backports"
+require_relative "branch_names"
 require_relative "build_cop/file_settings"
 require_relative "declared_files"
 require_relative "key_path"
@@ -26,9 +27,11 @@ module Cutter
 
     def package_files(entry, at) = files_of(entry, KeyPath.new.key("packages").index(at), @entries.package(at))
 
+    def branches = BranchNames.read(@values)
+
     def tag_form
       mark = @values["tags-without-v"] ? "" : "v"
-      @values["breaking"] == "pre-release" ? PrereleaseForm.new(mark:) : TagForm.new(mark:)
+      (@values["breaking"] == "pre-release" ? PrereleaseForm : TagForm).new(mark:, branches:)
     end
 
     def sole(changelog) = SoleProject.new(changelog, version_files, tag_form)

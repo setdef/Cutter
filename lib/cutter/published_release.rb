@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "release_branch"
 require_relative "release_lines"
 require_relative "tagged"
 
@@ -17,7 +16,7 @@ module Cutter
       # A fix carried is one that released from trunk: a release from a line
       # carries nothing.
       version = @released.version
-      return [] unless version && github.on_branch?(@released.commit, ReleaseBranch::TRUNK)
+      return [] unless version && github.on_branch?(@released.commit, @released.tag.branches.trunk)
 
       lines(version, github.line_tips(@project.line_prefix))
     end

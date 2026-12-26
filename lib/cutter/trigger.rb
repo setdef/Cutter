@@ -18,8 +18,8 @@ module Cutter
       reason ? stopped.call(reason) : yield
     end
 
-    def notice(packages)
-      previewed = PreviewedBranches.new(packages)
+    def notice(settings)
+      previewed = PreviewedBranches.new(settings)
       return if tag? || previewed.include?(name)
 
       "Cutter previews nothing for the branch #{name}, since it previews only #{previewed}."

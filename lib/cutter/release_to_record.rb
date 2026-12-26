@@ -5,7 +5,6 @@ require_relative "caller_repository"
 require_relative "earlier_records"
 require_relative "per_push_workflow"
 require_relative "recorded_release"
-require_relative "release_branch"
 
 module Cutter
   class ReleaseToRecord
@@ -20,7 +19,7 @@ module Cutter
 
     def recordings(github, checkouts, commands)
       command = commands.call(@env.settings.record_command)
-      BranchRecords.new(record: record(github), project: release.project, log: @log)
+      BranchRecords.new(record: record(github), project: release.project, trunk:, log: @log)
                    .on(branch(github).name.to_s, checkouts, command)
     end
 
@@ -35,10 +34,12 @@ module Cutter
       recorded = release
       record = recorded.record(github, @date, repository_url)
       # Each release is recorded on trunk, whichever branch it is from.
-      return record if branch(github).name == ReleaseBranch::TRUNK
+      return record if branch(github).name == trunk
 
       record.on_line(EarlierRecords.new(github, recorded, repository_url))
     end
+
+    def trunk = @env.settings.branches.trunk
 
     def release = RecordedRelease.new(@env).of(@env.settings.packages)
 

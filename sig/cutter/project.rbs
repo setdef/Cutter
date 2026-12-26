@@ -198,6 +198,10 @@ module Cutter
     # settings file has none.
     def backports: () -> Backports
 
+    # Returns the names of the project's branches, which only the settings
+    # file gives.
+    def branches: () -> BranchNames
+
     # Returns the file name of the build cop's per-push workflow that the
     # settings file gives, or an empty string when it gives none.
     def per_push_workflow: () -> String
@@ -230,6 +234,8 @@ module Cutter
   # environment holds only the inputs it reads, so each variable is read
   # only when its setting is asked for.
   class InputSettings
+    include OnlyInFile
+
     # What #problem returns for version files of one project beside a
     # `packages` input that lists packages.
     BESIDE_PACKAGES: String
@@ -239,12 +245,8 @@ module Cutter
     # settings, by default their defaults.
     def initialize: (_Env env, ?FileOnlySettings file_only) -> void
 
-    # Returns the backport policy, which no input gives.
-    def backports: () -> Backports
-
-    # Returns the per-push workflow, which no input of the release workflow
-    # gives.
-    def per_push_workflow: () -> String
+    # The settings that only the settings file gives.
+    attr_reader file_only: FileOnlySettings
 
     # Returns the packages input's problem, as Packages#problem gives it,
     # or BESIDE_PACKAGES for version files beside a packages input that

@@ -30,7 +30,7 @@ module Cutter
 
     def preview(settings, github, checkouts)
       Deprecations.new(settings).announce(@step)
-      notice = Trigger.new(@env).notice(settings.packages)
+      notice = Trigger.new(@env).notice(settings)
       return pass(notice) if notice
 
       settle(PreviewInputs.new(StepEnv.new(@env, settings), github), checkouts)

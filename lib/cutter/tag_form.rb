@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "branch_names"
 require_relative "prerelease"
 require_relative "version"
 
@@ -13,10 +14,14 @@ module Cutter
     NUMBERS = /(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}/
     WITH_PRERELEASE = /#{NUMBERS}(?:-#{Prerelease::FORM})?/
 
-    def initialize(mark: "v", versions: NUMBERS)
+    def initialize(mark: "v", versions: NUMBERS, branches: BranchNames.new)
       @mark = mark
       @versions = versions
+      @branches = branches
     end
+
+    # @dynamic branches
+    attr_reader :branches
 
     def version(name, prefix) = pattern(prefix).match(name)&.[](:version)&.then { Version.parse(it) }
 
@@ -37,8 +42,8 @@ module Cutter
     # A pre-release Cutter makes: three numbers, `-beta.`, and a number.
     VERSIONS = /#{NUMBERS}(?:-beta\.(?:0|[1-9]\d*))?/
 
-    def initialize(mark: "v")
-      super(mark:, versions: VERSIONS)
+    def initialize(mark: "v", branches: BranchNames.new)
+      super(mark:, versions: VERSIONS, branches:)
     end
 
     def prereleases? = true

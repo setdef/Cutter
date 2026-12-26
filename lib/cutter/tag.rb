@@ -21,7 +21,11 @@ module Cutter
       "#{@name} is not #{described} such as #{lead}0.4.0" unless version
     end
 
+    def branches = @form.branches
+
     def release_branch = version&.release_branch
+
+    def release_branches = [branches.trunk, release_branch].compact
 
     def moves_stable? = version&.stable? || false
 

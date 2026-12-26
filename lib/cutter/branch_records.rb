@@ -3,11 +3,11 @@
 require_relative "caller_command"
 require_relative "record_command"
 require_relative "recording"
-require_relative "release_branch"
 
 module Cutter
   class BranchRecords
-    def initialize(record:, project:, log:)
+    def initialize(record:, project:, trunk:, log:)
+      @trunk = trunk
       @record = record
       @project = project
       @log = log
@@ -15,11 +15,11 @@ module Cutter
 
     def on(branch, checkouts, command)
       tagged = recording(checkouts.call(branch), @record, run(command))
-      return [tagged] if branch == ReleaseBranch::TRUNK
+      return [tagged] if branch == @trunk
 
       # Trunk's changelog records every release, and trunk's tip runs no
       # record-command: its version files are trunk's own.
-      [tagged, recording(checkouts.call(ReleaseBranch::TRUNK), @record.copy, RecordCommand.new(none, {}))]
+      [tagged, recording(checkouts.call(@trunk), @record.copy, RecordCommand.new(none, {}))]
     end
 
     private

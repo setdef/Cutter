@@ -36,7 +36,7 @@ class TriggerTest < TriggerTestCase
   end
 
   def test_has_no_notice_for_a_tag
-    assert_nil trigger("v0.4.0", "GITHUB_REF_TYPE" => "tag").notice(Cutter::Packages.read("", "CHANGELOG.md"))
+    assert_nil trigger("v0.4.0", "GITHUB_REF_TYPE" => "tag").notice(self.class.settings(""))
   end
 
   def test_passes_a_run_for_a_pull_request

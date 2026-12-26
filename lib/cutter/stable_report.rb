@@ -4,11 +4,10 @@ require_relative "release_concerns"
 
 module Cutter
   class StableReport
-    ADVICE = "a later run of the release job moves stable"
-
-    def initialize(step, tally)
+    def initialize(step, tally, name)
       @step = step
       @tally = tally
+      @name = name
     end
 
     def there(summary)
@@ -17,14 +16,14 @@ module Cutter
     end
 
     def failed(error)
-      message = "#{error}; #{ADVICE}"
+      message = "#{error}; a later run of the release job moves #{@name}"
       # GitHub answers a request it refuses for the setup with a 4xx, which
       # every later run gets too; a 5xx or no answer, a later run may not.
       error.repeats? ? left(message) : stop(message)
     end
 
     def left(message)
-      @tally.left(ReleaseConcerns.stable(message))
+      @tally.left(ReleaseConcerns.stable(@name, message))
       stop(message)
     end
 

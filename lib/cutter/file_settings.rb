@@ -2,11 +2,14 @@
 
 require_relative "build_cop/file_settings"
 require_relative "file_only_settings"
+require_relative "only_in_file"
 require_relative "package_line"
 require_relative "packages"
 
 module Cutter
   class FileSettings
+    include OnlyInFile
+
     # A key the file leaves out takes the documented default of the input it
     # replaces, not the input's value, which Cutter can't tell from that
     # default. With no packages, the repository is one project.
@@ -43,10 +46,6 @@ module Cutter
     def record_command = @values.fetch("record-command")
 
     def release_without_tag? = @values.fetch("release-without-tag")
-
-    def backports = @file_only.backports
-
-    def per_push_workflow = @file_only.per_push_workflow
 
     def build_cop = (BuildCop::FileSettings.new(@values["build-cop"].to_h) if @values.key?("build-cop"))
 

@@ -128,8 +128,6 @@ module Cutter
 
     private def commit: () -> String
     private def publication: (Tag tag, _Share share) -> Publication
-    private def stable: (Tag tag) -> StableBranch
-    private def trunk: () -> ChangelogFile
     private def title: () -> String
     private def artifact: (_Share share) -> _Files
   end
@@ -1035,9 +1033,9 @@ module Cutter
     # nothing on, which it doesn't stop, or nil for any other run. Trunk, a
     # release branch such as `release/1.0`, and, with packages, a package's
     # release branch, such as `ferro-url/release/1.0`, are the branches it
-    # previews, by `packages`. The notice says which branch, and lists the
+    # previews, by `settings`. The notice says which branch, and lists the
     # branches it previews.
-    def notice: (_Packages packages) -> String?
+    def notice: (_Settings settings) -> String?
 
     @env: _Env
 
@@ -1051,8 +1049,8 @@ module Cutter
   # The branches a run for a branch previews: trunk, a release branch such
   # as `release/1.0`, and each package's release branch.
   class PreviewedBranches
-    # Holds the branches previewed with `packages`.
-    def initialize: (_Packages packages) -> void
+    # Holds the branches previewed with `settings`.
+    def initialize: (_Settings settings) -> void
 
     # Returns true when Cutter previews the branch named `branch`.
     def include?: (String branch) -> bool
@@ -1062,6 +1060,7 @@ module Cutter
     def to_s: () -> String
 
     @packages: _Packages
+    @trunk: String
   end
 
   # The release workflow's step: it releases the tag a run is for, or, for

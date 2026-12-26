@@ -1,10 +1,13 @@
 # frozen_string_literal: true
 
 require_relative "file_only_settings"
+require_relative "only_in_file"
 require_relative "packages"
 
 module Cutter
   class InputSettings
+    include OnlyInFile
+
     # A repository of several packages declares each package's version
     # files in the settings file's packages, so the files of one project
     # can't be told whose they are.
@@ -24,9 +27,8 @@ module Cutter
       @packages = nil
     end
 
-    def backports = @file_only.backports
-
-    def per_push_workflow = @file_only.per_push_workflow
+    # @dynamic file_only
+    attr_reader :file_only
 
     def problem = packages.problem || (BESIDE_PACKAGES unless version_files.none? || packages_text.strip.empty?)
 
