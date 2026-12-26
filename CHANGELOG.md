@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-26
+
 ### Changed
 
 - **Breaking:** the `cutter` app for Linux on ARM64 needs glibc 2.39 or later, such as Debian 13, Ubuntu 24.04, or AlmaLinux 10. It no longer starts on Debian 12, Ubuntu 22.04, AlmaLinux 9, or anything older on ARM64, where the archives of 1.x need glibc 2.28. There, keep the archive of a 1.x release, such as [1.1.0](https://github.com/setdef/Cutter/releases/tag/v1.1.0), or run `exe/cutter` from a clone of Cutter with Ruby 4.1. Cutter's workflows don't use the app, so a project that calls them changes only its pins: [Get the command line](docs/how-to/get-cutter.md#pick-the-archive-for-your-computer).
@@ -631,7 +633,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/setdef/Cutter/releases/tag/v2.0.0
 [1.1.0]: https://github.com/setdef/Cutter/releases/tag/v1.1.0
 [1.0.0]: https://github.com/setdef/Cutter/releases/tag/v1.0.0
 [0.10.26]: https://github.com/setdef/Cutter/releases/tag/v0.10.26
