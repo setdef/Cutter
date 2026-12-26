@@ -33,10 +33,12 @@ class FoundFilesTestCase < Minitest::Test
 
   def found(project = Cutter::Project.new("CHANGELOG.md"), before: RELEASED) = files(project, before).map(&:path)
 
-  def stated(project = Cutter::Project.new("CHANGELOG.md")) = project.files_at(@github, RELEASED, nil).versions
+  def stated(project = Cutter::Project.new("CHANGELOG.md"))
+    project.files_at(@github, RELEASED, Cutter::TargetVersions.new(nil)).versions
+  end
 
   def files(project = Cutter::Project.new("CHANGELOG.md"), before = RELEASED)
-    project.files_at(@github, before, nil).files
+    project.files_at(@github, before, Cutter::TargetVersions.new(nil)).files
   end
 
   def ruby(version) = %(module Invoice\n  VERSION = "#{version}"\nend\n)

@@ -7,8 +7,9 @@ class VersionCommitFoundTest < VersionCommitTestCase
   # acme/invoice's settings file says nothing of its version files.
   UNDECLARED = "release-without-tag: true\n"
   RAISED = "lib/invoice/version.rb states 1.0.0, higher than 0.4.0, which this run previews as v0.4.0, so Cutter " \
-           "writes nothing into the version files at 4f2a9c1 and releases nothing from 4f2a9c1 as v0.4.0: it never " \
-           "lowers a version"
+           "writes nothing into the version files at 4f2a9c1 and releases nothing from 4f2a9c1 as v0.4.0: it lowers " \
+           "only a version that it wrote, and never below one that a person wrote. To release v0.4.0, " \
+           "write 0.4.0 there"
 
   def test_writes_the_version_into_the_files_it_finds_and_releases_nothing
     declare(version("0.3.2"), settings: UNDECLARED)

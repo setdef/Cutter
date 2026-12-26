@@ -22,7 +22,7 @@ You need a project with `breaking: pre-release` in `.config/cutter.yml` that has
 
    The run for the tag builds your project as 2.0.0, since the version job outputs the tag's version, and its `release` job publishes the release. Its notes list every entry since `v1.4.0`, the pre-releases' entries included, since Cutter recorded none of the pre-releases. Cutter then records the release in your changelog and moves `stable` to it, as for any release from 1.0.0 on.
 
-You can push the commit before the tag instead. The run for trunk at that commit releases no pre-release: its version files state `2.0.0`, higher than any pre-release of it, and Cutter never lowers a version ([A version higher than the preview](../reference/release.md#a-version-higher-than-the-preview)).
+You can push the commit before the tag instead. The run for trunk at that commit releases no pre-release: its version files state `2.0.0`, higher than any pre-release of it, and Cutter never lowers a version that a person wrote ([A version higher than the preview](../reference/release.md#a-version-higher-than-the-preview)).
 
 From then on, each passing run for trunk releases as before. The next breaking entry calls for 3.0.0, and so for `v3.0.0-beta.1`.
 

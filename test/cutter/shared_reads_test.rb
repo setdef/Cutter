@@ -12,7 +12,7 @@ class SharedReadsTest < Minitest::Test
   def test_reads_a_file_once_for_every_package_that_declares_it
     github = FakeGitHub.new
     settings = Cutter::FileSettings.new("packages" => PACKAGES)
-    settings.packages.to_a.each { it.files_at(github, NO_RELEASE, nil).versions }
+    settings.packages.to_a.each { it.files_at(github, NO_RELEASE, Cutter::TargetVersions.new(nil)).versions }
 
     assert_equal [:file], github.requests
   end

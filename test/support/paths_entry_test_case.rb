@@ -9,7 +9,7 @@ class PathsEntryTestCase < FoundFilesTestCase
   GEM = { "path" => "lib/invoice/version.rb", "kind" => "version.rb" }.freeze
   DOCS = { "paths" => "docs/**/*.md", "before" => 'tag: "v', "after" => '"' }.freeze
   NOTES = DOCS.merge("paths" => "notes/*.md").freeze
-  NEXT = Cutter::Tag.new("v0.4.0")
+  NEXT = Cutter::TargetVersions.new(Cutter::Version.parse("0.4.0"))
 
   private
 

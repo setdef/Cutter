@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Once you revert the change that a version was for, Cutter writes the version that the other changes call for over the higher one it had written, and releases it. Before, it released nothing until someone lowered the files by hand. It lowers only a version that it wrote itself, never one that a person wrote, and goes no lower than a version of a person's that it had raised: [A version higher than the preview](docs/reference/release.md#a-version-higher-than-the-preview).
+
+### Fixed
+
+- When a revert puts your version file back, Cutter puts your pages right too. Before, a page kept the version of the reverted change, and Cutter released nothing, or released a tree with an install line for a tag that doesn't exist: [Places in many files](docs/reference/release.md#places-in-many-files).
+- Cutter keeps a version file that it found in step also when the tree of your last tag states another version than the tag. Before, it lost the file once it had written into it, and could release a tree that states another version: [Files Cutter finds](docs/reference/release.md#files-cutter-finds).
+
 ## [2.1.3] - 2026-12-26
 
 ### Fixed

@@ -5,7 +5,7 @@ require_relative "stated_files"
 
 module Cutter
   module UndeclaredFiles
-    def self.at(github, news, folder) = StatedFiles.new(news.commit) { Discovery.new(github, news, folder).stated }
+    def self.at(github, news, search) = StatedFiles.new(news.commit) { Discovery.new(github, news, search).stated }
 
     def self.declared = []
 

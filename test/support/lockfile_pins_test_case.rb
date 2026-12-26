@@ -33,7 +33,7 @@ class LockfilePinsTestCase < FoundFilesTestCase
   def listed(lock, *entries, version: BUMP)
     hold("Gemfile.lock" => lock)
     settings = Cutter::FileSettings.new("version-files" => entries)
-    settings.packages.to_a.fetch(0).files_at(github, RELEASED, version)
+    settings.packages.to_a.fetch(0).files_at(github, RELEASED, Cutter::TargetVersions.new(version.version))
   end
 
   def written(lock, *entries, version: BUMP)

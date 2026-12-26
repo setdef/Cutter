@@ -4,6 +4,7 @@ require_relative "kept_files"
 require_relative "local_news"
 require_relative "lockfile_lint"
 require_relative "working_tree"
+require_relative "../target_versions"
 
 module Cutter
   module CommandLine
@@ -27,7 +28,7 @@ module Cutter
 
       def stated(project)
         tree = WorkingTree.new(@repository)
-        project.files_at(tree, LocalNews.new(project, tags), nil).to_a
+        project.files_at(tree, LocalNews.new(project, tags), TargetVersions.new(nil)).to_a
       end
 
       def tags = @tags ||= @repository.merged_tags

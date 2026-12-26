@@ -65,14 +65,7 @@ When the summary says `Published the release v0.4.0` instead, the tag came befor
 
 **After the setting,** revert or fix what was at fault, and then push a commit that takes the line `release-without-tag: false` out. The run of that commit releases the changes.
 
-**When Cutter had already written the version,** put the version files back too. Look for a commit such as `chore: write v0.5.0 into the version files` after the last release. If the changes that are left call for a lower version, the next run releases nothing and says that a file states a higher version than the one it previews. Revert that commit, and push:
-
-```zsh
-git revert 9c8b7a6
-git push origin HEAD:trunk
-```
-
-The next run that passes writes the version that the changes left call for.
+Cutter may have written the version of the reverted change into your version files already, in a commit such as `chore: write v0.5.0 into the version files`. Leave that commit: the next run that passes writes the version that the changes left call for over it, and the run of that commit releases them. When a summary says instead that a file states a higher version, a person wrote it, or Cutter can't tell. Write the version that the summary gives into that file.
 
 ## When the release is out already
 

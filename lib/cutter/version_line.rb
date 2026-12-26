@@ -34,6 +34,8 @@ module Cutter
 
     def places(text) = [place(text)].compact
 
+    def unlimited = self
+
     def every(text)
       # Most files an entry's paths match hold none of its texts.
       return [] unless @around.in?(text)

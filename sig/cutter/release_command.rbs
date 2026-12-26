@@ -968,20 +968,36 @@ module Cutter
     # or published by this run, closes the release's issue, or
     # ReleaseConcerns::APP's. Returns what the desk settles on, or 0 when the
     # run goes on to the record step.
-    def release: (_GitHub github) -> Integer
+    def release: (_GitHub github, _Checkouts checkouts) -> Integer
 
     @env: _Env
     @step: Step
     @desk: Issues::_Desk
     @err: IO | StringIO
 
-    private def settle: (_Settings settings, _GitHub github) -> Integer
-    private def judge: (Release candidate, _GitHub github) -> Integer
-    private def publish: (Release candidate, _GitHub github) -> Integer
-    private def record: (Release candidate) -> Integer
-    private def finished: (String done) -> Integer
+    private def settle: (_Settings settings, _GitHub github, _Checkouts checkouts) -> Integer
+    private def judge: (Release candidate, _GitHub github) { (Release candidate) -> void } -> Integer
     private def stop: () -> TagStop
     private def tag: () -> String
+  end
+
+  # What a run for a tag does once every check passed.
+  class TagDelivery
+    # Writes to `step` and `err`, and settles `desk`.
+    def initialize: (Step step, Issues::_Desk desk, IO | StringIO err) -> void
+
+    # Publishes `candidate` through `github`, and then hands it to the block, or goes
+    # on to record a release that is published already. Returns what the desk
+    # settles on, or 0 when the run goes on to the record step.
+    def of: (Release candidate, _GitHub github) { (Release candidate) -> void } -> Integer
+
+    @step: Step
+    @desk: Issues::_Desk
+    @err: IO | StringIO
+
+    private def publish: (Release candidate, _GitHub github) { (Release candidate) -> void } -> Integer
+    private def finished: (Publication publication, Tag tag) -> Integer
+    private def unfinished: (Release candidate) -> Integer
   end
 
   # How a run for a tag stops.
@@ -1121,7 +1137,7 @@ module Cutter
     @desk: Issues::_Desk
 
     private def proceed: (_GitHub github, _Checkouts checkouts) -> Integer
-    private def released: (_GitHub github) -> Integer
+    private def guarded: (_GitHub github) { (BranchRun run) -> Integer } -> Integer
     private def pass: (String message) -> Integer
     private def stop: (String message) -> Integer
   end

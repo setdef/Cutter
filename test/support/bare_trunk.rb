@@ -3,8 +3,11 @@
 require "fileutils"
 require "open3"
 require "tmpdir"
+require "support/trunk_edits"
 
 class BareTrunk
+  include TrunkEdits
+
   # Settings that keep each test's git the same on every machine.
   SETTINGS = ["-c", "core.autocrlf=false", "-c", "user.name=Ada", "-c", "user.email=ada@example.com"].freeze
 

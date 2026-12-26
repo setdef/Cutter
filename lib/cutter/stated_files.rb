@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "doubtful_places"
 require_relative "stated_file"
 
 module Cutter
@@ -26,6 +27,8 @@ module Cutter
     def versions = stated.map(&:version)
 
     def ahead_of(version) = stated.select { it.ahead_of?(version) }
+
+    def doubtful = DoubtfulPlaces::NONE
 
     def unread = (unread_versions.join(" or ") unless unread_versions.empty?)
 

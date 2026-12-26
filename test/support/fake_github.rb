@@ -48,6 +48,8 @@ class FakeGitHub
 
   def problem = nil
 
+  def known = @held.files
+
   def jobs
     @requests << :jobs
     @held.error&.then { raise it }

@@ -1,8 +1,11 @@
 # frozen_string_literal: true
 
 require "cutter/push_answer"
+require "support/fake_judgments"
 
 class FakeCheckout
+  include FakeJudgments
+
   # A push that landed: the commit's message and files, and what pushed it,
   # :run for the run's token.
   Pushed = Data.define(:message, :files, :credentials)
@@ -38,8 +41,6 @@ class FakeCheckout
   def read(path) = @files[path]
 
   def write(path, text) = @files[path] = text
-
-  def undoes?(_later, _commit) = true
 
   def stage
     tip = @branch.files

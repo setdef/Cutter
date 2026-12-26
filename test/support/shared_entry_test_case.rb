@@ -12,7 +12,7 @@ class SharedEntryTestCase < FoundFilesTestCase
   end.freeze
   NEEDS = { "paths" => "gems/*/needs.yml", "before" => '{package}: "', "after" => '"' }.freeze
   LISTS = %(invoice: "0.3.2"\npdf-invoice: "0.3.2"\ntax: "0.3.2"\n)
-  NEXT = Cutter::Tag.new("v0.4.0")
+  NEXT = Cutter::TargetVersions.new(Cutter::Version.parse("0.4.0"))
 
   private
 

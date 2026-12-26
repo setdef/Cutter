@@ -870,6 +870,9 @@ module Cutter
     # How the tag's files get to GitHub.
     attr_reader publication: Publication
 
+    # The changelog's new entries at the tagged commit.
+    attr_reader news: NewChanges
+
     # Returns true when GitHub has a published release of the tag, which a
     # run goes on to record, and not to publish again, once #problem has
     # returned nil.

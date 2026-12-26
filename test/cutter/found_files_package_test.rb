@@ -21,7 +21,7 @@ class FoundFilesPackageTest < FoundFilesTestCase
   def test_reads_each_file_once_and_finds_once_for_a_commit
     hold("package.json" => json("0.3.2"), "package-lock.json" => PACKAGE_LOCK)
     project = Cutter::Project.new("CHANGELOG.md")
-    2.times { project.files_at(github, RELEASED, nil).versions }
+    2.times { project.files_at(github, RELEASED, Cutter::TargetVersions.new(nil)).versions }
 
     assert_equal %i[tree tree file file], github.requests
   end

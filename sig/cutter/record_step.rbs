@@ -255,6 +255,10 @@ module Cutter
     # `git fetch failed`, when git fails.
     def fetch: (Git git, *String commits, ?depth: Integer) -> void
 
+    # Fetches `commits`, each a full SHA, into `git`, with their histories back
+    # to what the tag `tag` holds. Raises GitFailure when git fails.
+    def fetch_since: (Git git, Tag tag, *String commits) -> void
+
     # Fetches `released`, a ref of the remote such as `refs/tags/v1.1.0`,
     # with `git`, and of its history only the commits the ref it reads
     # lacks: for a release line, trunk's commits since the line began. Each
@@ -390,6 +394,10 @@ module Cutter
     # is older than 2.40.
     def undoes?: (String later, String commit) -> bool
 
+    # Fetches the commits after `release` up to `commit`, a full SHA, with the
+    # release's, and returns what git shows of them. Raises as #undoes? does.
+    def past: (Tagged release, String commit) -> _Past
+
     # Commits what is staged with `message`, as IDENTITY.
     def commit: (String message) -> void
 
@@ -479,6 +487,10 @@ module Cutter
     # Fetches as #fetch does, and returns true when the commit `later` undoes
     # the commit `commit`, both by their full SHAs.
     def undoes?: (String later, String commit) -> bool
+
+    # Fetches the commits after `release` up to `commit`, a full SHA, with the
+    # release's, and returns what git shows of them.
+    def past: (Tagged release, String commit) -> _Past
 
     # Stages every change, and returns the path of each file it changes.
     def stage: () -> Array[String]

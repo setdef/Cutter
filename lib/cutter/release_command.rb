@@ -24,17 +24,14 @@ module Cutter
     private
 
     def proceed(github, checkouts)
-      # Only a run for a branch writes a version commit.
-      return released(github) if @env.fetch("GITHUB_REF_TYPE") == "tag"
+      return guarded(github) { it.release(github, checkouts) } unless @env.fetch("GITHUB_REF_TYPE") == "tag"
 
-      BranchGuard.new(@env, @step, @desk).run(github) do
-        BranchRun.new(@env, @step, @desk, @err).release(github, checkouts)
-      end
+      problem = github.problem
+      problem ? stop(problem) : TagRun.new(@env, @step, @desk, @err).release(github, checkouts)
     end
 
-    def released(github)
-      problem = github.problem
-      problem ? stop(problem) : TagRun.new(@env, @step, @desk, @err).release(github)
+    def guarded(github)
+      BranchGuard.new(@env, @step, @desk).run(github) { yield BranchRun.new(@env, @step, @desk, @err) }
     end
 
     def pass(message)

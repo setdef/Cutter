@@ -56,7 +56,7 @@ class VersionFilesSettingsTest < Minitest::Test
     files_of(@settings.packages.to_a.fetch(0))
   end
 
-  def files_of(project) = project.files_at(@github, NO_RELEASE, nil).files
+  def files_of(project) = project.files_at(@github, NO_RELEASE, Cutter::TargetVersions.new(nil)).files
 
   def paths(project) = files_of(project).map(&:path)
 end

@@ -59,6 +59,14 @@ module Cutter
     # it, or nil.
     def reading: (String text) -> Version?
 
+    # Returns the version of each place in `text` between the same texts,
+    # whether or not a run writes it, with nil for one that Cutter can't read.
+    def readings: (String text) -> Array[Version?]
+
+    # Returns the version that `place` states, or nil when Cutter can't read
+    # it.
+    def read: (VersionPlace place) -> Version?
+
     # Returns true when `text` states `version`, as VersionLine#states?
     # says.
     def states?: (String text, Version version) -> bool
@@ -103,7 +111,7 @@ module Cutter
     # the version a run writes or checks, or nil when none is known, and
     # those that `own`, the project's files, state. Asks `news` nothing until
     # a method is asked.
-    def initialize: (_Before news, Version? target, Array[stated] own) -> void
+    def initialize: (_Before news, TargetVersions target, Array[stated] own) -> void
 
     # Returns the version of the release before, or nil.
     def before: () -> Version?
@@ -118,6 +126,7 @@ module Cutter
     @news: _Before
     @target: Version?
     @own: Array[stated]
+    @also: _Kept
     @versions: Array[Version]?
 
     private def lone?: () -> boolish
@@ -149,6 +158,14 @@ module Cutter
 
     # Returns the lowest version a covered place states, or nil.
     def reading: (String text) -> Version?
+
+    # Returns the line for every place it describes, whether or not a run
+    # writes it.
+    def unlimited: () -> (VersionLine | CoveredLines)
+
+    # Returns the version that `place` states, or nil when Cutter can't read
+    # it.
+    def read: (VersionPlace place) -> Version?
 
     # Returns true when `version` is the lowest a covered place states.
     def states?: (String text, Version version) -> bool
@@ -688,6 +705,10 @@ module Cutter
     # order of `files`, joined with ` or `, or nil when there is none.
     def unread: () -> String?
 
+    # Returns the places that Cutter can't tell who wrote: none, for files that
+    # nobody has judged.
+    def doubtful: () -> DoubtfulPlaces
+
     # Returns `the version files at` and the commit's first 7 characters.
     def to_s: () -> String
 
@@ -786,7 +807,7 @@ module Cutter
     # whose folder, from the repository's root, is `folder`, or the empty
     # string for the whole repository. Asks GitHub nothing until the
     # StatedFiles is asked.
-    def at: (_Tree github, _Before news, String folder) -> StatedFiles
+    def at: (_Tree github, _Before news, FileSearch search) -> StatedFiles
 
     # Returns the files the settings declare, none when they say nothing of
     # the project's files.
@@ -833,7 +854,7 @@ module Cutter
 
     # Returns the files, to read at the commit of `news` through `github`,
     # wherever they are. Asks GitHub nothing until the StatedFiles is asked.
-    def at: (_Tree github, _Before news, String _folder) -> StatedFiles
+    def at: (_Tree github, _Before news, FileSearch _search) -> StatedFiles
 
     # Returns the files.
     def declared: () -> Array[VersionFile]
@@ -851,7 +872,7 @@ module Cutter
     # `folder`, through `github`, that state the version of the release
     # before that commit, which `news` knows, each with the text read to
     # find it. Asks GitHub nothing until the StatedFiles is asked.
-    def self.at: (_Tree github, _Before news, String folder) -> StatedFiles
+    def self.at: (_Tree github, _Before news, FileSearch search) -> StatedFiles
 
     # Returns none, since the settings declare none.
     def self.declared: () -> Array[VersionFile]
@@ -900,7 +921,7 @@ module Cutter
     # as Coverage#of gives them, for a run that writes or checks `version`,
     # or nil when it is unknown. Asks for nothing until the StatedFiles is
     # asked.
-    def at: (_Tree repository, _Before news, Version? version) -> StatedFiles
+    def at: (_Tree repository, _Before news, TargetVersions target) -> StatedFiles
 
     @source: _FileSource
     @entries: ProjectEntries
@@ -954,7 +975,7 @@ module Cutter
     # Finds the files at the commit of `news`, whose release before it
     # `news` knows, under `folder`, a path from the repository's root, or
     # the empty string for the whole repository, through `github`.
-    def initialize: (_Tree github, _Before news, String folder) -> void
+    def initialize: (_Tree github, _Before news, FileSearch search) -> void
 
     # Returns, with its text at the commit, each file that
     # CommitDiscovery#stating finds stating the version of the release
@@ -967,9 +988,9 @@ module Cutter
 
     @github: _Tree
     @news: _Before
-    @folder: String
+    @search: FileSearch
 
-    private def found: (String tagged, String version) -> Array[StatedFile]
+    private def found: (CommitDiscovery tagged, Version version) -> Array[StatedFile]
     private def discovery: (String commit) -> CommitDiscovery
   end
 
@@ -986,19 +1007,25 @@ module Cutter
     # gives it, that states `version` there. Returns none when GitHub cuts the
     # tree short, or the folder holds more than FoundManifests::MOST
     # manifests. Asks for the tree each time, and reads each file once.
-    def stating: (String version) -> Array[VersionFile]
+    def stating: (_Kept versions) -> Array[VersionFile]
+
+    # Returns those of the files that #stating gives for `versions` that state
+    # another version, or aren't there, in the tree of `release`, so that a
+    # fixture that never changes is left alone.
+    def moved: (_Kept versions, CommitDiscovery release) -> Array[VersionFile]
+
+    # Returns the version that `file` states at the commit, or nil.
+    def reading: (VersionFile file) -> Version?
 
     # Returns what each of `files` states at the commit, in their order,
     # reading each file once.
     def stated: (Array[VersionFile] files) -> Array[StatedFile]
 
-    @github: _Tree
-    @commit: String
     @folder: String
     @texts: CommitTexts
 
-    private def found: (FoundTree tree, String version) -> Array[VersionFile]
-    private def states?: (Array[VersionFile] files, String version) -> bool
+    private def found: (FoundTree tree, _Kept versions) -> Array[VersionFile]
+    private def states?: (Array[VersionFile] files, _Kept versions) -> bool
     private def locks: (Array[_FoundManifest] manifests, FoundTree tree) -> Array[VersionFile]
   end
 
@@ -1190,9 +1217,471 @@ module Cutter
     def locks: (CommitTexts texts, FoundTree tree) -> Array[Hash[String, String]]
   end
 
+  # Some versions, and no others.
+  class ExactVersions
+    # Holds `versions`.
+    def initialize: (Array[Version?] versions) -> void
+
+    # No version.
+    NONE: ExactVersions
+
+    # Returns true for one of the versions, and false for any other and nil.
+    def include?: (Version? version) -> bool
+
+    @versions: Array[Version?]
+  end
+
+  # One place of a file that states a version.
+  class StatedPlace
+    # Returns each place of each file of `stated`.
+    def self.in: (Array[stated] stated) -> Array[StatedPlace]
+
+    # The place `place` of `stated`.
+    def initialize: (StatedFile stated, VersionPlace place) -> void
+
+    # The file, with what it states.
+    attr_reader stated: StatedFile
+
+    # The file alone.
+    attr_reader file: VersionFile
+
+    # Returns what tells the place from every other one at the commit.
+    def key: () -> [String, Integer]
+
+    # Returns the version that the place states, or nil for one that Cutter
+    # can't read.
+    def version: () -> Version?
+
+    # Returns true when the place states a version above `target`.
+    def above?: (Version target) -> bool
+
+    # Returns the file, the version, and the line.
+    def to_s: () -> String
+
+    @stated: StatedFile
+    @file: VersionFile
+    @place: VersionPlace
+    @version: Version?
+  end
+
+  # Gives a project's version files at a commit, with the places that state one
+  # of `also` besides those that a run writes over.
+  type files_of = ^(_Kept also) -> StatedFiles
+
+  # The versions that a run writes over, or checks, in a project's files.
+  class TargetVersions
+    # The version that the run writes, or nil when it is unknown, and `also`,
+    # the versions it writes over besides those that KeptVersions gives.
+    def initialize: (Version? version, ?_Kept also) -> void
+
+    # The version that the run writes.
+    attr_reader version: Version?
+
+    # The further versions that it writes over.
+    attr_reader also: _Kept
+  end
+
+  # What Cutter looks for in a tree when a project lists no version files.
+  class FileSearch
+    # Looks below `folder`, also for a file that states one of `also` and
+    # didn't at the release before.
+    def initialize: (String folder, _Kept also) -> void
+
+    # The folder, or an empty string for the whole repository.
+    attr_reader folder: String
+
+    # The further versions.
+    attr_reader also: _Kept
+  end
+
+  # The places of a project that no run writes, though they state a version
+  # above that of the release before: one that Cutter wrote for a change that
+  # is gone, or one that somebody else wrote there.
+  class LeftPlaces
+    # Looks for them in what `files` returns, for a run whose `news` has the
+    # release before and whose changelog calls for `target`.
+    def initialize: (files_of files, NewChanges news, Version target) -> void
+
+    # Returns them, or none before a first release. Costs no request beyond
+    # what the run reads anyway, but for the lockfile of a manifest it finds.
+    def to_a: () -> Array[StatedPlace]
+
+    @files: files_of
+    @news: NewChanges
+    @target: Version
+
+    private def beyond: (HigherVersions higher) -> Array[StatedPlace]
+    private def places: (_Kept also) -> Array[StatedPlace]
+  end
+
+  # What git shows of a branch since a release.
+  interface _Past
+    # Returns the commits whose author has the email address `email`, newest
+    # first.
+    def commits_by: (String email) -> Array[PastCommit]
+
+    # Returns the newest commit up to `commit` that changed the file at
+    # `path`, or nil when none did since the release.
+    def change: (String path, String commit) -> PastCommit?
+
+    # Returns the text of the file at `path` at `commit`, or nil when there is
+    # none, or `commit` is empty.
+    def text: (String path, String commit) -> String?
+
+    # Returns the paths of the files whose text differs between the commits
+    # `parent` and `commit`, or nil when anything else does, as after a commit
+    # that adds or renames one.
+    def rewritten: (String parent, String commit) -> Array[String]?
+  end
+
+  # A commit as git stores it.
+  class PastCommit
+    # Returns the commit `sha`, whose object is `object`.
+    def self.read: (String sha, String object) -> PastCommit
+
+    # The commit's full SHA.
+    attr_reader sha: String
+
+    # The full SHAs of its parents, also of those that a shallow fetch left
+    # out.
+    attr_reader parents: Array[String]
+
+    # The email address of its author.
+    attr_reader email: String
+
+    # A commit with these.
+    def initialize: (sha: String, message: String, parents: Array[String], email: String) -> void
+
+    # Returns the tags that its subject says it wrote the versions of, or none
+    # when the subject is no version commit's.
+    def tags: () -> Array[String]
+
+    # Returns the versions of those tags.
+    def versions: () -> Array[Version]
+
+    # Returns its first parent's full SHA, or an empty string.
+    def parent: () -> String
+
+    @sha: String
+    @message: String
+    @parents: Array[String]
+    @email: String
+  end
+
+  # A branch since a release, in a repository that git has fetched both into.
+  # Each method raises GitFailure when git fails.
+  class Past
+    # What makes git take a path as a file's name, never as a pattern.
+    LITERAL: Array[String]
+
+    # Reads with `git` the commits after `release` up to `tip`, both full SHAs.
+    def initialize: (Git git, String release, String tip) -> void
+
+    # As _Past#commits_by.
+    def commits_by: (String email) -> Array[PastCommit]
+
+    # As _Past#change.
+    def change: (String path, String commit) -> PastCommit?
+
+    # As _Past#text.
+    def text: (String path, String commit) -> String?
+
+    # As _Past#rewritten.
+    def rewritten: (String parent, String commit) -> Array[String]?
+
+    @git: Git
+    @release: String
+    @tip: String
+    @texts: Hash[String, String?]
+
+    private def blob: (String place) -> String?
+    private def shas: (*String range) -> Array[String]
+    private def commit: (String sha) -> PastCommit
+  end
+
+  # What `git diff-tree` lists of two trees.
+  class RawChanges
+    # An entry of a file whose text alone changed.
+    REWRITTEN: Regexp
+
+    # Reads `listing`, as `-z` separates it.
+    def initialize: (String listing) -> void
+
+    # As _Past#rewritten.
+    def rewritten: () -> Array[String]?
+
+    @changes: Array[Array[String]]
+  end
+
+  # A file's text before and after a commit.
+  class RewrittenText
+    # The pattern of a version that another was written over.
+    ANY: String
+
+    # Compares `before` with `after`.
+    def initialize: (String before, String after) -> void
+
+    # Returns true when the texts differ only where one of `versions` stands
+    # in place of another version.
+    def only?: (Array[String] versions) -> bool
+
+    @before: Array[String]
+    @after: Array[String]
+
+    # Returns what matches the line `text` with any version where `written`
+    # matches one.
+    def self.line: (String text, Regexp written) -> Regexp
+  end
+
+  # What a commit changed, as a version commit of Cutter's would.
+  class VersionRewrite
+    # Each spelling in which Cutter writes a version.
+    SPELLINGS: Array[VersionSpelling]
+
+    # Compares `commit` with its parent, in `past`.
+    def initialize: (_Past past, PastCommit commit) -> void
+
+    # Returns true when the commit only wrote versions that its subject says
+    # over others, in files that were there before.
+    def exact?: () -> bool
+
+    @past: _Past
+    @sha: String
+    @parent: String
+    @versions: Array[Version]
+    @paths: Array[String]?
+
+    private def paths: () -> Array[String]
+    private def written: () -> Array[String]
+    private def text: (String path) -> RewrittenText
+  end
+
+  # Files with a version above the one that a run previews.
+  class HigherFiles
+    # Speaks of `files`.
+    def initialize: (Array[stated] files) -> void
+
+    # Returns what they state, that a run of the commit `short` neither writes
+    # nor releases `tag` for that, and what a person does about it.
+    def said: (Tag tag, String? short) -> String
+
+    @files: Array[stated]
+  end
+
+  # Which commits of a branch are version commits of Cutter's.
+  class VersionAuthors
+    # The email address of the author of Cutter's commits.
+    EMAIL: String
+
+    # Looks in `past`.
+    def initialize: (_Past past) -> void
+
+    # Returns true when `commit` has the subject and the author of a version
+    # commit, and changes nothing but versions, each to one that its subject
+    # says, in a file that was there before.
+    def ours?: (PastCommit commit) -> bool
+
+    # Returns the tags whose versions Cutter wrote since the release.
+    def tags: () -> Array[String]
+
+    @past: _Past
+    @ours: Hash[String, bool]
+
+  end
+
+  # Who wrote the versions of one file since the release.
+  class PlaceAuthors
+    # Follows `file` through `past`, and asks `authors` which commits are
+    # Cutter's.
+    def initialize: (_Past past, VersionAuthors authors, VersionFile file) -> void
+
+    # Returns the versions that Cutter didn't write where the file states
+    # `version` at `commit`: `version` itself when a person wrote it there, or
+    # the versions that Cutter wrote it over, the release's included. A commit
+    # after which more places of the file state a version than before is taken
+    # for one that wrote it, as one that adds or renames the file is.
+    def chosen: (String version, String commit) -> Array[Version]
+
+    @past: _Past
+    @authors: VersionAuthors
+    @path: String
+    @texts: ^(String commit) -> Array[String]
+
+    private def older: (String commit, Array[String] sought) -> Array[String]
+    private def step: (PastCommit change, Array[String] sought) -> [String, Array[String], Array[String]]
+  end
+
+  # What one commit did to the versions of one file. Each method returns the
+  # parent to go on from, the versions to look for there, and those that the
+  # commit's author wrote.
+  class PlaceStep
+    # Compares what `texts` gives for `change` and for its parents, each
+    # version of the file as a text, and looks for `sought`.
+    def initialize: (^(String commit) -> Array[String] texts, PastCommit change, Array[String] sought) -> void
+
+    # For a commit of Cutter's, looks on for the versions that it wrote over.
+    def by_cutter: () -> [String, Array[String], Array[String]]
+
+    # For any other, looks on for the versions that it didn't add.
+    def by_person: () -> [String, Array[String], Array[String]]
+
+    @texts: ^(String commit) -> Array[String]
+    @change: PastCommit
+    @sought: Array[String]
+    @now: Array[String]
+
+    private def added: (String parent) -> Array[String]
+  end
+
+  # Version files that a run can't write.
+  class UnwritableFiles
+    # What Cutter reads as a version, as its messages say it.
+    READS: String
+
+    # Looks for a problem of `stated` for a run that writes `version`. `stand`
+    # says what the files state.
+    def initialize: (StatedFiles stated, VersionStand stand, String version) -> void
+
+    # Returns why a run of the commit `short` writes and releases nothing: a
+    # file with no line its declaration describes, a version that Cutter can't
+    # read, or a place whose version it can't tell who wrote, or nil.
+    def problem: (String short) -> String?
+
+    @stated: StatedFiles
+    @stand: VersionStand
+    @version: String
+
+    private def no_line: (String short) -> String?
+    private def unreadable: (String short) -> String?
+  end
+
+  # The places that Cutter can't tell who wrote.
+  class DoubtfulPlaces
+    # Holds `places`.
+    def initialize: (Array[StatedPlace] places) -> void
+
+    # No place.
+    NONE: DoubtfulPlaces
+
+    # Returns what a run of the commit `short` says of them, whose changelog
+    # calls for `version`, or nil when there are none.
+    def said: (String version, String short) -> String?
+
+    @places: Array[StatedPlace]
+  end
+
+  # Whose the versions are that a project's files state.
+  class VersionOwners
+    # Judges by `past` what the files state at `commit`, whose changelog calls
+    # for `target`.
+    def initialize: (_Past past, String commit, Version target) -> void
+
+    # Returns those of `places` that state a version Cutter wrote for
+    # `project` since the release, wherever it wrote it.
+    def written: (Array[StatedPlace] places, Project project) -> Array[StatedPlace]
+
+    # Returns those of `places` that hold the project's release back, since a
+    # person wrote them: the ones with the keys `left`, which no run would
+    # write over, and then the others, above the version called for.
+    def persons: (Array[StatedPlace] places, Array[[String, Integer]] left) -> [Array[StatedPlace], Array[StatedPlace]]
+
+    # Returns true when Cutter wrote the version that `place` states, over no
+    # version of a person's above the one called for.
+    def cutters?: (StatedPlace place) -> bool
+
+    @authors: VersionAuthors
+    @target: Version
+    @known: Hash[Array[untyped], Array[Version]]
+    @history: ^(VersionFile file, String version) -> Array[Version]
+
+    private def others: (Array[StatedPlace] places) -> Array[StatedPlace]
+    private def chosen: (VersionFile file, String version) -> Array[Version]
+  end
+
+  # A project's version files, once each version above the one called for, and
+  # each that no run would write over, has been judged.
+  class JudgedFiles < StatedFiles
+    # The files `stated` at `commit`, and what VersionOwners#persons gives for
+    # them.
+    def initialize: (String commit, Array[stated] stated, [Array[StatedPlace], Array[StatedPlace]] persons) -> void
+
+    # The places left behind that Cutter can't tell it wrote.
+    attr_reader doubtful: DoubtfulPlaces
+
+    # Returns the files with a higher version that a person chose.
+    def ahead_of: (Version _version) -> Array[stated]
+
+    @doubtful: DoubtfulPlaces
+    @ahead: Array[StatedPlace]
+  end
+
+  # Whose the versions of a project are, by the branch's past.
+  class PastOwners
+    # Reads the past of the commit that `news` is of, since the release before
+    # it, in `checkout`, for a changelog that calls for `target`.
+    def initialize: (_Checkout checkout, NewChanges news, Version target) -> void
+
+    # Returns what the block does with who owns `places`, or nil when there
+    # are none, or no release before, without a fetch. Raises GitFailure when
+    # git fails.
+    def judging: [T] (Array[StatedPlace] places) { (VersionOwners owners) -> T } -> T?
+
+    @checkout: _Checkout
+    @news: NewChanges
+    @target: Version
+  end
+
+  # A project's version files, with those places that still state a version
+  # Cutter wrote for a change that is gone.
+  class WrittenFiles
+    # Reads the files of `project` through `github`, for a release as `target`
+    # of the commit that `news` is of.
+    def initialize: (_Tree github, Project project, NewChanges news, Version target) -> void
+
+    # Returns the files that a version commit writes. Asks `owners` only when a
+    # place states a version above the one called for, or above the release
+    # before with no run that would write over it.
+    def stated: (PastOwners owners) -> StatedFiles
+
+    # Returns the places that state another version that Cutter wrote since the
+    # release before, and that no run would write over.
+    def left_by_cutter: (PastOwners owners) -> Array[StatedPlace]
+
+    @files: files_of
+    @project: Project
+    @news: NewChanges
+    @target: Version
+    @left: Array[StatedPlace]?
+
+    private def left: () -> Array[StatedPlace]
+    private def judged: (StatedFiles plain, VersionOwners owners) -> StatedFiles
+  end
+
+  # What a pushed tag's tree still states of a version that Cutter wrote.
+  class TaggedLeft
+    # Looks through `github` at the tree that `candidate`, a release of
+    # `project`, tags, with what the release has read already.
+    def initialize: (_Tree github, Project project, Release candidate) -> void
+
+    # Lists such places in `step`'s summary, if any, with a checkout that
+    # `checkouts` makes, or says that Cutter can't tell when GitHub or git
+    # fails.
+    def tell: (Step step, _Checkouts checkouts) -> void
+
+    @tag: Tag
+    @news: NewChanges
+    @target: Version
+    @files: WrittenFiles
+
+    private def said: (Array[StatedPlace] left) -> String
+  end
+
   # The check that a tag's tree states the tag's version in every file its
   # project keeps.
   class TaggedFiles
+    # Checks for `tag` the files that the block gives for what it is of.
+    def self.of: (Tag tag) { (TargetVersions target) -> StatedFiles } -> TaggedFiles
+
     # Checks `files`, read at the tagged commit, against the version of
     # `tag`.
     def initialize: (StatedFiles files, Tag tag) -> void
@@ -1232,12 +1721,12 @@ module Cutter
     # Returns the write of each project of `previews` whose commit a tag
     # could release and whose version files there don't state the version,
     # as VersionWrite#needed? says, reading the files through `github`.
-    def self.needed: (_Tree github, Array[Preview] previews) -> Array[VersionWrite]
+    def self.needed: (_Tree github, Array[Preview] previews, _Checkout checkout) -> Array[VersionWrite]
 
     # Returns the write of the version `preview` shows, when a tag of it
     # could release the commit its news is of, with the files read there,
     # or nil when no tag could.
-    def self.of: (_Tree github, Preview preview) -> VersionWrite?
+    def self.of: (_Tree github, Preview preview, _Checkout checkout) -> VersionWrite?
   end
 
   # The commit a run for a branch writes before it releases a version that
@@ -1349,9 +1838,6 @@ module Cutter
   # Where a project's declared files stand against the version a run
   # previews for it, as `stated` read them at the run's commit.
   class VersionStand
-    # What Cutter reads as a version in a file, in the words of a message.
-    READS: String
-
     # Compares `stated` with the version of `tag`.
     def initialize: (Tag tag, StatedFiles stated) -> void
 
@@ -1387,9 +1873,6 @@ module Cutter
     @tag: Tag
     @stated: StatedFiles
 
-    private def no_line: (String short) -> Hold?
-    private def unreadable: (String short) -> Hold?
-    private def stopped: (String message) -> Hold
     private def ahead: () -> Array[stated]
     private def version: () -> String
     private def other: () -> Array[stated]
@@ -1712,6 +2195,10 @@ module Cutter
     # Returns the version #stated finds, read in the line's spelling, or nil
     # when it finds none or the spelling reads none.
     def reading: (String text) -> Version?
+
+    # Returns the line for every place it describes, whether or not a run
+    # writes it.
+    def unlimited: () -> (VersionLine | CoveredLines)
 
     # Returns true when #stated finds `version` as the line's spelling
     # spells it.

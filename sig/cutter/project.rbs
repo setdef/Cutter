@@ -31,9 +31,8 @@ module Cutter
     # Returns the files that state the project's version at the commit of
     # `news`, to read through `github`, as its version files give them for
     # the project's folder, for the release before that commit that `news`
-    # knows, in a run that writes or checks the version of `tag`, or nil when
-    # it is unknown.
-    def files_at: (_Tree github, _Before news, Tag? tag) -> StatedFiles
+    # knows, in a run that writes or checks `target`.
+    def files_at: (_Tree github, _Before news, TargetVersions target) -> StatedFiles
 
     # Returns the tag named `name`, read as a tag of this project.
     def tag: (String name) -> Tag
