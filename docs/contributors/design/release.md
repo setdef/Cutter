@@ -227,14 +227,18 @@ A run for a branch files an issue only for a failure no later run gets past, as 
 
 ## Version files
 
-By [ADR 0016](../decisions/0016-cutter-writes-a-projects-version-files-declared-or-found-in-a-commit-before-the-run-that-releases-the-version.md), a passing run for a branch whose version files, declared or found, don't state the version it previews writes a version commit and releases nothing, and a run for a tag whose tagged tree states another version stops.
+By [ADR 0019](../decisions/0019-cutter-writes-a-projects-version-into-its-files-in-a-commit-before-the-run-that-releases-the-version.md), a run releases a version only from a commit whose version files, declared or found, state it, and Cutter writes a version they lack in a commit on the branch.
 
+- **A passing run writes the version whether or not it would release,** as when the caller sets `release-without-tag` to `false`. Writing only in a run that would release its commit lost: a tag that a person then pushes would point at a tree that states the version before.
+- **When the tip states the version and no run tests it, Cutter starts CI there and writes nothing** ([setdef/Cutter#155](https://github.com/setdef/Cutter/issues/155)). GitHub can create the run Cutter asked for on a branch at the commit before the one just pushed. Such a run finds its commit's files behind and the tip's files right, and starts CI again. Waiting before the dispatch until GitHub's API gives the new tip lost: no document says that the dispatch reads what that request reads.
+- **A project describes a kind of file Cutter doesn't know with a declaration.** A plug-in that the project ships lost: Cutter would run the caller's code, with a token that can push, before the release.
+- **A declaration gives a line, not a key in JSON or TOML.** Ruby's standard library has no TOML parser, so Cutter would carry one, and writing a parsed document back changes its key order, quoting, and spacing, where a line rewritten in place changes nothing else.
 - **A declaration is literal text** around the version, not a regular expression. Cutter would run a caller's expression on the caller's file in its process, and one that backtracks would hold the run; literal text can't backtrack.
 - **A section ends at a line indented as the line it starts below,** so below `"": {` in `package-lock.json` the search stops at the next key, and never reaches a dependency's `"version"`.
 - **Cutter ships kinds for lockfiles.** Bundler, Cargo, and uv refuse a locked install once the manifest's version moves without the lockfile's line, so Cutter writes those lines too ([setdef/Cutter#106](https://github.com/setdef/Cutter/issues/106)).
 - **The release step writes the version commit,** since it decides the hold, and nothing after it needs to know. The record step lost: it would need an output only Cutter reads, and would run for a release that isn't published.
 - **A higher version that a person wrote wins.** Cutter never lowers a declared version, so a person who raises the files to `1.0.0` doesn't have to push the tag before the next run.
-- **The tagged tree is checked as part of the publication,** since GitHub attaches that tree to every release as its source archives.
+- **The tagged tree is checked as part of the publication,** so a run for a tag whose tree states another version stops, since GitHub attaches that tree to every release as its source archives.
 
 A project that declares no version files has them found ([setdef/Cutter#106](https://github.com/setdef/Cutter/issues/106)), and the version commit and the tag's check then use what was found as they use declarations. `UndeclaredFiles` stands for a settings file with no `version-files`, apart from an empty list, which keeps none, as an empty list of rules turns a kind of fix off in `backports`.
 
@@ -283,7 +287,9 @@ A run for a person's tag of a version without a prerelease part, `v2.0.0` above 
 
 Cutter holds no run for a branch for a beta's tag that GitHub has no release of ([setdef/Cutter#146](https://github.com/setdef/Cutter/issues/146)). The run for a beta's tag that a person pushes counts that tag in the next number, so it calls for the number after it and stops. No run would ever release such a tag, and holding the runs for its commit and the commits before it would leave their changes unreleased. Cutter still holds the runs for a tag of a version without a prerelease part that has no release, since the run for that tag may release it.
 
-Each pre-release gets a version commit, by ADR 0016, and each kind of file Cutter ships takes the version as its ecosystem's tool writes it, since one spelling for every kind would break a gem's locked install. A file is read back in its kind's spelling, so the version commit, the tagged tree's check, the files Cutter finds, and the proven-commit rule compare one version.
+Cutter never releases the major version itself, as #141 requires: it waits for someone to push its tag. #141 records no weighing of that against the rule that every release but 1.0.0 needs no person ([setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54)). A setting that asks for the prerelease mark lost, since the mark follows the version, as in [Publishing through a draft](#publishing-through-a-draft).
+
+Each pre-release gets a version commit, as any version does, and each kind of file Cutter ships takes the version as its ecosystem's tool writes it. One spelling for every kind lost: Bundler refuses a frozen install when `Gemfile.lock` states `2.0.0-beta.1`, where it writes `2.0.0.pre.beta.1`. A project's own declaration always takes Semantic Versioning's spelling, so Cutter can't keep in step a declared file whose tool spells a pre-release otherwise. A file is read back in its kind's spelling, so the version commit, the tagged tree's check, the files Cutter finds, and the proven-commit rule compare one version.
 
 Cutter counts no pre-release as a higher release when it moves `stable`, or a patch to an older line would leave `stable` behind. No pre-release starts a release line, yet the first one makes the minor version before it, such as 1.4, a line: the carry step counts the lines below trunk's newest release, and that is the pre-release, whose minor version is 2.0.
 
@@ -322,5 +328,5 @@ Each release costs the caller a CI run on its record commit, and each new versio
 
 ## What it doesn't do
 
-- It doesn't release the major version after pre-releases, or write it into the version files: a person does both, as ADR 0017 and ADR 0016 record.
+- It doesn't release the major version after pre-releases, or write it into the version files: a person does both, as [Pre-releases toward a major version](#pre-releases-toward-a-major-version) says.
 - It doesn't retry a request. A run gives up at the first failure, and running the job again starts over from the first check, as [The checks](#the-checks) says.
