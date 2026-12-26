@@ -170,13 +170,19 @@ Cutter's command line, `cutter`, is optional. Download the archive for your comp
 
 Ask questions and report problems on the [Cutter forum](https://forum.setdef.com/c/cutter). Include the workflow that went wrong, the tag or commit you ran it on, and its run's log. GitHub Issues are open to the project's collaborators only.
 
-To send a patch, email it with `git send-email` to `replies+cutter@forum.setdef.com`. [git-send-email.io](https://git-send-email.io) shows how to set that up.
-
 Report a vulnerability privately, never on the forum: [SECURITY.md](SECURITY.md).
 
 ## Contributing
 
-[CONTRIBUTING.md](CONTRIBUTING.md) says how a change lands, how files are licensed, and which changes to ask the maintainer about first.
+To send a patch, email it with `git send-email` to `replies+cutter@forum.setdef.com`, and it becomes a topic on [the forum](https://forum.setdef.com/c/cutter):
+
+```zsh
+git send-email --to=replies+cutter@forum.setdef.com -1
+```
+
+That sends your newest commit. [git-send-email.io](https://git-send-email.io) shows how to set up `git send-email`. Your patch, your name, and your email address are public from then on.
+
+Before you start, read [CONTRIBUTING.md](CONTRIBUTING.md). It says how a change lands, how files are licensed, and which changes to ask the maintainer about first.
 
 ## License
 
