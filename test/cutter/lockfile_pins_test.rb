@@ -24,8 +24,8 @@ class LockfilePinsTest < LockfilePinsTestCase
   def test_writes_a_pin_before_the_projects_first_release
     hold("Gemfile.lock" => LOCK)
     project = Cutter::FileSettings.new("version-files" => [LISTED]).packages.to_a.fetch(0)
-    files = project.files_at(github, Before.new(COMMIT, nil), BUMP).files
+    stated = project.files_at(github, Before.new(COMMIT, nil), BUMP).versions
 
-    assert_equal %w[0.3.2 0.3.2 0.3.2], files.map { it.stated(LOCK) }
+    assert_equal %w[0.3.2 0.3.2 0.3.2], stated
   end
 end
