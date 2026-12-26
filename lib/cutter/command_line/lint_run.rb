@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "inspection"
-require_relative "lockfile_lint"
+require_relative "local_checkout"
 require_relative "repository"
 require_relative "settings_sources"
 require_relative "formats"
@@ -17,8 +17,7 @@ module Cutter
       end
 
       def answer
-        root = repository.root
-        report = Inspection.new(root, sources(root), LockfileLint.new(root, repository)).report
+        report = Inspection.new(LocalCheckout.new(repository, @options.places?), sources(repository.root)).report
         out = @console.out
         Formats::ALL.fetch(@options.format).new(out, @options.quiet?, @console.palette(out, @options)).write(report)
         report.status

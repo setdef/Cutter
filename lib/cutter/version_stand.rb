@@ -2,6 +2,7 @@
 
 require_relative "hold"
 require_relative "release_concerns"
+require_relative "stated_files"
 require_relative "version"
 
 module Cutter
@@ -24,13 +25,14 @@ module Cutter
 
     def ahead_said(commit)
       short = commit[0, 7]
-      "#{ahead.join(', ')}, higher than #{version}, which this run previews as #{@tag}, so Cutter writes nothing " \
-        "into the version files at #{short} and releases nothing from #{short} as #{@tag}: it never lowers a version"
+      "#{StatedFiles.said(ahead)}, higher than #{version}, which this run previews as #{@tag}, so Cutter writes " \
+        "nothing into the version files at #{short} and releases nothing from #{short} as #{@tag}: it never lowers " \
+        "a version"
     end
 
     def unwritable(short) = no_line(short) || unreadable(short)
 
-    def to_s = "#{@stated} don't all state #{version}: #{other.join(', ')}"
+    def to_s = "#{@stated} don't all state #{version}: #{StatedFiles.said(other)}"
 
     private
 

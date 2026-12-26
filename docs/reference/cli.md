@@ -40,7 +40,7 @@ Every command takes these, except that `cutter help` doesn't take `--format` or 
 | `--version` | Shows `cutter` and the version of the release it came from, and runs nothing. In a copy of Cutter's repository, it shows `cutter unreleased`. |
 | `--debug` | Writes each git command `cutter` runs on standard error, and, after an unexpected error, its trace. |
 
-`cutter init` takes five more, which [`cutter init`](#cutter-init) describes: `--force`, `-n` or `--dry-run`, `--changelog PATH`, `--package PREFIX=CHANGELOG`, and `--no-input`.
+`cutter lint` takes one more, `--places`, which [Places Cutter keeps in step](#places-cutter-keeps-in-step) describes. `cutter init` takes five more, which [`cutter init`](#cutter-init) describes: `--force`, `-n` or `--dry-run`, `--changelog PATH`, `--package PREFIX=CHANGELOG`, and `--no-input`.
 
 ## `cutter lint`
 
@@ -63,15 +63,41 @@ Each problem is in the words of Cutter's workflows, where they have one, so the 
 - **In a settings file,** each reason [The settings file](release.md#the-settings-file) gives for a file Cutter can't use, and each reason [the build cop's section](build-cop.md#the-settings-file) adds. For a settings file Cutter can't use, `cutter lint` doesn't check a changelog, since the workflows stop before they read one.
 - **In a changelog,** that it doesn't exist, is a symbolic link, or isn't UTF-8, and otherwise every problem the release workflow's reader finds, such as a heading under `## [Unreleased]` that Cutter doesn't read, all in one run, where a run of the release workflow stops at the first.
 
-**A gem's `Gemfile.lock` left out of `version-files`** is a problem too, at the place of `version-files`. `cutter lint` reports it when a declared file is a gem's version file, a `.gemspec` or a `lib/NAME/version.rb`, and git tracks a `Gemfile.lock` whose `PATH` section locks that gem, and no declaration writes the gem's line there. Bundler refuses to install from such a file once Cutter raises the version. [Version files](release.md#version-files) shows how to declare it. A project that declares no `version-files` has its lockfile found by Cutter, so `cutter lint` reports none for it.
+**The version files the settings list,** as they are on disk. A problem, at the place of the entry or of `version-files`, is:
+
+- a file with a `path` that isn't there, or that has no line its entry describes;
+- an entry with `paths`, or one that [every package shares](release.md#entries-every-package-shares), that covers no place in any package; and
+- entries with `paths` that match more files than Cutter reads in one run: [Places in many files](release.md#places-in-many-files).
+
+**A gem's `Gemfile.lock` left out of `version-files`** is a problem too, at the place of `version-files`. `cutter lint` reports it when a declared file is a gem's version file, a `.gemspec` or a `lib/NAME/version.rb`, and git tracks a `Gemfile.lock` whose `PATH` section locks that gem, and no entry writes the gem's line there. Bundler refuses to install from such a file once Cutter raises the version. [Version files](release.md#version-files) shows how to declare it. A project that declares no `version-files` has its lockfile found by Cutter, so `cutter lint` reports none for it.
 
 `cutter lint` doesn't read any workflow. A changelog whose path appears only in a workflow's `with:`, as in `changelog: docs/CHANGELOG.md`, isn't checked; with no settings file, `cutter lint` checks `CHANGELOG.md` in its place.
 
 It refuses, with exit status 2, a folder in no git repository, a FILE or `--config` file it can't read, and a `.config/cutter.yml` that is a symbolic link, or is in a folder that is one, since the link could take the read outside the repository. A FILE or `--config` file may be anywhere you choose.
 
+### Places Cutter keeps in step
+
+For each entry of `version-files` with `paths`, and each that every package shares, `cutter lint` writes a line that says how many places it covers, after the problems:
+
+```text
+version-files[1], whose paths are docs/**/*.md, covers 14 places in 9 files.
+No problems in .config/cutter.yml, CHANGELOG.md.
+```
+
+With `--places`, it lists every place Cutter would write your next version in, before those lines: the lines you list with a `path`, the places your entries cover, the pins in a `Gemfile.lock`, and, when you list no `version-files`, the lines Cutter finds, whether or not you have a settings file. Each is `FILE:LINE:COLUMN:`, the name of the package in a repository of several, and the version the place states:
+
+```text
+gems/invoice/lib/invoice/version.rb:2:14: invoice 0.4.0
+Gemfile.lock:4:14: invoice 0.4.0
+Gemfile.lock:10:18: invoice 0.4.0
+gems/receipt/needs.yml:3:11: invoice 0.4.0
+```
+
+`cutter lint` reads the files on disk, and learns each project's last release from the tags of your clone on the commit you have checked out and those before it. A run learns it from GitHub's tags in the same way, before the commit it is for. In a clone without the tags, as `actions/checkout` makes by default, `cutter lint` goes by the version that the files with a `path` state, counts every version for an entry when no file states one, and finds no file by itself. Fetch the tags for the exact answer: `git fetch --tags --unshallow`.
+
 ### What `cutter lint` writes
 
-**Text,** the default: each problem as `FILE:LINE:COLUMN: message` when it has a place, `FILE:LINE: message` when it has a line alone, and `FILE: message` when it has neither ([A problem's place](#a-problems-place)), then a line that states how many problems there are and in how many files. With no problem, a line that lists the files it read. `-q` leaves out that last line, so a check that passes writes nothing:
+**Text,** the default: each problem as `FILE:LINE:COLUMN: message` when it has a place, `FILE:LINE: message` when it has a line alone, and `FILE: message` when it has neither ([A problem's place](#a-problems-place)), then a line that states how many problems there are and in how many files. With no problem, a line that lists the files it read. `-q` leaves out that last line and the counts of [the places entries cover](#places-cutter-keeps-in-step), so a check that passes writes nothing, but for the places you ask for with `--places`:
 
 ```text
 CHANGELOG.md:10:1: has ### Improved under ## [Unreleased], where Cutter reads only ### Added, ### Changed, ### Deprecated, ### Removed, ### Fixed, ### Security
@@ -86,7 +112,7 @@ On a terminal, `cutter lint` writes each file with a problem in bold, and the la
 
 **JSON,** with `--format json` or `--json`: one document, which [JSON documents](#json-documents) describes, even with `-q`.
 
-**GitHub,** with `--format github`: each problem as a workflow command that makes an error annotation in a GitHub Actions job, `::error file=FILE,line=LINE,col=COLUMN::message`, leaving out the properties the problem's place lacks, then the line that states how many there are, unless `-q`:
+**GitHub,** with `--format github`: each problem as a workflow command that makes an error annotation in a GitHub Actions job, `::error file=FILE,line=LINE,col=COLUMN::message`, leaving out the properties the problem's place lacks, then, as plain text, the places `--places` asks for, and, unless `-q`, the counts of the entries and the line that states how many problems there are:
 
 ```text
 ::error file=CHANGELOG.md,line=10,col=1::has ### Improved under ## [Unreleased], where Cutter reads only ### Added, ### Changed, ### Deprecated, ### Removed, ### Fixed, ### Security
@@ -148,6 +174,18 @@ printf 'title: 3\n' | cutter lint --config -
 ```
 
 It exits with 1. It still needs a git repository: it reads the changelogs the settings list from that repository's root.
+
+See which lines Cutter will write your next version in, before you release:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```sh
+cutter lint --places
+```
+<!-- SPDX-SnippetEnd -->
 
 In a step of a GitHub Actions job, with `cutter` on the job's `PATH`, annotate each problem, and fail the step when there is one:
 
@@ -372,7 +410,16 @@ SPDX-SnippetCopyrightText: 2026 setdef
       "column": 1,
       "message": "has ### Improved under ## [Unreleased], where Cutter reads only ### Added, ### Changed, ### Deprecated, ### Removed, ### Fixed, ### Security"
     }
-  ]
+  ],
+  "entries": [
+    {
+      "entry": "version-files[1]",
+      "pattern": "docs/**/*.md",
+      "places": 14,
+      "files": 9
+    }
+  ],
+  "places": null
 }
 ```
 <!-- SPDX-SnippetEnd -->
@@ -384,6 +431,11 @@ SPDX-SnippetCopyrightText: 2026 setdef
 | `problems[].file` | The name of the file the problem is in. |
 | `problems[].line`, `problems[].column` | The problem's place, each an integer counted from 1, or `null` when the problem has none: [A problem's place](#a-problems-place). |
 | `problems[].message` | The problem, in the words that follow `FILE: ` in the text. |
+| `entries` | Each entry whose places `cutter lint` counts, in the settings' order: an empty list when there is none. |
+| `entries[].entry` | The entry's place in the settings, such as `version-files[1]` or `packages[0].version-files[2]`, counted from 0. |
+| `entries[].pattern` | The entry's `paths`, or its `path`. |
+| `entries[].places`, `entries[].files` | How many places the entry covers, and in how many files. |
+| `places` | With `--places`, each place Cutter would write a version in: its `file`, `line`, and `column`, the `version` it states, and the `package`, or `null` in a repository of one project. Without it, `null`. |
 
 `cutter lint` writes the document with exit status 0 or 1.
 

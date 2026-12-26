@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "covered_files"
+require_relative "entry_name"
 require_relative "higher_versions"
 require_relative "path_pattern"
 require_relative "uncovered"
@@ -9,8 +10,7 @@ require_relative "version_line"
 module Cutter
   class PathsEntry
     def self.read(declaration, place)
-      paths = declaration.fetch("paths")
-      new(paths, VersionLine.declared(declaration), "#{place}, whose paths are #{paths},")
+      new(declaration.fetch("paths"), VersionLine.declared(declaration), EntryName.new(declaration, place))
     end
 
     def initialize(paths, line, name)
@@ -19,14 +19,16 @@ module Cutter
       @name = name
     end
 
+    # @dynamic name
+    attr_reader :name
+
     def paths(texts) = texts.matching(@pattern)
 
     def lines(_texts) = []
 
     def stated(texts, kept, claims)
-      files = files(texts)
-      versions = kept.tries.find { files.stating(it).any? }
-      versions ? files.stating(versions, claims) : lacking(texts, kept.before)
+      covered = files(texts).covered(kept.tries, claims)
+      covered ? covered.map { it.of(name) } : lacking(texts, kept.before)
     end
 
     def any?(texts) = files(texts).stating(HigherVersions::ALL).any?
@@ -40,7 +42,7 @@ module Cutter
       # project's, unless there is none at all.
       return [] if !before && any?(texts)
 
-      [Uncovered.new("#{@name} covers no place that states #{before || 'a version'}")]
+      [Uncovered.new(name, "#{name} covers no place that states #{before || 'a version'}")]
     end
   end
 end

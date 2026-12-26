@@ -13,6 +13,11 @@ module Cutter
       @paths = paths
     end
 
+    def covered(tries, claims)
+      versions = tries.find { stating(it).any? }
+      stating(versions, claims) if versions
+    end
+
     def stating(versions, claims = Claims::NONE)
       @paths.map { file(it, CoveredLines.new(@line, versions, claims.files(it))) }.select(&:version)
     end

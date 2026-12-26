@@ -15,7 +15,7 @@ class LockfileLintTest < Minitest::Test
     ArtifactFolder.open({}) do |root|
       lint = Cutter::CommandLine::LockfileLint.new(root, Repository.new(["Gemfile.lock"]))
 
-      assert_empty lint.messages(files)
+      assert_empty lint.messages(files, files)
     end
   end
 end

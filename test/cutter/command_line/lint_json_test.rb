@@ -5,12 +5,15 @@ require "json"
 require "support/lint_test_case"
 
 class LintJsonTest < LintTestCase
+  EMPTY = { "files" => ["CHANGELOG.md"], "problems" => [], "entries" => [], "places" => nil }.freeze
+
   def test_writes_one_json_document_of_the_files_and_the_problems
     add(SETTINGS => "changelog: docs/CHANGES.md\n")
 
     assert_equal({ "files" => [".config/cutter.yml", "docs/CHANGES.md"],
                    "problems" => [{ "file" => "docs/CHANGES.md", "line" => nil, "column" => nil,
-                                    "message" => "does not exist" }] }, JSON.parse(lint("--format", "json")[1]))
+                                    "message" => "does not exist" }], "entries" => [], "places" => nil },
+                 JSON.parse(lint("--format", "json")[1]))
   end
 
   def test_exits_as_the_text_does
@@ -24,11 +27,11 @@ class LintJsonTest < LintTestCase
   end
 
   def test_writes_an_empty_list_of_problems_when_there_is_none
-    assert_equal({ "files" => ["CHANGELOG.md"], "problems" => [] }, JSON.parse(lint("--json")[1]))
+    assert_equal EMPTY, JSON.parse(lint("--json")[1])
   end
 
   def test_writes_the_whole_document_when_quiet
-    assert_equal({ "files" => ["CHANGELOG.md"], "problems" => [] }, JSON.parse(lint("--json", "-q")[1]))
+    assert_equal EMPTY, JSON.parse(lint("--json", "-q")[1])
   end
 
   def test_suggests_the_format_a_mistyped_one_is_closest_to

@@ -241,10 +241,38 @@ module Cutter
     private def on: (String? path) -> Array[stated]
   end
 
+  # An entry of `version-files` that covers places, as a message names it.
+  class EntryName
+    # Names `declaration`, which stands at `place` in the settings file.
+    def initialize: (Hash[String, untyped] declaration, KeyPath place) -> void
+
+    # The entry's `paths`, or its `path`.
+    attr_reader pattern: String
+
+    # Returns the entry's place, such as `version-files[0]`.
+    def key: () -> String
+
+    # Returns the keys and indexes from the settings file's top to the entry.
+    def steps: () -> Array[String | Integer]
+
+    # Returns the place and the pattern, such as `version-files[0], whose
+    # paths are docs/*.md,`.
+    def to_s: () -> String
+
+    @place: KeyPath
+    @whose: String
+  end
+
   # What an entry that covers no place says in place of what a file states.
   class Uncovered
-    # Says `words`.
-    def initialize: (String words) -> void
+    # Says `words` of `entry`.
+    def initialize: (EntryName entry, String words) -> void
+
+    # The entry.
+    attr_reader entry: EntryName
+
+    # Returns none.
+    def places: () -> Array[VersionPlace]
 
     # Returns nil: it is no file to write.
     def file: () -> nil
@@ -308,6 +336,9 @@ module Cutter
 
   # An entry of `version-files` as one project has it.
   interface _Entry
+    # Returns the entry's name.
+    def name: () -> EntryName
+
     # Returns the path of each file in `texts` that the entry's `paths`
     # match, or none for an entry with a `path`.
     def paths: (CommitTexts texts) -> Array[String]
@@ -331,9 +362,11 @@ module Cutter
     # Reads `declaration`, which stands at `place` in the settings file.
     def self.read: (Hash[String, untyped] declaration, KeyPath place) -> PathsEntry
 
-    # The entry that finds `line` in each file that `paths` match, whose
-    # message starts with `name`.
-    def initialize: (String paths, VersionLine line, String name) -> void
+    # The entry `name`, which finds `line` in each file that `paths` match.
+    def initialize: (String paths, VersionLine line, EntryName name) -> void
+
+    # The entry's name.
+    attr_reader name: EntryName
 
     # Returns the path of each file in `texts` that the entry's paths match.
     def paths: (CommitTexts texts) -> Array[String]
@@ -353,7 +386,6 @@ module Cutter
 
     @pattern: PathPattern
     @line: VersionLine
-    @name: String
 
     private def files: (CommitTexts texts) -> CoveredFiles
     private def lacking: (CommitTexts texts, Version? before) -> Array[stated]
@@ -365,6 +397,9 @@ module Cutter
     # the packages of `names`, each a tag prefix without its slash.
     def initialize: (Hash[String, untyped] declaration, KeyPath place, Array[String] names) -> void
 
+    # The entry's name.
+    attr_reader name: EntryName
+
     # Returns the entry as the package at `at` has it.
     def package: (Integer at) -> _Entry
 
@@ -372,7 +407,6 @@ module Cutter
     # another package has one in `texts`, and otherwise an Uncovered.
     def lacking: (CommitTexts texts) -> Array[stated]
 
-    @name: String
     @packages: Array[_Entry]
   end
 
@@ -392,6 +426,9 @@ module Cutter
     # Reads `declaration` with `name` in it, for a package that `shared` gives
     # it to.
     def initialize: (Hash[String, untyped] declaration, PackageName name, SharedEntry shared) -> void
+
+    # Returns the entry's name.
+    def name: () -> EntryName
 
     # Returns the file of `declaration` with `name` in it, one VersionFile
     # for each line of its kind, or one for its own line.
@@ -491,6 +528,10 @@ module Cutter
     # The files at `paths` in `texts`, in which `line` finds places.
     def initialize: (VersionLine line, CommitTexts texts, Array[String] paths) -> void
 
+    # Returns what #stating does for the first of `tries` that a place in any
+    # of the files states, or nil when none does.
+    def covered: (Array[_Kept] tries, Claims claims) -> Array[StatedFile]?
+
     # Returns each file with a place that states a version of `versions`,
     # apart from the places of `claims`.
     def stating: (_Kept versions, ?Claims claims) -> Array[StatedFile]
@@ -514,11 +555,14 @@ module Cutter
     # Returns true when the project has none.
     def none?: () -> bool
 
+    # Returns each entry's name.
+    def names: () -> Array[EntryName]
+
     # Returns what the files of the entries with a `path` state in `texts`.
     def lines: (CommitTexts texts) -> Array[stated]
 
     # Returns what each entry covers in `texts`, as PathsEntry#stated does.
-    # Returns one Uncovered alone, that says why, when the files that all of
+    # Returns an Uncovered for each, that says why, when the files that all of
     # the settings file's entries match are more than MOST, or GitHub cut the
     # tree short.
     def stated: (CommitTexts texts, KeptVersions kept, Claims claims) -> Array[stated]
@@ -582,6 +626,10 @@ module Cutter
     # request for each file, the first time a method asks.
     def self.read: (_Contents github, Array[VersionFile] files, String commit) -> StatedFiles
 
+    # Returns what each of `files` says it states, once each, joined with
+    # commas.
+    def self.said: (Array[stated] files) -> String
+
     # The files at `commit` that `reading` gives, with their texts there, in
     # its order. Calls `reading` once, the first time a method asks.
     def initialize: (String commit) { () -> Array[stated] } -> void
@@ -625,11 +673,21 @@ module Cutter
 
   # What one version file states.
   class StatedFile
-    # The file `file`, whose text is `text`, or nil when it is no file.
-    def initialize: (VersionFile file, String? text) -> void
+    # The file `file`, whose text is `text`, or nil when it is no file, and
+    # which `entry` covers, or nil for one that no entry with `paths` does.
+    def initialize: (VersionFile file, String? text, ?EntryName? entry) -> void
 
     # The file.
     attr_reader file: VersionFile
+
+    # The entry that covers the file, or nil.
+    attr_reader entry: EntryName?
+
+    # Returns the same file, covered by `entry`.
+    def of: (EntryName entry) -> StatedFile
+
+    # Returns each place the file is written at.
+    def places: () -> Array[VersionPlace]
 
     # Returns the version the file states, or nil when it states none.
     def version: () -> String?
@@ -724,6 +782,10 @@ module Cutter
     # the project's files.
     def declared: () -> Array[VersionFile]
 
+    # Returns the name of each entry with `paths`, and of each that every
+    # package shares.
+    def entries: () -> Array[EntryName]
+
     # Returns true when the settings declare no file for the project, by an
     # empty list or by none.
     def none?: () -> bool
@@ -785,6 +847,10 @@ module Cutter
 
     # Returns the files the settings declare.
     def declared: () -> Array[VersionFile]
+
+    # Returns the name of each entry with `paths`, and of each that every
+    # package shares.
+    def entries: () -> Array[EntryName]
 
     # Returns true when the settings declare no file for the project, and
     # have no entry with `paths`.
@@ -1811,6 +1877,10 @@ module Cutter
 
     # Returns the number of the version's line in the text, counted from 1.
     def line: () -> Integer
+
+    # Returns the column of the version's first character in its line, counted
+    # in characters from 1.
+    def column: () -> Integer
 
     # Returns the same place in `text`.
     def within: (String text) -> VersionPlace

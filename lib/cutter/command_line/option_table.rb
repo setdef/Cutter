@@ -23,7 +23,8 @@ module Cutter
         dry_run: ["-n", "--dry-run", "Show the file it would write, and write nothing"],
         changelog: ["--changelog PATH", "Release one project, with the changelog at PATH"],
         package: ["--package PREFIX=CHANGELOG", "Release a package apart; give one for each"],
-        no_input: ["--no-input", "Ask nothing, and fail when an answer is needed"]
+        no_input: ["--no-input", "Ask nothing, and fail when an answer is needed"],
+        places: ["--places", "List every place Cutter keeps your version in"]
       }.freeze
 
       ANY_FORMAT = "Write the answer in a format; a command's help lists its own"

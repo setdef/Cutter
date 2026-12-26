@@ -19,6 +19,8 @@ module Cutter
 
     def declared = @source.declared
 
+    def entries = @entries.names
+
     def none? = @source.none? && @entries.none?
   end
 end

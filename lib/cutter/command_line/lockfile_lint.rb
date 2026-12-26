@@ -14,8 +14,8 @@ module Cutter
         @lockfiles = nil
       end
 
-      def messages(files)
-        files.map(&:path).uniq.flat_map do |path|
+      def messages(declared, files)
+        declared.map(&:path).uniq.flat_map do |path|
           gem = GemPlace.of(path)
           gem ? left_out(files, path, gem) : []
         end

@@ -334,6 +334,9 @@ module Cutter
       # else `text`.
       def format: () -> String
 
+      # Returns whether the command line gives `--places`.
+      def places?: () -> bool
+
       # Returns whether the command line gives `--force`.
       def force?: () -> bool
 
@@ -715,6 +718,8 @@ module Cutter
 
       @out: IO | StringIO
       @quiet: bool
+
+      private def log: (Array[String] lines) -> void
     end
 
     # How `cutter lint` writes a Report as text.
@@ -728,12 +733,250 @@ module Cutter
       def initialize: (IO | StringIO out, bool quiet, Palette palette) -> void
 
       # Writes each of `report`'s findings on a line, as Finding#line gives
-      # it, and then Report#summary, in the style of SUMMARY, unless quiet.
+      # it, each line of Report#places, and then, unless quiet, those of
+      # Report#counts and Report#summary, in the style of SUMMARY.
       def write: (Report report) -> void
 
       @out: IO | StringIO
       @quiet: bool
       @palette: Palette
+
+      private def summarize: (Report report) -> void
+    end
+
+    # The tree of a tag in the repository.
+    class TaggedTree
+      # What git's listing writes before a file's path.
+      FILE: Regexp
+
+      # Reads the tree of the tag named `tag` through `git`.
+      def initialize: (TracedGit git, String tag) -> void
+
+      # Returns the path of every file in the tree, but no symbolic link.
+      # Raises GitFailure when git can't list it.
+      def paths: () -> Array[String]
+
+      # Returns the text of the file at `path`, one of #paths.
+      def text: (String path) -> String
+
+      @git: TracedGit
+      @tag: String
+    end
+
+    # The files of the repository as they are on disk.
+    class DiskTree
+      # Reads the files of `repository`.
+      def initialize: (Repository repository) -> void
+
+      # Returns the path of each file git tracks that is a plain file on disk.
+      def paths: () -> Array[String]
+
+      # Returns the text of the file at `path`, whether or not git tracks it,
+      # or nil when there is no plain file there. Raises Refusal when it can't
+      # be read.
+      def text: (String path) -> String?
+
+      @repository: Repository
+
+      private def place: (String path) -> String?
+    end
+
+    # The repository in the form in which a run reads a commit's files: those
+    # on disk, and the trees of its tags.
+    class WorkingTree
+      # What stands for a commit of the files on disk.
+      HERE: String
+
+      # Reads `repository`.
+      def initialize: (Repository repository) -> void
+
+      # Returns DiskTree#paths for HERE, or TaggedTree#paths of the tag named
+      # `commit`.
+      def tree: (String commit) -> Array[String]?
+
+      # Returns DiskTree#text for HERE, or TaggedTree#text of the tag named
+      # `commit`.
+      def file: (String path, String commit) -> String?
+
+      @repository: Repository
+
+      private def at: (String commit) -> (DiskTree | TaggedTree)
+    end
+
+    # What `cutter` knows of a project's release before the next commit, from
+    # the tags of the repository.
+    class LocalNews
+      # A release: its version, and the name of its tag.
+      class Release
+        # Returns the release of `tag`, or nil when its name is no version of
+        # its project.
+        def self.of: (Tag tag) -> Release?
+
+        # Holds `version` and `commit`.
+        def initialize: (Version version, String commit) -> void
+
+        # The version.
+        attr_reader version: Version
+
+        # The tag's name, which stands for its commit.
+        attr_reader commit: String
+      end
+
+      # Knows of `project` what `tags`, the names of the tags before the next
+      # commit, say.
+      def initialize: (Project project, Array[String] tags) -> void
+
+      # Returns WorkingTree::HERE.
+      def commit: () -> String
+
+      # Returns the release of the project's highest version without a
+      # prerelease part, or nil when no tag is of one.
+      def previous: () -> Release?
+
+      @project: Project
+      @tags: Array[String]
+    end
+
+    # The checkout that `cutter lint` checks settings against.
+    class LocalCheckout
+      # Reads `repository`, and finds each project's version files when
+      # `every`, whether or not its settings list any.
+      def initialize: (Repository repository, bool every) -> void
+
+      # Returns whether every place is asked for.
+      def every?: () -> bool
+
+      # Returns the path of the repository's root folder.
+      def root: () -> String
+
+      # Returns what `project` keeps in step on disk, which is nothing for one
+      # whose settings list no file, unless every place is asked for.
+      def kept: (Project project) -> KeptFiles
+
+      # Returns LockfileLint#messages of the files `project` declares, of
+      # which Cutter writes `files`.
+      def left_out: (Project project, Array[VersionFile] files) -> Array[String]
+
+      @repository: Repository
+      @every: bool
+      @lockfiles: LockfileLint
+      @tags: Array[String]?
+
+      private def stated: (Project project) -> Array[stated]
+      private def tags: () -> Array[String]
+    end
+
+    # What one project keeps in step.
+    class KeptFiles
+      # Holds `stated`, what the version files of `project` state.
+      def initialize: (Project project, Array[stated] stated) -> void
+
+      # Returns the name of each entry of the project's that covers places.
+      def entries: () -> Array[EntryName]
+
+      # Returns LocalCheckout#left_out of the project and the files Cutter
+      # writes.
+      def left_out: (LocalCheckout checkout) -> Array[String]
+
+      # Returns each file that `entry` covers.
+      def of: (EntryName entry) -> Array[stated]
+
+      # Returns each place Cutter writes.
+      def places: () -> Array[KeptPlace]
+
+      # Returns what is wrong with each file that states no version, with the
+      # keys to its entry in the settings, or `steps` for one the project
+      # lists with a `path`.
+      def lacking: (Array[String | Integer] steps) -> Array[[String, Array[String | Integer]]]
+
+      @project: Project
+      @stated: Array[stated]
+    end
+
+    # A place Cutter writes a version at.
+    class KeptPlace
+      # The place `place` in the file at `path`, which the package named
+      # `package` writes, or nil for a repository's one project.
+      def initialize: (String? path, VersionPlace place, String? package) -> void
+
+      # Returns the place for a JSON document: its `file`, `line`, and
+      # `column`, the `version` it states, and the `package`.
+      def to_h: () -> Hash[Symbol, String | Integer | nil]
+
+      # Returns the place as a line of text, such as `a.md:3:7: 0.4.0`, or
+      # `a.md:3:7: invoice 0.4.0` for a package.
+      def to_s: () -> String
+
+      @path: String?
+      @place: VersionPlace
+      @package: String?
+    end
+
+    # How many places an entry covers.
+    class EntryCount
+      # Counts the places in `files`, those that `entry` covers in every
+      # project.
+      def initialize: (EntryName entry, Array[stated] files) -> void
+
+      # Returns what is wrong with an entry that covers none, with the keys to
+      # it in the settings, or nothing.
+      def lacking: () -> Array[[String, Array[String | Integer]]]
+
+      # Returns the count for a JSON document: `entry`, its place in the
+      # settings, `pattern`, its `paths` or `path`, and how many `places` it
+      # covers in how many `files`.
+      def to_h: () -> Hash[Symbol, String | Integer]
+
+      # Returns the count as a sentence.
+      def to_s: () -> String
+
+      @entry: EntryName
+      @places: Integer
+      @files: Integer
+    end
+
+    # The check of what the projects of a settings file keep in step.
+    class KeptLint
+      # Checks `projects` in `checkout`.
+      def initialize: (Array[Project] projects, LocalCheckout checkout) -> void
+
+      # Returns each problem once, in words, with the keys to its place in the
+      # settings: each file a project lists that lacks its line, each entry
+      # that covers no place in any project, and each lockfile left out.
+      def problems: () -> Array[[String, Array[String | Integer]]]
+
+      # Returns the count of each entry.
+      def counts: () -> Array[EntryCount]
+
+      # Returns each place Cutter writes, by project.
+      def places: () -> Array[KeptPlace]
+
+      @projects: Array[Project]
+      @checkout: LocalCheckout
+      @kept: Array[KeptFiles]
+
+      private def lacking: () -> Array[[String, Array[String | Integer]]]
+      private def uncovered: () -> Array[[String, Array[String | Integer]]]
+      private def steps: (Integer at) -> Array[String | Integer]
+      private def left_out: () -> Array[[String, Array[String | Integer]]]
+    end
+
+    # What a Report says of what the settings keep in step.
+    class KeptReport
+      # Holds `counts`, and `places`, or nil when nobody asked for them.
+      def initialize: (?Array[EntryCount] counts, ?Array[KeptPlace]? places) -> void
+
+      # Returns them for a JSON document, under `entries` and `places`.
+      def to_h: () -> { entries: Array[untyped], places: Array[untyped]? }
+
+      # Returns a line for each place, or none when nobody asked for them.
+      def places: () -> Array[String]
+
+      # Returns a line for each count.
+      def counts: () -> Array[String]
+
+      @counts: Array[EntryCount]
+      @places: Array[KeptPlace]?
     end
 
     # The git repository `cutter` works in.
@@ -754,6 +997,13 @@ module Cutter
       # Returns the name of each of the repository's tags. Raises Refusal as
       # #root does.
       def tags: () -> Array[String]
+
+      # Returns the name of each tag on the commit checked out or one before
+      # it, or none when there is no commit. Raises Refusal as #root does.
+      def merged_tags: () -> Array[String]
+
+      # Returns the tree of the tag named `tag`. Raises Refusal as #root does.
+      def tagged: (String tag) -> TaggedTree
 
       @folder: String
       @trace: IO | StringIO
@@ -860,25 +1110,22 @@ module Cutter
     # The problems `cutter lint` finds in a set of settings files, and in
     # the changelogs they list.
     class Inspection
-      # Reads `sources`, and each changelog they list, by its path from
-      # `root`, the repository's root, and checks each source's version files
-      # against the lockfiles with `lockfiles`.
-      def initialize: (String root, Array[_SettingsSource] sources, LockfileLint lockfiles) -> void
+      # Reads `sources`, and each changelog they list, in `checkout`.
+      def initialize: (LocalCheckout checkout, Array[_SettingsSource] sources) -> void
 
-      # Returns the Report: each problem in the sources, in order, with the
-      # lockfiles each leaves out, then each
+      # Returns the Report: each problem in the sources, in order, with those
+      # of the version files each lists, then each
       # problem in their changelogs, each changelog once, in the order they
       # list them. Settings Cutter can't use list no changelog. Raises
       # Refusal when a source can't be read.
       def report: () -> Report
 
-      @root: String
+      @checkout: LocalCheckout
       @sources: Array[_SettingsSource]
-      @lockfiles: LockfileLint
       @linted: Array[SettingsLint]?
 
-      private def settings_problems: () -> Array[Finding]
       private def linted: () -> Array[SettingsLint]
+      private def kept: () -> KeptReport
     end
 
     # The problems `cutter lint` finds in one settings file, and the
@@ -887,25 +1134,24 @@ module Cutter
       # Returns the lint of `source`: its problem, when Cutter can't use the
       # settings, as a Finding under the source's name, and no changelog,
       # since the workflows stop before they read one; and otherwise no
-      # problem, and each project the settings list.
-      def self.of: (_SettingsSource source) -> SettingsLint
+      # problem, and each project the settings list. Reads their version files
+      # in `checkout`.
+      def self.of: (_SettingsSource source, LocalCheckout checkout) -> SettingsLint
 
-      # Holds `source`, `findings`, and `projects`.
-      def initialize: (_SettingsSource source, Array[Finding] findings, Array[Project] projects) -> void
+      # Holds `source`, `findings`, the problems found in the settings, and
+      # `projects`, whose version files are in `checkout`.
+      def initialize: (_SettingsSource source, Array[Finding] findings, Array[Project] projects, LocalCheckout checkout) -> void
 
-      # Returns the findings, then a Finding under the source's name, at the
-      # project's `version-files`, for each of LockfileLint#messages of the
-      # files each project declares.
-      def problems: (LockfileLint lockfiles) -> Array[Finding]
+      # Returns the findings, then a Finding under the source's name for each
+      # of KeptLint#problems, at its place in the settings.
+      def problems: () -> Array[Finding]
+
+      # What the projects keep in step.
+      attr_reader kept: KeptLint
 
       @source: _SettingsSource
-      private def left_out: (LockfileLint lockfiles, Project project, Integer index) -> Array[Finding]
-
-      # The problems found in the settings.
-      attr_reader findings: Array[Finding]
-
-      # Each project the settings list.
-      attr_reader projects: Array[Project]
+      @findings: Array[Finding]
+      @projects: Array[Project]
 
       # Returns the path of each changelog the settings list, from the root
       # of the repository.
@@ -963,12 +1209,12 @@ module Cutter
       # Reads the lockfiles git tracks in `repository`, whose root is `root`.
       def initialize: (String root, Repository repository) -> void
 
-      # Returns a message for each gem version file among `files`, one that
+      # Returns a message for each gem version file among `declared`, one that
       # GemPlace.of gives a gem for, and each tracked `Gemfile.lock` that
       # locks that gem and none of `files` writes. A lockfile the checkout
       # has no plain file for is left out. Asks git for the files only when
       # a gem's version file is among them.
-      def messages: (Array[VersionFile] files) -> Array[String]
+      def messages: (Array[VersionFile] declared, Array[VersionFile] files) -> Array[String]
 
       @root: String
       @repository: Repository
@@ -1097,8 +1343,15 @@ module Cutter
       # `2 problems`.
       def self.count: (Integer number, String noun) -> String
 
-      # Holds `findings`, each problem found, and `files`, each file read.
-      def initialize: (Array[Finding] findings, Array[String] files) -> void
+      # Holds `findings`, each problem found, `files`, each file read, and
+      # `kept`, what the settings keep in step.
+      def initialize: (Array[Finding] findings, Array[String] files, ?KeptReport kept) -> void
+
+      # Returns KeptReport#places.
+      def places: () -> Array[String]
+
+      # Returns KeptReport#counts.
+      def counts: () -> Array[String]
 
       # Each problem found, in order.
       attr_reader findings: Array[Finding]
@@ -1107,8 +1360,9 @@ module Cutter
       def status: () -> Integer
 
       # Returns the report for a JSON document: `files`, the name of each
-      # file read, and `problems`, each as Finding#to_h gives it.
-      def to_h: () -> Hash[Symbol, Array[untyped]]
+      # file read, `problems`, each as Finding#to_h gives it, and what
+      # KeptReport#to_h does.
+      def to_h: () -> Hash[Symbol, Array[untyped]?]
 
       # Returns the line that sums up the answer: with no problem, the name
       # of each file read, as Printable.name gives it, as `No problems in
@@ -1117,6 +1371,7 @@ module Cutter
       def summary: () -> String
 
       @files: Array[String]
+      @kept: KeptReport
     end
   end
 end

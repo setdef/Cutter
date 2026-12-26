@@ -9,6 +9,8 @@ module Cutter
       new(commit) { files.map { StatedFile.new(it, github.file(it.path, commit)) } }
     end
 
+    def self.said(files) = files.map(&:to_s).uniq.join(", ")
+
     def initialize(commit, &reading)
       @commit = commit
       @reading = reading

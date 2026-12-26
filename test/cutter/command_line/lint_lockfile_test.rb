@@ -26,6 +26,14 @@ class LintLockfileTest < LintTestCase
             "with kind: Gemfile.lock and name: invoice"
   FOUND = [1, ".config/cutter.yml:1:1: #{PROBLEM}\n1 problem in 1 file.\n", ""].freeze
 
+  def initialize(name)
+    super
+    # Each version file that a test's settings list.
+    ruby = %(VERSION = "0.3.2"\n)
+    add("lib/invoice/version.rb" => ruby, "gems/invoice/lib/invoice/version.rb" => ruby, "lib/version.rb" => ruby,
+        "invoice.gemspec" => "  spec.version = '0.3.2'\n")
+  end
+
   def test_reports_a_tracked_lockfile_that_the_version_files_leave_out
     add(SETTINGS => LISTED, "Gemfile.lock" => LOCK)
 
@@ -58,8 +66,15 @@ class LintLockfileTest < LintTestCase
     assert_passes
   end
 
+  def test_passes_a_lockfile_whose_line_an_entry_with_paths_covers
+    add(SETTINGS => "#{LISTED}  - paths: \"*.lock\"\n    before: \"    invoice (\"\n    after: \")\"\n",
+        "Gemfile.lock" => LOCK)
+
+    assert_equal 0, lint.first
+  end
+
   def test_reports_a_lockfile_listed_for_another_gem_alone
-    add(SETTINGS => "#{LISTED}  - path: Gemfile.lock\n    kind: Gemfile.lock\n    name: receipt\n",
+    add(SETTINGS => "#{LISTED}  - path: Gemfile.lock\n    kind: Gemfile.lock\n    name: rake\n",
         "Gemfile.lock" => LOCK)
 
     assert_equal FOUND, lint

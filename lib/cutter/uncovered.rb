@@ -2,9 +2,13 @@
 
 module Cutter
   class Uncovered
-    def initialize(words)
+    def initialize(entry, words)
+      @entry = entry
       @words = words
     end
+
+    # @dynamic entry
+    attr_reader :entry
 
     def file = nil
 
@@ -13,6 +17,8 @@ module Cutter
     def version = nil
 
     def reading = nil
+
+    def places = []
 
     def spots = []
 

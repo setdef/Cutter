@@ -21,6 +21,10 @@ module Cutter
 
     def declared_files = @version_files.declared
 
+    def entries = @version_files.entries
+
+    def unlisted? = @version_files.none?
+
     def version_files_steps(_index) = ["version-files"]
 
     def files_at(github, news, tag)

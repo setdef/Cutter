@@ -25,6 +25,8 @@ module Cutter
 
       def format = @chosen.fetch(:format, "text")
 
+      def places? = @chosen.key?(:places)
+
       def force? = @chosen.key?(:force)
 
       def dry_run? = @chosen.key?(:dry_run)

@@ -6,7 +6,7 @@ require_relative "paths_entry"
 module Cutter
   class SharedPaths < PathsEntry
     def initialize(declaration, name, shared)
-      super(name.in(declaration.fetch("paths")), NamedLine.new(declaration, name), "")
+      super(name.in(declaration.fetch("paths")), NamedLine.new(declaration, name), shared.name)
       @shared = shared
     end
 

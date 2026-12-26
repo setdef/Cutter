@@ -205,6 +205,8 @@ A file you raise by hand above the release before, such as to `1.0.0`, stays fou
 
 In a repository of several [packages](#packages), Cutter finds each package's files under the folder of its changelog alone, so no package takes another's. A lockfile above that folder still counts for a package whose manifest it locks, as a Cargo or uv workspace keeps one lockfile at its root, and so does a `Gemfile.lock` in any folder that locks a package's gem by its path.
 
+`cutter lint --places` lists the lines Cutter finds: [Places Cutter keeps in step](cli.md#places-cutter-keeps-in-step).
+
 What you list replaces what Cutter finds, and with an empty list, Cutter keeps no file in step:
 
 <!--
@@ -283,7 +285,7 @@ Cutter writes a version of three numbers, such as `2.0.0`, alike in every file. 
 | `uv.lock` | `version = "0.4.0"`, below `name = "invoice-tools"`, for the `name` `Invoice_Tools` or `invoice-tools`: uv writes a project's name in lowercase, with `-` for each run of `-`, `_`, and `.`, and Cutter writes the `name` so before it looks for it. |
 | `package-lock.json` | Two lines: `"version": "0.4.0"`, the first in the file, and `"version": "0.4.0"` below `"": {`, your package's entry in `packages`, however the file is indented. It doesn't take a `name`. |
 
-[`cutter lint`](cli.md#cutter-lint) reports a tracked `Gemfile.lock` that a gem's `version-files` leaves out.
+[`cutter lint`](cli.md#cutter-lint) reports a tracked `Gemfile.lock` that a gem's `version-files` leaves out, and a file or a line your entries describe that isn't there. `cutter lint --places` lists every place Cutter keeps in step.
 
 Bundler, Cargo, and uv refuse a locked install whose lockfile states another version of your package than its manifest: `BUNDLE_FROZEN=true bundle install`, `cargo build --locked`, and `uv sync --locked` fail. npm's `npm ci` passes, and `npm install` writes both lines again. So declare a lockfile beside the manifest it locks, and Cutter writes both in one version commit.
 
@@ -349,6 +351,8 @@ Cutter changes a place only when it states one of two versions, compared as vers
 A place on a line that an entry with `path` declares is that entry's alone. An entry with `paths` doesn't take a `kind`, and writes a pre-release as `2.0.0-beta.1`.
 
 An entry that covers no place is a problem, as a line that isn't in its file is: a run for a branch releases nothing and files the release's issue, and a run for a tag stops. A run for a tag you push also stops when a place still states the release before, and the message gives the file and the line.
+
+Before you release, [`cutter lint`](cli.md#places-cutter-keeps-in-step) says how many places each entry covers, and `cutter lint --places` lists them.
 
 The files that all of your entries with `paths` match may be at most 200 together, a file that two entries match counted once. Cutter reads each with one request to GitHub, once in a run, and GitHub allows your repository's runs 1,000 requests an hour together. With more, Cutter writes nothing and releases nothing, and says how many files the entries match.
 

@@ -13,8 +13,15 @@ module Cutter
       end
 
       def write(report)
-        report.findings.each { @out.puts(it.line(@palette)) }
-        @out.puts(@palette.paint(report.summary, SUMMARY.fetch(report.status))) unless @quiet
+        [*report.findings.map { it.line(@palette) }, *report.places].each { @out.puts(it) }
+        summarize(report) unless @quiet
+      end
+
+      private
+
+      def summarize(report)
+        report.counts.each { @out.puts(it) }
+        @out.puts(@palette.paint(report.summary, SUMMARY.fetch(report.status)))
       end
     end
   end

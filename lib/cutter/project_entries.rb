@@ -17,13 +17,13 @@ module Cutter
 
     def none? = @entries.empty?
 
+    def names = @entries.map(&:name)
+
     def lines(texts) = @entries.flat_map { it.lines(texts) }
 
     def stated(texts, kept, claims)
-      return [] if none?
-
-      problem = problem(texts)
-      problem ? [Uncovered.new(problem)] : @entries.flat_map { it.stated(texts, kept, claims) }
+      problem = problem(texts) unless none?
+      problem ? names.map { Uncovered.new(it, problem) } : @entries.flat_map { it.stated(texts, kept, claims) }
     end
 
     private

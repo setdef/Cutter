@@ -17,6 +17,8 @@ module Cutter
       [VersionFile.new(name.in(declaration.fetch("path")), NamedLine.new(declaration, name))]
     end
 
+    def name = @shared.name
+
     def paths(_texts) = []
 
     def stated(_texts, _kept, _claims) = []
@@ -30,6 +32,6 @@ module Cutter
 
     private
 
-    def found(texts) = texts.stated(@files).select(&:version)
+    def found(texts) = texts.stated(@files).select(&:version).map { it.of(name) }
   end
 end

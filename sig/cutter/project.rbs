@@ -16,6 +16,14 @@ module Cutter
     # Returns the files the settings declare for the project.
     def declared_files: () -> Array[VersionFile]
 
+    # Returns the name of each entry with `paths` that the project has, and
+    # of each that every package shares.
+    def entries: () -> Array[EntryName]
+
+    # Returns true when the settings list no file and no entry for the
+    # project.
+    def unlisted?: () -> bool
+
     # Returns the keys, from the settings file's top, to the project's
     # `version-files`. A project of no package list ignores `_index`.
     def version_files_steps: (Integer _index) -> Array[String | Integer]

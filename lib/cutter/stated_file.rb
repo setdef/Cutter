@@ -4,13 +4,16 @@ require_relative "version"
 
 module Cutter
   class StatedFile
-    def initialize(file, text)
+    def initialize(file, text, entry = nil)
       @file = file
       @text = text
+      @entry = entry
     end
 
-    # @dynamic file
-    attr_reader :file
+    # @dynamic file, entry
+    attr_reader :file, :entry
+
+    def of(entry) = StatedFile.new(@file, @text, entry)
 
     def version = (text = @text) && @file.stated(text)
 
@@ -28,7 +31,9 @@ module Cutter
 
     def path = @file.path
 
-    def spots = @file.places(@text.to_s).map(&:at)
+    def places = @file.places(@text.to_s)
+
+    def spots = places.map(&:at)
 
     def within?(others) = spots.any? && (spots - others.flat_map(&:spots)).empty?
 

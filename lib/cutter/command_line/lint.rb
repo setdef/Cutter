@@ -3,6 +3,7 @@
 require_relative "command"
 require_relative "guide"
 require_relative "lint_run"
+require_relative "takes"
 
 module Cutter
   module CommandLine
@@ -14,6 +15,11 @@ module Cutter
         or --config FILE, it checks that settings file in its place. With no
         settings file, it checks CHANGELOG.md, as the workflows do with their
         inputs' defaults.
+
+        For a settings file with version-files, it checks that each file and
+        line they list is there, and says how many places each entry with
+        paths covers, by the tags of your clone. With --places, it lists
+        every place Cutter keeps in step, those it finds by itself included.
 
         It writes each problem on a line of standard output, as
         FILE:LINE:COLUMN: message, or FILE: message when it has no place,
@@ -27,13 +33,14 @@ module Cutter
       EXAMPLES = {
         "cutter lint" => "Check this project's settings file and changelog",
         "cutter lint -C path/to/project" => "Check a project in another folder",
+        "cutter lint --places" => "List each place Cutter writes a version in",
         "cutter lint --format github" => "Annotate each problem in GitHub Actions",
         "cutter lint --config - < cutter.yml" => "Check settings from standard input"
       }.freeze
 
       def initialize
         super("lint [FILE...]", Guide.new("Check .config/cutter.yml and each changelog it lists", ABOUT, EXAMPLES),
-              LintRun.method(:new))
+              LintRun.method(:new), Takes.new(%i[places]))
       end
     end
   end

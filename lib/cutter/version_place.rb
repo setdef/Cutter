@@ -17,6 +17,11 @@ module Cutter
 
     def line = ahead.count("\n") + 1
 
+    def column
+      # Counted in characters, as an editor counts them.
+      ahead.rpartition("\n").last.force_encoding(Encoding::UTF_8).scrub.size + 1
+    end
+
     def within(text) = VersionPlace.new(text, @at, @size)
 
     def written(version) = "#{ahead}#{version}#{@bytes.byteslice((@at + @size)..)}".b.force_encoding(@encoding)
