@@ -90,6 +90,8 @@ jobs:
           CUTTER_CHANGELOG: ${{ inputs.changelog }}
           CUTTER_PACKAGES: ${{ inputs.packages }}
           CUTTER_WORKFLOW_SHA: ${{ job.workflow_sha }}
+          # A run for a release line reads the names of the two branches there.
+          CUTTER_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           CUTTER_VERSION_RECORD: ${{ runner.temp }}/cutter-version/version.json
         # The token goes in on standard input, and `env -u` leaves it out of
         # the environment of the Ruby process, which passes none to a child.

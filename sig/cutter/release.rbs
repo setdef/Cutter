@@ -322,6 +322,9 @@ module Cutter
     # The name of the branch that Cutter moves to the newest stable release,
     # such as `production`.
     attr_reader stable: String
+
+    # Returns each name under its key of the settings file.
+    def to_h: () -> Hash[String, String]
   end
 
   # How a project names its tags after their prefix: a mark, `v` or none,

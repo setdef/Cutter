@@ -6,7 +6,8 @@ require "cutter/version"
 
 class SettingsTagsWithoutVTest < Minitest::Test
   # A run whose inputs are left at their defaults.
-  RUN = Cutter::InputSettings::DEFAULTS.merge("GITHUB_SHA" => "4f2a9c1#{'0' * 33}").freeze
+  RUN = Cutter::InputSettings::DEFAULTS.merge("GITHUB_REF_TYPE" => "branch", "GITHUB_REF_NAME" => "trunk",
+                                              "GITHUB_SHA" => "4f2a9c1#{'0' * 33}").freeze
   # The settings file at the run's commit, which a test gives.
   Contents = Data.define(:text) do
     def file(_path, _commit) = text

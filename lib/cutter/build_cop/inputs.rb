@@ -1,11 +1,10 @@
 # frozen_string_literal: true
 
 require_relative "days"
-require_relative "file_settings"
+require_relative "given_settings"
 require_relative "guarded"
 require_relative "guards"
 require_relative "../issues"
-require_relative "../settings"
 require_relative "../unusable_settings"
 require_relative "workflows"
 require_relative "idle"
@@ -25,7 +24,7 @@ module Cutter
       end
 
       def reading(github)
-        settings = FileSettings.of(Settings.file(@env, github)) || InputSettings.read(@env)
+        settings = GivenSettings.read(@env, github)
         settings.is_a?(UnusableSettings) ? settings : Inputs.new(@env, @now, settings)
       end
 

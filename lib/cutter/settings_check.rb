@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "backports_setting"
+require_relative "branch_names_rule"
 require_relative "build_cop/settings_rules"
 require_relative "key_path"
 require_relative "mapping_rule"
@@ -19,6 +20,8 @@ module Cutter
                                  "release-without-tag" => SettingRules.method(:boolean),
                                  "tags-without-v" => SettingRules.method(:boolean),
                                  "breaking" => SettingRules.method(:breaking),
+                                 "trunk" => SettingRules.method(:branch),
+                                 "stable" => SettingRules.method(:branch),
                                  "build-cop" => BuildCop::SettingsRules::BUILD_COP,
                                  "backports" => BackportsSetting::BACKPORTS,
                                  "version-files" => VersionFilesSetting::VERSION_FILES },
@@ -30,7 +33,7 @@ module Cutter
                "version-files".freeze
 
     def self.problem(document)
-      SETTINGS.call(document, KeyPath.new) || beside_packages(document)
+      SETTINGS.call(document, KeyPath.new) || beside_packages(document) || BranchNamesRule.new(document).problem
     end
 
     def self.beside_packages(document)

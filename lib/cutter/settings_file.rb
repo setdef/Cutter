@@ -7,14 +7,14 @@ module Cutter
   class SettingsFile
     PATH = ".config/cutter.yml"
 
-    def initialize(text, commit)
+    def initialize(text, place)
       @text = SettingsText.new(text)
-      @commit = commit
+      @place = place
     end
 
     def settings
       case (read = @text.settings)
-      when UnusableSettings then read.within("Cutter can't use #{PATH} at #{@commit[0, 7]}: ")
+      when UnusableSettings then read.within("Cutter can't use #{PATH} #{@place}: ")
       else read
       end
     end

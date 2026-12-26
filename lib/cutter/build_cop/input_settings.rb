@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
+require_relative "../branch_names"
 require_relative "../unusable_settings"
 require_relative "days"
+require_relative "guarded"
 
 module Cutter
   module BuildCop
@@ -10,13 +12,14 @@ module Cutter
       # when a longer one overflows or underflows, as 1e999 does.
       READABLE = /\A\s*[+-]?(?:\d{1,20}(?:\.\d{0,20})?|\.\d{1,20})(?:e[+-]?\d{1,2})?\s*\z/i
 
-      def self.read(env)
-        settings = new(env)
+      def self.read(env, names)
+        settings = new(env, names)
         settings.problem&.then { UnusableSettings.new(it) } || settings
       end
 
-      def initialize(env)
+      def initialize(env, names = BranchNames.new)
         @env = env
+        @names = names
       end
 
       def problem
@@ -25,7 +28,10 @@ module Cutter
         "the days input is #{days_text}, and it has to be a number above 0 and at most #{Days::MOST}"
       end
 
-      def branches = @env.fetch("CUTTER_BRANCHES")
+      def branches
+        given = @env.fetch("CUTTER_BRANCHES")
+        given.strip.empty? ? Guarded.default(@names) : given
+      end
 
       def per_push_workflow = @env.fetch("CUTTER_PER_PUSH_WORKFLOW")
 

@@ -29,17 +29,26 @@ class BuildCopInputSettingsTest < Minitest::Test
   end
 
   def test_reads_inputs_it_can_use_as_they_are
-    settings = Cutter::BuildCop::InputSettings.read(@env)
+    settings = Cutter::BuildCop::InputSettings.read(@env, Cutter::BranchNames.new)
 
     assert_equal ["trunk release/*", "0.5"], [settings.branches, settings.days_text]
   end
 
   def test_reads_inputs_it_cant_use_as_settings_that_answer_only_why
-    unusable = Cutter::BuildCop::InputSettings.read(@env.merge("CUTTER_DAYS" => "many"))
+    unusable = Cutter::BuildCop::InputSettings.read(@env.merge("CUTTER_DAYS" => "many"), Cutter::BranchNames.new)
 
     problem = "the days input is many, and it has to be a number above 0 and at most 400"
 
     assert_equal [Cutter::UnusableSettings, problem], [unusable.class, unusable.problem]
+  end
+
+  def test_guards_the_named_branch_and_the_release_lines_when_the_input_is_empty
+    names = Cutter::BranchNames.new(trunk: "main")
+    guarded = ["", "  ", "trunk"].map do |input|
+      Cutter::BuildCop::InputSettings.read(@env.merge("CUTTER_BRANCHES" => input), names).branches
+    end
+
+    assert_equal ["main release/*", "main release/*", "trunk"], guarded
   end
 
   def test_refuses_days_above_the_most_or_not_above_zero

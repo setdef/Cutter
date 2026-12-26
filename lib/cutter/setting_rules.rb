@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "branch_name"
 require_relative "file_path"
 require_relative "tag_prefix"
 
@@ -18,13 +19,17 @@ module Cutter
         value.empty? || !FilePath.file?(value)
     end
 
+    def self.branch(value, path) = named(BranchName, value, path)
+
+    def self.prefix(value, path) = named(TagPrefix, value, path)
+
+    def self.named(kind, value, path) = string(value, path) || kind.new(value).problem&.then { path.problem(it) }
+
     # What a breaking entry does from 1.0.0 on.
     BREAKING = %w[auto-release pre-release].freeze
 
     def self.breaking(value, path)
       (path.problem("is not auto-release or pre-release") unless BREAKING.include?(value))
     end
-
-    def self.prefix(value, path) = string(value, path) || TagPrefix.new(value).problem&.then { path.problem(it) }
   end
 end

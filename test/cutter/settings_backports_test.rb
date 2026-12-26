@@ -8,7 +8,8 @@ require "cutter/version"
 require "support/fake_lines"
 
 class SettingsBackportsTest < Minitest::Test
-  RUN = { "GITHUB_SHA" => "4f2a9c1#{'0' * 33}", "CUTTER_CHANGELOG" => "CHANGELOG.md", "CUTTER_PACKAGES" => "",
+  RUN = { "GITHUB_REF_TYPE" => "branch", "GITHUB_REF_NAME" => "trunk",
+          "GITHUB_SHA" => "4f2a9c1#{'0' * 33}", "CUTTER_CHANGELOG" => "CHANGELOG.md", "CUTTER_PACKAGES" => "",
           "CUTTER_TITLE" => "Invoice", "CUTTER_RECORD_COMMAND" => "", "CUTTER_RELEASE_WITHOUT_TAG" => "true" }.freeze
   TAGS = { "v1.0.0" => "1" * 40, "v1.1.0" => "2" * 40, "v1.2.0" => "3" * 40 }.freeze
   POLICY = "backports:\n  fixed: []\n  security:\n    - newest-minors: 1\n"

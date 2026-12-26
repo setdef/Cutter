@@ -16,8 +16,10 @@ module Cutter
     # from the file whichever of the two gives the rest. When
     # Cutter can't use the file, or the inputs, returns UnusableSettings,
     # which answers no setting, so a caller asks which it got before it
-    # asks for a setting. Raises Cutter::GitHub::Error when GitHub fails.
-    def self.read: (_Env env, _Contents github) -> (_Settings | UnusableSettings)
+    # asks for a setting. A run of a release line takes the names of the two
+    # branches from the default branch instead, as RunNames#in does. Raises
+    # Cutter::GitHub::Error when GitHub fails.
+    def self.read: (_Env env, _Named github) -> (_Settings | UnusableSettings)
 
     # Returns the settings that .read gives for `file`, what .file read at
     # the commit the run is for, or nil when the commit has no settings
@@ -51,6 +53,49 @@ module Cutter
     # Returns the text of the file at `path`, from the repository's root, at
     # the commit `commit`, or nil when there is no such file there.
     def file: (String path, String commit) -> String?
+  end
+
+  # What RunNames asks of GitHub.
+  interface _Named
+    include _Contents
+
+    # Returns true when `commit`, a full SHA, is on the branch `branch`.
+    def on_branch?: (String commit, String branch) -> bool
+  end
+
+  # The names of the two branches as a run goes by them: those of the
+  # settings file at its commit, and in a run for a release line, those on
+  # the repository's default branch, so that a line cut from an old tag needs
+  # neither name in its own file.
+  class RunNames
+    # Matches the end of the name of a release line's branch, a package's
+    # included.
+    LINE: Regexp
+
+    # Matches the end of the name of a patch's tag from 1.0.0 on, a package's
+    # included, with no prerelease part.
+    PATCH: Regexp
+
+    # Reads the run from `env`, and asks `github` for the default branch's
+    # file.
+    def initialize: (_Env env, _Named github) -> void
+
+    # Returns `file`, what Settings.file read at the run's commit, with the
+    # names the run goes by. A run of a release line is one for its branch,
+    # or for a patch's tag on a commit that isn't on the mainline branch that
+    # `file` names. Its names are those of the settings file on the default
+    # branch, `CUTTER_DEFAULT_BRANCH`, each by default its key, and it gets
+    # UnusableSettings when Cutter can't use that file. Any other run gets
+    # `file` as it is, nil included. Raises Cutter::GitHub::Error when GitHub
+    # fails.
+    def in: ((FileSettings | UnusableSettings)? file) -> (FileSettings | UnusableSettings)?
+
+    @env: _Env
+    @github: _Named
+
+    private def line?: (FileSettings file) -> bool
+    private def renamed: (FileSettings file) -> (FileSettings | UnusableSettings)
+    private def of: (String branch) -> (FileSettings | UnusableSettings)
   end
 
   # Settings Cutter can't use, which answer no setting, only why.
@@ -89,8 +134,9 @@ module Cutter
     # The file's path from the repository's root.
     PATH: String
 
-    # Reads `text`, the file at the commit whose full SHA is `commit`.
-    def initialize: (String text, String commit) -> void
+    # Reads `text`, the file at `place`, in words that follow its path, such
+    # as `at 4f2a9c1`.
+    def initialize: (String text, String place) -> void
 
     # Returns the settings the file gives, each key it leaves out with the
     # default of the input it replaces. When Cutter can't use the file,
@@ -101,7 +147,7 @@ module Cutter
     def settings: () -> (FileSettings | UnusableSettings)
 
     @text: SettingsText
-    @commit: String
+    @place: String
   end
 
   # The text of a settings file, wherever it was read from, as Cutter's
@@ -229,6 +275,10 @@ module Cutter
     # Returns false: the file gives the settings, and no input is read.
     def inputs_given?: () -> bool
 
+    # Returns these settings with `branches` as the names of the project's
+    # branches, whatever the file gives.
+    def named: (BranchNames branches) -> FileSettings
+
     # Returns the settings the file gives under a key that is none of
     # `keys`, each under its key.
     def beyond: (Array[String] keys) -> Hash[String, untyped]
@@ -304,8 +354,9 @@ module Cutter
     # Returns why `document`, a loaded settings file, can't be used, as a
     # KeyProblem that names the path of the key whose value is wrong, such as
     # `packages[0].prefix has no letter or digit to title its releases
-    # with`, and nothing else of the file, or that an entry of
-    # `version-files` beside packages names no package. Returns nil when it
+    # with`, and nothing else of the file, that an entry of
+    # `version-files` beside packages names no package, or that
+    # BranchNamesRule finds a problem in the branches' names. Returns nil when it
     # can be used.
     def self.problem: (untyped document) -> KeyProblem?
 
@@ -317,6 +368,64 @@ module Cutter
     # settings file that lists packages, that has no PackageName::TEXT, or
     # nil.
     def self.beside_packages: (untyped document) -> KeyProblem?
+  end
+
+  # A name that a settings file gives one of the project's branches, by the
+  # rules that `schema/cutter.schema.json` publishes.
+  class BranchName
+    # Matches a name that git takes for a branch, as `git check-ref-format
+    # --branch` tells.
+    FORM: Regexp
+
+    # Matches each kind of name that Cutter needs for something else, with
+    # why, as words that follow the key's path.
+    TAKEN: Hash[Regexp, String]
+
+    # Reads `text` as a branch's name.
+    def initialize: (String text) -> void
+
+    # Returns what is wrong with the name, as words that follow its key, or
+    # nil when nothing is.
+    def problem: () -> String?
+
+    # Returns true when `other` is a folder of the name, as `main` is of
+    # `main/next`, so that git can't keep a branch of each name.
+    def under?: (String other) -> bool
+
+    @text: String
+
+    private def taken: () -> String?
+  end
+
+  # The check of the names of the project's two branches beside each other,
+  # and beside the packages' release branches, in a settings file whose every
+  # value follows its own rule.
+  class BranchNamesRule
+    # What is wrong with a name when one of the two is a folder of the other.
+    NESTED: String
+
+    # What is wrong with one name for both.
+    SAME: String
+
+    # What is wrong with a name that is a folder of a package's release
+    # branches.
+    LINES: String
+
+    # Checks `document`, a loaded settings file.
+    def initialize: (Hash[String, untyped] document) -> void
+
+    # Returns why the names can't be used, at the key of the one that a
+    # person can change, or nil when they can.
+    def problem: () -> KeyProblem?
+
+    @names: Hash[String, String]
+    @key: String
+    @other: String
+    @lines: Array[BranchName]
+
+    private def beside_each_other: () -> KeyProblem?
+    private def beside_lines: () -> KeyProblem?
+    private def told: (String key, String words) -> KeyProblem
   end
 
   # The rules of the settings' values, each of which returns why a value at
@@ -337,8 +446,28 @@ module Cutter
     # A path of a file, by FilePath.file?, that isn't empty.
     def self.path: (untyped value, KeyPath path) -> KeyProblem?
 
+    # A branch's name with no BranchName#problem.
+    def self.branch: (untyped value, KeyPath path) -> KeyProblem?
+
+    # A string that has no problem as a name of `kind`, BranchName or
+    # TagPrefix.
+    def self.named: (_NameKind kind, untyped value, KeyPath path) -> KeyProblem?
+
     # A tag prefix with no TagPrefix#problem.
     def self.prefix: (untyped value, KeyPath path) -> KeyProblem?
+  end
+
+  # A class whose objects read a text as one kind of name.
+  interface _NameKind
+    # Reads `text` as such a name.
+    def new: (String text) -> _CheckedName
+  end
+
+  # A text read as a kind of name.
+  interface _CheckedName
+    # Returns what is wrong with the name, as words that follow its key, or
+    # nil when nothing is.
+    def problem: () -> String?
   end
 
   # A rule of a value at a path.

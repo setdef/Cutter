@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Cutter's settings",
-  "description": "A project's settings for Cutter's workflows, in .config/cutter.yml at the repository's root. When the file holds changelog, packages, record-command, title, or release-without-tag, the release and version workflows take those five settings from it alone and ignore their inputs of the same names; a file with none of them leaves those workflows on their inputs. The build cop does the same for a build-cop key. Cutter also refuses a file in which two packages have one tag prefix, which this schema can't express.",
+  "description": "A project's settings for Cutter's workflows, in .config/cutter.yml at the repository's root. When the file holds changelog, packages, record-command, title, or release-without-tag, the release and version workflows take those five settings from it alone and ignore their inputs of the same names; a file with none of them leaves those workflows on their inputs. The build cop does the same for a build-cop key. Cutter also refuses a file in which two packages have one tag prefix, or in which trunk and stable are one branch, or one of them a folder of the other or of a package's release branches, which this schema can't express.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -120,6 +120,16 @@
       "type": "boolean",
       "default": false
     },
+    "trunk": {
+      "description": "The name of your mainline branch, such as main, which Cutter releases from and the build cop guards. No input gives this setting, so Cutter reads it whichever of the file and the inputs gives the others.",
+      "$ref": "#/$defs/branchName",
+      "default": "trunk"
+    },
+    "stable": {
+      "description": "The name of the branch that Cutter creates at 1.0.0 and moves, by force, to each newest stable release, such as production. No input gives this setting, so Cutter reads it whichever of the file and the inputs gives the others.",
+      "$ref": "#/$defs/branchName",
+      "default": "stable"
+    },
     "version-files": {
       "description": "The files that state the version of a repository of one project, which Cutter keeps in step with the version it releases. Without this key, Cutter finds them; an empty list keeps none. In a repository with packages, each entry here applies to every package, and holds {package}, which stands for the package's tag prefix without its slash; a package's other files are in its entry of packages.",
       "$ref": "#/$defs/versionFiles"
@@ -146,6 +156,15 @@
     }
   },
   "$defs": {
+    "branchName": {
+      "type": "string",
+      "allOf": [
+        { "pattern": "^(?![-/]|HEAD$)(?!.*(?:/\\.|\\.\\.|//|@\\{|\\.lock(?:/|$)|[./]$))(?!\\.)[^\\x00-\\x20\\x7f~^:?*\\[\\\\]+$" },
+        { "not": { "pattern": "^bisect(?:/|$)" } },
+        { "not": { "pattern": "^release$|release/(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:/|$)" } },
+        { "not": { "pattern": "(?:^|/)v?(?:0|[1-9][0-9]*)(?:\\.(?:0|[1-9][0-9]*)){2}(?:-[\\w.-]+)?$" } }
+      ]
+    },
     "versionFiles": {
       "type": "array",
       "default": [],

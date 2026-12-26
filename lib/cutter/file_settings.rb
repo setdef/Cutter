@@ -30,6 +30,8 @@ module Cutter
 
     def inputs_given? = false
 
+    def named(branches) = FileSettings.new(@given.merge(branches.to_h))
+
     def beyond(keys) = @given.except(*keys)
 
     def release? = @given.keys.intersect?(RELEASE_KEYS)
@@ -47,7 +49,7 @@ module Cutter
 
     def release_without_tag? = @values.fetch("release-without-tag")
 
-    def build_cop = (BuildCop::FileSettings.new(@values["build-cop"].to_h) if @values.key?("build-cop"))
+    def build_cop = (BuildCop::FileSettings.new(@values["build-cop"].to_h, branches) if @values.key?("build-cop"))
 
     def recorded = { changelog:, packages: pairs.map { it.join(" ") }.join("\n") }
 

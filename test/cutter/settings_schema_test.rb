@@ -38,6 +38,13 @@ class SettingsSchemaTest < Minitest::Test
     assert_equal [true, false], judged(text)
   end
 
+  def test_leaves_names_that_cant_be_branches_beside_each_other_to_cutters_check
+    texts = ["trunk: stable\n", "trunk: main\nstable: main/stable\n",
+             "trunk: invoice\npackages:\n  - {prefix: invoice/, changelog: a.md}\n"]
+
+    texts.each { assert_equal [true, false], judged(it), it }
+  end
+
   private
 
   def judged(text)

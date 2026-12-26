@@ -10,7 +10,8 @@ class SettingsTest < Minitest::Test
     def file(_path, _commit) = text
   end
 
-  RUN = { "GITHUB_SHA" => SHA, "CUTTER_CHANGELOG" => "docs/CHANGELOG.md", "CUTTER_PACKAGES" => "",
+  RUN = { "GITHUB_REF_TYPE" => "branch", "GITHUB_REF_NAME" => "trunk", "GITHUB_SHA" => SHA,
+          "CUTTER_CHANGELOG" => "docs/CHANGELOG.md", "CUTTER_PACKAGES" => "",
           "CUTTER_TITLE" => "Invoice", "CUTTER_RECORD_COMMAND" => "", "CUTTER_RELEASE_WITHOUT_TAG" => "true" }.freeze
 
   def initialize(name)

@@ -3,6 +3,8 @@
 module Cutter
   module BuildCop
     class Guarded
+      def self.default(names) = "#{names.trunk} release/*"
+
       def initialize(patterns)
         @patterns = patterns.split
       end

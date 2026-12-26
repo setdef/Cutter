@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "backports_documents"
+require_relative "branch_names_documents"
 require_relative "breaking_documents"
 require_relative "plain_value_documents"
 require_relative "version_files_documents"
@@ -11,6 +12,9 @@ module SettingsDocuments
   # here is YAML that Psych's `safe_load` reads, and the two judge the value
   # it gives.
   #
+  # The files of the keys that have a list of their own.
+  OTHERS = [BackportsDocuments, BranchNamesDocuments, BreakingDocuments, PlainValueDocuments,
+            VersionFilesDocuments].freeze
   # Tag prefixes the packages input refuses.
   BAD_PREFIXES = ["ferro?url/", "ferró/", "../", "a//b/", "/a/", ".a/", "-/", "_/", "@/", "--/", "-/_/", "@-", "a/\n",
                   ""].freeze
@@ -41,10 +45,7 @@ module SettingsDocuments
     "build-cop: {branches: [\"release/[0-9].*\"]}\n",
     "title: Invoice\nbuild-cop: {days: 3}\n",
     "changelog: CHANGELOG.md\npackages: []\nrecord-command: \"\"\ntitle: \"\"\nrelease-without-tag: true\n",
-    *BackportsDocuments::USABLE,
-    *BreakingDocuments::USABLE,
-    *PlainValueDocuments::USABLE,
-    *VersionFilesDocuments::USABLE
+    *OTHERS.flat_map { it::USABLE }
   ].freeze
 
   UNUSABLE = [
@@ -107,9 +108,6 @@ module SettingsDocuments
     "build-cop: {days: [3]}\n",
     "build-cop: {days: .inf}\n",
     "build-cop: {days: .nan}\n",
-    *BackportsDocuments::UNUSABLE,
-    *BreakingDocuments::UNUSABLE,
-    *PlainValueDocuments::UNUSABLE,
-    *VersionFilesDocuments::UNUSABLE
+    *OTHERS.flat_map { it::UNUSABLE }
   ].freeze
 end

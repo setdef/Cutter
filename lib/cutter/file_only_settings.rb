@@ -21,7 +21,7 @@ module Cutter
 
     def backports = Backports.read(@values["backports"].to_h)
 
-    def per_push_workflow = BuildCop::FileSettings.new(@values["build-cop"].to_h).per_push_workflow
+    def per_push_workflow = BuildCop::FileSettings.new(@values["build-cop"].to_h, branches).per_push_workflow
 
     def version_files = files_of(@values, KeyPath.new, @entries.sole)
 

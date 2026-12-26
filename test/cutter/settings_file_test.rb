@@ -54,5 +54,5 @@ class SettingsFileTest < Minitest::Test
 
   def read(text) = @text = text
 
-  def settings = Cutter::SettingsFile.new(@text, SHA).settings
+  def settings = Cutter::SettingsFile.new(@text, "at #{SHA[0, 7]}").settings
 end

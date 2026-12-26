@@ -14,5 +14,7 @@ module Cutter
 
     # @dynamic trunk, stable
     attr_reader :trunk, :stable
+
+    def to_h = { "trunk" => @trunk, "stable" => @stable }
   end
 end

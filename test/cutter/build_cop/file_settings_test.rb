@@ -29,22 +29,26 @@ class BuildCopFileSettingsTest < Minitest::Test
     assert_equal ["release/*", "", "3", 3], given
   end
 
-  def test_gives_a_file_cutter_cant_use_as_it_is
-    unusable = Cutter::UnusableSettings.new("Cutter can't use .config/cutter.yml at 4f2a9c1: it is not YAML")
-
-    assert_same unusable, Cutter::BuildCop::FileSettings.of(unusable)
+  def test_gives_nothing_for_a_file_with_no_build_cop_mapping
+    assert_nil Cutter::FileSettings.new({}).build_cop
   end
 
-  def test_gives_nothing_for_no_file_and_for_a_file_with_no_build_cop_mapping
-    answers = [nil, Cutter::FileSettings.new({})].map { Cutter::BuildCop::FileSettings.of(it) }
+  def test_guards_the_branch_the_file_names_where_it_lists_none
+    @values = { "trunk" => "main", "build-cop" => { "days" => 5 } }
 
-    assert_equal [nil, nil], answers
+    assert_equal "main release/*", given.first
+  end
+
+  def test_guards_the_branches_the_file_lists_whatever_it_names_trunk
+    @values = { "trunk" => "main", "build-cop" => { "branches" => ["trunk"] } }
+
+    assert_equal "trunk", given.first
   end
 
   def test_gives_the_build_cop_mapping_of_a_file
     @values = { "build-cop" => { "days" => 5 } }
 
-    assert_equal "5", Cutter::BuildCop::FileSettings.of(Cutter::FileSettings.new(@values)).days_text
+    assert_equal "5", Cutter::FileSettings.new(@values).build_cop.days_text
   end
 
   private

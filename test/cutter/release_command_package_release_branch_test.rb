@@ -49,7 +49,7 @@ class ReleaseCommandPackageReleaseBranchTest < PackageCommandTestCase
   def test_previews_nothing_on_a_branch_of_a_prefix_the_input_lacks_and_asks_only_for_the_settings_file
     status = run_with(BRANCH.merge("GITHUB_REF_NAME" => "ledger/release/1.0"))
 
-    assert_equal [0, [:file]], [status, github.requests]
+    assert_equal [0, %i[file file]], [status, github.requests]
   end
 
   def test_says_the_package_release_branches_it_previews_on_a_branch_of_a_prefix_the_input_lacks

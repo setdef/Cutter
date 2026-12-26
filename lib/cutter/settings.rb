@@ -2,12 +2,13 @@
 
 require_relative "file_only_settings"
 require_relative "input_settings"
+require_relative "run_names"
 require_relative "settings_file"
 require_relative "unusable_settings"
 
 module Cutter
   module Settings
-    def self.read(env, github) = from(env, file(env, github))
+    def self.read(env, github) = from(env, RunNames.new(env, github).in(file(env, github)))
 
     def self.from(env, file)
       case file
@@ -24,7 +25,7 @@ module Cutter
       # Through the contents endpoint, as the changelog is read: nothing of
       # the caller's is checked out before the record step.
       text = github.file(SettingsFile::PATH, commit)
-      SettingsFile.new(text, commit).settings if text
+      SettingsFile.new(text, "at #{commit[0, 7]}").settings if text
     end
 
     def self.inputs(env, file_only = FileOnlySettings.new)
