@@ -46,8 +46,8 @@ class CannedBuildCop
   def tried = CannedBuildCop.ci_run(3, @passed, head_branch: "bisect/#{@passed}")
 
   def jobs
-    { "2/attempts/2" => "failure", "3/attempts/1" => "success" }.each do |attempt, conclusion|
-      @stand_in.on("GET #{REPO}/actions/runs/#{attempt}/jobs?per_page=30", { jobs: [{ **TEST, conclusion: }] })
+    { "1/attempts/1" => "success", "2/attempts/2" => "failure", "3/attempts/1" => "success" }.each do |of, conclusion|
+      @stand_in.on("GET #{REPO}/actions/runs/#{of}/jobs?per_page=30", { jobs: [{ **TEST, conclusion: }] })
     end
   end
 

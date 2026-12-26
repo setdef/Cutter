@@ -31,10 +31,10 @@ class BuildCopRerunTest < BuildCopTestCase
     assert_equal "rerun", decision.action
   end
 
-  def test_asks_for_the_red_jobs_once
+  def test_asks_once_for_the_jobs_of_the_red_run_and_of_the_last_that_passed
     decision.summary
 
-    assert_equal 1, github.requests.count(:attempt_jobs)
+    assert_equal 2, github.requests.count(:attempt_jobs)
   end
 
   def test_names_a_job_as_the_text_it_is_in_markdown

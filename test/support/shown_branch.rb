@@ -20,7 +20,7 @@ module ShownBranch
 
   private
 
-  def github = @github ||= OnBranch.new(**@held, jobs:, runs: { NAME => @held.fetch(:runs) })
+  def github = @github ||= OnBranch.new(**world, runs: { NAME => @held.fetch(:runs) })
 
   def decision
     @decision ||= Cutter::BuildCop::Branch.new(NAME, @held.fetch(:runs), trials, BuildCopClock::WAIT)

@@ -44,6 +44,8 @@ module Cutter
         SettledRun.new(self, Attempts.new(id, @attempt, github).newest(&:counted?), label)
       end
 
+      def failing(github) = SettledRun.new(self, Attempts.new(id, @attempt, github).newest(&:failed?), LABEL)
+
       def latest(label) = SettledRun.new(self, @attempt, label)
 
       def red? = failed? || @attempt.again?

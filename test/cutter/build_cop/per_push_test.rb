@@ -24,6 +24,7 @@ class BuildCopPerPushTest < PerPushTestCase
   def test_judges_the_run_of_the_parent_first_when_it_failed
     pushes(again(12, BROKE, "failure"), again(11, PASSED, "failure"),
            ci_run(10, BEFORE, "success"))
+    hold_jobs(11 => [TEST])
     tries(BEFORE)
 
     assert_equal ["revert", PASSED.sha, "11"], outputs

@@ -22,6 +22,7 @@ class BuildCopPerPushRetrialTest < PerPushTestCase
 
   def test_only_reruns_when_the_parents_run_didnt_pass
     pushes(ci_run(12, BROKE, "failure"), ci_run(11, PASSED, "failure"))
+    hold_jobs(11 => [TEST])
 
     assert_equal [FakeCI::Rerun.new(12)], taken
   end

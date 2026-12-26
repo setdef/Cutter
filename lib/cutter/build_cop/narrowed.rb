@@ -20,7 +20,7 @@ module Cutter
 
       def steps = @judge.halving(child: (tried unless spent?))
 
-      def broke(_jobs, _run) = blamed
+      def broke(jobs, _run) = only(jobs).blamed
 
       def spent? = [tried].compact.any? { Reruns.spent?(it) }
 

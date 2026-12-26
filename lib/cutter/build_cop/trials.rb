@@ -21,7 +21,10 @@ module Cutter
         Trial.new(@kind.new(commit, @branches), tries, @followed.workflow)
       end
 
-      def any? = @runs.keys.any? { it.start_with?(TrialBranch::PREFIX) }
+      def any?
+        tried = @runs.select { |name, _runs| name.start_with?(TrialBranch::PREFIX) }
+        tried.any? && (@branches.any? || !tried.values.flatten.all?(&:ended?))
+      end
 
       def left(commits) = commits.uniq.map { of(it) }.select(&:left?)
     end

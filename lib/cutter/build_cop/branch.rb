@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require_relative "batch"
 require_relative "ci_run"
+require_relative "failed_jobs"
 require_relative "failure"
 require_relative "judgment"
 require_relative "leftovers"
@@ -41,9 +41,9 @@ module Cutter
         run&.failed? ? Judgment.new(Failure.new(self, run, github, clones)).decision : undisturbed(run, github)
       end
 
-      def judge(failure) = batch(failure)&.decision || Report.new(failure, unbased)
+      def judge(failure) = failed_jobs(failure)&.decision || Report.new(failure, unbased)
 
-      def paired(failure, rerun) = batch(failure)&.beside(rerun) || rerun
+      def paired(failure, rerun) = failed_jobs(failure)&.beside(rerun) || rerun
 
       def settle(run, github) = run.settled(github, self.class::LABEL)
 
@@ -51,11 +51,11 @@ module Cutter
 
       private
 
-      def batch(failure) = @runs.pass_before(failure.run)&.then { Batch.since(failure.settle(it), failure) }
+      def failed_jobs(failure) = @runs.pass_before(failure.run)&.then { FailedJobs.new(failure, failure.settle(it)) }
 
       def undisturbed(run, github)
         quiet = self.class::QUIET.new(@name)
-        run ? Tidied.of(quiet.green(run), Leftovers.new(@runs, @trials, github).trials) : quiet.unread
+        run ? Tidied.of(quiet.green(run), Leftovers.new(self, github).trials) : quiet.unread
       end
 
       def unbased

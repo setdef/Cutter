@@ -12,7 +12,7 @@ class PerPushCommandTestCase < BuildCopCommandTestCase
 
   def initialize(name)
     super
-    hold(jobs: { 2 => [TEST], 12 => [TEST] }, pushes: { "per-push.yml" => { "trunk" => RED, **TRIED } })
+    hold(jobs: { 2 => [TEST], 11 => [], 12 => [TEST] }, pushes: { "per-push.yml" => { "trunk" => RED, **TRIED } })
   end
 
   private

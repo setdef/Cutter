@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "batch"
+require_relative "failed_jobs"
 require_relative "judgment"
 require_relative "waiting"
 
@@ -14,7 +14,7 @@ module Cutter
       end
 
       def decision
-        return batch.decision if @parent.passed?
+        return failed_jobs.decision if @parent.passed?
         # The parent's run, red too, is judged first: its commit may be the
         # one that broke the branch.
         return Judgment.new(@failure.before(@parent)).decision if @parent.failed?
@@ -22,11 +22,11 @@ module Cutter
         @parent.ended? ? unjudged : waiting
       end
 
-      def beside(rerun) = @parent.passed? ? batch.beside(rerun) : rerun
+      def beside(rerun) = @parent.passed? ? failed_jobs.beside(rerun) : rerun
 
       private
 
-      def batch = Batch.since(@parent, @failure)
+      def failed_jobs = FailedJobs.new(@failure, @parent)
 
       def shown = "#{@parent}, of its parent, #{@parent.commit[0, 7]},"
 

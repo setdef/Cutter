@@ -19,9 +19,10 @@ class HeldCI < Data.define(:runs, :jobs, :trunk, :files, :error, :branches, :pus
 
   def jobs_of(run)
     # A run whose red jobs a test gives has two jobs, and those that aren't red
-    # passed. Any other has none yet.
-    red = jobs.fetch(run) { return Ended.new([], []) }
-    names = passed.fetch(run) { %w[test lint] - red.map(&:to_s) }
+    # passed, and those whose passed jobs a test gives has those too. Any other
+    # has none yet.
+    red = jobs.fetch(run, [])
+    names = passed.fetch(run) { jobs.key?(run) ? %w[test lint] - red.map(&:to_s) : [] }
     Ended.new(JobTimes.ended(red), JobTimes.started(names))
   end
 

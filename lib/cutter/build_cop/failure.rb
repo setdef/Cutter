@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "earlier_runs"
 require_relative "red_jobs"
 require_relative "reverts"
 require_relative "verbatim"
@@ -24,6 +25,13 @@ module Cutter
 
       def red_jobs = @red_jobs ||= RedJobs.of(@run.jobs(@github).red)
 
+      def only(jobs, since = red_jobs.since)
+        # A copy keeps what GitHub and git already answered about the branch.
+        dup.tap { it.red_jobs = red_jobs.only(jobs, since) }
+      end
+
+      def last_passes(pass) = EarlierRuns.new(@guarded, @run, @github).last_passes(red_jobs.failed, pass)
+
       def later = @later ||= @github.commits(@run.commit, branch)
 
       def workflow_files = WorkflowFiles.new(@github)
@@ -42,6 +50,11 @@ module Cutter
       def settle(run) = @guarded.settle(run, @github)
 
       def before(run) = Failure.new(@guarded, run, @github, @clones)
+
+      protected
+
+      # @dynamic red_jobs=
+      attr_writer :red_jobs
     end
   end
 end

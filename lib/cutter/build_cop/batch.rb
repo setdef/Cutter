@@ -10,13 +10,19 @@ require_relative "tidied"
 module Cutter
   module BuildCop
     class Batch
-      def self.since(run, failure) = new(failure, Tested.new(run, failure.since(run.commit), "which passed"))
+      def self.since(run, failure, how = "which passed")
+        new(failure, Tested.new(run, failure.since(run.commit), how))
+      end
 
       def initialize(failure, tested)
         @failure = failure
         @tested = tested
         @suspects = Suspects.new(failure, tested.commits)
       end
+
+      def only(jobs) = Batch.new(@failure.only(jobs), @tested)
+
+      def reverted? = @suspects.revert ? true : false
 
       def decision
         revert = @suspects.revert
@@ -26,6 +32,9 @@ module Cutter
       def beside(rerun) = @suspects.revert ? rerun : sole&.beside(rerun) || rerun
 
       private
+
+      # @dynamic failure
+      attr_reader :failure
 
       def tried = @failure.guarded.trials.left(@tested.shas)
 

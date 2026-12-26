@@ -56,9 +56,17 @@ When the one commit left is the last of the batch, no trial has failed: every co
 
 A trial says something of a commit only when the jobs that failed on trunk run there. When GitHub skips one, for its `if:` or because a job it needs failed, the build cop can't tell a commit that breaks the job from one that doesn't. Counting the skip as a pass would get a later, innocent commit reverted, so the build cop reports the run instead.
 
+## Blaming a commit for a job that rarely runs
+
+Some jobs run only when certain files change, and GitHub counts a run that skipped such a job as passed. Suppose a commit breaks the job without touching those files. The next runs pass, because the job doesn't run in them. Then somebody changes one of the files, and the job fails. The newest commit looks guilty, since the run before it passed, but the job didn't run there either.
+
+So the build cop doesn't go by the run's result alone. It looks for the last run in which the job itself passed, and searches every commit since. A run that skipped the job says nothing about it, for or against. When the build cop finds no run in which the job passed, any commit may have broken it, or it may never have worked, so a person decides. That holds for a job that the newest commit adds, too: nothing shows that the commit broke something that worked.
+
+A commit that breaks a job which rarely runs may be old by the time the build cop finds it, and later commits may have changed the same lines. The build cop then leaves it to you, as it does for any commit whose revert conflicts.
+
 ## A workflow that judges each push alone
 
-Bisecting takes a CI run for each half, and a run of the build cop for each step. A second workflow that runs once for every push, with the checks that finish in minutes, shows the commit that broke trunk in its first red run. The build cop judges such a run before a red run of your CI workflow, by the run of the commit's parent: when the parent's run passed, the commit's failed twice, and the parent passes again beside it, the commit broke trunk, and the build cop reverts it without bisecting.
+Bisecting takes a CI run for each half, and a run of the build cop for each step. A second workflow that runs once for every push, with the checks that finish in minutes, shows the commit that broke trunk in its first red run. The build cop judges such a run before a red run of your CI workflow, by the run of the commit's parent: when the parent's run passed, the commit's failed twice, and the parent passes again beside it, the commit broke trunk, and the build cop reverts it without bisecting. Only for a job that the parent's run skipped does it bisect, as for [a job that rarely runs](#blaming-a-commit-for-a-job-that-rarely-runs).
 
 When the parent's run failed too, the parent may be the commit that broke trunk, so the build cop judges the parent's run first. When the parent's run hasn't finished, the build cop waits for it. A commit pushed together with others has no run of its parent, and neither does the first commit after a revert that the build cop pushed, unless a run of the workflow starts there, which one does after each revert: the build cop starts it, or, for a revert pushed with a GitHub App's token, GitHub does. Cutter's release workflow starts one the same way after each commit it pushes, so the first push after a release has a run of its parent too, when the workflow's name is in [the settings file](../reference/release.md#the-per-push-workflow). The CI workflow's runs judge what the per-push workflow can't.
 

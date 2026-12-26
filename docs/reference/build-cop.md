@@ -68,7 +68,7 @@ A run none of whose attempts ended in one of the three counts as neither, such a
 For a branch whose newest finished CI run failed:
 
 1. **A failed job could be flaky.** If no attempt after the first ended `success`, `failure`, or `timed_out`, the build cop runs the failed jobs again, or waits for a rerun that hasn't ended, as the paragraphs after this list describe. When the run tested one commit, the build cop tries the commit before it at the same time.
-2. **The run tested one commit.** If an attempt after the first failed or timed out, and the run's commit is the only one since the branch's last passing run, the build cop reverts it once the commit before it passes a job that failed while the commit fails it, as [Trying the commit before](#trying-the-commit-before) describes.
+2. **The run tested one commit.** If an attempt after the first failed or timed out, and the run's commit is the only one since the branch's last passing run, the build cop reverts it once the commit before it passes a job that failed while the commit fails it, as [Trying the commit before](#trying-the-commit-before) describes. For a job that didn't run in the last passing run, it goes by the commits since the job last passed: [A job that didn't run in the last passing run](#a-job-that-didnt-run-in-the-last-passing-run).
 3. **The run tested several commits.** Your CI tested a batch of commits in one run. The build cop finds the first one that fails, as [Bisecting a batch](#bisecting-a-batch) describes. Then it reverts that commit, and deletes its `bisect/` branches.
 4. **The commit before fails too.** A commit didn't break the branch when the commit before it fails the same jobs, so the build cop reverts nothing and reports the run: [A failure from outside the repository](#a-failure-from-outside-the-repository).
 5. **No trial shows the failure.** When the batch's last commit passes on a `bisect/` branch too, the build cop runs the branch's failed jobs once more, since the failure may have ended. When they fail again, the failure comes only on the branch, and the build cop reverts nothing and reports the run. It reports the run too when GitHub cancels that rerun and the run has had 3 attempts, and when a job that failed on the branch doesn't run there or is canceled in every attempt.
@@ -96,7 +96,7 @@ GitHub can create a run that the build cop asks for right after its revert at th
 
 When the commits a run tested hold a commit and its revert, the two together change nothing, so neither broke the branch. The build cop sets both aside and judges the commits left: when one is left, it reverts that one, and when none is, it reports the run. A revert of that revert, and a second revert of the commit, aren't set aside: the run tested what they change.
 
-A revert is one commit, `revert: SUBJECT`, where SUBJECT is the reverted commit's subject. Its body has the line `This reverts commit SHA.`, the failed jobs, and a link to the failed run. When the build cop couldn't try the commit before, the body says that too. Each job's name is on one line, with each run of whitespace in it as a single space. The build cop pushes the revert to the branch without force, and then starts your CI workflow on the branch, and your per-push workflow when you follow one. A revert that changes or may change a workflow file it pushes with a [GitHub App](#github-app)'s token, and then doesn't start a workflow: GitHub starts the workflows that run on a push, as it does for a person's push, and runs the build cop through `workflow_run` when your CI run ends.
+A revert is one commit, `revert: SUBJECT`, where SUBJECT is the reverted commit's subject. Its body has the line `This reverts commit SHA.`, the failed jobs that the build cop reverts the commit for, and a link to the failed run. A job that failed in the same run, but that the commit didn't break, isn't in it. When the build cop couldn't try the commit before, the body says that too. Each job's name is on one line, with each run of whitespace in it as a single space. The build cop pushes the revert to the branch without force, and then starts your CI workflow on the branch, and your per-push workflow when you follow one. A revert that changes or may change a workflow file it pushes with a [GitHub App](#github-app)'s token, and then doesn't start a workflow: GitHub starts the workflows that run on a push, as it does for a person's push, and runs the build cop through `workflow_run` when your CI run ends.
 
 When another push reached the branch first, or git fails to push the revert and GitHub gives no refusal, the build cop doesn't push, writes a warning, and succeeds. Its summary says that its next run decides again on the branch's tip as it stands. When GitHub refuses the push, for example because of a rule of the branch, or answers the push's request with a status of 401, 403, or 404, as it does for a token that may not push, the run fails, since its next run would push the same revert and be refused again.
 
@@ -133,6 +133,31 @@ When GitHub refuses the [GitHub App](#github-app) that a try's branch needs, the
 A run that never started has no jobs to compare, so the build cop judges its commit without this try.
 
 With `revert: false`, the build cop doesn't try a commit, and its summary says which one it would try.
+
+### A job that didn't run in the last passing run
+
+GitHub counts a run as passed when it skipped a job in it, such as one whose `if:` was false or that runs only when certain files change. Such a run doesn't show that the job passed, and neither does a run whose workflow lacks the job. So the build cop reverts a commit for a failed job only when it has seen that job run and pass without the commit.
+
+For each red run, it asks GitHub for the jobs of the branch's last passing run. When every job that failed passed there, it goes on as [What a run does](#what-a-run-does) says. Otherwise, it judges the failed jobs apart:
+
+1. **The jobs that passed in the last passing run** come first. The build cop judges them by the commits since that run.
+2. **Each other job** is judged by the commits since the newest earlier run in which it passed, even when that run failed at another job. When that is one commit, the build cop tries the commit before it, and when it is several, it [bisects](#bisecting-a-batch) them, so it may revert a commit from before the last passing run.
+3. **A job that passed in no earlier run** leaves the build cop nothing to go by. It reverts nothing for the job, and reports the run with the job's name. It looks only at runs from the last `days` days, and at no more than the last passing run and the 49 other runs before the red one that passed or failed most recently.
+
+The build cop takes the first of these steps that doesn't leave the branch to a person. When each does, it reports the first, and names the jobs of the third kind too.
+
+A commit that adds a job, or that gives one another name, as a new version in a matrix does, isn't reverted when that job fails, since no earlier run has a job of that name. The build cop reports the run.
+
+In this example, `package` runs only when a file in `pkg/` changes, and commit 3 broke it:
+
+| Commit | `test` | `package` | The run |
+| - | - | - | - |
+| 1 | passed | passed | passed |
+| 2 | passed | skipped | passed |
+| 3 | passed | skipped | passed |
+| 4 | passed | failed | failed |
+
+`package` last passed at commit 1, so the build cop bisects commits 2 to 4 and reverts commit 3. The job has to run on the `bisect/` branches for that: [What it needs from your CI](#what-it-needs-from-your-ci).
 
 ### A failure from outside the repository
 
@@ -204,10 +229,10 @@ With `revert: false`, the build cop doesn't push a branch or start a run, and it
 
 ### A per-push workflow
 
-With the `per-push-workflow` input, the build cop follows a second workflow, one that gives each push to a guarded branch a separate run, as [What it needs from a per-push workflow](#what-it-needs-from-a-per-push-workflow) describes. A red run of it shows the commit that broke the branch, so the build cop judges that commit alone and bisects nothing:
+With the `per-push-workflow` input, the build cop follows a second workflow, one that gives each push to a guarded branch a separate run, as [What it needs from a per-push workflow](#what-it-needs-from-a-per-push-workflow) describes. A red run of it shows the commit that broke the branch, so the build cop judges that commit alone, and bisects only for a job that the parent's run skipped:
 
 1. **A failed job could be flaky.** The build cop runs the failed jobs again, and waits for that rerun, by the same rules as for your CI workflow.
-2. **The parent's run passed.** When an attempt after the first failed or timed out, and the newest run of the per-push workflow on the branch before it, for another commit, is the run of the commit's parent and passed, the build cop reverts the commit once the parent passes again while the commit fails, tried with the per-push workflow: [Trying the commit before](#trying-the-commit-before).
+2. **The parent's run passed.** When an attempt after the first failed or timed out, and the newest run of the per-push workflow on the branch before it, for another commit, is the run of the commit's parent and passed, the build cop reverts the commit once the parent passes again while the commit fails, tried with the per-push workflow: [Trying the commit before](#trying-the-commit-before). When the parent's run skipped the job that failed, or lacks it, the build cop bisects the commits since the job last passed, with the per-push workflow: [A job that didn't run in the last passing run](#a-job-that-didnt-run-in-the-last-passing-run).
 3. **The parent's run failed.** The build cop judges the parent's run first, by these same steps, since the parent may be the commit that broke the branch.
 4. **The parent's run hasn't ended.** The build cop reverts nothing for the run, and its summary says which run it waits for.
 5. **The parent's run neither passed nor failed, and isn't queued or in progress.** Such a run isn't a parent's run, as [What a run does](#what-a-run-does) says of a run that counts as neither. GitHub canceled it, for one, and it never runs again. The build cop doesn't wait for it, and treats the red run as one with no run before it.
@@ -384,7 +409,7 @@ With `revert: true`, a run files an issue in your repository instead of failing,
 
 | What stopped the step | What the run does |
 | - | - |
-| A report that leaves a branch red for a person, such as a commit the build cop [never reverts](#what-it-never-reverts), a batch it can't bisect, a run that stays red after its reruns, a failure that no trial shows, a commit that never ran beside [the commit before](#trying-the-commit-before), or [a failure from outside the repository](#a-failure-from-outside-the-repository), with `revert: true` | Files an issue, or fails, with an error annotation for each report. With `revert: false`, it succeeds. |
+| A report that leaves a branch red for a person, such as a commit the build cop [never reverts](#what-it-never-reverts), a batch it can't bisect, a run that stays red after its reruns, a failure that no trial shows, a commit that never ran beside [the commit before](#trying-the-commit-before), a job that [passed in no earlier run](#a-job-that-didnt-run-in-the-last-passing-run), or [a failure from outside the repository](#a-failure-from-outside-the-repository), with `revert: true` | Files an issue, or fails, with an error annotation for each report. With `revert: false`, it succeeds. |
 | GitHub refused a push of a revert, or answered its request with a status of 401, 403, or 404 | Files an issue, or fails. The next run would push the same revert and be refused again. |
 | Another push reached the branch before a revert | Warns, and succeeds. The next run decides again on the branch's tip as it stands. With `revert: true`, it files an issue too, since the revert didn't happen. |
 | git failed to push a revert and GitHub gave no refusal | Warns, and succeeds. The next run decides again on the branch's tip as it stands. |
@@ -455,7 +480,7 @@ When a run has to judge whether a commit reverts a commit the run tested, becaus
 - A rerun of a run's failed jobs, and a run started with `workflow_dispatch`, each have a separate concurrency group. See [A concurrency group for reruns and started runs](#a-concurrency-group-for-reruns-and-started-runs).
 - It runs on pushes to `bisect/**` branches only when started with `workflow_dispatch`, so a `bisect/` branch doesn't start a second run.
 - Its job names stay the same from run to run. The build cop judges a commit by the names of the jobs that failed.
-- Its jobs run on `bisect/` branches as they do on the branches the build cop guards. When a job that your workflow leaves out there fails, such as one whose environment takes only `trunk`, the build cop can't find the commit of a batch that broke it, and reports the run. [Bisecting a batch](#bisecting-a-batch) says so.
+- Its jobs run on `bisect/` branches as they do on the branches the build cop guards. When a job that your workflow leaves out there fails, such as one whose environment takes only `trunk`, the build cop can't find the commit of a batch that broke it, and reports the run. [Bisecting a batch](#bisecting-a-batch) says so. Let a job that runs only when certain files change run in every run that `workflow_dispatch` started, by adding `github.event_name == 'workflow_dispatch' ||` in front of the condition in its `if:`.
 
 [Getting started](../getting-started.md) shows a CI workflow that does all six.
 
@@ -534,7 +559,7 @@ A red run that tested one commit may cost one more run of your workflow, on a `b
 
 While a failure from outside the repository lasts, each look costs one run of the failed jobs at one commit, five or six looks in 24 hours, so that nobody has to watch for the failure's end: [A failure from outside the repository](#a-failure-from-outside-the-repository).
 
-Each run makes a few dozen GitHub API requests, and bisecting a batch of N commits starts about log₂ N runs of your CI workflow, one for each commit it tries, with one more when the commit it finds is the first or the last of the batch, and runs the failed jobs of each that fails again. GitHub allows a run's token 1,000 API requests per hour in a repository, shared with your other workflows' runs.
+Each run makes a few dozen GitHub API requests. While a branch is red for a job that its last passing run skipped, it makes up to 50 more, one for each earlier run it looks at, or one for each 30 jobs of a run that has more. Bisecting a batch of N commits starts about log₂ N runs of your CI workflow, one for each commit it tries, with one more when the commit it finds is the first or the last of the batch, and runs the failed jobs of each that fails again. GitHub allows a run's token 1,000 API requests per hour in a repository, shared with your other workflows' runs.
 
 When a commit's line `This reverts commit SHA.` holds the SHA of a commit the failed run tested, the build cop fetches both commits and their parents with git, into a clone of the branch that it keeps apart from the clone that makes a revert, to tell whether it is a revert, once for each such pair in a run. It doesn't fetch anything for another SHA, however many lines a message holds. That fetch doesn't make an API request.
 

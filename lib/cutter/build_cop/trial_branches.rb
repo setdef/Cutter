@@ -7,6 +7,8 @@ module Cutter
         @github = github
       end
 
+      def any? = names.any?
+
       def there?(name) = names.include?(name)
 
       def created(name) = names << name

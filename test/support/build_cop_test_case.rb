@@ -41,11 +41,17 @@ class BuildCopTestCase < Minitest::Test
 
   def hold(**held) = @held.merge!(held)
 
-  def github = @github ||= FakeCIAttempts.new(**@held, jobs:, runs: { "trunk" => @held.fetch(:runs), **@tried })
+  def github = @github ||= FakeCIAttempts.new(**world, runs: { "trunk" => @held.fetch(:runs), **@tried })
+
+  def world
+    # Each job that is red in a run passed in the first, the last that passed.
+    every = [*jobs.values.flatten.map(&:to_s), "test", "lint"].uniq
+    { **@held, jobs:, passed: { 1 => every, **@held.fetch(:passed, {}) } }
+  end
 
   def jobs = { 9 => [], **@held.fetch(:jobs) }
 
-  def runs_on(branches) = @github = FakeCIAttempts.new(**@held, jobs:, runs: branches)
+  def runs_on(branches) = @github = FakeCIAttempts.new(**world, runs: branches)
 
   def trials = tried_in(@tried)
 

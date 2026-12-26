@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When every commit of a batch passes on its `bisect/` branch, the build cop runs the failed jobs on your branch once more, and reports the run only if they fail again: [Bisecting a batch](docs/reference/build-cop.md#bisecting-a-batch).
 - `cutter lint` checks your version files as they are on disk, so a project whose release would stop now fails here first. It fails for a file in `version-files` that isn't there or is a symbolic link, one with no line its entry describes, and one whose line states a version Cutter can't read, with the problem at its entry in the settings file and the texts Cutter looked for: [`cutter lint`](docs/reference/cli.md#cutter-lint).
 - The release workflow needs no GitHub App once `stable` is your default branch, nor to release from a release branch whose workflow files differ from trunk's. Cutter asks GitHub for each tag, move of `stable`, version commit, and carried fix with the run's token, and uses the App's token, if you gave one, only where GitHub refuses. GitHub can still refuse the run's token a commit with a workflow file that no branch's tip has, as when Cutter cuts a release branch after trunk changed a workflow file: [A GitHub App](docs/reference/release.md#a-github-app) lists each such step and how to check a commit.
+- When several jobs failed in a run, the message of the build cop's revert lists only those the reverted commit broke. Before, it listed every job that failed in the run: [What a run does](docs/reference/build-cop.md#what-a-run-does).
+
+### Fixed
+
+- The build cop never reverts a commit for a job that it hasn't seen pass without the commit. GitHub counts a run that skipped a job as passed, so before, the first commit after such a run could be reverted for a job that an earlier commit broke. The build cop now looks for the run in which the job last passed, and reverts the commit since then that broke it. When it finds none, as for a job that the commit adds, it reports the run and names the job: [A job that didn't run in the last passing run](docs/reference/build-cop.md#a-job-that-didnt-run-in-the-last-passing-run).
 
 ## [1.1.0] - 2026-12-26
 

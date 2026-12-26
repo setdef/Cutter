@@ -8,7 +8,8 @@ class FlakyTestCase < RetrialTestCase
 
   def initialize(name)
     super
-    hold(runs: [RERUN_PASSED, RUNS.last], branches: [BRANCH])
+    hold(runs: [RERUN_PASSED, RUNS.last], branches: [BRANCH],
+         attempts: { [2, 1] => Cutter::BuildCop::Attempt.new(1, "failure") })
     before([1, nil])
   end
 end

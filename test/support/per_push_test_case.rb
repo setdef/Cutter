@@ -10,7 +10,7 @@ class PerPushTestCase < BuildCopTestCase
 
   def initialize(name)
     super
-    hold(trunk: [BEFORE, PASSED, BROKE], jobs: { 12 => [TEST], 11 => [TEST] })
+    hold(trunk: [BEFORE, PASSED, BROKE], jobs: { 12 => [TEST] })
     pushes(again(12, BROKE, "failure"), ci_run(11, PASSED, "success"))
     tries(PASSED)
   end
@@ -24,7 +24,7 @@ class PerPushTestCase < BuildCopTestCase
     @tried = { "bisect/#{commit.sha}" => [ci_run(19, commit, "success")] }
   end
 
-  def jobs = { 19 => [], **super }
+  def jobs = { 10 => [], 11 => [], 19 => [], **super }
 
   def followed = [Cutter::BuildCop::PerPushBranch, "per-push.yml"]
 

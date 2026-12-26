@@ -17,7 +17,8 @@ class BuildCopCommandSharedBranchTest < BuildCopCommandTestCase
   def initialize(name)
     super
     @tried = {}
-    hold(trunk: [PASSED, FIRST, SECOND, THIRD, BROKE], pushes: { "per-push.yml" => per_push })
+    hold(trunk: [PASSED, FIRST, SECOND, THIRD, BROKE], pushes: { "per-push.yml" => per_push },
+         attempts: { [13, 1] => Cutter::BuildCop::Attempt.new(1, "failure") })
   end
 
   def test_makes_a_branch_again_that_the_other_workflows_step_deleted

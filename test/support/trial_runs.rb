@@ -21,7 +21,7 @@ class TrialRuns
 
   def by_branch = @runs
 
-  def jobs = { 2 => [TEST], **@runs.values.flatten.to_h { [it.id, it.failed? ? [TEST] : []] } }
+  def jobs = { 1 => [], 2 => [TEST], **@runs.values.flatten.to_h { [it.id, it.failed? ? [TEST] : []] } }
 
   def passed
     # Each job that passed ran beside the last failure.

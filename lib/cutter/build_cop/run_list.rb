@@ -25,8 +25,6 @@ module Cutter
         older(run).find { it.commit != run.commit }
       end
 
-      private
-
       def older(run) = @runs.drop_while { it.id != run.id }.drop(1)
     end
   end

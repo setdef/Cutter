@@ -36,8 +36,8 @@ module Cutter
 
       private
 
-      # @dynamic trials
-      attr_reader :trials
+      # @dynamic decision, trials
+      attr_reader :decision, :trials
     end
   end
 end
