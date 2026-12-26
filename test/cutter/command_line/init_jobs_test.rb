@@ -10,10 +10,10 @@ class InitJobsTest < InitWorkflowsTestCase
     assert_includes init[1], JOBS
   end
 
-  def test_labels_the_jobs_with_the_version_of_a_release
+  def test_says_to_add_jobs_pinned_at_the_tag_of_the_release_it_is
     built(Cutter::CommandLine::Build.new(version: "0.9.0", commit: PIN))
 
-    assert_includes init[1], "version.yml@#{PIN} # v0.9.0\n"
+    assert_includes init[1], JOBS.gsub("#{PIN} # unreleased", "v0.9.0")
   end
 
   def test_says_where_the_jobs_are_documented_without_a_commit

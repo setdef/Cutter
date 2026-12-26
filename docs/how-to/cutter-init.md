@@ -31,7 +31,7 @@ Delete these inputs from your workflows, which .config/cutter.yml would hold:
 Next, run cutter init without --dry-run to write .config/cutter.yml.
 ```
 
-The file holds only the settings in which `invoice` differs from the defaults: `changelog` is `CHANGELOG.md` already, so it stays out. Its first line points editors at Cutter's JSON Schema, at the commit the workflows pin, so that an editor completes and checks the file. Every string is in double quotes, so YAML reads each as the string it is, a title such as `no` or `1e3` included.
+The file holds only the settings in which `invoice` differs from the defaults: `changelog` is `CHANGELOG.md` already, so it stays out. Its first line points editors at Cutter's JSON Schema, at the release or commit the workflows pin, so that an editor completes and checks the file. Every string is in double quotes, so YAML reads each as the string it is, a title such as `no` or `1e3` included.
 
 When an input can't move into the file, such as a `title` whose value is an expression, `${{ ... }}`, which GitHub works out only in a run, `cutter init` lists it, and the others of its group, under `Keep these inputs`. Cutter reads the release settings all from the file or all from the inputs, and the build cop's the same way, so a group with one input that can't move stays on the workflows whole: [What `cutter init` writes](../reference/cli.md#what-cutter-init-writes).
 
@@ -81,7 +81,7 @@ Delete each input that `cutter init` listed to delete, and keep each one it list
 > [!WARNING]
 > **Pin Cutter v0.6.2 or later first.** Before v0.6.2, Cutter's workflows read the file in ways that can drop the settings you delete from `with:`, or ignore the inputs you keep, with no warning. `cutter init` can't learn which release a pin is, since it doesn't ask GitHub: [Pinning Cutter](../reference/README.md#pinning-cutter).
 
-For a project whose workflows call none of Cutter's, `cutter init` shows the version job and the release job instead, pinned at the commit of the `cutter` you ran, with `if: ${{ !cancelled() }}` on the release job. Add them under `jobs:` in your CI workflow, and put every job that builds or tests in the release job's `needs:`. [Getting started](../getting-started.md#3-add-the-ci-workflow) shows a whole CI workflow around them: the triggers, the concurrency group, and the jobs that test and build. For a build that writes the version the version job outputs, see [Publish your CI's build artifacts](publish-ci-artifacts.md).
+For a project whose workflows call none of Cutter's, `cutter init` shows the version job and the release job instead, pinned at the tag of the release your `cutter` came from, with `if: ${{ !cancelled() }}` on the release job. Add them under `jobs:` in your CI workflow, and put every job that builds or tests in the release job's `needs:`. [Getting started](../getting-started.md#3-add-the-ci-workflow) shows a whole CI workflow around them: the triggers, the concurrency group, and the jobs that test and build. For a build that writes the version the version job outputs, see [Publish your CI's build artifacts](publish-ci-artifacts.md).
 
 ## 5. Check, commit, and push
 

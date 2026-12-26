@@ -17,13 +17,12 @@ module Cutter
         @commit = commit
       end
 
-      def pin(trace) = Pin.new(@commit || TracedGit.new(@folder, trace).own_head, label)
-
-      private
-
-      def label = Tag.new(tag).version ? tag : @version
-
-      def tag = "v#{@version}"
+      def pin(trace)
+        # GitHub lets nobody move the tag of one of Cutter's releases. A build
+        # that is no release has only its commit to pin.
+        tag = "v#{@version}"
+        Tag.new(tag).version ? Pin.new(tag) : Pin.new(@commit || TracedGit.new(@folder, trace).own_head, @version)
+      end
     end
   end
 end

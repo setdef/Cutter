@@ -18,18 +18,17 @@ module Cutter
       OPTIONS: Array[Symbol]
 
       # Holds the help of `cutter init`, and `build`, the build of Cutter
-      # whose commit it pins.
+      # that it pins.
       def initialize: (?Build build) -> void
     end
 
     # One run of `cutter init`, with its options.
     class InitRun
-      # Returns the runner of `cutter init` that pins the commit of `build`,
-      # and raises UsageError for an operand, which `cutter init` takes none
-      # of.
+      # Returns the runner of `cutter init` that pins `build`, and raises
+      # UsageError for an operand, which `cutter init` takes none of.
       def self.for: (Build build) -> ^(Array[String], Options, Console) -> InitRun
 
-      # Holds `options`, writes to `console`, and pins the commit of `build`.
+      # Holds `options`, writes to `console`, and pins `build`.
       def initialize: (Options options, Console console, Build build) -> void
 
       # Writes the settings file, the one the options give with `--config`,
@@ -58,18 +57,18 @@ module Cutter
     end
 
     # What `cutter init` would write, from the repository's workflows that
-    # call Cutter, what the repository releases, and the commit of Cutter
-    # to pin.
+    # call Cutter, what the repository releases, and the release or commit
+    # of Cutter to pin.
     class Draft
       # Holds `calls`, the workflows' calls of Cutter; `choice`, which says
-      # what the repository releases; and `pin`, the commit of Cutter whose
-      # schema the file names when the workflows pin no one commit.
+      # what the repository releases; and `pin`, the release or commit of
+      # Cutter whose schema the file names when the workflows don't pin one.
       def initialize: (WorkflowCalls calls, LayoutChoice choice, Pin pin) -> void
 
       # Returns the InputMoves of the workflows' inputs.
       def moves: () -> InputMoves
 
-      # Returns the jobs to add, pinned at the build's commit, when no
+      # Returns the jobs to add, pinned as the build pins Cutter, when no
       # workflow calls Cutter, and otherwise nil.
       def jobs: () -> JobLines?
 
@@ -98,7 +97,7 @@ module Cutter
 
     # The jobs `cutter init` says to add to the CI workflow of a project
     # whose workflows call none of Cutter's: the version and release jobs,
-    # pinned at a commit of Cutter.
+    # pinned at a release or commit of Cutter.
     class JobLines
       # Where Cutter's documentation shows the jobs.
       GUIDE: String
@@ -110,13 +109,13 @@ module Cutter
       def initialize: (Pin pin) -> void
 
       # Returns the jobs' lines, indented to go under `jobs:`, each `uses:`
-      # pinned at the pin's commit with its label in a comment, or nil when
-      # the pin has no commit.
+      # with the pin's text after its `@`, or nil when there is nothing to
+      # pin.
       def lines: () -> String?
 
       # Returns a blank line, then what to add: the jobs' lines after a line
-      # that says where they go, or, without a commit, a line that says where
-      # GUIDE shows them.
+      # that says where they go, or, with nothing to pin, a line that says
+      # where GUIDE shows them.
       def text: () -> String
 
       @pin: Pin
@@ -127,12 +126,13 @@ module Cutter
       # Where GitHub reads a repository's workflows: `.github/workflows`.
       FOLDER: String
 
-      # A commit's full SHA.
-      COMMIT: Regexp
+      # A ref that stands for one version of Cutter: a commit's full SHA, or
+      # the tag of a release, such as `v0.9.0`.
+      FIXED: Regexp
 
-      # Returns the one ref of `refs`, when there is one and it is a
-      # commit's full SHA, and otherwise nil.
-      def self.commit: (Array[String] refs) -> String?
+      # Returns the one ref of `refs`, when there is one and it matches FIXED,
+      # and otherwise nil.
+      def self.fixed: (Array[String] refs) -> String?
 
       # Reads each `.yml` and `.yaml` file in FOLDER at `root`, in the order
       # of their names. Raises Refusal as WorkflowFile#calls does.
@@ -150,8 +150,8 @@ module Cutter
       # replaces.
       def moves: () -> InputMoves
 
-      # Returns the commit every job pins Cutter at, when they pin one, by
-      # its full SHA, and otherwise nil.
+      # Returns the ref every job pins Cutter at, when they pin one that
+      # matches FIXED, and otherwise nil.
       def pinned: () -> String?
 
       @calls: Array[CutterCall]
@@ -516,8 +516,7 @@ module Cutter
       end
     end
 
-    # The build of Cutter that `cutter` runs, whose commit `cutter init`
-    # pins.
+    # The build of Cutter that `cutter` runs, which `cutter init` pins.
     class Build
       # The root folder of the checkout of Cutter this code is in, when it
       # is in one.
@@ -528,41 +527,38 @@ module Cutter
       # Dispatch::COMMIT give them.
       def initialize: (?String folder, ?version: String, ?commit: String?) -> void
 
-      # Returns the Pin: the commit a release was built from, or else the
-      # commit checked out in the folder, when it is the root of a git
-      # repository, or else none; labeled `v` and the version for a
-      # release, and otherwise with the version as it is, such as
-      # `unreleased` for a checkout. Writes each git command to `trace`.
+      # Returns the Pin: the tag of the release it is, such as `v0.9.0`, or
+      # else the commit it was built from, or the commit checked out in the
+      # folder, when it is the root of a git repository, with the version as
+      # it is for a note, such as `unreleased`, or else none. Writes each git
+      # command to `trace`.
       def pin: (IO | StringIO trace) -> Pin
 
       @folder: String
       @version: String
       @commit: String?
-
-      private def label: () -> String
-
-      private def tag: () -> String
     end
 
-    # A commit of Cutter that `cutter init` pins, and its label.
+    # A release or commit of Cutter that `cutter init` pins.
     class Pin
-      # Holds `commit`, a full SHA, or nil, and `label`, such as `v0.9.0`.
-      def initialize: (String? commit, String label) -> void
+      # Holds `ref`, a release's tag, a commit's full SHA, or nil for nothing
+      # to pin, and `note`, what a comment after it says, or nil.
+      def initialize: (String? ref, ?String? note) -> void
 
-      # The full SHA of the commit, or nil.
-      attr_reader commit: String?
+      # The release's tag or the commit's full SHA, or nil.
+      attr_reader ref: String?
 
-      # What a workflow's comment says of the commit: `v` and a version,
-      # or `unreleased`.
-      attr_reader label: String
+      # Returns what follows the `@` of a workflow's `uses:`: the ref, and the
+      # note, when there is one, in a comment after it.
+      def to_s: () -> String
 
       # Returns the comment that points editors at Cutter's JSON Schema at
-      # the commit, `# yaml-language-server: $schema=` and its address, or
-      # nil without a commit.
+      # the ref, `# yaml-language-server: $schema=` and its address, or nil
+      # without a ref.
       def schema: () -> String?
 
-      @commit: String?
-      @label: String
+      @ref: String?
+      @note: String?
     end
 
     # git, in a folder, which writes each command it runs to a trace first.

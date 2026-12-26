@@ -17,7 +17,7 @@ Other computers, such as an Intel Mac, or Linux with musl, as Alpine has, have n
 
 A release that publishes `cutter` lists the four archives under **Assets**, beside `SHA256SUMS`, which holds each file's SHA-256 checksum. Earlier releases have no archive of `cutter`.
 
-Use the `cutter` of the release your workflows pin. `cutter lint` checks by the rules of the release it came from, so a newer one can pass a setting that the workflows you pin refuse, and `cutter init` pins the jobs it shows at the commit of the release it came from. The commands in this guide download the newest release; for another, replace `latest/download` in each address with `download/` and the release's tag.
+Use the `cutter` of the release your workflows pin. `cutter lint` checks by the rules of the release it came from, so a newer one can pass a setting that the workflows you pin refuse, and `cutter init` pins the jobs it shows at the tag of the release it came from. The commands in this guide download the newest release; for another, replace `latest/download` in each address with `download/` and the release's tag.
 
 ## On Linux or macOS
 

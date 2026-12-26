@@ -106,8 +106,9 @@ module Cutter
       VERSION: String
 
       # The full SHA of the commit of Cutter a release of `cutter` was built
-      # from, which `cutter init` pins its workflow lines and the schema at.
-      # A checkout has none, and Build asks git instead.
+      # from, which `cutter init` pins its workflow lines and the schema at
+      # when the build is no release. A checkout has none, and Build asks git
+      # instead.
       COMMIT: String?
 
       # Writes to `console`, and runs each of `commands` by its name.

@@ -3,18 +3,20 @@
 module Cutter
   module CommandLine
     class Pin
-      def initialize(commit, label)
-        @commit = commit
-        @label = label
+      def initialize(ref, note = nil)
+        @ref = ref
+        @note = note
       end
 
-      # @dynamic commit, label
-      attr_reader :commit, :label
+      # @dynamic ref
+      attr_reader :ref
+
+      def to_s = @note ? "#{@ref} # #{@note}" : @ref.to_s
 
       def schema
-        return unless @commit
+        return unless @ref
 
-        "# yaml-language-server: $schema=https://raw.githubusercontent.com/setdef/Cutter/#{@commit}/schema/" \
+        "# yaml-language-server: $schema=https://raw.githubusercontent.com/setdef/Cutter/#{@ref}/schema/" \
           "cutter.schema.json"
       end
     end

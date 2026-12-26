@@ -7,7 +7,7 @@ class AppSource
   SHIPPED: Array[String]
 
   # The file, from the root, that holds the version `cutter --version` shows
-  # and the commit `cutter init` pins.
+  # and the commit `cutter init` pins for a build that no release names.
   DISPATCH: String
 
   # Fledge's settings for the app, from the root, without the version.
@@ -19,10 +19,11 @@ class AppSource
   # or a commit that doesn't have its form.
   def initialize: (String root, String version, String commit) -> void
 
-  # Writes the folder at `folder`, which doesn't exist yet. Its code shows the
-  # release's version, or else the commit's first seven characters, and pins
-  # the commit, and its settings hold the release's version, or none. Raises
-  # RuntimeError when the code has no line to stamp for either.
+  # Writes the folder at `folder`, which doesn't exist yet. Its code shows and
+  # pins the release's version, or else shows the commit's first seven
+  # characters and pins the commit, and its settings hold the release's
+  # version, or none. Raises RuntimeError when the code has no line to stamp
+  # for either.
   def write: (String folder) -> void
 
   @root: String

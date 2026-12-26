@@ -26,12 +26,6 @@ class InitWorkflowReadingTest < InitWorkflowsTestCase
                  init("--changelog", "CHANGELOG.md")
   end
 
-  def test_pins_the_schema_at_cutters_commit_when_the_workflows_pin_no_one_commit
-    workflow("ci.yml", RELEASE.sub("version.yml@#{CALLED}", "version.yml@v0.8.3"))
-
-    assert_equal SCHEMA, init.last.lines.first
-  end
-
   def test_reads_no_job_that_calls_another_repositorys_workflow
     workflow("ci.yml", RELEASE.gsub("setdef/Cutter/", "acme/Cutter/").gsub("uses: setdef", "uses: ./x"))
 

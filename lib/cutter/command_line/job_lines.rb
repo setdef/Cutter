@@ -4,7 +4,7 @@ module Cutter
   module CommandLine
     class JobLines
       # Where Cutter's documentation shows the jobs, for a build of Cutter
-      # with no commit to pin.
+      # with nothing to pin.
       GUIDE = "https://github.com/setdef/Cutter/blob/trunk/docs/getting-started.md"
 
       # The jobs, as docs/getting-started.md shows them, indented to go
@@ -32,8 +32,7 @@ module Cutter
       end
 
       def lines
-        commit = @pin.commit
-        format(JOBS, pin: "#{commit} # #{@pin.label}") if commit
+        format(JOBS, pin: @pin) if @pin.ref
       end
 
       def text

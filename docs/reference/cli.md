@@ -225,7 +225,7 @@ It asks again after an answer that isn't a choice's number. You can answer with 
 
 **The file:** `.config/cutter.yml`, or the file you give with `--config`, read from the folder you give with `-C`. `cutter init` makes each folder of the path that is missing. It writes the file under another name beside it and then renames it, so an interrupted `cutter init` leaves the settings file whole or absent. The file holds:
 
-- a first line that holds the address of Cutter's JSON Schema for editors, `schema/cutter.schema.json`, at the commit every job that calls Cutter pins, when they pin one commit by its full SHA, and otherwise at the commit of Cutter that `cutter` was built from; with neither, the line is left out;
+- a first line that holds the address of Cutter's JSON Schema for editors, `schema/cutter.schema.json`, at the release's tag or the commit's full SHA that every job that calls Cutter pins, when they all pin the same one, and otherwise at the tag of the release `cutter` came from. A `cutter` that came from no release uses the commit it was built from, and with no such commit, the line is left out;
 - each setting whose value differs from the default of the input it replaces, every string in double quotes; and
 - `{}`, when no setting differs.
 
@@ -235,7 +235,7 @@ When the file exists, `cutter init` doesn't write it, and exits with 1, unless y
 
 When two jobs give one setting two values, `cutter init` stops with exit status 2 and a message that lists both: `the release job in .github/workflows/ci.yml gives title "Invoice", and the release job in .github/workflows/other.yml gives "Receipt"`.
 
-**The jobs to add,** for a repository whose workflows call none of Cutter's: the version job and the release job, with `if: ${{ !cancelled() }}` on the release job, each `uses:` pinned at the commit of Cutter that `cutter` was built from, with the release's tag in a comment, as [Getting started](../getting-started.md) shows them in a whole CI workflow. `cutter` run from a copy of Cutter's repository pins the commit checked out there, with `unreleased` in the comment.
+**The jobs to add,** for a repository whose workflows call none of Cutter's: the version job and the release job, with `if: ${{ !cancelled() }}` on the release job, each `uses:` pinned at the tag of the release `cutter` came from. [Getting started](../getting-started.md) shows the jobs in a whole CI workflow. `cutter` run from a copy of Cutter's repository pins the full SHA of the commit checked out there, with `unreleased` in a comment.
 
 ### What `cutter init` answers
 
@@ -426,7 +426,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 | `text` | What the file holds, or with `--dry-run` would hold. |
 | `delete` | Each input to delete from your workflows, since the file holds it: its workflow's `file`, its `job`, and the `input`'s name. |
 | `keep` | Each input to keep, with the same keys, and `reason`: why it can't move, or `null` for an input that stays only because another of its group can't. |
-| `add` | The lines of the jobs to add to your CI workflow, indented to go under `jobs:`, as one string; or `null` when your workflows call Cutter, or `cutter` has no commit to pin. |
+| `add` | The lines of the jobs to add to your CI workflow, indented to go under `jobs:`, as one string; or `null` when your workflows call Cutter, or `cutter` has no release or commit to pin. |
 
 ## Environment
 

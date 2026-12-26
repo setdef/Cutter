@@ -38,8 +38,8 @@ module Cutter
 
       def schema
         # An editor checks the file against the schema of the Cutter the
-        # workflows pin, when they pin one commit.
-        Pin.new(@calls.pinned || @pin.commit, @pin.label).schema
+        # workflows pin, when they pin one release or commit.
+        Pin.new(@calls.pinned || @pin.ref).schema
       end
     end
   end

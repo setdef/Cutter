@@ -17,8 +17,15 @@ class AppSourceTest < AppSourceTestCase
     assert_equal "cutter 0123456\n", cutter("--version").first
   end
 
-  def test_stamps_the_commit_that_init_pins
+  def test_stamps_the_release_that_init_pins
     write("0.9.0")
+    out, = ScratchRepository.open({ "CHANGELOG.md" => "# Changelog\n" }) { cutter("init", "-C", it, "--dry-run") }
+
+    assert_includes out, "version.yml@v0.9.0\n"
+  end
+
+  def test_stamps_the_commit_that_init_pins_in_a_build_no_release_names
+    write("")
     out, = ScratchRepository.open({ "CHANGELOG.md" => "# Changelog\n" }) { cutter("init", "-C", it, "--dry-run") }
 
     assert_includes out, "setdef/Cutter/#{COMMIT}/schema/cutter.schema.json"

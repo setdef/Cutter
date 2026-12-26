@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "../tag"
 require_relative "input_moves"
 require_relative "workflow_file"
 
@@ -9,10 +10,11 @@ module Cutter
       # Where GitHub reads a repository's workflows.
       FOLDER = ".github/workflows"
 
-      # A commit's full SHA, the pin Cutter's reference asks for.
-      COMMIT = /\A\h{40}\z/
+      # A commit's full SHA, or a release's tag. A branch, such as trunk, moves
+      # on from the Cutter the workflows ran.
+      FIXED = /\A(?:\h{40}\z|#{Tag::VERSION})/
 
-      def self.commit(refs) = (refs.first if refs.one? && refs.all?(COMMIT))
+      def self.fixed(refs) = (refs.first if refs.one? && refs.all?(FIXED))
 
       def initialize(root)
         folder = File.join(root, FOLDER)
@@ -26,7 +28,7 @@ module Cutter
 
       def moves = InputMoves.new(@calls.flat_map(&:inputs))
 
-      def pinned = WorkflowCalls.commit(@calls.map(&:ref).uniq)
+      def pinned = WorkflowCalls.fixed(@calls.map(&:ref).uniq)
     end
   end
 end
