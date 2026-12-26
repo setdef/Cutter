@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - While a failure from outside your repository lasts, the build cop goes on looking for its end when GitHub cancels the failed job because another job of its matrix failed first. Before, it left the branch to you once the run at the commit before had 3 attempts: [A failure from outside the repository](docs/reference/build-cop.md#a-failure-from-outside-the-repository).
+
+## [2.1.1] - 2026-12-26
+
+### Fixed
+
 - A failure from outside your repository that fails one job at every commit, such as a security advisory, no longer keeps a commit that broke another job on the branch. When the build cop finds no commit to blame for the failed jobs together, it judges each alone, by the commits since that job last passed, also when no run has passed as a whole for days: [A job that didn't run in the last passing run](docs/reference/build-cop.md#a-job-that-didnt-run-in-the-last-passing-run).
 
 ## [2.1.0] - 2026-12-26
@@ -644,7 +649,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v2.1.1...HEAD
+[2.1.1]: https://github.com/setdef/Cutter/releases/tag/v2.1.1
 [2.1.0]: https://github.com/setdef/Cutter/releases/tag/v2.1.0
 [2.0.0]: https://github.com/setdef/Cutter/releases/tag/v2.0.0
 [1.1.0]: https://github.com/setdef/Cutter/releases/tag/v1.1.0
