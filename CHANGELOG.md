@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.9.2] - 2026-12-27
+
 ### Fixed
 
 - `cutter connect homebrew`, `scoop`, and `winget` no longer store a secret in an environment that takes protected branches alone while your trunk has no branch protection rule, since GitHub then may let every branch in. They say what to change.
@@ -796,7 +798,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v2.9.1...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v2.9.2...HEAD
+[2.9.2]: https://github.com/setdef/Cutter/releases/tag/v2.9.2
 [2.9.1]: https://github.com/setdef/Cutter/releases/tag/v2.9.1
 [2.9.0]: https://github.com/setdef/Cutter/releases/tag/v2.9.0
 [2.8.0]: https://github.com/setdef/Cutter/releases/tag/v2.8.0
