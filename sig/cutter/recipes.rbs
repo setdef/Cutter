@@ -126,6 +126,44 @@ module Cutter
       private def spelled: (String other) -> String
     end
 
+    # A string of a recipe, in its place, such as Homebrew::Token.
+    interface _Text
+      # Returns what the string says.
+      def text: () -> String
+
+      # Returns the edit that puts `other` in its place.
+      def edit: (String other) -> Edit
+    end
+
+    # An address of a release's file on GitHub in a recipe, with its hash.
+    class Source
+      # Returns the source that the strings `url` and `hash` state, or nil when
+      # `url` is no such address. For an address with no hash, Cutter says
+      # that it `unpaired`.
+      def self.of: (_Text url, _Text? hash, String unpaired) -> Source?
+
+      # Holds `address`, which the string `url` is, `hash`, if any, and what
+      # Cutter says of an address with none.
+      def initialize: (Address address, _Text url, _Text? hash, String unpaired) -> void
+
+      # Returns the version of the address's release.
+      def version: () -> Version
+
+      # Returns whether the address is of a release of the package that
+      # `release` is of.
+      def of?: (Release release) -> bool
+
+      # Returns the edits that put in the address and the hash of the same
+      # file of `release`. Raises Unpublishable when the address has no hash,
+      # or `release` lacks the file.
+      def edits: (Release release) -> Array[Edit]
+
+      @address: Address
+      @url: _Text
+      @hash: _Text?
+      @unpaired: String
+    end
+
     # The tag of a release that the run published.
     class PublishedTag
       # Matches a tag without its package's prefix.
@@ -242,6 +280,10 @@ module Cutter
 
       # Returns the address of the repository's page.
       def page: () -> String
+
+      # Returns the address under which GitHub serves the files of the release
+      # of `tag`, with the slash of a package's tag as GitHub writes it there.
+      def folder_of: (PublishedTag tag) -> String
 
       # Returns the repository's description on one line, empty for none.
       def description: () -> String

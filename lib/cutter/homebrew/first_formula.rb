@@ -14,7 +14,7 @@ module Cutter
       def initialize(project, release, archives)
         @project = project
         @archives = archives
-        @downloads = Downloads.new(project.page, release, archives)
+        @downloads = Downloads.new(project, release, archives)
       end
 
       def formula(folder)

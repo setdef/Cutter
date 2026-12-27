@@ -48,6 +48,9 @@ module Cutter
       # The kinds of token that may come between a stanza's name and its text.
       BETWEEN: Array[Symbol]
 
+      # What Cutter says of an address that no hash follows.
+      UNPAIRED: String
+
       # Reads `text`, a formula.
       def self.of: (String text) -> Stanzas
 
@@ -57,7 +60,7 @@ module Cutter
 
       # Returns each address of the releases of the package that `release` is
       # of, where the address is a plain string.
-      def sources_of: (Recipes::Release release) -> Array[Source]
+      def sources_of: (Recipes::Release release) -> Array[Recipes::Source]
 
       # Returns each version that the formula states as a plain string.
       def versions: () -> Array[Token]
@@ -73,32 +76,6 @@ module Cutter
       private def texts: () -> Array[Array[Token?]]
 
       private def named: (*String names) -> Array[Stanza]
-    end
-
-    # An address of a release's file on GitHub in a formula, with its hash.
-    class Source
-      # Returns the source that the strings `url` and `hash` state, or nil when
-      # `url` is no such address.
-      def self.of: (Token url, Token? hash) -> Source?
-
-      # Holds `address`, which the string `url` is, and `hash`, if any.
-      def initialize: (Recipes::Address address, Token url, Token? hash) -> void
-
-      # Returns the version of the address's release.
-      def version: () -> Version
-
-      # Returns whether the address is of a release of the package that
-      # `release` is of.
-      def of?: (Recipes::Release release) -> bool
-
-      # Returns the edits that put in the address and the hash of the same
-      # file of `release`. Raises Unpublishable when the address has no hash,
-      # or `release` lacks the file.
-      def edits: (Recipes::Release release) -> Array[Recipes::Edit]
-
-      @address: Recipes::Address
-      @url: Token
-      @hash: Token?
     end
 
     # A formula in a tap.
@@ -142,7 +119,7 @@ module Cutter
       @stanzas: Stanzas
       @release: Recipes::Release
 
-      private def found: () -> Array[Source]
+      private def found: () -> Array[Recipes::Source]
 
       private def sources: () -> Array[Recipes::Edit]
 
@@ -218,9 +195,8 @@ module Cutter
 
     # The addresses and hashes of a release's archives, as a formula has them.
     class Downloads
-      # Holds those of `archives`, files of `release`, in the repository whose
-      # page is at `page`.
-      def initialize: (String page, Recipes::Release release, Archives archives) -> void
+      # Holds those of `archives`, files of `release`, a release of `project`.
+      def initialize: (Recipes::Project project, Recipes::Release release, Archives archives) -> void
 
       # Returns the lines that a formula starts with. Raises Unpublishable as
       # Recipes::Release#digest does.

@@ -16,6 +16,8 @@ module Cutter
 
       def page = "https://github.com/#{name}"
 
+      def folder_of(tag) = "#{page}/releases/download/#{tag.to_s.gsub('/', '%2F')}"
+
       def description = @repository["description"].to_s.split.join(" ")
 
       def license

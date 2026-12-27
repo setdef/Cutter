@@ -3,9 +3,8 @@
 module Cutter
   module Homebrew
     class Downloads
-      def initialize(page, release, archives)
-        # GitHub writes the slash in a package's tag so in an address.
-        @folder = "#{page}/releases/download/#{release.tag.to_s.gsub('/', '%2F')}"
+      def initialize(project, release, archives)
+        @folder = project.folder_of(release.tag)
         @release = release
         @archives = archives
       end
