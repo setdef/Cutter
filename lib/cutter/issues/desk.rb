@@ -24,14 +24,17 @@ module Cutter
 
       def tell(concerns, cleared)
         open = Listing.new(@tracker.open_issues)
-        clear(open, cleared)
+        # What the run found gone in one place and met in another isn't gone.
+        clear(open, cleared, concerns.map(&:marker))
         # Cutter files an issue for each concern, so a person hears of it and the run needn't fail.
         concerns.map { file(it, open) }.max.to_i
       rescue GitHub::Error
         failed.after(concerns)
       end
 
-      def clear(open, cleared) = open.each_about(cleared) { @changes.close(it) }
+      def clear(open, cleared, met)
+        open.each_about(cleared) { |issue| @changes.close(issue) if met.none? { issue.for?(it) } }
+      end
 
       def file(concern, open)
         issue = open.about(concern.marker)

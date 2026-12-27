@@ -144,8 +144,8 @@ module Cutter
       def initialize: (_Tracker tracker, String run, Step step, ?singleton(Failure) failure) -> void
 
       # Lists the open issues once. Closes the open issue of each key in
-      # `cleared`, with a line that says this run found the problem gone.
-      # Then, for each of `concerns`, edits the body of the open issue whose
+      # `cleared`, with a line that says this run found the problem gone,
+      # unless one of `concerns` is for that key too. Then, for each of `concerns`, edits the body of the open issue whose
       # marker is the concern's, or else files one. Writes a line of the
       # summary for each change. A failed edit or close is a warning, since
       # the open issue is still there for a person to read, or a later run
@@ -159,7 +159,7 @@ module Cutter
       def settle: (Array[Concern] concerns, Array[String] cleared, Integer _status) -> Integer
 
       private def tell: (Array[Concern] concerns, Array[String] cleared) -> Integer
-      private def clear: (Listing open, Array[String] cleared) -> void
+      private def clear: (Listing open, Array[String] cleared, Array[Marker] met) -> void
       private def file: (Concern concern, Listing open) -> Integer
       private def failed: () -> Failure
 
