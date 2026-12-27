@@ -21,7 +21,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   rubygems:
     needs: release
     if: needs.release.outputs.published == 'true'
-    uses: setdef/Cutter/.github/workflows/rubygems.yml@v2.12.1
+    uses: setdef/Cutter/.github/workflows/rubygems.yml@v2.12.2
     permissions:
       contents: read
       id-token: write
@@ -112,7 +112,7 @@ To see which gems a build would put on RubyGems.org before you release it, let y
      rubygems:
        needs: release
        if: needs.release.outputs.published == 'true' || inputs.preview
-       uses: setdef/Cutter/.github/workflows/rubygems.yml@v2.12.1
+       uses: setdef/Cutter/.github/workflows/rubygems.yml@v2.12.2
        permissions:
          contents: read
          id-token: write
