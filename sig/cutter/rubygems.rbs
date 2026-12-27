@@ -205,9 +205,6 @@ module Cutter
 
   # A release, as GitHub lists it.
   class ListedRelease
-    # Matches a gem's name.
-    NAME: Regexp
-
     # Reads `release`, GitHub's object for the release of `version`.
     def initialize: (Hash[String, untyped] release, Version version) -> void
 
@@ -219,7 +216,7 @@ module Cutter
 
     @assets: Array[Hash[String, untyped]]
 
-    private def named: () -> Hash[String, Array[Hash[String, untyped]]]
+    private def files: () -> Array[GitHub::ReleaseFile]
   end
 
   # One gem of a release, in a file for each of its platforms.
@@ -232,6 +229,14 @@ module Cutter
 
     # The one Untold that every push uses.
     UNTOLD: Untold
+
+    # Matches a gem's name.
+    NAME: Regexp
+
+    # Returns a gem for each name among `files`, gems of the release of
+    # `version`, as `gem build` names them. A file named for no gem of the
+    # version is a gem of its own, under the file's name.
+    def self.of: (Version version, Array[GitHub::ReleaseFile] files) -> Array[ReleasedGem]
 
     # Holds the `files` of the gem `name` in the release of `version`.
     def initialize: (String name, Version version, Array[GitHub::ReleaseFile] files) -> void
@@ -248,11 +253,17 @@ module Cutter
     # Returns the names of the gem's files.
     def files: () -> Array[String]
 
+    # Returns true when a file is named for the gem and the version.
+    def named?: () -> bool
+
     # Pushes each file, as GemFile#push does, through `files` and
-    # `registry`, and returns the problems.
-    def push: (_ReleaseFiles files, _Registry registry) -> Array[String]
+    # `registry`, writing how each went through `step`, and returns the
+    # problems.
+    def push: (_ReleaseFiles files, _Registry registry, ?_PushNews step) -> Array[String]
 
     @files: Array[GitHub::ReleaseFile]
+
+    private def spelled: () -> String
   end
 
   # RubyGems.org, the registry of Ruby's gems.

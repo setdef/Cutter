@@ -1,10 +1,9 @@
 # frozen_string_literal: true
 
 require "English"
-require_relative "gem_file"
 require_relative "github/error"
 require_relative "release_tag"
-require_relative "version_spelling"
+require_relative "released_gem"
 
 module Cutter
   class GemRelease
@@ -29,10 +28,7 @@ module Cutter
     private
 
     def pushed(gems, files, registry)
-      # RubyGems names a gem of a pre-release for its own spelling of the
-      # version, such as 2.0.0.pre.beta.1.
-      spelled = VersionSpelling::RUBYGEMS.spelled(@version)
-      gems.filter_map { GemFile.new(it, spelled, @step).push(files, registry) }
+      ReleasedGem.of(@version, gems).flat_map { it.push(files, registry, @step) }
     end
 
     def gems(files)

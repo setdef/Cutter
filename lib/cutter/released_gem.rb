@@ -13,6 +13,18 @@ module Cutter
 
     UNTOLD = Untold.new
 
+    # A gem's name, as RubyGems allows one.
+    NAME = /[A-Za-z0-9._-]+?/
+
+    def self.of(version, files)
+      spelled = VersionSpelling::RUBYGEMS.spelled(version)
+      # `gem build` names a file for the gem's name, its version, and, for a
+      # gem of one platform, the platform. A file that isn't named so is on
+      # its own.
+      named = /\A(#{NAME})-#{Regexp.escape(spelled)}(?:-[^-].*)?\.gem\z/
+      files.group_by { it.name[named, 1] || it.name }.map { |name, of_name| new(name, version, of_name) }
+    end
+
     def initialize(name, version, files)
       @name = name
       @version = version
@@ -26,9 +38,18 @@ module Cutter
 
     def files = @files.map(&:name)
 
-    def push(files, registry)
-      spelled = VersionSpelling::RUBYGEMS.spelled(version)
-      @files.filter_map { GemFile.new(it, spelled, UNTOLD).push(files, registry) }
+    def named? = @files.any? { it.name.start_with?("#{name}-#{spelled}") }
+
+    def push(files, registry, step = UNTOLD)
+      @files.filter_map { GemFile.new(it, spelled, step).push(files, registry) }
+    end
+
+    private
+
+    def spelled
+      # RubyGems names a gem of a pre-release for its own spelling of the
+      # version, such as 2.0.0.pre.beta.1.
+      VersionSpelling::RUBYGEMS.spelled(version)
     end
   end
 end
