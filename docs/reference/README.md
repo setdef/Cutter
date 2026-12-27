@@ -45,7 +45,7 @@ The default matters to a job only when neither the workflow nor the job has a `p
 
 ## Pinning Cutter
 
-Pin each `uses:` line that calls Cutter, or that has its action, at the tag of a release, as `setdef/Cutter/.github/workflows/build-cop.yml@v2.8.0` does, and pin them all at the same release. In the pages at a release's tag, every example pins that release.
+Pin each `uses:` line that calls Cutter, or that has its action, at the tag of a release, as `setdef/Cutter/.github/workflows/build-cop.yml@v2.9.0` does, and pin them all at the same release. In the pages at a release's tag, every example pins that release.
 
 **The tag is safe to pin because GitHub lets nobody move it.** Every release of Cutter from v0.10.0 on is immutable: nobody, with push access to Cutter or without, can move its tag to another commit, delete the tag while the release exists, or use the tag's name again after that ([Immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)). GitHub shows **Immutable** on the page of such a release. Don't pin a branch, such as `trunk`, since its code changes with each push.
 
