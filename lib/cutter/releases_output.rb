@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "json"
+require_relative "unknown_release"
 
 module Cutter
   class ReleasesOutput
@@ -15,7 +16,7 @@ module Cutter
 
     def initialize(text)
       @releases = ReleasesOutput.parsed(text)
-      raise ArgumentError, UNREAD unless @releases.is_a?(Hash) && @releases.values.all?(&TAGGED)
+      raise UnknownRelease, UNREAD unless @releases.is_a?(Hash) && @releases.values.all?(&TAGGED)
     end
 
     def tags = prefixed.values

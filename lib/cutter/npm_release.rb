@@ -3,9 +3,8 @@
 require "English"
 require_relative "github/error"
 require_relative "npm/problem"
-require_relative "npm/refusal"
-require_relative "npm/unreadable"
 require_relative "release_tag"
+require_relative "unpublishable"
 
 module Cutter
   class NpmRelease
@@ -23,7 +22,7 @@ module Cutter
     def publish(artifact, publishing)
       packages = artifact.packages(@prefix)
       packages.empty? ? none(artifact) : publishing.problems(packages, @version)
-    rescue GitHub::Error, Npm::Refusal, Npm::Unreadable
+    rescue GitHub::Error, Unpublishable
       [Npm::Problem.new($ERROR_INFO.to_s)]
     end
 

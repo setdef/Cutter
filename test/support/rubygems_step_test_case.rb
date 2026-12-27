@@ -4,6 +4,8 @@ require "json"
 require "stringio"
 require "cutter/rubygems_step"
 require "cutter/step"
+require "cutter/told_releases"
+require "cutter/unpublished_gems"
 require "support/fake_registry"
 require "support/fake_release_files"
 require "support/step_environment"
@@ -49,6 +51,8 @@ class RubyGemsStepTestCase < Minitest::Test
   def rubygems_step(tags, env)
     # The releases output maps each package's tag prefix to its release; any
     # key serves here.
-    Cutter::RubyGemsStep.new(JSON.generate(tags.to_h { [it, { "tag" => it }] }), Cutter::Step.new(env, @out), @desk)
+    step = Cutter::Step.new(env, @out)
+    Cutter::RubyGemsStep.new(JSON.generate(tags.to_h { [it, { "tag" => it }] }), step,
+                             Cutter::ToldReleases.new(@desk, step, Cutter::UnpublishedGems))
   end
 end

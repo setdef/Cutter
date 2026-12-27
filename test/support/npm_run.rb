@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
 require "json"
-require "support/artifact_folder"
-require "support/github_stand_in"
+require "support/channel_run"
 require "support/npm_script"
 require "support/npm_tarball"
 require "support/summarized_run"
@@ -12,6 +11,8 @@ require "support/summarized_run"
 NpmRun = Data.define(:status, :out, :err, :summary, :asked)
 
 class NpmRun
+  extend ChannelRun
+
   EXE = File.expand_path("../../exe/npm", __dir__)
   RELEASES = JSON.generate({ "" => { "tag" => "v0.4.0", "version" => "0.4.0", "commit" => "4f2a9c1" } })
   FILES = { "packages/invoice.tgz" => NpmTarball.of({ name: "invoice", version: "0.4.0", repository: "acme/invoice" }),
@@ -22,13 +23,6 @@ class NpmRun
   VARIABLES = { "GITHUB_WORKFLOW_REF" => "acme/invoice/.github/workflows/ci.yml@refs/heads/trunk",
                 "CUTTER_NODE" => "success", "CUTTER_ARTIFACT" => "npm-packages", "CUTTER_RELEASES" => RELEASES,
                 "CUTTER_GITHUB_TOKEN" => "from-environment" }.freeze
-
-  def self.run(variables = {})
-    GitHubStandIn.open do |stand_in|
-      answer(stand_in)
-      ArtifactFolder.open(FILES) { with(it, stand_in.url, variables) }
-    end
-  end
 
   def self.with(folder, url, variables)
     script = NpmScript.new(File.join(folder, "bin"))

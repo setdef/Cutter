@@ -33,7 +33,7 @@ class NpmStepUnusableTest < NpmTestCase
     folder = Struct.new(:symlink).new("invoice.tgz")
 
     assert_equal "the artifact npm-packages holds a symbolic link, invoice.tgz; upload the file itself",
-                 assert_raises(Cutter::Npm::Unreadable) { Cutter::Npm::Artifact.new("npm-packages", folder).packages("") }
+                 assert_raises(Cutter::Unpublishable) { Cutter::Npm::Artifact.new("npm-packages", folder).packages("") }
                    .message
   end
 

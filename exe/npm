@@ -1,6 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+require_relative "../lib/cutter/artifact_step"
 require_relative "../lib/cutter/folder"
 require_relative "../lib/cutter/github/connection"
 require_relative "../lib/cutter/github/id_token"
@@ -15,8 +16,9 @@ require_relative "../lib/cutter/npm/program"
 require_relative "../lib/cutter/npm/publishing"
 require_relative "../lib/cutter/npm/registry"
 require_relative "../lib/cutter/npm/trust"
-require_relative "../lib/cutter/npm_step"
+require_relative "../lib/cutter/npm_release"
 require_relative "../lib/cutter/step"
+require_relative "../lib/cutter/told_releases"
 require_relative "../lib/cutter/unpublished_packages"
 
 # The run's token arrives on the first line of standard input, and the token
@@ -37,12 +39,11 @@ publishing = Cutter::Npm::Publishing.new(registry, trust, Cutter::Npm::Delivery.
                                          ENV.fetch("GITHUB_REPOSITORY"))
 publishing = Cutter::Npm::Unready.new(Cutter::Npm::Unready::NODELESS) unless ENV.fetch("CUTTER_NODE") == "success"
 artifact = Cutter::Npm::Artifact.new(ENV.fetch("CUTTER_ARTIFACT"), Cutter::Folder.new(ENV.fetch("CUTTER_ARTIFACT_PATH")))
-begin
-  step = Cutter::NpmStep.new(ENV.fetch("CUTTER_RELEASES"), step_out, desk)
-rescue ArgumentError => e
-  # The build cop reverts a commit for a job that fails, so this is an issue.
-  step_out.warning(e.message)
-  exit desk.settle([Cutter::UnpublishedPackages.unread.concern(e.message)], [], 0)
-end
-exit step.run(artifact, publishing) unless step.none?
-Cutter::Npm::Preview.new(registry, step_out).show(artifact)
+told = Cutter::ToldReleases.new(desk, step_out, Cutter::UnpublishedPackages)
+exit(told.read do
+  step = Cutter::ArtifactStep.new(ENV.fetch("CUTTER_RELEASES"), Cutter::NpmRelease, step_out)
+  next step.run(artifact, publishing, told) unless step.none?
+
+  Cutter::Npm::Preview.new(registry, step_out).show(artifact)
+  0
+end)

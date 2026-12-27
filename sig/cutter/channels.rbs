@@ -35,6 +35,11 @@ module Cutter
     # for each release with one through `desk`, in the words of `account`.
     def initialize: (Issues::_Desk desk, Step step, _Account[R, P] account) -> void
 
+    # Returns what the block does. When it raises UnknownRelease, writes a
+    # warning, files the issue of an input that Cutter can't read, and
+    # returns the status that Issues::_Desk#settle gives.
+    def read: () { () -> Integer } -> Integer
+
     # Yields each of `releases`, for its problems. Closes the issue of each
     # release with none, and the one of an input that Cutter couldn't read.
     # Returns the status that Issues::_Desk#settle gives.
@@ -45,6 +50,132 @@ module Cutter
     @account: _Account[R, P]
 
     private def concern: (R release, Array[P] problems) -> Issues::Concern?
+  end
+
+  # Keeps a release from a channel: a file it wouldn't take, or an answer that
+  # Cutter can't go on with.
+  class Unpublishable < StandardError
+  end
+
+  # A `releases` input that isn't the release workflow's output, or a tag in it
+  # that Cutter releases no version by.
+  class UnknownRelease < ArgumentError
+  end
+
+  # A file that a build made for a channel.
+  interface _BuiltFile
+    # Returns the file's name, or the name that tells it from the release's
+    # other files.
+    def name: () -> String
+
+    # Returns a digest of the file.
+    def integrity: () -> String
+  end
+
+  # A file whose project the channel lists with its files.
+  interface _ListedFile
+    include _BuiltFile
+
+    # Returns the name of the file's project on the channel. Raises
+    # Unpublishable for a file that has none.
+    def project: () -> String
+
+    # Returns why the channel refuses the file, or nil.
+    def fault: () -> String?
+  end
+
+  # The files for one channel in the run's artifact.
+  class BuiltFiles
+    # Takes the files of the artifact `name`, which are in `folder`, whose
+    # names end in `ending`.
+    def initialize: (String name, Folder folder, String ending) -> void
+
+    # Returns what a message calls the artifact.
+    def to_s: () -> String
+
+    # Yields the path of each file under `prefix`, a tag prefix, or, when there
+    # is none, in no folder, and returns what the block does for each, once
+    # for two that are the same. Raises Unpublishable for a symbolic link, and
+    # for two different files with one name.
+    def of: [F < _BuiltFile] (String prefix) { (String path) -> F } -> Array[F]
+
+    @name: String
+    @folder: Folder
+    @ending: String
+
+    private def files: () -> Array[String]
+    private def under: (String prefix) -> Array[String]
+    private def distinct: [F < _BuiltFile] (Array[F] built) -> Array[F]
+  end
+
+  # What a run would publish, for a run that released nothing.
+  class FilesPreview
+    # A channel's words and files.
+    interface _Channel
+      # Returns the channel's name.
+      def to_s: () -> String
+
+      # Returns the file at `path`.
+      def file: (String path) -> _ListedFile
+
+      # Returns what to do for `project`, which the channel doesn't have.
+      def unknown: (String project) -> String
+    end
+
+    # What a channel has.
+    interface _Listing
+      # Returns the files of `project`, by their names, or nil when the channel
+      # has no such project.
+      def files: (String project) -> (Array[String] | Hash[String, String])?
+    end
+
+    # Looks at `registry`, where `channel` has its files, and writes to `step`.
+    def initialize: (_Channel channel, _Listing registry, Step step) -> void
+
+    # Writes in the summary which of `files` Cutter would publish, and which
+    # the channel has. Publishes nothing, and fails for nothing.
+    def show: (BuiltFiles files) -> void
+
+    @channel: _Channel
+    @registry: _Listing
+    @step: Step
+
+    private def lines: (Array[_ListedFile] built) -> Array[String]
+    private def said: (String project, Array[_ListedFile] files) -> Array[String]
+    private def line: (_ListedFile file, Array[String] held) -> String
+  end
+
+  # A release whose files a channel takes from the run's artifact.
+  interface _Built[A, P, E]
+    include _Keyed
+
+    # Publishes the release's files in `artifact` through `publishing`, and
+    # returns what kept it from any.
+    def publish: (A artifact, P publishing) -> Array[E]
+  end
+
+  # What makes a release: its class.
+  interface _Releases[R]
+    # Returns the release of `tag`, whose tag prefix is `prefix`. Raises
+    # UnknownRelease for a tag that Cutter releases no version by.
+    def new: (String prefix, String tag, Step step) -> R
+  end
+
+  # A channel's step that takes its files from the run's artifact.
+  class ArtifactStep[R < _Built[A, P, E], A, P, E]
+    # Holds each release in `releases`, the release workflow's `releases`
+    # output, as `kind` makes them. Raises UnknownRelease as ReleasesOutput
+    # and `kind` do.
+    def initialize: (String releases, _Releases[R] kind, Step step) -> void
+
+    # Returns whether the run published no release.
+    def none?: () -> bool
+
+    # Publishes each release's files in `artifact`, and tells a person of the
+    # problems as ToldReleases#settle does. Returns its status.
+    def run: (A artifact, P publishing, ToldReleases[R, E] told) -> Integer
+
+    @releases: Array[R]
   end
 
   # Tells a person of a `releases` input that Cutter can't read, so that no

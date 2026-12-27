@@ -1,70 +1,52 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require "cutter/folder"
-require "cutter/rubygems/catalog"
-require "cutter/rubygems/preview"
-require "cutter/step"
-require "stringio"
-require "support/artifact_folder"
+require "cutter/built_files"
+require "cutter/files_preview"
+require "cutter/rubygems/channel"
+require "support/artifact_step_test_case"
 require "support/built_gem_file"
-require "support/rubygems_api_test_case"
-require "support/step_environment"
 
-class RubyGemsPreviewTest < RubyGemsApiTestCase
-  VERSIONS = "GET /api/v1/versions/invoice.json"
+class RubyGemsPreviewTest < ArtifactStepTestCase
+  Catalog = Data.define(:held) do
+    def files(gem) = held[gem]
+  end
+  INVOICE = "invoice-1.2.0.gem"
+  LINUX = "invoice-1.2.0-x86_64-linux.gem"
   GEM = BuiltGemFile.of("invoice", "1.2.0").freeze
-  UNKNOWN = "RubyGems.org doesn't have invoice yet. Once GitHub has a release with it, run " \
-            "`cutter connect rubygems invoice`, which publishes it."
 
-  def test_says_which_gems_it_would_publish_and_which_rubygems_has
-    stand_in.on(VERSIONS, [{ "number" => "1.2.0", "platform" => "ruby" }])
-
-    assert_equal ["RubyGems.org has invoice-1.2.0.gem already.",
-                  "Cutter would publish invoice-1.2.0-x86_64-linux.gem to RubyGems.org."],
-                 preview("invoice-1.2.0.gem" => GEM, "linux/invoice-1.2.0-x86_64-linux.gem" => GEM, "notes.txt" => "")
+  def initialize(name)
+    super
+    @artifact = ->(folder) { Cutter::BuiltFiles.new("gems", folder, ".gem") }
   end
 
-  def test_asks_rubygems_once_for_a_gem_and_publishes_nothing
-    stand_in.on(VERSIONS, [])
-    preview("invoice-1.2.0.gem" => GEM, "invoice-1.2.0-x86_64-linux.gem" => GEM)
+  def test_says_which_gems_it_would_publish_and_which_rubygems_has
+    built(INVOICE => GEM, "linux/#{LINUX}" => GEM, "notes.txt" => "")
 
-    assert_equal [VERSIONS], stand_in.requests.map(&:line)
+    assert_equal ["RubyGems.org has #{INVOICE} already.", "Cutter would publish #{LINUX} to RubyGems.org."],
+                 preview("invoice" => [INVOICE]).sort.reverse
   end
 
   def test_gives_the_command_for_a_gem_that_rubygems_doesnt_have
-    stand_in.says(VERSIONS, 404, "This rubygem could not be found.")
+    built(INVOICE => GEM)
 
-    assert_equal ["Cutter would publish invoice-1.2.0.gem to RubyGems.org.", UNKNOWN],
-                 preview("invoice-1.2.0.gem" => GEM)
-  end
-
-  def test_says_that_the_artifact_holds_no_gem
-    assert_equal [untold(Cutter::RubyGems::BuiltGem::NONE)], preview({})
+    assert_equal "RubyGems.org doesn't have invoice yet. Once GitHub has a release with it, run " \
+                 "`cutter connect rubygems invoice`, which publishes it.", preview({}).last
   end
 
   def test_says_what_keeps_it_from_telling
-    assert_equal [untold("invoice-1.2.0.gem is no gem that RubyGems can read")], preview("invoice-1.2.0.gem" => "text")
-  end
+    { "text" => "is no gem that RubyGems can read",
+      BuiltGemFile.of("../invoice", "1.2.0") => "states a name that no gem can have" }.each do |bytes, problem|
+      built("a.gem" => bytes)
 
-  def test_asks_nothing_for_a_name_that_no_gem_can_have
-    assert_equal [untold("a.gem states a name that no gem can have")],
-                 preview("a.gem" => BuiltGemFile.of("../invoice", "1.2.0"))
+      assert_equal ["Cutter can't tell what it would publish to RubyGems.org: a.gem #{problem}"], preview({})
+    end
   end
 
   private
 
-  def untold(problem) = "Cutter can't tell what it would publish to RubyGems.org: #{problem}"
-
-  def preview(files)
-    ArtifactFolder.open(files) { summary(Cutter::Folder.new(it)) }
-  end
-
-  def summary(folder) = StepEnvironment.open({}) { shown(folder, it) }
-
-  def shown(folder, env)
-    step = Cutter::Step.new(env, StringIO.new)
-    Cutter::RubyGems::Preview.new(Cutter::RubyGems::Catalog.new(api), step).show(folder)
-    File.readlines(env.fetch("GITHUB_STEP_SUMMARY"), chomp: true)
+  def preview(held)
+    summarized { |files, step| Cutter::FilesPreview.new(Cutter::RubyGems::Channel, Catalog.new(held), step).show(files) }
+      .last.lines(chomp: true)
   end
 end

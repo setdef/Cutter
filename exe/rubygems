@@ -1,6 +1,8 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+require_relative "../lib/cutter/built_files"
+require_relative "../lib/cutter/files_preview"
 require_relative "../lib/cutter/folder"
 require_relative "../lib/cutter/github/connection"
 require_relative "../lib/cutter/github/id_token"
@@ -9,11 +11,12 @@ require_relative "../lib/cutter/github/published_files"
 require_relative "../lib/cutter/issues"
 require_relative "../lib/cutter/rubygems/api"
 require_relative "../lib/cutter/rubygems/catalog"
+require_relative "../lib/cutter/rubygems/channel"
 require_relative "../lib/cutter/rubygems/host"
-require_relative "../lib/cutter/rubygems/preview"
 require_relative "../lib/cutter/rubygems/trusted_publishing"
 require_relative "../lib/cutter/rubygems_step"
 require_relative "../lib/cutter/step"
+require_relative "../lib/cutter/told_releases"
 require_relative "../lib/cutter/unpublished_gems"
 
 # The run's token arrives on the first line of standard input, and the token
@@ -26,19 +29,15 @@ connection = Cutter::GitHub::Connection.new(ENV.fetch("GITHUB_API_URL"), token.t
 id_token = Cutter::GitHub::IdToken.new(ENV.fetch("ACTIONS_ID_TOKEN_REQUEST_URL", ""), request_token.to_s, $stderr)
 api = Cutter::RubyGems::Api.new(ENV.fetch("CUTTER_RUBYGEMS_URL"), $stderr)
 desk = Cutter::Issues.ci_desk(ENV, Cutter::GitHub::IssueTracker.new(connection, repository), step_out)
-begin
-  step = Cutter::RubyGemsStep.new(ENV.fetch("CUTTER_RELEASES"), step_out, desk)
-rescue ArgumentError => e
-  # The build cop reverts a commit for a job that fails, so this is an issue.
-  step_out.warning(e.message)
-  exit desk.settle([Cutter::UnpublishedGems.unread.concern(e.message)], [], 0)
-end
-unless step.none?
-  host = Cutter::RubyGems::Host.new(api)
-  exit step.run(Cutter::GitHub::PublishedFiles.new(connection, repository),
-                Cutter::RubyGems::TrustedPublishing.new(id_token, host, step_out))
-end
-# A caller who asks for no preview gives no artifact.
-exit if ENV.fetch("CUTTER_ARTIFACT").empty?
-Cutter::RubyGems::Preview.new(Cutter::RubyGems::Catalog.new(api), step_out)
-                         .show(Cutter::Folder.new(ENV.fetch("CUTTER_ARTIFACT_PATH")))
+told = Cutter::ToldReleases.new(desk, step_out, Cutter::UnpublishedGems)
+exit(told.read do
+  step = Cutter::RubyGemsStep.new(ENV.fetch("CUTTER_RELEASES"), step_out, told)
+  # A caller who asks for no preview gives no artifact.
+  if step.none? && !ENV.fetch("CUTTER_ARTIFACT").empty?
+    gems = Cutter::BuiltFiles.new(ENV.fetch("CUTTER_ARTIFACT"),
+                                  Cutter::Folder.new(ENV.fetch("CUTTER_ARTIFACT_PATH")), ".gem")
+    Cutter::FilesPreview.new(Cutter::RubyGems::Channel, Cutter::RubyGems::Catalog.new(api), step_out).show(gems)
+  end
+  step.run(Cutter::GitHub::PublishedFiles.new(connection, repository),
+           Cutter::RubyGems::TrustedPublishing.new(id_token, Cutter::RubyGems::Host.new(api), step_out))
+end)

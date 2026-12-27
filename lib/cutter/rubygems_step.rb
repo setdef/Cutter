@@ -2,21 +2,16 @@
 
 require_relative "gem_release"
 require_relative "releases_output"
-require_relative "told_releases"
-require_relative "unpublished_gems"
 
 module Cutter
   class RubyGemsStep
-    def initialize(releases, step, desk)
+    def initialize(releases, step, told)
       @releases = ReleasesOutput.new(releases).tags.map { GemRelease.of(it, step) }
-      @step = step
-      @desk = desk
+      @told = told
     end
 
     def none? = @releases.empty?
 
-    def run(files, registry)
-      ToldReleases.new(@desk, @step, UnpublishedGems).settle(@releases) { it.push(files, registry) }
-    end
+    def run(files, registry) = @told.settle(@releases) { it.push(files, registry) }
   end
 end

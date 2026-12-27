@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "unknown_release"
 require_relative "version"
 
 module Cutter
@@ -14,6 +15,6 @@ module Cutter
 
     def self.find(tag) = tag[FORM, 1]&.then { Version.parse(it) }
 
-    def self.version(tag) = find(tag) || raise(ArgumentError, "#{tag.inspect} is no tag that Cutter releases")
+    def self.version(tag) = find(tag) || raise(UnknownRelease, "#{tag.inspect} is no tag that Cutter releases")
   end
 end

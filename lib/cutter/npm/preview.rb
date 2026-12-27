@@ -2,11 +2,10 @@
 
 require "English"
 require_relative "../github/error"
+require_relative "../unpublishable"
 require_relative "../version_spelling"
 require_relative "batch"
 require_relative "connecting"
-require_relative "refusal"
-require_relative "unreadable"
 
 module Cutter
   module Npm
@@ -21,7 +20,7 @@ module Cutter
       def show(artifact)
         packages = artifact.packages("")
         @step.summarize(packages.empty? ? EMPTY : lines(Batch.new(packages)).join("\n"))
-      rescue GitHub::Error, Refusal, Unreadable
+      rescue GitHub::Error, Unpublishable
         # Nobody asked for a release, so what stops the preview is no failure.
         @step.note("Cutter can't tell what it would publish to npm: #{$ERROR_INFO}")
       end

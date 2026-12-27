@@ -1,27 +1,4 @@
 module Cutter
-  # The step of the npm workflow, npm.yml: it publishes the npm packages of
-  # each release that the run published to npm, with trusted publishing.
-  class NpmStep
-    # Publishes the releases in `releases`, the release workflow's `releases`
-    # output, writing what it did through `step`, and handing what it left
-    # undone to `desk`. Raises ArgumentError as ReleasesOutput does, or for a
-    # tag that Cutter releases no version by, as ReleaseTag.version does.
-    def initialize: (String releases, Step step, Issues::_Desk desk) -> void
-
-    # Returns whether the run published no release.
-    def none?: () -> bool
-
-    # Publishes each release's packages in `artifact`, as NpmRelease#publish
-    # does. Files an issue for each release with a problem, which it also
-    # writes as a warning, and closes the issue of each release with none.
-    # Returns the status that Issues::_Desk#settle gives.
-    def run: (Npm::Artifact artifact, Npm::_Publishing publishing) -> Integer
-
-    @releases: Array[NpmRelease]
-    @step: Step
-    @desk: Issues::_Desk
-  end
-
   # One release that the run published, whose packages go to npm.
   class NpmRelease
     # Holds the release of `tag`, whose files are in the folder of the
@@ -102,11 +79,11 @@ module Cutter
     end
 
     # A file that is no package npm would take.
-    class Unreadable < StandardError
+    class Unreadable < Unpublishable
     end
 
     # An answer of npm's that Cutter can't go on with.
-    class Refusal < StandardError
+    class Refusal < Unpublishable
     end
 
     # What a package.json states.
@@ -247,16 +224,11 @@ module Cutter
       def to_s: () -> String
 
       # Returns each package under `prefix`, a tag prefix, or, when there is
-      # none, in no folder. Raises Unreadable for a symbolic link, a file
-      # that is no package, or two different files of one package.
+      # none, in no folder. Raises Unpublishable as BuiltFiles#of does, and
+      # for a file that is no package.
       def packages: (String prefix) -> Array[Package]
 
-      @name: String
-      @folder: Folder
-
-      private def files: () -> Array[String]
-      private def under: (String prefix) -> Array[String]
-      private def distinct: (Array[Package] packages) -> Array[Package]
+      @files: BuiltFiles
     end
 
     # The packages of one release, and how they need each other.
