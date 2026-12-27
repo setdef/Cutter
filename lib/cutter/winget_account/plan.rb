@@ -6,7 +6,7 @@ module Cutter
       FIRST = <<~TEXT.chomp
         Next, commit .config/cutter.yml and the job, and push them. Your next release opens the first request in
         microsoft/winget-pkgs. So does the winget job of your last release, when it has one and you run it again.
-        Microsoft's bot then asks %s there to agree to its Contributor License Agreement. Read it, and answer as that
+        Microsoft's bot then asks %<account>s there to agree to its Contributor License Agreement. Read it, and answer as that
         account. That is once for all your projects, and Cutter never agrees for you.
       TEXT
       # What comes next, by whether everything is set up.
@@ -31,7 +31,7 @@ module Cutter
 
       def close = @given.forget
 
-      def nexts(whole) = [format(NEXTS.fetch(whole), @setup.account)]
+      def nexts(whole) = [format(NEXTS.fetch(whole), account: @setup.account)]
     end
   end
 end

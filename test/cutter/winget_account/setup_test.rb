@@ -19,6 +19,16 @@ class WinGetAccountSetupTest < ConnectWinGetTestCase
     assert_equal [0, 3], [status, asked.grep(/deployment-branch-policies/).size]
   end
 
+  def test_stores_no_token_in_an_environment_that_every_branch_can_use
+    hub = owner.hub
+    hub.say("api --method GET repos/acme/invoice/environments/winget",
+            '{"deployment_branch_policy":null,"protection_rules":[]}')
+    hub.fail("api --method PUT repos/acme/invoice/environments/winget --input -", "gh: Oops (HTTP 500)")
+    connect
+
+    refute_includes asked, WinGetOwner::SET
+  end
+
   def test_never_shows_the_token
     connect
 

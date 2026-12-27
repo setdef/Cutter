@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On a release branch, only what is new since the newest tag picks the next version, whether or not that tag has a release on GitHub. So a branch whose version you took back, by deleting its release, still releases the next patch, even when that version had a breaking change: [The release before it](docs/explanation/versions.md#the-release-before-it).
 - The WinGet workflow proposes a patch of an older version below 1.0.0 too, such as 0.11.2 after 0.12.0, in a request of its own, as it does from 1.0.0 on.
 
+### Fixed
+
+- `cutter connect homebrew`, `scoop`, and `winget` no longer keep a secret in an environment that every branch can use, as GitHub makes one when your job runs before the command. They limit it to runs of your trunk, release branches, and version tags first. If you ran one of these commands with an earlier `cutter`, run it again.
+
 ## [2.8.0] - 2026-12-27
 
 ### Added

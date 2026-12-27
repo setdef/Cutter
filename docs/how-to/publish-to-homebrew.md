@@ -66,7 +66,7 @@ cutter connect homebrew
 ```text
 cutter connect homebrew will, for acme/invoice and its workflow ci.yml:
   acme/homebrew-tap     make the public repository
-  environment homebrew  make it for runs of trunk, release/*, v* alone, unless it is there
+  environment homebrew  make or limit it for runs of trunk, release/*, v* alone, unless it has branch rules
   HOMEBREW_TAP_KEY      make a deploy key that may write to acme/homebrew-tap, and keep it as this secret, unless both are there
   Formula/invoice.rb    write it for 0.4.0
 The key can change every file of acme/homebrew-tap, and reaches no other repository. It doesn't end. To take it

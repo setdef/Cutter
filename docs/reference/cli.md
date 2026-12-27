@@ -392,7 +392,7 @@ It makes what Cutter's [Homebrew workflow](homebrew.md) needs of GitHub: the tap
 ```text
 cutter connect homebrew will, for acme/invoice and its workflow ci.yml:
   acme/homebrew-tap     make the public repository
-  environment homebrew  make it for runs of trunk, release/*, v* alone, unless it is there
+  environment homebrew  make or limit it for runs of trunk, release/*, v* alone, unless it has branch rules
   HOMEBREW_TAP_KEY      make a deploy key that may write to acme/homebrew-tap, and keep it as this secret, unless both are there
   Formula/invoice.rb    write it for 0.4.0
 ```
@@ -401,7 +401,7 @@ cutter connect homebrew will, for acme/invoice and its workflow ci.yml:
 
 **The tap** is made as a public repository with a README, when GitHub doesn't show one. A private tap counts as none, and then the command can't make it, since the name is taken.
 
-**The environment,** when the job names one that isn't there, takes runs of your trunk, your `release/*` branches, and your version tags alone. In a repository of several packages, those are each package's. One that is there keeps its rules. Without an environment, the secret goes into the repository, and the plan says that a workflow on any branch can read it.
+**The environment** that the job names is made when GitHub has none of that name, and takes runs of your trunk, your `release/*` branches, and your version tags alone. In a repository of several packages, those are each package's. One that every branch may use, as GitHub makes it for a job that runs first, gets the same rules, and keeps its wait timer and reviewers. One with branch rules keeps them. When the rules can't be set, the command doesn't store the secret there. Without an environment, the secret goes into the repository, and the plan says that a workflow on any branch can read it.
 
 **The key** is a deploy key of the tap titled `Cutter, for the releases of acme/invoice`, which may write there. `ssh-keygen` on your computer makes it, in a folder that is deleted again. When the tap has such a key and the project has the secret, both stay. When one is missing, or the key may only read, `cutter` makes another key and deletes the one with that title. It can't tell whether a secret that is there is the right one: when the job says that the key is gone, delete the secret, and run the command again.
 
@@ -516,7 +516,7 @@ It makes what Cutter's [Scoop workflow](scoop.md) needs of GitHub: the bucket, t
 ```text
 cutter connect scoop will, for acme/invoice and its workflow ci.yml:
   acme/scoop-bucket    make the public repository
-  environment scoop    make it for runs of trunk, release/*, v* alone, unless it is there
+  environment scoop    make or limit it for runs of trunk, release/*, v* alone, unless it has branch rules
   SCOOP_BUCKET_KEY     make a deploy key that may write to acme/scoop-bucket, and keep it as this secret, unless both are there
   bucket/invoice.json  write it for 0.4.0
 ```
@@ -525,7 +525,7 @@ cutter connect scoop will, for acme/invoice and its workflow ci.yml:
 
 **The bucket** is made as a public repository with a README, when GitHub doesn't show one. A private bucket counts as none, and then the command can't make it, since the name is taken.
 
-**The environment** is made only when GitHub has none of that name, and takes runs of your trunk, your `release/*` branches, and your version tags alone. In a repository of several packages, those are each package's. One that is there keeps its rules. With no `environment` in the job, the secret goes to the repository, and the plan says who can then read it.
+**The environment** that the job names is made when GitHub has none of that name, and takes runs of your trunk, your `release/*` branches, and your version tags alone. In a repository of several packages, those are each package's. One that every branch may use, as GitHub makes it for a job that runs first, gets the same rules, and keeps its wait timer and reviewers. One with branch rules keeps them. When the rules can't be set, the command doesn't store the secret there. With no `environment` in the job, the secret goes to the repository, and the plan says who can then read it.
 
 **The key** is a deploy key of the bucket titled `Cutter, for the releases of acme/invoice`, which may write there, and doesn't end. `ssh-keygen` on your computer makes it, in a folder that is deleted again. When the bucket has such a key and the project has the secret, both stay. When one is missing, or the key may only read, `cutter` makes another key and deletes the one with that title.
 
@@ -548,7 +548,7 @@ It makes what Cutter's [WinGet workflow](winget.md) needs of GitHub: a fork of M
 
 ```text
 cutter connect winget will, for acme/invoice and its workflow ci.yml:
-  environment winget    make it for runs of trunk, release/*, v* alone, unless it is there
+  environment winget    make or limit it for runs of trunk, release/*, v* alone, unless it has branch rules
   acme-bot/winget-pkgs  fork microsoft/winget-pkgs there, as the account
   WINGET_TOKEN          keep the token of acme-bot as this secret of the environment winget
 ```
@@ -567,7 +567,7 @@ It refuses:
 
 **The fork** is made with the token, with the default branch alone. `cutter` waits up to 5 minutes for GitHub to make it. A repository `winget-pkgs` that the account has already stays as it is.
 
-**The environment** takes runs of your trunk, your `release/*` branches, and your version tags alone. In a repository of several packages, those are each package's. One that is there keeps its rules.
+**The environment** takes runs of your trunk, your `release/*` branches, and your version tags alone. In a repository of several packages, those are each package's. The command makes it when GitHub has none of that name. One that every branch may use, as GitHub makes it for a job that runs first, gets the same rules, and keeps its wait timer and reviewers. One with branch rules keeps them. When the rules can't be set, the command doesn't store the token there.
 
 It acts in your project through `gh`, GitHub's command line, as the account that `gh` is logged in with, which has to be allowed to change your repository's environments and secrets. It needs a terminal, so it doesn't run in CI. It can't set up a private repository, since WinGet downloads files with no login.
 
