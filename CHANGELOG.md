@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.11.3] - 2026-12-27
+
 ### Fixed
 
 - When `gh auth status` fails, `cutter connect homebrew`, `scoop`, and `winget` show what `gh` wrote on standard error, with GitHub tokens, passwords in addresses, and `Authorization` headers hidden, and tell you to run `gh auth login` only when `gh` has no login. They said to log in whatever the cause, such as a wrapper script or a policy that forbids `gh`. Every other message with `gh`'s words hides the same secrets.
@@ -860,7 +862,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v2.11.2...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v2.11.3...HEAD
+[2.11.3]: https://github.com/setdef/Cutter/releases/tag/v2.11.3
 [2.11.2]: https://github.com/setdef/Cutter/releases/tag/v2.11.2
 [2.11.1]: https://github.com/setdef/Cutter/releases/tag/v2.11.1
 [2.11.0]: https://github.com/setdef/Cutter/releases/tag/v2.11.0
