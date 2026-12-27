@@ -45,6 +45,8 @@ module Cutter
         request
       end
 
+      def close(request) = amend(request, { state: "closed" })
+
       private
 
       def get(target) = @connection.request("GET", "#{@pulls}#{target}").json

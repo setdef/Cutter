@@ -7,7 +7,8 @@ require_relative "winget/unready"
 
 module Cutter
   class WinGetRelease
-    def initialize(tag, step)
+    def initialize(prefix, tag, step)
+      @prefix = prefix
       @tag = tag
       @version = ReleaseTag.version(tag)
       @step = step
@@ -17,8 +18,9 @@ module Cutter
 
     def to_s = @tag
 
-    def propose(proposal, source)
-      @step.notice(said(proposal, source))
+    def propose(proposals, source)
+      proposal = proposals.of(@prefix)
+      @step.notice(said(proposal, source)) if proposal
       []
     rescue GitHub::Error, WinGet::Unready
       [$ERROR_INFO.to_s]

@@ -41,6 +41,11 @@ module Cutter
     # when there is no file.
     def self.beside: (_Env env, FileSettings? file) -> (InputSettings | UnusableSettings)
 
+    # Returns which packages the settings file at the commit the run is for
+    # has on WinGet, none for a commit without one that Cutter can use. Raises
+    # Cutter::GitHub::Error when GitHub fails.
+    def self.winget: (_Env env, _Contents github) -> WinGet::Enrollment
+
     # Returns the step's inputs in `env`, as InputSettings reads them, beside
     # `file_only`, the settings only a settings file gives, by default their
     # defaults, or UnusableSettings with InputSettings#problem when it has

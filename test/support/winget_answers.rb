@@ -27,6 +27,16 @@ class WinGetAnswers
     @stand_in = stand_in
   end
 
+  def ready(*versions, branch: "cutter/Acme.Invoice")
+    # Nothing is there yet but these versions, and the account may write.
+    owned
+    published(*versions)
+    unrequested(branch)
+    writable(branch)
+  end
+
+  def owned(account = "acme-bot") = @stand_in.on("GET /user", { "login" => account })
+
   def published(*versions)
     # Microsoft's repository keeps a file of its bot's beside the versions.
     folders = [*versions, "1.0"].map { { "type" => "dir", "name" => it } }
@@ -35,17 +45,22 @@ class WinGetAnswers
     versions.each { shelve(it) }
   end
 
-  def requested(branch, version)
+  def requested(branch, version, *labels)
     path = "#{FOLDER}/#{version}/Acme.Invoice.installer.yaml"
-    @stand_in.on("GET #{THERE}/pulls?#{WinGetAnswers.head(branch)}", [PULL])
+    asked(branch, PULL.merge("labels" => labels.map { { "name" => it } }))
     @stand_in.on("GET #{THERE}/pulls/7/files?per_page=100", [{ "filename" => path }])
-    @stand_in.raw("GET #{FORK}/contents/#{path}?#{URI.encode_www_form(ref: branch)}",
-                  "Moniker: reviewed\n#{WinGetAnswers.manifest(version)}")
+    pushed(branch, path, "Moniker: reviewed\n#{WinGetAnswers.manifest(version)}")
+  end
+
+  def asked(branch, *pulls) = @stand_in.on("GET #{THERE}/pulls?#{WinGetAnswers.head(branch)}", pulls)
+
+  def pushed(branch, path, text)
+    @stand_in.raw("GET #{FORK}/contents/#{path}?#{URI.encode_www_form(ref: branch)}", text)
     @stand_in.on("GET #{FORK}/git/ref/heads/#{branch}", { "object" => { "sha" => "tip" } })
   end
 
   def unrequested(branch)
-    @stand_in.on("GET #{THERE}/pulls?#{WinGetAnswers.head(branch)}", [])
+    asked(branch)
     @stand_in.on("GET #{FORK}/git/ref/heads/#{branch}", {}, 404)
   end
 

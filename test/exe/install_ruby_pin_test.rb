@@ -20,10 +20,15 @@ class InstallRubyPinTest < Minitest::Test
   end
 
   def test_says_that_the_pin_is_missing
-    assert_includes RubyInstall.of("").output, "::error::mise.toml has no URL and SHA-256 of a Ruby for linux-x64"
+    assert_includes RubyInstall.of("").output,
+                    "::error::mise.toml has no URL and SHA-256 of a Ruby under platforms.linux-x64"
   end
 
   def test_reads_cutters_pin_of_outfits_default_linux_ruby
     assert_match OUTFIT, RubyInstall.of(MISE).request.url
+  end
+
+  def test_reads_the_pin_for_windows_on_a_windows_runner
+    assert_match(%r{/ruby-[\d.]+\.x86_64_windows\.tar\.gz\z}, RubyInstall.of(MISE, RUNNER_OS: "Windows").request.url)
   end
 end

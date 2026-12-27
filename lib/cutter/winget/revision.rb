@@ -14,6 +14,8 @@ module Cutter
       CLOSED = /^[ \t-]*(?:Nested)?InstallerType:[ \t]*["']?(msix|appx|msi|wix|burn)\b/
 
       def initialize(past, version, assets)
+        # A request written anew for its version keeps that version's notes.
+        @dated = past == version ? /(?!)/ : PAST
         @past = /(?<![\d.])#{Regexp.escape(past)}(?!\.?\d)/
         @version = version
         @assets = assets
@@ -24,7 +26,7 @@ module Cutter
         raise Unready, "Cutter can't write the next manifest of an installer of the type #{type}" if type
 
         # The addresses come last, since the swap would leave them half new.
-        ListedFiles.new(text.gsub(PAST, "").gsub(VERSIONED) { swapped(it) }).replaced do |address|
+        ListedFiles.new(text.gsub(@dated, "").gsub(VERSIONED) { swapped(it) }).replaced do |address|
           @assets.entry(swapped(@assets.own(address)))
         end
       end

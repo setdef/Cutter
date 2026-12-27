@@ -12,7 +12,8 @@ require "support/ruby_archive"
 RubyInstall = Data.define(:status, :output, :path, :request, :unpacked)
 
 class RubyInstall
-  SCRIPTS = %w[install-ruby install-pinned].to_h { ["cutter/exe/#{it}", File.expand_path("../../exe/#{it}", __dir__)] }
+  SCRIPTS = %w[install-ruby install-pinned download-pinned]
+            .to_h { ["cutter/exe/#{it}", File.expand_path("../../exe/#{it}", __dir__)] }
   # Stands in for curl, so that no test reaches the network. It keeps the
   # arguments it gets, and copies the archive to the path after --output.
   CURL = <<~SH
@@ -22,8 +23,8 @@ class RubyInstall
     cp archive "$2"
   SH
 
-  def self.of(pins, archive = RubyArchive::BYTES)
-    Dir.mktmpdir { |root| Execution.new(root, pins.to_s, archive).result }
+  def self.of(pins, archive = RubyArchive::BYTES, **variables)
+    Dir.mktmpdir { |root| Execution.new(root, pins.to_s, archive).result(variables.transform_keys(&:to_s)) }
   end
 
   def outcome = [status, path, unpacked]
@@ -35,8 +36,8 @@ class RubyInstall
         "temp/archive" => archive, "temp/asked" => "", "path" => "" }.each { |name, text| write(name, text) }
     end
 
-    def result
-      output, status = Open3.capture2e(variables, "bash", path("cutter/exe/install-ruby"))
+    def result(runner)
+      output, status = Open3.capture2e(variables.merge(runner), "bash", path("cutter/exe/install-ruby"))
       RubyInstall.new(status: status.exitstatus, output:, path: read("path").gsub(@root, "ROOT"), request:,
                       unpacked: File.exist?(path("temp/cutter-ruby")))
     end

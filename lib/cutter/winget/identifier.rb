@@ -21,6 +21,8 @@ module Cutter
 
       def folder = "manifests/#{@text[0].to_s.downcase}/#{words.join('/')}"
 
+      def branch = "cutter/#{@text}"
+
       def file(kind) = "#{[@text, *kind].join('.')}.yaml"
 
       def placed(version, manifests) = manifests.transform_keys { "#{folder}/#{version}/#{it}" }

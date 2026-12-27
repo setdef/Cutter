@@ -12,9 +12,11 @@ module Cutter
         @newest = [*package.versions, requests.find(main)&.version].compact.max || Requests::NONE
       end
 
-      def published?(version) = @package.versions.include?(version)
+      def over(version)
+        return "has" if @package.versions.include?(version)
 
-      def superseded?(version) = place(version).superseded?
+        "has or gets a newer version than" if place(version).superseded?
+      end
 
       def branch(version)
         # A patch of an older line never takes the place of a newer version,

@@ -28,6 +28,13 @@ module Cutter
       SettingsFile.new(text, "at #{commit[0, 7]}").settings if text
     end
 
+    def self.winget(env, github)
+      # The release job of the same run stopped at a file that Cutter can't
+      # use.
+      file = file(env, github)
+      (file.is_a?(FileSettings) ? file : FileOnlySettings.new).winget
+    end
+
     def self.inputs(env, file_only = FileOnlySettings.new)
       # The settings only the file gives have no input, so a file that holds
       # none of the other settings still gives them.

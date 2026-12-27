@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
+require_relative "drafts"
 require_relative "package"
 require_relative "standing"
+require_relative "unready"
 
 module Cutter
   module WinGet
@@ -13,38 +15,46 @@ module Cutter
         @identifier = identifier
         @package = Package.new(identifier, community)
         @requests = Requests.new(community, fork)
-        @check = check
+        @drafts = Drafts.new(identifier, @package, @requests, check)
       end
 
       def make(candidate)
         version = candidate.version
-        standing = Standing.new(main, @package, @requests)
-        return "WinGet has #{@identifier} #{version}." if standing.published?(version)
-        return "WinGet has or gets a newer version than #{@identifier} #{version}." if standing.superseded?(version)
+        standing = Standing.new(@identifier.branch, @package, @requests)
+        over = standing.over(version)
+        over ? closed(over, version) : asked(candidate, standing.branch(version))
+      end
 
-        "Microsoft reviews #{@identifier} #{version}: #{asked(candidate, standing.branch(version))}"
+      def show(candidate)
+        version = candidate.version
+        shown = "#{@identifier} #{version}"
+        return "WinGet has #{shown}." if @package.versions.include?(version)
+
+        "Cutter would propose #{shown} to Microsoft, with these manifests:\n\n#{@drafts.of(candidate)}"
       end
 
       private
 
-      def main = "cutter/#{@identifier}"
-
-      def asked(candidate, branch)
-        open = @requests.find(branch)
-        open && open.version == candidate.version ? open : put(candidate, branch)
+      def closed(over, version)
+        # Somebody else's request for the version may have been merged first.
+        @requests.drop(@identifier.branch, version)
+        "WinGet #{over} #{@identifier} #{version}."
       end
 
-      def drafted(candidate)
-        past = @requests.past(main) || @package.last
-        past ? ["version", candidate.after(past)] : ["package", candidate.first(@identifier)]
+      def asked(candidate, branch)
+        version = candidate.version
+        request = @requests.waiting(branch, version) || put(candidate, branch)
+        asks = request.asks
+        raise Unready, asks.join("; ") if asks.any?
+
+        "Microsoft reviews #{@identifier} #{version}: #{request}"
       end
 
       def put(candidate, branch)
-        kind, manifests = drafted(candidate)
-        @check.pass(manifests)
+        draft = @drafts.of(candidate)
         version = candidate.version
-        @requests.put(branch, @identifier.placed(version, manifests),
-                      { title: "New #{kind}: #{@identifier} version #{version}", body: BODY })
+        @requests.put(branch, @identifier.placed(version, draft.manifests),
+                      { title: draft.title("#{@identifier} version #{version}"), body: BODY })
       end
     end
   end

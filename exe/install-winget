@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Unpacks the WinGet that checks manifests in the WinGet workflow's job, on
+# Windows, into the folder cutter-winget of $RUNNER_TEMP. WinGet comes as an
+# app for the Store, whose files run without an install once the libraries that
+# the Store would add are beside them.
+set -euo pipefail
+
+scripts="$(cd "$(dirname "$0")" && pwd)"
+# Windows' tar reads zip, which these files are. Git's doesn't.
+unzip=/c/Windows/System32/tar.exe
+
+cd "$RUNNER_TEMP"
+"$scripts/download-pinned" winget-bundle "WinGet" winget.zip
+"$scripts/download-pinned" winget-dependencies "WinGet's libraries" winget-dependencies.zip
+mkdir cutter-winget cutter-winget-packed
+"$unzip" -xf winget.zip -C cutter-winget-packed AppInstaller_x64.msix
+"$unzip" -xf winget-dependencies.zip -C cutter-winget-packed
+for package in cutter-winget-packed/x64/*.appx cutter-winget-packed/AppInstaller_x64.msix; do
+  "$unzip" -xf "$package" -C cutter-winget
+done
+rm -r winget.zip winget-dependencies.zip cutter-winget-packed
+cutter-winget/winget.exe --version
+echo "$RUNNER_TEMP/cutter-winget" >> "$GITHUB_PATH"

@@ -31,9 +31,7 @@ class WinGetTestCase < ClientTestCase
 
   def setup
     super
-    github.published
-    github.unrequested(MAIN)
-    github.writable(MAIN)
+    github.ready
   end
 
   private

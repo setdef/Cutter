@@ -8,17 +8,20 @@ require_relative "winget_release"
 module Cutter
   class WinGetStep
     def initialize(releases, step, desk)
-      @releases = ReleasesOutput.new(releases).prefixed
+      @told = ToldReleases.new(desk, step, UnproposedReleases)
+      @releases = releases
       @step = step
-      @desk = desk
     end
 
-    def run(proposals, source)
-      # Not every package of a repository has to be on WinGet.
-      wanted = @releases.slice(*proposals.keys).to_h { |prefix, tag| [WinGetRelease.new(tag, @step), prefix] }
-      ToldReleases.new(@desk, @step, UnproposedReleases).settle(wanted.keys) do |release|
-        release.propose(proposals.fetch(wanted.fetch(release)), source)
+    def run(proposals, source, preview)
+      @told.read do
+        found = released
+        found.empty? ? preview.show(proposals) : @told.settle(found) { it.propose(proposals, source) }
       end
     end
+
+    private
+
+    def released = ReleasesOutput.new(@releases).prefixed.map { |prefix, tag| WinGetRelease.new(prefix, tag, @step) }
   end
 end

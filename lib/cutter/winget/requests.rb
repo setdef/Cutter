@@ -18,16 +18,21 @@ module Cutter
 
       def find(branch) = @community.request(@fork.account, branch)
 
+      def waiting(branch, version) = find(branch)&.then { it if it.adds?(version) && !it.failed? }
+
       def past(branch)
-        # The words of a request that reviewers have read count before those
-        # of the last version that WinGet has.
         find(branch)&.then { Past.new(it.version || NONE, @fork.texts(it, branch)) }
+      end
+
+      def drop(branch, version)
+        find(branch)&.then { @community.close(it) if it.adds?(version) }
       end
 
       def put(branch, files, words)
         @fork.offer(branch, files, words.fetch(:title))
         open = find(branch)
-        open ? @community.amend(open, words) : @community.open(@fork.account, branch, words)
+        # What Microsoft said of the files before no longer holds.
+        open ? @community.amend(open, words).renewed : @community.open(@fork.account, branch, words)
       end
     end
   end

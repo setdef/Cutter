@@ -1,3 +1,7 @@
 #!/usr/bin/env bash
 # Installs the Ruby that Cutter's workflows run Cutter with.
-exec "$(dirname "$0")/install-pinned" platforms.linux-x64 ruby "a Ruby"
+platform=linux-x64
+if [[ "${RUNNER_OS:-}" == Windows ]]; then
+  platform=windows-x64
+fi
+exec "$(dirname "$0")/install-pinned" "platforms.$platform" ruby "a Ruby"

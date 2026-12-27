@@ -41,3 +41,10 @@ node-linux-x64 = { url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-x
 # checksum is the one in the release's uv-x86_64-unknown-linux-gnu.tar.gz.sha256.
 [_.pypi-job]
 uv-linux-x64 = { url = "https://github.com/astral-sh/uv/releases/download/0.13.8/uv-x86_64-unknown-linux-gnu.tar.gz", checksum = "sha256:5acfd9177cfecf0bf87578f059728215ccc884388988f55f7a65041b57387d91" }
+
+# The WinGet that checks manifests in the WinGet workflow's job, which
+# exe/install-winget downloads: the app for the Store, and the libraries that
+# it needs. Each checksum is the digest that GitHub gives for the release's file.
+[_.winget-job]
+winget-bundle = { url = "https://github.com/microsoft/winget-cli/releases/download/v1.30.320/Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle", checksum = "sha256:b2e5161a4e767b18965712a709ddb1b9c01e277a315deb0e125637fa2e627a3c" }
+winget-dependencies = { url = "https://github.com/microsoft/winget-cli/releases/download/v1.30.320/DesktopAppInstaller_Dependencies.zip", checksum = "sha256:30201a7a84d2204ec2f22729794f86f726cde5c6f33437d1e54a2bc113b500a0" }

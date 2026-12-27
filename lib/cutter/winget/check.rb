@@ -15,6 +15,8 @@ module Cutter
 
       def self.passed?(status) = status.success? || (status.exitstatus.to_i & 0xFF) == WARNED
 
+      ABSENT = "WinGet, which checks the manifests, could not be downloaded"
+
       def initialize(program, log)
         @program = program
         @log = log
@@ -25,6 +27,8 @@ module Cutter
         return if Check.passed?(status)
 
         raise Unready, "winget validate refused the manifests: #{out.scrub.split.join(' ')[0, 300]}"
+      rescue Errno::ENOENT
+        raise Unready, ABSENT
       end
 
       private

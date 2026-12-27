@@ -1,0 +1,37 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require_relative "../lib/cutter/github/connection"
+require_relative "../lib/cutter/github/issue_tracker"
+require_relative "../lib/cutter/github/published_files"
+require_relative "../lib/cutter/github/repository"
+require_relative "../lib/cutter/issues"
+require_relative "../lib/cutter/settings"
+require_relative "../lib/cutter/step"
+require_relative "../lib/cutter/winget/check"
+require_relative "../lib/cutter/winget/preview"
+require_relative "../lib/cutter/winget/proposals"
+require_relative "../lib/cutter/winget/releases"
+require_relative "../lib/cutter/winget/source"
+require_relative "../lib/cutter/winget/token"
+require_relative "../lib/cutter/winget_step"
+
+# The run's token arrives on the first line of standard input, and the token
+# of the account that proposes on the second: never in the environment, which
+# WinGet's program would inherit.
+token, account_token = $stdin.read.to_s.split("\n", 2).map(&:strip)
+api = ENV.fetch("GITHUB_API_URL")
+repository = ENV.fetch("GITHUB_REPOSITORY")
+step = Cutter::Step.new(ENV, $stdout)
+own = Cutter::GitHub::Connection.new(api, token.to_s, $stderr)
+given = !account_token.to_s.empty?
+# A run that shows what it would propose needs no token of the account's.
+account = given ? Cutter::GitHub::Connection.new(api, account_token.to_s, $stderr) : own
+settings = -> { Cutter::Settings.winget(ENV, Cutter::GitHub::Repository.new(own, repository)) }
+proposals = Cutter::WinGet::Proposals.new(settings, account, Cutter::WinGet::Token.new(account, given),
+                                          Cutter::WinGet::Check.new(["winget"], $stderr))
+source = Cutter::WinGet::Source.new(own, repository, Cutter::GitHub::PublishedFiles.new(own, repository),
+                                    [ENV.fetch("CUTTER_TAR")])
+preview = Cutter::WinGet::Preview.new(Cutter::WinGet::Releases.new(own, repository), source, step)
+desk = Cutter::Issues.ci_desk(ENV, Cutter::GitHub::IssueTracker.new(own, repository), step)
+exit Cutter::WinGetStep.new(ENV.fetch("CUTTER_RELEASES"), step, desk).run(proposals, source, preview)
