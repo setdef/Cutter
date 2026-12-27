@@ -10,6 +10,12 @@ class InitWorkflowReadingTest < InitWorkflowsTestCase
     assert_includes init.last, "days: 0.5"
   end
 
+  def test_reads_inputs_that_a_yaml_alias_gives
+    workflow("build-cop.yml", BUILD_COP.sub("days: 0.5", "days: &days 0.5\n    env:\n      DAYS: *days"))
+
+    assert_includes init.last, "days: 0.5"
+  end
+
   def test_asks_nothing_of_a_repository_whose_workflows_call_cutter
     add("gems/invoice/CHANGELOG.md" => "# Changelog\n")
     tag("invoice/v0.1.0")

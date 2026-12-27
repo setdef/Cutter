@@ -379,6 +379,8 @@ It takes what it needs from your clone: the repository, from the remote `origin`
 3. It sets up one package after another, and says for each what holds, or what stopped it. A package that it can't set up doesn't stop the others.
 4. It says what to do next.
 
+It reads your workflows' [YAML anchors and aliases](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#yaml-anchors-and-aliases) as GitHub does, and so does [`cutter init`](#cutter-init). It stops at a workflow that names Cutter's when one of its aliases refers to what holds it, or its aliases would add more than 512 KiB to it.
+
 Run it again after a problem: it does only what is missing, and changes nothing for a package that is set up. It writes each request on standard error before it makes it. However it ends, it keeps no login or key.
 
 ### Homebrew

@@ -61,12 +61,10 @@ class InitKeptInputsTest < InitWorkflowsTestCase
   end
 
   def test_refuses_a_workflow_that_calls_cutter_and_that_it_cant_read
-    workflow("ci.yml", "#{RELEASE}x: &title Invoice\ny: *title\n")
+    workflow("ci.yml", "#{RELEASE}x: &loop [*loop]\n")
 
-    assert_equal [2, "", "cutter: can't read .github/workflows/ci.yml: Psych, Ruby's YAML reader, refuses it: " \
-                         "Alias parsing was not enabled. To enable it, pass `aliases: true` to `Psych::load` or " \
-                         "`Psych::safe_load`.; cutter init reads each workflow that names Cutter's for the " \
-                         "inputs to move\n", nil],
+    assert_equal [2, "", "cutter: can't read .github/workflows/ci.yml: one of its aliases refers to a node that " \
+                         "holds it; cutter init reads each workflow that names Cutter's for the inputs to move\n", nil],
                  init
   end
 

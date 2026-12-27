@@ -11,8 +11,18 @@ module Cutter
     # contents API supports all of its features.
     LIMIT = 512 * 1024
 
-    def initialize(text)
+    module NoAliases
+      def self.allowed? = false
+
+      def self.problem(_text)
+        # Psych says what it finds, so there is nothing to look for first.
+        nil
+      end
+    end
+
+    def initialize(text, aliases = NoAliases)
       @text = text
+      @aliases = aliases
       @document = nil
       @syntax = nil
     end
@@ -31,8 +41,7 @@ module Cutter
     def oversized = ("it is over 512 KiB, the most Cutter reads" if @text.bytesize > LIMIT)
 
     def read
-      @document = Psych.safe_load(@text)
-      nil
+      @aliases.problem(@text) || load
     rescue Psych::SyntaxError
       # Psych's message gives libyaml's words for what it found, and where,
       # never the file's text, after the name of a file it wasn't given.
@@ -45,6 +54,11 @@ module Cutter
       # SystemStackError for nesting too deep for it, so that a file from
       # the caller's repository can't end the run with a backtrace.
       "Psych, Ruby's YAML reader, refuses it: #{$ERROR_INFO}"
+    end
+
+    def load
+      @document = Psych.safe_load(@text, aliases: @aliases.allowed?)
+      nil
     end
   end
 end

@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "../bounded_aliases"
 require_relative "../checkout_file"
 require_relative "../settings_yaml"
 require_relative "cutter_call"
@@ -23,8 +24,8 @@ module Cutter
 
       def self.parsed(text)
         # The reader Cutter reads settings with, since a workflow is the
-        # caller's YAML too.
-        yaml = SettingsYaml.new(text)
+        # caller's YAML too, but with the aliases that GitHub takes there.
+        yaml = SettingsYaml.new(text, BoundedAliases)
         problem = yaml.problem
         [problem, problem ? {} : jobs(yaml.document)]
       end
