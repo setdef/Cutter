@@ -22,7 +22,7 @@ class RecordedPrereleaseTest < Minitest::Test
   end
 
   def test_publishes_a_pre_release_with_no_record
-    assert_equal([false, true], %w[v2.0.0-beta.1 v1.5.0].map { self.class.tagged(it).published.fetch(:record) })
+    assert_equal([false, true], %w[v2.0.0-beta.1 v1.5.0].map { self.class.tagged(it).recorded? })
   end
 
   def test_moves_stable_past_a_published_pre_release_of_a_higher_version

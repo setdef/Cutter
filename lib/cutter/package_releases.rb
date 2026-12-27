@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "tagged"
+require_relative "published_outputs"
 require_relative "unfinished"
 
 module Cutter
@@ -13,7 +13,7 @@ module Cutter
 
     def published(tagged)
       @published << tagged
-      @said << tagged
+      @said << PublishedOutputs.new(tagged)
       @recorded << tagged if tagged.recorded?
     end
 
@@ -29,7 +29,8 @@ module Cutter
       @said.each { step.summarize(it.said) }
       # The commit, version, and tag outputs hold one release, so they keep
       # the preview's empty values, and the releases output holds each.
-      step.output(published: !@published.empty?, record: !@recorded.empty?, releases: Tagged.releases(@published),
+      step.output(published: !@published.empty?, record: !@recorded.empty?,
+                  releases: PublishedOutputs.releases(@published),
                   "record-tag": @recorded.map(&:tag).join(" "), "record-commit": @recorded.map(&:commit).join(" "))
     end
   end

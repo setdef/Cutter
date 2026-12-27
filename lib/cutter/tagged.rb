@@ -1,16 +1,9 @@
 # frozen_string_literal: true
 
-require "json"
 require_relative "version"
 
 module Cutter
   class Tagged
-    def self.releases(published)
-      # A later job of a repository of several packages looks a package's
-      # release up by its tag prefix, as a build looks up its version.
-      JSON.generate(published.to_h(&:entry))
-    end
-
     # @dynamic tag, commit
     attr_reader :tag, :commit
 
@@ -27,9 +20,9 @@ module Cutter
 
     def outputs = { commit: @commit, version:, tag: @tag }
 
-    def handed = { "record-tag": @tag, "record-commit": @commit }
+    def entry = [@tag.prefix, { tag: @tag.to_s, version: version.to_s, commit: @commit }]
 
-    def published = { **outputs, published: true, record: recorded?, releases: Tagged.releases([self]) }
+    def handed = { "record-tag": @tag, "record-commit": @commit }
 
     def recorded? = !@tag.prerelease?
 
@@ -48,9 +41,5 @@ module Cutter
     def first_stable? = version == Version::STABLE
 
     def unpublished_stable?(github) = first_stable? && !published?(github)
-
-    def said = "Published the release #{@tag} of #{@commit}."
-
-    def entry = [@tag.prefix, { tag: @tag.to_s, version: version.to_s, commit: @commit }]
   end
 end

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "published_outputs"
+
 module Cutter
   class Step
     # GitHub reads a workflow command's message up to the end of its line, and
@@ -18,8 +20,9 @@ module Cutter
     def summarize(text) = append("GITHUB_STEP_SUMMARY", "#{text}\n")
 
     def publish(tagged)
-      output(tagged.published)
-      summarize(tagged.said)
+      told = PublishedOutputs.new(tagged)
+      output(told.to_h)
+      summarize(told.said)
     end
 
     def stop(message) = conclude("error", message)

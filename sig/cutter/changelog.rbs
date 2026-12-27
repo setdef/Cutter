@@ -1290,22 +1290,14 @@ module Cutter
     # give them.
     def outputs: () -> { commit: String, version: Version?, tag: Tag }
 
+    # Returns the tag's prefix, and an object of the tag, the version, and
+    # the commit, as the `releases` output gives them.
+    def entry: () -> [String, { tag: String, version: String, commit: String }]
+
     # Returns the tag and the commit as the `record-tag` and `record-commit`
     # outputs of a run for a branch give them, which hand the release to the
     # record step.
     def handed: () -> { :"record-tag" => Tag, :"record-commit" => String }
-
-    # Returns the `releases` output of a run that published each release of
-    # `published`: a JSON object that maps each tag's prefix to its #entry
-    # object, such as
-    # `{"invoice/":{"tag":"invoice/v0.4.0","version":"0.4.0","commit":"4f2a9c1..."}}`.
-    def self.releases: (Array[Tagged] published) -> String
-
-    # Returns the outputs of a run that published the tag's release: the
-    # commit, the version, and the tag, `published` true, `record` as
-    # #recorded? says, and `releases`, as Tagged.releases gives it for this
-    # release alone.
-    def published: () -> Hash[Symbol, untyped]
 
     # Returns true when the release goes on to the record step: for a tag
     # whose version has no prerelease part. A pre-release has no record, so
@@ -1333,14 +1325,29 @@ module Cutter
     # Returns true when the tag is of 1.0.0 and `github` has no published
     # release of it. Asks `github` only for a tag of 1.0.0.
     def unpublished_stable?: (_GitHub github) -> bool
+  end
 
-    # Returns what the summary says of the published release, such as
+  # What a run tells of a release that it published.
+  class PublishedOutputs
+    # Returns the `releases` output of a run that published each release of
+    # `published`: a JSON object that maps each tag's prefix to an object of
+    # its tag, version, and commit, such as
+    # `{"invoice/":{"tag":"invoice/v0.4.0","version":"0.4.0","commit":"4f2a9c1..."}}`.
+    def self.releases: (Array[Tagged] published) -> String
+
+    # Tells of the release of `tagged`.
+    def initialize: (Tagged tagged) -> void
+
+    # Returns the outputs of a run that published the release: the commit,
+    # the version, and the tag, `published` true, `record` as
+    # Tagged#recorded? says, and `releases`, for this release alone.
+    def to_h: () -> Hash[Symbol, untyped]
+
+    # Returns what the summary says of the release, such as
     # `Published the release v0.4.0 of 4f2a9c1e0b7d3a5c8f6e2d1b9a0c7e5f3d2b1a09.`
     def said: () -> String
 
-    # Returns the tag's prefix, and an object of the tag, the version, and
-    # the commit, as the `releases` output gives them.
-    def entry: () -> [String, { tag: String, version: String, commit: String }]
+    @tagged: Tagged
   end
 
   # Which commits come before one commit in its history, and which after.
