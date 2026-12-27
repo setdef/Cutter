@@ -3,7 +3,9 @@
 module FakeAncestry
   def ancestor?(commit, descendant)
     @requests << :ancestor?
-    reached?(standing(commit), descendant)
+    # GitHub counts the parent of a version commit, and what comes before it,
+    # as before that one, whichever branch has it.
+    commit == @held.beside[descendant] || reached?(standing(commit), standing(descendant))
   end
 
   def place(commit, other)

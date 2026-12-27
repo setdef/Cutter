@@ -22,19 +22,30 @@ class CarryRun
 
   def self.result = RESULT[nil]
 
-  def self.carried(stand_in) = BareTrunk.open({}) { Repository.new(stand_in, it).run }
+  module OnTrunk
+    def self.place(_trunk, _server, tested)
+      # The release stays on trunk's commit.
+      tested
+    end
+
+    def self.tell(_stand_in) = nil
+  end
+
+  def self.carried(stand_in, release = OnTrunk) = BareTrunk.open({}) { Repository.new(stand_in, it, release).run }
 
   class Repository
-    def initialize(stand_in, trunk)
+    def initialize(stand_in, trunk, release)
       @stand_in = stand_in
       @trunk = trunk
       @server = LineServer.new(trunk)
+      @release = release
     end
 
     def run
-      released = build
+      released = @release.place(@trunk, @server, build)
       line = @server.tip("release/1.0")
       CarryAnswers.new(@stand_in, line, released).give
+      @release.tell(@stand_in)
       CarryRun.new(*execute(released), @server.message("release/1.0"))
     end
 

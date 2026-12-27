@@ -19,6 +19,13 @@ class LineServer
 
   def tag(name, commit) = git("tag", "-a", name, "-m", name, commit)
 
+  def move_beside(name, files, message)
+    # Moves the tag to a commit on trunk's newest that no branch holds.
+    git("tag", "-d", name)
+    @trunk.push_to("beside", files, message)
+    tip("beside").tap { tag(name, it) }.tap { delete("beside") }
+  end
+
   def push_onto(branch, files, message) = change(branch, message) { LineServer.write(it, files) }
 
   def remove_from(branch, path) = change(branch, "docs: drop #{path}") { BareTrunk.git("-C", it, "rm", "-q", path) }
