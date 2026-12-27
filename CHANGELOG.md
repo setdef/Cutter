@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - When `gh auth status` fails, `cutter connect homebrew`, `scoop`, and `winget` show what `gh` wrote on standard error, with GitHub tokens, passwords in addresses, and `Authorization` headers hidden, and tell you to run `gh auth login` only when `gh` has no login. They said to log in whatever the cause, such as a wrapper script or a policy that forbids `gh`. Every other message with `gh`'s words hides the same secrets.
 
+## [2.11.2] - 2026-12-27
+
+### Fixed
+
+- On Windows, `cutter connect homebrew`, `scoop`, and `winget` count a `gh` that they end after 60 seconds as failed. They took it for one that succeeded, so they could say that a secret was stored or a repository made when GitHub didn't have it. On every system, the message now says that `cutter` ended `gh`, and to run the command again.
+- When GitHub refuses a request for making too many in a short time, and says so in its message alone, Cutter takes that for a limit that passes, and a later run goes on. It said that no run could get past the refusal until you put the cause right, and filed an issue.
+
 ## [2.12.2] - 2026-12-27
 
 ### Fixed
@@ -903,6 +910,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
 [Unreleased]: https://github.com/setdef/Cutter/compare/v2.12.2...HEAD
+[2.11.2]: https://github.com/setdef/Cutter/releases/tag/v2.11.2
 [2.12.2]: https://github.com/setdef/Cutter/releases/tag/v2.12.2
 [2.12.1]: https://github.com/setdef/Cutter/releases/tag/v2.12.1
 [2.11.1]: https://github.com/setdef/Cutter/releases/tag/v2.11.1
