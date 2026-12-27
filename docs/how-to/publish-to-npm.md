@@ -48,7 +48,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   npm:
     needs: release
     if: needs.release.outputs.published == 'true'
-    uses: setdef/Cutter/.github/workflows/npm.yml@v2.11.2
+    uses: setdef/Cutter/.github/workflows/npm.yml@v2.11.3
     permissions:
       contents: read
       id-token: write
