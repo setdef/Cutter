@@ -26,4 +26,3 @@ jobs:
     with:
       revert: true
       watch: true
-      branches: trunk
