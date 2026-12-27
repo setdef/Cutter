@@ -46,6 +46,7 @@ module Cutter
     # A Cutter::GitHub::Client answers for a repository on GitHub.
     interface _GitHub
       include _Contents
+      include _Branches
 
       # Returns why the build cop can't ask GitHub anything without a token,
       # as a sentence for the summary, or nil when it can. Asks GitHub
@@ -4340,6 +4341,10 @@ module Cutter
     # What the build cop's settings are: the `branches`, `per-push-workflow`,
     # and `days` of a run.
     interface _Settings
+      # The name of the mainline branch, when the project lists no branches, so
+      # that the build cop guards that one by default, and otherwise nil.
+      def trunk: () -> String?
+
       # Returns the patterns of the branches the build cop guards, separated
       # by spaces.
       def branches: () -> String
@@ -4377,6 +4382,10 @@ module Cutter
       # no finite number above 0 and at most Days::MOST, or nil.
       def problem: () -> String?
 
+      # The name of the mainline branch, when the project lists no branches, so
+      # that the build cop guards that one by default, and otherwise nil.
+      def trunk: () -> String?
+
       # Returns the `branches` input, or, when it is empty, Guarded.default.
       def branches: () -> String
 
@@ -4392,6 +4401,8 @@ module Cutter
 
       @env: _Env
       @names: BranchNames
+
+      private def given: () -> String
     end
 
     # The build cop's settings as the `build-cop` mapping of the settings file
@@ -4406,6 +4417,10 @@ module Cutter
       # `branches`, Guarded.default of `names`, the project's branches.
       def initialize: (Hash[String, untyped] values, BranchNames names) -> void
 
+      # The name of the mainline branch, when the project lists no branches, so
+      # that the build cop guards that one by default, and otherwise nil.
+      attr_reader trunk: String?
+
       # Returns the `branches` list, its patterns separated by spaces.
       def branches: () -> String
 
@@ -4418,7 +4433,14 @@ module Cutter
       # Returns the `days` the file gives.
       def days: () -> (Integer | Float)
 
+      @trunk: String?
       @values: Hash[String, untyped]
+    end
+
+    # What GivenSettings asks of GitHub.
+    interface _Guarding
+      include _Contents
+      include _Branches
     end
 
     # Where the build cop's settings come from.
@@ -4428,9 +4450,15 @@ module Cutter
       # `github`, or, when the commit has no such mapping, those of the inputs
       # in `env`. Either guards by default the branches that the file names.
       # Returns UnusableSettings, which answers only why, when Cutter can't
-      # use the file or the inputs. Raises Cutter::GitHub::Error when GitHub
+      # use the file or the inputs, or, for a project that lists no branches,
+      # when GitHub has no mainline branch of the name the file gives, as
+      # NamedTrunk#missing says. Raises Cutter::GitHub::Error when GitHub
       # fails.
-      def self.read: (_Env env, _Contents github) -> (FileSettings | InputSettings | UnusableSettings)
+      def self.read: (_Env env, _Guarding github) -> (FileSettings | InputSettings | UnusableSettings)
+
+      # Returns `settings`, or why the build cop can't guard the mainline branch
+      # they name.
+      def self.guarding: ((FileSettings | InputSettings | UnusableSettings) settings, _Branches github) -> (FileSettings | InputSettings | UnusableSettings)
     end
 
     # The build cop's inputs, as the workflow's step has them.
@@ -4451,7 +4479,7 @@ module Cutter
       # returns UnusableSettings, which answers only why, so a caller asks
       # which it got before it asks for a setting. Raises
       # Cutter::GitHub::Error when GitHub fails.
-      def reading: (_Contents github) -> (Inputs | UnusableSettings)
+      def reading: (_Guarding github) -> (Inputs | UnusableSettings)
 
       # Returns the desk that Issues.desk gives for `tracker` and `step` with
       # `revert: true`, and Issues::NOBODY otherwise, since a run with
@@ -4874,6 +4902,7 @@ module Cutter
     # What the build cop's watch asks GitHub and has it do.
     interface _Watching
       include _Contents
+      include _Branches
 
       # Returns why GitHub can't be asked anything, such as a missing token,
       # or nil when it can. Asks GitHub nothing.
@@ -5033,6 +5062,10 @@ module Cutter
       # it raises a GitHub::Error whose `repeats?` is false and `timer` isn't
       # over. Otherwise raises that error.
       def file: (String path, String commit) -> String?
+
+      # Returns the branch that `github` does, having asked for its commit,
+      # again as #file does.
+      def branch: (String name) -> _Branch
 
       # Returns what `github` does, asking again as #file does.
       def started: (String workflow, Time since) -> Array[StartedRun]

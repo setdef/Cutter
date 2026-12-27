@@ -1162,11 +1162,12 @@ module Cutter
     # the App's. Without an App, when the App's token is needed, moves
     # nothing, writes why and how to move it as a warning and in the
     # summary, and returns 0. Moves nothing and says so when the branch
-    # points at the commit already. When the App's token is needed and the
+    # points at the commit already. Leaves the branch alone, as
+    # StableReport#foreign says, when StableBranch#released? is false. When the App's token is needed and the
     # App has a problem, and when GitHub answers with an error, moves
     # nothing, writes why as a warning and in the summary, and returns 0,
-    # since a later run moves `stable` while it lags. Keeps in the tally ReleaseConcerns::STABLE as found gone once `stable` points
-    # at the commit, and ReleaseConcerns.stable for a move without an App,
+    # since a later run moves `stable` while it lags. Keeps in the tally StableConcerns::KEY as found gone once `stable` points
+    # at the commit, and StableConcerns.behind for a move without an App,
     # an App with a problem, and an error GitHub::Error#repeats? says a
     # later run gets too.
     def run: () -> Integer
@@ -1191,6 +1192,10 @@ module Cutter
     # Returns that the branch points at the release's commit already.
     def there: () -> String
 
+    # Returns that the branch is at no release, so Cutter leaves it alone, and
+    # what a person can do.
+    def foreign: () -> String
+
     # Returns that Cutter moved the branch to the release's commit, or
     # created it there, followed by `how`.
     def moved: (String how) -> String
@@ -1213,23 +1218,28 @@ module Cutter
     def initialize: (Step step, Issues::Tally tally, String name) -> void
 
     # Says that `stable` is at the release, with `summary`, keeps
-    # ReleaseConcerns::STABLE as found gone, and returns 0.
+    # StableConcerns::KEY as found gone, and returns 0.
     def there: (String summary) -> Integer
 
     # Warns of `error`, says that a later run of the release job moves the
     # branch, and returns 0. Keeps
-    # ReleaseConcerns.stable for an error that GitHub::Error#repeats? says a
+    # StableConcerns.behind for an error that GitHub::Error#repeats? says a
     # later run gets too.
     def failed: (GitHub::Error error) -> Integer
 
-    # Warns with `message`, in the summary too, keeps ReleaseConcerns.stable
+    # Warns with `message`, in the summary too, keeps StableConcerns.behind
     # for a person, and returns 0.
     def left: (String message) -> Integer
+
+    # Does what #left does, with StableConcerns.foreign, for a branch
+    # that is somebody else's.
+    def foreign: (String message) -> Integer
 
     @step: Step
     @tally: Issues::Tally
     @name: String
 
+    private def waiting: (Issues::Concern concern, String message) -> Integer
     private def done: (String summary) -> Integer
     private def stop: (String message) -> Integer
   end
@@ -1304,12 +1314,53 @@ module Cutter
     private def stop: (String message) -> Integer
   end
 
+  # The problems of the branch for the newest stable release, which the
+  # project may name otherwise than `stable`, each as an issue says it.
+  module StableConcerns
+    # The key of every problem of the branch.
+    KEY: String
+
+    # The link to what the reference says of the move.
+    MOVING: String
+
+    # What Cutter tried, and what to do, for a branch left behind.
+    BEHIND: Array[String]
+
+    # The same for a branch that is at no release.
+    FOREIGN: Array[String]
+
+    # Returns the concern of the branch named `name`, left behind the highest
+    # release, with `message` as what happened.
+    def self.behind: (String name, String message) -> Issues::Concern
+
+    # Returns the concern of the branch named `name`, which Cutter doesn't
+    # move, since it is at no release, with `message` as what happened. It has
+    # the key and the title of .behind's.
+    def self.foreign: (String name, String message) -> Issues::Concern
+
+    # Returns the concern with `words`, BEHIND or FOREIGN.
+    def self.build: (String name, String message, Array[String] words) -> Issues::Concern
+  end
+
+  # The problem of a mainline branch that GitHub doesn't have, as an issue
+  # says it.
+  module MainlineConcern
+    # The key of the problem.
+    KEY: String
+
+    # What Cutter tried.
+    TRIED: String
+
+    # What to do.
+    TODO: String
+
+    # Returns the concern, with `message` as what happened.
+    def self.of: (String message) -> Issues::Concern
+  end
+
   # The issues the release workflow files: their keys, titles, and what each
   # says Cutter tried and a person should do.
   module ReleaseConcerns
-    # The key of the problem of `stable`.
-    STABLE: String
-
     # The key of the problem of a run for a branch that can't tag its commit
     # without a GitHub App.
     APP: String
@@ -1353,11 +1404,6 @@ module Cutter
     # `message` as what happened. It has the key and the title of #release's,
     # so that one issue stands for the release whichever left it undone.
     def self.waiting: (Tag | String tag, String message) -> Issues::Concern
-
-    # Returns the concern of the branch named `name`, the project's
-    # `stable`, left behind the highest release, with `message` as what
-    # happened.
-    def self.stable: (String name, String message) -> Issues::Concern
 
     # Returns the concern of a run for a branch that can't tag its commit
     # for want of a GitHub App, with `message` as what happened and `tried`

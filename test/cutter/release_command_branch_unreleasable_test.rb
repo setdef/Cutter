@@ -7,7 +7,7 @@ require "support/unreleasable_repository"
 class ReleaseCommandBranchUnreleasableTest < CommandTestCase
   BRANCH = { "GITHUB_REF_TYPE" => "branch", "GITHUB_REF_NAME" => "trunk" }.freeze
   NOTHING = "commit=\nversion=\ntag=\npublished=false\nrecord=false\n"
-  READS = %i[tags ancestor? release? file on_branch?].freeze
+  READS = %i[tags ancestor? release? file on_branch? branch_commit].freeze
 
   def test_says_a_minor_release_can_not_come_from_a_release_branch
     holding(UnreleasableRepository::FEATURE_ON_BRANCH)

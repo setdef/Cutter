@@ -28,16 +28,19 @@ module Cutter
         "the days input is #{days_text}, and it has to be a number above 0 and at most #{Days::MOST}"
       end
 
-      def branches
-        given = @env.fetch("CUTTER_BRANCHES")
-        given.strip.empty? ? Guarded.default(@names) : given
-      end
+      def trunk = (@names.trunk if given.strip.empty?)
+
+      def branches = trunk ? Guarded.default(@names) : given
 
       def per_push_workflow = @env.fetch("CUTTER_PER_PUSH_WORKFLOW")
 
       def days_text = @env.fetch("CUTTER_DAYS")
 
       def days = (Float(days_text, exception: false) if READABLE.match?(days_text))
+
+      private
+
+      def given = @env.fetch("CUTTER_BRANCHES")
     end
   end
 end

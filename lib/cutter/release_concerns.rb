@@ -5,9 +5,8 @@ require_relative "issues/literal"
 
 module Cutter
   module ReleaseConcerns
-    # The keys of the problems of `stable`, and of a run for a branch that
-    # can't tag its commit without a GitHub App.
-    STABLE = "release stable"
+    # The key of the problem of a run for a branch that can't tag its commit
+    # without a GitHub App.
     APP = "release app"
     REFERENCE = "https://github.com/setdef/Cutter/blob/trunk/docs/reference/release.md"
     # What a run tried when it needs the App: a tag, or a version commit's
@@ -71,18 +70,6 @@ module Cutter
         todo: "Put right what the lines under What happened say, as [Why a run stops](#{REFERENCE}#why-a-run-stops) " \
               "explains each message, then run the release job again, or push a new tag. Cutter closes this issue " \
               "once a run finds the release of #{shown} published and recorded."
-      )
-    end
-
-    def self.stable(name, message)
-      shown = Issues::Literal.new(name).span
-      Issues::Concern.new(
-        key: STABLE, title: "Cutter can't move #{shown} to the highest release", happened: [message],
-        tried: "Cutter recorded the release, and then tried to move #{shown} to it, as " \
-               "[Moving `stable`](#{REFERENCE}#moving-stable) says.",
-        todo: "Give the release workflow a GitHub App with the `app-id` input and the `app-private-key` secret, " \
-              "put right what GitHub refused, or move #{shown} yourself. Cutter closes this issue once a run finds " \
-              "#{shown} at the highest release."
       )
     end
 

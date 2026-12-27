@@ -50,7 +50,15 @@ class ReleaseBranchTest < Minitest::Test
     found.problem
     found.name
 
-    assert_equal %i[on_branch? on_branch?], @github.requests
+    assert_equal %i[on_branch? on_branch? branch_commit], @github.requests
+  end
+
+  def test_stops_a_patch_on_its_release_branch_when_there_is_no_mainline_branch_to_record_it_on
+    @github = FakeGitHub.new(branches: { "release/1.0" => [TAGGED] })
+
+    assert_equal "GitHub has no branch trunk, which Cutter takes for your mainline branch, so Cutter releases " \
+                 "nothing: give that branch's name as trunk in .config/cutter.yml, such as trunk: main",
+                 branch("v1.0.1").problem
   end
 
   private

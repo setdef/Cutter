@@ -37,7 +37,7 @@ class TaggedRepository
   end
 
   def commit
-    git("init", "--quiet")
+    git("init", "--quiet", "--initial-branch=trunk")
     git("add", "--all")
     git(*SETTINGS, "commit", "--quiet", "--allow-empty", "-m", "feat: start")
     self

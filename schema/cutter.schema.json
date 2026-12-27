@@ -56,7 +56,7 @@
       "additionalProperties": false,
       "properties": {
         "branches": {
-          "description": "The branches the build cop guards, as a list of branch names and patterns with no space in any. A * matches any characters but /.",
+          "description": "The branches the build cop guards, as a list of branch names and patterns with no space in any. A * matches any characters but /. Without this key, it guards the branch that trunk names, and release/*.",
           "type": "array",
           "default": ["trunk", "release/*"],
           "items": {
@@ -106,7 +106,7 @@
       }
     },
     "release-without-tag": {
-      "description": "Whether a run for trunk or a release branch releases the commit it is for, with no tag pushed. Once the branch's newest commit has false, no run for the branch releases its commit, whatever that commit has.",
+      "description": "Whether a run for the mainline branch or a release branch releases the commit it is for, with no tag pushed. Once the branch's newest commit has false, no run for the branch releases its commit, whatever that commit has.",
       "type": "boolean",
       "default": true
     },
@@ -126,7 +126,7 @@
       "default": "trunk"
     },
     "stable": {
-      "description": "The name of the branch that Cutter creates at 1.0.0 and moves, by force, to each newest stable release, such as production. No input gives this setting, so Cutter reads it whichever of the file and the inputs gives the others.",
+      "description": "The name of the branch that Cutter creates at 1.0.0 and moves, by force, to each newest stable release, such as production. Cutter leaves a branch of the name alone while it is at a commit that no tag of the project is on. No input gives this setting, so Cutter reads it whichever of the file and the inputs gives the others.",
       "$ref": "#/$defs/branchName",
       "default": "stable"
     },
@@ -239,7 +239,7 @@
             "required": ["newest-minors"],
             "properties": {
               "newest-minors": {
-                "description": "The newest N minor versions below the minor of trunk's newest release, each a line.",
+                "description": "The newest N minor versions below the minor of the mainline branch's newest release, each a line.",
                 "$ref": "#/$defs/count"
               }
             }
@@ -250,7 +250,7 @@
             "required": ["newest-majors"],
             "properties": {
               "newest-majors": {
-                "description": "The newest minor of each of the newest N major versions, below the minor of trunk's newest release.",
+                "description": "The newest minor of each of the newest N major versions, below the minor of the mainline branch's newest release.",
                 "$ref": "#/$defs/count"
               }
             }

@@ -3,6 +3,7 @@
 require "test_helper"
 require "json"
 require "yaml"
+require "cutter/build_cop/input_settings"
 require "cutter/file_settings"
 
 class BuildCopFileSettingsDefaultsTest < Minitest::Test
@@ -14,7 +15,10 @@ class BuildCopFileSettingsDefaultsTest < Minitest::Test
                    .fetch("properties").fetch("build-cop").fetch("properties").freeze
 
   def test_takes_for_a_key_the_file_leaves_out_the_default_of_the_input_it_replaces
-    assert_equal KEYS.map { INPUTS.fetch(it).fetch("default") }, given
+    branches, *others = KEYS.map { INPUTS.fetch(it).fetch("default") }
+    guarded = Cutter::BuildCop::InputSettings.new({ "CUTTER_BRANCHES" => branches }).branches
+
+    assert_equal [guarded, *others], given
   end
 
   def test_publishes_in_the_schema_the_default_the_file_takes

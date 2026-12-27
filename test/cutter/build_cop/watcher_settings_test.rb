@@ -13,11 +13,7 @@ class BuildCopWatcherSettingsTest < WatcherTestCase
   end
 
   def test_watches_the_branches_the_file_names_and_not_the_input
-    settings = "build-cop: {branches: [hotfix]}\n"
-    watched = FakeWatch.new({ "ci.yml" => [FakeWatch.run(7, "hotfix")] }, ends: { 7 => 1 }, settings:)
-    watch(watched, "CUTTER_BRANCHES" => "trunk")
-
-    assert_equal [7], watched.looks
+    assert_equal [7], looks("hotfix", "build-cop: {branches: [hotfix]}\n", "trunk")
   end
 
   def test_watches_the_workflows_the_file_names_and_not_the_input
@@ -36,16 +32,19 @@ class BuildCopWatcherSettingsTest < WatcherTestCase
   end
 
   def test_takes_the_inputs_from_a_file_with_no_build_cop
-    watched = FakeWatch.new({ "ci.yml" => [FakeWatch.run(7, "hotfix")] }, ends: { 7 => 1 }, settings: "title: A\n")
-    watch(watched, "CUTTER_BRANCHES" => "hotfix")
-
-    assert_equal [7], watched.looks
+    assert_equal [7], looks("hotfix", "title: A\n", "hotfix")
   end
 
   def test_takes_the_defaults_for_what_the_mapping_leaves_out
-    watched = FakeWatch.new({ "ci.yml" => [FakeWatch.run(7)] }, ends: { 7 => 1 }, settings: "build-cop: {days: 1}\n")
-    watch(watched, "CUTTER_BRANCHES" => "hotfix")
+    assert_equal [7], looks("trunk", "build-cop: {days: 1}\n", "hotfix")
+  end
 
-    assert_equal [7], watched.looks
+  private
+
+  def looks(branch, settings, input)
+    # The runs a watch looks at, of the one that is going on `branch`.
+    watched = FakeWatch.following(branch, settings)
+    watch(watched, "CUTTER_BRANCHES" => input)
+    watched.looks
   end
 end

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Your mainline branch can have any name, and so can the branch that Cutter moves to each newest stable release. Give the names in `.config/cutter.yml`, as `trunk: main` and `stable: production`. Each key that you leave out keeps its own name, `trunk` or `stable`, as before. `cutter init` writes `trunk` when your clone shows which branch it is. When GitHub has no branch of the name you gave, Cutter releases and reverts nothing, and files an issue that says so. Since GitHub decides which jobs wait before Cutter can read the file, the release job of a run for a feature branch may now wait for a release that is going on. It isn't canceled for that, and it doesn't take a runner while it waits. It never waits in a pull request's run or on a `bisect/` branch: [The settings file](docs/reference/release.md#the-settings-file).
+
+### Changed
+
+- Cutter moves `stable` only when it is at a commit that one of your project's tags is on, where Cutter leaves it. Before, it moved the branch from any commit, by force, and overwrote whatever else you kept there. At any other commit, the release goes out, the branch stays, and Cutter files an issue: give another name as `stable`, or move the branch to your newest release's tag, or delete it: [Moving `stable`](docs/reference/release.md#moving-stable).
+
 ### Fixed
 
 - In a run for a branch, the `rubygems` job no longer fails when it can't download Cutter or its Ruby, or can't file an issue, so the build cop no longer reverts the released commit for either. It warns on the run's page, and you run the job again: [What a run says](docs/reference/rubygems.md#what-a-run-says).

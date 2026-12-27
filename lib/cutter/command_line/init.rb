@@ -21,6 +21,9 @@ module Cutter
         apart. --changelog and --package answer instead, and with --no-input
         it asks nothing, and fails when it needs an answer.
 
+        When your mainline branch isn't called trunk, and the clone's
+        branches leave one answer, it writes the name as trunk.
+
         It reads each workflow in .github/workflows, and moves the inputs of
         Cutter's workflows that the file replaces into it, then lists each
         input to delete. When an input can't move, as an expression can't,

@@ -3,6 +3,7 @@
 require_relative "deprecations"
 require_relative "late_desk"
 require_relative "late_report"
+require_relative "missing_trunk"
 require_relative "preview_inputs"
 require_relative "settings"
 require_relative "step_env"
@@ -30,10 +31,15 @@ module Cutter
 
     def preview(settings, github, checkouts)
       Deprecations.new(settings).announce(@step)
-      notice = Trigger.new(@env).notice(settings)
-      return pass(notice) if notice
+      idle(settings, github) || settle(PreviewInputs.new(StepEnv.new(@env, settings), github), checkouts)
+    end
 
-      settle(PreviewInputs.new(StepEnv.new(@env, settings), github), checkouts)
+    def idle(settings, github)
+      # What ends a run that has nothing to preview.
+      missing = MissingTrunk.new(@env, settings.branches.trunk).hold(github)
+      return missing.close(@step, @desk) if missing
+
+      Trigger.new(@env).notice(settings)&.then { pass(it) }
     end
 
     def settle(inputs, checkouts)

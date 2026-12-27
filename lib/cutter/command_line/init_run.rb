@@ -3,6 +3,8 @@
 require_relative "draft"
 require_relative "init_answer"
 require_relative "layout_choice"
+require_relative "local_trunk"
+require_relative "named_choice"
 require_relative "outcomes"
 require_relative "repository"
 require_relative "target_choice"
@@ -45,7 +47,10 @@ module Cutter
         Draft.new(WorkflowCalls.new(@repository.root), choice, @build.pin(@console.trace(@options)))
       end
 
-      def choice = LayoutChoice.new(@options.answers, @repository, @console)
+      def choice
+        NamedChoice.new(LayoutChoice.new(@options.answers, @repository, @console),
+                        LocalTrunk.new(@repository.branches))
+      end
     end
   end
 end

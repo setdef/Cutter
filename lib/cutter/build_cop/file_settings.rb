@@ -10,8 +10,12 @@ module Cutter
       DEFAULTS = { "branches" => %w[trunk release/*], "per-push-workflow" => "", "days" => 3 }.freeze
 
       def initialize(values, names)
+        @trunk = names.trunk unless values.key?("branches")
         @values = DEFAULTS.merge("branches" => Guarded.default(names).split).merge(values)
       end
+
+      # @dynamic trunk
+      attr_reader :trunk
 
       def branches = @values.fetch("branches").join(" ")
 

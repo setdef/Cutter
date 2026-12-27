@@ -4,9 +4,15 @@ require "cutter/build_cop/started_run"
 
 class FakeWatch
   Started = Data.define(:workflow, :ref)
+  Branch = Data.define(:commit)
 
   def self.run(id, branch = "trunk")
     Cutter::BuildCop::StartedRun.new(id:, branch:, url: "https://example.test/runs/#{id}")
+  end
+
+  def self.following(branch, settings)
+    # One CI run of the branch is going, and ends at the first look.
+    new({ "ci.yml" => [run(7, branch)] }, ends: { 7 => 1 }, settings:)
   end
 
   def initialize(started = {}, ends: {}, settings: nil)
@@ -21,6 +27,8 @@ class FakeWatch
 
   def read = @asked[:read]
 
+  def looked = @asked[:looked]
+
   def starts = @asked[:starts]
 
   def sinces = @asked[:sinces]
@@ -32,6 +40,12 @@ class FakeWatch
     raise @settings if @settings.is_a?(Exception)
 
     @settings
+  end
+
+  def branch(name)
+    # Every branch is there: the build cop's own job says when one isn't.
+    looked << name
+    Branch.new(name)
   end
 
   def started(workflow, since)

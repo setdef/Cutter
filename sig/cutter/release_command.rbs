@@ -859,6 +859,11 @@ module Cutter
     # Returns a hold that gives `message` as a warning.
     def self.warning: (String message) -> Hold
 
+    # Returns a hold that gives `message` as a warning, and files
+    # MainlineConcern.of with it: GitHub has no mainline branch of the name
+    # the project gives it.
+    def self.mainline: (String message) -> Hold
+
     # Returns a hold that gives `message` in the summary alone.
     def self.summary: (String message) -> Hold
 
@@ -875,8 +880,9 @@ module Cutter
     def initialize: (String message, Symbol level, ?concerns: Array[Issues::Concern], ?cleared: Array[String]) -> void
 
     # Returns the hold of a run for the branch named `branch` that released
-    # its commit, or finished a release, which finds ReleaseConcerns::APP and
-    # the ReleaseConcerns.branch_key of the branch gone.
+    # its commit, or finished a release, which finds ReleaseConcerns::APP,
+    # MainlineConcern::KEY, and the ReleaseConcerns.branch_key of the
+    # branch gone.
     def self.released: (String branch) -> Hold
 
     # Writes the message to `step`'s summary, and, at the notice or warning
@@ -888,6 +894,11 @@ module Cutter
     # Hands `desk` the hold's concerns and keys found gone, with 0, and
     # returns what it settles on.
     def settle: (Issues::_Desk desk) -> Integer
+
+    # Ends a run that released and recorded nothing with the hold: tells it to
+    # `step`, sets the `published` and `record` outputs to `false`, and
+    # returns what #settle does.
+    def close: (Step step, Issues::_Desk desk) -> Integer
 
     # The issues a person hears of.
     attr_reader concerns: Array[Issues::Concern]
@@ -906,6 +917,28 @@ module Cutter
     @level: Symbol
     @concerns: Array[Issues::Concern]
     @cleared: Array[String]
+  end
+
+  # A run for a branch in a repository that has no mainline branch of the name
+  # the project gives it.
+  class MissingTrunk
+    # The start of the name of each branch that the build cop makes.
+    TRIAL: String
+
+    # Reads the run's branch from `env`, for a project whose mainline branch
+    # is named `name`.
+    def initialize: (_Env env, String name) -> void
+
+    # Returns the hold of a run that releases and records nothing, since
+    # `github` has no such branch: Hold.mainline. Returns nil when it has one, and asks nothing for a run of
+    # that branch, or of a branch the build cop made.
+    def hold: (_GitHub github) -> Hold?
+
+    @branch: String
+    @env: _Env
+    @name: String
+
+    private def where: () -> String
   end
 
   # What a failed request to GitHub, or a failed git command, does to a run
@@ -1146,6 +1179,7 @@ module Cutter
     @err: IO | StringIO
 
     private def preview: (_Settings settings, _GitHub github, _Checkouts checkouts) -> Integer
+    private def idle: (_Settings settings, _GitHub github) -> Integer?
     private def settle: (PreviewInputs inputs, _Checkouts checkouts) -> Integer
     private def pass: (String message) -> Integer
     private def stop: (String message) -> Integer

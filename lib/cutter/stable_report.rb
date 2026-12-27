@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "release_concerns"
+require_relative "stable_concerns"
 
 module Cutter
   class StableReport
@@ -11,7 +11,7 @@ module Cutter
     end
 
     def there(summary)
-      @tally.gone(ReleaseConcerns::STABLE)
+      @tally.gone(StableConcerns::KEY)
       done(summary)
     end
 
@@ -22,12 +22,16 @@ module Cutter
       error.repeats? ? left(message) : stop(message)
     end
 
-    def left(message)
-      @tally.left(ReleaseConcerns.stable(@name, message))
-      stop(message)
-    end
+    def left(message) = waiting(StableConcerns.behind(@name, message), message)
+
+    def foreign(message) = waiting(StableConcerns.foreign(@name, message), message)
 
     private
+
+    def waiting(concern, message)
+      @tally.left(concern)
+      stop(message)
+    end
 
     def done(summary)
       @step.summarize(summary)

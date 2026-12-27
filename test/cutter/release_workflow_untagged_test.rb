@@ -42,8 +42,4 @@ class ReleaseWorkflowUntaggedTest < Minitest::Test
 
     assert_equal File.basename(written), File.basename(read)
   end
-
-  def test_puts_a_run_that_may_release_its_branch_in_the_one_group_of_releases
-    assert_includes JOB.fetch("concurrency").fetch("group"), "inputs.release-without-tag && (github.ref_name == 'trunk'"
-  end
 end

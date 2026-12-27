@@ -25,7 +25,9 @@ module Cutter
     def point
       from = @stable.branch.commit
       said = StableSaid.new(@stable, from)
-      from == @stable.commit ? @report.there(said.there) : take(said)
+      return @report.there(said.there) if from == @stable.commit
+
+      @stable.released? ? take(said) : @report.foreign(said.foreign)
     end
 
     def take(said)

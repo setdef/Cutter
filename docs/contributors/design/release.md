@@ -214,7 +214,23 @@ The download step doesn't run for an empty input. `actions/download-artifact` do
 
 ## One release at a time
 
-Every run that may release waits in one concurrency group, `cutter-release`. Without it, a run for `v0.4.1` could read the tags while `v0.4.0` was still publishing: it counts the tag for its version but only a published release for its notes, so it would list `v0.4.0`'s entries again.
+Every run that may release waits in one concurrency group, `cutter-release`, and so does every other run for a branch, but for a pull request's and those on the build cop's `bisect/` branches. Without it, a run for `v0.4.1` could read the tags while `v0.4.0` was still publishing: it counts the tag for its version but only a published release for its notes, so it would list `v0.4.0`'s entries again.
+
+GitHub works out a job's group before any of its steps runs, so the group can't depend on [the name of the mainline branch](#the-names-of-the-two-branches), which only the settings file gives. A feature branch's release job therefore may wait for a release that is going on. With `queue: max`, GitHub doesn't cancel it for that, and a waiting job doesn't take a runner. The ways that lost:
+
+- **The repository's default branch in the condition.** From 1.0.0 on, that is the branch for stable releases, so two runs for `main` could release at once.
+- **An input or a repository variable that repeats the name.** The key in the file has to be enough, and two places drift.
+- **A first job that reads the file.** It costs a runner in every run, and the jobs check is exact only while `release.yml` has one job.
+
+## The names of the two branches
+
+A project names its mainline branch and the branch for its newest stable release with the keys `trunk` and `stable` ([setdef/Cutter#277](https://github.com/setdef/Cutter/issues/277)). In the code, `trunk` and `stable` are roles, and `BranchNames` has the names. A tag has them through its project's `TagForm`, since which branches a tag may be released from is part of what a tag means. The rules for a name are in `BranchName` and `BranchNamesRule`.
+
+**A run goes by the names in its commit's file, and a release line's run by those on the default branch,** which `RunNames` decides for every step. A line may be cut long after a rename from a tag before it, and its file then has the old name or none. Its run would record the release on a branch the project doesn't have, and could move a `stable` that the project keeps for something else. Reading the names at the line's commit, as every other setting is read, lost: a person would have to put the keys on each living line, and again on each line cut later. A patch's tag may be on the mainline branch or on a line, so `RunNames` asks which. Going by the default branch for every such tag lost: after a rename, the tag that would bring the new name to the default branch would itself be judged by the old one.
+
+The price is a wait. From 1.0.0 on, the default branch is where the last stable release left it, so after a rename it has the old name until the next one is out, or until a person makes the mainline branch the default.
+
+**A name that GitHub has no branch of stops everything.** `NamedTrunk` asks for the branch, and `MissingTrunk` turns the answer into a hold and an issue. Without the question, a run for a line would publish its patch and never get the record onto the mainline branch. A run for a feature branch asks too, since in a project that never gave its name, no run is ever for the branch Cutter looks for. The version workflow doesn't ask: its answer publishes nothing, and the release job of the same run does.
 
 ## The record commit
 
@@ -247,6 +263,12 @@ The build cop judges a push by its one commit only when the per-push workflow ha
 ## Moving `stable`
 
 From 1.0.0 on, `stable` follows the highest release. The highest release needn't descend from the one `stable` points at, as after a fix released from `release/1.0`, so Cutter forces the branch, through GitHub's API. It is the one ref update Cutter forces.
+
+A forced move of a branch that a project keeps for something else would lose its commits, so Cutter moves the branch only from the commit of one of the project's tags, which is where Cutter leaves it. The tags are read already, so the check costs no request. The ways that lost:
+
+- **Moving it whenever no commit would be lost,** as when its commit comes before the release's. A project may deploy from the branch, and a move would deploy the release.
+- **Counting only tags with a published release.** It costs a request for each tag, and a person doesn't keep a branch for something else at a tag of the project.
+- **Failing the release.** The release is out and right whatever becomes of the branch, so the record step warns and files the `release stable` issue.
 
 `StableMove` takes the App's token only by [the rule for every ref](#the-runs-token-first). [setdef/Cutter#44](https://github.com/setdef/Cutter/issues/44) gives no reason for choosing an App over the other ways weighed: a person moves `stable`, Cutter drops it, or Cutter moves it only when the release changes no workflow file.
 
@@ -353,6 +375,8 @@ Cutter releases itself from `.github/workflows/ci.yml`. setdef's repositories sh
 ## Traps
 
 - **An entry under a dated section of which the release listed nothing else.** Cutter takes such a section for history that a person wrote later, so it misses an entry added to a section whose every other entry was reworded.
+- **A package's prefix in the deprecated `packages` input.** `BranchNamesRule` refuses a branch name that is a folder of a package's release branches, and sees only the packages in the settings file. GitHub refuses the push that cuts such a line.
+- **A line whose workflows pin a Cutter from before the keys** goes by `trunk` and `stable`, whatever the default branch's file says.
 - **A second job in `release.yml`,** or a caller that calls it from two jobs, breaks the jobs check, which leaves out only the job that asks.
 - **A changelog renamed or moved between releases** reads as having no earlier entries, so every entry counts as new.
 - **A build that ignores `version`.** Cutter publishes its files of another version under the release's name, and can't look inside them.
@@ -369,7 +393,7 @@ Cutter releases itself from `.github/workflows/ci.yml`. setdef's repositories sh
 - **A major version's tag on a beta's commit.** That commit's version files state the beta's version, so the run for the tag stops, and the tag uses the major version up: it is the release before every later commit. The breaking entries stay under `## [Unreleased]`, since no beta was recorded, so the next run for trunk calls for the next major version's first pre-release. [Release the major version after pre-releases](../../how-to/release-major-version.md) tells a person to raise the files first.
 - **Each kind reads a pre-release in its spelling whatever the `breaking` setting.** A project with `auto-release` compares a file that states `2.0.0.pre.beta.1` with its preview, and a version with a leading zero, such as `1.02.0`, holds a run as a version Cutter can't read, as it does for every project.
 - **A push between the last look at the branch and the tag.** `BranchHold` and the tag are separate requests, so Cutter doesn't see a revert that lands in the moment between them.
-- **What the tests can't show.** The stand-in for GitHub's API answers what each test tells it to, so these rest on GitHub alone: a `stable` move, a version commit, or carried fixes pushed with the App's token, and the workflows GitHub then starts; a per-push workflow that the release workflow starts beside CI, and whether GitHub creates that run at the commit just pushed; the run's token's refs at a commit whose workflow files differ from the default branch's in a private repository, since #243's probes ran in a public one; a pre-release that stays one when Cutter publishes its draft; a tag ruleset that keeps `v1.0.0` from both tokens; the trees endpoint's answer to the run's token in a private repository, which was checked in a public one alone; and the release job getting the version job's record in a rerun's later attempt. For the RubyGems.org workflow: that a called job in another repository that declares `id-token: write` gets the job's token when its caller grants it; the token's `environment` claim for a job that names an environment with `deployment: false`; RubyGems.org's answer to the exchange and the push; and a run of the `rubygems` job again getting the `release` job's `releases` output from the earlier attempt.
+- **What the tests can't show.** The stand-in for GitHub's API answers what each test tells it to, so these rest on GitHub alone: a 404 to the request for a branch's reference once the branch is renamed, without which Cutter would take the old name for one that is there; a feature branch's release job that waits in the group of releases; a `stable` move, a version commit, or carried fixes pushed with the App's token, and the workflows GitHub then starts; a per-push workflow that the release workflow starts beside CI, and whether GitHub creates that run at the commit just pushed; the run's token's refs at a commit whose workflow files differ from the default branch's in a private repository, since #243's probes ran in a public one; a pre-release that stays one when Cutter publishes its draft; a tag ruleset that keeps `v1.0.0` from both tokens; the trees endpoint's answer to the run's token in a private repository, which was checked in a public one alone; and the release job getting the version job's record in a rerun's later attempt. For the RubyGems.org workflow: that a called job in another repository that declares `id-token: write` gets the job's token when its caller grants it; the token's `environment` claim for a job that names an environment with `deployment: false`; RubyGems.org's answer to the exchange and the push; and a run of the `rubygems` job again getting the `release` job's `releases` output from the earlier attempt.
 
 ## What it doesn't do
 

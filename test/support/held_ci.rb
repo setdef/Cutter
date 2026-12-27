@@ -3,7 +3,8 @@
 require "cutter/build_cop/changed_files"
 require "support/ended_jobs"
 
-class HeldCI < Data.define(:runs, :jobs, :trunk, :files, :error, :branches, :pushes, :app, :passed, :lacking)
+class HeldCI < Data.define(:runs, :jobs, :trunk, :files, :error, :branches, :pushes, :app, :passed, :lacking,
+                           :names)
   # What GitHub holds, which a test sets and FakeCI only reads: the CI runs of
   # each branch, newest first, each run's red jobs by its ID, trunk's commits,
   # oldest first, the files each commit changes, by its SHA, an error that the
@@ -11,9 +12,10 @@ class HeldCI < Data.define(:runs, :jobs, :trunk, :files, :error, :branches, :pus
   # the runs of each branch of another workflow, by its file name, such as
   # `per-push.yml`, whether the build cop has a GitHub App, the names of the
   # jobs that passed in a run, by its ID, where a test says which, and those
-  # that a run's workflow lacks. GitHub skipped any other job in a run.
+  # that a run's workflow lacks. GitHub skipped any other job in a run. The
+  # names are those of the branches that a run looks for and finds.
   NOTHING = { runs: {}, jobs: {}, trunk: [], files: {}, error: nil, branches: [], pushes: {}, app: false,
-              passed: {}, lacking: {} }.freeze
+              passed: {}, lacking: {}, names: ["trunk"] }.freeze
 
   Ended = EndedJobs
 

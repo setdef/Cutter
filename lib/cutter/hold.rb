@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "mainline_concern"
 require_relative "release_concerns"
 
 module Cutter
@@ -10,6 +11,8 @@ module Cutter
       new(message, :notice, concerns: [ReleaseConcerns.app(message, tried)])
     end
 
+    def self.mainline(message) = new(message, :warning, concerns: [MainlineConcern.of(message)])
+
     def self.warning(message) = new(message, :warning)
 
     def self.summary(message) = new(message, :summary)
@@ -18,7 +21,7 @@ module Cutter
       # What a run that releases its commit, or finishes a release, holds: a
       # release went out, so nothing keeps the branch from one, and a run for
       # it needs no App.
-      new("", :released, cleared: [ReleaseConcerns::APP, ReleaseConcerns.branch_key(branch)])
+      new("", :released, cleared: [ReleaseConcerns::APP, MainlineConcern::KEY, ReleaseConcerns.branch_key(branch)])
     end
 
     def initialize(message, level, concerns: [], cleared: [])
@@ -41,6 +44,12 @@ module Cutter
     end
 
     def settle(desk) = desk.settle(@concerns, @cleared, 0)
+
+    def close(step, desk)
+      # For a run that ends with it, having released and recorded nothing.
+      tell(step) { step.output(published: false, record: false) }
+      settle(desk)
+    end
 
     # @dynamic concerns, cleared
     attr_reader :concerns, :cleared

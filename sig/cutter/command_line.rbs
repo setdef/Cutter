@@ -1001,6 +1001,30 @@ module Cutter
       @places: Array[KeptPlace]?
     end
 
+    # The branches of a project, as a clone of it knows them.
+    class LocalBranches
+      # The start of the full name of each branch of the remote `origin`.
+      ORIGIN: String
+
+      # The start of the full name of each of the clone's branches.
+      OWN: String
+
+      # Asks `git`, in the clone.
+      def initialize: (TracedGit git) -> void
+
+      # Returns the name of each branch of `origin` that the clone knows, or,
+      # when it knows none, of each of the clone's.
+      def names: () -> Array[String]
+
+      # Returns the name of the default branch of `origin`, as the clone has
+      # it, or nil when it has none.
+      def default: () -> String?
+
+      @git: TracedGit
+
+      private def under: (String folder) -> Array[String]
+    end
+
     # The git repository `cutter` works in.
     class Repository
       # Finds the repository that holds `folder`, writes each git command,
@@ -1027,6 +1051,9 @@ module Cutter
       # Returns the name of each tag on the commit checked out or one before
       # it, or none when there is no commit. Raises Refusal as #root does.
       def merged_tags: () -> Array[String]
+
+      # Returns the clone's branches. Raises Refusal as #root does.
+      def branches: () -> LocalBranches
 
       # Returns the tree of the tag named `tag`. Raises Refusal as #root does.
       def tagged: (String tag) -> TaggedTree

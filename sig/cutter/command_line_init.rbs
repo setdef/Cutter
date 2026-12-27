@@ -53,7 +53,53 @@ module Cutter
 
       private def put: (SettingsTarget target, Draft draft) -> Outcomes::Written
       private def drafted: () -> Draft
-      private def choice: () -> LayoutChoice
+      private def choice: () -> NamedChoice
+    end
+
+    # What Draft asks of the choice of what the repository releases.
+    interface _Choice
+      # Returns the settings that no workflow gives.
+      def settings: () -> Hash[String, untyped]
+
+      # Returns the settings that `answering`, the name of a workflow that says
+      # what the repository releases, doesn't give.
+      def settings_left_to: (String answering) -> Hash[String, untyped]
+    end
+
+    # The choice of what the repository releases, with the name of its mainline
+    # branch, which no workflow gives.
+    class NamedChoice
+      # Adds the name that `trunk` tells to the settings of `choice`.
+      def initialize: (_Choice choice, LocalTrunk trunk) -> void
+
+      # Returns the name and the choice's settings. Raises as both do.
+      def settings: () -> Hash[String, untyped]
+
+      # Returns the name and what the choice leaves to `answering`. Raises as
+      # both do.
+      def settings_left_to: (String answering) -> Hash[String, untyped]
+
+      @choice: _Choice
+      @trunk: LocalTrunk
+    end
+
+    # The mainline branch of a project, as a clone of it shows it.
+    class LocalTrunk
+      # Tells it from `branches`, the clone's.
+      def initialize: (LocalBranches branches) -> void
+
+      # Returns the `trunk` setting that the project needs: the name of its
+      # mainline branch, when it has none called `trunk` and the clone leaves
+      # one answer, the default branch, or the only branch left. Returns an
+      # empty mapping otherwise. A branch called `stable`, a release line's, and
+      # any other whose name can't be the setting is no answer. Raises Refusal
+      # as Repository#root does.
+      def settings: () -> Hash[String, String]
+
+      @branches: LocalBranches
+      @defaults: BranchNames
+
+      private def candidates: () -> Array[String]
     end
 
     # What `cutter init` would write, from the repository's workflows that
@@ -63,7 +109,7 @@ module Cutter
       # Holds `calls`, the workflows' calls of Cutter; `choice`, which says
       # what the repository releases; and `pin`, the release or commit of
       # Cutter whose schema the file names when the workflows don't pin one.
-      def initialize: (WorkflowCalls calls, LayoutChoice choice, Pin pin) -> void
+      def initialize: (WorkflowCalls calls, _Choice choice, Pin pin) -> void
 
       # Returns the InputMoves of the workflows' inputs.
       def moves: () -> InputMoves
@@ -74,7 +120,8 @@ module Cutter
 
       # Returns the text of the settings file: the line that points editors
       # at the schema, and the settings in which the project differs from
-      # the defaults: what it releases, unless the workflows say so, then
+      # the defaults: the name of its mainline branch, what it releases,
+      # unless the workflows say so, then
       # the inputs that move, then what `replaced`, the file it writes over,
       # keeps, as ReplacedSettings#kept gives it. Raises as
       # LayoutChoice#settings and LayoutChoice#settings_left_to do.
@@ -86,7 +133,7 @@ module Cutter
       def unwritten: () -> String?
 
       @calls: WorkflowCalls
-      @choice: LayoutChoice
+      @choice: _Choice
       @pin: Pin
       @written: Hash[String, untyped]?
 

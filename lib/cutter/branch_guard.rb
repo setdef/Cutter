@@ -25,9 +25,6 @@ module Cutter
 
     private
 
-    def settle(hold)
-      hold.tell(@step) { @step.output(published: false, record: false) }
-      hold.settle(@desk)
-    end
+    def settle(hold) = hold.close(@step, @desk)
   end
 end

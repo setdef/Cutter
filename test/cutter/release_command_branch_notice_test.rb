@@ -9,8 +9,8 @@ class ReleaseCommandBranchNoticeTest < CommandTestCase
   MESSAGE = "Cutter previews nothing for the branch release/next, since it previews only trunk " \
             "or a release/X.Y branch."
 
-  def test_passes_a_run_for_a_branch_it_does_not_release_from_and_asks_only_for_the_settings_file
-    assert_equal [0, [:file]], [run_with(OTHER_BRANCH), github.requests]
+  def test_passes_a_run_for_a_branch_it_does_not_release_from_and_asks_for_the_settings_file_and_the_mainline_branch
+    assert_equal [0, %i[file branch_commit]], [run_with(OTHER_BRANCH), github.requests]
   end
 
   def test_says_in_a_notice_and_the_summary_that_it_previews_nothing_on_the_branch_and_why
@@ -26,7 +26,7 @@ class ReleaseCommandBranchNoticeTest < CommandTestCase
   end
 
   def test_passes_a_dispatch_on_a_branch_it_does_not_release_from
-    assert_equal [0, [:file]], [run_with(DISPATCH), github.requests]
+    assert_equal [0, %i[file branch_commit]], [run_with(DISPATCH), github.requests]
   end
 
   def test_checks_the_packages_input_before_the_branch

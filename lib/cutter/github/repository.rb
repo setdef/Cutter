@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "uri"
+require_relative "branch_ref"
 require_relative "connection"
 require_relative "repository_path"
 require_relative "tags"
@@ -40,6 +41,8 @@ module Cutter
         # its.
         comparison(commit, descendant) == "ahead"
       end
+
+      def branch(name) = BranchRef.new(connection, repository, name)
 
       def on_branch?(commit, branch) = contains?(branch, commit)
 

@@ -38,7 +38,7 @@ on:
       version:
         description: >-
           The version to build the commit with, such as 0.4.0. In a run for a tag, the tag's version. In a run
-          for trunk or a release branch, the version the commit would release as, when its changelog lists
+          for your mainline branch or a release branch, the version the commit would release as, when its changelog lists
           something new and a tag of that version can be released from the commit. Empty otherwise: when the
           changelog lists nothing new or can't be read, for a branch Cutter previews nothing on, when GitHub
           fails, and for a run of a repository whose packages input names two or more packages, unless it is

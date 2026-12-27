@@ -6,7 +6,7 @@ require "support/tokenless_github"
 
 class ReleaseCommandStopTest < CommandTestCase
   def test_stops_a_tag_on_a_commit_off_trunk
-    @github = FakeGitHub.new(jobs: PASSED)
+    @github = FakeGitHub.new(jobs: PASSED, trunk: ["b" * 40])
     run_with
 
     assert_equal "v0.4.0 points at 4f2a9c1, which is on no branch Cutter releases from\n", summary

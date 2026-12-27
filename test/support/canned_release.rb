@@ -64,6 +64,8 @@ class CannedRelease
   def tags_and_changelogs(held = InvoiceRepository::HELD)
     @stand_in.on("GET #{REPO}/tags?per_page=100", held.fetch(:tags).map { |name, sha| { name:, commit: { sha: } } })
     CannedFiles.new(@stand_in, REPO).hold(held.fetch(:files))
+    # A run for a release line looks whether the mainline branch is there.
+    @stand_in.on("GET #{REPO}/git/ref/heads/trunk", { object: { type: "commit", sha: InvoiceRepository::TAGGED } })
   end
 
   def publishing(*names, stored: {})

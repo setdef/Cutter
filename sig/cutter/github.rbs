@@ -163,6 +163,10 @@ module Cutter
       # request.
       def ancestor?: (String commit, String descendant) -> bool
 
+      # Returns the branch named `name`, with the run's token. Asks GitHub
+      # nothing yet.
+      def branch: (String name) -> BranchRef
+
       # Returns true when the commit `commit` is the tip of the branch named
       # `branch` or comes before it in its history, and false when it isn't
       # or the repository has no such branch. One request.
@@ -280,10 +284,6 @@ module Cutter
       # or the publishing fails, raises Error, as Draft#release says, with
       # the release's fate at the end of its message.
       def publish_release: (tag: String, page: Page, assets: Hash[String, String]) { (Hash[String, String] stored) -> Hash[String, String] } -> void
-
-      # Returns the branch named `name`, with the run's token. Asks GitHub
-      # nothing yet.
-      def branch: (String name) -> BranchRef
 
       # Returns true when the folder `.github/workflows` at the commit
       # `commit` differs from that folder at the tip of the repository's

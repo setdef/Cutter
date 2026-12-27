@@ -3,6 +3,7 @@
 require "English"
 require_relative "deprecations"
 require_relative "github/error"
+require_relative "mainline_concern"
 require_relative "release_concerns"
 require_relative "release_inputs"
 require_relative "settings"
@@ -47,7 +48,7 @@ module Cutter
       candidate.publish(github, @err)
       candidate.announce(@step)
       # A release went out, so a run for a branch needs no App for one.
-      @desk.settle([], [ReleaseConcerns::APP], 0)
+      @desk.settle([], [ReleaseConcerns::APP, MainlineConcern::KEY], 0)
     end
 
     def record(candidate)

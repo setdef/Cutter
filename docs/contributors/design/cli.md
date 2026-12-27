@@ -34,6 +34,7 @@ Every option of every command is parsed on every line, because `OptionParser` pe
 
 - **One settings file, and never a workflow.** A workflow runs with the project's tokens, so changing one is the maintainer's deliberate act. `init` lists the inputs to delete and the jobs to add instead.
 - **Only the project's choices.** A setting at the default of the input it replaces stays out.
+- **The mainline branch's name, only where the clone leaves one answer.** `LocalTrunk` takes the default branch of `origin`, or the only branch left, once `stable`, release lines, and `bisect/` branches are out, and writes nothing in a project that has a branch called `trunk`. A question at the terminal lost: a project with a `trunk` and a `main` knows which it releases from, and a wrong guess would send the build cop's reverts to another branch.
 - **A group of inputs moves whole, or stays.** Cutter reads the release settings all from the file or all from the inputs, and the build cop's the same way. So when an input can't move, such as an expression GitHub works out only in a run, `init` leaves its whole group on the inputs. Moving the rest would make Cutter ignore that input with no warning.
 - **With `--force`, `init` keeps the old file's settings that no input holds:** `backports` and `version-files`. Nothing else could rebuild them. `init --force` stops at a file Cutter can't use, since it could hold a policy with a typo that a rewrite would drop without a trace.
 

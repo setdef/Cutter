@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "local_branches"
 require_relative "refusal"
 require_relative "tagged_tree"
 require_relative "traced_git"
@@ -32,6 +33,8 @@ module Cutter
         out, found, = TracedGit.new(root, @trace).try(%w[tag --merged HEAD])
         found ? out.lines(chomp: true) : []
       end
+
+      def branches = LocalBranches.new(TracedGit.new(root, @trace))
 
       def tagged(tag) = TaggedTree.new(TracedGit.new(root, @trace), tag)
 

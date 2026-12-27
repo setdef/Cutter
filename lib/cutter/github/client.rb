@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "uri"
-require_relative "branch_ref"
 require_relative "drafts"
 require_relative "history_reads"
 require_relative "repository"
@@ -24,8 +23,6 @@ module Cutter
       end
 
       def release?(tag) = get("releases/tags/#{tag}").found?
-
-      def branch(name) = BranchRef.new(connection, repository, name)
 
       def workflows_differ?(commit) = WorkflowFolder.new(connection, repository).differs?(commit)
 

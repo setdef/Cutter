@@ -150,6 +150,12 @@ A commit may change a workflow file when GitHub's list of its files is at GitHub
 
 The key arrives on standard input after the token, as the token does. A caller may keep it in the environment whose name the `app-environment` input holds, which only the `build-cop` job enters, with `deployment: false` so GitHub doesn't record a deployment. A job's environment can't depend on what its steps find, so the environment's protection rules apply to every run of the job, `revert: false` included.
 
+## The branches it guards
+
+A project that lists no branches has its mainline branch guarded, by [the name in its settings file](release.md#the-names-of-the-two-branches), and `release/*`. The `branches` input is empty by default, because GitHub hands a called workflow the default when the caller gives nothing: with `trunk release/*` there, the build cop couldn't tell a project on `main` that gave no input from one that wrote those words.
+
+Before it guards that branch, the build cop asks whether GitHub has it, and stops as for a settings file it can't use when it doesn't. GitHub goes on listing the red runs of a branch after a rename, and a revert of one would push the old branch back into being. It doesn't ask about branches that a project lists: a pattern may match none for good reason.
+
 ## The facts it rests on
 
 Facts about GitHub that more than one part of the build cop depends on. The probes and their runs are in the issues linked.

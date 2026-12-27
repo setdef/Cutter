@@ -15,6 +15,14 @@ module Cutter
 
       def file(path, commit) = persisting { @github.file(path, commit) }
 
+      def branch(name)
+        # A branch asks GitHub only once it is asked for its commit, and then
+        # keeps the answer.
+        found = @github.branch(name)
+        persisting { found.commit }
+        found
+      end
+
       def started(workflow, since) = persisting { @github.started(workflow, since) }
 
       def start_workflow(workflow, ref) = persisting { @github.start_workflow(workflow, ref) }
