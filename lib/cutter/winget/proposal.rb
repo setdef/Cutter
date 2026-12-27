@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "asked"
 require_relative "drafts"
 require_relative "package"
 require_relative "standing"
@@ -45,7 +46,7 @@ module Cutter
         version = candidate.version
         request = @requests.waiting(branch, version) || put(candidate, branch)
         asks = request.asks
-        raise Unready, asks.join("; ") if asks.any?
+        raise Asked, asks.join("; ") if asks.any?
 
         "Microsoft reviews #{@identifier} #{version}: #{request}"
       end

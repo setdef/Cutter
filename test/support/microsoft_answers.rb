@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "time"
-require "uri"
 require "support/step_environment"
 require "support/winget_answers"
 
@@ -31,6 +30,7 @@ class MicrosoftAnswers
     @stand_in.raw("GET #{OWN}/contents/.config/cutter.yml?ref=#{StepEnvironment::SHA}",
                   "winget: {package: Acme.Invoice, account: acme-bot}\n")
     list("v0.4.0" => 48)
+    WinGetAnswers.new(@stand_in).asked(MAIN)
     ran
   end
 
@@ -58,11 +58,10 @@ class MicrosoftAnswers
                  { "jobs" => [{ "id" => 69, "name" => "release / release", "conclusion" => "success" }, job] })
   end
 
-  def asked(*requests, branch: MAIN)
-    query = URI.encode_www_form(state: "all", base: "master", head: "acme-bot:#{branch}")
+  def asked(*requests, branch: MAIN, version: "0.4.0")
     pulls = requests.map { { **WinGetAnswers::PULL, "state" => "open", **it } }
-    @stand_in.on("GET #{WinGetAnswers::THERE}/pulls?#{query}", pulls)
-    adds("0.4.0")
+    WinGetAnswers.new(@stand_in).asked(branch, *pulls)
+    adds(version)
   end
 
   def adds(version)

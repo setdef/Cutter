@@ -74,7 +74,7 @@ For each release in the `releases` input, in its order:
 4. It has WinGet check them, with `winget validate`.
 5. It puts them on a branch of the account's fork, and opens a request. When a request for an earlier version is open, the version goes into that one, which keeps its place and its review. A patch of an older version gets a request of its own.
 
-A release that Cutter can't propose gets a warning for each problem, and one issue titled ``Cutter can't publish `v0.4.0` to WinGet``, and the job succeeds. A red job after the release would send the [build cop](build-cop.md) after the commit that the run released. Put right what the issue says, then run the `winget` job of that run again, which closes the issue once the version is proposed. GitHub lets you run a job again for 30 days after the run. No later run proposes that release, but the next release takes its place, and closes its issue.
+A release that Cutter can't propose gets a warning for each problem, and one issue titled ``Cutter can't publish `v0.4.0` to WinGet``, and the job succeeds. A red job after the release would send the [build cop](build-cop.md) after the commit that the run released. Put right what the issue says, then run the `winget` job of that run again, which closes the issue once the version is proposed. GitHub lets you run a job again for 30 days after the run. No later run proposes that release. A later version takes its place, and closes its issue, once a request for it is open or merged, so the issue stays while the later release can't be proposed either. A pre-release closes no issue.
 
 The job says that Microsoft reviews a version, and never that WinGet has it before Microsoft has merged the request.
 
@@ -117,7 +117,7 @@ Microsoft's checks and reviewers answer with labels on the request, an hour or d
 | Something only a person settles: `Needs-CLA`, `Binary-Validation-Error`, `Validation-Defender-Error`, a label that starts with `Policy-Test-`, or `Changes-Requested`; or `Needs-Author-Feedback` or `Blocking-Issue` with no label of the row about checks | Files an issue. |
 | It closed the request for any other reason | Files an issue. |
 
-The issue is the same one that the job files, titled ``Cutter can't publish `v0.4.0` to WinGet``. It closes once Microsoft has merged the request, or a later release has taken the version's place.
+The issue is the same one that the job files, titled ``Cutter can't publish `v0.4.0` to WinGet``. It closes once Microsoft has merged the version, or a request with a later version that takes its place is open or merged.
 
 **The build cop runs the job again only when that disturbs nothing:** at least 6 hours after GitHub created the release's run, while every branch it guards is green, and while no run of your CI workflow is queued or in progress. It does so once for each thing that Microsoft says, so a job that can't settle it doesn't run again and again.
 

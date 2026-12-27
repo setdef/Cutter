@@ -14,18 +14,19 @@ module Cutter
       @step = step
     end
 
-    def run(proposals, source, releases)
-      @told.read do
-        found = released
-        next WinGet::Preview.new(releases, source, @step).show(proposals) if found.empty?
-
-        @told.settle(found, moot(found, proposals, releases)) { it.propose(proposals, source) }
-      end
-    end
+    def run(proposals, source, releases) = @told.read { answer(proposals, source, releases) }
 
     private
 
-    def moot(found, proposals, releases) = found.flat_map { it.moot(proposals, releases) }
+    def answer(proposals, source, releases)
+      found = released
+      return WinGet::Preview.new(releases, source, @step).show(proposals) if found.empty?
+
+      # What a release makes moot shows once it is proposed.
+      @told.settle(found) do |release, moot|
+        release.propose(proposals, source) { moot.concat(release.moot(releases)) }
+      end
+    end
 
     def released = ReleasesOutput.new(@releases).prefixed.map { |prefix, tag| WinGetRelease.new(prefix, tag, @step) }
   end
