@@ -12,7 +12,8 @@ require_relative "../lib/cutter/scoop/validator"
 # this one starts would inherit.
 job = Cutter::Recipes::Job.new(Cutter::Scoop::CHANNEL, ENV, $stdin.read.to_s, [$stdout, $stderr])
 buckets = lambda do |repositories, &publish|
-  Cutter::Scoop::Validator.with(ENV.fetch("CUTTER_PWSH"), ENV.fetch("CUTTER_SCOOP"), $stderr) do |validator|
+  pwsh = ENV.fetch("CUTTER_PWSH").lines(chomp: true)
+  Cutter::Scoop::Validator.with(pwsh, ENV.fetch("CUTTER_SCOOP"), $stderr) do |validator|
     Dir.mktmpdir { publish.call(Cutter::Scoop::Buckets.new(repositories, validator, it)) }
   end
 end

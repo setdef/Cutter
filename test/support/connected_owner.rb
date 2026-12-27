@@ -18,7 +18,6 @@ class ConnectedOwner
   attr_reader :github, :hub
 
   def initialize(repository)
-    @repository = repository
     # What GitHub has of the owner acme: the project invoice, with a release,
     # and a repository for its recipes. A person's gh reaches it too.
     @folder = Dir.mktmpdir
@@ -30,7 +29,7 @@ class ConnectedOwner
   def fill(files = { "README.md" => "# Recipes\n" })
     @server.push(files)
     github.on("GET /repos/acme/invoice", RecipeServer::SAID)
-    github.on("GET /repos/#{@repository}", { "default_branch" => "trunk" })
+    %w[homebrew-tap scoop-bucket].each { github.on("GET /repos/acme/#{it}", { "default_branch" => "trunk" }) }
     release("invoice-x86_64-linux.tar.gz")
     hub.say(LIST, "[]")
   end

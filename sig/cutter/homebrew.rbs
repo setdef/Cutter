@@ -297,19 +297,19 @@ module Cutter
       # The variables that Homebrew gets, and no others.
       VARIABLES: Hash[String, String]
 
-      # Yields the Homebrew whose program is at `program`, whose home folder is
-      # gone once the block returns.
-      def self.with: [T] (String program, (IO | StringIO) log) { (Brew brew) -> T } -> T
+      # Yields the Homebrew run by `program`, a program or its first words,
+      # whose home folder is gone once the block returns.
+      def self.with: [T] (String | Array[String] program, (IO | StringIO) log) { (Brew brew) -> T } -> T
 
       # Runs `program` with the home folder `home`, and writes what it does in
       # `log`.
-      def initialize: (String program, String home, (IO | StringIO) log) -> void
+      def initialize: (String | Array[String] program, String home, (IO | StringIO) log) -> void
 
       # Runs `brew` with `words`, and returns what it writes, and whether it
       # succeeded.
       def run: (*String words) -> [String, bool]
 
-      @program: String
+      @program: Array[String]
       @home: String
       @log: IO | StringIO
     end

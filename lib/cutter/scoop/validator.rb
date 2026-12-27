@@ -18,7 +18,7 @@ module Cutter
       def self.with(program, scoop, log) = Dir.mktmpdir { yield new(program, scoop, it, log) }
 
       def initialize(program, scoop, home, log)
-        @command = [program, *OPTIONS, SCRIPT, scoop]
+        @command = [*program, *OPTIONS, SCRIPT, scoop]
         @home = home
         @log = log
       end

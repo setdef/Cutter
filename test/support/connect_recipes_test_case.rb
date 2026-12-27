@@ -60,7 +60,8 @@ class ConnectRecipesTestCase < Minitest::Test
   end
 
   def commands
-    channel = Cutter::RecipesAccount::Channel.new(self.class::KIND, **owner.places)
-    { "connect" => Cutter::CommandLine::Connect.new({ self.class::CHANNEL => channel }) }
+    kind = self.class
+    channel = Cutter::RecipesAccount::Channel.new(kind::KIND, **owner.places)
+    { "connect" => Cutter::CommandLine::Connect.new({ kind::CHANNEL => channel }) }
   end
 end

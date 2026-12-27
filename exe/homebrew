@@ -11,7 +11,7 @@ require_relative "../lib/cutter/recipes/job"
 # this one starts would inherit.
 job = Cutter::Recipes::Job.new(Cutter::Homebrew::CHANNEL, ENV, $stdin.read.to_s, [$stdout, $stderr])
 taps = lambda do |repositories, &publish|
-  Cutter::Homebrew::Brew.with(ENV.fetch("CUTTER_BREW"), $stderr) do |brew|
+  Cutter::Homebrew::Brew.with(ENV.fetch("CUTTER_BREW").lines(chomp: true), $stderr) do |brew|
     publish.call(Cutter::Homebrew::Taps.new(repositories, brew, ENV.fetch("CUTTER_TAPS")))
   end
 end

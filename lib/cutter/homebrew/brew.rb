@@ -16,14 +16,14 @@ module Cutter
       def self.with(program, log) = Dir.mktmpdir { yield new(program, it, log) }
 
       def initialize(program, home, log)
-        @program = program
+        @program = [*program]
         @home = home
         @log = log
       end
 
       def run(*words)
         @log.puts "Cutter: brew #{words.join(' ')}"
-        out, status = Open3.capture2e(VARIABLES.merge("HOME" => @home), @program, *words, unsetenv_others: true)
+        out, status = Open3.capture2e(VARIABLES.merge("HOME" => @home), *@program, *words, unsetenv_others: true)
         RunnerLog.new(@log).puts(out)
         [out, status.success? || false]
       end

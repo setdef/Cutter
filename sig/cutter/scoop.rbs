@@ -231,12 +231,13 @@ module Cutter
       OPTIONS: Array[String]
 
       # Yields the validator of the copy of Scoop in `scoop`, run by `program`,
+      # a program or its first words,
       # whose home folder is gone once the block returns.
-      def self.with: [T] (String program, String scoop, IO | StringIO log) { (Validator validator) -> T } -> T
+      def self.with: [T] (String | Array[String] program, String scoop, IO | StringIO log) { (Validator validator) -> T } -> T
 
       # Runs `program` with the home folder `home`, and writes what it does in
       # `log`.
-      def initialize: (String program, String scoop, String home, IO | StringIO log) -> void
+      def initialize: (String | Array[String] program, String scoop, String home, IO | StringIO log) -> void
 
       # Returns what Scoop's validator finds in the manifest in `file`.
       def faults: (String file) -> Array[String]

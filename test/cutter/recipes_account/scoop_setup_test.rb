@@ -25,9 +25,7 @@ class ScoopSetupTest < ConnectRecipesTestCase
     connect("--dry-run")
 
     assert_equal 0, status
-    ["environment scoop", "SCOOP_BUCKET_KEY", "bucket/invoice.json  write it for 1.2.0"].each do
-      assert_includes out, it
-    end
+    assert_match(%r{environment scoop.*SCOOP_BUCKET_KEY.*bucket/invoice\.json  write it for 1\.2\.0}m, out)
   end
 
   private

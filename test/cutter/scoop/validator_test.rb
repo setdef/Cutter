@@ -5,6 +5,7 @@ require "stringio"
 require "cutter/scoop/validator"
 
 class ScoopValidatorTest < Minitest::Test
+  PWSH = [Gem.ruby, "--disable-gems", "-e", 'warn ARGV.join(" "), ENV.keys; puts "[]"', "--"].freeze
   FAULT = <<-TEXT.chomp
       [*] Error: Required properties are missing from object: license.
         [^] Line: /tmp/a1/invoice.json:%d:%d
@@ -27,29 +28,22 @@ class ScoopValidatorTest < Minitest::Test
   end
 
   def test_runs_pwsh_with_the_script
-    assert_match(/-NoProfile -NonInteractive -File \S+check\.ps1 scoop-folder invoice\.json$/, said)
+    assert_match(/^-NoProfile -NonInteractive -File \S+check\.ps1 scoop-folder invoice\.json$/, said)
   end
 
   def test_gives_pwsh_none_of_the_jobs_variables
-    refute_includes said, "SECRET"
+    refute_includes said, "CUTTER_SECRET"
   end
 
   private
 
   def said
-    Dir.mktmpdir do |folder|
-      log = StringIO.new
+    log = StringIO.new
+    ENV["CUTTER_SECRET"] = "x"
+    found = Cutter::Scoop::Validator.with(PWSH, "scoop-folder", log) { it.faults("invoice.json") }
 
-      assert_empty faults_of(folder, log)
-      log.string
-    end
-  end
-
-  def faults_of(folder, log)
-    program = File.join(folder, "pwsh")
-    File.write(program, "#!/bin/sh\necho \"$@\" >&2\nenv >&2\necho '[]'\n", perm: 0o755)
-    ENV["CUTTER_SECRET"] = "SECRET"
-    Cutter::Scoop::Validator.with(program, "scoop-folder", log) { it.faults("invoice.json") }
+    assert_empty found
+    log.string
   ensure
     ENV.delete("CUTTER_SECRET")
   end

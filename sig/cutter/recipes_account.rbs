@@ -12,6 +12,10 @@ module Cutter
     # name of the repository where the input gives none, and what makes the
     # shelf of a checkout.
     class Kind < Data
+      # Returns the kind of `channel`, whose `names` are its input and its
+      # usual repository, and whose recipes are a `shelf`.
+      def self.of: (Recipes::Channel channel, Array[String] names, untyped shelf) -> Kind
+
       # Holds the parts.
       def self.new: (channel: Recipes::Channel, place: String, repository: String, shelf: ^(Checkout, Recipes::Project) -> Recipes::_Shelf) -> Kind
 

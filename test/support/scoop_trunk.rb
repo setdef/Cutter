@@ -7,5 +7,5 @@ class ScoopTrunk < HomebrewTap
 
   private
 
-  def pwsh = program("pwsh", "echo '[]'\n")
+  def pwsh = program("pwsh", "puts '[]'\n")
 end

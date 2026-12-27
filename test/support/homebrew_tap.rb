@@ -28,9 +28,10 @@ class HomebrewTap < BareTrunk
 
   def brew = program("brew", "")
 
-  def program(name, more)
-    path = File.join(root, name)
-    File.write(path, "#!/bin/sh\n{ env; echo \"$@\"; } >> '#{log_of_brew}'\n#{more}", perm: 0o755)
-    path
+  def program(name, answer)
+    path = File.join(root, "#{name}.rb")
+    File.write(path, "asked = ENV.map { |key, value| \"\#{key}=\#{value}\\n\" }.join + ARGV.join(' ')\n" \
+                     "File.write(#{log_of_brew.dump}, \"\#{asked}\\n\", mode: 'a')\n#{answer}")
+    [Gem.ruby, "--disable-gems", path].join("\n")
   end
 end
