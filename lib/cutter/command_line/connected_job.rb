@@ -11,16 +11,21 @@ module Cutter
                     "in #{Prose.list(jobs.map(&:place).uniq)}; keep one of them, and run this again")
       end
 
-      def initialize(file, environment, excused)
+      def initialize(file, environment, job)
         @file = file
         @environment = environment
-        @excused = excused
+        @job = job
       end
 
       # @dynamic environment
       attr_reader :environment
 
-      def excused? = @excused
+      def excused? = @job.key?("continue-on-error")
+
+      def given(section, key)
+        # A workflow is the project's, so any value may be there.
+        @job[section].then { it.is_a?(Hash) ? it[key].to_s : "" }
+      end
 
       def workflow = File.basename(@file)
 

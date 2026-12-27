@@ -1,25 +1,23 @@
 # frozen_string_literal: true
 
 require_relative "listed_release"
+require_relative "newest_releases"
+require_relative "release_tag"
 
 module Cutter
   class NewestGems
     def initialize(releases, projects)
-      @releases = releases.reject { it.values_at("draft", "prerelease").any? }
+      @releases = NewestReleases.new(releases)
       @projects = projects
     end
 
-    def to_a = @projects.filter_map { newest(it) }.flat_map(&:gems).sort_by(&:name)
+    def to_a = @projects.flat_map { gems(it) }.sort_by(&:name)
 
     private
 
-    def newest(project)
-      # A fix to an older version may be the release that GitHub published
-      # last, so the highest version counts.
-      listed = @releases.filter_map do |release|
-        project.tag(release.fetch("tag_name")).version&.then { ListedRelease.new(release, it) }
-      end
-      listed.max_by(&:version)
+    def gems(project)
+      release = @releases.of(project) or return []
+      ListedRelease.new(release, ReleaseTag.version(release.fetch("tag_name"))).gems
     end
   end
 end

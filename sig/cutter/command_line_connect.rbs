@@ -366,8 +366,12 @@ module Cutter
       def self.differing: (Array[ConnectedJob] jobs, _Called sought) -> Refusal
 
       # Holds the path of the workflow `file`, the job's `environment`, empty
-      # for none, and whether the job is `excused`.
-      def initialize: (String file, String environment, bool excused) -> void
+      # for none, and the `job` as the workflow has it.
+      def initialize: (String file, String environment, Hash[untyped, untyped] job) -> void
+
+      # Returns what the job states under `key` in its `section`, such as
+      # `with`, or an empty String for nothing.
+      def given: (String section, String key) -> String
 
       # Returns whether the job has `continue-on-error`, so that its failure
       # may leave the run green.
@@ -386,7 +390,7 @@ module Cutter
       # Returns what tells two jobs apart: #place and #environment.
       def to_a: () -> [String, String]
 
-      @excused: bool
+      @job: Hash[untyped, untyped]
       @file: String
     end
   end

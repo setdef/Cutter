@@ -178,10 +178,23 @@ module Cutter
     # name. Leaves out drafts and pre-releases.
     def to_a: () -> Array[ReleasedGem]
 
-    @releases: Array[Hash[String, untyped]]
+    @releases: NewestReleases
     @projects: Array[Project]
 
-    private def newest: (Project project) -> ListedRelease?
+    private def gems: (Project project) -> Array[ReleasedGem]
+  end
+
+  # The releases of a repository that its projects are at today.
+  class NewestReleases
+    # Holds `releases`, GitHub's list of a repository's releases. Leaves out
+    # drafts and pre-releases.
+    def initialize: (Array[Hash[String, untyped]] releases) -> void
+
+    # Returns the release of the highest version of `project`, or nil when it
+    # has none.
+    def of: (Project project) -> Hash[String, untyped]?
+
+    @releases: Array[Hash[String, untyped]]
   end
 
   # A release, as GitHub lists it.

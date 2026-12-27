@@ -14,10 +14,10 @@ class RecipeServer < BareTrunk
   SAID = { "full_name" => "acme/invoice", "description" => "Sends invoices.",
            "license" => { "spdx_id" => "MIT" } }.freeze
 
-  def self.serve(files)
+  def self.serve(files, name = "acme/shelf")
     path = ENV.fetch("PATH")
     ENV["PATH"] = GitItself.first_in(path)
-    Dir.mktmpdir { |root| yield new(root, "acme/shelf").tap { it.push(files) } }
+    Dir.mktmpdir { |root| yield new(root, name).tap { it.push(files) } }
   ensure
     ENV["PATH"] = path
   end

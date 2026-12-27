@@ -1,0 +1,62 @@
+# frozen_string_literal: true
+
+require "stringio"
+require "cutter/command_line/connect"
+require "cutter/command_line/program"
+require "cutter/recipes_account/channel"
+require "cutter/recipes_account/homebrew"
+require "support/connected_owner"
+require "support/keyboard"
+require "support/tagged_repository"
+
+class ConnectRecipesTestCase < Minitest::Test
+  WORKFLOW = ".github/workflows/ci.yml"
+  JOB = <<~YAML
+    on: push
+    jobs:
+      homebrew:
+        uses: setdef/Cutter/.github/workflows/homebrew.yml@v2.6.0
+        with:
+          releases: x
+          environment: homebrew
+        secrets:
+          tap-key: ${{ secrets.HOMEBREW_TAP_KEY }}
+  YAML
+
+  def initialize(name)
+    super
+    @owner = ConnectedOwner.new("acme/homebrew-tap")
+  end
+
+  def setup = owner.fill
+
+  def teardown = owner.leave
+
+  private
+
+  # The last run's exit status, standard output, and standard error.
+  attr_reader :owner, :status, :out, :err
+
+  def github = owner.github
+
+  def hub = owner.hub
+
+  def connect(*words, answer: "y\n", files: {})
+    TaggedRepository.open({ WORKFLOW => JOB, **files }, []) do |root|
+      system("git", "-C", root, "remote", "add", "origin", "https://github.com/acme/invoice.git", exception: true)
+      run_in(root, words, answer)
+    end
+  end
+
+  def run_in(root, words, answer)
+    wrote = Array.new(2) { StringIO.new }
+    program = Cutter::CommandLine::Program.new({}, *wrote, Keyboard.new(answer), commands:)
+    @status = program.run(["connect", "homebrew", "-C", root, *words])
+    @out, @err = wrote.map(&:string)
+  end
+
+  def commands
+    channel = Cutter::RecipesAccount::Channel.new(Cutter::RecipesAccount::HOMEBREW, **owner.places)
+    { "connect" => Cutter::CommandLine::Connect.new({ "homebrew" => channel }) }
+  end
+end

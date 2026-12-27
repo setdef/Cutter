@@ -34,7 +34,7 @@ module Cutter
       def called(name)
         jobs = WorkflowFile.new(@root, name, "connect").jobs.values.grep(Hash)
         jobs.select { @sought.in?(it) }
-            .map { ConnectedJob.new(name, environment(name, it), it.key?("continue-on-error")) }
+            .map { ConnectedJob.new(name, environment(name, it), it) }
       end
 
       def environment(name, job)
