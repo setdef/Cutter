@@ -75,7 +75,7 @@ jobs:
 
   cut:
     needs: test
-    uses: setdef/Cutter/.github/workflows/cut.yml@v2.11.0
+    uses: setdef/Cutter/.github/workflows/cut.yml@v2.12.0
     permissions:
       contents: write
 
@@ -100,7 +100,7 @@ jobs:
   release:
     needs: [test, cut, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@v2.11.0
+    uses: setdef/Cutter/.github/workflows/release.yml@v2.12.0
     permissions:
       contents: write
       actions: write

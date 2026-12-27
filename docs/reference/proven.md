@@ -13,7 +13,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```yaml
   proven:
-    uses: setdef/Cutter/.github/workflows/proven.yml@v2.11.0
+    uses: setdef/Cutter/.github/workflows/proven.yml@v2.12.0
     permissions:
       contents: read
       actions: read
@@ -60,7 +60,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
 jobs:
   proven:
-    uses: setdef/Cutter/.github/workflows/proven.yml@v2.11.0
+    uses: setdef/Cutter/.github/workflows/proven.yml@v2.12.0
     permissions:
       contents: read
       actions: read
@@ -99,13 +99,13 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
 jobs:
   proven:
-    uses: setdef/Cutter/.github/workflows/proven.yml@v2.11.0
+    uses: setdef/Cutter/.github/workflows/proven.yml@v2.12.0
     permissions:
       contents: read
       actions: read
 
   version:
-    uses: setdef/Cutter/.github/workflows/version.yml@v2.11.0
+    uses: setdef/Cutter/.github/workflows/version.yml@v2.12.0
     permissions:
       contents: read
 
@@ -152,7 +152,7 @@ jobs:
   release:
     needs: [version, test, build]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@v2.11.0
+    uses: setdef/Cutter/.github/workflows/release.yml@v2.12.0
     permissions:
       contents: write
       actions: write
