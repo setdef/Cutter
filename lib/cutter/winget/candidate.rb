@@ -8,9 +8,10 @@ module Cutter
       # @dynamic version
       attr_reader :version
 
-      def initialize(version, assets, about)
+      def initialize(version, assets, contents, about)
         @version = version
         @assets = assets
+        @contents = contents
         @about = about
       end
 
@@ -18,7 +19,7 @@ module Cutter
         # GitHub answers for the repository only when a package has no words
         # yet.
         past&.raised(@version.to_s, @assets) ||
-          FirstManifests.new(identifier, @version.to_s, @about.call).to_h(@assets)
+          FirstManifests.new(identifier, @version.to_s, @about.call).to_h(@assets, @contents)
       end
     end
   end

@@ -24,7 +24,7 @@ class WinGetProposalTest < WinGetTestCase
     published("0.2.0", "0.3.0")
     propose("0.4.0")
     text = "PackageVersion: 0.4.0\nInstallerUrl: https://github.com/acme/invoice/releases/download/v0.4.0/" \
-           "invoice-x64-mingw-ucrt.zip\nInstallerSha256: #{'AB' * 32}\n"
+           "invoice-x64-mingw-ucrt.zip\nInstallerSha256: #{DIGEST.delete_prefix('sha256:').upcase}\n"
 
     assert_equal({ "base_tree" => "roots",
                    "tree" => [{ "path" => "#{FOLDER}/0.4.0/Acme.Invoice.installer.yaml", "content" => text,

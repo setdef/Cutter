@@ -41,8 +41,8 @@ module Cutter
       # Holds the `files` of the release `tag` of `repository`.
       def initialize: (String repository, String tag, Array[GitHub::ReleaseFile] files) -> void
 
-      # Returns the files' names.
-      def names: () -> Array[String]
+      # Returns the files.
+      def files: () -> Array[GitHub::ReleaseFile]
 
       # Returns the address from which anyone downloads the file `name`, and
       # its SHA-256 as GitHub gives it, in upper case. Raises Unready when the
@@ -106,58 +106,96 @@ module Cutter
       private def swapped: (String text) -> String
     end
 
-    # A file that Fledge built for Windows.
+    # What answers for the bytes of a release's files.
+    interface _Files
+      # Returns the bytes of `file`.
+      def bytes: (GitHub::ReleaseFile file) -> String
+    end
+
+    # What is inside a release's files, which their names don't say.
+    class Contents
+      # The kinds of setup program that Cutter tells apart, each with words
+      # that such a program has in it.
+      SETUPS: Hash[String, String]
+
+      # Downloads from `files`, and lists an archive with the program whose
+      # words are `tar`, which has to read zip.
+      def initialize: (_Files files, Array[String] tar) -> void
+
+      # Returns the kind of the setup program `file`. Raises Unready when it
+      # is none in SETUPS.
+      def setup: (GitHub::ReleaseFile file) -> String
+
+      # Returns the path of the app's program in the archive `file`: the one
+      # with whose name the archive's name starts, or the only one. Raises
+      # Unready when neither is there.
+      def program: (GitHub::ReleaseFile file) -> String
+
+      @files: _Files
+      @tar: Array[String]
+
+      private def names: (GitHub::ReleaseFile file) -> Array[String]
+
+      private def read: (GitHub::ReleaseFile file) -> String
+
+      private def sole: (Array[String] programs) -> String?
+    end
+
+    # A file of a release that may be for Windows.
     class WindowsFile
-      # The name of such a file.
+      # The words for each processor.
+      PROCESSORS: Hash[String, Regexp]
+
+      # The name of an archive for Windows, or of a setup program.
       FORM: Regexp
 
-      # Fledge's names of processors, and WinGet's.
-      ARCHITECTURES: Hash[String, String]
+      # Returns those of `files` that a manifest can list.
+      def self.of: (Array[GitHub::ReleaseFile] files) -> Array[WindowsFile]
 
-      # Returns the file `name`, or nil when Fledge gives none for Windows
-      # such a name.
-      def self.read: (String name) -> WindowsFile?
+      # Holds `file`.
+      def initialize: (GitHub::ReleaseFile file) -> void
 
-      # Returns the app's name, such as `invoice`.
-      def app: () -> String
+      # Returns the file's name.
+      def name: () -> String
 
-      # Holds the file's `name`, and the `words` in it that FORM finds.
-      def initialize: (String name, Hash[String, String] words) -> void
+      # Returns WinGet's name for its processor, or nil when its name has none.
+      def processor: () -> String?
+
+      # Returns true when its name says that it is for Windows, and for which
+      # processor.
+      def usable?: () -> bool
 
       # Returns true for a setup program, and false for an archive.
       def setup?: () -> bool
 
-      # Returns what the installer manifest says of the file, one of
-      # `assets`.
-      def entry: (Assets assets) -> Hash[String, untyped]
+      # Returns what a manifest says of how to install the file, as `contents`
+      # finds it.
+      def fields: (Contents contents) -> Hash[String, untyped]
 
-      @name: String
-      @words: Hash[String, String]
+      @file: GitHub::ReleaseFile
 
-      private def program: () -> Hash[String, untyped]
+      private def archive: (String program) -> Hash[String, untyped]
     end
 
-    # The installers of a release that Fledge built.
+    # The installers of a release.
     class Installers
-      # What a manifest says of an archive that WinGet unpacks.
-      ZIP: Hash[String, String]
+      # What a release lacks that has none.
+      NONE: String
 
-      # What a manifest says of a setup program.
-      SETUP: Hash[String, String]
+      # Looks among `assets`, and into them through `contents`.
+      def initialize: (Assets assets, Contents contents) -> void
 
-      # Finds the installers among `assets`.
-      def initialize: (Assets assets) -> void
-
-      # Returns the fields of the installer manifest, with the setup programs,
-      # or without any, the archives. Raises Unready when the release has no
-      # app for Windows, or more than one.
-      def to_h: () -> Hash[String, untyped]
+      # Returns what a manifest says of the file for each processor: a setup
+      # program, or in a release without any, an archive. Raises Unready when
+      # the release has none, or two for one processor.
+      def to_a: () -> Array[Hash[String, untyped]]
 
       @assets: Assets
-      @setups: Array[WindowsFile]
-      @archives: Array[WindowsFile]
+      @contents: Contents
 
-      private def fields: (Hash[String, String] type, Array[WindowsFile] files) -> Hash[String, untyped]
+      private def files: () -> Array[WindowsFile]
+
+      private def entry: (String? processor, Array[WindowsFile] files) -> Hash[String, untyped]
     end
 
     # The first manifests of a package that WinGet doesn't have, with what
@@ -181,9 +219,9 @@ module Cutter
       def initialize: (Identifier identifier, String version, about about) -> void
 
       # Returns the text of each manifest by its file's name, for a release
-      # with `assets`. Raises Unready when something WinGet asks for is
-      # missing.
-      def to_h: (Assets assets) -> Hash[String, String]
+      # with `assets`, whose insides `contents` reads. Raises Unready when
+      # something WinGet asks for is missing.
+      def to_h: (Assets assets, Contents contents) -> Hash[String, String]
 
       @identifier: Identifier
       @version: String
@@ -392,9 +430,9 @@ module Cutter
       # The release's version.
       attr_reader version: Version
 
-      # Holds the files of the release, `assets`, and `about`, which answers
-      # what GitHub says of the repository.
-      def initialize: (Version version, Assets assets, ^() -> FirstManifests::about about) -> void
+      # Holds the files of the release, `assets`, their `contents`, and
+      # `about`, which answers what GitHub says of the repository.
+      def initialize: (Version version, Assets assets, Contents contents, ^() -> FirstManifests::about about) -> void
 
       # Returns the release's manifests by their files' names, which follow
       # those of `past`, or are the package's first. Raises Unready as
@@ -402,6 +440,7 @@ module Cutter
       def manifests: (Identifier identifier, Past? past) -> Hash[String, String]
 
       @assets: Assets
+      @contents: Contents
       @about: ^() -> FirstManifests::about
     end
 

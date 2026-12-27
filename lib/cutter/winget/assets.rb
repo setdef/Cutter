@@ -11,7 +11,7 @@ module Cutter
         @files = files.to_h { [it.name, it] }
       end
 
-      def names = @files.keys
+      def files = @files.values
 
       def entry(name) = ["https://github.com/#{@repository}/releases/download/#{@tag}/#{name}", hash_of(name)]
 

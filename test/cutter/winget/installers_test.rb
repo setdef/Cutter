@@ -5,46 +5,55 @@ require "cutter/winget/installers"
 require "support/winget_files"
 
 class WinGetInstallersTest < Minitest::Test
-  FIND = ->(assets) { Cutter::WinGet::Installers.new(assets).to_h }
-  ADDRESS = "https://github.com/acme/invoice/releases/download/v0.4.0"
-  ZIPS = %w[invoice-x64-mingw-ucrt.zip invoice-aarch64-mingw-ucrt.zip invoice-x86_64-linux.tar.gz].freeze
-  ARCHIVE = lambda do |architecture, processor|
-    folder = "invoice-#{processor}-mingw-ucrt"
-    { "Architecture" => architecture, "InstallerUrl" => "#{ADDRESS}/#{folder}.zip", "InstallerSha256" => "AB" * 32,
-      "NestedInstallerFiles" => [{ "RelativeFilePath" => "#{folder}\\invoice.exe",
-                                   "PortableCommandAlias" => "invoice" }] }
+  FIND = lambda do |*names, bytes: WinGetFiles::BYTES|
+    Cutter::WinGet::Installers.new(WinGetFiles.whole(names, bytes), WinGetFiles.contents(bytes)).to_a
+  end
+  ZIPS = %w[invoice-x64-mingw-ucrt.zip invoice-aarch64-mingw-ucrt.zip].freeze
+
+  def test_says_how_to_install_an_archive
+    name = ZIPS.first
+
+    assert_equal [{ "Architecture" => "x64",
+                    "InstallerUrl" => "https://github.com/acme/invoice/releases/download/v0.4.0/#{name}",
+                    "InstallerSha256" => Digest::SHA256.hexdigest(WinGetFiles::BYTES).upcase,
+                    "InstallerType" => "zip", "NestedInstallerType" => "portable",
+                    "NestedInstallerFiles" => [{ "RelativeFilePath" => "invoice\\invoice.exe",
+                                                 "PortableCommandAlias" => "invoice" }] }], FIND.call(name)
   end
 
-  def test_lists_the_archive_of_each_processor
-    assert_equal({ "InstallerType" => "zip", "NestedInstallerType" => "portable",
-                   "Installers" => [ARCHIVE.call("x64", "x64"), ARCHIVE.call("arm64", "aarch64")] },
-                 FIND.call(WinGetFiles.assets(*ZIPS)))
+  def test_finds_the_file_of_each_processor_among_a_releases
+    { [*ZIPS, "invoice-x86_64-linux.zip", "invoice-0.4.0.gem"] => %w[x64 arm64],
+      %w[invoice_0.4.0_windows_amd64.zip invoice_0.4.0_darwin_amd64.zip] => %w[x64],
+      %w[invoice-Win64.zip invoice-arm64-pc-windows-msvc.zip] => %w[x64 arm64] }.each do |names, processors|
+      assert_equal(processors, FIND.call(*names).map { it.fetch("Architecture") })
+    end
   end
 
-  def test_lists_a_setup_program_before_an_archive
-    setup = "invoice-x64-mingw-ucrt-setup.exe"
+  def test_takes_a_setup_program_before_an_archive
+    { "nullsoft" => "NullsoftInst", "inno" => "Inno Setup Setup Data" }.each do |kind, bytes|
+      found = FIND.call(*ZIPS, "Invoice-x64-setup.exe", bytes:)
 
-    assert_equal({ "InstallerType" => "nullsoft", "Scope" => "user",
-                   "Installers" => [{ "Architecture" => "x64", "InstallerUrl" => "#{ADDRESS}/#{setup}",
-                                      "InstallerSha256" => "AB" * 32 }] }, FIND.call(WinGetFiles.assets(*ZIPS, setup)))
+      assert_equal([["x64", kind]], found.map { it.values_at("Architecture", "InstallerType") })
+    end
+  end
+
+  def test_refuses_a_setup_program_of_another_kind
+    assert_equal "invoice-x64-setup.exe is a setup program of neither NSIS nor Inno Setup",
+                 refusal("invoice-x64-setup.exe")
   end
 
   def test_refuses_a_release_with_no_app_for_windows
-    assert_equal "the release has no app for Windows, by the names that Fledge gives its files",
-                 refusal(WinGetFiles.assets("invoice-0.4.0.gem"))
+    ["invoice-0.4.0.gem", "invoice-windows.zip", "invoice-x64.msi"].each do |name|
+      assert_equal "the release #{Cutter::WinGet::Installers::NONE}", refusal(name)
+    end
   end
 
-  def test_refuses_a_release_with_two_apps
-    assert_equal "the release has more than one app for Windows: invoice, receipt",
-                 refusal(WinGetFiles.assets(*ZIPS, "receipt-x64-mingw-ucrt.zip"))
-  end
-
-  def test_refuses_a_file_that_github_gives_no_digest_for
-    assert_equal "GitHub gives no SHA-256 for #{ZIPS.first} of v0.4.0",
-                 refusal(WinGetFiles.assets(*ZIPS, digest: nil))
+  def test_refuses_two_files_for_one_processor
+    assert_equal "the release has more than one app for x64: invoice-x64-mingw-ucrt.zip, receipt-x64-mingw-ucrt.zip",
+                 refusal(*ZIPS, "receipt-x64-mingw-ucrt.zip")
   end
 
   private
 
-  def refusal(assets) = assert_raises(Cutter::WinGet::Unready) { FIND.call(assets) }.message
+  def refusal(*) = assert_raises(Cutter::WinGet::Unready) { FIND.call(*) }.message
 end

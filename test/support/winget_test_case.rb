@@ -17,6 +17,7 @@ class WinGetTestCase < ClientTestCase
   REFS = "#{FORK}/git/refs".freeze
   MAIN = "cutter/Acme.Invoice"
   ADDRESS = "https://github.com/microsoft/winget-pkgs/pull/7"
+  DIGEST = "sha256:#{Digest::SHA256.hexdigest(WinGetFiles::BYTES)}".freeze
   PULL = { "number" => 7, "html_url" => ADDRESS }.freeze
   ABOUT = { address: "https://github.com/acme/invoice", description: "Prints invoices", license: "MIT" }.freeze
   MANIFEST = lambda do |version|
@@ -63,8 +64,9 @@ class WinGetTestCase < ClientTestCase
   end
 
   def propose(version, check: "exit")
-    assets = WinGetFiles.assets("invoice-x64-mingw-ucrt.zip", tag: "v#{version}")
-    candidate = Cutter::WinGet::Candidate.new(Cutter::Version.parse(version), assets, -> { ABOUT })
+    assets = WinGetFiles.assets("invoice-x64-mingw-ucrt.zip", tag: "v#{version}", digest: DIGEST)
+    candidate = Cutter::WinGet::Candidate.new(Cutter::Version.parse(version), assets, WinGetFiles.contents,
+                                              -> { ABOUT })
     proposal(check).make(candidate)
   end
 

@@ -3,37 +3,35 @@
 module Cutter
   module WinGet
     class WindowsFile
-      # The names that `fledge build` gives its files for Windows.
-      FORM = /\A(?<folder>(?<app>.+)-(?<processor>x64|aarch64)-mingw-ucrt)(?<kind>\.zip|-setup\.exe)\z/
-      ARCHITECTURES = { "x64" => "x64", "aarch64" => "arm64" }.freeze
+      # The words for a processor that projects put into their files' names,
+      # by WinGet's name for it.
+      PROCESSORS = { "x64" => /(?<![a-z0-9])(?:x64|x86[_-]64|amd64|win64)(?![a-z0-9])/i,
+                     "arm64" => /(?<![a-z0-9])(?:arm64|aarch64)(?![a-z0-9])/i }.freeze
+      # An archive says that it is for Windows. A setup program needn't.
+      FORM = /(?<![a-z])(?:(?:win(?:dows|32|64)?|mingw|msvc)(?![a-z]).*\.zip|(?:setup|install).*\.exe)\z/i
 
-      def self.read(name)
-        match = FORM.match(name)
-        new(name, match.named_captures.transform_values(&:to_s)) if match
+      def self.of(files) = files.map { new(it) }.select(&:usable?)
+
+      def initialize(file)
+        @file = file
       end
 
-      def initialize(name, words)
-        @name = name
-        @words = words
-      end
+      def name = @file.name
 
-      def app = @words.fetch("app")
+      def processor = PROCESSORS.keys.find { PROCESSORS.fetch(it).match?(name) }
 
-      def setup? = @words.fetch("kind") == "-setup.exe"
+      def usable? = FORM.match?(name) && !processor.nil?
 
-      def entry(assets)
-        address, hash = assets.entry(@name)
-        { "Architecture" => ARCHITECTURES.fetch(@words.fetch("processor")),
-          "InstallerUrl" => address, "InstallerSha256" => hash, **program }
-      end
+      def setup? = name.downcase.end_with?(".exe")
+
+      def fields(contents) = setup? ? { "InstallerType" => contents.setup(@file) } : archive(contents.program(@file))
 
       private
 
-      def program
-        return {} if setup?
-
-        { "NestedInstallerFiles" => [{ "RelativeFilePath" => "#{@words.fetch('folder')}\\#{app}.exe",
-                                       "PortableCommandAlias" => app }] }
+      def archive(program)
+        { "InstallerType" => "zip", "NestedInstallerType" => "portable",
+          "NestedInstallerFiles" => [{ "RelativeFilePath" => program.tr("/", "\\"),
+                                       "PortableCommandAlias" => File.basename(program, ".*") }] }
       end
     end
   end

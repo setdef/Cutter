@@ -18,10 +18,10 @@ module Cutter
         @about = about
       end
 
-      def to_h(assets)
+      def to_h(assets, contents)
         [manifest("version", [], { "DefaultLocale" => LOCALE }),
          manifest("defaultLocale", ["locale", LOCALE], { "PackageLocale" => LOCALE, **described }),
-         manifest("installer", ["installer"], Installers.new(assets).to_h)].to_h
+         manifest("installer", ["installer"], { "Installers" => Installers.new(assets, contents).to_a })].to_h
       end
 
       private

@@ -12,7 +12,7 @@ class WinGetFirstManifestsTest < Minitest::Test
   READ = ->(name) { YAML.safe_load(WRITE.call.fetch(name)) }
   WRITE = lambda do |**about|
     Cutter::WinGet::FirstManifests.new(PACKAGE, "0.4.0", { **ABOUT, **about })
-                                  .to_h(WinGetFiles.assets("invoice-x64-mingw-ucrt.zip"))
+                                  .to_h(WinGetFiles.whole(["invoice-x64-mingw-ucrt.zip"]), WinGetFiles.contents)
   end
 
   def test_states_the_package_and_its_version
