@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Cutter moves `stable` only when it is at a commit that one of your project's tags is on, where Cutter leaves it. Before, it moved the branch from any commit, by force, and overwrote whatever else you kept there. At any other commit, the release goes out, the branch stays, and Cutter files an issue: give another name as `stable`, or move the branch to your newest release's tag, or delete it: [Moving `stable`](docs/reference/release.md#moving-stable).
 
+## [2.2.3] - 2026-12-27
+
 ### Fixed
 
 - In a run for a branch, the `rubygems` job no longer fails when it can't download Cutter or its Ruby, or can't file an issue, so the build cop no longer reverts the released commit for either. It warns on the run's page, and you run the job again: [What a run says](docs/reference/rubygems.md#what-a-run-says).
@@ -695,7 +697,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v2.2.2...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v2.2.3...HEAD
+[2.2.3]: https://github.com/setdef/Cutter/releases/tag/v2.2.3
 [2.2.2]: https://github.com/setdef/Cutter/releases/tag/v2.2.2
 [2.2.1]: https://github.com/setdef/Cutter/releases/tag/v2.2.1
 [2.1.3]: https://github.com/setdef/Cutter/releases/tag/v2.1.3
