@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "changelog_file"
+require_relative "counted_tag"
 require_relative "history"
 require_relative "late_entries"
 require_relative "since_release"
@@ -27,7 +28,7 @@ module Cutter
     def changes = since.fresh
 
     def changes_since_tag
-      tag = previous
+      tag = CountedTag.new(@changelog, @history).find
       tag.equal?(released) ? changes : since_release(tag).fresh
     end
 

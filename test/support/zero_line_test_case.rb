@@ -13,6 +13,13 @@ class ZeroLineTestCase < UntaggedTestCase
 
   private
 
+  def run_persons_tag(tag, held)
+    # The run for a tag a person pushes on the run's commit, where `held` is
+    # what the FakeGitHub holds before it.
+    @github = FakeGitHub.new(jobs: PASSED, **held, tags: { **held.fetch(:tags), tag => SHA })
+    run_with("GITHUB_REF_NAME" => tag)
+  end
+
   def run_line(tag, **state)
     @github = FakeGitHub.new(jobs: PASSED, **@line.held, **state)
     packages = @line.packages

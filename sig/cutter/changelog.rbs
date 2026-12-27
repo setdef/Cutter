@@ -562,7 +562,8 @@ module Cutter
 
     # Returns each entry that `edits`, the commits since the newest release,
     # added to a section whose release didn't list it, leaving out one that
-    # they put in the place of an entry the release listed.
+    # they put in the place of an entry the release listed, and one whose text
+    # is under `## [Unreleased]` too.
     def late: (ChangelogCommits edits) -> Array[LateEntry]
 
     # Returns each entry of a section whose text its release didn't list.
@@ -602,6 +603,10 @@ module Cutter
     # Holds `entry`, in the section of the release of `tag`.
     def initialize: (Entry entry, Tag tag) -> void
 
+    # Returns true when `later` has the entry's text more often than
+    # `earlier` does. Asks GitHub for each as #count does.
+    def gained?: (ChangelogFile earlier, ChangelogFile later) -> bool
+
     # Returns the section's heading without its date, such as `## [0.4.0]`.
     def place: () -> String
 
@@ -634,6 +639,11 @@ module Cutter
     # that its release didn't list. #counted and #doubted ask as it does.
     def fresh: () -> Array[Entry]
 
+    # Returns those of #fresh whose text the changelog has more often than at
+    # the commit of `release`, or all of them when it is nil. Asks GitHub for
+    # the changelog there too when #fresh has any.
+    def since: (Tagged? release) -> Array[Entry]
+
     # Returns a sentence without its period for each entry of #fresh, which
     # says that Cutter counts it as new.
     def counted: () -> Array[String]
@@ -648,7 +658,6 @@ module Cutter
     private def stated: () -> Array[LateEntry]
     private def split: () -> [Array[LateEntry], Array[LateEntry]]
     private def judged: (ChangelogCommits edits) -> [Array[LateEntry], Array[LateEntry]]
-    private def late: (ChangelogCommits edits) -> Array[LateEntry]
   end
 
   # The entries of two listings with the same text, one for one, by their
@@ -1270,6 +1279,10 @@ module Cutter
     # plus a version.
     def version: () -> Version?
 
+    # Returns true when the tag's version could have `changes`: they call for
+    # no higher version after that of `before`, the tag before this one.
+    def could_have?: (Changes changes, Tagged before) -> bool
+
     # Returns the commit, the version, and the tag, as a release's outputs
     # give them.
     def outputs: () -> { commit: String, version: Version?, tag: Tag }
@@ -1580,9 +1593,10 @@ module Cutter
     # Returns the new entries. Asks GitHub the first time.
     def changes: () -> Changes
 
-    # Returns the entries new since #previous, the highest tag before the
-    # commit, whether or not GitHub has a release of it. Asks GitHub for the
-    # changelog at that tag only when it has none.
+    # Returns the entries new since the tag CountedTag finds, which is the
+    # highest published release before the commit unless a tag above it
+    # could have what it listed. Asks GitHub what CountedTag#find does, and
+    # then as #changes does of that tag.
     def changes_since_tag: () -> Changes
 
     # Returns the doubt of the entries it counts as the release's before the
@@ -1629,12 +1643,13 @@ module Cutter
   # and every entry is new.
   class SinceRelease
     # Matches the entries of `changelog` with those of `release`, the
-    # highest published release before the commit, or nil when there is
-    # none. `late` holds the entries added under dated sections since.
+    # highest published release before the commit, a tag above it that
+    # CountedTag finds, or nil when there is neither. `late` holds the entries
+    # added under dated sections since the published release.
     def initialize: (ChangelogFile changelog, Tagged? release, LateEntries late) -> void
 
     # Returns the new entries: those EntriesSince#fresh gives, and then those
-    # LateEntries#fresh gives.
+    # LateEntries#since gives.
     def fresh: () -> Changes
 
     # Returns the doubt of the entries it counts as the release's though
@@ -1665,9 +1680,34 @@ module Cutter
     private def since: (Tagged before) -> String
   end
 
+  # The tag a release line counts its changes from: the highest before the
+  # commit whose version could have what it listed, by Cutter's rules for
+  # versions.
+  class CountedTag
+    # Judges the tags of `history`, whose commit's changelog is `changelog`.
+    def initialize: (ChangelogFile changelog, History history) -> void
+
+    # Returns the tag, or nil when no tag is before the commit. A published
+    # release, or a version the changelog at the commit has a heading for,
+    # counts as it is. Each tag above the highest of those counts when the
+    # entries it listed since the counted tag before it call for no higher
+    # version than its own, after the version tagged before it. Asks GitHub
+    # whether each tag comes before the commit, and for the changelog at each
+    # tag it judges.
+    def find: () -> Tagged?
+
+    @changelog: ChangelogFile
+    @history: History
+
+    private def counted: (Tagged newest, Array[Tagged] older) -> Tagged
+    private def back_to_release: () -> Array[Tagged]
+    private def could_have?: (Tagged tag, Tagged before, Tagged counted) -> bool
+    private def listed_by: (Tagged tag, Tagged counted) -> Changes
+  end
+
   # The check that the tag's version is the one its project's news calls
   # for, as ChangelogCall says. On the branch of its release line, a tag is
-  # checked against what is new since the tag before it.
+  # checked against what is new since the tag CountedTag finds.
   class CalledVersion
     # Checks `tag`, whose commit is on `branch`, against `news`.
     def initialize: (Tag tag, NewChanges news, ReleaseBranch branch) -> void
@@ -1690,8 +1730,9 @@ module Cutter
     end
 
     # Returns what #of gives for `news` at `place`: on a line, by the entries
-    # new since the newest tag, whether or not GitHub has a release of it,
-    # and elsewhere, by those new since the newest release.
+    # new since the newest tag whose version could have what it listed,
+    # whether or not GitHub has a release of it, and elsewhere, by those new
+    # since the newest release.
     def self.at: (NewChanges news, _Place place) -> ChangelogCall
 
     # Returns PrereleaseCall for PrereleaseNews, which numbers pre-releases,
