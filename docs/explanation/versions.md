@@ -158,7 +158,7 @@ From 1.0.0 on, a breaking change raises the major version. The same entry theref
 
 Each kind of change raises the number one place further left after 1.0.0 than before it, except a fix, which raises the last number in both. So from 1.0.0 on, your users can tell an addition from a fix by the version, and can allow both and keep breaking changes out with `~> 1.0`, or `>=1.0.0, <2.0.0`.
 
-No entry calls for 1.0.0: after `0.9.2`, even a breaking one calls for `0.10.0`. So Cutter never picks 1.0.0. A person does, and settles what goes with it, such as your gem's name on a registry.
+No entry calls for 1.0.0: after `0.9.2`, even a breaking one calls for `0.10.0`. So Cutter never picks 1.0.0. A person does.
 
 To release it, you push the tag `v1.0.0` on a commit whose changelog lists something new since the last release. A run for trunk leaves a commit that the tag is on to the run for the tag. Until GitHub publishes that release, [no later commit is released](../reference/release.md#a-v100-tag-with-no-release). With a tag ruleset that targets exactly `v1.0.0`, GitHub lets only your repository's admins push it: [Release 1.0.0](../how-to/release-1.0.md). After 1.0.0, Cutter picks each version by the rules above, and each passing run releases it, as before 1.0.0.
 

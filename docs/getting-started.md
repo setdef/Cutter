@@ -221,7 +221,7 @@ A project's first release is `0.1.0`, whatever its entries. Nobody pushed a tag:
 
 Download `invoice-0.1.0.gem` from the release, and check its version: `gem spec invoice-0.1.0.gem version` prints a line `version: 0.1.0`.
 
-The release is on GitHub, not on RubyGems.org. To have `gem install invoice` find it, push the file you downloaded with `gem push invoice-0.1.0.gem`. You push each version up to 1.0.0 yourself, and Cutter can push the ones after it: [Push your gem to RubyGems.org](how-to/push-gems.md).
+The release is on GitHub, not on RubyGems.org. To have `gem install invoice` find it, push the file you downloaded with `gem push invoice-0.1.0.gem`. That first push creates the gem there, and Cutter can push each later version for you: [Push your gem to RubyGems.org](how-to/push-gems.md).
 
 If the run failed instead, read the failed job's log for the reason. When `test` failed, your tests failed; when `release` failed, its log says what Cutter found, as [Why a run stops](reference/release.md#why-a-run-stops) lists. If the run passed and released nothing, the `release` job's summary and a notice or a warning say why: [Releasing a commit with no tag pushed](reference/release.md#releasing-a-commit-with-no-tag-pushed). If the reason doesn't help, ask on the [forum](https://forum.setdef.com/c/cutter) with the run's log.
 

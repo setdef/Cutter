@@ -31,10 +31,11 @@ class RubyGemsStepTest < RubyGemsStepTestCase
     assert_equal ["gem bytes", "receipt bytes"], registry.pushed
   end
 
-  def test_pushes_nothing_of_one_point_oh_or_before
+  def test_pushes_one_point_oh_and_each_version_before_it
     registry = FakeRegistry.new
-    run_step({}, registry, %w[v1.0.0 v0.9.3])
+    run_step({ "v0.9.3" => { "invoice-0.9.3.gem" => "early bytes" }, "v1.0.0" => { "invoice-1.0.0.gem" => "bytes" } },
+             registry, %w[v0.9.3 v1.0.0])
 
-    assert_equal [[], 2], [registry.pushed, out.string.scan(/^::notice::Cutter pushes no gem of v/).size]
+    assert_equal ["early bytes", "bytes"], registry.pushed
   end
 end

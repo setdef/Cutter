@@ -32,18 +32,12 @@ module Cutter
     def to_s = @tag
 
     def push(files, registry)
-      @version > Version::STABLE ? gems(files) { |found| pushed(found, files, registry) } : skip
+      gems(files) { |found| pushed(found, files, registry) }
     rescue GitHub::Error
       [$ERROR_INFO.to_s]
     end
 
     private
-
-    def skip
-      @step.notice("Cutter pushes no gem of #{@tag} to RubyGems.org, since a person pushes a gem's first version, " \
-                   "1.0.0, and Cutter pushes each release after it")
-      []
-    end
 
     def pushed(gems, files, registry)
       # RubyGems names a gem of a pre-release for its own spelling of the

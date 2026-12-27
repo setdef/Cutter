@@ -1,7 +1,7 @@
 module Cutter
   # The step of the RubyGems.org workflow, rubygems.yml: it pushes the gems
-  # of each release that the run published, from the release after 1.0.0
-  # on, to RubyGems.org, with trusted publishing.
+  # of each release that the run published to RubyGems.org, with trusted
+  # publishing.
   class RubyGemsStep
     # Pushes the releases in `releases`, the release workflow's `releases`
     # output, writing what it did through `step`, and handing what it left
@@ -30,6 +30,9 @@ module Cutter
     # The page that describes the RubyGems.org workflow, which an issue
     # links.
     REFERENCE: String
+
+    # The guide that sets a gem up on RubyGems.org, which an issue links.
+    GUIDE: String
 
     # Returns the concern of `release`, for the `problems` that kept its gems
     # from RubyGems.org, under the release's key.
@@ -115,15 +118,13 @@ module Cutter
     # `.gem`, as GemFile#push does, through `files` and `registry`, and
     # returns a problem for each one it couldn't push, or for the release:
     # GitHub has no published release of the tag, the release has no gem,
-    # or GitHub failed a request. Pushes nothing, and writes a notice that
-    # says so, for a version of 1.0.0 or below, whose gems a person pushes.
+    # or GitHub failed a request.
     def push: (_ReleaseFiles files, _Registry registry) -> Array[String]
 
     @tag: String
     @version: Version
     @step: Step
 
-    private def skip: () -> Array[String]
     private def pushed: (Array[GitHub::ReleaseFile] gems, _ReleaseFiles files, _Registry registry) -> Array[String]
     private def gems: (_ReleaseFiles files) { (Array[GitHub::ReleaseFile] gems) -> Array[String] } -> Array[String]
   end

@@ -1,12 +1,14 @@
 # Push your gem to RubyGems.org
 
-In this guide, you push your gem's 1.0.0 to RubyGems.org yourself, and then set up your repository and RubyGems.org so that Cutter pushes each release after it, with no RubyGems.org key stored anywhere. Cutter pushes the `.gem` files of each GitHub release it publishes, with [trusted publishing](https://guides.rubygems.org/trusted-publishing/).
+In this guide, you set up RubyGems.org and your repository so that Cutter pushes your gem to RubyGems.org with every release, whatever its version. Cutter pushes the `.gem` files of each GitHub release it publishes, with [trusted publishing](https://guides.rubygems.org/trusted-publishing/), so you don't store a RubyGems.org key anywhere.
 
-You need a gem that Cutter releases, whose build puts its `.gem` file in the artifact the release publishes ([Publish what your CI builds](publish-ci-artifacts.md)), an account on RubyGems.org, and the release of 1.0.0 from [Release 1.0.0](release-1.0.md).
+You need a gem that Cutter releases, whose build puts its `.gem` file in the artifact the release publishes ([Publish what your CI builds](publish-ci-artifacts.md)), and an account on RubyGems.org. When RubyGems.org has your gem already, your account has to be one of its owners.
 
-## Push 1.0.0 yourself
+## Create the gem on RubyGems.org
 
-Cutter never pushes a gem's 1.0.0, or a version before it, since a person settles the gem's name on RubyGems.org. Once Cutter has published your 1.0.0 on GitHub, push its gem from that release, so that RubyGems.org gets the same file:
+Skip this section when RubyGems.org has your gem already, in any version.
+
+Cutter can push only a gem that RubyGems.org has, and your first push creates it. Push the gem of your newest GitHub release, here 0.1.0, so that RubyGems.org gets the same file:
 
 <!--
 SPDX-SnippetBegin
@@ -14,12 +16,12 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```zsh
-gh release download v1.0.0 --pattern '*.gem'
-gem push invoice-1.0.0.gem
+gh release download v0.1.0 --pattern '*.gem'
+gem push invoice-0.1.0.gem
 ```
 <!-- SPDX-SnippetEnd -->
 
-`gem push` asks for your RubyGems.org account, and for a code when your account has multi-factor authentication.
+`gem push` asks for your RubyGems.org account, and for a code when your account has multi-factor authentication. The account becomes the gem's owner.
 
 ## Add a trusted publisher
 
@@ -56,9 +58,9 @@ Pin it at the same release of Cutter as your `release` job. Grant all three perm
 
 ## Check that it works
 
-The next release after 1.0.0, such as 1.0.1 or 1.1.0, runs the `rubygems` job after the `release` job. Its summary says `Pushed invoice-1.1.0.gem to RubyGems.org.`, and RubyGems.org lists the version.
+Your next release, such as 0.2.0, runs the `rubygems` job after the `release` job. Its summary says `Pushed invoice-0.2.0.gem to RubyGems.org.`, and RubyGems.org lists the version. You do nothing for that version or a later one.
 
-When the job can't push, it files an issue in your repository titled ``Cutter can't push `v1.1.0` to RubyGems.org``, with the reason, and succeeds. Put the cause right, then run the `rubygems` job of that run again: [What a run says](../reference/rubygems.md#what-a-run-says).
+When the job can't push, it files an issue in your repository titled ``Cutter can't push `v0.2.0` to RubyGems.org``, with the reason, and succeeds. Put the cause right, then run the `rubygems` job of that run again: [What a run says](../reference/rubygems.md#what-a-run-says).
 
 ## Let only some runs push
 
@@ -72,5 +74,6 @@ RubyGems.org then gives a key only to a job whose environment is `rubygems`, and
 
 ## What this guide doesn't cover
 
-- A gem in a repository of several packages: each package's gem needs a separate trusted publisher, with the same fields, and the job pushes the gems of each package's release.
+- A gem in a repository of several packages: create each package's gem on RubyGems.org, and give each a separate trusted publisher, with the same fields. One job pushes the gems of each package's release.
+- The releases from before you added the job: Cutter doesn't push them. Push the ones you want with `gem push`.
 - Publishing to another registry, such as npm: a job you write after `release` reads `needs.release.outputs.releases`, as [Outputs](../reference/release.md#outputs) describes.

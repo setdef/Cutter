@@ -1,6 +1,6 @@
 # The RubyGems.org workflow
 
-`setdef/Cutter/.github/workflows/rubygems.yml` is a reusable workflow. A job of your CI workflow that runs after the `release` job calls it with `uses:`. For each release that the run published, from the release after your gem's 1.0.0 on, it pushes each `.gem` file of the GitHub release to RubyGems.org with [trusted publishing](https://guides.rubygems.org/trusted-publishing/): RubyGems.org gives the job a key for its GitHub Actions token, and you don't store a RubyGems.org key anywhere. A person pushes the gem's 1.0.0, and the steps for that are in [Push your gem to RubyGems.org](../how-to/push-gems.md).
+`setdef/Cutter/.github/workflows/rubygems.yml` is a reusable workflow. A job of your CI workflow that runs after the `release` job calls it with `uses:`. For each release that the run published, whatever its version, it pushes each `.gem` file of the GitHub release to RubyGems.org with [trusted publishing](https://guides.rubygems.org/trusted-publishing/): RubyGems.org gives the job a key for its GitHub Actions token, and you don't store a RubyGems.org key anywhere. [Push your gem to RubyGems.org](../how-to/push-gems.md) has the steps to set it up.
 
 ## Calling it
 
@@ -44,17 +44,16 @@ RubyGems.org gives a key only for a token that a trusted publisher of the gem ma
 
 The workflow filename is Cutter's, not your CI workflow's. RubyGems.org matches the token's `job_workflow_ref` claim, which holds the path of the called workflow, `setdef/Cutter/.github/workflows/rubygems.yml`, and the publisher's workflow repository fields say where that file is. RubyGems.org takes the token whichever release or commit of Cutter you pin.
 
-The gem's page lists **Trusted publishers** only once the gem exists, so add the publisher after you push 1.0.0.
+RubyGems.org has a page for the gem only once someone has pushed a version of it, so for a gem that isn't there yet, push one version yourself first: [Create the gem on RubyGems.org](../how-to/push-gems.md#create-the-gem-on-rubygemsorg).
 
 ## What a run does
 
 For each release in the `releases` input, in its order:
 
-1. When the release's version is 1.0.0 or below, the run doesn't push any gem of it, and says so in a notice. A person pushes a gem's first version, 1.0.0, and settles its name on RubyGems.org.
-2. It reads the files of the release that GitHub has published for the tag, through GitHub's API, and takes each file whose name ends in `.gem`. A file whose name lacks the version in the form `gem build` writes, such as `invoice-1.2.0.gem` or `invoice-1.2.0-x86_64-linux.gem` for 1.2.0, is refused. A pre-release's gem carries the version as RubyGems spells it: `invoice-2.0.0.pre.beta.1.gem` for `v2.0.0-beta.1`, a release of [`breaking: pre-release`](release.md#breaking).
-3. It downloads each gem, and refuses one whose SHA-256 digest isn't the one GitHub gives for the file.
-4. Before its first push, it asks GitHub for the job's token for the audience `rubygems.org`, and RubyGems.org for a key in exchange. RubyGems.org accepts the key for 15 minutes, and only for pushes of the gems whose trusted publishers match the token. One key serves every push of the run. As soon as Cutter has the token and the key, it writes the workflow command `::add-mask::` with each to standard output, so that GitHub's runner hides both in the job's log.
-5. It pushes each gem, and writes a line of the summary for it, such as `Pushed invoice-1.2.0.gem to RubyGems.org.`
+1. It reads the files of the release that GitHub has published for the tag, through GitHub's API, and takes each file whose name ends in `.gem`. A file whose name lacks the version in the form `gem build` writes, such as `invoice-1.2.0.gem` or `invoice-1.2.0-x86_64-linux.gem` for 1.2.0, is refused. A pre-release's gem carries the version as RubyGems spells it: `invoice-2.0.0.pre.beta.1.gem` for `v2.0.0-beta.1`, a release of [`breaking: pre-release`](release.md#breaking).
+2. It downloads each gem, and refuses one whose SHA-256 digest isn't the one GitHub gives for the file.
+3. Before its first push, it asks GitHub for the job's token for the audience `rubygems.org`, and RubyGems.org for a key in exchange. RubyGems.org accepts the key for 15 minutes, and only for pushes of the gems whose trusted publishers match the token. One key serves every push of the run. As soon as Cutter has the token and the key, it writes the workflow command `::add-mask::` with each to standard output, so that GitHub's runner hides both in the job's log.
+4. It pushes each gem, and writes a line of the summary for it, such as `Pushed invoice-1.2.0.gem to RubyGems.org.`
 
 When RubyGems.org has the gem's version already, the run doesn't push that file, says so in a notice, and counts the file as pushed. RubyGems.org refuses a second push of a version, whoever made the first.
 
@@ -87,14 +86,13 @@ The workflow's job asks for all three, and GitHub doesn't start a run of your CI
 
 | Message | Kind | Cause |
 | - | - | - |
-| `Cutter pushes no gem of v1.0.0 to RubyGems.org, since a person pushes a gem's first version, 1.0.0, and Cutter pushes each release after it` | notice | The release's version is 1.0.0 or below. |
-| `RubyGems.org has the version of invoice-1.2.0.gem already, so Cutter pushed nothing of it` | notice | RubyGems.org answered 409 to the push, as after a run of the job again. |
+| `RubyGems.org has the version of invoice-1.2.0.gem already, so Cutter pushed nothing of it` | notice | RubyGems.org answered 409 to the push, as after a run of the job again, or after a person pushed the version. |
 | `Cutter can't push v1.2.0 to RubyGems.org: GitHub has no published release of v1.2.0` | warning | GitHub has no published release of the tag. Cutter files the issue. |
 | `Cutter can't push v1.2.0 to RubyGems.org: the release v1.2.0 has no file whose name ends in .gem` | warning | The artifact that the release published holds no gem. Cutter files the issue. |
 | `Cutter can't push v1.2.0 to RubyGems.org: invoice-1.1.0.gem is named for no gem of 1.2.0` | warning | A gem's name carries another version than the release's, as from a build that ignores the version workflow's `version` output. Cutter pushes nothing of that file, and files the issue. |
 | `Cutter can't push v1.2.0 to RubyGems.org: GitHub sent bytes of invoice-1.2.0.gem whose SHA-256 is not the digest it gives for the file` | warning | The download doesn't match GitHub's digest of the file. Cutter files the issue. |
-| `Cutter can't push v1.2.0 to RubyGems.org: RubyGems.org answered 404 to POST /api/v1/oidc/trusted_publisher/exchange_token` | warning | RubyGems.org refused to give a key for the job's token, as it does when no trusted publisher matches it: check the fields in [Set up RubyGems.org](#set-up-rubygemsorg). The message gives RubyGems.org's status and nothing of its answer. Cutter files the issue. |
-| `Cutter can't push v1.2.0 to RubyGems.org: RubyGems.org answered 403 to POST /api/v1/gems: You are not allowed to push this gem.` | warning | RubyGems.org refused the push. The message ends with the first line of RubyGems.org's answer, up to 200 characters. Cutter files the issue. |
+| `Cutter can't push v1.2.0 to RubyGems.org: RubyGems.org answered 404 to POST /api/v1/oidc/trusted_publisher/exchange_token` | warning | RubyGems.org refused to give a key for the job's token, as it does when no trusted publisher matches it: add one, or check its fields, as [Set up RubyGems.org](#set-up-rubygemsorg) says. The message gives RubyGems.org's status and nothing of its answer. Cutter files the issue. |
+| `Cutter can't push v1.2.0 to RubyGems.org: RubyGems.org answered 403 to POST /api/v1/gems: You are not allowed to push this gem.` | warning | RubyGems.org refused the push, as it does for a gem that it doesn't have, or that has no matching trusted publisher, when another gem of your repository has one. The message ends with the first line of RubyGems.org's answer, up to 200 characters. Cutter files the issue. |
 | `Cutter can't push v1.2.0 to RubyGems.org: GitHub gave this job no ID token: grant id-token: write to the job that calls the rubygems workflow` | warning | The job's environment has no URL or token to ask GitHub for its token with. Cutter files the issue. |
 | `Cutter can't push v1.2.0 to RubyGems.org: GitHub answered 502 to GET /repos/acme/invoice/releases/tags/v1.2.0` | warning | A request to GitHub or RubyGems.org failed, as for a status Cutter didn't expect, a timeout, or a failed connection. Cutter files the issue. |
 | `the releases input is no object of releases with tags, as the release workflow's releases output is` | error | The `releases` input isn't the release workflow's output. The job fails. |
@@ -103,7 +101,7 @@ When GitHub refuses to list or file the issues, the run fails with GitHub's answ
 
 ## What it doesn't do
 
-- **Push 1.0.0 or a version before it.** A person pushes those.
+- **Create a gem on RubyGems.org.** The first version of a gem that RubyGems.org doesn't have is yours to push: [Create the gem on RubyGems.org](../how-to/push-gems.md#create-the-gem-on-rubygemsorg).
 - **Push a file that GitHub didn't publish.** It pushes from the GitHub release, never from the run's artifact, so what RubyGems.org serves is what the release's page lists.
 - **Attest a gem.** It pushes the gem without a Sigstore attestation.
 - **Push a release on a later run.** Only the run that published a release, or that run's `rubygems` job run again, pushes it.
@@ -111,4 +109,4 @@ When GitHub refuses to list or file the issues, the run fails with GitHub's answ
 
 ## Cost
 
-A run makes one request to GitHub for each release above 1.0.0, one download of each of its gems, one request for the job's token, one exchange with RubyGems.org, and one push of each gem. A run that pushes nothing doesn't ask for a token or a key.
+A run makes one request to GitHub for each release, one download of each of its gems, one request for the job's token, one exchange with RubyGems.org, and one push of each gem. A run that pushes nothing doesn't ask for a token or a key.

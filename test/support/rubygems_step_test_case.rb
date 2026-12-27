@@ -14,12 +14,13 @@ class RubyGemsStepTestCase < Minitest::Test
   GEM = { "invoice-1.2.0.gem" => "gem bytes", "SHA256SUMS" => "sums" }.freeze
 
   class Desk
-    # The titles of the concerns a step handed the desk, and the keys it
-    # cleared.
-    attr_reader :settled
+    # The titles of the concerns a step handed the desk, with the keys it
+    # cleared, and the bodies of their issues.
+    attr_reader :settled, :told
 
     def settle(concerns, cleared, status)
       @settled = [concerns.map(&:title), cleared]
+      @told = concerns.map { it.body("Run 7") }.join
       status
     end
   end

@@ -6,7 +6,7 @@ Cutter has five reusable workflows. A job in your repository calls each one with
 - [The version workflow](version.md): `version.yml`, a job early in your CI workflow that outputs the version your build should use.
 - [The proven-commit workflow](proven.md): `proven.yml`, a job early in your CI workflow that outputs whether the run's commit is one Cutter wrote that proves nothing new, and which run proved it, so that your jobs skip their work.
 - [The build cop](build-cop.md): `build-cop.yml`, which runs failed CI jobs again, finds the commit that turned a branch red, and reverts it.
-- [The RubyGems.org workflow](rubygems.md): `rubygems.yml`, a job after the `release` job, which pushes each gem that a release after your gem's 1.0.0 published to RubyGems.org, with trusted publishing.
+- [The RubyGems.org workflow](rubygems.md): `rubygems.yml`, a job after the `release` job, which pushes the gems of each release to RubyGems.org, with trusted publishing.
 
 Cutter also has a command line, `cutter`, which you run on your computer or in your CI, and which the workflows don't need:
 

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The RubyGems.org workflow pushes every version of your gem, `0.X.Y` and 1.0.0 included. Before, it pushed only the releases after 1.0.0. If you call it for a gem that RubyGems.org doesn't have, or that has no trusted publisher for the workflow, each release gets an issue until you set the gem up: [Push your gem to RubyGems.org](docs/how-to/push-gems.md).
+
 ## [2.1.3] - 2026-12-26
 
 ### Fixed

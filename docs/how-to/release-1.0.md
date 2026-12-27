@@ -123,4 +123,4 @@ Go on as before: land each change with its entry, and Cutter releases it once CI
 - Releasing a fix for 1.0 from its `release/1.0` branch: [Release a fix for an older version](patch-release.md).
 - How Cutter picks each version after 1.0.0: [How Cutter picks a version](../explanation/versions.md).
 - Releasing a later major version after its pre-releases, with [`breaking: pre-release`](../reference/release.md#breaking): [Release the major version after pre-releases](release-major-version.md).
-- Pushing your gem's 1.0.0 to RubyGems.org, and having Cutter push each release after it: [Push your gem to RubyGems.org](push-gems.md).
+- Having Cutter push your gem to RubyGems.org, 1.0.0 included: [Push your gem to RubyGems.org](push-gems.md).
