@@ -19,6 +19,18 @@ module Cutter
     # KeyError when it isn't set.
     def fetch: (String name) -> String
 
+    # Returns true in a run for a tag.
+    def tag?: () -> bool
+
+    # Returns true in a run for a branch on which the build cop tries a
+    # commit.
+    def trial?: () -> bool
+
+    # Returns true when the cut workflow may give the run's build a commit
+    # with a version written: not in a run for a tag, nor in a project that
+    # pushes its tags, but in every trial.
+    def cuts?: () -> bool
+
     # Returns the start of the title of a release of the repository's one
     # project: the title the settings give, or, when it is empty, the
     # repository's name, from `GITHUB_REPOSITORY`.

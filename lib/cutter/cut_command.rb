@@ -25,10 +25,7 @@ module Cutter
     private
 
     def write(env, github)
-      # A tag has its commit already, and a project that tags each release
-      # itself has the version written on the branch first.
-      whole = env.fetch("GITHUB_REF_TYPE") == "tag" || !env.settings.release_without_tag?
-      whole ? built_whole(env, github) : cut(RunCut.of(env, github, @checkouts), VersionRecord.from(env))
+      env.cuts? ? cut(RunCut.of(env, github, @checkouts), VersionRecord.from(env)) : built_whole(env, github)
       0
     end
 

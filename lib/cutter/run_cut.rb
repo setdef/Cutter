@@ -3,7 +3,6 @@
 require_relative "branch_hold"
 require_relative "cut_candidate"
 require_relative "idle_cut"
-require_relative "missing_trunk"
 require_relative "new_cut"
 require_relative "preview_inputs"
 require_relative "trial_cut"
@@ -12,8 +11,7 @@ require_relative "trigger"
 module Cutter
   class RunCut
     def self.of(env, github, checkouts)
-      branch = env.fetch("GITHUB_REF_NAME")
-      return TrialCut.new(env, github) if branch.start_with?(MissingTrunk::TRIAL)
+      return TrialCut.new(env, github) if env.trial?
 
       notice = Trigger.new(env).notice(env.settings)
       notice ? IdleCut.new(notice) : new(env, github, BranchHold.new(env, github, checkouts))

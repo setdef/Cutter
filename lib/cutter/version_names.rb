@@ -16,7 +16,7 @@ module Cutter
     def tags(github)
       notice = Trigger.new(@env).notice(@env.settings)
       return @build.none(notice) if notice
-      return @build.name(tagged) if @env.fetch("GITHUB_REF_TYPE") == "tag"
+      return @build.name(tagged) if @env.tag?
 
       previewed(github)
     rescue GitHub::Error
