@@ -24,7 +24,7 @@ module Cutter
 
   # What Cutter tells a person about a release whose gems it couldn't all
   # push.
-  module UnpushedGems
+  module UnpublishedGems
     # The page that describes the RubyGems.org workflow, which an issue
     # links.
     REFERENCE: String

@@ -70,9 +70,9 @@ When it says that RubyGems.org has your version and trusts the workflow, commit 
 
 ## Check that it works
 
-Your next release, such as 0.2.0, runs the `rubygems` job after the `release` job. Its summary says `Pushed invoice-0.2.0.gem to RubyGems.org.`, and RubyGems.org lists the version. You do nothing for that version or a later one.
+Your next release, such as 0.2.0, runs the `rubygems` job after the `release` job. Its summary says `Published invoice-0.2.0.gem to RubyGems.org.`, and RubyGems.org lists the version. You do nothing for that version or a later one.
 
-When the job can't push, it files an issue in your repository titled ``Cutter can't push `v0.2.0` to RubyGems.org``, with the reason, and succeeds. Put the cause right, then run the `rubygems` job of that run again: [What a run says](../reference/rubygems.md#what-a-run-says).
+When the job can't publish a gem, it files an issue in your repository titled ``Cutter can't publish `v0.2.0` to RubyGems.org``, with the reason, and succeeds. Put the cause right, then run the `rubygems` job of that run again: [What a run says](../reference/rubygems.md#what-a-run-says).
 
 ## Let only some runs push
 

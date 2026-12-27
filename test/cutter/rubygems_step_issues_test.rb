@@ -15,19 +15,19 @@ class RubyGemsStepIssuesTest < RubyGemsStepTestCase
   def test_files_an_issue_when_rubygems_refuses_a_push
     run_step({ "v1.2.0" => GEM }, FakeRegistry.new(["RubyGems.org answered 403 to POST /api/v1/gems"]))
 
-    assert_equal ["Cutter can't push `v1.2.0` to RubyGems.org"], desk.settled.first
+    assert_equal ["Cutter can't publish `v1.2.0` to RubyGems.org"], desk.settled.first
   end
 
   def test_links_the_guide_that_sets_a_gem_up_in_the_issue
     run_step({ "v1.2.0" => GEM }, FakeRegistry.new(["RubyGems.org answered 404 to POST /exchange_token"]))
 
-    assert_includes desk.told, "[Push your gem to RubyGems.org](#{Cutter::UnpushedGems::GUIDE})"
+    assert_includes desk.told, "[Push your gem to RubyGems.org](#{Cutter::UnpublishedGems::GUIDE})"
   end
 
   def test_warns_with_what_rubygems_said
     run_step({ "v1.2.0" => GEM }, FakeRegistry.new(["RubyGems.org answered 403 to POST /api/v1/gems"]))
 
-    assert_includes out.string, "::warning::Cutter can't push v1.2.0 to RubyGems.org: RubyGems.org answered 403 " \
+    assert_includes out.string, "::warning::Cutter can't publish v1.2.0 to RubyGems.org: RubyGems.org answered 403 " \
                                 "to POST /api/v1/gems"
   end
 

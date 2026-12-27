@@ -15,7 +15,7 @@ class RubyGemsWorkflowSetupTest < Minitest::Test
 
   def test_pushes_only_once_both_are_there
     assert_equal(["steps.cutter.outcome == 'success'", "steps.ruby.outcome == 'success'"],
-                 STEPS.values_at("Install Ruby", "Push to RubyGems.org").map { it["if"] })
+                 STEPS.values_at("Install Ruby", "Publish to RubyGems.org").map { it["if"] })
   end
 
   def test_says_what_to_run_again_when_either_is_missing

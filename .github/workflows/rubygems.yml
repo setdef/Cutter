@@ -31,7 +31,7 @@ jobs:
     timeout-minutes: 10
     # id-token: write lets the job ask GitHub for the token that RubyGems.org
     # takes in exchange for a key. issues: write lets it file, update, and
-    # close the issue of a release it can't push.
+    # close the issue of a release it can't publish.
     permissions:
       contents: read
       id-token: write
@@ -63,7 +63,7 @@ jobs:
           message="Cutter or its Ruby could not be downloaded, so no gem went to RubyGems.org; run the rubygems job of this run again"
           echo "::warning::$message"
           echo "$message" >> "$GITHUB_STEP_SUMMARY"
-      - name: Push to RubyGems.org
+      - name: Publish to RubyGems.org
         if: steps.ruby.outcome == 'success'
         env:
           CUTTER_GITHUB_TOKEN: ${{ github.token }}

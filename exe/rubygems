@@ -11,7 +11,7 @@ require_relative "../lib/cutter/rubygems/host"
 require_relative "../lib/cutter/rubygems/trusted_publishing"
 require_relative "../lib/cutter/rubygems_step"
 require_relative "../lib/cutter/step"
-require_relative "../lib/cutter/unpushed_gems"
+require_relative "../lib/cutter/unpublished_gems"
 
 # The run's token arrives on the first line of standard input, and the token
 # that asks GitHub for the job's ID token on the second: never in the
@@ -28,7 +28,7 @@ begin
 rescue ArgumentError => e
   # The build cop reverts a commit for a job that fails, so this is an issue.
   step_out.warning(e.message)
-  exit desk.settle([Cutter::UnpushedGems::UNREAD.concern(e.message)], [], 0)
+  exit desk.settle([Cutter::UnpublishedGems::UNREAD.concern(e.message)], [], 0)
 end
 exit step.run(Cutter::GitHub::PublishedFiles.new(connection, repository),
               Cutter::RubyGems::TrustedPublishing.new(id_token, host, step_out))

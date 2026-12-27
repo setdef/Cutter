@@ -23,7 +23,7 @@ class RubyGemsExeTest < Minitest::Test
   end
 
   def test_says_what_it_pushed
-    assert_equal "Pushed invoice-1.2.0.gem to RubyGems.org.\n", RUN.summary
+    assert_equal "Published invoice-1.2.0.gem to RubyGems.org.\n", RUN.summary
   end
 
   def test_never_writes_a_token_or_the_key_but_to_mask_it

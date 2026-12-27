@@ -14,7 +14,7 @@ class RubyGemsStepTest < RubyGemsStepTestCase
   def test_says_what_it_pushed
     run_step({ "v1.2.0" => GEM }, FakeRegistry.new)
 
-    assert_equal "Pushed invoice-1.2.0.gem to RubyGems.org.\n", summary
+    assert_equal "Published invoice-1.2.0.gem to RubyGems.org.\n", summary
   end
 
   def test_closes_its_issues_once_it_pushes_every_gem

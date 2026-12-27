@@ -3,7 +3,7 @@
 require_relative "gem_release"
 require_relative "releases_output"
 require_relative "told_releases"
-require_relative "unpushed_gems"
+require_relative "unpublished_gems"
 
 module Cutter
   class RubyGemsStep
@@ -14,7 +14,7 @@ module Cutter
     end
 
     def run(files, registry)
-      ToldReleases.new(@desk, @step, UnpushedGems).settle(@releases, [UnpushedGems::UNREAD.key]) { it.push(files, registry) }
+      ToldReleases.new(@desk, @step, UnpublishedGems).settle(@releases, [UnpublishedGems::UNREAD.key]) { it.push(files, registry) }
     end
   end
 end

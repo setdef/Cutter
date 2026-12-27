@@ -5,24 +5,24 @@ require "support/rubygems_step_test_case"
 
 class GemReleaseTest < RubyGemsStepTestCase
   def test_files_an_issue_for_a_tag_with_no_published_release
-    assert_equal "::warning::Cutter can't push v1.2.0 to RubyGems.org: GitHub has no published release of v1.2.0",
+    assert_equal "::warning::Cutter can't publish v1.2.0 to RubyGems.org: GitHub has no published release of v1.2.0",
                  warning({})
   end
 
   def test_files_an_issue_for_a_release_with_no_gem
-    assert_equal "::warning::Cutter can't push v1.2.0 to RubyGems.org: the release v1.2.0 has no file whose name " \
+    assert_equal "::warning::Cutter can't publish v1.2.0 to RubyGems.org: the release v1.2.0 has no file whose name " \
                  "ends in .gem", warning({ "v1.2.0" => { "SHA256SUMS" => "sums" } })
   end
 
   def test_files_an_issue_for_a_gem_of_another_version
     registry = FakeRegistry.new
 
-    assert_equal ["::warning::Cutter can't push v1.2.0 to RubyGems.org: invoice-1.1.0.gem is named for no gem of " \
+    assert_equal ["::warning::Cutter can't publish v1.2.0 to RubyGems.org: invoice-1.1.0.gem is named for no gem of " \
                   "1.2.0", []], [warning({ "v1.2.0" => { "invoice-1.1.0.gem" => "old" } }, registry), registry.pushed]
   end
 
   def test_files_an_issue_when_github_fails
-    assert_equal "::warning::Cutter can't push v1.2.0 to RubyGems.org: GitHub answered 502 to GET /releases",
+    assert_equal "::warning::Cutter can't publish v1.2.0 to RubyGems.org: GitHub answered 502 to GET /releases",
                  warning({ "v1.2.0" => Cutter::GitHub::Error.new("GitHub answered 502 to GET /releases") })
   end
 

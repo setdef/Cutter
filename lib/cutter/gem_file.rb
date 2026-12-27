@@ -38,9 +38,9 @@ module Cutter
 
     def answered(answer)
       if answer.pushed?
-        @step.summarize("Pushed #{name} to RubyGems.org.")
+        @step.summarize("Published #{name} to RubyGems.org.")
       elsif answer.taken?
-        @step.notice("RubyGems.org has the version of #{name} already, so Cutter pushed nothing of it")
+        @step.notice("RubyGems.org has the version of #{name} already, so Cutter published nothing of it")
       else
         return answer.refusal.message
       end
