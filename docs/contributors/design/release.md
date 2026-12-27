@@ -1,6 +1,6 @@
 # The release workflow's design
 
-This page is for the people who change Cutter's release and version workflows. Three decisions hold them up: by [ADR 0024](../decisions/0024-the-ci-run-that-tested-a-commit-releases-what-it-built-from-it-with-an-apps-token-only-where-github-refuses-the-runs-token.md), the caller's CI run that tested a commit releases what it built from it, with a GitHub App's token only where GitHub refuses the run's; by [ADR 0025](../decisions/0025-a-run-releases-a-commit-of-cutters-made-on-the-one-it-tested-with-nothing-but-the-version-written-unless-the-project-wants-each-tagged-commit-tested.md), that run releases a commit that Cutter made on the one it tested, with the version in the project's files, unless the project wants each tagged commit tested; and by [ADR 0018](../decisions/0018-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md), Cutter's Ruby uses the standard library alone. Many GitHub facts below are shared with the build cop and listed in [its design](build-cop.md#the-facts-it-rests-on).
+This page is for the people who change Cutter's release and version workflows. Three decisions hold them up: by [ADR 0024](../decisions/0024-the-ci-run-that-tested-a-commit-releases-what-it-built-from-it-with-an-apps-token-only-where-github-refuses-the-runs-token.md), the caller's CI run that tested a commit releases what it built from it, with a GitHub App's token only where GitHub refuses the run's; by [ADR 0026](../decisions/0026-a-run-releases-a-commit-of-cutters-made-on-the-one-it-tested-with-nothing-but-the-version-written-only-where-the-project-asks-for-it.md), that run releases a commit that Cutter made on the one it tested, with the version in the project's files, where the project asks for it; and by [ADR 0018](../decisions/0018-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md), Cutter's Ruby uses the standard library alone. Many GitHub facts below are shared with the build cop and listed in [its design](build-cop.md#the-facts-it-rests-on).
 
 ## GitHub behind a port
 
@@ -169,13 +169,15 @@ A run for a branch builds the commit it is for, or a version commit that it cut 
 
 ### The release job's own cut
 
-For a release with no artifact, nothing has to be built between the version commit and the tag, so the release job makes the commit itself, in `OwnCut`, with the pieces of `cut.yml` ([setdef/Cutter#259](https://github.com/setdef/Cutter/issues/259)). `Builds` picks it, and from there on the release goes as one from a cut.
+In a project that sets `tag-tested-commits-only` to `false`, nothing is built between the version commit and the tag of a release with no artifact, so the release job makes the commit itself, in `OwnCut`, with the pieces of `cut.yml` ([setdef/Cutter#259](https://github.com/setdef/Cutter/issues/259)). `Builds` picks it, and from there on the release goes as one from a cut.
 
-- **Without a change to the caller's workflow.** Asking each such project to add a job lost: it would pay for a runner to do what the release job can.
+- **Only where the project says so** ([setdef/Cutter#319](https://github.com/setdef/Cutter/issues/319)). Going by the missing artifact alone lost: a project may pack an npm package in an artifact of its own, or push a gem in a job after the release, from a tree that states the version before, and nothing in the run tells Cutter so.
+- **A value of the key, not a key of its own.** `false` says that Cutter may tag a commit that no run tested, which is the question that `true` answers too. The price is that leaving the key out isn't the same as `false`.
+- **Without a job for it.** Asking each such project to add the cut workflow's job lost: it would pay for a runner to do what the release job can.
 - **After the look at the run's other jobs,** and at what else holds a release, so that a run that releases nothing doesn't make a commit. `OwnHolds` keeps what it found, since the release says it later, for each package.
 - **Only in a run with a record.** A project that calls neither `cut.yml` nor `version.yml` gets its releases from the tags that people push. Releasing for it too lost, though the record says nothing that such a release needs: an update within a major version would publish what nobody asked for.
 - **On the branch where the API can't write a file,** as in a tree that GitHub lists in part. Holding the release, as a cut does, lost: such a project had its versions written on the branch before.
-- **No CI run tests that commit as a whole.** A version that breaks something shows after the release. `tag-tested-commits-only` is for a project that can't have that.
+- **No CI run tests that commit as a whole.** A version that breaks something shows after the release. A project that sets the key to `false` accepts that.
 
 ### What holds a release back
 

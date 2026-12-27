@@ -11,9 +11,10 @@ on:
           path in the artifact starts with that package's tag prefix, such as invoice/invoice-0.4.0.gem. A run for a
           tag stops when this run uploaded no artifact of that name, when the artifact holds no file, when two of its
           files have one name, or when it holds a file named SHA256SUMS. Empty, the default, publishes no files: the
-          release has its notes alone and no SHA256SUMS, as for a project that people install from its git tag. In a
-          run with a job that calls version.yml, this workflow then writes the version into your version files
-          itself, in the commit that it tags, unless tag-tested-commits-only in .config/cutter.yml is true.
+          release has its notes alone and no SHA256SUMS, as for a project that people install from its git tag. With
+          tag-tested-commits-only set to false in .config/cutter.yml, and a job that calls version.yml, this workflow
+          then writes the version into your version files itself, in the commit that it tags, so no job may build or
+          publish anything from the run's own files.
         required: false
         type: string
         default: ""

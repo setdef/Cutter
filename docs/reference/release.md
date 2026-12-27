@@ -1,6 +1,6 @@
 # The release workflow
 
-`setdef/Cutter/.github/workflows/release.yml` is a reusable workflow. The `release` job of your CI workflow calls it with `uses:`. In a run for trunk or a `release/X.Y` branch, it shows the version the commit would release as. When the changelog lists something new, it then releases that version, from the files that the run built, with no tag pushed, as [Releasing a commit with no tag pushed](#releasing-a-commit-with-no-tag-pushed) describes. What it tags is the run's commit when each [version file](#version-files) there states the version, or a commit that [the cut workflow](cut.md) made on it in the same run, with the version written into those files. When your releases have [no artifact](#artifact), the release job makes that commit itself. In any other run whose version files state an older version, and in every one of a project that [tags only commits its CI has tested](#tag-tested-commits-only), it writes the version on the branch instead, and the run of that commit releases it. In a run for a version tag you push, such as `v1.0.0`, it releases what that run built. Such a run also records a release that GitHub published before its commit and that your changelog has no record of yet, and from 1.0.0 on moves `stable` to it. A run for any other branch succeeds with a notice that it previews nothing there.
+`setdef/Cutter/.github/workflows/release.yml` is a reusable workflow. The `release` job of your CI workflow calls it with `uses:`. In a run for trunk or a `release/X.Y` branch, it shows the version the commit would release as. When the changelog lists something new, it then releases that version, from the files that the run built, with no tag pushed, as [Releasing a commit with no tag pushed](#releasing-a-commit-with-no-tag-pushed) describes. What it tags is the run's commit when each [version file](#version-files) there states the version, or a commit that [the cut workflow](cut.md) made on it in the same run, with the version written into those files. With [`tag-tested-commits-only: false`](#tag-tested-commits-only) in your settings, and releases with [no artifact](#artifact), the release job makes that commit itself. In any other run whose version files state an older version, it writes the version on the branch instead, and the run of that commit releases it. In a run for a version tag you push, such as `v1.0.0`, it releases what that run built. Such a run also records a release that GitHub published before its commit and that your changelog has no record of yet, and from 1.0.0 on moves `stable` to it. A run for any other branch succeeds with a notice that it previews nothing there.
 
 The job also carries each fix that releases from trunk onto each release line, such as `release/1.0` or `release/0.11`, that your backport policy keeps living, and cuts a line's branch when the line first takes a fix, as [Carrying fixes to release lines](#carrying-fixes-to-release-lines) describes.
 
@@ -34,7 +34,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 
 Pin Cutter at a release's tag, as [Pinning Cutter](README.md#pinning-cutter) says.
 
-A project whose version isn't in any file of its tree calls [the version workflow](version.md) in place of the cut workflow, and builds with its `version` output. A project whose releases have no artifact may call either. One whose CI has to test each commit it tags sets [`tag-tested-commits-only`](#tag-tested-commits-only).
+A project whose version isn't in any file of its tree calls [the version workflow](version.md) in place of the cut workflow, and builds with its `version` output. A project whose releases have [no artifact](#artifact) may call either. One whose CI has to test each commit it tags sets [`tag-tested-commits-only`](#tag-tested-commits-only).
 
 With every other job that builds or tests in its `needs:`, the `release` job starts once they have ended, and [step 4](#what-a-run-does) checks that each of them passed. A job that needs `release`, such as one that publishes the release's files to a package registry, starts after `release` has ended, so it isn't one of the jobs checked.
 
@@ -74,7 +74,7 @@ Cutter doesn't check who pushed a tag. GitHub lets only the accounts that your [
 
 ## Releasing a commit with no tag pushed
 
-A run for trunk or a `release/X.Y` branch whose summary says `4f2a9c1 would release as v0.4.0` releases that commit itself, once every other job of the run has passed, from the files that run built, when each [version file](#version-files) states that version. With [the cut workflow](cut.md), it releases the commit which that one made on `4f2a9c1` in this run, with the version written, whatever the version files at `4f2a9c1` state. For a release with [no artifact](#artifact), the release job makes such a commit, once every other job has passed. Nobody pushes a tag, and there is no second CI run before the release. With the [`packages`](#packages) input, a run for trunk releases each package whose line of the summary has a version, as [Several packages from one run](#several-packages-from-one-run) describes, and a run for one package's release branch, such as `invoice/release/1.0`, releases that package the same way. Cutter never picks 1.0.0, so such a run never makes it: `v1.0.0` is a tag you push, as [Release 1.0.0](../how-to/release-1.0.md) says. With [`breaking: pre-release`](#breaking), such a run releases a pre-release, such as `v2.0.0-beta.1`, in place of a new major version, and never the major version itself.
+A run for trunk or a `release/X.Y` branch whose summary says `4f2a9c1 would release as v0.4.0` releases that commit itself, once every other job of the run has passed, from the files that run built, when each [version file](#version-files) states that version. With [the cut workflow](cut.md), it releases the commit which that one made on `4f2a9c1` in this run, with the version written, whatever the version files at `4f2a9c1` state. For a release with [no artifact](#artifact), in a project that sets [`tag-tested-commits-only`](#tag-tested-commits-only) to `false`, the release job makes such a commit, once every other job has passed. Nobody pushes a tag, and there is no second CI run before the release. With the [`packages`](#packages) input, a run for trunk releases each package whose line of the summary has a version, as [Several packages from one run](#several-packages-from-one-run) describes, and a run for one package's release branch, such as `invoice/release/1.0`, releases that package the same way. Cutter never picks 1.0.0, so such a run never makes it: `v1.0.0` is a tag you push, as [Release 1.0.0](../how-to/release-1.0.md) says. With [`breaking: pre-release`](#breaking), such a run releases a pre-release, such as `v2.0.0-beta.1`, in place of a new major version, and never the major version itself.
 
 While [`release-without-tag`](#release-without-tag) is `true`, Cutter releases each commit on trunk or a release branch whose run passes and whose changelog lists something new. To keep a commit that has landed from its release, revert it, or hold the branch's releases, before its run makes the tag: [Stopping a release](#stopping-a-release). To hold changes back before you release them, land them without changelog entries, or behind a flag that is off, until they are ready. To choose each release yourself, set `release-without-tag` to `false`, and push a tag on each commit you release. A run that holds its release, for any cause this section lists, doesn't hold back the commit's changes: Cutter releases them with the next commit it releases.
 
@@ -269,9 +269,9 @@ A version commit writes a version into your version files and changes nothing el
 | Your project | The version commit is | It is released by |
 | - | - | - |
 | Calls [the cut workflow](cut.md) | On the run's commit, and on no branch. The [record commit](#the-record-commit) brings the version to the branch once the release is out. | The run that made it. |
-| Calls [the version workflow](version.md), and gives the release workflow no [`artifact`](#artifact) | The same. The release job makes it. | The run that made it. |
-| Calls the version workflow, and gives an `artifact`, whose files the run has built already | On the branch. | The CI run of that commit, or of a later one. |
-| Calls neither, sets [`tag-tested-commits-only`](#tag-tested-commits-only) to `true`, or sets [`release-without-tag`](#release-without-tag) to `false` | On the branch. | The CI run of that commit, or of a later one, in a project that calls one of the two. Otherwise the run for a tag you push. |
+| Calls [the version workflow](version.md), gives the release workflow no [`artifact`](#artifact), and sets [`tag-tested-commits-only`](#tag-tested-commits-only) to `false` | The same. The release job makes it. | The run that made it. |
+| Calls the version workflow otherwise | On the branch. | The CI run of that commit, or of a later one. |
+| Calls neither, sets `tag-tested-commits-only` to `true`, or sets [`release-without-tag`](#release-without-tag) to `false` | On the branch. | The CI run of that commit, or of a later one, in a project that calls one of the two. Otherwise the run for a tag you push. |
 
 The release job makes a version commit on no branch only once every other job of the run has passed, and only for what [nothing holds back](#releasing-a-commit-with-no-tag-pushed), so with several [packages](#packages), a package that is held back stays out of it. Where the job's token can't write a version file that way, as in a tree that GitHub lists only in part, past 100,000 entries or 7 MB, it writes the version on the branch.
 
@@ -709,7 +709,7 @@ The file takes these keys too, which no input of these workflows has. Cutter rea
 | `version-files` | The files that state your project's version: [Version files](#version-files). |
 | `backports` | Which older versions take fixes: [The backport policy](#the-backport-policy). |
 | `tags-without-v` | Whether your tags have a `v`: [`tags-without-v`](#tags-without-v). |
-| `tag-tested-commits-only` | Whether Cutter tags only a commit that a CI run has tested: [`tag-tested-commits-only`](#tag-tested-commits-only). |
+| `tag-tested-commits-only` | Which commits Cutter may tag: [`tag-tested-commits-only`](#tag-tested-commits-only). |
 | `breaking` | What a breaking entry releases from 1.0.0 on: [`breaking`](#breaking). |
 | `winget` | Which package on WinGet your releases go to, and which GitHub account proposes them: [Settings](winget.md#settings). |
 | `build-cop` | The [build cop's](build-cop.md#the-settings-file) settings. The release workflow reads one of them, `per-push-workflow`: [The per-push workflow](#the-per-push-workflow). The version workflow doesn't read any. Both refuse a `build-cop` key that the build cop couldn't use. |
@@ -754,7 +754,7 @@ The notices change nothing else. A run with a deprecated setting releases what i
 
 ### `artifact`
 
-With the input left out, or empty, Cutter publishes each release with its notes and no files, and doesn't write `SHA256SUMS`, since a file of the checksums of no files would list nothing. The release job doesn't download an artifact, so your CI workflow needs no job that uploads one, and no step of Cutter checks for one. Leave it out for a project that people install straight from its git tag, which builds nothing to publish: GitHub attaches the tagged tree to every release as its source code archives. Since no job built files from the commit, the release job writes the version into your version files itself, in [a version commit](#the-version-commit) that it tags in the same run, when a job of yours calls the [version workflow](version.md). Every other step goes as it does with an artifact.
+With the input left out, or empty, Cutter publishes each release with its notes and no files, and doesn't write `SHA256SUMS`, since a file of the checksums of no files would list nothing. The release job doesn't download an artifact, so your CI workflow needs no job that uploads one, and no step of Cutter checks for one. Leave it out for a project that people install straight from its git tag, which builds nothing to publish: GitHub attaches the tagged tree to every release as its source code archives. The setting [`tag-tested-commits-only: false`](#tag-tested-commits-only) has the release job write the version into your version files itself, in a commit that it tags in the same run. Every other step goes as it does with an artifact.
 
 Naming an artifact that this run didn't upload, or that holds no file, still stops the run, since naming an artifact and uploading nothing is a mistake: `this run uploaded no artifact named release`. To publish no files, leave the input out.
 
@@ -912,7 +912,7 @@ Run your CI workflow for pushes of tags of that form: in its `on.push.tags`, giv
 
 ### `tag-tested-commits-only`
 
-A key of [the settings file](#the-settings-file), which no input gives. It takes `true` or `false`, and the default is `false`. It holds for every project, with an artifact or without, and for each package of a repository of several.
+A key of [the settings file](#the-settings-file), which no input gives. It takes `true` or `false`, and leaving it out is a third answer. It says which commits Cutter may tag, in a repository of one project and for each package of several.
 
 <!--
 SPDX-SnippetBegin
@@ -924,15 +924,22 @@ tag-tested-commits-only: true
 ```
 <!-- SPDX-SnippetEnd -->
 
-| A passing run for trunk or a release branch, whose version files state an older version | `false` | `true` |
-| - | - | - |
-| Releases | A commit that Cutter made on the run's commit, with nothing but the version written, when the run has a [cut](cut.md) or the release has no [artifact](#artifact). No CI run has tested that commit as a whole. | Nothing. It writes the version in a [commit on the branch](#the-version-commit), and starts your CI there. |
-| The release comes out | At the end of that run. | At the end of the next run, which tests the commit that gets the tag. |
-| The tag is | On a commit that may be [beside your branch](#the-record-commit). | On a commit of your branch. |
+| What a passing run for trunk or a release branch releases when your version files state an older version | Left out | `false` | `true` |
+| - | - | - | - |
+| A job calls [the cut workflow](cut.md) | The commit that job made. | The commit that job made. | Nothing. |
+| A job calls [the version workflow](version.md), and the release has no [`artifact`](#artifact) | Nothing. | A commit that the release job makes. | Nothing. |
+| A job calls the version workflow, and the release has an `artifact` | Nothing. | Nothing. | Nothing. |
 
-Set it when something in your CI has to see the very commit that gets the tag, such as a check that signs what it tested, or a rule that a tagged commit has a passing run. Each new version then costs one more CI run, and its release waits for that run and may take in what others pushed meanwhile.
+A commit that Cutter makes in the run is the run's commit with nothing but the version written. No CI run has tested it as a whole, and it may be [beside your branch](#the-record-commit). Where the table says nothing, the run writes the version in a [commit on the branch](#the-version-commit) and starts your CI there, and the run of that commit releases it.
 
-A job that calls [the cut workflow](cut.md) may stay. It gives your build the run's commit once the version files there state the version, and no commit before, so that nothing is built that no release will have. In a repository of several [packages](#packages), it gives the commit as soon as one package's files state its version, and `versions` has those packages alone. On the build cop's `bisect/` branches, it goes on giving a commit with a higher version.
+**Set it to `true`** when something in your CI has to see the very commit that gets the tag, such as a check that signs what it tested. Each new version then costs one more CI run, and its release waits for that run and may take in what others pushed meanwhile.
+
+**Set it to `false`** when your releases have no artifact, such as those of a plugin that people install from its git tag, and one CI run for each release is enough.
+
+> [!WARNING]
+> **With `false`, no job may build or publish anything from the run's own files.** Those state the version before. A job that packs an npm package before the release, or runs `gem push` after it from a plain checkout, would publish the old version under the new release, and Cutter can't see that. A job that comes after the release checks out the commit that was released, `needs.release.outputs.commit`: [Use the release's outputs in a later job](#use-the-releases-outputs-in-a-later-job). When a job before the release has to build, call [the cut workflow](cut.md) instead, and build its commit.
+
+With `true`, a job that calls [the cut workflow](cut.md) may stay. It gives your build the run's commit once the version files there state the version, and no commit before, so that nothing is built that no release will have. In a repository of several [packages](#packages), it gives the commit as soon as one package's files state its version, and `versions` has those packages alone. On the build cop's `bisect/` branches, it goes on giving a commit with a higher version.
 
 A run goes by the setting at the commit it is for. A tag you push is released the same way with either value.
 
@@ -1083,7 +1090,7 @@ With the App's key, anyone who obtains it can push to your repository and change
 
 | Output | Holds |
 | - | - |
-| `commit` | The full SHA of the commit the run released, or would release. With [a cut](cut.md), it is the cut commit once the run has released it, which no branch may have, and the run's commit until then. |
+| `commit` | The full SHA of the commit the run released, or would release. When the run released a commit that Cutter made in it, as with [a cut](cut.md), it is that commit, which no branch may have. A later job that builds or publishes what was released checks it out: [Use the release's outputs in a later job](#use-the-releases-outputs-in-a-later-job). |
 | `version` | The version, such as `0.4.0`, or a pre-release's, such as `2.0.0-beta.1`. |
 | `tag` | `v` plus the version, or a package's tag prefix, `v`, and the version, such as `invoice/v0.4.0`. |
 | `published` | `true` when this run published a release, whether for a tag you pushed or for a commit it tagged, and `false` otherwise, as for a run that only records a release published before it. |
@@ -1433,7 +1440,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 
 ### Release a project that people install from its tag
 
-The project builds nothing to publish, such as a plugin that people install with `git clone --branch v0.2.1`. The job leaves out `artifact`, so the release has its notes without files, and needs `cut`, the job that calls [the cut workflow](cut.md), so that a run for trunk releases. No job has to build the commit. A job that calls [the version workflow](version.md) does as well, and the release job then makes the commit. `.config/cutter.yml` lists the file that states the version, so that each tag's tree states the version it is tagged as: [Version files](#version-files).
+The project builds nothing to publish, such as a plugin that people install with `git clone --branch v0.2.1`. The job leaves out `artifact`, so the release has its notes without files, and needs `cut`, the job that calls [the cut workflow](cut.md), so that a run for trunk releases. No job has to build the commit. Without a `cut` job, a job that calls [the version workflow](version.md), with [`tag-tested-commits-only: false`](#tag-tested-commits-only), has the release job make the commit. `.config/cutter.yml` lists the file that states the version, so that each tag's tree states the version it is tagged as: [Version files](#version-files).
 
 <!--
 SPDX-SnippetBegin
@@ -1602,3 +1609,26 @@ SPDX-SnippetCopyrightText: 2026 setdef
       - run: echo "Released ${{ needs.release.outputs.tag }} from ${{ needs.release.outputs.commit }}"
 ```
 <!-- SPDX-SnippetEnd -->
+
+A job that builds or publishes what was released checks out the `commit` output. `actions/checkout` without a `ref` takes the run's commit, whose version files may state the version before. This job builds a gem from the released commit:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+  build:
+    needs: release
+    if: needs.release.outputs.published == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release.outputs.commit }}
+          persist-credentials: false
+      - run: gem build invoice.gemspec
+```
+<!-- SPDX-SnippetEnd -->
+
+In a run for trunk with two or more [packages](#packages), `commit` is empty, and a job reads each package's from `releases`: `fromJSON(needs.release.outputs.releases)['invoice/'].commit`.

@@ -114,7 +114,7 @@ The judgment errs one way. A revert it misses makes the build cop try the culpri
 
 The build cop keeps no copy of the subjects of the commits Cutter writes. `CutterCommit` defines each, beside the code that writes it, and `BuildCop::Commit#refusal` asks it, so a new kind of commit Cutter writes changes `CutterCommit` and nothing in the build cop.
 
-`CutterCommit#refusal` gives a version commit's reason for not being reverted, and the build cop reports that commit instead of reverting it. The build cop judges the run of a version commit as any other run, so a version commit that breaks its run reaches that refusal. A revert of it comes back: the next passing run finds that the version files don't state the version it calls for, and writes the version commit again ([ADR 0025](../decisions/0025-a-run-releases-a-commit-of-cutters-made-on-the-one-it-tested-with-nothing-but-the-version-written-unless-the-project-wants-each-tagged-commit-tested.md)). Reporting it leaves the cause to a person.
+`CutterCommit#refusal` gives a version commit's reason for not being reverted, and the build cop reports that commit instead of reverting it. The build cop judges the run of a version commit as any other run, so a version commit that breaks its run reaches that refusal. A revert of it comes back: the next passing run finds that the version files don't state the version it calls for, and writes the version commit again ([ADR 0026](../decisions/0026-a-run-releases-a-commit-of-cutters-made-on-the-one-it-tested-with-nothing-but-the-version-written-only-where-the-project-asks-for-it.md)). Reporting it leaves the cause to a person.
 
 ## Watching the runs it started
 

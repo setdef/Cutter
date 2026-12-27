@@ -4,7 +4,7 @@
 
 The commit is a [version commit](release.md#the-version-commit) that no branch has. Cutter makes it through GitHub's API, on the run's commit, and pushes nothing. Once the release is out, the [record commit](release.md#the-record-commit) writes the version into the files on your branch.
 
-Without a job that calls this workflow, a run whose release has an artifact doesn't release a version that your version files don't state yet: it writes the version in a commit on your branch, and the CI run of that commit releases it. A project whose releases have [no artifact](release.md#artifact) doesn't need this workflow, since its release job makes the commit when a job calls [the version workflow](version.md).
+Without a job that calls this workflow, a run doesn't release a version that your version files don't state yet: it writes the version in a commit on your branch, and the CI run of that commit releases it. A project that builds and publishes nothing but its git tag can do without this workflow and keep to one run: with [`tag-tested-commits-only: false`](release.md#tag-tested-commits-only) and a job that calls [the version workflow](version.md), its release job makes the commit. With that setting, no job may build or publish anything from the run's own files.
 
 ## Calling it
 
@@ -54,7 +54,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 Pin Cutter at a release's tag, the same one in every job of Cutter's, as [Pinning Cutter](README.md#pinning-cutter) says.
 
 - **A job that calls this workflow takes the place of one that calls [the version workflow](version.md).** Don't call both in one CI workflow: each leaves the release job a record under one name, and the later one wins.
-- **Check out the `commit` output.** `actions/checkout` without a `ref` takes the run's commit, whose files state the version before. The release would then have files of that version under the next one's name, and Cutter can't look inside your files to tell.
+- **Check out the `commit` output.** `actions/checkout` without a `ref` takes the run's commit, whose files state the version before. A job after the release, such as one that runs `gem push`, checks out `needs.release.outputs.commit`, which is the same commit once it is released. The release would then have files of that version under the next one's name, and Cutter can't look inside your files to tell.
 - **Skip the whole job, or none of it.** The release job counts a skipped job as one that didn't pass, so in a run that releases, each job in its `needs:` has to run. In a repository of several packages, build every package in jobs with the `if:` above, and leave out in a step what a package without a version in `versions` doesn't need.
 - **The workflow has no inputs.** It reads your settings from [the settings file](release.md#the-settings-file), `.config/cutter.yml`. When the release workflow has a `changelog` or `packages` input, the release job releases nothing and says to move it into the file: [Set up a project with `cutter init`](../how-to/cutter-init.md) does.
 

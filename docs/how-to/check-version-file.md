@@ -90,7 +90,7 @@ Cutter writes the files, so nothing else should raise them:
 
 ## What happens on trunk
 
-Say the last release is `v0.4.0`, and you land a commit, `4f2a9c1`, with a `### Added` entry. Its tests pass, and the `release` job makes `9c8b7a6` on it, in which `lib/invoice/version.rb` states `0.4.1` and nothing else differs, and tags `9c8b7a6` as `v0.4.1`. With a `cut` job, that one makes the commit. Then the `release` job pushes the record commit to trunk, which dates `v0.4.1` in your changelog and writes `0.4.1` into the file there, also when others have pushed since.
+Say the last release is `v0.4.0`, and you land a commit, `4f2a9c1`, with a `### Added` entry. Its tests pass, and the `cut` job makes `9c8b7a6` on it, in which `lib/invoice/version.rb` states `0.4.1` and nothing else differs. The `release` job tags `9c8b7a6` as `v0.4.1`. In a project that publishes no files and sets [`tag-tested-commits-only`](../reference/release.md#tag-tested-commits-only) to `false`, the `release` job makes that commit too. Then it pushes the record commit to trunk, which dates `v0.4.1` in your changelog and writes `0.4.1` into the file there, also when others have pushed since.
 
 When nobody has, trunk gets `9c8b7a6` too, below the record commit. Otherwise it stays beside trunk, and only the tag holds it: `git fetch --tags` gets it, where `git pull` doesn't.
 

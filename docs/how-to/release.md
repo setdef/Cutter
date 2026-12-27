@@ -25,7 +25,7 @@ Published the release v0.4.0 of 9c8b7a6e0b7d3a5c8f6e2d1b9a0c7e5f3d2b1a09.
 Commits that land meanwhile don't wait for the release, and aren't in it. When trunk has gone on, the tag is on a commit beside trunk, so `git describe` on trunk gives an earlier release. `git pull` doesn't fetch such a tag: run `git fetch --tags`.
 
 > [!NOTE]
-> **A project that publishes files, and calls the version workflow in place of the cut workflow,** releases in two runs, and so does one that sets [`tag-tested-commits-only`](../reference/release.md#tag-tested-commits-only). When a version file states a lower version than the one to release, the run for your push releases nothing, writes the version into the files in a commit on trunk, `chore: write v0.4.0 into the version files`, and starts your CI workflow there. The run of that commit releases it: [The version commit](../reference/release.md#the-version-commit).
+> **A project that calls the version workflow in place of the cut workflow** releases in two runs, unless it publishes no files and sets [`tag-tested-commits-only`](../reference/release.md#tag-tested-commits-only) to `false`. So does one that sets that key to `true`. When a version file states a lower version than the one to release, the run for your push releases nothing, writes the version into the files in a commit on trunk, `chore: write v0.4.0 into the version files`, and starts your CI workflow there. The run of that commit releases it: [The version commit](../reference/release.md#the-version-commit).
 
 The release's page lists the files and the notes from your changelog. Several commits pushed together are tested in one run, and released as one version, from the newest of them.
 

@@ -12,7 +12,7 @@ A project that nobody tags piles up unreleased commits, and Cutter does such rou
 
 ## Decision Drivers
 
-* Every release but 1.0.0 needs no person, unless the project chooses to tag its releases: a passing CI run releases the commit it tested, or one that Cutter made from it with nothing but the version written ([ADR 0025](0025-a-run-releases-a-commit-of-cutters-made-on-the-one-it-tested-with-nothing-but-the-version-written-unless-the-project-wants-each-tagged-commit-tested.md)), for each package of a repository of several too ([setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54), [setdef/Cutter#116](https://github.com/setdef/Cutter/issues/116)).
+* Every release but 1.0.0 needs no person, unless the project chooses to tag its releases: a passing CI run releases the commit it tested, or one that Cutter made from it with nothing but the version written ([ADR 0026](0026-a-run-releases-a-commit-of-cutters-made-on-the-one-it-tested-with-nothing-but-the-version-written-only-where-the-project-asks-for-it.md)), for each package of a repository of several too ([setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54), [setdef/Cutter#116](https://github.com/setdef/Cutter/issues/116)).
 * No second CI run of a commit takes part in its release (setdef/Cutter#54).
 * A release publishes exactly the files that run built, once every job of the run has passed.
 * Nobody waits for the tip of a busy trunk.

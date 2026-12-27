@@ -20,7 +20,7 @@ Is that still the commit CI tested? All but the lines that state the version is,
 
 Afterward, Cutter records the release on the branch, as that branch stands then: one commit that dates the release in your changelog and writes the version into the files there. While nobody has pushed since the run's commit, Cutter makes that one on the released commit, so your branch then has both. For a release from a `release/X.Y` branch, a second commit adds the dated section to trunk's changelog: [The record commit](../reference/release.md#the-record-commit). A record commit can lose a race with another push without harm: Cutter fetches the branch again and tries again.
 
-A project that publishes no files has nothing to build from that commit, so the last job of the run makes it, right before the tag.
+A project that builds and publishes nothing but its tag has no use for that commit before the release, so the last job of the run can make it, right before the tag. Cutter can't tell such a project from one that publishes something else, such as an npm package in a job after the release, so the project [says so](../reference/release.md#tag-tested-commits-only).
 
 A project may want its CI to test every commit that it tags, whole. It says so in [a setting](../reference/release.md#tag-tested-commits-only), and Cutter writes the version in a commit on trunk first. The run of that commit, or of a later one, releases the version: [The version commit](../reference/release.md#the-version-commit). Each version then costs one more CI run and waits for it.
 
