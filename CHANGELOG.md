@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The issue that the Homebrew workflow files for a release it can't publish closes by itself once your tap's formulas are past that release.
 - `cutter connect` stops at two jobs that call one channel with inputs that differ under `with:`, instead of following one of them.
 
+### Fixed
+
+- The Homebrew workflow no longer publishes a formula when `brew audit` fails without saying why. It files an issue instead.
+
 ## [2.5.1] - 2026-12-27
 
 ### Fixed
