@@ -74,7 +74,11 @@ In a repository of several packages, each package's tags are its tag prefix, `v`
 
 For the version, a tag counts whether or not GitHub has a release of it. A tag never moves, so once a run for `v0.4.0` stops, by a failed job or a wrong version, `0.4.0` is used up: the next release after it is `0.4.1` or `0.5.0`, and you don't have to delete the tag to go on.
 
-On a release branch, such as `release/0.11`, only what is new since the newest tag picks the version, since the branch releases patches alone. Say you deleted the GitHub release of `v0.11.0`, which had a breaking change. The next fix on the branch still releases as `0.11.1`, and its notes list what `v0.11.0` listed too.
+A release branch, such as `release/0.11`, releases patches alone, so there the changes that a tag listed count as part of its version, release or no release, as long as that version could have had them. Say you deleted the GitHub release of `v0.11.0`, which had a breaking change after `0.10.3`, where [the rules](#the-rules) give a breaking change the version `0.11.0`. The next fix on the branch still releases as `0.11.1`, and its notes list what `v0.11.0` listed too.
+
+A change that calls for a higher version than the tag's doesn't count as part of it. Say someone tags `v1.0.1` on a commit of `release/1.0` that adds a breaking entry after `v1.0.0`. The run for the tag stops, since the entry calls for `2.0.0`, and the tag uses `1.0.1` up. The entry still calls for `2.0.0`, so the branch doesn't release a patch until you revert the change there. The next fix then releases as `1.0.2`. The same holds for a breaking entry in `v0.11.1` after `v0.11.0`, which calls for `0.12.0`, and for an entry under `### Added` in `v1.0.1`, which calls for `1.1.0`.
+
+A run for the branch and a run for a tag of a patch on it count this way, also for a commit that trunk has too. For a version that the changelog has a heading for, such as `## [0.11.0]`, all the changes count as part of it, since Cutter writes that heading only for a release.
 
 For what's new, only a published release counts. Cutter takes the highest such tag that GitHub has a release of, and counts the entries under `## [Unreleased]` at the tagged commit in one of two ways:
 

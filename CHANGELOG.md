@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On a release branch, a change that a refused tag listed, and that its version can't have, no longer goes out in the next patch. A breaking change under `v1.0.1` on `release/1.0` now holds the branch's releases until you revert it, as it calls for `2.0.0`: [A refused tag on a release branch](docs/how-to/patch-release.md#a-refused-tag-on-a-release-branch).
+
 ## [2.9.1] - 2026-12-27
 
 ### Fixed

@@ -23,9 +23,13 @@ class ReleaseCommandZeroLineDeletedTest < ZeroLineTestCase
   end
 
   def test_releases_that_patch_from_a_tag_a_person_pushed
-    held = @line.held
-    @github = FakeGitHub.new(jobs: PASSED, **held, tags: { **held.fetch(:tags), "v0.11.1" => SHA })
-    run_with("GITHUB_REF_NAME" => "v0.11.1")
+    run_persons_tag("v0.11.1", @line.held)
+
+    assert_published("v0.11.1")
+  end
+
+  def test_releases_that_patch_from_a_tag_on_a_commit_that_trunk_has_too
+    run_persons_tag("v0.11.1", @line.shared)
 
     assert_published("v0.11.1")
   end

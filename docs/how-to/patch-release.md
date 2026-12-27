@@ -179,6 +179,28 @@ When the build cop reverts a fix because the branch's CI fails with it, the fix 
 
 For a bug that trunk doesn't have, commit the fix on the release branch, with its test and an entry under `### Fixed`, and push it. The branch's CI releases it, as [Let Cutter carry the fix](#let-cutter-carry-the-fix) shows, and Cutter carries anything the branch still lacks.
 
+## A refused tag on a release branch
+
+The run for a tag you push on a release branch stops when the changelog calls for another version, as when you tag `v1.0.1` on a commit of `release/1.0` whose changelog lists a breaking change. The tag uses `1.0.1` up, and the change stays unreleased: it calls for `2.0.0`, so the branch doesn't release a patch. The same holds for a breaking change tagged `v0.11.2` after `v0.11.1`, which calls for `0.12.0`.
+
+Revert the commit that made the change on the release branch, its changelog entry with it, and push:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```zsh
+git switch release/1.0
+git pull --ff-only
+# 5b0c1d2 is the commit that made the breaking change.
+git revert 5b0c1d2
+git push origin release/1.0
+```
+<!-- SPDX-SnippetEnd -->
+
+Once the branch's CI passes, Cutter releases what is left as `v1.0.2`. With nothing left to release, the next fix on the branch releases as `v1.0.2`.
+
 ## When a release branch is red
 
 When a CI run on a branch's tip fails for a cause other than a fix Cutter carried, Cutter carries no fix there and files an issue titled `` `release/1.0` is red, and fixes wait for it ``. Push a commit that puts the branch right. Once the branch's CI passes, Cutter carries every fix the branch lacks, in order, and closes the issue.
