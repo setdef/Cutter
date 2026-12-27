@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - WinGet takes a setup program whose name joins the word to another, such as `InvoiceSetup-x64.exe`.
 - `cutter connect homebrew` and `scoop` no longer delete each other's deploy key in a repository that is both a tap and a bucket. Each channel's key has a title of its own. If your project has such a repository, run both commands again.
 - The issue for a release that can't go to WinGet no longer closes just because you published a newer release. It closes once Microsoft has merged the release, or once a request with a later version is open or merged. Reopen an issue that closed while WinGet still lacked your release, if no later version took its place.
+- The plan of `cutter connect winget` says that a person has to agree to Microsoft's Contributor License Agreement as the account that proposes, and that `cutter` doesn't do it for you. Only the text at the end said so.
 
 ## [2.10.1] - 2026-12-27
 

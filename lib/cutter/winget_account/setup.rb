@@ -12,7 +12,9 @@ module Cutter
 
       NEEDED = <<~TEXT.chomp
         Before you start, have a GitHub account %<account>s that can't write to %<project>s. Only a person can make one,
-        at https://github.com/signup, and one does for all your projects.
+        at https://github.com/signup, and one does for all your projects. Only a person can agree to Microsoft's
+        Contributor License Agreement as that account, which Microsoft's bot asks for on the first request, once for all
+        your projects. cutter never agrees for you.
       TEXT
       REACH = <<~TEXT.chomp
         cutter asks you for a token of it. That can write to every public repository that %<account>s can write to. It
