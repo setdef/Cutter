@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- When you push a tag, such as `v0.4.0`, on a commit whose run releases that version with the cut workflow, the run no longer publishes its files under your tag, whose tree states the version before. It leaves the release to the run for the tag: [Releasing a commit with no tag pushed](docs/reference/release.md#releasing-a-commit-with-no-tag-pushed).
+- The cut workflow gives a commit on the build cop's `bisect/` branches in a project with `release-without-tag: false` too. Before, such a project's build was skipped there, and the build cop couldn't revert a commit that broke it.
+- When a release failed after its tag was made, running all the jobs of the run again finishes it, also once a revert or `release-without-tag: false` has landed. The cut workflow gave nothing to build then.
+- A `release` job that can't download the record of the run's cut releases nothing, and says to run it again. It took the run for one without a cut, and wrote the version in a commit on trunk.
+
 ## [2.11.0] - 2026-12-27
 
 ### Added
