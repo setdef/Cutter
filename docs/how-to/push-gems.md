@@ -117,7 +117,8 @@ To see which gems a build would put on RubyGems.org before you release it, let y
    ```
    <!-- SPDX-SnippetEnd -->
 
-3. Push your work to a branch, and start the workflow there:
+3. When the job is in a GitHub environment, as [Let only some runs push](#let-only-some-runs-push) sets up, open your repository's **Settings**, **Environments**, `rubygems`, and allow the branch that you want to try, such as `try-my-gem`. GitHub fails the job on a branch that the environment's rules leave out.
+4. Push your work to that branch, and start the workflow there:
 
    <!--
    SPDX-SnippetBegin
@@ -129,7 +130,7 @@ To see which gems a build would put on RubyGems.org before you release it, let y
    ```
    <!-- SPDX-SnippetEnd -->
 
-The job's summary then has a line for each gem, such as `Cutter would publish invoice-0.2.0.gem to RubyGems.org.` Cutter releases nothing from such a branch. On trunk, a run that passes releases what your changelog calls for, and the job publishes that. In a run where nobody asked for a preview, and that didn't release anything, GitHub skips the job.
+The job's summary then has a line for each gem, such as `Cutter would publish invoice-0.2.0.gem to RubyGems.org.` Cutter releases nothing from such a branch. On trunk, a run that passes releases what your changelog calls for, and the job publishes that. In a run where nobody asked for a preview, and that didn't release anything, GitHub skips the job. If you allowed the branch in an environment, take it out of the rules afterward: while it is there, a workflow on it can push your gem.
 
 ## Let only some runs push
 

@@ -145,9 +145,10 @@ To see which wheels a build would put on PyPI before you release it, let yoursel
    <!-- SPDX-SnippetEnd -->
 
 2. In the `pypi` job, start it for that input too: `if: needs.release.outputs.published == 'true' || inputs.preview`.
-3. Push your work to a branch, and start the workflow there: `gh workflow run ci.yml --ref try-my-wheels -f preview=true`.
+3. When the job is in a GitHub environment, as [Let only some runs publish](#let-only-some-runs-publish) sets up, open your repository's **Settings**, **Environments**, `pypi`, and allow the branch that you want to try, such as `try-my-wheels`. GitHub fails the job on a branch that the environment's rules leave out.
+4. Push your work to that branch, and start the workflow there: `gh workflow run ci.yml --ref try-my-wheels -f preview=true`.
 
-The job's summary then has a line for each wheel, such as `Cutter would publish invoice-0.4.0-py3-none-any.whl to PyPI.` Cutter releases nothing from such a branch. On trunk, a run that passes releases what your changelog calls for, and the job publishes that.
+The job's summary then has a line for each wheel, such as `Cutter would publish invoice-0.4.0-py3-none-any.whl to PyPI.` Cutter releases nothing from such a branch. On trunk, a run that passes releases what your changelog calls for, and the job publishes that. If you allowed the branch in an environment, take it out of the rules afterward: while it is there, a workflow on it can publish your wheels.
 
 ## Let only some runs publish
 
