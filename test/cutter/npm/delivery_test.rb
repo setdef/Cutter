@@ -42,7 +42,9 @@ class NpmDeliveryTest < Minitest::Test
   private
 
   def awaited(from)
-    delivery = Cutter::Npm::Delivery.new(Slow.new(from, 0), nil, nil, pause: ->(seconds) { @pauses << seconds })
+    patience = Cutter::Patience.new(Cutter::Npm::Delivery::LOOKS, Cutter::Npm::Delivery::PAUSE,
+                                    wait: ->(seconds) { @pauses << seconds })
+    delivery = Cutter::Npm::Delivery.new(Slow.new(from, 0), nil, nil, patience:)
     [delivery.await(INVOICE), @pauses]
   end
 end

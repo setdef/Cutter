@@ -436,8 +436,8 @@ module Cutter
       PAUSE: Integer
 
       # Publishes through `program`, looks at `registry`, and says what it
-      # did through `step`. `pause` waits as many seconds as it is given.
-      def initialize: (_Registry registry, _Program program, Step step, ?pause: ^(Integer) -> void) -> void
+      # did through `step`. `patience` waits for npm.
+      def initialize: (_Registry registry, _Program program, Step step, ?patience: Patience) -> void
 
       # Publishes `package`, a package of `version`. Returns nil, or what is
       # wrong.
@@ -453,9 +453,7 @@ module Cutter
       @registry: _Registry
       @program: _Program
       @step: Step
-      @pause: ^(Integer) -> void
-
-      private def arrived?: (Package package, Integer look) -> bool
+      @patience: Patience
     end
 
     # The packages of one release on their way to npm.

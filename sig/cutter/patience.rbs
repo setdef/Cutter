@@ -1,0 +1,16 @@
+module Cutter
+  # A wait for something that another site does in its own time.
+  class Patience
+    # Looks `looks` times, `pause` seconds apart. `wait` waits as many seconds
+    # as it is given.
+    def initialize: (Integer looks, Integer pause, ?wait: ^(Integer) -> void) -> void
+
+    # Yields, the first time at once, until the block returns something, and
+    # returns that, or nil after the last look.
+    def seek: [T] () { () -> (T | false | nil) } -> T?
+
+    @looks: Integer
+    @pause: Integer
+    @wait: ^(Integer) -> void
+  end
+end

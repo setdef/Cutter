@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "../patience"
+
 module Cutter
   module Npm
     class Delivery
@@ -8,11 +10,11 @@ module Cutter
       LOOKS = 60
       PAUSE = 5
 
-      def initialize(registry, program, step, pause: ->(seconds) { sleep(seconds) })
+      def initialize(registry, program, step, patience: Patience.new(LOOKS, PAUSE))
         @registry = registry
         @program = program
         @step = step
-        @pause = pause
+        @patience = patience
       end
 
       def publish(package, version)
@@ -25,20 +27,13 @@ module Cutter
       end
 
       def await(package)
-        return if LOOKS.times.any? { |look| arrived?(package, look) }
+        return if @patience.seek { package.found(@registry).there? }
 
         "npm took #{package}, and doesn't serve it yet"
       end
 
       def pass(packages)
         packages.each { @step.notice("npm has #{it} already, so Cutter published nothing of it") }
-      end
-
-      private
-
-      def arrived?(package, look)
-        @pause.call(PAUSE) if look.positive?
-        package.found(@registry).there?
       end
     end
   end
