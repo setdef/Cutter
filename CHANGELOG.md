@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A Scoop manifest follows your releases when its addresses end in a fragment, such as `invoice-1.2.0.zip#/dl.zip`, and keeps the fragment. Before, a manifest with only such addresses never moved, and one with another address too got the new version beside the old address and hash.
 - Scoop, WinGet, and Homebrew follow a version that comes after a period in a file's name, such as `Invoice.Setup.0.3.0.x64.exe`, as GitHub writes a space.
 - WinGet takes a setup program whose name joins the word to another, such as `InvoiceSetup-x64.exe`.
+- `cutter connect homebrew` and `scoop` no longer delete each other's deploy key in a repository that is both a tap and a bucket. Each channel's key has a title of its own. If your project has such a repository, run both commands again.
 
 ## [2.10.1] - 2026-12-27
 

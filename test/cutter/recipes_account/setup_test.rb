@@ -29,7 +29,7 @@ class RecipesSetupTest < ConnectRecipesTestCase
     connect
     added = JSON.parse(hub.given(ConnectedOwner::ADD))
 
-    assert_equal ["Cutter, for the releases of acme/invoice", false], added.values_at("title", "read_only")
+    assert_equal ["Cutter, for the Homebrew releases of acme/invoice", false], added.values_at("title", "read_only")
     assert_match(/\Assh-ed25519 /, added.fetch("key"))
   end
 

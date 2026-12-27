@@ -153,7 +153,7 @@ The job's summary then says `Cutter would put the next release in Formula/invoic
 
 ## Take the right to push back
 
-1. On GitHub, open the tap's **Settings**, then **Deploy keys**, and delete `Cutter, for the releases of acme/invoice`. From then on, nobody can push with the key, whoever has a copy. Other projects have keys of their own, which go on working.
+1. On GitHub, open the tap's **Settings**, then **Deploy keys**, and delete `Cutter, for the Homebrew releases of acme/invoice`. An earlier `cutter` titled it `Cutter, for the releases of acme/invoice`. From then on, nobody can push with the key, whoever has a copy. Other projects have keys of their own, which go on working.
 2. Remove the `homebrew` job from your CI workflow, and delete the secret `HOMEBREW_TAP_KEY`.
 
 ## What this guide doesn't cover

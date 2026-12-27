@@ -229,6 +229,10 @@ module Cutter
       # Raises Refusal as ConnectingJobs#to_a does.
       def reverts?: () -> bool
 
+      # Returns the jobs that call Cutter's `workflow`. Raises Refusal as
+      # ConnectingJobs#to_a does.
+      def jobs: (String workflow) -> Array[ConnectedJob]
+
       # Returns the path of the file `word`, from the folder that the options
       # give.
       def path: (String word) -> String

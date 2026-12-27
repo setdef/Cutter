@@ -8,7 +8,7 @@ module Cutter
         @path = "repos/#{repository}/keys"
       end
 
-      def titled(title) = @gh.api("GET", "#{@path}?per_page=100").json.select { it["title"] == title }
+      def all = @all ||= @gh.api("GET", "#{@path}?per_page=100").json
 
       def add(title, key) = @gh.api("POST", @path, { title:, key:, read_only: false }).json
 
