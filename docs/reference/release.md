@@ -104,7 +104,7 @@ What a run writes when it holds the release:
 | `v0.5.0 points at 4f2a9c1 already, so the run for that tag releases it, unless that run stops, and then a later commit's run releases 4f2a9c1's changes` | notice | You pushed another tag on the commit, and GitHub has no release of it yet. |
 | `v1.0.0 points at 4f2a9c1 already, so the run for that tag releases it, and until GitHub publishes that release, Cutter releases no later commit` | notice | You pushed `v1.0.0` on the commit, and GitHub has no release of it yet. |
 | `v1.0.0 has no published release, so Cutter releases nothing from 4f2a9c1 until GitHub publishes one: if the run for v1.0.0 stopped, run its release job again` | notice | [A `v1.0.0` tag with no release](#a-v100-tag-with-no-release) is on an earlier commit. |
-| `GitHub has no branch main, which Cutter takes for your mainline branch, so Cutter releases nothing: give that branch's name as trunk in .config/cutter.yml, such as trunk: main` | warning | GitHub has no branch of trunk's name: [A trunk that GitHub doesn't have](#a-trunk-that-github-doesnt-have). Cutter files an issue. |
+| `GitHub has no branch trunk, which Cutter takes for your mainline branch, so Cutter releases nothing: give that branch's name as trunk in .config/cutter.yml, such as trunk: main` | warning | GitHub has no branch of trunk's name: [A trunk that GitHub doesn't have](#a-trunk-that-github-doesnt-have). Cutter files an issue. |
 | `test did not pass in this run, so v0.4.0 is not released` | warning | A job of the run failed or was skipped, or is still running. |
 | `9d8e7f6 on trunk reverts 5b0c1d2, which 4f2a9c1 contains, so Cutter doesn't release v0.4.0 from 4f2a9c1: the run of 9d8e7f6, or of a later commit, releases the other changes when it passes` | notice | A later commit on the branch reverts a change that the run's commit contains, or the run's commit itself, and then the message leaves out `which 4f2a9c1 contains`: [Stopping a release](#stopping-a-release). |
 | `release-without-tag is false in .config/cutter.yml at 9d8e7f6, the tip of trunk, so Cutter doesn't release v0.4.0 from 4f2a9c1: once a push to trunk sets it to true or takes it out, the run of that commit, or of a later one, releases the changes when it passes` | notice | The settings file at the branch's tip holds the branch's releases: [Stopping a release](#stopping-a-release). |
@@ -834,8 +834,10 @@ To change a name later, follow [Rename trunk or `stable`](../how-to/rename-a-bra
 When GitHub has no branch of the name you gave trunk, or, without the key, no branch called `trunk`, Cutter releases and records nothing. A run for any branch but a `bisect/` one succeeds, and warns:
 
 ```text
-GitHub has no branch main, which Cutter takes for your mainline branch, so Cutter releases nothing: give that branch's name as trunk in .config/cutter.yml, such as trunk: main
+GitHub has no branch trunk, which Cutter takes for your mainline branch, so Cutter releases nothing: give that branch's name as trunk in .config/cutter.yml, such as trunk: main
 ```
+
+When the branch that GitHub doesn't have is `main`, the message ends at `.config/cutter.yml`, without the example.
 
 For a release branch, the warning goes on with `; a run for a release branch reads the name on the default branch, stable`, where the last word is your default branch. The run files [an issue](#issues-for-a-person). A run for a tag whose commit isn't on trunk stops with the same message. The build cop stops too, unless you list the branches it guards: [The settings file](build-cop.md#the-settings-file). A run for a pull request doesn't look.
 
@@ -1257,7 +1259,7 @@ Each message gives what Cutter found and what to do. With issues, a message for 
 | `v0.4.0 points at 4f2a9c1, which is on no branch Cutter releases from` | The commit isn't on trunk, or on the right `release/X.Y` branch. |
 | `invoice/v1.0.1 points at 4f2a9c1, which is on neither trunk nor invoice/release/1.0` | A package's patch tag from 1.0.0 on is on a commit that isn't on trunk, or on the package's release branch. |
 | `invoice/v0.4.0 points at 4f2a9c1, which is not on trunk, and Cutter releases a package's tag from a release branch only for a patch from 1.0.0 on` | A package's tag of any other version is on a commit that isn't on trunk. |
-| `GitHub has no branch main, which Cutter takes for your mainline branch, so Cutter releases nothing: give that branch's name as trunk in .config/cutter.yml, such as trunk: main` | The commit isn't on trunk, and GitHub has no branch of trunk's name: [A trunk that GitHub doesn't have](#a-trunk-that-github-doesnt-have). |
+| `GitHub has no branch trunk, which Cutter takes for your mainline branch, so Cutter releases nothing: give that branch's name as trunk in .config/cutter.yml, such as trunk: main` | The commit isn't on trunk, and GitHub has no branch of trunk's name: [A trunk that GitHub doesn't have](#a-trunk-that-github-doesnt-have). |
 | `test did not pass in this run, so v0.4.0 is not released` | A job of this run failed or was skipped. The message lists each one. |
 | `the version files at 4f2a9c1 don't all state 0.4.0: lib/invoice/version.rb states 0.3.2; tag the next version on a commit whose version files state it` | A file that states the version, as [Version files](#version-files) lists them, states another version in the tagged tree, holds no line its declaration describes, or isn't a file there. The message lists each. |
 | `CHANGELOG.md at 4f2a9c1 calls for 0.4.0, not 0.3.3` | The tag's version isn't the one the changelog calls for. For a package, the message gives both as its tags: `gems/invoice/CHANGELOG.md at 4f2a9c1 calls for invoice/v0.4.0, not invoice/v0.3.3`. |

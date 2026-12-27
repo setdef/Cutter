@@ -5,7 +5,7 @@ require "support/build_cop_settings_test_case"
 
 class BuildCopCommandMissingTrunkTest < BuildCopSettingsTestCase
   MISSING = "GitHub has no branch main, which Cutter takes for your mainline branch, so the build cop reverts " \
-            "nothing: give that branch's name as trunk in .config/cutter.yml, such as trunk: main"
+            "nothing: give that branch's name as trunk in .config/cutter.yml"
   DEFAULT = { "CUTTER_BRANCHES" => "" }.freeze
 
   def test_files_the_setup_issue_and_reads_no_run
@@ -13,6 +13,7 @@ class BuildCopCommandMissingTrunkTest < BuildCopSettingsTestCase
 
     assert_equal [0, [TITLE], []], [command(ISSUES.merge(DEFAULT)), filed.map(&:title), listed]
     assert_includes body, MISSING
+    refute_includes body, "trunk: main"
   end
 
   def test_says_so_for_a_build_cop_mapping_that_lists_no_branches

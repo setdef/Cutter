@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cutter publishes your wheels to PyPI. A job with the PyPI action, `setdef/Cutter/pypi`, uploads the `.whl` files that your CI run built with each release, whatever its version, with no PyPI token stored. When it can't, it files an issue, and your run stays green: [Publish your wheels to PyPI](docs/how-to/publish-to-pypi.md), [the PyPI action](docs/reference/pypi.md).
 - `cutter connect pypi` helps you set your projects up on PyPI. PyPI adds a trusted publisher only on its website, so the command shows you the page to open for each project, and each value to enter, and waits for you. It never sees a password or a token: [`cutter connect`](docs/reference/cli.md#pypi).
 
+### Fixed
+
+- When GitHub has no branch `main` and that is the name Cutter looked for, as after you rename the branch and before the settings file follows, the warning, the build cop's error, and the issue no longer propose `trunk: main`.
+
 ## [2.5.0] - 2026-12-27
 
 ### Added

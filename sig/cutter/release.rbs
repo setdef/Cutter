@@ -830,11 +830,18 @@ module Cutter
 
     # Returns that the repository has no such branch, `outcome`, what follows
     # from that, and how a person gives the right name, or nil when it has one.
-    # Asks GitHub, one request.
+    # The words end with `trunk: main` as an example, unless `main` is the
+    # name the repository has no branch of. Asks GitHub, one request.
     def missing: (String outcome) -> String?
 
     @github: _Branches
     @name: String
+
+    private
+
+    # Returns the example that ends what #missing says, or nil when it would
+    # propose the name the repository has no branch of.
+    def example: () -> String?
   end
 
   # The check that the tagged commit is on a branch Cutter releases its tag

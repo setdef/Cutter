@@ -13,7 +13,11 @@ module Cutter
       return if @github.branch(@name).commit
 
       "GitHub has no branch #{@name}, which Cutter takes for your mainline branch, so #{outcome}: give that branch's " \
-        "name as trunk in #{SettingsFile::PATH}, such as trunk: main"
+        "name as trunk in #{SettingsFile::PATH}#{example}"
     end
+
+    private
+
+    def example = (", such as trunk: main" unless @name == "main")
   end
 end
