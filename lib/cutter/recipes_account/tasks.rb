@@ -1,17 +1,17 @@
 # frozen_string_literal: true
 
-require_relative "deploy_keys"
 require_relative "guard"
-require_relative "right"
+require_relative "key_grant"
 require_relative "secret"
 require_relative "task"
 
 module Cutter
   module RecipesAccount
     class Tasks
-      def initialize(hub, setup)
+      def initialize(hub, setup, rival)
         @gh = hub
         @setup = setup
+        @rival = rival
         @guard = Guard.new(hub, setup.project, setup.environment)
       end
 
@@ -31,13 +31,7 @@ module Cutter
         end
       end
 
-      def right
-        repository = @setup.repository
-        Task.new(@setup.secret, "make a deploy key that may write to #{repository}, and keep it as this secret, " \
-                                "unless both are there", "it holds a key that may write to #{repository}") do
-          Right.new(DeployKeys.new(@gh, repository), secret, @setup.title).grant
-        end
-      end
+      def right = KeyGrant.new(@gh, @setup, @rival).task(secret)
 
       def recipes(firsts) = firsts.flat_map(&:writings).map { it.task(@gh, @setup.repository) }
 

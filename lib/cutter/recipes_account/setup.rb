@@ -12,8 +12,6 @@ module Cutter
 
       def owner = repository.split("/").fetch(0)
 
-      def title = "Cutter, for the releases of #{project}"
-
       def notes
         unwritten + reach + (environment.empty? ? open_to_all : []) + consent
       end

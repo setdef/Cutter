@@ -52,6 +52,7 @@ The reasons for how Homebrew fills it in ([setdef/Cutter#282](https://github.com
 - **A question of the command's.** Nothing else asks the person before `gh` acts, where each registry does.
 - **A plan with no login.** A deploy key and a secret show only to someone who may change them, so the plan says "unless both are there", and the command looks once the person has agreed.
 - **Rules for an environment that has none.** GitHub makes an environment for a job that names one, with no rules, so one that is there may let every branch in. Rules that a person chose stay. The command sends the wait timer and the reviewers back with the rules, since GitHub's docs don't say whether its request keeps what it leaves out.
+- **A title for each channel's key.** One repository can be a tap and a bucket. Keys that have the earlier title, which both channels had, can't be told apart, so a command deletes one only where the other channel can't have made it, or has a key of its own since. Deleting every such key lost since it stops the other channel's job, and keeping every one lost since the usual project has a tap and a bucket apart.
 - **A new key where half of the pair is missing.** Nobody can read a secret back, so a key without its secret is lost. The new key is stored before the old one goes, so that a run in between can push.
 - **A first formula without Homebrew's check.** A person's Homebrew would have to take the tap in to check it, which changes their computer. The formula takes no one's place, and the tests hold the text of each shape that passed the check.
 

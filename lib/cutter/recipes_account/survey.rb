@@ -28,6 +28,8 @@ module Cutter
 
       def project = Recipes::Project.new(said)
 
+      def jobs(workflow) = @project.jobs(workflow)
+
       def newest
         # A package that nobody has released yet gets its first recipe from
         # the job.
