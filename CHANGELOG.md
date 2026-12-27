@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - When RubyGems.org's answer to the request for a key isn't JSON, or holds no key, the `rubygems` job files the release's issue and succeeds. Before, it failed, and the build cop could revert the released commit.
+- In a run for a branch, the `rubygems` job no longer fails when it can't download Cutter or its Ruby, or can't file an issue, so the build cop no longer reverts the released commit for either. It warns on the run's page, and you run the job again: [What a run says](docs/reference/rubygems.md#what-a-run-says).
 
 ## [2.2.1] - 2026-12-27
 

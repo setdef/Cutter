@@ -17,10 +17,10 @@ class RubyGemsRun
   INPUT = "run-token\nrequest-token"
   SECRETS = %w[run-token request-token id.token rubygems_key].freeze
 
-  def self.run(releases = RELEASES)
+  def self.run(releases = RELEASES, overrides = {})
     RubyGemsStandIn.open do |stand_in|
       answer(stand_in)
-      new(*execute(stand_in.url, releases), stand_in.requests)
+      new(*execute(stand_in.url, { "CUTTER_RELEASES" => releases, **overrides }), stand_in.requests)
     end
   end
 
@@ -38,12 +38,12 @@ class RubyGemsRun
     stand_in.raw("GET #{ASSET}", "gem bytes")
   end
 
-  def self.execute(url, releases)
+  def self.execute(url, overrides)
     environment = { "GITHUB_API_URL" => url, "ACTIONS_ID_TOKEN_REQUEST_URL" => "#{url}/idtoken?api-version=2.0",
-                    "CUTTER_RUBYGEMS_URL" => url, "CUTTER_RELEASES" => releases,
+                    "CUTTER_RUBYGEMS_URL" => url,
                     "CUTTER_GITHUB_TOKEN" => "from-environment",
                     "ACTIONS_ID_TOKEN_REQUEST_TOKEN" => "request-from-environment" }
-    StepEnvironment.open(environment) do |env|
+    StepEnvironment.open(environment.merge(overrides)) do |env|
       out, err, status = ChildRuby.capture(env, EXE, stdin_data: INPUT)
       [status.exitstatus, out, err, File.read(env.fetch("GITHUB_STEP_SUMMARY"))]
     end

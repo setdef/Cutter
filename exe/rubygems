@@ -20,7 +20,7 @@ step_out = Cutter::Step.new(ENV, $stdout)
 connection = Cutter::GitHub::Connection.new(ENV.fetch("GITHUB_API_URL"), token.to_s, $stderr)
 id_token = Cutter::GitHub::IdToken.new(ENV.fetch("ACTIONS_ID_TOKEN_REQUEST_URL", ""), request_token.to_s, $stderr)
 host = Cutter::RubyGems::Host.new(ENV.fetch("CUTTER_RUBYGEMS_URL"), $stderr)
-desk = Cutter::Issues.desk(ENV, Cutter::GitHub::IssueTracker.new(connection, repository), step_out)
+desk = Cutter::Issues.ci_desk(ENV, Cutter::GitHub::IssueTracker.new(connection, repository), step_out)
 begin
   step = Cutter::RubyGemsStep.new(ENV.fetch("CUTTER_RELEASES"), step_out, desk)
 rescue ArgumentError => e

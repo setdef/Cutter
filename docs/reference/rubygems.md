@@ -96,9 +96,10 @@ The workflow's job asks for all three, and GitHub doesn't start a run of your CI
 | `Cutter can't push v1.2.0 to RubyGems.org: RubyGems.org answered 403 to POST /api/v1/gems: You are not allowed to push this gem.` | warning | RubyGems.org refused the push, as it does for a gem that it doesn't have, or that has no matching trusted publisher, when another gem of your repository has one. The message ends with the first line of RubyGems.org's answer, up to 200 characters. Cutter files the issue. |
 | `Cutter can't push v1.2.0 to RubyGems.org: GitHub gave this job no ID token: grant id-token: write to the job that calls the rubygems workflow` | warning | The job's environment has no URL or token to ask GitHub for its token with. Cutter files the issue. |
 | `Cutter can't push v1.2.0 to RubyGems.org: GitHub answered 502 to GET /repos/acme/invoice/releases/tags/v1.2.0` | warning | A request to GitHub or RubyGems.org failed, as for a status Cutter didn't expect, a timeout, or a failed connection. Cutter files the issue. |
+| `Cutter or its Ruby could not be downloaded, so no gem went to RubyGems.org; run the rubygems job of this run again` | warning | In a run for a branch, a download at the start of the job failed. Cutter can't file an issue without them, so only the run's page says so. |
 | `the releases input is no object of releases with tags, as the release workflow's releases output is` | error | The `releases` input isn't the release workflow's output. The job fails. |
 
-When GitHub refuses to list or file the issues, the run fails with GitHub's answer, as a run of the release workflow for a tag does: [Issues for a person](release.md#issues-for-a-person).
+In a run for a branch, neither a failed download nor an issue that GitHub refuses to file fails the job, since the [build cop](build-cop.md) would act on the released commit. The job writes a warning, and only the run's page says that the gems weren't pushed. In a run for a tag, such as `v1.0.0`, the job fails, as the release workflow's does: [Issues for a person](release.md#issues-for-a-person). In both, run the `rubygems` job again.
 
 ## What it doesn't do
 

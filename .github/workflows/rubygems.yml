@@ -40,7 +40,12 @@ jobs:
       name: ${{ inputs.environment }}
       deployment: false
     steps:
+      # A download that fails is no commit's fault, and the build cop reverts
+      # one for a job that fails twice on a branch, so in a run for a branch
+      # it leaves the gems to a person.
       - name: Check out Cutter at the commit the caller pinned
+        id: cutter
+        continue-on-error: ${{ github.ref_type == 'branch' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ job.workflow_repository }}
@@ -48,8 +53,18 @@ jobs:
           path: cutter
           persist-credentials: false
       - name: Install Ruby
+        id: ruby
+        if: steps.cutter.outcome == 'success'
+        continue-on-error: ${{ github.ref_type == 'branch' }}
         run: cutter/exe/install-ruby
+      - name: Leave the gems to a person
+        if: steps.ruby.outcome != 'success'
+        run: |
+          message="Cutter or its Ruby could not be downloaded, so no gem went to RubyGems.org; run the rubygems job of this run again"
+          echo "::warning::$message"
+          echo "$message" >> "$GITHUB_STEP_SUMMARY"
       - name: Push to RubyGems.org
+        if: steps.ruby.outcome == 'success'
         env:
           CUTTER_GITHUB_TOKEN: ${{ github.token }}
           CUTTER_RELEASES: ${{ inputs.releases }}
