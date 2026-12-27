@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Installs the Node.js whose npm publishes in the npm workflow's job.
+exec "$(dirname "$0")/install-pinned" node-linux-x64 node "a Node.js"

@@ -6,7 +6,6 @@ require_relative "../lib/cutter/github/id_token"
 require_relative "../lib/cutter/github/issue_tracker"
 require_relative "../lib/cutter/github/published_files"
 require_relative "../lib/cutter/issues"
-require_relative "../lib/cutter/rubygems/api"
 require_relative "../lib/cutter/rubygems/host"
 require_relative "../lib/cutter/rubygems/trusted_publishing"
 require_relative "../lib/cutter/rubygems_step"
@@ -20,7 +19,7 @@ repository = ENV.fetch("GITHUB_REPOSITORY")
 step_out = Cutter::Step.new(ENV, $stdout)
 connection = Cutter::GitHub::Connection.new(ENV.fetch("GITHUB_API_URL"), token.to_s, $stderr)
 id_token = Cutter::GitHub::IdToken.new(ENV.fetch("ACTIONS_ID_TOKEN_REQUEST_URL", ""), request_token.to_s, $stderr)
-host = Cutter::RubyGems::Host.new(Cutter::RubyGems::Api.new(ENV.fetch("CUTTER_RUBYGEMS_URL"), $stderr))
+host = Cutter::RubyGems::Host.new(ENV.fetch("CUTTER_RUBYGEMS_URL"), $stderr)
 desk = Cutter::Issues.ci_desk(ENV, Cutter::GitHub::IssueTracker.new(connection, repository), step_out)
 begin
   step = Cutter::RubyGemsStep.new(ENV.fetch("CUTTER_RELEASES"), step_out, desk)

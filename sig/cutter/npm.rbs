@@ -1,0 +1,592 @@
+module Cutter
+  # The step of the npm workflow, npm.yml: it publishes the npm packages of
+  # each release that the run published to npm, with trusted publishing.
+  class NpmStep
+    # Publishes the releases in `releases`, the release workflow's `releases`
+    # output, writing what it did through `step`, and handing what it left
+    # undone to `desk`. Raises ArgumentError as ReleasesOutput does, or for a
+    # tag that Cutter releases no version by, as ReleaseTag.version does.
+    def initialize: (String releases, Step step, Issues::_Desk desk) -> void
+
+    # Returns whether the run published no release.
+    def none?: () -> bool
+
+    # Publishes each release's packages in `artifact`, as NpmRelease#publish
+    # does. Files an issue for each release with a problem, which it also
+    # writes as a warning, and closes the issue of each release with none.
+    # Returns the status that Issues::_Desk#settle gives.
+    def run: (Npm::Artifact artifact, Npm::_Publishing publishing) -> Integer
+
+    @releases: Array[NpmRelease]
+    @step: Step
+    @desk: Issues::_Desk
+  end
+
+  # One release that the run published, whose packages go to npm.
+  class NpmRelease
+    # Holds the release of `tag`, whose files are in the folder of the
+    # artifact that `prefix`, its tag prefix, gives. Raises ArgumentError as
+    # ReleaseTag.version does.
+    def initialize: (String prefix, String tag, Step step) -> void
+
+    # Returns the key of the release's issue, as Issues::Concern takes it.
+    def key: () -> String
+
+    # Returns the tag.
+    def to_s: () -> String
+
+    # Publishes the release's packages in `artifact`, and returns what kept
+    # it from any. Writes a notice for a release of one of several packages
+    # that has nothing for npm.
+    def publish: (Npm::Artifact artifact, Npm::_Publishing publishing) -> Array[Npm::Problem]
+
+    @prefix: String
+    @tag: String
+    @version: Version
+    @step: Step
+
+    private def none: (Npm::Artifact artifact) -> Array[Npm::Problem]
+  end
+
+  # The issue of a release whose packages npm doesn't have.
+  module UnpublishedPackages
+    # The page that describes the npm workflow, which an issue links.
+    REFERENCE: String
+
+    # The key of the issue that .unread gives.
+    UNREAD: String
+
+    # Returns the concern of a `releases` input that Cutter can't read, for
+    # `problem`.
+    def self.unread: (String problem) -> Issues::Concern
+
+    # Returns what a warning says of `release`, before the problem.
+    def self.failure: (NpmRelease release) -> String
+
+    # Returns the concern of `release` for `problems`.
+    def self.concern: (NpmRelease release, Array[Npm::Problem] problems) -> Issues::Concern
+  end
+
+  # What Cutter's npm workflow needs of npm, its registry, and its packages.
+  module Npm
+    # Where a release's packages go: Publishing, or Unready without npm.
+    interface _Publishing
+      # Publishes `packages`, the packages of `version`, and returns what
+      # kept it from any.
+      def problems: (Array[Package] packages, Version version) -> Array[Problem]
+    end
+
+    # What npm's registry is asked: Registry.
+    interface _Registry
+      # Returns what npm has of the package `name` at `version`, a version or
+      # a dist-tag.
+      def find: (String name, String version) -> Listed
+
+      # Yields the token that npm gives for `id_token` to publish the package
+      # `name`, and returns what the block does, or returns nil when npm
+      # doesn't trust the workflow for it.
+      def token: (String name, String id_token) { (String token) -> String } -> String?
+
+      # Returns the registry's host.
+      def host: () -> String
+    end
+
+    # What publishes one package: Program.
+    interface _Program
+      # Publishes `package` with the dist-tag `tag`, and returns nil, or what
+      # npm says is wrong.
+      def publish: (Package package, String tag) -> String?
+    end
+
+    # GitHub's ID tokens for the job: GitHub::IdToken.
+    interface _IdToken
+      # Returns the job's token for `audience`.
+      def for: (String audience) -> String
+    end
+
+    # A file that is no package npm would take.
+    class Unreadable < StandardError
+    end
+
+    # An answer of npm's that Cutter can't go on with.
+    class Refusal < StandardError
+    end
+
+    # What a package.json states.
+    class Manifest
+      # Matches a name that npm takes for a new package.
+      NAME: Regexp
+
+      # The fields that list the packages npm installs beside this one.
+      REQUIRED: Array[String]
+
+      # Matches a repository on GitHub in the forms npm reads, whose `path`
+      # group holds its owner and name.
+      GITHUB: Regexp
+
+      # Reads `text`. Raises Unreadable when it is no JSON, and as #initialize
+      # does.
+      def self.read: (String text) -> Manifest
+
+      # Holds `document`. Raises Unreadable unless it states a name that npm
+      # takes and a version.
+      def initialize: (untyped document) -> void
+
+      # Returns the package's name.
+      def name: () -> String
+
+      # Returns the package's version.
+      def version: () -> String
+
+      # Returns the name of each package that this one requires at exactly
+      # its own version, as a main package requires its platforms'.
+      def needs: () -> Array[String]
+
+      # Returns the owner and name of the package's repository on GitHub, or
+      # nil when it states none there.
+      def repository: () -> String?
+
+      @document: Hash[untyped, untyped]
+
+      private def mapping: (String field) -> Hash[untyped, untyped]
+    end
+
+    # A package's file, as `npm pack` writes it.
+    class Tarball
+      # Matches the path of the package's package.json in the archive.
+      MANIFEST: Regexp
+
+      # Returns the text of the package.json among `entries`, those of the
+      # archive. Raises Unreadable when there is none.
+      def self.stated: (Gem::Package::TarReader entries) -> String
+
+      # Reads the file at `path`.
+      def initialize: (String path) -> void
+
+      # The file's path.
+      attr_reader path: String
+
+      # Returns what the package.json states. Raises Unreadable, with the
+      # file's name, when the file is no gzipped tar or has none that npm
+      # takes.
+      def manifest: () -> Manifest
+
+      # Returns the SHA-512 of the file as npm writes it.
+      def integrity: () -> String
+
+      @path: String
+
+      private def stated: () -> String
+    end
+
+    # A package that a run built.
+    class Package
+      # Reads `tarball`. Raises Unreadable as Tarball#manifest does.
+      def initialize: (Tarball tarball) -> void
+
+      # Returns the package's name.
+      def name: () -> String
+
+      # Returns the package's version.
+      def version: () -> String
+
+      # Returns the names that Manifest#needs gives.
+      def needs: () -> Array[String]
+
+      # Returns what `registry` has of the package at its version.
+      def found: (_Registry registry) -> Listed
+
+      # Returns what `registry` has as the package's `latest`.
+      def latest: (_Registry registry) -> Listed
+
+      # Returns whether `registry` has the package at any version.
+      def known?: (_Registry registry) -> bool
+
+      # Returns the dist-tag that DistTag.of gives for `version`.
+      def dist_tag: (Version version, _Registry registry) -> String
+
+      # Returns the message that holds the package back for those of
+      # `missing`, names of packages, that it needs, or nil.
+      def held: (Array[String] missing) -> String?
+
+      # Returns a message for each of `names`, packages that this one needs
+      # at its version, that `registry` doesn't have.
+      def lacking: (Array[String] names, _Registry registry) -> Array[String]
+
+      # Returns the path of the package's file.
+      def path: () -> String
+
+      # Returns the digest that Tarball#integrity gives.
+      def integrity: () -> String
+
+      # Returns the name and the version.
+      def to_s: () -> String
+
+      # Returns why the package can't be published as `version` from
+      # `repository`, or nil when it can.
+      def fault: (String version, String repository) -> String?
+
+      @tarball: Tarball
+      @manifest: Manifest
+      @integrity: String?
+    end
+
+    # The artifact that holds a run's npm packages.
+    class Artifact
+      # Holds `folder`, the files of the artifact `name`.
+      def initialize: (String name, Folder folder) -> void
+
+      # Returns what a message calls the artifact.
+      def to_s: () -> String
+
+      # Returns each package under `prefix`, a tag prefix, or, when there is
+      # none, in no folder. Raises Unreadable for a symbolic link, a file
+      # that is no package, or two different files of one package.
+      def packages: (String prefix) -> Array[Package]
+
+      @name: String
+      @folder: Folder
+
+      private def files: () -> Array[String]
+      private def under: (String prefix) -> Array[String]
+      private def distinct: (Array[Package] packages) -> Array[Package]
+    end
+
+    # The packages of one release, and how they need each other.
+    class Batch
+      # Returns `packages`, each after those of them that it needs.
+      def self.sorted: (Array[Package] packages) -> Array[Package]
+
+      # Holds `packages`.
+      def initialize: (Array[Package] packages) -> void
+
+      # Returns the packages in the order Cutter publishes them.
+      def ordered: () -> Array[Package]
+
+      # Returns whether another package needs `package`.
+      def needed?: (Package package) -> bool
+
+      # Returns a message for each package that one of these needs, and that
+      # neither they nor `registry` have.
+      def lacking: (_Registry registry) -> Array[String]
+
+      @packages: Array[Package]
+      @ordered: Array[Package]?
+    end
+
+    # What npm has of a release's packages.
+    class Stock
+      # Asks `registry` for each of `packages`.
+      def initialize: (Array[Package] packages, _Registry registry) -> void
+
+      # Returns the packages whose version npm doesn't have.
+      def waiting: () -> Array[Package]
+
+      # Returns the packages that npm has, from the same file.
+      def there: () -> Array[Package]
+
+      # Returns a message for each package whose version npm has from another
+      # file.
+      def conflicts: () -> Array[String]
+
+      @found: Hash[Package, Listed]
+    end
+
+    # What npm has of a package at one version.
+    class Listed
+      # Holds npm's `document` of the version, empty for none.
+      def initialize: (Hash[untyped, untyped] document) -> void
+
+      # Returns whether npm has it.
+      def there?: () -> bool
+
+      # Returns whether npm has it from the file of `package`.
+      def holds?: (Package package) -> bool
+
+      # Returns whether it is a release above `version`.
+      def above?: (Version version) -> bool
+
+      @document: Hash[untyped, untyped]
+
+      private def releases: () -> Array[Version]
+    end
+
+    # The dist-tag that a version is published with.
+    module DistTag
+      # Returns the tag for `version`, given `latest`, what npm has under the
+      # tag that `npm install` takes: `beta` for a pre-release, `release-1.0`
+      # for a patch of a line below it, and `latest` otherwise.
+      def self.of: (Version version, Listed latest) -> String
+    end
+
+    # npm's registry, over HTTP.
+    class Registry
+      # How long a request may take, in seconds.
+      TIMEOUTS: Hash[Symbol, Integer]
+
+      # The path where npm gives a token for GitHub's.
+      EXCHANGE: String
+
+      # Asks the registry at `url`, and writes each request to `log` before
+      # it makes it.
+      def initialize: (String url, IO | StringIO log, ?timeouts: Hash[Symbol, Integer | Float]) -> void
+
+      # Returns the registry's host.
+      def host: () -> String
+
+      # Returns what npm has of `name` at `version`, a version or a dist-tag.
+      # Raises Refusal when npm answers otherwise than with it or that there
+      # is none, and GitHub::Unanswered when it doesn't answer.
+      def find: (String name, String version) -> Listed
+
+      # Yields the token as _Registry#token does. Raises as #find does.
+      def token: (String name, String id_token) { (String token) -> String } -> String?
+
+      @site: Site
+
+      private def link: (String name, ?before: String, ?after: String) -> URI::Generic
+      private def ask: (Net::HTTPRequest request) -> Answer
+    end
+
+    # What npm's registry answered a request.
+    class Answer
+      # The statuses that ask for another try.
+      AGAIN: Array[String]
+
+      # Returns the JSON object in `text`, or nil for anything else.
+      def self.parsed: (String text) -> Hash[untyped, untyped]?
+
+      # Holds `answer`, the answer to `request`.
+      def initialize: (Net::HTTPRequest request, Net::HTTPResponse answer) -> void
+
+      # Returns the JSON object of the answer, empty when npm has none.
+      # Raises Refusal, with the status alone, for any other answer.
+      def document: () -> Hash[untyped, untyped]
+
+      # Returns the answer's token, or nil when npm refused one. Raises
+      # Refusal, with the status alone, when npm failed.
+      def token: () -> String?
+
+      @request: Net::HTTPRequest
+      @answer: Net::HTTPResponse
+
+      private def refused?: () -> bool
+      private def object: () -> Hash[untyped, untyped]
+      private def refusal: () -> Refusal
+    end
+
+    # Which packages npm trusts the job's workflow to publish.
+    class Trust
+      # Asks `id_token` for the job's token, and `registry` for one in
+      # exchange, and hides both in the job's log through `step`. `caller` is
+      # the workflow.
+      def initialize: (_IdToken id_token, _Registry registry, Step step, Caller caller) -> void
+
+      # Returns the problem of those of `packages` that npm gives no token
+      # for, or none.
+      def problems: (Array[Package] packages) -> Array[Problem]
+
+      @id_token: _IdToken
+      @registry: _Registry
+      @step: Step
+      @caller: Caller
+
+      private def given?: (String name, String id_token) -> String?
+      private def masked: (String secret) -> String
+    end
+
+    # The npm program.
+    class Program
+      # The options that limit how long npm waits for an answer.
+      LIMITS: Array[String]
+
+      # The most characters of npm's words that a message holds.
+      SAID: Integer
+
+      # Returns nil for a `status` of success, and otherwise what is wrong, in
+      # the words of `out`.
+      def self.verdict: (String out, Process::Status status) -> String?
+
+      # Returns the options with which npm keeps everything in the folder
+      # `home`, and reads no settings from elsewhere.
+      def self.alone: (String home) -> Array[String]
+
+      # Returns the first line of the error in `out`, what npm wrote on
+      # standard output with `--json`, or an empty String for none.
+      def self.said: (String out) -> String
+
+      # Runs npm for the registry at `url`, with `variables` in its
+      # environment, and writes what it does to `log`.
+      def initialize: (String url, Hash[String, String] variables, IO | StringIO log) -> void
+
+      # Publishes the file of `package` as _Program#publish does, with npm
+      # reading no settings of the computer's or the project's.
+      def publish: (Package package, String tag) -> String?
+
+      @url: String
+      @variables: Hash[String, String]
+      @log: IO | StringIO
+
+      private def run: (Array[String] words) -> [String, Process::Status]
+    end
+
+    # Publishes one package, and sees that npm has it.
+    class Delivery
+      # How often Cutter looks for a package that it has published.
+      LOOKS: Integer
+
+      # The seconds between two looks.
+      PAUSE: Integer
+
+      # Publishes through `program`, looks at `registry`, and says what it
+      # did through `step`. `pause` waits as many seconds as it is given.
+      def initialize: (_Registry registry, _Program program, Step step, ?pause: ^(Integer) -> void) -> void
+
+      # Publishes `package`, a package of `version`. Returns nil, or what is
+      # wrong.
+      def publish: (Package package, Version version) -> String?
+
+      # Waits until npm serves `package`. Returns nil, or a message once it
+      # has looked LOOKS times.
+      def await: (Package package) -> String?
+
+      # Says that npm has `packages` already.
+      def pass: (Array[Package] packages) -> void
+
+      @registry: _Registry
+      @program: _Program
+      @step: Step
+      @pause: ^(Integer) -> void
+
+      private def arrived?: (Package package, Integer look) -> bool
+    end
+
+    # The packages of one release on their way to npm.
+    class Shipment
+      # Publishes `batch`, the packages of `version`, through `delivery`.
+      def initialize: (Batch batch, Version version, Delivery delivery) -> void
+
+      # Publishes `waiting`, those of the packages that npm lacks, in order.
+      # Holds back each one that needs a package it couldn't publish.
+      # Returns the problems.
+      def problems: (Array[Package] waiting) -> Array[Problem]
+
+      @batch: Batch
+      @version: Version
+      @delivery: Delivery
+      @missing: Array[String]
+
+      private def unsent: (Package package) -> String?
+      private def refused: (Package package) -> String?
+    end
+
+    # Publishes a release's packages, once each of them can be.
+    class Publishing
+      # Looks at `registry`, and asks `trust` for every package before the
+      # first goes out through `delivery`, for the workflows of `repository`.
+      def initialize: (_Registry registry, Trust trust, Delivery delivery, String repository) -> void
+
+      # Publishes `packages` as _Publishing#problems does. Publishes nothing
+      # when any of them can't be published.
+      def problems: (Array[Package] packages, Version version) -> Array[Problem]
+
+      @registry: _Registry
+      @trust: Trust
+      @delivery: Delivery
+      @repository: String
+
+      private def stocked: (Batch batch, Version version) -> Array[Problem]
+      private def shipped: (Shipment shipment, Array[Package] waiting) -> Array[Problem]
+    end
+
+    # Stands for npm in a job that can't publish.
+    class Unready
+      # The problem of a job without Node.js.
+      NODELESS: String
+
+      # Holds `text`, the problem of every release.
+      def initialize: (String text) -> void
+
+      # Returns the one problem.
+      def problems: (Array[Package] _packages, Version _version) -> Array[Problem]
+
+      @text: String
+    end
+
+    # How a person sets npm up.
+    module Connecting
+      # Returns the command that has npm trust the workflow for `names`.
+      def self.command: (Array[String] names) -> String
+    end
+
+    # What a run would publish, for a run that released nothing.
+    class Preview
+      # What the summary says of an artifact with no package.
+      EMPTY: String
+
+      # Looks at `registry`, and writes to `step`.
+      def initialize: (_Registry registry, Step step) -> void
+
+      # Writes in the summary what Cutter would publish of `artifact`, in
+      # order, and which packages npm doesn't have. Publishes nothing, and
+      # fails for nothing.
+      def show: (Artifact artifact) -> void
+
+      @registry: _Registry
+      @step: Step
+
+      private def lines: (Batch batch) -> Array[String]
+      private def line: (Package package) -> String
+      private def would: (Package package, Version version) -> String
+      private def unknown: (Array[Package] packages) -> Array[String]
+    end
+
+    # The workflow that calls Cutter's, which npm compares with the one it
+    # trusts.
+    class Caller
+      # Reads the variables that GitHub sets in the job.
+      def self.from: (_Env env) -> Caller
+
+      # Holds the `repository`, such as `acme/invoice`, and the file name of
+      # its `workflow`, such as `ci.yml`.
+      def initialize: (String repository, String workflow) -> void
+
+      # Returns the workflow and its repository, for a message.
+      def to_s: () -> String
+
+      @repository: String
+      @workflow: String
+    end
+
+    # What kept Cutter from publishing a package.
+    class Problem
+      # What to do about most problems.
+      AGAIN: String
+
+      # Returns a problem for each of `texts`.
+      def self.all: (Array[String] texts) -> Array[Problem]
+
+      # Holds the `text` that says what happened.
+      def initialize: (String text) -> void
+
+      # Returns the text.
+      def to_s: () -> String
+
+      # Returns what a person does about it, for the issue.
+      def remedy: () -> String
+
+      @text: String
+    end
+
+    # Packages that npm doesn't trust the workflow for.
+    class Untrusted < Problem
+      # Returns the one problem of `names`, or none for no name.
+      def self.of: (Array[String] names, Caller caller) -> Array[Problem]
+
+      # Holds the packages' `names`, and `caller`, the workflow.
+      def initialize: (Array[String] names, Caller caller) -> void
+
+      @command: String
+    end
+  end
+end

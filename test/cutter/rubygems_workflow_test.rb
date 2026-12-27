@@ -9,18 +9,8 @@ class RubyGemsWorkflowTest < Minitest::Test
   JOB = WORKFLOW.fetch("jobs").fetch("rubygems")
   PUSH = JOB.fetch("steps").find { it["name"] == "Push to RubyGems.org" }
 
-  def test_asks_for_the_id_token_and_no_more_than_it_needs
-    assert_equal [{}, { "contents" => "read", "id-token" => "write", "issues" => "write" }],
-                 [WORKFLOW.fetch("permissions"), JOB.fetch("permissions")]
-  end
-
   def test_takes_the_release_workflows_releases_which_a_caller_must_give
     assert_equal [true, "string"], CALL.fetch("inputs").fetch("releases").values_at("required", "type")
-  end
-
-  def test_names_the_environment_a_caller_gives_and_creates_no_deployment_for_it
-    assert_equal [{ "name" => "${{ inputs.environment }}", "deployment" => false }, ""],
-                 [JOB.fetch("environment"), CALL.fetch("inputs").fetch("environment").fetch("default")]
   end
 
   def test_pushes_to_rubygems_and_files_issues

@@ -40,14 +40,8 @@ module Cutter
       end
 
       def headers
-        { "Accept" => "application/vnd.github+json", "X-GitHub-Api-Version" => "2022-11-28",
-          "User-Agent" => "Cutter", **authorization }
-      end
-
-      def authorization
-        # GitHub refuses an empty token, and answers a request that has none
-        # for what anyone may read.
-        @token.empty? ? {} : { "Authorization" => "Bearer #{@token}" }
+        { "Authorization" => "Bearer #{@token}", "Accept" => "application/vnd.github+json",
+          "X-GitHub-Api-Version" => "2022-11-28", "User-Agent" => "Cutter" }
       end
     end
   end

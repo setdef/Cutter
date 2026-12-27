@@ -979,8 +979,7 @@ module Cutter
       include Concealed
 
       # Makes requests for targets under `api_url`, such as
-      # `https://api.github.com`, with `token`, or with none when it is
-      # empty.
+      # `https://api.github.com`, with `token`.
       def initialize: (String api_url, String token) -> void
 
       # Returns a request of `kind`, such as Net::HTTP::Get, for `target`: a
@@ -999,7 +998,6 @@ module Cutter
       private def uri: (String target) -> URI::Generic
       private def refusal: (Origin named, Origin own) -> String
       private def headers: () -> Hash[String, String]
-      private def authorization: () -> Hash[String, String]
     end
 
     # The job's ID token, a JSON Web Token that GitHub Actions signs for

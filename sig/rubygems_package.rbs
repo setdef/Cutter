@@ -1,0 +1,30 @@
+# The part of RubyGems' archive reader that Cutter uses, which rbs declares
+# nothing of.
+module Gem
+  # RubyGems' reader of a gem, whose tar reader takes any tar.
+  class Package
+    # Raised for an archive that is no whole tar.
+    class Error < StandardError
+    end
+
+    # Reads the entries of a tar.
+    class TarReader
+      include Enumerable[Entry]
+
+      # Reads the tar in `io`.
+      def initialize: (Zlib::GzipReader io) -> void
+
+      # Yields each entry, in order.
+      def each: () { (Entry entry) -> void } -> void
+
+      # One file of a tar.
+      class Entry
+        # Returns the file's path in the archive.
+        def full_name: () -> String
+
+        # Returns the file's bytes, or nil for an empty file.
+        def read: () -> String?
+      end
+    end
+  end
+end
