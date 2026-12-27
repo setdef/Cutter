@@ -51,7 +51,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
       id-token: write
       issues: write
     steps:
-      - uses: setdef/Cutter/pypi@v2.10.0
+      - uses: setdef/Cutter/pypi@v2.10.1
         with:
           releases: ${{ needs.release.outputs.releases }}
           artifact: wheels
