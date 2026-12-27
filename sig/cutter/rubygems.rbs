@@ -158,19 +158,72 @@ module Cutter
   # RubyGems.org, the registry of Ruby's gems.
   module RubyGems
     # RubyGems.org's API, at one URL.
-    class Host
+    class Api
       # The seconds a request waits to connect, and for each read and write.
       TIMEOUTS: Hash[Symbol, Integer]
 
+      # Sends requests to `url`, such as `https://rubygems.org`, writing
+      # each request's method and URL, never a header or a body, to `log`.
+      def initialize: (String url, IO | StringIO log, ?timeouts: Hash[Symbol, Numeric]) -> void
+
+      # Gets `path` with `headers`, and returns the answer, whatever its
+      # status. Raises GitHub::Error when the request fails on the network.
+      def get: (String path, ?Hash[String, String] headers) -> Reply
+
+      # Posts `body` to `path` with `headers`, and returns the answer,
+      # whatever its status. Raises as #get does.
+      def post: (String path, String body, Hash[String, String] headers) -> Reply
+
+      @base: URI::Generic
+      @log: IO | StringIO
+      @timeouts: Hash[Symbol, Numeric]
+
+      private def uri: (String path) -> URI::Generic
+      private def reply: (Net::HTTPRequest request) -> Reply
+    end
+
+    # RubyGems.org's answer to a request.
+    class Reply
+      # The most characters of RubyGems.org's words that a message holds.
+      SAID: Integer
+
+      # Holds `answer`, RubyGems.org's answer to `asked`, a request's method
+      # and path.
+      def initialize: (String asked, Net::HTTPResponse answer) -> void
+
+      # Returns the status, such as `404`.
+      def code: () -> String
+
+      # Returns true when the status is a success.
+      def success?: () -> bool
+
+      # Returns the body, with each byte that isn't UTF-8 replaced.
+      def text: () -> String
+
+      # Returns what the body holds as JSON, or nil when it is no JSON.
+      def json: () -> untyped
+
+      # Returns a Refusal that gives the status, what was asked, and `said`:
+      # by default the first line of the body, up to SAID characters. Give
+      # an empty String for an answer that may hold a secret.
+      def refusal: (?String said) -> Refusal
+
+      @asked: String
+      @answer: Net::HTTPResponse
+
+      private def line: () -> String
+    end
+
+    # What Cutter's job asks RubyGems.org for.
+    class Host
       # The path that exchanges a GitHub Actions token for a key.
       EXCHANGE: String
 
       # The path that takes a gem.
       PUSH: String
 
-      # Sends requests to `url`, such as `https://rubygems.org`, writing
-      # each request's method and URL, never a token or a key, to `log`.
-      def initialize: (String url, IO | StringIO log, ?timeouts: Hash[Symbol, Numeric]) -> void
+      # Asks through `api`.
+      def initialize: (Api api) -> void
 
       # Exchanges `id_token`, a GitHub Actions token for the audience
       # `rubygems.org`, for a key that pushes the gems whose trusted
@@ -184,33 +237,28 @@ module Cutter
       # the network.
       def push: (String key, String bytes) -> PushAnswer
 
-      @base: URI::Generic
-      @log: IO | StringIO
-      @timeouts: Hash[Symbol, Numeric]
-
-      private def post: (String path, Hash[String, String] headers) -> Net::HTTP::Post
-      private def exchange: (Net::HTTPRequest request) -> Net::HTTPResponse
+      @api: Api
     end
 
     # RubyGems.org's answer to the exchange of a token for a key.
     class KeyAnswer
+      # The status of an answer that gives a key.
+      GIVEN: String
+
       # What a message says of an answer with no key in it.
       KEYLESS: String
 
-      # Holds `answer`, RubyGems.org's answer to `request`.
-      def initialize: (Net::HTTPRequest request, Net::HTTPResponse answer) -> void
+      # Holds `reply`, the answer to the exchange.
+      def initialize: (Reply reply) -> void
 
       # Returns the key in the answer. Raises Refusal, with nothing of the
       # answer but its status, when RubyGems.org refused the exchange, or
       # when the answer is no JSON object with a key.
       def key: () -> String
 
-      @request: Net::HTTPRequest
-      @answer: Net::HTTPResponse
+      @reply: Reply
 
       private def held: () -> String?
-      private def parsed: () -> untyped
-      private def refusal: (?String said) -> Refusal
     end
 
     # RubyGems.org's answer to a push.
@@ -218,11 +266,8 @@ module Cutter
       # The status with which RubyGems.org refuses a version it has already.
       TAKEN: String
 
-      # The most characters of RubyGems.org's words that a message holds.
-      SAID: Integer
-
-      # Holds `answer`, RubyGems.org's answer to `request`.
-      def initialize: (Net::HTTPRequest request, Net::HTTPResponse answer) -> void
+      # Holds `reply`, the answer to the push.
+      def initialize: (Reply reply) -> void
 
       # Returns true when the status is a success.
       def pushed?: () -> bool
@@ -230,23 +275,17 @@ module Cutter
       # Returns true when RubyGems.org has the gem's version already.
       def taken?: () -> bool
 
-      # Returns a Refusal that gives the status, the request's method and
-      # path, and the first line of RubyGems.org's answer, up to SAID
-      # characters, with each byte that isn't UTF-8 replaced.
+      # Returns the Refusal that says why, as Reply#refusal does.
       def refusal: () -> Refusal
 
-      @request: Net::HTTPRequest
-      @answer: Net::HTTPResponse
-
-      private def said: () -> String
+      @reply: Reply
     end
 
     # RubyGems.org's refusal of a request.
     class Refusal < StandardError
-      # Returns a Refusal whose message gives the status of `answer`, the
-      # method and path of `request`, and `said`, RubyGems.org's words,
-      # unless empty.
-      def self.answered: (Net::HTTPRequest request, Net::HTTPResponse answer, ?String said) -> Refusal
+      # Returns a Refusal whose message gives `code`, the status, `asked`,
+      # the request's method and path, and `said`, unless empty.
+      def self.answered: (String asked, String code, String said) -> Refusal
     end
 
     # Pushes with trusted publishing: with a key that RubyGems.org gives for

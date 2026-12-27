@@ -1,42 +1,28 @@
 # frozen_string_literal: true
 
 require "json"
-require "net/http"
-require "uri"
-require_relative "../github/exchange"
 require_relative "key_answer"
 require_relative "push_answer"
 
 module Cutter
   module RubyGems
     class Host
-      TIMEOUTS = { open_timeout: 10, read_timeout: 120, write_timeout: 120 }.freeze
       EXCHANGE = "api/v1/oidc/trusted_publisher/exchange_token"
       PUSH = "api/v1/gems"
 
-      def initialize(url, log, timeouts: TIMEOUTS)
-        @base = URI("#{url.chomp('/')}/")
-        @log = log
-        @timeouts = timeouts
+      def initialize(api)
+        @api = api
       end
 
       def key(id_token)
-        request = post(EXCHANGE, "Content-Type" => "application/json", "Accept" => "application/json")
-        request.body = JSON.generate(jwt: id_token)
-        KeyAnswer.new(request, exchange(request)).key
+        headers = { "Content-Type" => "application/json", "Accept" => "application/json" }
+        KeyAnswer.new(@api.post(EXCHANGE, JSON.generate(jwt: id_token), headers)).key
       end
 
       def push(key, bytes)
-        request = post(PUSH, "Authorization" => key, "Content-Type" => "application/octet-stream")
-        request.body = bytes
-        PushAnswer.new(request, exchange(request))
+        headers = { "Authorization" => key, "Content-Type" => "application/octet-stream" }
+        PushAnswer.new(@api.post(PUSH, bytes, headers))
       end
-
-      private
-
-      def post(path, headers) = Net::HTTP::Post.new(URI.join(@base, path), headers.merge("User-Agent" => "Cutter"))
-
-      def exchange(request) = GitHub::Exchange.new(request, @timeouts, @log).answer
     end
   end
 end

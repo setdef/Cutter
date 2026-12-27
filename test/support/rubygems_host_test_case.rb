@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "stringio"
+require "cutter/rubygems/api"
 require "cutter/rubygems/host"
 require "support/rubygems_stand_in"
 
@@ -12,7 +13,7 @@ class RubyGemsHostTestCase < Minitest::Test
     super
     @stand_in = RubyGemsStandIn.new
     @log = StringIO.new
-    @host = Cutter::RubyGems::Host.new(@stand_in.url, @log)
+    @host = Cutter::RubyGems::Host.new(Cutter::RubyGems::Api.new(@stand_in.url, @log))
   end
 
   def setup = @stand_in.start
