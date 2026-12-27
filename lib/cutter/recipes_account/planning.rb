@@ -21,12 +21,15 @@ module Cutter
       def survey = @reach.survey
 
       def tasks(made, rules)
-        repository = @setup.repository
-        there = survey.about(repository)
-        firsts = Firsts.new(@reach.clones(repository, @kind), survey.project, there&.fetch("default_branch"))
+        there = survey.about(@setup.repository)
         # Each finds on GitHub what the ones before it made.
         [(made.shelf unless there), (made.guard(rules) unless @setup.environment.empty?), made.right,
-         *made.recipes(firsts, survey.newest)].compact
+         *made.recipes(firsts(there), survey.newest)].compact
+      end
+
+      def firsts(there)
+        shelves = @reach.clones(@setup.repository, @kind)
+        Firsts.new(shelves, survey.project, there&.fetch("default_branch"))
       end
     end
   end

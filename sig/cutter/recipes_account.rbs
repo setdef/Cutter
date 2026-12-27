@@ -466,6 +466,10 @@ module Cutter
       private def survey: () -> Survey
 
       private def tasks: (Tasks made, Array[Hash[Symbol, String]] rules) -> Array[Task]
+
+      # Returns what finds the recipes to write first, from a clone of the
+      # repository, which GitHub says `there` of, or nil when it has none yet.
+      private def firsts: (Hash[String, untyped]? there) -> Firsts
     end
 
     # Where an organization's owner allows deploy keys.
