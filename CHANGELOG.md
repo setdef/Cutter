@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.11.2] - 2026-12-27
+
 ### Fixed
 
 - On Windows, `cutter connect homebrew`, `scoop`, and `winget` count a `gh` that they end after 60 seconds as failed. They took it for one that succeeded, so they could say that a secret was stored or a repository made when GitHub didn't have it. On every system, the message now says that `cutter` ended `gh`, and to run the command again.
@@ -854,7 +856,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v2.11.1...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v2.11.2...HEAD
+[2.11.2]: https://github.com/setdef/Cutter/releases/tag/v2.11.2
 [2.11.1]: https://github.com/setdef/Cutter/releases/tag/v2.11.1
 [2.11.0]: https://github.com/setdef/Cutter/releases/tag/v2.11.0
 [2.10.2]: https://github.com/setdef/Cutter/releases/tag/v2.10.2
