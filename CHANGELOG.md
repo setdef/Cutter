@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.11.1] - 2026-12-27
+
+### Fixed
+
+- The npm workflow gets a release to npm in one run when npm is slow to show a package. It published one platform's package, waited up to 5 minutes, and only then the next, so the main package stayed back until you ran the job again. It now publishes every platform's package first, then waits once, for up to 60 minutes, and the job may run for 360: [Waiting for npm](docs/reference/npm.md#waiting-for-npm).
+
+## [2.11.0] - 2026-12-27
+
 ### Added
 
 - A CI run can release the commit it tested, version and all, with no second run in between. A job that calls the cut workflow, `cut.yml`, once your tests pass, gives your build a commit with the next version in your version files, and the `release` job tags that one. Your release no longer waits for the run of the version commit, or for what others push meanwhile, and a run with nothing to release builds nothing: [The cut workflow](docs/reference/cut.md), [Publish what your CI builds](docs/how-to/publish-ci-artifacts.md#build-the-commit-that-cutter-cuts). When trunk has gone on, the tag is on a commit beside it, so `git describe` there gives an earlier release, and `git fetch --tags` gets the tag. A CI workflow that calls the version workflow goes on as before.
@@ -27,7 +35,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Scoop, WinGet, and Homebrew follow a version that comes after a period in a file's name, such as `Invoice.Setup.0.3.0.x64.exe`, as GitHub writes a space.
 - WinGet takes a setup program whose name joins the word to another, such as `InvoiceSetup-x64.exe`.
 - The plan of `cutter connect winget` says that a person has to agree to Microsoft's Contributor License Agreement as the account that proposes, and that `cutter` doesn't do it for you. Only the text at the end said so.
-- The npm workflow gets a release to npm in one run when npm is slow to show a package. It published one platform's package, waited up to 5 minutes, and only then the next, so the main package stayed back until you ran the job again. It now publishes every platform's package first, then waits once, for up to 60 minutes, and the job may run for 360: [Waiting for npm](docs/reference/npm.md#waiting-for-npm).
 
 ## [2.10.2] - 2026-12-27
 
@@ -842,7 +849,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v2.10.2...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v2.11.1...HEAD
+[2.11.1]: https://github.com/setdef/Cutter/releases/tag/v2.11.1
+[2.11.0]: https://github.com/setdef/Cutter/releases/tag/v2.11.0
 [2.10.2]: https://github.com/setdef/Cutter/releases/tag/v2.10.2
 [2.10.1]: https://github.com/setdef/Cutter/releases/tag/v2.10.1
 [2.9.1]: https://github.com/setdef/Cutter/releases/tag/v2.9.1
