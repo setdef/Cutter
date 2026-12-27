@@ -24,7 +24,9 @@ Pin Cutter at a release's tag, as [Pinning Cutter](README.md#pinning-cutter) say
 
 ## When a commit proves nothing new
 
-`proven` is `true` only when all of these hold. Cutter checks what the commit changes, and never trusts its message alone:
+In a run for a `bisect/` branch, `proven` is always `false`. The [build cop](build-cop.md) makes such a branch to see the commit's jobs do their work, and a job that skipped its work would pass there without a test. You need no condition of your own for that. The job asks GitHub nothing and waits for no run, and its summary says why.
+
+In any other run, `proven` is `true` only when all of these hold. Cutter checks what the commit changes, and never trusts its message alone:
 
 1. **Its subject is one Cutter writes:** `chore: write v0.4.0 into the version files`, with one tag or several, or `chore: record v0.4.0 in the changelog`, with a package's tag prefix before the `v` in a repository of several packages.
 2. **It has one parent.**
@@ -147,6 +149,7 @@ Each notice and the summary start with the commit's first seven characters.
 | - | - | - |
 | `4f2a9c1 proves nothing new: it writes v0.4.0 into the version files and changes nothing else, and every job of its parent's run [47797694409](https://github.com/acme/invoice/actions/runs/47797694409) passed.` | notice | A version commit proves nothing new. For a record commit, it says `it records v0.4.0 in CHANGELOG.md and changes nothing else`, or, with the version, `it records v0.4.0 in CHANGELOG.md, writes it into the version files, and changes nothing else`. Where the run of the parent's parent counts, it says `its parent's parent's run`. |
 | `4f2a9c1 may prove something new: it is no commit Cutter writes.` | summary | The subject is none of Cutter's. Nearly every commit is one, so the run writes no notice. |
+| `4f2a9c1 may prove something new: the run is for a bisect/ branch, where the build cop tries a commit to see its jobs do their work.` | summary | The run is for a `bisect/` branch. |
 | `4f2a9c1 may prove something new: it has 2 parents, where a commit Cutter writes has one.` | notice | A merge, or a commit with no parent, has a subject of Cutter's. |
 | `4f2a9c1 may prove something new: Cutter can't use .config/cutter.yml at 4f2a9c1: title is not a string.` | notice | Cutter can't use the settings file, as the release workflow [can't](release.md#why-a-run-stops). |
 | `4f2a9c1 may prove something new: v0.4.0 starts with no package's tag prefix: invoice/.` | notice | The subject's tag is of no package the settings list. |

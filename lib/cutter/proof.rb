@@ -39,16 +39,24 @@ module Cutter
     def to_s = "#{@commit[0, 7]} may prove something new: #{@reason}."
   end
 
-  class Unclaimed < Doubt
-    REASON = "it is no commit Cutter writes"
-
-    def initialize(commit) = super(commit, REASON)
-
+  class Expected < Doubt
     def tell(step)
-      # Nearly every commit is one, so it gets no annotation on the run's
-      # page.
+      # A doubt that every run of its kind meets gets no annotation on the
+      # run's page.
       step.output(outputs)
       step.summarize(to_s)
     end
+  end
+
+  class Unclaimed < Expected
+    REASON = "it is no commit Cutter writes"
+
+    def initialize(commit) = super(commit, REASON)
+  end
+
+  class OnTrial < Expected
+    REASON = "the run is for a bisect/ branch, where the build cop tries a commit to see its jobs do their work"
+
+    def initialize(commit) = super(commit, REASON)
   end
 end
