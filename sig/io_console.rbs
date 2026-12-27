@@ -1,0 +1,12 @@
+# io/console gives these to every readable stream, and rbs declares none.
+class IO
+  # Reads a line with the terminal's echo off, and returns it without its
+  # newline, or nil at the end of the input.
+  def getpass: (?String? prompt) -> String?
+end
+
+# A stream of a String.
+class StringIO
+  # Reads a line, as IO#getpass does.
+  def getpass: (?String? prompt) -> String?
+end

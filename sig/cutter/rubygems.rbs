@@ -240,6 +240,10 @@ module Cutter
       # each request's method and URL, never a header or a body, to `log`.
       def initialize: (String url, IO | StringIO log, ?timeouts: Hash[Symbol, Numeric]) -> void
 
+      # Returns the same API, with requests that nobody hears of, for one
+      # that is repeated and was announced once.
+      def unlogged: () -> Api
+
       # Gets `path` with `headers`, and returns the answer, whatever its
       # status. Raises GitHub::Error when the request fails on the network.
       def get: (String path, ?Hash[String, String] headers) -> Reply
@@ -249,6 +253,8 @@ module Cutter
       def post: (String path, String body, Hash[String, String] headers) -> Reply
 
       @site: Site
+      @url: String
+      @timeouts: Hash[Symbol, Numeric]
 
       private def reply: (Net::HTTPRequest request) -> Reply
     end
@@ -277,6 +283,10 @@ module Cutter
 
       # Returns what the body holds as JSON, or nil when it is no JSON.
       def json: () -> untyped
+
+      # Returns the list that the body holds as JSON. Raises Refusal when the
+      # status is no success, or the body no list.
+      def list: () -> Array[untyped]
 
       # Returns a Refusal that gives the status, what was asked, and `said`:
       # by default the first line of the body, up to SAID characters. Give
@@ -365,24 +375,63 @@ module Cutter
       # The path of the links that ask for a security key.
       LINKS: String
 
+      # Matches such a link.
+      LINK: Regexp
+
       # Asks through `api` as the account `name`.
       def initialize: (Api api, String name, String password) -> void
 
-      # Asks for a key that lasts LASTS from `now`, with `code`, a second
-      # factor, unless empty. The answer's body is the key.
-      def key: (Time now, ?String code) -> Reply
+      # Returns a key that lasts LASTS from `now`. Yields for the code of a
+      # second factor when the account has one. Raises Refusal when
+      # RubyGems.org gives none, and GitHub::Error, as #link and #linked do.
+      def key: (?now: Time) { () -> String } -> String
 
-      # Asks for a link that asks for a security key. The answer's body is
-      # the link.
-      def link: () -> Reply
+      # Returns a link that asks for a security key. Raises Refusal when the
+      # account has none, or when the answer is no link.
+      def link: () -> String
 
-      # Asks how the link with `token` stands.
-      def linked: (String token) -> Reply
+      # Asks how the link with `token` stands, without a line in the log.
+      def linked: (String token) -> LinkAnswer
 
       @api: Api
-      @basic: String
+      @headers: Hash[String, String]
 
-      private def headers: () -> Hash[String, String]
+      private def signed_in: (String form, ?Hash[String, String] code) -> SignInAnswer
+    end
+
+    # RubyGems.org's answer to a name and a password.
+    class SignInAnswer
+      # How the answer starts when a second factor is wanted.
+      WANTED: String
+
+      # Matches a key.
+      KEY: Regexp
+
+      # Holds `reply`, the answer to the request for a key.
+      def initialize: (Reply reply) -> void
+
+      # Returns true when the account has a second factor, and the request
+      # had no code.
+      def code_wanted?: () -> bool
+
+      # Returns the key. Raises Refusal when RubyGems.org gave none.
+      def key: () -> String
+
+      @reply: Reply
+    end
+
+    # How a link that asks for a security key stands.
+    class LinkAnswer
+      # Reads `reply`, the answer to the question.
+      def initialize: (Reply reply) -> void
+
+      # Returns true while the link waits for the person.
+      def pending?: () -> bool
+
+      # Returns the code once the person has used the key, or nil.
+      def code: () -> String?
+
+      @found: Hash[String, untyped]
     end
 
     # An account with a key.

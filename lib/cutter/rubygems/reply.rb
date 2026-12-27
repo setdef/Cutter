@@ -29,6 +29,12 @@ module Cutter
         nil
       end
 
+      def list
+        # Something in between, such as a network that wants a login first, may
+        # answer for RubyGems.org.
+        Array.try_convert(granted.json) || raise(refusal("the answer is no list Cutter can read"))
+      end
+
       def refusal(said = line) = Refusal.answered(@asked, code, said)
 
       private

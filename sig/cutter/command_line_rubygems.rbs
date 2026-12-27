@@ -1,0 +1,309 @@
+# `cutter connect rubygems`, which sets a project's gems up on RubyGems.org.
+module Cutter
+  module CommandLine
+    # RubyGems.org, as a channel of `cutter connect`.
+    class RubyGemsChannel
+      # Reads releases at `github`, and sets gems up at `rubygems`, each the
+      # URL of an API.
+      def initialize: (?github: String, ?rubygems: String) -> void
+
+      # Returns the plan for the gems of the newest releases of `project`,
+      # or those of `packages`. Raises Refusal when no job calls rubygems.yml,
+      # when GitHub shows no such repository or no release with a gem, for a
+      # gem that no release has, and when a request fails.
+      def plan: (Array[String] packages, ConnectProject project) -> RubyGemsPlan
+
+      @github: String
+      @rubygems: String
+    end
+
+    # RubyGems.org, as one run of the command uses it.
+    class RubyGemsSite
+      # Asks the API at `url`, and the person through `console`.
+      def initialize: (String url, Console console) -> void
+
+      # What RubyGems.org shows to anyone.
+      attr_reader catalog: RubyGems::Catalog
+
+      # The person's session, which isn't open yet.
+      attr_reader session: RubyGemsSession
+    end
+
+    # A project whose gems the command sets up.
+    class RubyGemsProject
+      # Cutter's workflow that publishes gems.
+      WORKFLOW: String
+
+      # Finds the job of `project` that calls WORKFLOW, and its repository at
+      # `github`, the URL of GitHub's API. Raises Refusal as
+      # ConnectProject#job and #name do.
+      def initialize: (ConnectProject project, String github) -> void
+
+      # Returns the plan for `packages`, or for every gem without one, on
+      # `site`. Raises as PublicRepository, ChosenGems, and
+      # RubyGems::Catalog do.
+      def plan: (Array[String] packages, RubyGemsSite site) -> RubyGemsPlan
+
+      # Returns the repository and the workflow, in words.
+      def to_s: () -> String
+
+      @job: ConnectedJob
+      @repository: PublicRepository
+
+      private def publisher: () -> RubyGems::Publisher
+    end
+
+    # A repository that anyone can read on GitHub.
+    class PublicRepository
+      # The steps for a repository that isn't public.
+      GUIDE: String
+
+      # Asks the API at `url` for the repository of `project`, without a
+      # token, writing each request to standard error.
+      def initialize: (String url, ConnectProject project) -> void
+
+      # Returns the owner and the name as GitHub spells them, which its
+      # tokens hold and RubyGems.org compares exactly, where a clone's remote
+      # may spell them otherwise. Raises Refusal when GitHub shows no such
+      # repository, and GitHub::Error.
+      def name: () -> String
+
+      # Returns what reads the files of its releases.
+      def files: () -> GitHub::PublishedFiles
+
+      # Returns the gems of its newest releases, as NewestGems#to_a does.
+      # Raises Refusal when there are none.
+      def gems: () -> Array[ReleasedGem]
+
+      @connection: GitHub::Connection
+      @project: ConnectProject
+      @name: String?
+
+      private def found: () -> untyped
+      private def hidden: () -> String
+    end
+
+    # The gems that a person names, or all.
+    class ChosenGems
+      # Chooses those of `gems` whose names are in `names`.
+      def initialize: (Array[ReleasedGem] gems, Array[String] names) -> void
+
+      # Returns the gems, all of them without a name. Raises Refusal for a
+      # name that no gem has.
+      def to_a: () -> Array[ReleasedGem]
+
+      @gems: Array[ReleasedGem]
+      @names: Array[String]
+
+      private def named: (String name) -> ReleasedGem
+    end
+
+    # What `cutter connect rubygems` will do.
+    class RubyGemsPlan
+      # What a person reads before they type a password.
+      NOTES: Array[String]
+
+      # What comes next, by whether every gem is set up.
+      NEXTS: Hash[bool, Array[String]]
+
+      # Holds the words for the project, the `tasks`, and the `session` that
+      # they share.
+      def initialize: (String project, Array[RubyGemsTask] tasks, RubyGemsSession session) -> void
+
+      # The repository and its workflow, in words.
+      attr_reader project: String
+
+      # A task for each gem.
+      attr_reader tasks: Array[RubyGemsTask]
+
+      # Returns NOTES.
+      def notes: () -> Array[String]
+
+      # Signs in. Raises Refusal when it can't.
+      def open: () -> void
+
+      # Forgets the key.
+      def close: () -> void
+
+      # Returns the lines of NEXTS for `whole`.
+      def nexts: (bool whole) -> Array[String]
+
+      @session: RubyGemsSession
+      @nexts: Hash[bool, Array[String]]
+    end
+
+    # What `cutter connect rubygems` does for one gem.
+    class RubyGemsTask
+      # Returns the task that gives RubyGems.org what `catalog` lacks of
+      # `gem`, through `setup`.
+      def self.of: (ReleasedGem gem, RubyGems::Catalog catalog, RubyGemsSetup setup) -> RubyGemsTask
+
+      # Holds `gem`, with the files that RubyGems.org lacks, and `verb`, what
+      # publishing them is called.
+      def initialize: (ReleasedGem gem, String verb, RubyGemsSetup setup) -> void
+
+      # Returns the gem's name.
+      def package: () -> String
+
+      # Returns what #run will do.
+      def todo: () -> String
+
+      # Publishes the files, and has RubyGems.org trust Cutter's workflow.
+      # Returns nil, or the problem.
+      def run: () -> String?
+
+      # Returns what holds after #run.
+      def done: () -> String
+
+      @gem: ReleasedGem
+      @verb: String
+      @setup: RubyGemsSetup
+    end
+
+    # Sets one gem after another up in one session.
+    class RubyGemsSetup
+      # Reads files through `files`, and adds `publisher`, in `session`.
+      def initialize: (GitHub::PublishedFiles files, RubyGems::Publisher publisher, RubyGemsSession session) -> void
+
+      # Publishes the files of `gem`, and once each is there, adds the
+      # publisher. Returns nil, or the problems.
+      def make: (ReleasedGem gem) -> String?
+
+      @files: GitHub::PublishedFiles
+      @publisher: RubyGems::Publisher
+      @session: RubyGemsSession
+    end
+
+    # A person's session on RubyGems.org, which holds the key.
+    class RubyGemsSession
+      include Concealed
+
+      # Signs in through `login`.
+      def initialize: (RubyGemsLogin login) -> void
+
+      # Signs in. Raises as RubyGemsLogin#owner does.
+      def open: () -> void
+
+      # Forgets the key, if there is one.
+      def close: () -> void
+
+      # Pushes `bytes`, as RubyGems::Owner#push does. Raises IOError before
+      # #open.
+      def push: (String bytes) -> RubyGems::PushAnswer
+
+      # Adds `publisher` to `gem`, as RubyGems::Owner#trust does. Raises
+      # IOError before #open.
+      def trust: (String gem, RubyGems::Publisher publisher) -> void
+
+      @login: RubyGemsLogin
+      @owner: RubyGems::Owner?
+
+      private def owner: () -> RubyGems::Owner
+    end
+
+    # Signs a person in to RubyGems.org at a terminal.
+    class RubyGemsLogin
+      # Asks the person through `console`, and RubyGems.org through `api`.
+      def initialize: (Console console, RubyGems::Api api) -> void
+
+      # Asks for the account's name, its password, and a second factor when
+      # the account has one, and returns the account with a key. Raises
+      # Refusal without a terminal or an answer, RubyGems::Refusal, and
+      # GitHub::Error.
+      def owner: () -> RubyGems::Owner
+
+      @prompt: Prompt
+      @err: IO | StringIO
+      @api: RubyGems::Api
+
+      private def account: () -> RubyGems::Account
+    end
+
+    # Questions that only a person at a terminal answers.
+    class Prompt
+      # Asks on the standard error of `console`, and reads its input.
+      def initialize: (Console console) -> void
+
+      # Raises Refusal, which says that the command asks for `needed`, when
+      # the input is no terminal.
+      def check: (String needed) -> void
+
+      # Asks `question`, and returns the line typed. Raises Refusal when the
+      # input ends.
+      def line: (String question) -> String
+
+      # Asks as #line does, and shows nothing of what is typed.
+      def secret: (String question) -> String
+
+      @err: IO | StringIO
+      @input: IO | StringIO
+
+      private def answered: (String question) { () -> String? } -> String
+      private def ended: () -> bot
+    end
+
+    # An account's second factor: a code, or a security key.
+    class SecondFactor
+      # What it asks.
+      QUESTION: String
+
+      # Asks through `prompt`, and turns to `security_key` for an empty
+      # answer.
+      def initialize: (Prompt prompt, SecurityKey security_key) -> void
+
+      # Returns the code that RubyGems.org takes.
+      def code: () -> String
+
+      @prompt: Prompt
+      @security_key: SecurityKey
+    end
+
+    # A security key, which the person uses on RubyGems.org's page.
+    class SecurityKey
+      # The seconds between two looks.
+      EVERY: Integer
+
+      # How many times it looks.
+      LOOKS: Integer
+
+      # What it says when the person was late.
+      LATE: String
+
+      # Asks for the link as `account`, writes to `err`, and waits between
+      # looks with `nap`.
+      def initialize: (RubyGems::Account account, IO | StringIO err, ?nap: ^(Integer) -> untyped) -> void
+
+      # Shows the link, waits until the person has used the key there, and
+      # returns the code that RubyGems.org then gives. Raises Refusal when
+      # they don't in time, RubyGems::Refusal for an account with no
+      # security key, and GitHub::Error.
+      def code: () -> String
+
+      @account: RubyGems::Account
+      @err: IO | StringIO
+      @nap: ^(Integer) -> untyped
+
+      private def awaited: (String token) -> String
+      private def looked: (String token) -> RubyGems::LinkAnswer
+    end
+
+    # Answers RubyGems.org's page for a security key. The page says that it
+    # took the key only once this computer has answered it on the port in the
+    # link, with the headers that let the page read the answer.
+    module BrowserAnswer
+      # Answers the page of `origin`, such as `https://rubygems.org`, while
+      # the block runs, and yields the port.
+      def self.open: [T] (String origin) { (Integer port) -> T } -> T
+    end
+
+    # Turns a request that failed into the command's words.
+    module Relayed
+      # Returns what the block returns. Raises Refusal for a request that
+      # GitHub or RubyGems.org refused, or that failed.
+      def self.refusing: [T] () { () -> T } -> T
+
+      # Returns nil, or the message of such a request.
+      def self.told: () { () -> void } -> String?
+    end
+  end
+end

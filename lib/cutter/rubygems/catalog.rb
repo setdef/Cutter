@@ -15,7 +15,7 @@ module Cutter
         reply = @api.get("api/v1/versions/#{gem}.json")
         return if reply.code == "404"
 
-        reply.granted.json.map { "#{gem}-#{it.fetch('number')}-#{it.fetch('platform')}.gem".sub(ANY, "") }
+        reply.list.map { "#{gem}-#{it.fetch('number')}-#{it.fetch('platform')}.gem".sub(ANY, "") }
       end
     end
   end

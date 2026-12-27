@@ -33,6 +33,12 @@ class RubyGemsOwnerTest < RubyGemsApiTestCase
     assert_refused("RubyGems.org answered 403 to #{LIST}: You do not have permission.") { trust(false) }
   end
 
+  def test_adds_nothing_after_an_answer_that_is_no_list
+    stand_in.says(LIST, 200, "<html>Sign in to the network</html>")
+
+    assert_refused("RubyGems.org answered 200 to #{LIST}: the answer is no list Cutter can read") { trust(false) }
+  end
+
   def test_shows_no_key_when_something_inspects_it
     assert_equal "#<Cutter::RubyGems::Owner>", owner.inspect
   end

@@ -2,6 +2,8 @@
 
 require "uri"
 require_relative "../concealed"
+require_relative "link_answer"
+require_relative "sign_in_answer"
 
 module Cutter
   module RubyGems
@@ -15,24 +17,30 @@ module Cutter
       # What the key may do, and the name RubyGems.org lists it under.
       KEY = { "name" => "cutter connect", "push_rubygem" => true, "configure_trusted_publishers" => true }.freeze
       LINKS = "api/v1/webauthn_verification"
+      LINK = %r{\Ahttps://[^/\s]+/\S+\z}
 
       def initialize(api, name, password)
         @api = api
-        @basic = "Basic #{["#{name}:#{password}"].pack('m0')}"
+        @headers = { "Authorization" => "Basic #{["#{name}:#{password}"].pack('m0')}" }
       end
 
-      def key(now, code = "")
+      def key(now: Time.now)
         form = URI.encode_www_form({ **KEY, "expires_at" => (now + LASTS).utc.strftime("%FT%TZ") })
-        @api.post("api/v1/api_key", form, code.empty? ? headers : { **headers, "OTP" => code })
+        answer = signed_in(form)
+        answer = signed_in(form, "OTP" => yield) if answer.code_wanted?
+        answer.key
       end
 
-      def link = @api.post(LINKS, "", headers)
+      def link
+        reply = @api.post(LINKS, "", @headers).granted
+        reply.text.strip[LINK] or raise reply.refusal("the answer is no link Cutter can read")
+      end
 
-      def linked(token) = @api.get("#{LINKS}/#{token}/status.json", headers)
+      def linked(token) = LinkAnswer.new(@api.unlogged.get("#{LINKS}/#{token}/status.json", @headers))
 
       private
 
-      def headers = { "Authorization" => @basic }
+      def signed_in(form, code = {}) = SignInAnswer.new(@api.post("api/v1/api_key", form, @headers.merge(code)))
     end
   end
 end

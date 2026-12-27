@@ -17,7 +17,7 @@ module Cutter
 
       def trust(gem, publisher)
         path = "api/v1/gems/#{gem}/trusted_publishers"
-        return if publisher.listed?(@api.get(path, headers).granted.json)
+        return if publisher.listed?(@api.get(path, headers).list)
 
         @api.post(path, publisher.form, headers).granted
       end

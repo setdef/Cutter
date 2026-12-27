@@ -26,6 +26,12 @@ class RubyGemsCatalogTest < RubyGemsApiTestCase
     assert_refused("RubyGems.org answered 503 to #{VERSIONS}: Down.") { files }
   end
 
+  def test_refuses_an_answer_that_is_no_list
+    stand_in.says(VERSIONS, 200, "<html>Sign in to the network</html>")
+
+    assert_refused("RubyGems.org answered 200 to #{VERSIONS}: the answer is no list Cutter can read") { files }
+  end
+
   private
 
   def files = Cutter::RubyGems::Catalog.new(api).files("invoice")

@@ -1,0 +1,22 @@
+# The part of RubyGems' own code, which comes with Ruby, that Cutter calls,
+# since rbs declares none of it.
+module Gem
+  # What RubyGems shares between its commands that sign in.
+  module GemcutterUtilities
+    # The server on this computer that RubyGems.org's page for a security
+    # key reports to.
+    class WebauthnListener
+      # Answers the page of `host`, such as `https://rubygems.org`, at
+      # `server`, in a thread that closes `server` when it ends.
+      def self.listener_thread: (String host, TCPServer server) -> Thread
+    end
+  end
+end
+
+# A server on a TCP port.
+class TCPServer
+  # Listens at `port` of `hostname`, or at a free port for 0. rbs declares
+  # this too, in a form that Steep takes no two arguments for.
+  def initialize: (String hostname, Integer port) -> void
+                | ...
+end
