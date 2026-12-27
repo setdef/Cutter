@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The RubyGems.org workflow and `cutter connect rubygems` push a version's gem for the platform `ruby`, such as `invoice-1.2.0.gem`, only once RubyGems.org has each of the release's other gems of that name. Before, a platform whose gem was missing there could install the `ruby` one. While one is missing, the `ruby` gem stays back and the release's issue says so: [The gem for the platform `ruby`](docs/reference/rubygems.md#the-gem-for-the-platform-ruby).
 - `cutter connect homebrew`, `cutter connect scoop`, and their jobs no longer write a first formula or manifest of an archive whose name has the release's version before the platform, such as `invoice-kit-0.4.0-arm64-darwin.tar.gz`. When that leaves nothing to write, they say to name the archive without the version, or to write the first one by hand: [The first formula](docs/reference/homebrew.md#the-first-formula), [The first manifest](docs/reference/scoop.md#the-first-manifest).
 - On a `bisect/` branch, the proven-commit workflow outputs `proven` as `false`, so your jobs do their work where the build cop tries a commit. You need no condition of your own for that: [When a commit proves nothing new](docs/reference/proven.md#when-a-commit-proves-nothing-new).
 - `cutter connect` and `cutter init` read a workflow that has YAML anchors and aliases, as GitHub does. `.config/cutter.yml` still can't have them.

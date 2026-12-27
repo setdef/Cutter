@@ -15,7 +15,7 @@ class ReleasedGemTest < Minitest::Test
   def test_pushes_the_file_of_each_platform
     registry = FakeRegistry.new
 
-    assert_equal [[], %w[gem linux]], [GEM.push(FILES, registry), registry.pushed]
+    assert_equal [[], %w[linux gem]], [GEM.push(FILES, registry), registry.pushed]
   end
 
   def test_counts_a_file_that_rubygems_has_as_pushed
@@ -23,7 +23,32 @@ class ReleasedGemTest < Minitest::Test
   end
 
   def test_gives_the_problem_of_each_file_it_couldnt_push
-    assert_equal ["No."], GEM.push(FILES, FakeRegistry.new(["No."]))
+    assert_equal ["No."], GEM.push(FILES, FakeRegistry.new([:pushed, "No."]))
+  end
+
+  def test_pushes_the_gem_for_every_platform_after_the_others
+    registry = FakeRegistry.new
+    GEM.push(FILES, registry)
+
+    assert_equal %w[linux gem], registry.pushed
+  end
+
+  def test_holds_the_gem_for_every_platform_back_while_another_is_missing
+    registry = FakeRegistry.new(["No."])
+
+    assert_equal [["No.", "Cutter didn't push invoice-0.1.0.gem, which RubyGems would install on a computer whose " \
+                          "platform's gem is missing. It goes up once RubyGems.org has " \
+                          "invoice-0.1.0-x86_64-linux.gem."], ["linux"]], [GEM.push(FILES, registry), registry.pushed]
+  end
+
+  def test_names_each_gem_that_the_one_for_every_platform_waits_for
+    bytes = BYTES.merge("invoice-0.1.0-arm64-darwin.gem" => "mac", "invoice-0.1.0-java.gem" => "java")
+    files = FakeReleaseFiles.new({ "v0.1.0" => bytes })
+    problems = Cutter::ReleasedGem.new("invoice", GEM.version, files.of("v0.1.0"))
+                                  .push(files, FakeRegistry.new(%w[No. No. No.]))
+
+    assert_includes problems.last, "has invoice-0.1.0-x86_64-linux.gem, invoice-0.1.0-arm64-darwin.gem, and " \
+                                   "invoice-0.1.0-java.gem."
   end
 
   def test_leaves_out_the_files_that_rubygems_has

@@ -55,7 +55,7 @@ For each release in the `releases` input, in its order:
 1. It reads the files of the release that GitHub has published for the tag, through GitHub's API, and takes each file whose name ends in `.gem`. A file whose name lacks the version in the form `gem build` writes, such as `invoice-1.2.0.gem` or `invoice-1.2.0-x86_64-linux.gem` for 1.2.0, is refused. A pre-release's gem carries the version as RubyGems spells it: `invoice-2.0.0.pre.beta.1.gem` for `v2.0.0-beta.1`, a release of [`breaking: pre-release`](release.md#breaking).
 2. It downloads each gem, and refuses one whose SHA-256 digest isn't the one GitHub gives for the file.
 3. Before its first push, it asks GitHub for the job's token for the audience `rubygems.org`, and RubyGems.org for a key in exchange. RubyGems.org accepts the key for 15 minutes, and only for pushes of the gems whose trusted publishers match the token. One key serves every push of the run. As soon as Cutter has the token and the key, it writes the workflow command `::add-mask::` with each to standard output, so that GitHub's runner hides both in the job's log.
-4. It pushes each gem, and writes a line of the summary for it, such as `Published invoice-1.2.0.gem to RubyGems.org.`
+4. It pushes each gem, and writes a line of the summary for it, such as `Published invoice-1.2.0.gem to RubyGems.org.` It pushes a gem for the platform `ruby`, such as `invoice-1.2.0.gem`, [after the version's other gems](#the-gem-for-the-platform-ruby).
 
 When RubyGems.org has the gem's version already, the run doesn't push that file, says so in a notice, and counts the file as pushed. RubyGems.org refuses a second push of a version, whoever made the first.
 
@@ -64,6 +64,15 @@ A release whose gems the run can't all push gets a warning for each problem, and
 With `releases: {}` and an [`artifact`](#inputs), the run publishes nothing and doesn't ask for a key. It reads each file of the artifact whose name ends in `.gem`, at any depth, asks RubyGems.org which versions of the gem it has, and writes a line of the summary for each file, as [What a run says](#what-a-run-says) lists.
 
 For a `releases` input that isn't an object of releases with tags, the run pushes nothing, warns, and files the issue `Cutter can't tell which releases to publish to RubyGems.org`. The next release whose input Cutter can read closes it.
+
+## The gem for the platform `ruby`
+
+RubyGems and Bundler take a version's gem for the platform `ruby`, the one with no platform in its file's name, on a computer that the version has no other gem for. So while a platform's gem is missing from RubyGems.org, the computers of that platform would install the `ruby` one. That matters when the `ruby` gem is a different program from the platforms' gems, such as one that compiles from source, or one whose installation stops with a message.
+
+For that reason, of a release's gems of one name, Cutter pushes the `ruby` one only once every other is on RubyGems.org, pushed by this run or there already. With `invoice-1.2.0.gem`, `invoice-1.2.0-arm64-darwin.gem`, and `invoice-1.2.0-x86_64-linux.gem`, the two platforms' gems go first. When the run can't push one of them, `invoice-1.2.0.gem` stays back, and the release's issue says so. Run the job again to publish what is missing. A platform's file that carries another version, such as `invoice-1.1.0-arm64-darwin.gem`, also keeps `invoice-1.2.0.gem` back, since the release has no gem of 1.2.0 for that platform. A gem of another name in the release, such as `invoice-cli`, doesn't wait for those of `invoice`.
+
+> [!WARNING]
+> **Cutter knows only the gems that the release has.** When your build leaves a platform's gem out of the release, Cutter pushes the `ruby` gem, and the computers of that platform install it.
 
 ## Inputs
 
@@ -100,6 +109,7 @@ The workflow's job asks for all three, and GitHub doesn't start a run of your CI
 | `Cutter can't publish v1.2.0 to RubyGems.org: GitHub has no published release of v1.2.0` | warning | GitHub has no published release of the tag. Cutter files the issue. |
 | `Cutter can't publish v1.2.0 to RubyGems.org: the release v1.2.0 has no file whose name ends in .gem` | warning | The artifact that the release published holds no gem. Cutter files the issue. |
 | `Cutter can't publish v1.2.0 to RubyGems.org: invoice-1.1.0.gem is named for no gem of 1.2.0` | warning | A gem's name carries another version than the release's, as from a build that doesn't check out the commit that the cut workflow gives, or ignores the version workflow's `version` output. Cutter pushes nothing of that file, and files the issue. |
+| `Cutter can't publish v1.2.0 to RubyGems.org: Cutter didn't push invoice-1.2.0.gem, which RubyGems would install on a computer whose platform's gem is missing. It goes up once RubyGems.org has invoice-1.2.0-arm64-darwin.gem.` | warning | Another gem of the same name didn't reach RubyGems.org, for the reason in its warning: [The gem for the platform `ruby`](#the-gem-for-the-platform-ruby). Cutter files the issue. |
 | `Cutter can't publish v1.2.0 to RubyGems.org: GitHub sent bytes of invoice-1.2.0.gem whose SHA-256 is not the digest it gives for the file` | warning | The download doesn't match GitHub's digest of the file. Cutter files the issue. |
 | `Cutter can't publish v1.2.0 to RubyGems.org: RubyGems.org answered 404 to POST /api/v1/oidc/trusted_publisher/exchange_token` | warning | RubyGems.org refused to give a key for the job's token, as it does when no trusted publisher matches it: add one, or check its fields, as [Set up RubyGems.org](#set-up-rubygemsorg) says. The message gives RubyGems.org's status and nothing of its answer. Cutter files the issue. |
 | `Cutter can't publish v1.2.0 to RubyGems.org: RubyGems.org answered 201 to POST /api/v1/oidc/trusted_publisher/exchange_token: the answer holds no key Cutter can read` | warning | RubyGems.org's answer isn't the JSON its API gives, as when something in between answers for it. Cutter files the issue. Run the job again later. |

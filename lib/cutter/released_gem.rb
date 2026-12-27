@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 require_relative "gem_file"
-require_relative "version_spelling"
+require_relative "gem_naming"
+require_relative "platform_gems_first"
 
 module Cutter
   class ReleasedGem
@@ -13,22 +14,15 @@ module Cutter
 
     UNTOLD = Untold.new
 
-    # A gem's name, as RubyGems allows one.
-    NAME = /[A-Za-z0-9._-]+?/
-
     def self.of(version, files)
-      spelled = VersionSpelling::RUBYGEMS.spelled(version)
-      # `gem build` names a file for the gem's name, its version, and, for a
-      # gem of one platform, the platform. A file that isn't named so is on
-      # its own.
-      named = /\A(#{NAME})-#{Regexp.escape(spelled)}(?:-[^-].*)?\.gem\z/
-      files.group_by { it.name[named, 1] || it.name }.map { |name, of_name| new(name, version, of_name) }
+      GemNaming.new(version).by_gem(files).map { |name, of_name| new(name, version, of_name) }
     end
 
     def initialize(name, version, files)
       @name = name
       @version = version
       @files = files
+      @naming = GemNaming.new(version)
     end
 
     # @dynamic name, version
@@ -38,18 +32,20 @@ module Cutter
 
     def files = @files.map(&:name)
 
-    def named? = @files.any? { it.name.start_with?("#{name}-#{spelled}") }
+    def named? = files.any? { @naming.versioned?(it) }
 
     def push(files, registry, step = UNTOLD)
-      @files.filter_map { GemFile.new(it, spelled, step).push(files, registry) }
+      # RubyGems and Bundler take the gem for the platform ruby wherever the
+      # version has none for the computer's platform, so it goes up last, and
+      # only once all the others are there.
+      platforms, for_ruby = @naming.ruby_apart(name, @files)
+      PlatformGemsFirst.new(gem_files(platforms, step), gem_files(for_ruby, step)).push(files, registry)
     end
 
     private
 
-    def spelled
-      # RubyGems names a gem of a pre-release for its own spelling of the
-      # version, such as 2.0.0.pre.beta.1.
-      VersionSpelling::RUBYGEMS.spelled(version)
+    def gem_files(found, step)
+      found.to_h { [it.name, GemFile.new(it, @naming.spelled, step)] }
     end
   end
 end

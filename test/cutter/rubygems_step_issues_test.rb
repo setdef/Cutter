@@ -37,6 +37,14 @@ class RubyGemsStepIssuesTest < RubyGemsStepTestCase
                                 "to POST /api/v1/gems"
   end
 
+  def test_says_in_the_issue_that_the_gem_for_every_platform_stayed_back_and_why
+    run_step({ "v1.2.0" => GEM.merge("invoice-1.2.0-x86_64-linux.gem" => "linux bytes") }, FakeRegistry.new(["No."]))
+
+    assert_includes desk.told, "Cutter didn't push invoice-1.2.0.gem, which RubyGems would install on a computer " \
+                               "whose platform's gem is missing. It goes up once RubyGems.org has " \
+                               "invoice-1.2.0-x86_64-linux.gem."
+  end
+
   def test_succeeds_when_it_files_an_issue
     assert_equal 0, run_step({}, FakeRegistry.new)
   end

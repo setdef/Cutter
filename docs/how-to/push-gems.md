@@ -64,9 +64,15 @@ cutter connect rubygems
 ```
 <!-- SPDX-SnippetEnd -->
 
-It asks for your RubyGems.org username or email, your password, and a second factor if your account has one, since RubyGems.org gives a key only for these. It pushes each gem of your newest release that RubyGems.org lacks, and has RubyGems.org trust Cutter's workflow in your repository. [`cutter connect`](../reference/cli.md#rubygemsorg) says what it does with your password and the key.
+It asks for your RubyGems.org username or email, your password, and a second factor if your account has one, since RubyGems.org gives a key only for these. It pushes each gem of your newest release that RubyGems.org lacks, a gem for the platform `ruby` after its platforms' gems, and has RubyGems.org trust Cutter's workflow in your repository. [`cutter connect`](../reference/cli.md#rubygemsorg) says what it does with your password and the key.
 
 When it says that RubyGems.org has your version and trusts the workflow, commit the job, and push it to trunk.
+
+## Release gems for several platforms
+
+When your release has a gem for each platform and one for the platform `ruby`, such as `invoice-0.2.0.gem`, Cutter and `cutter connect` push the `ruby` one only once each of the others is on RubyGems.org, since RubyGems and Bundler would otherwise install it on a computer whose platform's gem isn't there yet: [The gem for the platform `ruby`](../reference/rubygems.md#the-gem-for-the-platform-ruby).
+
+Cutter knows only the gems that the release has. Have your CI workflow fail when one platform's gem isn't built, so that no release goes out without it.
 
 ## Check that it works
 

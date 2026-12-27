@@ -8,7 +8,28 @@ class RubyGemsStepTest < RubyGemsStepTestCase
     registry = FakeRegistry.new
     run_step({ "v1.2.0" => GEM.merge("invoice-1.2.0-x86_64-linux.gem" => "linux bytes") }, registry)
 
-    assert_equal ["gem bytes", "linux bytes"], registry.pushed
+    assert_equal ["linux bytes", "gem bytes"], registry.pushed
+  end
+
+  def test_pushes_the_gem_for_every_platform_once_rubygems_has_the_others
+    registry = FakeRegistry.new([:taken])
+    run_step({ "v1.2.0" => GEM.merge("invoice-1.2.0-x86_64-linux.gem" => "linux bytes") }, registry)
+
+    assert_equal ["linux bytes", "gem bytes"], registry.pushed
+  end
+
+  def test_holds_no_gem_back_for_a_gem_of_another_name
+    registry = FakeRegistry.new(["No."])
+    run_step({ "v1.2.0" => { "invoice-cli-1.2.0-x86_64-linux.gem" => "linux bytes" }.merge(GEM) }, registry)
+
+    assert_equal ["linux bytes", "gem bytes"], registry.pushed
+  end
+
+  def test_holds_the_gem_for_every_platform_back_for_a_platforms_gem_of_another_version
+    registry = FakeRegistry.new
+    run_step({ "v1.2.0" => GEM.merge("invoice-1.1.0-x86_64-linux.gem" => "linux bytes") }, registry)
+
+    assert_empty registry.pushed
   end
 
   def test_says_what_it_pushed

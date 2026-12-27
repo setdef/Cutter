@@ -219,6 +219,39 @@ module Cutter
     private def files: () -> Array[GitHub::ReleaseFile]
   end
 
+  # How `gem build` names the files of the gems of one version.
+  class GemNaming
+    # Matches a gem's name.
+    NAME: Regexp
+
+    # Matches a version other than the release's, as a file's name may have
+    # one.
+    VERSION: Regexp
+
+    # Reads the files of the release of `version`.
+    def initialize: (Version version) -> void
+
+    # The version as RubyGems spells it, such as `2.0.0.pre.beta.1`.
+    attr_reader spelled: String
+
+    # Returns `files` by the name of the gem that each is for. A file that
+    # has another version in its name goes under the name before that
+    # version, and a file that is named for no gem under its file's name.
+    def by_gem: (Array[GitHub::ReleaseFile] files) -> Hash[String, Array[GitHub::ReleaseFile]]
+
+    # Returns true when `file` is named for a gem of the version.
+    def versioned?: (String file) -> bool
+
+    # Returns `files`, the files of `gem`, in two lists: those for one
+    # platform each, and the one for the platform `ruby`.
+    def ruby_apart: (String gem, Array[GitHub::ReleaseFile] files) -> [Array[GitHub::ReleaseFile], Array[GitHub::ReleaseFile]]
+
+    @named: Regexp
+    @gem: Regexp
+
+    private def gem_of: (String file) -> String
+  end
+
   # One gem of a release, in a file for each of its platforms.
   class ReleasedGem
     # Keeps how a push went from everyone, since a person who pushes a gem
@@ -230,12 +263,10 @@ module Cutter
     # The one Untold that every push uses.
     UNTOLD: Untold
 
-    # Matches a gem's name.
-    NAME: Regexp
-
     # Returns a gem for each name among `files`, gems of the release of
-    # `version`, as `gem build` names them. A file named for no gem of the
-    # version is a gem of its own, under the file's name.
+    # `version`, as `gem build` names them. A file that has another version
+    # in its name is a file of the gem of that name, and any other file is a
+    # gem of its own, under the file's name.
     def self.of: (Version version, Array[GitHub::ReleaseFile] files) -> Array[ReleasedGem]
 
     # Holds the `files` of the gem `name` in the release of `version`.
@@ -258,12 +289,33 @@ module Cutter
 
     # Pushes each file, as GemFile#push does, through `files` and
     # `registry`, writing how each went through `step`, and returns the
-    # problems.
+    # problems. The file of the gem for the platform `ruby`, such as
+    # `invoice-1.2.0.gem`, goes by PlatformGemsFirst.
     def push: (_ReleaseFiles files, _Registry registry, ?_PushNews step) -> Array[String]
 
     @files: Array[GitHub::ReleaseFile]
+    @naming: GemNaming
 
-    private def spelled: () -> String
+    private def gem_files: (Array[GitHub::ReleaseFile] found, _PushNews step) -> Hash[String, GemFile]
+  end
+
+  # The order that the files of one gem go to RubyGems.org in: the one for
+  # the platform `ruby` goes only once every other is there.
+  class PlatformGemsFirst
+    # Holds `platforms`, the files for one platform each, and `for_ruby`, the
+    # file for the platform `ruby`, if any, each by its file's name.
+    def initialize: (Hash[String, GemFile] platforms, Hash[String, GemFile] for_ruby) -> void
+
+    # Pushes the files in `platforms`, and then the one in `for_ruby`, as
+    # GemFile#push does, and returns the problems. When a file of `platforms`
+    # gave one, it doesn't push the file in `for_ruby`, and gives a problem that
+    # says so and why.
+    def push: (_ReleaseFiles files, _Registry registry) -> Array[String]
+
+    @platforms: Hash[String, GemFile]
+    @for_ruby: Hash[String, GemFile]
+
+    private def last: (Array[String] missing, _ReleaseFiles files, _Registry registry) -> Array[String]
   end
 
   # RubyGems.org, the registry of Ruby's gems.
