@@ -1,0 +1,318 @@
+module Cutter
+  # One release that the run published, whose wheels go to PyPI.
+  class PyPIRelease
+    # Holds the release of `tag`, whose files are in the folder of the
+    # artifact that `prefix`, its tag prefix, gives. Raises ArgumentError as
+    # ReleaseTag.version does.
+    def initialize: (String prefix, String tag, Step step) -> void
+
+    # Returns the key of the release's issue, as Issues::Concern takes it.
+    def key: () -> String
+
+    # Returns the tag.
+    def to_s: () -> String
+
+    # Publishes the release's wheels in `artifact`, and returns what kept it
+    # from any. Writes a notice for a release of one of several packages that
+    # has nothing for PyPI.
+    def publish: (BuiltFiles artifact, PyPI::_Publishing publishing) -> Array[String]
+
+    @prefix: String
+    @tag: String
+    @version: Version
+    @step: Step
+
+    private def none: (BuiltFiles artifact) -> Array[String]
+  end
+
+  # The issue of a release whose wheels PyPI doesn't have.
+  module UnpublishedWheels
+    # The page that describes the PyPI action, which an issue links.
+    REFERENCE: String
+
+    # What to do about most problems.
+    AGAIN: String
+
+    # Until when doing it helps.
+    LATE: String
+
+    # What to do about a project that nobody has set up.
+    SETUP: String
+
+    # Returns what tells a person of a `releases` input that Cutter can't
+    # read.
+    def self.unread: () -> UnreadReleases
+
+    # Returns what a warning says of `release`, before the problem.
+    def self.failure: (PyPIRelease release) -> String
+
+    # Returns the concern of `release` for `problems`.
+    def self.concern: (PyPIRelease release, Array[String] problems) -> Issues::Concern
+  end
+
+  # What Cutter's PyPI action needs of PyPI, of uv, and of the wheels.
+  module PyPI
+    # Where a release's wheels go: Publishing, or Unready without uv.
+    interface _Publishing
+      # Publishes `wheels`, the wheels of `version`, and returns what kept it
+      # from any.
+      def problems: (Array[Wheel] wheels, Version version) -> Array[String]
+    end
+
+    # What PyPI is asked: Index.
+    interface _Index
+      # Returns the SHA-256 of each file of `project` that PyPI has, by its
+      # name, or nil when it has no such project. Raises Refusal, or
+      # GitHub::Error.
+      def files: (String project) -> Hash[String, String]?
+
+      # Returns the token that PyPI gives for GitHub's `id_token`. Makes the
+      # project of a pending publisher that matches it. Raises Refusal, or
+      # GitHub::Error.
+      def token: (String id_token) -> String
+    end
+
+    # What reads and uploads a wheel: Program.
+    interface _Program
+      # Returns what is wrong with `wheel`, or nil. Uploads nothing.
+      def check: (Wheel wheel) -> String?
+
+      # Uploads `wheel` with `token`, and returns nil, or what is wrong.
+      def publish: (Wheel wheel, String token) -> String?
+    end
+
+    # GitHub's ID tokens for the job: GitHub::IdToken.
+    interface _IdToken
+      # Returns the job's token for `audience`.
+      def for: (String audience) -> String
+    end
+
+    # What gives the token that uploads: Trust.
+    interface _Trust
+      # Returns a token that uploads to each project whose publisher matches
+      # the job.
+      def token: () -> String
+    end
+
+    # An answer of PyPI's, or a file, that Cutter can't go on with.
+    class Refusal < Unpublishable
+    end
+
+    # A wheel that a build made.
+    class Wheel
+      include _BuiltFile
+
+      # Matches the file name of a wheel, by its parts.
+      FORM: Regexp
+
+      # Matches a platform that says nothing of the Linux it needs, which PyPI
+      # refuses.
+      BARE_LINUX: Regexp
+
+      # Returns the project `name` as PyPI compares it.
+      def self.normal: (String name) -> String
+
+      # Reads the wheel at `path`.
+      def initialize: (String path) -> void
+
+      # The file's path.
+      attr_reader path: String
+
+      # Returns the file's name.
+      def to_s: () -> String
+
+      # Returns the name of its project, as PyPI compares it.
+      def project: () -> String
+
+      # Returns the file's size in bytes.
+      def size: () -> Integer
+
+      # Returns why the file can't be in a release of the version `released`,
+      # or nil.
+      def misfit: (Version released) -> String?
+
+      # Returns why PyPI refuses the file for its name, or nil.
+      def fault: () -> String?
+
+      @path: String
+      @parts: Hash[String, String?]
+      @integrity: String?
+
+      private def of?: (Version released) -> bool
+      private def stray: (Version released) -> String
+      private def stated: (String part) -> String
+      private def misnamed: () -> String?
+      private def foreign: () -> String?
+    end
+
+    # What FilesPreview says of PyPI.
+    module Channel
+      # Returns PyPI's name.
+      def self.to_s: () -> String
+
+      # Returns the wheel at `path`.
+      def self.file: (String path) -> Wheel
+
+      # Returns what to do for `project`, which PyPI doesn't have.
+      def self.unknown: (String project) -> String
+    end
+
+    # One of PyPI's answers.
+    class Answer
+      # Holds the `answer` to `request`.
+      def initialize: (Net::HTTPRequest request, Net::HTTPResponse answer) -> void
+
+      # Returns whether PyPI has no such thing.
+      def missing?: () -> bool
+
+      # Returns the JSON object in the answer. Raises #refusal for any other
+      # answer.
+      def object: () -> Hash[String, untyped]
+
+      # Returns the error for the answer, with its status, and PyPI's code for
+      # what is wrong, if any.
+      def refusal: () -> Refusal
+
+      @request: Net::HTTPRequest
+      @answer: Net::HTTPResponse
+
+      private def document: () -> Hash[String, untyped]?
+    end
+
+    # What PyPI tells anyone, and the token it gives a job.
+    class Index
+      include _Index
+
+      # How many seconds a request may take.
+      TIMEOUTS: Hash[Symbol, Numeric]
+
+      # The form of a list of files.
+      FILES: String
+
+      # Where PyPI gives a token for GitHub's.
+      MINT: String
+
+      # Asks PyPI at `url`, and writes each request to `log`.
+      def initialize: (String url, IO | StringIO log, ?timeouts: Hash[Symbol, Numeric]) -> void
+
+      @site: Site
+
+      private def ask: (Net::HTTPRequest request) -> Answer
+    end
+
+    # The program uv.
+    class Program
+      include _Program
+
+      # The options that keep uv from any setting but Cutter's.
+      ALONE: Array[String]
+
+      # Matches a cause in what uv says, whose group holds it.
+      CAUSE: Regexp
+
+      # Matches the title of a page, whose group holds it.
+      TITLE: Regexp
+
+      # The most characters of uv's that a message holds.
+      SAID: Integer
+
+      # Returns nil for a `status` of success, or what `said`, uv's output,
+      # gives as the cause.
+      def self.verdict: (String said, Process::Status status) -> String?
+
+      # Uploads to `url`, with `variables` added to uv's environment, and
+      # writes what uv does to `log`.
+      def initialize: (String url, Hash[String, String] variables, IO | StringIO log) -> void
+
+      @url: String
+      @variables: Hash[String, String]
+      @log: IO | StringIO
+
+      private def run: (Hash[String, String] secret, Array[String] words) -> String?
+    end
+
+    # The token that PyPI gives the job for GitHub's.
+    class Trust
+      include _Trust
+
+      # The audience that PyPI wants in GitHub's token.
+      AUDIENCE: String
+
+      # Asks GitHub through `id_token` and PyPI through `index`, and hides
+      # both tokens in the job's log through `step`.
+      def initialize: (_IdToken id_token, _Index index, Step step) -> void
+
+      @id_token: _IdToken
+      @index: _Index
+      @step: Step
+
+      private def masked: (String secret) -> String
+    end
+
+    # What PyPI has of a release's wheels.
+    class Stock
+      # Asks `index` for the files of each project of `wheels`.
+      def initialize: (Array[Wheel] wheels, _Index index) -> void
+
+      # Returns the wheels PyPI lacks.
+      def waiting: () -> Array[Wheel]
+
+      # Returns the wheels PyPI has.
+      def there: () -> Array[Wheel]
+
+      # Returns a problem for each wheel under whose name PyPI has another
+      # file.
+      def conflicts: () -> Array[String]
+
+      @held: Hash[Wheel, String?]
+    end
+
+    # The upload of a release's wheels, with one token.
+    class Shipment
+      # Uploads through `program` with `token`, and writes to `step`.
+      def initialize: (_Program program, String token, Step step) -> void
+
+      # Uploads `wheels`, of one project, the largest first, and returns what
+      # kept it from any. When PyPI refuses the first, uploads no other.
+      def problems: (Array[Wheel] wheels) -> Array[String]
+
+      @program: _Program
+      @token: String
+      @step: Step
+
+      private def unsent: (Array[Wheel] wheels) -> Array[String]
+      private def sent: (Wheel wheel) -> String?
+      private def held: (Array[Wheel] wheels) -> Array[String]
+    end
+
+    # Publishes a release's wheels.
+    class Publishing
+      include _Publishing
+
+      # Looks at `index`, gets a token from `trust`, uploads through
+      # `program`, and writes to `step`.
+      def initialize: (_Index index, _Trust trust, _Program program, Step step) -> void
+
+      @index: _Index
+      @trust: _Trust
+      @program: _Program
+      @step: Step
+
+      private def stocked: (Stock stock) -> Array[String]
+      private def shipped: (Array[Array[Wheel]] projects) -> Array[String]
+    end
+
+    # What a run without uv publishes: nothing.
+    class Unready
+      include _Publishing
+
+      # What the lack of uv means.
+      UVLESS: String
+
+      # Gives `text` as the problem of every release.
+      def initialize: (String text) -> void
+
+      @text: String
+    end
+  end
+end

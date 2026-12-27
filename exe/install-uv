@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Installs the uv that publishes in the PyPI action's job.
+exec "$(dirname "$0")/install-pinned" uv-linux-x64 uv "a uv"

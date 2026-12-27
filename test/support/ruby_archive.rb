@@ -11,11 +11,15 @@ module RubyArchive
   # share one, since a tar holds the time it was made, so each has a digest of
   # its own.
   PROGRAM = "#!/bin/sh\necho 'ruby 4.1.0'\n"
-  TAR = StringIO.new("".b).tap do |tar|
+
+  def self.holding(path)
+    tar = StringIO.new("".b)
     Gem::Package::TarWriter.new(tar) do |writer|
-      writer.add_file_simple("ruby-x86_64_linux/bin/ruby", 0o755, PROGRAM.bytesize) { it.write(PROGRAM) }
+      writer.add_file_simple(path, 0o755, PROGRAM.bytesize) { it.write(PROGRAM) }
     end
+    Zlib.gzip(tar.string)
   end
-  BYTES = Zlib.gzip(TAR.string).freeze
+
+  BYTES = holding("ruby-x86_64_linux/bin/ruby").freeze
   DIGEST = Digest::SHA256.hexdigest(BYTES).freeze
 end

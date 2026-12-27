@@ -17,6 +17,13 @@ class InstallRubyTest < Minitest::Test
     assert_equal "Downloading #{URL}\nruby 4.1.0\n", RubyInstall.of(PIN).output
   end
 
+  def test_takes_a_program_at_the_top_of_its_archive
+    archive = RubyArchive.holding("ruby-x86_64_linux/ruby")
+
+    assert_equal [0, "ROOT/temp/cutter-ruby\n", true],
+                 RubyInstall.of(PIN.with(digest: Digest::SHA256.hexdigest(archive)), archive).outcome
+  end
+
   def test_neither_unpacks_nor_runs_an_archive_with_another_digest
     assert_equal [1, "", false], RubyInstall.of(PIN.with(digest: OTHER)).outcome
   end

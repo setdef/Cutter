@@ -22,17 +22,17 @@ class RubyInstall
     cp archive "$2"
   SH
 
-  def self.of(pins)
-    Dir.mktmpdir { |root| Execution.new(root, pins.to_s).result }
+  def self.of(pins, archive = RubyArchive::BYTES)
+    Dir.mktmpdir { |root| Execution.new(root, pins.to_s, archive).result }
   end
 
   def outcome = [status, path, unpacked]
 
   class Execution
-    def initialize(root, pins)
+    def initialize(root, pins, archive)
       @root = root
       { "cutter/mise.toml" => pins, **SCRIPTS.transform_values { File.binread(it) }, "bin/curl" => CURL,
-        "temp/archive" => RubyArchive::BYTES, "temp/asked" => "", "path" => "" }.each { |name, text| write(name, text) }
+        "temp/archive" => archive, "temp/asked" => "", "path" => "" }.each { |name, text| write(name, text) }
     end
 
     def result

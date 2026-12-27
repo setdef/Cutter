@@ -1,0 +1,45 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require_relative "../lib/cutter/artifact_step"
+require_relative "../lib/cutter/built_files"
+require_relative "../lib/cutter/files_preview"
+require_relative "../lib/cutter/folder"
+require_relative "../lib/cutter/github/connection"
+require_relative "../lib/cutter/github/id_token"
+require_relative "../lib/cutter/github/issue_tracker"
+require_relative "../lib/cutter/issues"
+require_relative "../lib/cutter/pypi/channel"
+require_relative "../lib/cutter/pypi/index"
+require_relative "../lib/cutter/pypi/program"
+require_relative "../lib/cutter/pypi/publishing"
+require_relative "../lib/cutter/pypi/trust"
+require_relative "../lib/cutter/pypi/unready"
+require_relative "../lib/cutter/pypi_release"
+require_relative "../lib/cutter/step"
+require_relative "../lib/cutter/told_releases"
+require_relative "../lib/cutter/unpublished_wheels"
+
+# The run's token arrives on the first line of standard input, and the token
+# that asks GitHub for the job's ID token on the second, as for exe/rubygems.
+token, request_token = $stdin.read.to_s.split("\n", 2).map(&:strip)
+step_out = Cutter::Step.new(ENV, $stdout)
+connection = Cutter::GitHub::Connection.new(ENV.fetch("GITHUB_API_URL"), token.to_s, $stderr)
+desk = Cutter::Issues.ci_desk(ENV, Cutter::GitHub::IssueTracker.new(connection, ENV.fetch("GITHUB_REPOSITORY")),
+                              step_out)
+index = Cutter::PyPI::Index.new(ENV.fetch("CUTTER_PYPI_URL"), $stderr)
+id_token = Cutter::GitHub::IdToken.new(ENV.fetch("ACTIONS_ID_TOKEN_REQUEST_URL", ""), request_token.to_s, $stderr)
+publishing = Cutter::PyPI::Publishing.new(index, Cutter::PyPI::Trust.new(id_token, index, step_out),
+                                          Cutter::PyPI::Program.new(ENV.fetch("CUTTER_PYPI_UPLOAD_URL"), {}, $stderr),
+                                          step_out)
+publishing = Cutter::PyPI::Unready.new(Cutter::PyPI::Unready::UVLESS) unless ENV.fetch("CUTTER_UV") == "success"
+wheels = Cutter::BuiltFiles.new(ENV.fetch("CUTTER_ARTIFACT"), Cutter::Folder.new(ENV.fetch("CUTTER_ARTIFACT_PATH")),
+                                ".whl")
+told = Cutter::ToldReleases.new(desk, step_out, Cutter::UnpublishedWheels)
+exit(told.read do
+  step = Cutter::ArtifactStep.new(ENV.fetch("CUTTER_RELEASES"), Cutter::PyPIRelease, step_out)
+  next step.run(wheels, publishing, told) unless step.none?
+
+  Cutter::FilesPreview.new(Cutter::PyPI::Channel, index, step_out).show(wheels)
+  0
+end)

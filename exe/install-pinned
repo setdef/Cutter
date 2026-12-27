@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Installs a program that Cutter's workflows need, and puts it first on the
 # PATH of the job's later steps: install-pinned KEY NAME LABEL installs the
-# archive that mise.toml pins under KEY, whose bin/NAME is the program, which a
-# message calls LABEL. It runs in other people's jobs, before any Ruby of
+# archive that mise.toml pins under KEY, whose NAME, in bin or at its top, is
+# the program, which a message calls LABEL. It runs in other people's jobs, before any Ruby of
 # Cutter's is there, so it needs only what a Linux runner has. Nothing in the
 # archive is unpacked or run before its SHA-256 matches the one in mise.toml,
 # which comes from the commit of Cutter that the caller pinned.
@@ -36,5 +36,9 @@ fi
 mkdir "$folder"
 tar --extract --file "$folder.tar" --directory "$folder" --strip-components 1
 rm "$folder.tar"
-"$folder/bin/$name" --version
-echo "$RUNNER_TEMP/$folder/bin" >> "$GITHUB_PATH"
+programs="$RUNNER_TEMP/$folder"
+if [[ -d "$folder/bin" ]]; then
+  programs="$programs/bin"
+fi
+"$programs/$name" --version
+echo "$programs" >> "$GITHUB_PATH"

@@ -1,0 +1,72 @@
+name: Cutter for PyPI
+description: Publishes the wheels of the releases that Cutter's release workflow made to PyPI, with trusted publishing
+
+# PyPI takes no upload from a reusable workflow of another repository, since
+# it wants the job's workflow to be a file of the publisher's repository. So
+# this is a step in a job of the caller's.
+inputs:
+  releases:
+    description: >-
+      The release workflow's releases output, as needs.release.outputs.releases gives it: a JSON object that maps the
+      tag prefix of each release the run published to its tag, version, and commit. For each release, Cutter publishes
+      its wheels from the artifact to PyPI, with trusted publishing. With {}, Cutter publishes nothing, and says in the
+      summary what it would publish. For a value that is no such object, Cutter files an issue.
+    required: true
+  artifact:
+    description: >-
+      The name of the artifact that the run uploaded with its wheels. Cutter publishes its .whl files, and nothing else
+      in it. In a run that releases several packages of a repository, each one's files are in a folder named by its tag
+      prefix.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # A download that fails is no commit's fault, and the build cop reverts
+    # one for a job that fails twice on a branch, so in a run for a branch it
+    # leaves the wheels to a person.
+    - name: Install Ruby
+      id: ruby
+      continue-on-error: ${{ github.ref_type == 'branch' }}
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/../exe/install-ruby"'
+    - name: Leave the wheels to a person
+      if: steps.ruby.outcome != 'success'
+      shell: bash
+      run: |
+        message="Cutter's Ruby could not be downloaded, so nothing went to PyPI; run this job of this run again"
+        echo "::warning::$message"
+        echo "$message" >> "$GITHUB_STEP_SUMMARY"
+    # The last step files an issue when uv or the artifact is missing.
+    - name: Install uv
+      id: uv
+      if: steps.ruby.outcome == 'success'
+      continue-on-error: true
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/../exe/install-uv"'
+    - name: Download the wheels
+      if: steps.ruby.outcome == 'success'
+      continue-on-error: true
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: ${{ inputs.artifact }}
+        path: ${{ runner.temp }}/cutter-wheels
+    - name: Publish to PyPI
+      if: steps.ruby.outcome == 'success'
+      shell: bash
+      env:
+        CUTTER_GITHUB_TOKEN: ${{ github.token }}
+        CUTTER_RELEASES: ${{ inputs.releases }}
+        CUTTER_ARTIFACT: ${{ inputs.artifact }}
+        CUTTER_ARTIFACT_PATH: ${{ runner.temp }}/cutter-wheels
+        CUTTER_UV: ${{ steps.uv.outcome }}
+        CUTTER_PYPI_URL: https://pypi.org
+        CUTTER_PYPI_UPLOAD_URL: https://upload.pypi.org/legacy/
+        CUTTER_ISSUES: "true"
+      # The run's token goes in on standard input, and the token that asks for
+      # the job's ID token, which the runner sets in every step's environment,
+      # on the line after it; `env -u` leaves both out of the environment of
+      # the Ruby process.
+      run: >-
+        printf '%s\n%s' "$CUTTER_GITHUB_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" |
+        env -u CUTTER_GITHUB_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_TOKEN ruby "$GITHUB_ACTION_PATH/../exe/pypi"
