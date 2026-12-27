@@ -1,13 +1,16 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+require_relative "../lib/cutter/folder"
 require_relative "../lib/cutter/github/connection"
 require_relative "../lib/cutter/github/id_token"
 require_relative "../lib/cutter/github/issue_tracker"
 require_relative "../lib/cutter/github/published_files"
 require_relative "../lib/cutter/issues"
 require_relative "../lib/cutter/rubygems/api"
+require_relative "../lib/cutter/rubygems/catalog"
 require_relative "../lib/cutter/rubygems/host"
+require_relative "../lib/cutter/rubygems/preview"
 require_relative "../lib/cutter/rubygems/trusted_publishing"
 require_relative "../lib/cutter/rubygems_step"
 require_relative "../lib/cutter/step"
@@ -21,7 +24,7 @@ repository = ENV.fetch("GITHUB_REPOSITORY")
 step_out = Cutter::Step.new(ENV, $stdout)
 connection = Cutter::GitHub::Connection.new(ENV.fetch("GITHUB_API_URL"), token.to_s, $stderr)
 id_token = Cutter::GitHub::IdToken.new(ENV.fetch("ACTIONS_ID_TOKEN_REQUEST_URL", ""), request_token.to_s, $stderr)
-host = Cutter::RubyGems::Host.new(Cutter::RubyGems::Api.new(ENV.fetch("CUTTER_RUBYGEMS_URL"), $stderr))
+api = Cutter::RubyGems::Api.new(ENV.fetch("CUTTER_RUBYGEMS_URL"), $stderr)
 desk = Cutter::Issues.ci_desk(ENV, Cutter::GitHub::IssueTracker.new(connection, repository), step_out)
 begin
   step = Cutter::RubyGemsStep.new(ENV.fetch("CUTTER_RELEASES"), step_out, desk)
@@ -30,5 +33,12 @@ rescue ArgumentError => e
   step_out.warning(e.message)
   exit desk.settle([Cutter::UnpublishedGems.unread.concern(e.message)], [], 0)
 end
-exit step.run(Cutter::GitHub::PublishedFiles.new(connection, repository),
-              Cutter::RubyGems::TrustedPublishing.new(id_token, host, step_out))
+unless step.none?
+  host = Cutter::RubyGems::Host.new(api)
+  exit step.run(Cutter::GitHub::PublishedFiles.new(connection, repository),
+                Cutter::RubyGems::TrustedPublishing.new(id_token, host, step_out))
+end
+# A caller who asks for no preview gives no artifact.
+exit if ENV.fetch("CUTTER_ARTIFACT").empty?
+Cutter::RubyGems::Preview.new(Cutter::RubyGems::Catalog.new(api), step_out)
+                         .show(Cutter::Folder.new(ENV.fetch("CUTTER_ARTIFACT_PATH")))

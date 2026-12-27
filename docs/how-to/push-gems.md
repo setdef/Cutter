@@ -74,6 +74,63 @@ Your next release, such as 0.2.0, runs the `rubygems` job after the `release` jo
 
 When the job can't publish a gem, it files an issue in your repository titled ``Cutter can't publish `v0.2.0` to RubyGems.org``, with the reason, and succeeds. Put the cause right, then run the `rubygems` job of that run again: [What a run says](../reference/rubygems.md#what-a-run-says).
 
+## See what Cutter would publish
+
+To see which gems a build would put on RubyGems.org before you release it, let yourself ask for it when you start the workflow by hand:
+
+1. Give your CI workflow an input that a person sets, under its `on:`:
+
+   <!--
+   SPDX-SnippetBegin
+   SPDX-License-Identifier: MIT-0
+   SPDX-SnippetCopyrightText: 2026 setdef
+   -->
+   ```yaml
+     workflow_dispatch:
+       inputs:
+         preview:
+           description: Say what Cutter would publish
+           type: boolean
+           default: false
+   ```
+   <!-- SPDX-SnippetEnd -->
+
+2. Start the `rubygems` job when it is set, and give the job the artifact that your `release` job publishes, here `gems`:
+
+   <!--
+   SPDX-SnippetBegin
+   SPDX-License-Identifier: MIT-0
+   SPDX-SnippetCopyrightText: 2026 setdef
+   -->
+   ```yaml
+     rubygems:
+       needs: release
+       if: needs.release.outputs.published == 'true' || inputs.preview
+       uses: setdef/Cutter/.github/workflows/rubygems.yml@v2.4.0
+       permissions:
+         contents: read
+         id-token: write
+         issues: write
+       with:
+         releases: ${{ needs.release.outputs.releases }}
+         artifact: gems
+   ```
+   <!-- SPDX-SnippetEnd -->
+
+3. Push your work to a branch, and start the workflow there:
+
+   <!--
+   SPDX-SnippetBegin
+   SPDX-License-Identifier: MIT-0
+   SPDX-SnippetCopyrightText: 2026 setdef
+   -->
+   ```zsh
+   gh workflow run ci.yml --ref try-my-gem -f preview=true
+   ```
+   <!-- SPDX-SnippetEnd -->
+
+The job's summary then has a line for each gem, such as `Cutter would publish invoice-0.2.0.gem to RubyGems.org.` Cutter releases nothing from such a branch. On trunk, a run that passes releases what your changelog calls for, and the job publishes that. In a run where nobody asked for a preview, and that didn't release anything, GitHub skips the job.
+
 ## Let only some runs push
 
 Every run of a workflow in your repository that calls Cutter's `rubygems.yml` can ask RubyGems.org for a key, whichever branch or tag it runs for. To limit pushes to the runs you choose, keep the job in a GitHub environment:

@@ -8,9 +8,18 @@ on:
           The release workflow's releases output, as needs.release.outputs.releases gives it: a JSON object that
           maps the tag prefix of each release the run published to its tag, version, and commit. For each release,
           Cutter pushes every file of the release GitHub published whose name ends in .gem to RubyGems.org, with
-          trusted publishing. {} pushes nothing. For a value that is no such object, Cutter files an issue.
+          trusted publishing. {} publishes nothing. For a value that is no such object, Cutter files an issue.
         required: true
         type: string
+      artifact:
+        description: >-
+          The name of the artifact with your gems, the one that the release workflow publishes. When releases is
+          {}, Cutter says in the summary which of its gems it would publish, and which RubyGems.org has already,
+          and publishes nothing. Empty, the default, means no such preview. A run that released something takes
+          its gems from the release, whatever this is.
+        required: false
+        type: string
+        default: ""
       environment:
         description: >-
           The name of an environment of the calling repository that the job references, with deployment: false,
@@ -63,11 +72,20 @@ jobs:
           message="Cutter or its Ruby could not be downloaded, so no gem went to RubyGems.org; run the rubygems job of this run again"
           echo "::warning::$message"
           echo "$message" >> "$GITHUB_STEP_SUMMARY"
+      - name: Download the gems for the preview
+        if: steps.ruby.outcome == 'success' && inputs.artifact != '' && inputs.releases == '{}'
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.artifact }}
+          path: ${{ runner.temp }}/cutter-gems
       - name: Publish to RubyGems.org
         if: steps.ruby.outcome == 'success'
         env:
           CUTTER_GITHUB_TOKEN: ${{ github.token }}
           CUTTER_RELEASES: ${{ inputs.releases }}
+          CUTTER_ARTIFACT: ${{ inputs.artifact }}
+          CUTTER_ARTIFACT_PATH: ${{ runner.temp }}/cutter-gems
           CUTTER_RUBYGEMS_URL: https://rubygems.org
           CUTTER_ISSUES: "true"
         # The run's token goes in on standard input, and the token that asks

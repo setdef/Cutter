@@ -17,6 +17,9 @@ module Cutter
     # filed.
     def run: (_ReleaseFiles files, _Registry registry) -> Integer
 
+    # Returns whether the run released nothing.
+    def none?: () -> bool
+
     @releases: Array[GemRelease]
     @step: Step
     @desk: Issues::_Desk
@@ -344,6 +347,59 @@ module Cutter
       def files: (String gem) -> Array[String]?
 
       @api: Api
+    end
+
+    # What Preview asks RubyGems.org, which Catalog answers.
+    interface _Catalog
+      # Returns what Catalog#files does.
+      def files: (String gem) -> Array[String]?
+    end
+
+    # A gem that a build made.
+    class BuiltGem
+      # Matches a name that may go into the path of a request.
+      NAME: Regexp
+
+      # What a Refusal says of a folder with no gem.
+      NONE: String
+
+      # Returns each gem of `folder`, at any depth. Raises Refusal when there
+      # is none.
+      def self.all: (Folder folder) -> Array[BuiltGem]
+
+      # Reads the gem at `path`.
+      def initialize: (String path) -> void
+
+      # Returns the gem's name, as the gem states it. Raises Refusal for a
+      # file that is no gem.
+      def name: () -> String
+
+      # Returns whether Cutter would publish the gem, for the summary, given
+      # the file names of the gems that RubyGems.org has.
+      def line: (Array[String] held) -> String
+
+      @path: String
+      @name: String?
+
+      private def file: () -> String
+      private def stated: () -> String
+    end
+
+    # What a run would publish, for a run that released nothing.
+    class Preview
+      # Looks at `catalog`, and writes to `step`.
+      def initialize: (_Catalog catalog, Step step) -> void
+
+      # Writes in the summary which gems of `folder` Cutter would publish, and
+      # which RubyGems.org has. Publishes nothing, and fails for nothing.
+      def show: (Folder folder) -> void
+
+      @catalog: _Catalog
+      @step: Step
+
+      private def lines: (Folder folder) -> Array[String]
+      private def said: (String name, Array[BuiltGem] gems) -> Array[String]
+      private def unknown: (String name) -> String
     end
 
     # The trusted publisher that Cutter's RubyGems.org workflow needs.

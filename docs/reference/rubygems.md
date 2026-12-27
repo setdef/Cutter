@@ -29,6 +29,8 @@ Pin Cutter at a release's tag, as [Pinning Cutter](README.md#pinning-cutter) say
 
 The job starts after `release` has ended, so the `release` job's check of the run's other jobs doesn't count it. Without the `if:` line, the job runs in every run, and pushes nothing when the run published nothing, since `releases` is then `{}`.
 
+To see what a build would publish before you release it, give the `artifact` input too, and start the job when you ask for it: [See what Cutter would publish](../how-to/push-gems.md#see-what-cutter-would-publish).
+
 ## Set up RubyGems.org
 
 RubyGems.org gives a key only for a token that a trusted publisher of the gem matches. [`cutter connect rubygems`](cli.md#rubygemsorg) creates the gem if need be, and adds the publisher. To add it yourself, on the gem's page on RubyGems.org, choose **Trusted publishers**, then **Create**, and give these values:
@@ -59,6 +61,8 @@ When RubyGems.org has the gem's version already, the run doesn't push that file,
 
 A release whose gems the run can't all push gets a warning for each problem, and an issue titled ``Cutter can't publish `v1.2.0` to RubyGems.org``, and the job succeeds. A red job after the release would send the [build cop](build-cop.md) after the commit that the run released. Put right what the issue says, then run the `rubygems` job of that run again: it pushes what RubyGems.org lacks, and closes the issue once every gem of the release is pushed. No later run pushes that release by itself.
 
+With `releases: {}` and an [`artifact`](#inputs), the run publishes nothing and doesn't ask for a key. It reads each file of the artifact whose name ends in `.gem`, at any depth, asks RubyGems.org which versions of the gem it has, and writes a line of the summary for each file, as [What a run says](#what-a-run-says) lists.
+
 For a `releases` input that isn't an object of releases with tags, the run pushes nothing, warns, and files the issue `Cutter can't tell which releases to publish to RubyGems.org`. The next release whose input Cutter can read closes it.
 
 ## Inputs
@@ -66,6 +70,7 @@ For a `releases` input that isn't an object of releases with tags, the run pushe
 | Input | Type | Default | What it is |
 | - | - | - | - |
 | `releases` | string, required | | The [`releases`](release.md#outputs) output of your `release` job, passed as `needs.release.outputs.releases`. With `{}`, the run pushes nothing. |
+| `artifact` | string | empty | The name of the artifact with your gems, the same one that you give the [release workflow](release.md#inputs). The run reads it only when `releases` is `{}`, to say what it would publish. A run that published a release takes the gems from GitHub, whatever this input is. Empty means that a run with `{}` says nothing. |
 | `environment` | string | empty | The name of an environment of your repository that the job references, with the option `deployment: false`, so GitHub doesn't create a deployment. A trusted publisher with the environment's name matches the job's token only then, and the environment's rules for branches and tags decide which runs may push. GitHub creates an environment that doesn't exist yet. Empty means none. |
 
 The environment's rules apply to every run of the job. With a required reviewer or a wait timer, each run waits, and a deployment branch or tag rule has to allow trunk, your `release/X.Y` branches, and your version tags, as for the release workflow's [`app-environment`](release.md#a-github-app).
@@ -86,6 +91,11 @@ The workflow's job asks for all three, and GitHub doesn't start a run of your CI
 
 | Message | Kind | Cause |
 | - | - | - |
+| `Cutter would publish invoice-1.2.0.gem to RubyGems.org.` | summary | The run didn't publish a release, and the artifact holds a gem whose version RubyGems.org lacks. Nothing was published. |
+| `RubyGems.org has invoice-1.2.0.gem already.` | summary | The run didn't publish a release, and RubyGems.org has the version of the gem in the artifact, for its platform. |
+| `RubyGems.org doesn't have invoice yet. Once GitHub has a release with it, run cutter connect rubygems invoice, which publishes it.` | summary | The run didn't publish a release, and RubyGems.org has no version of the gem in the artifact. |
+| `Cutter can't tell what it would publish to RubyGems.org: no artifact of this run with the name you gave holds a file whose name ends in .gem` | summary | The run has no artifact with the name in the `artifact` input, or the artifact has no gem in it. |
+| `Cutter can't tell what it would publish to RubyGems.org: invoice-1.2.0.gem is no gem that RubyGems can read` | summary | A file of the artifact isn't a gem, or a request to RubyGems.org failed. The job succeeds, and Cutter doesn't file an issue. |
 | `RubyGems.org has the version of invoice-1.2.0.gem already, so Cutter published nothing of it` | notice | RubyGems.org answered 409 to the push, as after a run of the job again, or after a person pushed the version. |
 | `Cutter can't publish v1.2.0 to RubyGems.org: GitHub has no published release of v1.2.0` | warning | GitHub has no published release of the tag. Cutter files the issue. |
 | `Cutter can't publish v1.2.0 to RubyGems.org: the release v1.2.0 has no file whose name ends in .gem` | warning | The artifact that the release published holds no gem. Cutter files the issue. |
@@ -104,11 +114,11 @@ In a run for a branch, neither a failed download nor an issue that GitHub refuse
 ## What it doesn't do
 
 - **Create a gem on RubyGems.org.** [`cutter connect rubygems`](cli.md#rubygemsorg) does, once for each gem.
-- **Push a file that GitHub didn't publish.** It pushes from the GitHub release, never from the run's artifact, so what RubyGems.org serves is what the release's page lists.
+- **Push a file that GitHub didn't publish.** It pushes from the GitHub release, never from the run's artifact, which it reads for a preview alone, so what RubyGems.org serves is what the release's page lists.
 - **Attest a gem.** It pushes the gem without a Sigstore attestation.
 - **Push a release on a later run.** Only the run that published a release, or that run's `rubygems` job run again, pushes it.
 - **Push to any registry but RubyGems.org.** A job of yours after `release` can publish the same files elsewhere.
 
 ## Cost
 
-A run makes one request to GitHub for each release, one download of each of its gems, one request for the job's token, one exchange with RubyGems.org, and one push of each gem. A run that pushes nothing doesn't ask for a token or a key.
+A run makes one request to GitHub for each release, one download of each of its gems, one request for the job's token, one exchange with RubyGems.org, and one push of each gem. A run that says what it would publish downloads the artifact, and makes one request to RubyGems.org for each gem name in it. A run that pushes nothing doesn't ask for a token or a key.

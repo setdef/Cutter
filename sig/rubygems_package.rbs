@@ -1,4 +1,4 @@
-# The part of RubyGems' archive reader that Cutter uses, which rbs declares
+# The part of RubyGems' reader of gems that Cutter uses, which rbs declares
 # nothing of.
 module Gem
   # RubyGems' reader of a gem, whose tar reader takes any tar.
@@ -6,6 +6,13 @@ module Gem
     # Raised for an archive that is no whole tar.
     class Error < StandardError
     end
+
+    # Reads the gem at `path`.
+    def initialize: (String path) -> void
+
+    # Checks the gem's files against its checksums, and returns what it states
+    # of itself. Raises Error for a file that is no whole gem.
+    def spec: () -> Specification
 
     # Reads the entries of a tar.
     class TarReader
@@ -26,5 +33,11 @@ module Gem
         def read: () -> String?
       end
     end
+  end
+
+  # What a gem states of itself, which RubyGems' own class holds.
+  class Specification
+    # Returns the gem's name.
+    def name: () -> String?
   end
 end

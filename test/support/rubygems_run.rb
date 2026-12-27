@@ -40,7 +40,7 @@ class RubyGemsRun
 
   def self.execute(url, overrides)
     environment = { "GITHUB_API_URL" => url, "ACTIONS_ID_TOKEN_REQUEST_URL" => "#{url}/idtoken?api-version=2.0",
-                    "CUTTER_RUBYGEMS_URL" => url,
+                    "CUTTER_RUBYGEMS_URL" => url, "CUTTER_ARTIFACT" => "", "CUTTER_ARTIFACT_PATH" => "",
                     "CUTTER_GITHUB_TOKEN" => "from-environment",
                     "ACTIONS_ID_TOKEN_REQUEST_TOKEN" => "request-from-environment" }
     SummarizedRun.of(EXE, INPUT, environment.merge(overrides))

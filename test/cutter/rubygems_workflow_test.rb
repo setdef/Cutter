@@ -18,6 +18,13 @@ class RubyGemsWorkflowTest < Minitest::Test
                  PUSH.fetch("env").values_at("CUTTER_RELEASES", "CUTTER_RUBYGEMS_URL", "CUTTER_ISSUES")
   end
 
+  def test_downloads_the_gems_for_a_preview_alone_and_fails_for_none
+    download = JOB.fetch("steps").find { it["name"] == "Download the gems for the preview" }
+
+    assert_equal ["steps.ruby.outcome == 'success' && inputs.artifact != '' && inputs.releases == '{}'", true],
+                 download.values_at("if", "continue-on-error")
+  end
+
   def test_hands_both_tokens_to_ruby_on_standard_input_and_out_of_its_environment
     assert_equal "printf '%s\\n%s' \"$CUTTER_GITHUB_TOKEN\" \"$ACTIONS_ID_TOKEN_REQUEST_TOKEN\" | " \
                  "env -u CUTTER_GITHUB_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_TOKEN ruby cutter/exe/rubygems",

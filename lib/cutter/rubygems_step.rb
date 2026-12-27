@@ -13,6 +13,8 @@ module Cutter
       @desk = desk
     end
 
+    def none? = @releases.empty?
+
     def run(files, registry)
       ToldReleases.new(@desk, @step, UnpublishedGems).settle(@releases) { it.push(files, registry) }
     end
