@@ -1,0 +1,19 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "tmpdir"
+require_relative "../lib/cutter/recipes/job"
+require_relative "../lib/cutter/scoop/buckets"
+require_relative "../lib/cutter/scoop/channel"
+require_relative "../lib/cutter/scoop/validator"
+
+# The run's token arrives on the first line of standard input, and the deploy
+# key on the lines after it: never in the environment, which every process
+# this one starts would inherit.
+job = Cutter::Recipes::Job.new(Cutter::Scoop::CHANNEL, ENV, $stdin.read.to_s, [$stdout, $stderr])
+buckets = lambda do |repositories, &publish|
+  Cutter::Scoop::Validator.with(ENV.fetch("CUTTER_PWSH"), ENV.fetch("CUTTER_SCOOP"), $stderr) do |validator|
+    Dir.mktmpdir { publish.call(Cutter::Scoop::Buckets.new(repositories, validator, it)) }
+  end
+end
+exit(job.status(ENV.fetch("CUTTER_BUCKET"), "scoop-bucket", buckets))

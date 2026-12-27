@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Downloads what the Scoop workflow's job checks a manifest with, as Scoop's
+# bucket tests do: the schema and the validator, in the folder cutter-scoop of
+# the runner's temporary folder, laid out as in Scoop's repository.
+set -euo pipefail
+
+scripts="$(cd "$(dirname "$0")" && pwd)"
+scoop="$RUNNER_TEMP/cutter-scoop"
+libraries="$scoop/supporting/validator/bin"
+
+mkdir -p "$libraries"
+"$scripts/download-pinned" scoop-schema "Scoop's schema" "$scoop/schema.json"
+"$scripts/download-pinned" scoop-json "Scoop's Newtonsoft.Json" "$libraries/Newtonsoft.Json.dll"
+"$scripts/download-pinned" scoop-json-schema "Scoop's Newtonsoft.Json.Schema" "$libraries/Newtonsoft.Json.Schema.dll"
+"$scripts/download-pinned" scoop-validator "Scoop's validator" "$libraries/Scoop.Validator.dll"

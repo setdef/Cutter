@@ -19,6 +19,14 @@ class HomebrewRun
   # holds another token, which Cutter must not read.
   INPUT = "run-token\n#{KEY}".freeze
 
+  def self.recipes = InvoiceFormula
+
+  def self.repository = "acme/homebrew-tap"
+
+  def self.trunk = HomebrewTap
+
+  def self.exe = EXE
+
   def self.run(overrides = {}, input: INPUT)
     GitHubStandIn.open do |stand_in|
       answer(stand_in)
@@ -27,19 +35,21 @@ class HomebrewRun
     end
   end
 
-  def self.with_tap(&) = HomebrewTap.open("acme/homebrew-tap", { InvoiceFormula::PATH => InvoiceFormula::TEXT }, &)
+  def self.with_tap(&) = trunk.open(repository, { recipes::PATH => recipes::TEXT }, &)
 
   def self.answer(stand_in)
-    assets = InvoiceFormula::FILES.map { { "name" => it, "url" => "", "digest" => "sha256:#{'e' * 64}" } }
-    { "/invoice/releases/tags/v1.3.0" => { "assets" => assets }, "/homebrew-tap" => { "default_branch" => "trunk" },
+    assets = recipes::FILES.map { { "name" => it, "url" => "", "digest" => "sha256:#{'e' * 64}" } }
+    { "/invoice/releases/tags/v1.3.0" => { "assets" => assets },
+      "/#{File.basename(repository)}" => { "default_branch" => "trunk" },
       "/invoice" => { "full_name" => "a/b" } }.each { |path, said| stand_in.on("GET /repos/acme#{path}", said) }
     stand_in.on("GET /meta", { "ssh_keys" => ["ssh-ed25519 AAAA"] })
   end
 
   def self.of(tap, variables, input)
-    ended = SummarizedRun.of(EXE, input, { "CUTTER_RELEASES" => RELEASES, "CUTTER_GITHUB_TOKEN" => "from-environment",
-                                           **tap.variables, **variables })
-    new(*ended, tap.asked, tap.file(InvoiceFormula::PATH))
+    variables = { "CUTTER_RELEASES" => RELEASES, "CUTTER_GITHUB_TOKEN" => "from-environment", **tap.variables,
+                  **variables }
+    ended = SummarizedRun.of(exe, input, variables)
+    new(*ended, tap.asked, tap.file(recipes::PATH))
   end
 
   def output = out + err + summary

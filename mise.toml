@@ -48,3 +48,13 @@ uv-linux-x64 = { url = "https://github.com/astral-sh/uv/releases/download/0.13.8
 [_.winget-job]
 winget-bundle = { url = "https://github.com/microsoft/winget-cli/releases/download/v1.30.320/Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle", checksum = "sha256:b2e5161a4e767b18965712a709ddb1b9c01e277a315deb0e125637fa2e627a3c" }
 winget-dependencies = { url = "https://github.com/microsoft/winget-cli/releases/download/v1.30.320/DesktopAppInstaller_Dependencies.zip", checksum = "sha256:30201a7a84d2204ec2f22729794f86f726cde5c6f33437d1e54a2bc113b500a0" }
+
+# The check of Scoop's bucket tests, which exe/install-scoop downloads for the
+# Scoop workflow's job: the schema of a manifest, and the validator with the
+# two libraries beside it, all from one commit of Scoop. Each checksum is the
+# SHA-256 of that commit's file.
+[_.scoop-job]
+scoop-schema = { url = "https://raw.githubusercontent.com/ScoopInstaller/Scoop/fdd8f6a77e42e9650a53b0a6f033b92f263e6dc5/schema.json", checksum = "sha256:64ec829c70758d3fba2c8c168a5901a64408a6493efda25f172b0fe4505caac0" }
+scoop-json = { url = "https://raw.githubusercontent.com/ScoopInstaller/Scoop/fdd8f6a77e42e9650a53b0a6f033b92f263e6dc5/supporting/validator/bin/Newtonsoft.Json.dll", checksum = "sha256:f0c07af0e84d4dd4da4bd7823ba4535bc0481b3bf623ed40b659b68147a6bb75" }
+scoop-json-schema = { url = "https://raw.githubusercontent.com/ScoopInstaller/Scoop/fdd8f6a77e42e9650a53b0a6f033b92f263e6dc5/supporting/validator/bin/Newtonsoft.Json.Schema.dll", checksum = "sha256:7496d5349a123a6e3696085662b2ff17b156ccdb0e30e0c396ac72d2da36ce1c" }
+scoop-validator = { url = "https://raw.githubusercontent.com/ScoopInstaller/Scoop/fdd8f6a77e42e9650a53b0a6f033b92f263e6dc5/supporting/validator/bin/Scoop.Validator.dll", checksum = "sha256:83b1006443e8c340ca4c631614fc2ce0d5cb9a28c851e3b59724299f58b1397f" }

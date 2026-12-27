@@ -26,9 +26,11 @@ class HomebrewTap < BareTrunk
 
   def log_of_brew = File.join(root, LOG)
 
-  def brew
-    path = File.join(root, "brew")
-    File.write(path, "#!/bin/sh\n{ env; echo \"$@\"; } >> '#{log_of_brew}'\n", perm: 0o755)
+  def brew = program("brew", "")
+
+  def program(name, more)
+    path = File.join(root, name)
+    File.write(path, "#!/bin/sh\n{ env; echo \"$@\"; } >> '#{log_of_brew}'\n#{more}", perm: 0o755)
     path
   end
 end
