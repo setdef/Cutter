@@ -189,8 +189,9 @@ module Cutter
       # `project`, has archives of.
       def self.all: (Recipes::Project project, Recipes::Release release) -> Array[FirstManifest]
 
-      # Returns the platforms of each program among the file names `names`.
-      def self.programs: (Array[String] names) -> Hash[String, Array[String]]
+      # Returns the platforms of each program among the archives of `release`
+      # whose names have no version of it.
+      def self.programs: (Recipes::Release release) -> Hash[String, Array[String]]
 
       # Holds the first manifest of `program`, with archives for `platforms`.
       def initialize: (Recipes::Project project, Recipes::Release release, String program, Array[String] platforms) -> void
@@ -311,7 +312,7 @@ module Cutter
 
       # Returns the first manifest of each program that `release` has archives
       # of. Raises Unpublishable as FirstManifest#manifest does.
-      def first: (Recipes::Release release) -> Array[Manifest]
+      def first: (Recipes::Release release) -> Recipes::FirstRecipes
 
       # Returns those of `found` at the highest version among them. One that
       # is behind stays where someone keeps it.

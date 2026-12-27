@@ -10,9 +10,13 @@ module Cutter
         @release = release
       end
 
-      def to_a = @shelf.first(@release).each { unclaimed(it.path) }
+      def to_a = first.recipes.each { unclaimed(it.path) }
+
+      def kept_out = first.kept_out
 
       private
+
+      def first = @first ||= @shelf.first(@release)
 
       def unclaimed(path)
         return unless @shelf.checkout.read(path)

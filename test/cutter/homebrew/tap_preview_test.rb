@@ -36,6 +36,14 @@ class HomebrewTapPreviewTest < TapTestCase
                  previewed({ "invoice-1.3.0.gem" => "gem" }, { "README.md" => "x" })
   end
 
+  def test_says_that_a_name_has_the_version_when_that_leaves_no_first_formula
+    built = { "invoice-1.3.0-x86_64-linux.tar.gz" => "linux" }
+
+    assert_equal "Cutter wouldn't publish to Homebrew, in acme/shelf: the name invoice-1.3.0-x86_64-linux.tar.gz " \
+                 "has the version before the platform; name the archive without it, or write the first formula by " \
+                 "hand.\n", previewed(built, { "README.md" => "x" })
+  end
+
   def self.published = Cutter::Recipes::Releases.new("acme/invoice", FakeReleaseFiles.new({}))
 
   private

@@ -18,7 +18,7 @@ module Cutter
       def result
         FetchAnswer.guarding(@checkout.branch) { @checkout.fetch }
         change = @choice.call
-        change.needed? ? checked(change) : @report.unchanged(change.found)
+        change.needed? ? checked(change) : @report.unchanged(change)
       end
 
       private

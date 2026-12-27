@@ -52,7 +52,11 @@ module Cutter
     # environment that keeps the secret, if any, and the secret's name.
     class Setup < Data
       # Holds the parts.
-      def self.new: (channel: Recipes::Channel, project: String, repository: String, environment: String, secret: String) -> Setup
+      def self.new: (channel: Recipes::Channel, project: String, repository: String, environment: String, secret: String,
+                     unwritten: Array[String]) -> Setup
+
+      # Why each release that gets no first recipe gets none.
+      attr_reader unwritten: Array[String]
 
       # What Cutter says of the package manager.
       attr_reader channel: Recipes::Channel
@@ -500,24 +504,49 @@ module Cutter
       # Makes those of `setup`, done through `hub`.
       def initialize: (_Gh hub, Setup setup) -> void
 
-      # Returns the task to make the recipes' repository.
-      def shelf: () -> Task
-
-      # Returns the task to make the environment with `rules`.
-      def guard: (Array[Hash[Symbol, String]] rules) -> Task
-
-      # Returns the task to grant the right to push.
-      def right: () -> Task
-
-      # Returns the task to write each first recipe that `firsts` has for one
-      # of `releases`.
-      def recipes: (Firsts firsts, Array[Recipes::Release] releases) -> Array[Task]
+      # Returns the tasks of the setup, in the order in which each finds what
+      # it needs: the repository of `shelved` when it is missing, the
+      # environment with `rules`, the right to push, and each first recipe.
+      def all: (Array[Hash[Symbol, String]] rules, Shelved shelved) -> Array[Task]
 
       @gh: _Gh
       @setup: Setup
       @guard: Guard
 
+      private def shelf: () -> Task
+
+      private def right: () -> Task
+
+      private def recipes: (Array[First] firsts) -> Array[Task]
+
       private def secret: () -> (Secret | KeptSecret)
+    end
+
+    # The repository of the recipes, as GitHub has it, and what has to be
+    # written first in it.
+    class Shelved
+      # Looks for `repository`, of the recipes of `kind`, through `reach`.
+      def initialize: (Reach reach, Kind kind, String repository) -> void
+
+      # Returns whether GitHub shows the repository.
+      def there?: () -> bool
+
+      # Returns the recipes to write first for each of the project's newest
+      # releases. Raises GitHub::Error and GitFailure when GitHub doesn't
+      # answer.
+      def firsts: () -> Array[First]
+
+      @reach: Reach
+      @kind: Kind
+      @repository: String
+      @firsts: Array[First]?
+      @about: Hash[String, untyped]?
+
+      private def survey: () -> Survey
+
+      private def about: () -> Hash[String, untyped]
+
+      private def finder: () -> Firsts
     end
 
     # What GitHub shows everyone of the project.
@@ -567,6 +596,28 @@ module Cutter
       @log: IO | StringIO
     end
 
+    # The recipes to write first for a release.
+    class First < Data
+      # Holds the parts.
+      def self.new: (Recipes::Release release, Array[Recipes::_Recipe] recipes, String? kept_out) -> First
+
+      # The release.
+      attr_reader release: Recipes::Release
+
+      # Its first recipes.
+      attr_reader recipes: Array[Recipes::_Recipe]
+
+      # Why there are none, as Recipes::FirstRecipes#kept_out says it.
+      attr_reader kept_out: String?
+
+      # Returns what the person has to know of a release that gets none for
+      # its archives' names, or nil.
+      def note: () -> String?
+
+      # Returns each recipe to write, with the release's version.
+      def writings: () -> Array[Writing]
+    end
+
     # The first recipes of a project.
     class Firsts
       # Looks for those that are there on `branch` of `shelves`.
@@ -574,7 +625,7 @@ module Cutter
 
       # Returns the first recipes for `release`, or none when the project has
       # some there. Raises Unpublishable as Recipes::Change does.
-      def of: (Recipes::Release release) -> Array[Recipes::_Recipe]
+      def of: (Recipes::Release release) -> First
 
       @shelves: Clones
       @project: Recipes::Project
@@ -599,12 +650,6 @@ module Cutter
       @setup: Setup
 
       private def survey: () -> Survey
-
-      private def tasks: (Tasks made, Array[Hash[Symbol, String]] rules) -> Array[Task]
-
-      # Returns what finds the recipes to write first, from a clone of the
-      # repository, which GitHub says `there` of, or nil when it has none yet.
-      private def firsts: (Hash[String, untyped]? there) -> Firsts
     end
 
     # Where an organization's owner allows deploy keys.

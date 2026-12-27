@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "../recipes/program_archives"
+
 module Cutter
   module Homebrew
     class Archives
@@ -8,10 +10,10 @@ module Cutter
       # The first that a release has is the one a formula starts with.
       PLATFORMS = { "arm64-darwin" => %w[macos arm], "x86_64-darwin" => %w[macos intel],
                     "x86_64-linux" => %w[linux intel], "aarch64-linux" => %w[linux arm] }.freeze
-      FORM = /\A(?<name>[A-Za-z][\w.+-]*?)-(?<platform>#{Regexp.union(PLATFORMS.keys)})\.tar\.gz\z/
+      FORM = /\A(?<program>[A-Za-z][\w.+-]*?)-(?<platform>#{Regexp.union(PLATFORMS.keys)})\.tar\.gz\z/
 
-      def self.of(names)
-        names.filter_map { FORM.match(it) }.group_by { it[:name].to_s }.map do |program, found|
+      def self.of(release)
+        Recipes::ProgramArchives.new(release, FORM).unversioned.group_by { it[:program].to_s }.map do |program, found|
           new(program, found.map { it[:platform].to_s })
         end
       end

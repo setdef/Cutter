@@ -20,15 +20,14 @@ module Cutter
 
       def names = @files.map(&:name)
 
+      def names_version?(text) = text.match?(version.whole)
+
       def owns?(address)
         # GitHub reads an owner's and a repository's name in any case.
         address.repository.casecmp?(repository) && tag.like?(address.tag)
       end
 
-      def renamed(name, version)
-        # Whole, so that 1.2.0 isn't found in 11.2.0 or 1.2.01.
-        name.gsub(/(?<![\d.])#{Regexp.escape(version.to_s)}(?!\d)/, self.version.to_s)
-      end
+      def renamed(name, version) = name.gsub(version.whole, self.version.to_s)
 
       def renamed_all(name, versions) = versions.reduce(name) { |current, version| renamed(current, version) }
 

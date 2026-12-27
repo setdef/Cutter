@@ -5,7 +5,6 @@ require_relative "guard"
 require_relative "right"
 require_relative "secret"
 require_relative "task"
-require_relative "writing"
 
 module Cutter
   module RecipesAccount
@@ -16,6 +15,14 @@ module Cutter
         @guard = Guard.new(hub, setup.project, setup.environment)
       end
 
+      def all(rules, shelved)
+        # Each finds on GitHub what the ones before it made.
+        [(shelf unless shelved.there?), (@guard.task(rules) unless @setup.environment.empty?), right,
+         *recipes(shelved.firsts)].compact
+      end
+
+      private
+
       def shelf
         repository = @setup.repository
         words = ["--public", "--add-readme", "--description", "What #{@setup.channel} installs"]
@@ -23,8 +30,6 @@ module Cutter
           @gh.run(["repo", "create", repository, *words]).check
         end
       end
-
-      def guard(rules) = @guard.task(rules)
 
       def right
         repository = @setup.repository
@@ -34,12 +39,7 @@ module Cutter
         end
       end
 
-      def recipes(firsts, releases)
-        writings = releases.flat_map { |release| firsts.of(release).map { Writing.new(it, release.version) } }
-        writings.map { it.task(@gh, @setup.repository) }
-      end
-
-      private
+      def recipes(firsts) = firsts.flat_map(&:writings).map { it.task(@gh, @setup.repository) }
 
       def secret
         secret = Secret.of(@gh, @setup)

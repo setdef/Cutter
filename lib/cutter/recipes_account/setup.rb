@@ -3,20 +3,19 @@
 module Cutter
   module RecipesAccount
     # What to set up: the project's and the recipes' repositories, the
-    # environment that keeps the secret, if any, and the secret's name.
-    Setup = Data.define(:channel, :project, :repository, :environment, :secret)
+    # environment that keeps the secret, if any, the secret's name, and why
+    # a release gets no first recipe.
+    Setup = Data.define(:channel, :project, :repository, :environment, :secret, :unwritten)
 
     class Setup
-      # @dynamic channel, project, repository, environment, secret
+      # @dynamic channel, project, repository, environment, secret, unwritten
 
       def owner = repository.split("/").fetch(0)
 
       def title = "Cutter, for the releases of #{project}"
 
       def notes
-        return reach + consent unless environment.empty?
-
-        reach + open_to_all + consent
+        unwritten + reach + (environment.empty? ? open_to_all : []) + consent
       end
 
       private

@@ -42,6 +42,16 @@ class ScoopBucketTest < BucketTestCase
     end
   end
 
+  def test_says_that_a_name_has_the_version_when_that_leaves_no_first_manifest
+    RecipeServer.serve({ "README.md" => "x" }) do |server|
+      publish(server, files: { "invoice-1.3.0-x64-mingw-ucrt.zip" => "x64" })
+
+      assert_equal ["Cutter can't publish v1.3.0 to Scoop: the name invoice-1.3.0-x64-mingw-ucrt.zip has the " \
+                    "version before the platform; name the archive without it, or write the first manifest by hand"],
+                   ran.warnings
+    end
+  end
+
   private
 
   def first(there, path)

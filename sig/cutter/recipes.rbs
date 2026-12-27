@@ -37,7 +37,7 @@ module Cutter
       def following: (Array[_Recipe] found, Release release) -> Array[_Recipe]
 
       # Returns the first recipe of each program that `release` has files of.
-      def first: (Release release) -> Array[_Recipe]
+      def first: (Release release) -> FirstRecipes
 
       # Returns whether the package manager's check finds nothing in `recipe`,
       # as the checkout has it.
@@ -263,6 +263,9 @@ module Cutter
       # Returns whether `address` is of a release of the same package.
       def owns?: (Address address) -> bool
 
+      # Returns whether `text` states this release's version.
+      def names_version?: (String text) -> bool
+
       # Returns `name`, the name of a file of the release of `version`, with
       # this release's version in place of that one.
       def renamed: (String name, Version version) -> String
@@ -276,6 +279,47 @@ module Cutter
       def digest: (String name) -> String
 
       @files: Array[GitHub::ReleaseFile]
+    end
+
+    # The archives of a release that a form of name fits, by whether the
+    # program's name has the release's version.
+    class ProgramArchives
+      # Holds the archives of `release` among the files whose names `form`
+      # matches, with the program's name in its group `program`.
+      def initialize: (Release release, Regexp form) -> void
+
+      # Returns the matches whose program's name has no version of the release,
+      # since a recipe's name can't have a version that each release changes.
+      def unversioned: () -> Array[MatchData]
+
+      # Returns the name of the first other archive, or nil when there is none.
+      def versioned: () -> String?
+
+      @release: Release
+      @form: Regexp
+
+      private def matches: () -> Array[MatchData]
+
+      private def versioned?: (MatchData archive) -> bool
+    end
+
+    # The recipes that a package manager has to write first for a release, and
+    # why it writes none, where the reason is an archive's name.
+    class FirstRecipes
+      # Holds `recipes`, the name `versioned` of an archive that only the
+      # version in its name keeps out, if any, and `noun`, what the package
+      # manager calls a recipe, such as `formula`.
+      def initialize: (Array[_Recipe] recipes, String? versioned, String noun) -> void
+
+      # The recipes, one for each program.
+      attr_reader recipes: Array[_Recipe]
+
+      # Returns why there are none, where the version in an archive's name
+      # keeps it out, and nil otherwise.
+      def kept_out: () -> String?
+
+      @versioned: String?
+      @noun: String
     end
 
     # What GitHub says of a project, for its first recipe.
@@ -562,10 +606,15 @@ module Cutter
       # Returns whether there is anything to change.
       def needed?: () -> bool
 
+      # Returns why a project with no recipe there gets no first one, as
+      # Newcomers#kept_out says it, and nil otherwise.
+      def kept_out: () -> String?
+
       # Commits the recipes in `checkout`.
       def commit: (Checkout checkout) -> void
 
       @shelf: _Shelf
+      @newcomers: Newcomers
       @release: Release
 
       @there: Installed
@@ -581,8 +630,14 @@ module Cutter
       # that Cutter can't tell from another project's is in the way of one.
       def to_a: () -> Array[_Recipe]
 
+      # Returns why there are none, as FirstRecipes#kept_out says it.
+      def kept_out: () -> String?
+
       @shelf: _Shelf
       @release: Release
+      @first: FirstRecipes?
+
+      private def first: () -> FirstRecipes
 
       private def unclaimed: (String path) -> void
     end
@@ -625,6 +680,8 @@ module Cutter
       @release: Release
       @place: Place
       @found: Array[_Recipe]
+
+      private def newcomers: () -> Array[String]
 
       private def first: (_Recipe recipe) -> String
 
@@ -709,16 +766,24 @@ module Cutter
       # Says that `recipes` have the release, and returns no problem.
       def published: (Array[_Recipe] recipes) -> Array[String]
 
-      # Says why nothing changed: `found`, the project's recipes, have the
+      # Says why `change` changed nothing: the project's recipes have the
       # version or a higher one, or there are none, and none to write. Returns
       # the last as a problem of a project that is one package.
-      def unchanged: (Array[_Recipe] found) -> Array[String]
+      def unchanged: (Change change) -> Array[String]
 
       @step: Step
       @place: Place
       @release: Release
 
-      private def nothing: () -> Array[String]
+      private def there: (Array[_Recipe] found) -> Array[String]
+
+      private def nothing: (Change change) -> Array[String]
+
+      private def passed_over: (String? kept_out) -> Array[String]
+
+      private def unpublished: (String? kept_out) -> String
+
+      private def lack: () -> String
     end
 
     # The releases that GitHub has published of a project.

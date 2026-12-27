@@ -15,25 +15,39 @@ module Cutter
         []
       end
 
-      def unchanged(found)
-        return nothing if found.empty?
-
-        there = found.map { "#{it.name} #{it.standing(@release)}" }.join(", ")
-        @step.notice("#{@place.repository} has #{there}, so Cutter changed nothing there for #{@release.tag}")
-        []
+      def unchanged(change)
+        found = change.found
+        found.empty? ? nothing(change) : there(found)
       end
 
       private
 
-      def nothing
-        tag = @release.tag
-        text = "the release #{tag} has no file that a program is installed from there"
-        return [text] unless tag.package?
-
-        # Not every package of a repository has to be a program.
-        @step.notice("#{text}, so Cutter published nothing of it to #{@place}")
+      def there(found)
+        states = found.map { "#{it.name} #{it.standing(@release)}" }.join(", ")
+        @step.notice("#{@place.repository} has #{states}, so Cutter changed nothing there for #{@release.tag}")
         []
       end
+
+      def nothing(change)
+        kept_out = change.kept_out
+        return passed_over(kept_out) if @release.tag.package?
+
+        [kept_out || lack]
+      end
+
+      def passed_over(kept_out)
+        # Not every package of a repository has to be a program.
+        @step.notice(unpublished(kept_out))
+        []
+      end
+
+      def unpublished(kept_out)
+        return "#{lack}, so Cutter published nothing of it to #{@place}" unless kept_out
+
+        "Cutter published nothing of the release #{@release.tag} to #{@place}, since #{kept_out}"
+      end
+
+      def lack = "the release #{@release.tag} has no file that a program is installed from there"
     end
   end
 end

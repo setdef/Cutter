@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "json"
+require_relative "../recipes/program_archives"
 require_relative "manifest"
 
 module Cutter
@@ -14,11 +15,11 @@ module Cutter
       UNKNOWN = "Unknown"
 
       def self.all(project, release)
-        programs(release.names).map { |program, platforms| new(project, release, program, platforms) }
+        programs(release).map { |program, platforms| new(project, release, program, platforms) }
       end
 
-      def self.programs(names)
-        pairs = names.filter_map { FORM.match(it)&.values_at(:program, :platform)&.map(&:to_s) }
+      def self.programs(release)
+        pairs = Recipes::ProgramArchives.new(release, FORM).unversioned.map { it.values_at(:program, :platform).map(&:to_s) }
         pairs.group_by(&:first).transform_values { |found| found.map(&:last) }
       end
 

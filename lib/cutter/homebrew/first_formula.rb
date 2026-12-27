@@ -9,7 +9,7 @@ require_relative "system_block"
 module Cutter
   module Homebrew
     class FirstFormula
-      def self.all(project, release) = Archives.of(release.names).map { new(project, release, it) }
+      def self.all(project, release) = Archives.of(release).map { new(project, release, it) }
 
       def initialize(project, release, archives)
         @project = project
