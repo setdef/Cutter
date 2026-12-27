@@ -152,6 +152,10 @@ module Cutter
       # Returns those of `files` that a manifest can list.
       def self.of: (Array[GitHub::ReleaseFile] files) -> Array[WindowsFile]
 
+      # Returns what a manifest says of an archive that WinGet unpacks, with
+      # the path of its `program`.
+      def self.archive: (String program) -> Hash[String, untyped]
+
       # Holds `file`.
       def initialize: (GitHub::ReleaseFile file) -> void
 
@@ -173,8 +177,6 @@ module Cutter
       def fields: (Contents contents) -> Hash[String, untyped]
 
       @file: GitHub::ReleaseFile
-
-      private def archive: (String program) -> Hash[String, untyped]
     end
 
     # The installers of a release.

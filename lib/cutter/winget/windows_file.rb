@@ -12,6 +12,12 @@ module Cutter
 
       def self.of(files) = files.map { new(it) }.select(&:usable?)
 
+      def self.archive(program)
+        { "InstallerType" => "zip", "NestedInstallerType" => "portable",
+          "NestedInstallerFiles" => [{ "RelativeFilePath" => program.tr("/", "\\"),
+                                       "PortableCommandAlias" => File.basename(program, ".*") }] }
+      end
+
       def initialize(file)
         @file = file
       end
@@ -20,18 +26,12 @@ module Cutter
 
       def processor = PROCESSORS.keys.find { PROCESSORS.fetch(it).match?(name) }
 
-      def usable? = FORM.match?(name) && !processor.nil?
+      def usable? = processor ? FORM.match?(name) : false
 
       def setup? = name.downcase.end_with?(".exe")
 
-      def fields(contents) = setup? ? { "InstallerType" => contents.setup(@file) } : archive(contents.program(@file))
-
-      private
-
-      def archive(program)
-        { "InstallerType" => "zip", "NestedInstallerType" => "portable",
-          "NestedInstallerFiles" => [{ "RelativeFilePath" => program.tr("/", "\\"),
-                                       "PortableCommandAlias" => File.basename(program, ".*") }] }
+      def fields(contents)
+        setup? ? { "InstallerType" => contents.setup(@file) } : WindowsFile.archive(contents.program(@file))
       end
     end
   end
