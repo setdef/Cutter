@@ -11,7 +11,7 @@ module Cutter
     class IdToken
       include Concealed
 
-      MISSING = "GitHub gave this job no ID token: grant id-token: write to the job that calls the rubygems workflow"
+      MISSING = "GitHub gave this job no ID token: grant id-token: write to the job that calls Cutter's workflow"
       TIMEOUTS = { open_timeout: 10, read_timeout: 60, write_timeout: 60 }.freeze
 
       def initialize(url, request_token, log, timeouts: TIMEOUTS)

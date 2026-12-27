@@ -18,6 +18,8 @@ module Cutter
       raise ArgumentError, UNREAD unless @releases.is_a?(Hash) && @releases.values.all?(&TAGGED)
     end
 
-    def tags = @releases.values.map { it.fetch(:tag) }
+    def tags = prefixed.values
+
+    def prefixed = @releases.to_h { |prefix, release| [prefix.to_s, release.fetch(:tag)] }
   end
 end

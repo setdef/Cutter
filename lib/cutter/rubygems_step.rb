@@ -2,6 +2,7 @@
 
 require_relative "gem_release"
 require_relative "releases_output"
+require_relative "told_releases"
 require_relative "unpushed_gems"
 
 module Cutter
@@ -13,17 +14,7 @@ module Cutter
     end
 
     def run(files, registry)
-      told = @releases.to_h { |release| [release.key, concern(release, release.push(files, registry))] }
-      @desk.settle(told.values.compact, told.reject { |_, concern| concern }.keys, 0)
-    end
-
-    private
-
-    def concern(release, problems)
-      return if problems.empty?
-
-      problems.each { @step.warning("Cutter can't push #{release} to RubyGems.org: #{it}") }
-      UnpushedGems.concern(release, problems)
+      ToldReleases.new(@desk, @step, UnpushedGems).settle(@releases) { it.push(files, registry) }
     end
   end
 end

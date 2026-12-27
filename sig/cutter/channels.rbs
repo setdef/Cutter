@@ -1,0 +1,57 @@
+# What the workflows that publish a release to a registry share.
+module Cutter
+  # A registry's website, over HTTP.
+  class Site
+    # Sends requests to `url`, such as `https://rubygems.org`, writing each
+    # request's method and URL to `log`. A request waits as many seconds as
+    # `timeouts` gives.
+    def initialize: (String url, IO | StringIO log, Hash[Symbol, Numeric] timeouts) -> void
+
+    # Returns the site's host.
+    def host: () -> String
+
+    # Returns the address of `path` on the site.
+    def link: (String path) -> URI::Generic
+
+    # Sends `request`, and returns the answer, whatever its status. Raises
+    # GitHub::Unanswered when it fails on the network.
+    def answer: (Net::HTTPRequest request) -> Net::HTTPResponse
+
+    @base: URI::Generic
+    @log: IO | StringIO
+    @timeouts: Hash[Symbol, Numeric]
+  end
+
+  # Tells a person of the releases that couldn't be published.
+  class ToldReleases[R < _Keyed, P]
+    # Writes a warning for each problem through `step`, and files an issue
+    # for each release with one through `desk`, in the words of `account`.
+    def initialize: (Issues::_Desk desk, Step step, _Account[R, P] account) -> void
+
+    # Yields each of `releases`, for its problems. Closes the issue of each
+    # release with none, and those with the keys in `cleared`. Returns the
+    # status that Issues::_Desk#settle gives.
+    def settle: (Array[R] releases, ?Array[String] cleared) { (R release) -> Array[P] } -> Integer
+
+    @desk: Issues::_Desk
+    @step: Step
+    @account: _Account[R, P]
+
+    private def concern: (R release, Array[P] problems) -> Issues::Concern?
+  end
+
+  # A release with an issue of its own.
+  interface _Keyed
+    # Returns the key of its issue, as Issues::Concern takes it.
+    def key: () -> String
+  end
+
+  # A channel's words for a release it couldn't take.
+  interface _Account[R, P]
+    # Returns what a warning says of `release`, before the problem.
+    def failure: (R release) -> String
+
+    # Returns the concern of `release` for `problems`.
+    def concern: (R release, Array[P] problems) -> Issues::Concern
+  end
+end

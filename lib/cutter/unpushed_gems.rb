@@ -7,6 +7,8 @@ module Cutter
     REFERENCE = "https://github.com/setdef/Cutter/blob/trunk/docs/reference/rubygems.md"
     GUIDE = "https://github.com/setdef/Cutter/blob/trunk/docs/how-to/push-gems.md"
 
+    def self.failure(release) = "Cutter can't push #{release} to RubyGems.org"
+
     def self.concern(release, problems)
       Issues::Concern.new(
         key: release.key, title: "Cutter can't push `#{release}` to RubyGems.org", happened: problems,

@@ -2,9 +2,8 @@
 
 require "digest"
 require "json"
-require "support/child_ruby"
 require "support/rubygems_stand_in"
-require "support/step_environment"
+require "support/summarized_run"
 
 RubyGemsRun = Data.define(:status, :out, :err, :summary, :requests)
 
@@ -43,10 +42,7 @@ class RubyGemsRun
                     "CUTTER_RUBYGEMS_URL" => url,
                     "CUTTER_GITHUB_TOKEN" => "from-environment",
                     "ACTIONS_ID_TOKEN_REQUEST_TOKEN" => "request-from-environment" }
-    StepEnvironment.open(environment.merge(overrides)) do |env|
-      out, err, status = ChildRuby.capture(env, EXE, stdin_data: INPUT)
-      [status.exitstatus, out, err, File.read(env.fetch("GITHUB_STEP_SUMMARY"))]
-    end
+    SummarizedRun.of(EXE, INPUT, environment.merge(overrides))
   end
 
   def output = out + err + summary
