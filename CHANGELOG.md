@@ -7,11 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.10.3] - 2026-12-27
+
 ### Fixed
 
-- `cutter connect homebrew`, `scoop`, and `winget` no longer store a secret in an environment that takes protected branches alone while your trunk has no branch protection rule, since GitHub then may let every branch in. They say what to change.
-- A run for a release branch carries fixes onto it when an `if:` of yours skipped a job of the run. It took the skipped job for a failure.
-- When you run the `release` job again for a commit whose version Cutter wrote in a commit after it, and that version is out, the run finishes the release's record instead of saying that the tag exists already.
 - `cutter connect homebrew`, `cutter connect scoop`, and their jobs no longer write a first formula or manifest of an archive whose name has the release's version before the platform, such as `invoice-kit-0.4.0-arm64-darwin.tar.gz`. When that leaves nothing to write, they say to name the archive without the version, or to write the first one by hand: [The first formula](docs/reference/homebrew.md#the-first-formula), [The first manifest](docs/reference/scoop.md#the-first-manifest).
 - On a `bisect/` branch, the proven-commit workflow outputs `proven` as `false`, so your jobs do their work where the build cop tries a commit. You need no condition of your own for that: [When a commit proves nothing new](docs/reference/proven.md#when-a-commit-proves-nothing-new).
 - `cutter connect` and `cutter init` read a workflow that has YAML anchors and aliases, as GitHub does. `.config/cutter.yml` still can't have them.
@@ -21,6 +20,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `cutter connect homebrew` and `scoop` no longer delete each other's deploy key in a repository that is both a tap and a bucket. Each channel's key has a title of its own. If your project has such a repository, run both commands again.
 - The issue for a release that can't go to WinGet no longer closes just because you published a newer release. It closes once Microsoft has merged the release, or once a request with a later version is open or merged. Reopen an issue that closed while WinGet still lacked your release, if no later version took its place.
 - The plan of `cutter connect winget` says that a person has to agree to Microsoft's Contributor License Agreement as the account that proposes, and that `cutter` doesn't do it for you. Only the text at the end said so.
+
+## [2.10.2] - 2026-12-27
+
+### Fixed
+
+- `cutter connect homebrew`, `scoop`, and `winget` no longer store a secret in an environment that takes protected branches alone while your trunk has no branch protection rule, since GitHub then may let every branch in. They say what to change.
+- A run for a release branch carries fixes onto it when an `if:` of yours skipped a job of the run. It took the skipped job for a failure.
+- When you run the `release` job again for a commit whose version Cutter wrote in a commit after it, and that version is out, the run finishes the release's record instead of saying that the tag exists already.
 
 ## [2.10.1] - 2026-12-27
 
@@ -827,7 +834,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v2.10.1...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v2.10.3...HEAD
+[2.10.3]: https://github.com/setdef/Cutter/releases/tag/v2.10.3
+[2.10.2]: https://github.com/setdef/Cutter/releases/tag/v2.10.2
 [2.10.1]: https://github.com/setdef/Cutter/releases/tag/v2.10.1
 [2.9.1]: https://github.com/setdef/Cutter/releases/tag/v2.9.1
 [2.10.0]: https://github.com/setdef/Cutter/releases/tag/v2.10.0
