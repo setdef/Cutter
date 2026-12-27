@@ -46,6 +46,14 @@ The reasons for how PyPI fills it in ([setdef/Cutter#281](https://github.com/set
 - **The job itself, not a call of a workflow.** `CutterAction` and `CutterWorkflow` tell `ConnectingJobs` how to know a channel's job, and where its environment is.
 - **Whether the job has `continue-on-error`.** The job is the project's, so Cutter can't give it the line, and a job without it looks right until GitHub fails to download the action.
 
+The reasons for how Homebrew fills it in ([setdef/Cutter#282](https://github.com/setdef/Cutter/issues/282)):
+
+- **The person's `gh`, not a login of Cutter's.** An OAuth app of Cutter's would need every organization's approval, and would get more rights than the command uses. `gh` has a login already, and encrypts a secret as GitHub wants it, with libsodium, which Ruby's standard library doesn't have. The command hands `gh` the key on its standard input.
+- **A question of the command's.** Nothing else asks the person before `gh` acts, where each registry does.
+- **A plan with no login.** A deploy key and a secret show only to someone who may change them, so the plan says "unless both are there", and the command looks once the person has agreed.
+- **A new key where half of the pair is missing.** Nobody can read a secret back, so a key without its secret is lost. The new key is stored before the old one goes, so that a run in between can push.
+- **A first formula without Homebrew's check.** A person's Homebrew would have to take the tap in to check it, which changes their computer. The formula takes no one's place, and the tests hold the text of each shape that passed the check.
+
 ## Exit statuses
 
 `cutter` tells three answers apart, as `grep` and `diff` do: no problem, a problem in the repository's files, and no answer at all, such as for a mistyped option. So a CI job tells a broken settings file from a typo in the job's workflow. With two statuses, the job couldn't tell them apart, and no reader of `cutter`'s status needs those of `sysexits.h`. When `init` refuses to write over a file, or to write a file with no setting, it ends with 1: the command line was right, and what stops it is in the repository.

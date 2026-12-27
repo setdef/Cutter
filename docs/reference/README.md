@@ -1,6 +1,6 @@
 # Reference
 
-Cutter has six reusable workflows and an action. A job in your repository calls each workflow with `uses:`, or has the action as a step, pinned at a release of Cutter. Each page gives its inputs, secrets, outputs, and permissions, what a run does, and every reason a run stops.
+Cutter has seven reusable workflows and an action. A job in your repository calls each workflow with `uses:`, or has the action as a step, pinned at a release of Cutter. Each page gives its inputs, secrets, outputs, and permissions, what a run does, and every reason a run stops.
 
 - [The release workflow](release.md): `release.yml`, called by the job of your CI workflow that runs after every job that builds or tests, which shows on trunk the version each passing commit would release as, and releases what a tag's CI run built. On trunk it releases each passing commit whose changelog lists something new, with no tag pushed.
 - [The version workflow](version.md): `version.yml`, a job early in your CI workflow that outputs the version your build should use.
@@ -9,10 +9,11 @@ Cutter has six reusable workflows and an action. A job in your repository calls 
 - [The RubyGems.org workflow](rubygems.md): `rubygems.yml`, a job after the `release` job, which pushes the gems of each release to RubyGems.org, with trusted publishing.
 - [The npm workflow](npm.md): `npm.yml`, a job after the `release` job, which publishes the npm packages of each release to npm, with trusted publishing.
 - [The PyPI action](pypi.md): `setdef/Cutter/pypi`, the one step of a job after the `release` job, which uploads the wheels of each release to PyPI, with trusted publishing.
+- [The Homebrew workflow](homebrew.md): `homebrew.yml`, a job after the `release` job, which puts each release in your project's Homebrew formula, in a repository of yours.
 
 Cutter also has a command line, `cutter`, which you run on your computer or in your CI, and which the workflows don't need:
 
-- [The command line](cli.md): `cutter lint`, which checks `.config/cutter.yml` and each changelog it lists by the rules the workflows apply to them, `cutter connect`, which sets up a package registry to take your releases, and `cutter init`, which writes `.config/cutter.yml` for a project that has none; their options, exit statuses, and JSON.
+- [The command line](cli.md): `cutter lint`, which checks `.config/cutter.yml` and each changelog it lists by the rules the workflows apply to them, `cutter connect`, which sets up a package registry or Homebrew to take your releases, and `cutter init`, which writes `.config/cutter.yml` for a project that has none; their options, exit statuses, and JSON.
 
 ## What they need
 

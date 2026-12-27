@@ -3,6 +3,8 @@
 require "English"
 require_relative "../npm_account/channel"
 require_relative "../pypi_account/channel"
+require_relative "../recipes_account/channel"
+require_relative "../recipes_account/homebrew"
 require_relative "connect"
 require_relative "console"
 require_relative "dispatch"
@@ -26,7 +28,8 @@ module Cutter
       PIPE_CLOSED = 141
 
       COMMANDS = {
-        "connect" => Connect.new({ "npm" => NpmAccount::Channel.new, "pypi" => PyPIAccount::Channel.new,
+        "connect" => Connect.new({ "homebrew" => RecipesAccount::Channel.new(RecipesAccount::HOMEBREW),
+                                   "npm" => NpmAccount::Channel.new, "pypi" => PyPIAccount::Channel.new,
                                    "rubygems" => RubyGemsChannel.new }),
         "init" => Init.new, "lint" => Lint.new
       }.freeze

@@ -24,7 +24,7 @@ The token has limits that shape what Cutter does:
 | `actions: write` | reads the run's jobs, downloads its artifacts, starts your CI | reads CI runs, runs failed jobs again, starts your CI |
 | `issues: write` | lets the job file, update, and close the issues that say what a run left for a person. | the same, with `revert: true` |
 
-The RubyGems.org workflow's job needs `contents: read`, `id-token: write`, and `issues: write`, and nothing else: [Permissions](../reference/rubygems.md#permissions). So does the npm workflow's: [Permissions](../reference/npm.md#permissions). The job with the PyPI action needs `id-token: write` and `issues: write` alone: [Permissions](../reference/pypi.md#permissions). The proven-commit workflow's job only reads, and needs `contents: read` and `actions: read`: [Permissions](../reference/proven.md#permissions).
+The RubyGems.org workflow's job needs `contents: read`, `id-token: write`, and `issues: write`, and nothing else: [Permissions](../reference/rubygems.md#permissions). So does the npm workflow's: [Permissions](../reference/npm.md#permissions). The job with the PyPI action needs `id-token: write` and `issues: write` alone: [Permissions](../reference/pypi.md#permissions). The Homebrew workflow's needs `contents: read` and `issues: write`: [Permissions](../reference/homebrew.md#permissions). The proven-commit workflow's job only reads, and needs `contents: read` and `actions: read`: [Permissions](../reference/proven.md#permissions).
 
 The build cop with `revert: false` only reads, so that job needs `contents: read` and `actions: read`; raise both to `write`, and grant `issues: write`, when you set `revert: true`. Grant them on the job that calls Cutter, and keep `permissions:` empty, or read-only, at the top of the workflow, so your other jobs get none of them.
 
@@ -46,6 +46,23 @@ Within the build cop's job, Cutter keeps the key and the token it mints from the
 - To ask for the token, Cutter signs a JSON Web Token with the key, which GitHub takes as the App's for 5 minutes.
 - git gets the App's token as it gets the run's: from a file that only the runner's user can read, which Cutter deletes once the push returns. Neither token is ever on git's command line, in its environment, or in the clone's `.git/config`. The record step moves `stable`, and the release step makes a tag's reference, through GitHub's API, and git never gets the App's token there.
 - Cutter writes neither the key nor a token in the job's log, its summary, or its annotations. As soon as it mints a token, it writes the workflow command `::add-mask::` and the token to standard output, so that GitHub's runner hides the token in the rest of the job's log. The runner doesn't echo that command into the log: in [`src/Runner.Worker/ActionCommandManager.cs`](https://github.com/actions/runner/blob/main/src/Runner.Worker/ActionCommandManager.cs), `AddMaskCommandExtension` has `public bool OmitEcho => true;`, and the runner echoes a command's line only when `!extension.OmitEcho`. When GitHub refuses a request, Cutter writes the request and GitHub's status, and nothing of GitHub's answer.
+
+## Homebrew
+
+Cutter's [Homebrew workflow](../reference/homebrew.md) pushes to your tap, another repository than the one it runs in, where the run's token can't push. So it needs a stored key: a [deploy key](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys) of the tap, whose private half is a secret of your project.
+
+**What the key reaches.** It can push to the tap, and to no other repository. There it can change every file, so also the formulas of other projects that share the tap. It doesn't end, and it stays when the person who made it leaves. Each project has a key of its own, so you can delete one, in the tap's **Settings** under **Deploy keys**, and the others go on working.
+
+**Who could misuse it.** Whoever has the key decides what everyone installs who uses the tap. As a repository secret, the key can be read by any workflow of your project, on any branch, so by everyone who may push a branch there. As a secret of an environment, it goes only to runs of the branches and tags that the environment's rules allow. `cutter connect homebrew` makes such an environment, for trunk, your release branches, and your version tags, when your job names one that isn't there. Then it takes the right to push to one of those.
+
+**Whoever may push to the tap runs code in your job.** Homebrew reads a formula by running its Ruby, and Cutter has Homebrew check each formula before it pushes it. Such Ruby runs as the user of the job, on a runner where that user may do anything. Cutter gives Homebrew none of the job's variables, writes the key to a file only once Homebrew has ended, leaves no shell with the secrets waiting beside it, and turns off the job's access to your repository's caches. That keeps the secrets from Ruby that looks around, and not from Ruby that is written to read the memory of the processes beside it. Such a formula can get:
+
+- the tap's key, which gives nothing new to someone who may push to the tap already; and
+- the token of the run, until the job ends, which can read your project's contents and write its issues.
+
+So this concerns you when people who may not write to your project may push to its tap. Give your project a tap of its own then.
+
+`cutter connect homebrew`, which you run on your computer, acts through `gh`, GitHub's command line, with the login that `gh` has, and never sees that login. It makes the key in a folder that only you can open, gives GitHub both halves, and deletes the folder, also when you stop it.
 
 ## npm
 

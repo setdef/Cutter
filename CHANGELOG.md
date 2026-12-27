@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Cutter publishes your wheels to PyPI. A job with the PyPI action, `setdef/Cutter/pypi`, uploads the `.whl` files that your CI run built with each release, whatever its version, with no PyPI token stored. When it can't, it files an issue, and your run stays green: [Publish your wheels to PyPI](docs/how-to/publish-to-pypi.md), [the PyPI action](docs/reference/pypi.md).
 - `cutter connect pypi` helps you set your projects up on PyPI. PyPI adds a trusted publisher only on its website, so the command shows you the page to open for each project, and each value to enter, and waits for you. It never sees a password or a token: [`cutter connect`](docs/reference/cli.md#pypi).
+- Cutter keeps a Homebrew formula in step with your releases, so `brew upgrade` gives people each version once it is out. A job that calls the Homebrew workflow, `homebrew.yml`, puts the version, addresses, and hashes in the formula in your tap, and leaves the rest as you wrote it. It writes your first formula too. A formula in which Homebrew's check finds a new fault never takes the place of one that works, and you get an issue: [Publish your program through Homebrew](docs/how-to/publish-to-homebrew.md), [the Homebrew workflow](docs/reference/homebrew.md).
+- `cutter connect homebrew` makes what that job needs, after one yes: the tap, a first formula, and a deploy key that can write to the tap alone, kept in an environment that only your trunk, release branches, and version tags can use. It acts through your `gh`: [`cutter connect`](docs/reference/cli.md#homebrew). Read [who could misuse the key](docs/explanation/security.md#homebrew).
 
 ### Fixed
 

@@ -39,6 +39,14 @@ class HomebrewScriptTest < Minitest::Test
     assert_includes run.out, "GitHub shows this job no repository acme/homebrew-tools"
   end
 
+  def test_says_what_it_would_publish_in_a_run_that_released_nothing
+    ran = HomebrewRun.run({ "CUTTER_RELEASES" => "{}", "CUTTER_ARTIFACT" => "release" })
+
+    assert_equal [0, "Cutter can't tell what it would publish to Homebrew, in acme/homebrew-tap: the release v1.0.0 " \
+                     "has no file invoice-arm64-darwin.tar.gz\n"], ran.ended
+    assert_equal InvoiceFormula::TEXT, ran.formula
+  end
+
   def test_warns_of_a_releases_input_that_it_cant_read
     ran = HomebrewRun.run({ "CUTTER_RELEASES" => "[]" })
 

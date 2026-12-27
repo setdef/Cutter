@@ -1,6 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+require_relative "../lib/cutter/folder"
 require_relative "../lib/cutter/github/connection"
 require_relative "../lib/cutter/github/host_keys"
 require_relative "../lib/cutter/github/issue_tracker"
@@ -11,6 +12,7 @@ require_relative "../lib/cutter/homebrew/taps"
 require_relative "../lib/cutter/issues"
 require_relative "../lib/cutter/recipes/deploy_key"
 require_relative "../lib/cutter/recipes/place"
+require_relative "../lib/cutter/recipes/preview"
 require_relative "../lib/cutter/recipes/releases"
 require_relative "../lib/cutter/recipes/repositories"
 require_relative "../lib/cutter/recipes_step"
@@ -35,8 +37,13 @@ exit(told.read do
   step = Cutter::RecipesStep.new(ENV.fetch("CUTTER_RELEASES"), channel.job, step_out)
   Cutter::Homebrew::Brew.with(ENV.fetch("CUTTER_BREW"), $stderr) do |brew|
     taps = Cutter::Homebrew::Taps.new(repositories, brew, ENV.fetch("CUTTER_TAPS"))
+    place = Cutter::Recipes::Place.new(channel, tap, taps, deploy_key)
+    # A caller who asks for no preview gives no artifact.
+    if step.none? && !ENV.fetch("CUTTER_ARTIFACT").empty?
+      folder = Cutter::Folder.new(ENV.fetch("CUTTER_ARTIFACT_PATH"))
+      Cutter::Recipes::Preview.new(place, step_out).show(repository, folder)
+    end
     files = Cutter::GitHub::PublishedFiles.new(connection, repository)
-    step.run(Cutter::Recipes::Releases.new(repository, files),
-             Cutter::Recipes::Place.new(channel, tap, taps, deploy_key), told)
+    step.run(Cutter::Recipes::Releases.new(repository, files), place, told)
   end
 end)

@@ -36,7 +36,7 @@ GitHub limits what that token can do. GitHub refuses a release made with that to
 
 ## Packages go out after the release
 
-A release on GitHub comes first, and a job after it publishes to each package registry that you choose: RubyGems.org, npm, or PyPI. The order matters. GitHub's release can be the record of what went out only if a registry never has a version that GitHub lacks.
+A release on GitHub comes first, and a job after it publishes to each place that you choose: the package registries RubyGems.org, npm, and PyPI, or Homebrew, which reads a repository of yours. The order matters. GitHub's release can be the record of what went out only if a registry never has a version that GitHub lacks.
 
 A registry can be down, or refuse a package for a setting that says nothing about your commit. So a job that can't publish stays green and files an issue. If it failed, the run of a commit whose tests passed would be red, and the build cop would revert a change that is already released. The issue has the way out, and running the job again publishes only what the registry lacks.
 
@@ -45,6 +45,8 @@ Nobody approves a version on the way. The commit has passed every test you gave 
 Your first contact with a registry is the exception, since a registry has to learn once that the package is yours. RubyGems.org takes a gem from your computer, so `cutter connect rubygems` gives it the one that GitHub has published already. npm trusts a workflow only for a package that it has, and forgets a workflow that publishes nothing for 2 days. If `cutter connect npm` published the real files, CI would have nothing left to publish, and npm would forget it before your next release. So it puts a placeholder there that no package manager installs, and the first version that anybody can use comes from CI, as every later one does.
 
 PyPI takes a workflow for a project that isn't there yet, and the first version creates the project. But it takes one on its website alone, from a person, and has no request that adds a publisher or lists one. A program could sign in with your password and send the website's forms for you. It would then ask you to type your PyPI password into a terminal, and would break whenever the pages change. So `cutter connect pypi` finds each value and shows you where it goes, and you add it.
+
+Homebrew has no registry to publish to. It reads your formula from a repository of yours, and the formula points at the files of your GitHub release. So there is no account to connect, and the question is how a run of one repository may push to another. GitHub gives a run a token for its own repository alone. The other ways each cost you something: a personal token reaches everything its owner can and ends with their account, and a GitHub App has to be registered and installed by hand. GitHub can also have an App trust a workflow with no stored key, but only for an organization's App, with a rule for each branch. A deploy key is one command, works for a person's repository as for an organization's, and reaches one repository. The price is a key that is stored, and that doesn't end: [Homebrew](security.md#homebrew), in Tokens and permissions.
 
 ## Release branches, once people depend on 1.0
 

@@ -351,6 +351,11 @@ module Cutter
       # Update#result and _Shelves#shelf do.
       def take: (Release release, Step step) -> Array[String]
 
+      # Returns what putting `release` there would do, a line for each recipe,
+      # and changes nothing but the checkout. Raises Unpublishable when a
+      # recipe can't have the release, and otherwise as #take does.
+      def previewed: (Release release) -> Array[String]
+
       @channel: Channel
       @shelves: _Shelves
       @key: _Credentials
@@ -455,6 +460,53 @@ module Cutter
       private def pushed: (Change change) -> (Array[String] | Symbol)
 
       private def told: (Change change, String? refused) -> Array[String]
+    end
+
+    # A release put in the recipes of a checkout, and nowhere else.
+    class Rehearsal
+      # Holds the recipes in `shelf`, of `place`, that `release` would go in.
+      def initialize: (_Shelf shelf, Release release, Place place) -> void
+
+      # Returns what it would do, a line for each recipe, or none when there is
+      # nothing to write. Raises Unpublishable when a recipe can't have the
+      # release.
+      def lines: () -> Array[String]
+
+      @shelf: _Shelf
+      @release: Release
+      @place: Place
+      @found: Array[_Recipe]
+
+      private def first: (_Recipe recipe) -> String
+
+      private def said: (_Recipe recipe, _Recipe standing) -> String
+
+      private def refused: (Array[String] faults) -> String
+    end
+
+    # Says what a run would publish, in one that released nothing.
+    class Preview
+      # What it says of an artifact with nothing for the package manager.
+      NOTHING: String
+
+      # The version of a build whose files' names have none.
+      UNSAID: String
+
+      # Returns the release of `project` that the files in `folder` would make.
+      def self.release: (String project, Folder folder) -> Release
+
+      # Returns the digest of the file at `path`, as GitHub gives one.
+      def self.digest: (String path) -> String
+
+      # Says it through `step`, of `place`.
+      def initialize: (Place place, Step step) -> void
+
+      # Says what the files in `folder`, a build of `project`, would change, or
+      # why Cutter can't tell.
+      def show: (String project, Folder folder) -> void
+
+      @place: Place
+      @step: Step
     end
 
     # What a run says of a release that is in the recipes, or needn't be.

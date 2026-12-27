@@ -1,6 +1,6 @@
 # The command line
 
-`cutter` is Cutter's command line, which you run on your computer or in your CI. `cutter lint` checks `.config/cutter.yml`, the settings file Cutter's workflows read, and each changelog it lists, by the rules those workflows apply to them, so that a file `cutter lint` passes is one the workflows can use. `cutter init` writes `.config/cutter.yml` for a project that has none, and lists the inputs to delete from your workflows, or the jobs to add to them. `cutter connect` sets up a package registry, RubyGems.org or npm, to take your releases from your CI workflow. Cutter publishes `cutter` as an archive for each platform with each release: [Get the command line](../how-to/get-cutter.md).
+`cutter` is Cutter's command line, which you run on your computer or in your CI. `cutter lint` checks `.config/cutter.yml`, the settings file Cutter's workflows read, and each changelog it lists, by the rules those workflows apply to them, so that a file `cutter lint` passes is one the workflows can use. `cutter init` writes `.config/cutter.yml` for a project that has none, and lists the inputs to delete from your workflows, or the jobs to add to them. `cutter connect` sets up a package registry or Homebrew to take your releases from your CI workflow. Cutter publishes `cutter` as an archive for each platform with each release: [Get the command line](../how-to/get-cutter.md).
 
 `cutter` reads your repository's files on disk, and asks git for the repository's root, its files, its tags, and, for `cutter connect`, the address of its remote `origin` and whether a file has a package's name. `cutter connect` is the one command that uses the network. No command needs a GitHub token. The same rules apply on a person's computer and in a CI job.
 
@@ -16,7 +16,7 @@ cutter COMMAND [OPTION...]
 | - | - |
 | [`cutter lint [FILE...]`](#cutter-lint) | Checks `.config/cutter.yml` and each changelog it lists. |
 | [`cutter init`](#cutter-init) | Writes `.config/cutter.yml` for a project that has none. |
-| [`cutter connect CHANNEL [PACKAGE...]`](#cutter-connect) | Sets up a package registry to take your releases. |
+| [`cutter connect CHANNEL [PACKAGE...]`](#cutter-connect) | Sets up a package registry or Homebrew to take your releases. |
 | [`cutter help [COMMAND]`](#cutter-help) | Shows the help of `cutter`, or of COMMAND. |
 
 - **An option goes before or after the command,** so `cutter --json lint` and `cutter lint --json` do the same. Every word after `--` is an operand, not an option.
@@ -370,16 +370,49 @@ Cutter's workflows read only `.config/cutter.yml` at the root, so a file elsewhe
 cutter connect CHANNEL [PACKAGE...] [OPTION...]
 ```
 
-Sets up CHANNEL, a package registry, to take your project's releases from your CI workflow, so that nobody does anything for a version. You run it once for a project, and again after you add a package. CHANNEL is `npm`, for [npm](#npm), `pypi`, for [PyPI](#pypi), or `rubygems`, for [RubyGems.org](#rubygemsorg).
+Sets up CHANNEL, a package registry or a package manager, to take your project's releases from your CI workflow, so that nobody does anything for a version. You run it once for a project, and again after you add a package. CHANNEL is `homebrew`, for [Homebrew](#homebrew), `npm`, for [npm](#npm), `pypi`, for [PyPI](#pypi), or `rubygems`, for [RubyGems.org](#rubygemsorg).
 
 It takes what it needs from your clone: the repository, from the remote `origin`, and the job that calls Cutter's workflow for the channel, or has Cutter's action for it as a step, from the files in `.github/workflows`, as these files are on disk, committed or not. Each channel's section says where it finds your packages. When several jobs do, they have to be in one workflow, with the same environment. With no such job, it stops, and says to add one.
 
 1. It shows its plan: each package, and what it will do for it.
-2. It asks for what the channel needs from you, such as a password, and starts. It doesn't ask whether to go on. With `-n` or `--dry-run`, it stops after the plan, and asks for nothing.
+2. It asks for what the channel needs from you, such as a password, and starts. It asks whether to go on only for Homebrew, where nothing else would ask you. With `-n` or `--dry-run`, it stops after the plan, and asks for nothing.
 3. It sets up one package after another, and says for each what holds, or what stopped it. A package that it can't set up doesn't stop the others.
 4. It says what to do next.
 
 Run it again after a problem: it does only what is missing, and changes nothing for a package that is set up. It writes each request on standard error before it makes it. However it ends, it keeps no login or key.
+
+### Homebrew
+
+```text
+cutter connect homebrew
+```
+
+It makes what Cutter's [Homebrew workflow](homebrew.md) needs of GitHub: the tap, the right to push there, and your project's first formula. It takes no PACKAGE, since one key serves every package of the project. [Publish your program through Homebrew](../how-to/publish-to-homebrew.md) walks through a run.
+
+```text
+cutter connect homebrew will, for acme/invoice and its workflow ci.yml:
+  acme/homebrew-tap     make the public repository
+  environment homebrew  make it for runs of trunk, release/*, v* alone, unless it is there
+  HOMEBREW_TAP_KEY      make a deploy key that may write to acme/homebrew-tap, and keep it as this secret, unless both are there
+  Formula/invoice.rb    write it for 0.4.0
+```
+
+**What it takes from the job** that calls Cutter's workflow: the `tap`, or `homebrew-tap` of your repository's owner; the `environment`; and the name of the secret, from `tap-key: ${{ secrets.HOMEBREW_TAP_KEY }}`. When the job passes no secret so, it stops.
+
+**The tap** is made as a public repository with a README, when GitHub doesn't show one. A private tap counts as none, and then the command can't make it, since the name is taken.
+
+**The environment,** when the job names one that isn't there, takes runs of your trunk, your `release/*` branches, and your version tags alone. In a repository of several packages, those are each package's. One that is there keeps its rules. Without an environment, the secret goes into the repository, and the plan says that a workflow on any branch can read it.
+
+**The key** is a deploy key of the tap titled `Cutter, for the releases of acme/invoice`, which may write there. `ssh-keygen` on your computer makes it, in a folder that is deleted again. When the tap has such a key and the project has the secret, both stay. When one is missing, or the key may only read, `cutter` makes another key and deletes the one with that title. It can't tell whether a secret that is there is the right one: when the job says that the key is gone, delete the secret, and run the command again.
+
+**The formula** is [the first one](homebrew.md#the-first-formula), for the highest version that your GitHub releases have, or that of each package. There is none in the plan when the tap has a formula with an address of your releases, or when no release has an archive for it. Homebrew doesn't have to be on your computer, and nothing checks this one formula with it. `cutter` writes only what `brew audit` takes.
+
+**What it asks for** is one `y`, after the plan. It acts through `gh`, GitHub's command line, as the account that `gh` is logged in with, and never sees the login. That account has to be allowed to create a repository for the owner, to change the tap's deploy keys, and to change your repository's environments and secrets. It writes each command of `gh`'s on standard error first, and gives each 60 seconds.
+
+> [!NOTE]
+> **An organization may not allow deploy keys.** GitHub says so only to an owner whose login may read the organization's settings. `cutter` then stops before it makes anything, and says where to allow them. For anyone else, GitHub refuses the key itself, after the tap is there, and the command ends with status 1. Allow deploy keys, and run it again: it goes on from there.
+
+It needs a terminal, so it doesn't run in CI. It can't set up a private repository, since Homebrew downloads files with no login.
 
 ### npm
 
@@ -495,6 +528,18 @@ SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```sh
 cutter connect npm dist/invoice-0.4.0.tgz
+```
+<!-- SPDX-SnippetEnd -->
+
+See what `cutter connect` would make for Homebrew, and make nothing:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```sh
+cutter connect homebrew --dry-run
 ```
 <!-- SPDX-SnippetEnd -->
 

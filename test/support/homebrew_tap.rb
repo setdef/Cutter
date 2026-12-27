@@ -16,6 +16,7 @@ class HomebrewTap < BareTrunk
 
   def variables
     { "GITHUB_SERVER_URL" => server_url, "GITHUB_REPOSITORY_OWNER" => "acme", "CUTTER_TAP" => "",
+      "CUTTER_ARTIFACT" => "", "CUTTER_ARTIFACT_PATH" => File.join(root, "built"),
       "CUTTER_TAPS" => File.join(root, "taps"), "CUTTER_BREW" => brew }
   end
 

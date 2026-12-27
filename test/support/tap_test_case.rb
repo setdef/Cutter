@@ -15,11 +15,15 @@ class TapTestCase < Minitest::Test
   USUAL = { tag: "v1.3.0", files: FILES, faults: ->(_text) { [] }, key: Cutter::Anonymous }.freeze
 
   def self.publish(server, given)
-    tag, files, faults, key = USUAL.merge(given).values_at(:tag, :files, :faults, :key)
+    given = USUAL.merge(given)
+    RecipesRun.of(Cutter::Homebrew::CHANNEL, place(server, given), { given.fetch(:tag) => given.fetch(:files) })
+  end
+
+  def self.place(server, given)
+    faults, key = given.values_at(:faults, :key)
     folder = File.join(File.dirname(server.url), "checkouts")
     taps = Cutter::Homebrew::Taps.new(server, FakeBrew.new(folder, &faults), folder)
-    channel = Cutter::Homebrew::CHANNEL
-    RecipesRun.of(channel, Cutter::Recipes::Place.new(channel, RecipesRun::REPOSITORY, taps, key), { tag => files })
+    Cutter::Recipes::Place.new(Cutter::Homebrew::CHANNEL, RecipesRun::REPOSITORY, taps, key)
   end
 
   private
