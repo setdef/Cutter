@@ -8,7 +8,7 @@ These are the working rules for everyone who changes this repository: people, an
 
 Maintainers who practice trunk-based development have to get the same things right every time. When they ship a library, they also have to fix the versions that people already depend on. These are easy to get subtly wrong, and maintainers who build them for each of their projects make the same mistakes again in every copy.
 
-Cutter holds that kind of work in one place, written carefully and in public for anyone who follows the practice, so that a fix made once reaches every project that uses Cutter. Cutter does that work without a person or AI agent. If it can't finish the work, Cutter files a GitHub issue.
+Cutter does that work one way, in one place, written carefully and in public for anyone who follows the practice, so that a fix made once reaches every project that uses Cutter. Cutter does that work without a person or AI agent. If it can't finish the work, Cutter files a GitHub issue.
 
 ## What the project is
 
