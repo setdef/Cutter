@@ -334,6 +334,91 @@ module Cutter
       private def about: (String name) -> untyped
     end
 
+    # What gives a job the repositories of one package manager's recipes, for
+    # as long as the block it is given runs.
+    interface _Opening
+      # Yields the repositories, checked out of `repositories`, and returns what
+      # the block does.
+      def call: (Repositories repositories) { (_Shelves shelves) -> Integer } -> Integer
+    end
+
+    # One run of a package manager's job: what its script does with what
+    # GitHub gives it.
+    class Job
+      # Holds the job of `channel`, whose variables are `env`, whose `input`
+      # has the run's token on its first line and the deploy key on the lines
+      # after it, and whose `streams` are its output and its log.
+      def initialize: (Channel channel, _Env env, String input, [IO | StringIO, IO | StringIO] streams) -> void
+
+      # Publishes each release that the run published in the recipes'
+      # repository, `given` or else `usual` of the project's owner, among those
+      # that `opening` gives, and returns the exit status.
+      def status: (String given, String usual, _Opening opening) -> Integer
+
+      @channel: Channel
+      @remote: Remote
+      @request: Request
+
+      private def place: (_Shelves shelves, String given, String usual) -> Place
+
+      private def publish: (RecipesStep releases, Place place, ToldReleases[Publishing, String] told) -> Integer
+    end
+
+    # What a run of a job reaches on GitHub, and with which secrets.
+    class Remote
+      # Reaches it with the variables `env` and the token and deploy key of
+      # `input`, and writes what it does in `log`.
+      def initialize: (_Env env, String input, IO | StringIO log) -> void
+
+      # Returns the owner and name of the project's repository.
+      def project: () -> String
+
+      # Returns `given`, the recipes' repository that the caller names, or else
+      # `usual` of the project's owner.
+      def recipes_repository: (String given, String usual) -> String
+
+      # Returns what GitHub has of repositories.
+      def repositories: () -> Repositories
+
+      # Returns the project's releases.
+      def releases: () -> Releases
+
+      # Returns the desk that files the project's issues, which tells `step`
+      # what it can't file.
+      def desk: (Step step) -> Issues::_Desk
+
+      # Returns the recipes of `channel` in `repository`, one of `shelves`,
+      # with the deploy key.
+      def place: (Channel channel, String repository, _Shelves shelves) -> Place
+
+      @env: _Env
+      @key: String?
+      @log: IO | StringIO
+      @connection: GitHub::Connection
+    end
+
+    # What the caller of a job asks of one run.
+    class Request
+      # Reads the variables `env` of a job of `channel`, whose output is `out`.
+      def initialize: (_Env env, Channel channel, IO | StringIO out) -> void
+
+      # Returns what tells people of each release, through the desk of
+      # `remote`.
+      def told: (Remote remote) -> ToldReleases[Publishing, String]
+
+      # Returns the releases to publish. Raises UnknownRelease for an input
+      # that Cutter can't read.
+      def releases: () -> RecipesStep
+
+      # Says in the summary what a release of `project` would change at
+      # `place`, when the run published none and the caller asks for that.
+      def preview: (String project, RecipesStep releases, Place place) -> void
+
+      @env: _Env
+      @channel: Channel
+      @step: Step
+    end
+
     # Where a package manager's recipes are, and with which key Cutter pushes
     # there.
     class Place

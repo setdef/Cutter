@@ -1,0 +1,31 @@
+# frozen_string_literal: true
+
+require "stringio"
+require "cutter/homebrew/channel"
+require "cutter/homebrew/taps"
+require "cutter/recipes/job"
+require "support/fake_brew"
+require "support/homebrew_run"
+require "support/step_environment"
+
+class HomebrewJobRun < HomebrewRun
+  def self.of(tap, variables, input)
+    out = StringIO.new
+    StepEnvironment.open do |step|
+      env = { **step, "CUTTER_RELEASES" => RELEASES, **tap.variables, **variables }
+      status = status_of(env, input, out)
+      new(status, out.string, "", File.read(env.fetch("GITHUB_STEP_SUMMARY")), "", tap.file(InvoiceFormula::PATH))
+    end
+  end
+
+  def self.status_of(env, input, out)
+    job = Cutter::Recipes::Job.new(Cutter::Homebrew::CHANNEL, env, input, [out, StringIO.new])
+    job.status(env.fetch("CUTTER_TAP"), "homebrew-tap", opening(env.fetch("CUTTER_TAPS")))
+  end
+
+  def self.opening(folder)
+    lambda do |repositories, &publish|
+      publish.call(Cutter::Homebrew::Taps.new(repositories, FakeBrew.new(folder) { [] }, folder))
+    end
+  end
+end

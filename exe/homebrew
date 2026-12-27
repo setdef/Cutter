@@ -1,49 +1,18 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-require_relative "../lib/cutter/folder"
-require_relative "../lib/cutter/github/connection"
-require_relative "../lib/cutter/github/host_keys"
-require_relative "../lib/cutter/github/issue_tracker"
-require_relative "../lib/cutter/github/published_files"
 require_relative "../lib/cutter/homebrew/brew"
 require_relative "../lib/cutter/homebrew/channel"
 require_relative "../lib/cutter/homebrew/taps"
-require_relative "../lib/cutter/issues"
-require_relative "../lib/cutter/recipes/deploy_key"
-require_relative "../lib/cutter/recipes/place"
-require_relative "../lib/cutter/recipes/preview"
-require_relative "../lib/cutter/recipes/releases"
-require_relative "../lib/cutter/recipes/repositories"
-require_relative "../lib/cutter/recipes_step"
-require_relative "../lib/cutter/step"
-require_relative "../lib/cutter/told_releases"
+require_relative "../lib/cutter/recipes/job"
 
 # The run's token arrives on the first line of standard input, and the deploy
 # key on the lines after it: never in the environment, which every process
 # this one starts would inherit.
-token, key = $stdin.read.to_s.split("\n", 2)
-repository = ENV.fetch("GITHUB_REPOSITORY")
-channel = Cutter::Homebrew::CHANNEL
-step_out = Cutter::Step.new(ENV, $stdout)
-connection = Cutter::GitHub::Connection.new(ENV.fetch("GITHUB_API_URL"), token.to_s.strip, $stderr)
-desk = Cutter::Issues.ci_desk(ENV, Cutter::GitHub::IssueTracker.new(connection, repository), step_out)
-told = Cutter::ToldReleases.new(desk, step_out, channel)
-given = ENV.fetch("CUTTER_TAP")
-tap = given.empty? ? "#{ENV.fetch('GITHUB_REPOSITORY_OWNER')}/homebrew-tap" : given
-deploy_key = Cutter::Recipes::DeployKey.new(key.to_s, Cutter::GitHub::HostKeys.new(connection))
-repositories = Cutter::Recipes::Repositories.new(connection, ENV.fetch("GITHUB_SERVER_URL"), $stderr)
-exit(told.read do
-  step = Cutter::RecipesStep.new(ENV.fetch("CUTTER_RELEASES"), channel.job, step_out)
+job = Cutter::Recipes::Job.new(Cutter::Homebrew::CHANNEL, ENV, $stdin.read.to_s, [$stdout, $stderr])
+taps = lambda do |repositories, &publish|
   Cutter::Homebrew::Brew.with(ENV.fetch("CUTTER_BREW"), $stderr) do |brew|
-    taps = Cutter::Homebrew::Taps.new(repositories, brew, ENV.fetch("CUTTER_TAPS"))
-    place = Cutter::Recipes::Place.new(channel, tap, taps, deploy_key)
-    # A caller who asks for no preview gives no artifact.
-    if step.none? && !ENV.fetch("CUTTER_ARTIFACT").empty?
-      folder = Cutter::Folder.new(ENV.fetch("CUTTER_ARTIFACT_PATH"))
-      Cutter::Recipes::Preview.new(place, step_out).show(repository, folder)
-    end
-    files = Cutter::GitHub::PublishedFiles.new(connection, repository)
-    step.run(Cutter::Recipes::Releases.new(repository, files), place, told)
+    publish.call(Cutter::Homebrew::Taps.new(repositories, brew, ENV.fetch("CUTTER_TAPS")))
   end
-end)
+end
+exit(job.status(ENV.fetch("CUTTER_TAP"), "homebrew-tap", taps))
