@@ -18,10 +18,13 @@ module Cutter
       found = @record.read
       return Hold.warning(UNREADABLE) unless found
 
-      RecordMatch.new(found, @facts, workflow).problem || unnamed(found, tag)
+      match(found).problem || unnamed(found, tag)
     end
 
     private
+
+    # @dynamic facts
+    attr_reader :facts
 
     def short = @facts.fetch(:commit)[0, 7].to_s
 
@@ -34,7 +37,7 @@ module Cutter
 
     def unnamed(found, tag) = (Hold.warning(lacking(tag)) unless Array(found["tags"]).include?(tag.to_s))
 
-    def workflow = "the version workflow"
+    def match(found) = RecordMatch.new(found, @facts, "the version workflow")
 
     def lacking(tag)
       "the version workflow named no #{tag} for this run's build, so its files may carry another version, and Cutter " \

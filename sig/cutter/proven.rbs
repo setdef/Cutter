@@ -168,6 +168,9 @@ module Cutter
     # Reads the files at the parent, the first time it asks.
     def allows?: (TreeChange change, String path) -> bool
 
+    # Returns the version files of the tags, as a version commit writes them.
+    def lines: () -> VersionLines
+
     # Returns why `change` is no version commit's: it changes a file that
     # #allows? doesn't allow, or leaves a file at a lower version. Returns nil
     # when it writes every version, and nothing else.
@@ -188,7 +191,6 @@ module Cutter
     @tags: Array[[Project, Tag]]
     @lines: VersionLines?
 
-    private def lines: () -> VersionLines
     private def written: (Project project, Tag tag) -> Array[WrittenLine]
   end
 

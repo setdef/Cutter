@@ -13,8 +13,7 @@ class WinGetAnswers
   # What answers each write, whatever it is of.
   WRITES = { "POST #{FORK}/git/trees" => { "sha" => "grown" }, "POST #{FORK}/git/commits" => { "sha" => "made" },
              "POST #{FORK}/git/refs" => {}, "POST #{THERE}/pulls" => PULL, "PATCH #{THERE}/pulls/7" => {},
-             "GET #{FORK}/git/ref/heads/master" => { "object" => { "sha" => "base" } },
-             "GET #{FORK}/git/commits/base" => { "tree" => { "sha" => "roots" } } }.freeze
+             "GET #{FORK}/git/ref/heads/master" => { "object" => { "sha" => "base" } } }.freeze
 
   def self.head(branch, state) = URI.encode_www_form(state:, base: "master", head: "acme-bot:#{branch}")
 

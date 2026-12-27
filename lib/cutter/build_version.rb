@@ -38,6 +38,9 @@ module Cutter
 
     private
 
+    # @dynamic step, commit
+    attr_reader :step, :commit
+
     def one(tag)
       version = tag.version
       @step.output(commit: @commit, version:, tag:, versions: versions([tag]))

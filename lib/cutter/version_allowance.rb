@@ -35,9 +35,9 @@ module Cutter
 
     def limit = "a commit that writes versions changes only the version files' lines that state them, from lower ones"
 
-    private
-
     def lines = @lines ||= VersionLines.new(@github, @parent, @tags.flat_map { |project, tag| written(project, tag) })
+
+    private
 
     def written(project, tag)
       # The files a version commit on the parent writes: those declared, or

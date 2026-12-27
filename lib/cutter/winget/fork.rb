@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../github/error"
+require_relative "../github/new_commit"
 require_relative "community"
 require_relative "shelf"
 
@@ -24,17 +25,13 @@ module Cutter
         # GitHub asks for a right to change workflow files to bring a fork up
         # to date.
         parent = tip(Community::TRUNK) || raise(GitHub::Error, "there is no repository #{@name} on GitHub")
-        point(branch, post("commits", message:, tree: grown(parent, files), parents: [parent]))
+        commit = GitHub::NewCommit.new(@connection, "repos/#{@name}", parent)
+        point(branch, commit.create(message, files.transform_values { ["100644", it] }))
       end
 
       private
 
       def tip(branch) = get("ref/heads/#{branch}").found_json&.dig("object", "sha")
-
-      def grown(commit, files)
-        entries = files.map { |path, content| { path:, content:, mode: "100644", type: "blob" } }
-        post("trees", base_tree: get("commits/#{commit}").json.dig("tree", "sha"), tree: entries)
-      end
 
       def point(branch, sha)
         return move(branch, sha) if tip(branch)
@@ -47,8 +44,6 @@ module Cutter
       end
 
       def get(target) = @connection.request("GET", "#{@path}/#{target}")
-
-      def post(kind, **body) = @connection.request("POST", "#{@path}/#{kind}", body:).json.fetch("sha")
     end
   end
 end

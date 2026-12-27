@@ -223,8 +223,33 @@ module Cutter
       private def history: () -> HistoryBetween
     end
 
-    # The requests that read one commit of a repository.
+    # A commit that no branch or tag holds.
+    class NewCommit
+      # Makes commits on the commit whose full SHA is `parent`, through
+      # `connection`, in the repository whose API path is `repository`.
+      def initialize: (Connection connection, String repository, String parent) -> void
+
+      # Makes the commit `message` with `files`, the mode and the bytes of each
+      # file by its path, and every other file as the parent has it. Returns
+      # its full SHA. The author is the token's account. Two requests, and one
+      # more for each file that isn't UTF-8.
+      def create: (String message, Hash[String, [String, String]] files) -> String
+
+      @connection: Connection
+      @path: String
+      @parent: String
+
+      private def entry: (String path, String mode, String bytes) -> Hash[Symbol, String]
+      private def contents: (String bytes) -> Hash[Symbol, String]
+      private def post: (String path, **untyped body) -> String
+    end
+
+    # The requests that read or make one commit of a repository.
     module CommitReads : Repository
+      # Makes a commit on `parent`, as NewCommit#create does, and returns its
+      # full SHA.
+      def create_commit: (String parent, String message, Hash[String, [String, String]] files) -> String
+
       # Returns the commit whose full SHA is `sha`, with its message and the
       # SHA of each parent, from git's commit object. One request.
       def commit: (String sha) -> CommitObject

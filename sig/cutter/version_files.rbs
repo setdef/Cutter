@@ -1365,6 +1365,16 @@ module Cutter
     # past the version. Returns nil when Cutter may write.
     def problem: (String commit) -> Hold?
 
+    # Returns a warning when Cutter can't write one of the files in a commit
+    # that no branch holds, as `paths` says, or nil. The release's issue tells
+    # a person of it.
+    def misplaced: (CutPaths paths) -> Hold?
+
+    # Returns the path of each file that doesn't state the version.
+    def behind: () -> Array[String]
+
+    @tag: Tag
+    @stated: StatedFiles
     @stand: VersionStand
   end
 

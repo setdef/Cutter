@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "support/version_outputs"
 require "yaml"
 
 class VersionWorkflowTest < Minitest::Test
@@ -32,13 +33,13 @@ class VersionWorkflowTest < Minitest::Test
   end
 
   def test_gives_the_version_steps_outputs
-    assert_equal handed("steps.version"), JOB.fetch("outputs")
+    assert_equal VersionOutputs.from("steps.version"), JOB.fetch("outputs")
   end
 
   def test_gives_the_jobs_outputs_to_its_caller
     outputs = WORKFLOW.dig(true, "workflow_call", "outputs").transform_values { it["value"] }
 
-    assert_equal handed("jobs.version"), outputs
+    assert_equal VersionOutputs.from("jobs.version"), outputs
   end
 
   def test_asks_for_the_permission_to_read_contents_and_no_other
@@ -48,8 +49,4 @@ class VersionWorkflowTest < Minitest::Test
   def test_replaces_the_record_when_the_job_runs_again
     assert STEPS.fetch("Keep the version for the release job").fetch("with").fetch("overwrite")
   end
-
-  private
-
-  def handed(source) = %w[commit version tag versions].to_h { [it, "${{ #{source}.outputs.#{it} }}"] }
 end

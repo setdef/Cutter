@@ -549,15 +549,11 @@ module Cutter
 
       private def tip: (String branch) -> String?
 
-      private def grown: (String commit, Hash[String, String] files) -> String
-
       private def point: (String branch, String sha) -> void
 
       private def move: (String branch, String sha) -> void
 
       private def get: (String target) -> GitHub::Response
-
-      private def post: (String kind, **untyped body) -> String
     end
 
     # The manifests of a version that WinGet has, or that a request adds.

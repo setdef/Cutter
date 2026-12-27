@@ -27,7 +27,7 @@ class WinGetProposalTest < WinGetTestCase
     text = "PackageVersion: 0.4.0\nInstallerUrl: https://github.com/acme/invoice/releases/download/v0.4.0/" \
            "invoice-x64-mingw-ucrt.zip\nInstallerSha256: #{WinGetFiles::DIGEST.upcase}\n"
 
-    assert_equal({ "base_tree" => "roots",
+    assert_equal({ "base_tree" => "base",
                    "tree" => [{ "path" => "#{WinGetAnswers::FOLDER}/0.4.0/Acme.Invoice.installer.yaml",
                                 "content" => text, "mode" => "100644", "type" => "blob" }] }, grown)
   end

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "blocked_version"
+require_relative "cut_candidate"
 require_relative "cut_judge"
 require_relative "cut_tagged"
 require_relative "cut_tree"
@@ -34,8 +34,7 @@ module Cutter
     def problem(tagged, preview)
       # What kept the cut workflow from writing the version, which a person
       # may have to put right, says more than that it wrote none.
-      tag = tagged.tag
-      BlockedVersion.new(tag, preview.project.files_at(github, preview.news, tag)).problem(ran) || super
+      (CutCandidate.previewed(github, preview).unwritable unless cut.writes?(tagged.tag)) || super
     end
 
     private

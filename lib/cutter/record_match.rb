@@ -27,10 +27,12 @@ module Cutter
       # A job that couldn't read the settings recorded none, and named no
       # version, which BuiltVersion says.
       input = @found.slice("changelog", "packages").find { |key, value| value != @facts.fetch(key.to_sym) }&.first
-      return unless input
+      Hold.warning(differing(input)) if input
+    end
 
-      Hold.warning("#{@workflow}'s #{input} input differs from the release workflow's, so Cutter releases " \
-                   "nothing: give both the same #{input} input")
+    def differing(input)
+      "#{@workflow}'s #{input} input differs from the release workflow's, so Cutter releases nothing: give both the " \
+        "same #{input} input"
     end
   end
 end

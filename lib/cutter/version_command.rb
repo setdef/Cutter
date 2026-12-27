@@ -31,6 +31,11 @@ module Cutter
 
     private
 
+    # @dynamic env, step
+    attr_reader :env, :step
+
+    def commit = @env.fetch("GITHUB_SHA")
+
     def named(settings, github)
       case settings
       when UnusableSettings then stop(settings.problem)
@@ -56,7 +61,7 @@ module Cutter
       0
     end
 
-    def build = BuildVersion.new(@step, @env.fetch("GITHUB_SHA"))
+    def build = BuildVersion.new(@step, commit)
 
     def stop(message)
       @step.error(message)

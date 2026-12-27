@@ -78,6 +78,11 @@ module Cutter
     # parents.
     def commit: (String sha) -> CommitObject
 
+    # Makes a commit that no branch holds, with the subject `message`, on the
+    # commit `parent`, with `files`, the mode and the bytes of each file by its
+    # path, in place of the parent's. Returns its full SHA.
+    def create_commit: (String parent, String message, Hash[String, [String, String]] files) -> String
+
     # Returns each entry of the tree of the commit `commit`, by its path,
     # or nil when GitHub cuts the listing short.
     def entries: (String commit) -> Hash[String, TreeEntry]?

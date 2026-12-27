@@ -39,12 +39,16 @@ module Cutter
       nil
     end
 
-    def write(tags)
-      FileUtils.mkdir_p(File.dirname(@path))
-      File.write(@path, JSON.generate({ **@facts, tags: tags.map(&:to_s) }))
-    end
+    def write(tags) = keep(tags: tags.map(&:to_s))
+
+    def write_cut(tags, commit) = keep(tags: tags.map(&:to_s), CUT.to_sym => commit)
 
     private
+
+    def keep(more)
+      FileUtils.mkdir_p(File.dirname(@path))
+      File.write(@path, JSON.generate({ **@facts, **more }))
+    end
 
     def cutting = (read if exist?) || {}
   end

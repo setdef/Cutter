@@ -38,6 +38,9 @@ module Cutter
     private def named: (_Settings | UnusableSettings settings, _GitHub github) -> Integer
     private def write: (StepEnv env, _GitHub github) -> Integer
     private def unread: (String why) -> Integer
+    private attr_reader env: _Env
+    private attr_reader step: Step
+    private def commit: () -> String
     private def stop: (String message) -> Integer
     private def pass: (String message) -> Integer
     private def build: () -> BuildVersion
@@ -107,6 +110,9 @@ module Cutter
     @step: Step
     @commit: String
 
+    private attr_reader step: Step
+    private attr_reader commit: String
+
     private def one: (Tag tag) -> Array[Tag]
     private def versions: (Array[Tag] tags) -> String
     private def short: () -> String
@@ -138,6 +144,10 @@ module Cutter
     # Writes the file, with its facts and `tags`, making its folder first.
     def write: (Array[Tag] tags) -> void
 
+    # Writes the file as #write does, for the cut workflow, whose run's build
+    # takes the commit whose full SHA is `commit`, or none.
+    def write_cut: (Array[Tag] tags, String? commit) -> void
+
     # Returns what the record says of the build, for the release job of the
     # same run, whose facts this record holds.
     def built: () -> (BuiltVersion | CutVersion)
@@ -160,6 +170,7 @@ module Cutter
     @path: String
     @facts: Hash[Symbol, String]
 
+    private def keep: (Hash[Symbol, untyped] more) -> void
     private def cutting: () -> Hash[String, untyped]
   end
 
@@ -187,10 +198,12 @@ module Cutter
     @record: VersionRecord
     @facts: Hash[Symbol, String]
 
+    private attr_reader facts: Hash[Symbol, String]
+
     private def short: () -> String
     private def missing: (Tag tag) -> String
     private def unnamed: (Hash[String, untyped] found, Tag tag) -> Hold?
-    private def workflow: () -> String
+    private def match: (Hash[String, untyped] found) -> RecordMatch
     private def lacking: (Tag tag) -> String
   end
 
@@ -210,9 +223,203 @@ module Cutter
 
     private def pinned: () -> Hold?
     private def inputs: () -> Hold?
+    private def differing: (String input) -> String
+  end
+
+  # As RecordMatch, for the cut workflow, which has no inputs.
+  class CutMatch < RecordMatch
   end
 
   # As BuiltVersion, for a record that the cut workflow wrote.
   class CutVersion < BuiltVersion
+  end
+
+  # What the cut step tells the build of a run.
+  class CutVersions < BuildVersion
+    # Sets the outputs to the commit `cut`, the version and the tag of `tags`
+    # when it has one, and `versions`, says in the summary what to build, and
+    # returns `tags`. For nil, sets them to none, and says that there is
+    # nothing to build.
+    def tell: (String? cut, Array[Tag] tags) -> Array[Tag]
+
+    private def sole: (Array[Tag] tags) -> Hash[Symbol, untyped]
+    private def said: (String cut, Array[Tag] tags) -> String
+  end
+
+  # The step that gives a run the commit to build: one with the version it
+  # releases in its version files, which no branch holds.
+  class CutCommand < VersionCommand
+    # As VersionCommand, with each input that `env` lacks as its default, and
+    # with `checkouts` to tell whether a later commit reverts another.
+    def initialize: (_Env & _ToH[String, String] env, IO | StringIO out, _Checkouts checkouts) -> void
+
+    @checkouts: _Checkouts
+
+    private def built_whole: (StepEnv env, _GitHub github) -> void
+    private def cut: (_Cut run, VersionRecord record) -> void
+  end
+
+  # What a run cuts.
+  interface _Cut
+    # Returns the release of each project that the run cuts, and says in the
+    # summary, through `step`, what holds back another.
+    def candidates: (Step step) -> Array[CutCandidate]
+
+    # Returns the full SHA of the commit that states the version of each of
+    # `candidates`, or nil when there is nothing to build.
+    def commit: (Array[CutCandidate] candidates) -> String?
+  end
+
+  # The cut of a run on a branch that Cutter previews nothing on: none.
+  class IdleCut
+    # Says `notice` in the summary.
+    def initialize: (String notice) -> void
+
+    # Returns none.
+    def candidates: (Step step) -> Array[CutCandidate]
+
+    # Returns nil.
+    def commit: (Array[CutCandidate] _candidates) -> nil
+
+    @notice: String
+  end
+
+  # The cut of a run for trunk or a release branch.
+  class RunCut
+    # Returns the cut of the run in `env`: a TrialCut on a branch of the
+    # build cop's, and an IdleCut on one that Cutter previews nothing on.
+    def self.of: (StepEnv env, _GitHub github, _Checkouts checkouts) -> _Cut
+
+    # Cuts what the run in `env` would release, through `github`, but what
+    # `branch_hold` holds back.
+    def initialize: (StepEnv env, _GitHub github, BranchHold branch_hold) -> void
+
+    # Returns the release of each project that nothing holds back, and says
+    # in the summary, through `step`, what holds back another.
+    def candidates: (Step step) -> Array[CutCandidate]
+
+    # Returns the full SHA of the commit that states the version of each of
+    # `candidates`, as NewCut#of gives it, or nil for none.
+    def commit: (Array[CutCandidate] candidates) -> String?
+
+    @env: StepEnv
+    @github: _GitHub
+    @branch_hold: BranchHold
+    @cut: NewCut?
+
+    private def cut: () -> NewCut
+    private def held?: (CutCandidate candidate, Step step) -> bool
+  end
+
+  # The cut of a run on a branch of the build cop's, from which nothing is
+  # released. The build cop compares what a job finds at two commits, so each
+  # gets a higher version, whether or not it has something to release.
+  class TrialCut
+    # Cuts the commit of the run in `env`, through `github`.
+    def initialize: (StepEnv env, _GitHub github) -> void
+
+    # Returns each project with the version that a release of the commit would
+    # have, or, when the changelog lists nothing new, or can't be read, the
+    # next patch of the release before. Leaves out a project whose files can't
+    # take the version.
+    def candidates: (Step _step) -> Array[CutCandidate]
+
+    # Returns the full SHA of the commit that states each version, and the
+    # run's commit for no version.
+    def commit: (Array[CutCandidate] candidates) -> String
+
+    @github: _GitHub
+    @commit: String
+    @packages: _Packages
+    @cut: NewCut
+
+    private def candidate: (Project project) -> CutCandidate
+
+    # Returns the version of a project whose changelog is `news`.
+    def self.version: (NewChanges news) -> Version
+  end
+
+  # One project's release that a run may cut.
+  class CutCandidate
+    # Returns the release that `preview` shows.
+    def self.previewed: (_GitHub github, Preview preview) -> CutCandidate
+
+    # The release `tagged` of `project`, whose changelog at the run's commit
+    # is `news`. Asks `github`.
+    def initialize: (_GitHub github, Project project, NewChanges news, Tagged tagged) -> void
+
+    # The tag, and the commit it would be on.
+    attr_reader tagged: Tagged
+
+    # Returns the tag.
+    def tag: () -> Tag
+
+    # Returns true when a version file doesn't state the version.
+    def behind?: () -> bool
+
+    # Returns why the run cuts nothing for the release, or nil: GitHub has
+    # published it, a tag of the project is on a later commit, a version file
+    # can't be written, as `paths` or the file says, or `branch_hold` holds it.
+    def held: (BranchHold branch_hold, CutPaths paths) -> Hold?
+
+    # Returns what #blocked does, asking GitHub for the tree of the run's
+    # commit when a version file is behind.
+    def unwritable: () -> Hold?
+
+    # Returns why a version file can't be written, or nil.
+    def blocked: (CutPaths paths) -> Hold?
+
+    @github: _GitHub
+    @project: Project
+    @news: NewChanges
+    @tagged: Tagged
+    @version: BlockedVersion?
+
+    private def version: () -> BlockedVersion
+    private def published: () -> Hold?
+  end
+
+  # The commit that a run cuts.
+  class NewCut
+    # Cuts from the commit `base`, through `github`, with the version files of
+    # the packages of `packages`.
+    def initialize: (_GitHub github, String base, _Packages packages) -> void
+
+    # The files at the base.
+    attr_reader paths: CutPaths
+
+    # Returns the full SHA of a commit that states the version of each of
+    # `candidates`: the one an earlier try of the run made and tagged, `base`
+    # when no version file is behind, or a version commit that it makes.
+    def of: (Array[CutCandidate] candidates) -> String
+
+    @github: _GitHub
+    @base: String
+    @packages: _Packages
+    @paths: CutPaths
+
+    private def written: (Array[Tag] tags) -> String
+  end
+
+  # Which files of a commit the run's token can write anew in another one.
+  class CutPaths
+    # Asks `github` once for the tree of `commit`.
+    def initialize: (_GitHub github, String commit) -> void
+
+    # Returns the mode that git gives the file at `path`.
+    def mode: (String path) -> String
+
+    # Returns why Cutter can't write one of `paths`, or nil: it is a workflow
+    # file, a symbolic link, or a file reached through one, or GitHub lists the
+    # tree only in part. Asks
+    # GitHub nothing for no path.
+    def problem: (Array[String] paths) -> String?
+
+    @github: _GitHub
+    @commit: String
+    @entries: Array[Hash[String, TreeEntry]?]?
+
+    private def fault: (String path) -> String?
+    private def entries: () -> Hash[String, TreeEntry]?
   end
 end

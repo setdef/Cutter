@@ -5,8 +5,8 @@ require "support/version_commit_test_case"
 
 class CutNoneTest < VersionCommitTestCase
   # Runs whose record from the cut workflow has no commit with the version.
-  UNCUT = "the cut workflow cut no v0.4.0 in this run, so Cutter releases nothing: a later commit's run releases " \
-          "4f2a9c1's changes"
+  UNCUT = "the cut workflow cut no v0.4.0 in this run, as the summary of its job says, so Cutter releases " \
+          "nothing: a later commit's run releases 4f2a9c1's changes"
 
   def test_releases_nothing_and_writes_nothing_on_the_branch
     cut_none(version("0.3.2"))
@@ -52,6 +52,14 @@ class CutNoneTest < VersionCommitTestCase
 
     assert_released_nothing_and_warns("the cut workflow ran Cutter at 1a2b3c4, and the release workflow at " \
                                       "c0ffee0, so Cutter releases nothing: pin both at one commit")
+  end
+
+  def test_sends_a_changelog_input_to_the_settings_file
+    run_untagged({}, record: { cut: SHA, changelog: "docs/CHANGELOG.md" })
+
+    assert_released_nothing_and_warns("the release workflow has a changelog input, which the cut workflow doesn't " \
+                                      "read, so Cutter releases nothing: move changelog into .config/cutter.yml, " \
+                                      "which both read")
   end
 
   private
