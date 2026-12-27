@@ -199,5 +199,236 @@ module Cutter
 
       private def description: () -> String
     end
+
+    # The folders of one branch of a repository, through GitHub's API.
+    class Shelf
+      # Reads `branch` of `repository`.
+      def initialize: (GitHub::Connection connection, String repository, String branch) -> void
+
+      # Returns what GitHub says of each entry of `folder`, and nothing for
+      # one that isn't there.
+      def list: (String folder) -> Array[Hash[String, untyped]]
+
+      # Returns the text of the file at each of `paths`, by the file's name.
+      def texts: (Array[String] paths) -> Hash[String, String]
+
+      @connection: GitHub::Connection
+      @path: String
+      @query: String
+    end
+
+    # An open request in Microsoft's repository.
+    class Request
+      # The request's number.
+      attr_reader number: Integer
+
+      # The paths of the files that it adds.
+      attr_reader paths: Array[String]
+
+      # Holds `pull`, GitHub's answer for the request, and the `paths` of its
+      # files.
+      def initialize: (Hash[String, untyped] pull, Array[String] paths) -> void
+
+      # Returns the version that it adds, or nil when it adds none.
+      def version: () -> Version?
+
+      # Returns the request's address.
+      def to_s: () -> String
+
+      @url: String
+    end
+
+    # Microsoft's repository of manifests.
+    class Community
+      # The repository's name.
+      REPOSITORY: String
+
+      # Its default branch.
+      TRUNK: String
+
+      # A version that Cutter reads.
+      VERSION: Regexp
+
+      # Reads the repository, and opens requests in it, through `connection`.
+      def initialize: (GitHub::Connection connection) -> void
+
+      # Returns the versions of the package that WinGet has.
+      def versions: (Identifier identifier) -> Array[Version]
+
+      # Returns the text of each manifest of `version`, by its file's name.
+      def manifests: (Identifier identifier, Version version) -> Hash[String, String]
+
+      # Returns the open request from `branch` of `account`, or nil.
+      def request: (String account, String branch) -> Request?
+
+      # Opens a request from `branch` of `account`, with the title and the
+      # body that `words` gives.
+      def open: (String account, String branch, Hash[Symbol, String] words) -> Request
+
+      # Gives `request` the fields that `words` has, and returns it.
+      def amend: (Request request, Hash[Symbol, String] words) -> Request
+
+      @connection: GitHub::Connection
+      @pulls: String
+      @shelf: Shelf
+
+      private def get: (String target) -> untyped
+    end
+
+    # The fork that a project's requests come from.
+    class Fork
+      # The account that owns the fork.
+      attr_reader account: String
+
+      # Writes to the fork of `account` through `connection`.
+      def initialize: (GitHub::Connection connection, String account) -> void
+
+      # Returns the text of each file that `request`, from `branch`, adds, by
+      # the file's name.
+      def texts: (Request request, String branch) -> Hash[String, String]
+
+      # Makes `branch` anew, with one commit that adds `files`, their texts by
+      # their paths, and has `message`. Raises GitHub::Error when the account
+      # has no fork.
+      def offer: (String branch, Hash[String, String] files, String message) -> void
+
+      @connection: GitHub::Connection
+      @name: String
+      @path: String
+
+      private def tip: (String branch) -> String?
+
+      private def grown: (String commit, Hash[String, String] files) -> String
+
+      private def point: (String branch, String sha) -> void
+
+      private def move: (String branch, String sha) -> void
+
+      private def get: (String target) -> GitHub::Response
+
+      private def post: (String kind, **untyped body) -> String
+    end
+
+    # The manifests of a version that WinGet has, or that a request adds.
+    class Past
+      # The version.
+      attr_reader version: Version
+
+      # Holds the manifests' `texts` by their files' names.
+      def initialize: (Version version, Hash[String, String] texts) -> void
+
+      # Returns the manifests of `version`, whose files are `assets`, as
+      # Revision#of does.
+      def raised: (String version, Assets assets) -> Hash[String, String]
+
+      @texts: Hash[String, String]
+    end
+
+    # Where a package stands: the versions that WinGet has, and the requests
+    # that wait for Microsoft.
+    class Standing
+      # What stands for the version of a package that has none.
+      NONE: Version
+
+      # Asks `community` for the package's versions, and for the open request
+      # from `fork`.
+      def initialize: (Identifier identifier, Community community, Fork fork) -> void
+
+      # Returns the open request from `branch` of the fork, or nil.
+      def request: (String branch) -> Request?
+
+      # Returns true when WinGet has `version`.
+      def published?: (Version version) -> bool
+
+      # Returns true when WinGet has a newer version, or a request adds one,
+      # and `version` is no patch of an older line.
+      def superseded?: (Version version) -> bool
+
+      # Returns the branch of the fork for a request that adds `version`.
+      def branch: (Version version) -> String
+
+      # Returns the manifests that the next ones follow, or nil for a package
+      # that has none.
+      def past: () -> Past?
+
+      @identifier: Identifier
+      @community: Community
+      @fork: Fork
+      @published: Array[Version]
+      @newest: Version
+
+      private def main: () -> String
+
+      private def awaited: () -> Past?
+
+      private def last: () -> Past?
+
+      private def newer?: (Version version) -> bool
+
+      private def patch?: (Version version) -> bool
+    end
+
+    # WinGet's check of manifests.
+    class Check
+      # The lowest 8 bits of the status for manifests with a warning.
+      WARNED: Integer
+
+      # Runs the program whose words are `program`, such as the path of
+      # `winget.exe`, and says so in `log`.
+      def initialize: (Array[String] program, IO | StringIO log) -> void
+
+      # Raises Unready, with what WinGet says, unless `files`, texts by their
+      # files' names, pass `winget validate`.
+      def pass: (Hash[String, String] files) -> void
+
+      @program: Array[String]
+      @log: IO | StringIO
+
+      private def validate: (String folder) -> [String, Process::Status]
+    end
+
+    # A release to propose.
+    class Candidate
+      # The release's version.
+      attr_reader version: Version
+
+      # Holds the files of the release, `assets`, and `about`, which answers
+      # what GitHub says of the repository.
+      def initialize: (Version version, Assets assets, ^() -> FirstManifests::about about) -> void
+
+      # Returns the release's manifests by their files' names, which follow
+      # those of `past`, or are the package's first. Raises Unready as
+      # Revision#of and FirstManifests#to_h do.
+      def manifests: (Identifier identifier, Past? past) -> Hash[String, String]
+
+      @assets: Assets
+      @about: ^() -> FirstManifests::about
+    end
+
+    # Proposes the versions of one package.
+    class Proposal
+      # What a request says beside its title.
+      BODY: String
+
+      # Proposes the package `identifier` to `community` from `fork`, once
+      # `check` passes its manifests.
+      def initialize: (Identifier identifier, Community community, Fork fork, Check check) -> void
+
+      # Opens a request for `candidate`, or puts it into the one that is open
+      # for an older version, and returns what a run says of it. Changes
+      # nothing for a version that WinGet has, that a request adds already, or
+      # that a newer one took the place of. Raises Unready when the release
+      # can't be proposed.
+      def make: (Candidate candidate) -> String
+
+      @identifier: Identifier
+      @community: Community
+      @fork: Fork
+      @check: Check
+
+      private def asked: (Candidate candidate, Standing standing) -> Request
+
+      private def put: (String branch, Version version, Hash[String, String] manifests) -> void
+    end
   end
 end
