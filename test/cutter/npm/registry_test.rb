@@ -28,4 +28,12 @@ class NpmRegistryTest < NpmRegistryTestCase
 ",
                  registry.find("@acme/invoice", "0.4.0").then { log.string })
   end
+
+  def test_finds_the_trusted_publishers_that_versions_came_from
+    published = { "_npmUser" => { "trustedPublisher" => { "id" => "github", "oidcConfigId" => "u1" } } }
+    stand_in.on("GET /invoice?write=true",
+                { "versions" => { "0.0.0-setup" => {}, "0.1.0" => published, "0.2.0" => published } })
+
+    assert_equal ["u1"], registry.publishers("invoice")
+  end
 end

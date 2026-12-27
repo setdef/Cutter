@@ -6,6 +6,8 @@ require_relative "tarball"
 module Cutter
   module Npm
     class Package
+      def self.read(path) = new(Tarball.new(path))
+
       def initialize(tarball)
         @tarball = tarball
         @manifest = tarball.manifest

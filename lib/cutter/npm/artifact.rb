@@ -18,7 +18,7 @@ module Cutter
         link = @folder.symlink
         raise Unreadable, "#{self} holds a symbolic link, #{link}; upload the file itself" if link
 
-        distinct(under(prefix).map { Package.new(Tarball.new(@folder.path_of(it))) })
+        distinct(under(prefix).map { Package.read(@folder.path_of(it)) })
       end
 
       private

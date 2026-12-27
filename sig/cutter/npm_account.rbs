@@ -1,0 +1,634 @@
+module Cutter
+  # What `cutter connect npm` does with a person's npm account, through the npm
+  # on their computer.
+  module NpmAccount
+    # npm, as a channel of `cutter connect`.
+    class Channel
+      # The file name of Cutter's workflow that publishes to npm.
+      CALLED: String
+
+      # Asks GitHub's API at `github` and the registry at `npm`, through the
+      # npm that `shell` runs.
+      def initialize: (?github: String, ?npm: String, ?shell: _Npm) -> void
+
+      # Returns the plan for the packages that Selection chooses by `words`.
+      # Raises CommandLine::Refusal as Selection#chosen, Stay#initialize, and
+      # `project` do, and for a request that failed.
+      def plan: (Array[String] words, CommandLine::ConnectProject project) -> Plan
+
+      @github: String
+      @npm: String
+      @shell: _Npm
+
+      private def workflow: (CommandLine::ConnectProject project, CommandLine::ConnectedJob job) -> Workflow
+    end
+
+    # The repository's name as GitHub writes it, which npm compares.
+    class RepositoryName
+      # What a person reads when GitHub doesn't show the repository.
+      UNSEEN: String
+
+      # Asks GitHub's API at `url` for the repository of `project`.
+      def initialize: (String url, CommandLine::ConnectProject project) -> void
+
+      # Returns the name GitHub gives, or, for a repository it shows nobody,
+      # the one of the clone's remote. Raises GitHub::Error when the request
+      # fails.
+      def to_s: () -> String
+
+      @project: CommandLine::ConnectProject
+      @err: IO | StringIO
+      @connection: GitHub::Connection
+    end
+
+    # One run's dealings with npm.
+    class Visit
+      # Talks to the registry at `url`, to the person through `console`, and
+      # to the npm that `npm` makes a Shell for.
+      def initialize: (String url, CommandLine::Console console, _Npm npm) -> void
+
+      # Returns the plan that has npm trust `workflow` for the packages in
+      # `chosen`. Raises as Stay#initialize does, and for a request that
+      # failed.
+      def plan: (Chosen chosen, Workflow workflow) -> Plan
+
+      @url: String
+      @console: CommandLine::Console
+      @home: Home
+      @shell: Shell
+
+      private def err: () -> (IO | StringIO)
+      private def account: () -> Account
+    end
+
+    # What makes a Shell: Shell itself.
+    interface _Npm
+      # Returns a Shell for the registry at `url`, which keeps its files in
+      # `home`, and writes to `log`.
+      def new: (String url, Home home, IO | StringIO log) -> Shell
+    end
+
+    # What the command will do.
+    class Plan
+      # What the plan says of the second factor.
+      ASKS: String
+
+      # What to do when nothing changed.
+      KEPT: String
+
+      # What to do after a package that npm refused.
+      AGAIN: String
+
+      # Holds `project`, what npm will take releases from; `note`, where the
+      # packages come from, if anywhere; `tasks`, one for each package; and
+      # `stay`, the person's login.
+      def initialize: (String project, String? note, Array[Setup] tasks, Stay stay) -> void
+
+      # The repository and the workflow that npm compares.
+      attr_reader project: String
+
+      # One task for each package.
+      attr_reader tasks: Array[Setup]
+
+      # Returns where the packages come from, and what npm will ask for.
+      def notes: () -> Array[String]
+
+      # Logs a stranger in.
+      def open: () -> void
+
+      # Logs them out again, and deletes what npm kept.
+      def close: () -> void
+
+      # Returns by when to release when each package is set up, given by
+      # `whole`, KEPT when each was before, and otherwise AGAIN.
+      def nexts: (bool whole) -> Array[String]
+
+      @note: String?
+      @stay: Stay
+
+      private def release: () -> String
+    end
+
+    # A person's login at npm, for as long as the command runs.
+    class Stay
+      # The first version of npm with `npm trust`: its first two numbers.
+      OLDEST: Array[Integer]
+
+      # The days after which npm forgets a publisher that published nothing.
+      DAYS: Integer
+
+      # What the plan says to a person who is logged in.
+      KEPT: String
+
+      # What it says to one who isn't.
+      LOGIN: String
+
+      # Asks npm at `shell` who the person is, where npm keeps its files in
+      # `home`. Writes to `err`. Raises CommandLine::Refusal when
+      # npm is missing or too old, and as Login.there? does.
+      def initialize: (Shell shell, Home home, IO | StringIO err) -> void
+
+      # Returns KEPT or LOGIN.
+      def note: () -> String
+
+      # Returns the time DAYS from the start, for a person.
+      def last_day: () -> String
+
+      # Logs a stranger in.
+      def start: () -> void
+
+      # Logs them out again, and deletes the home.
+      def finish: () -> void
+
+      @shell: Shell
+      @home: Home
+      @now: Time
+      @login: Login?
+
+      private def recent: () -> void
+    end
+
+    # Makes the tasks of a run.
+    class Setups
+      # Asks `registry` which packages npm has, and changes them through
+      # `account`.
+      def initialize: (Npm::Registry registry, Account account) -> void
+
+      # Returns the setup of each package in `names`, for `workflow`.
+      def of: (Array[String] names, Workflow workflow) -> Array[Setup]
+
+      @registry: Npm::Registry
+      @account: Account
+
+      private def candidates: (Array[String] names) -> Array[Candidate]
+    end
+
+    # The packages to set up.
+    class Chosen
+      # Returns the packages that `package` needs, and itself. Raises
+      # CommandLine::Refusal for a package that is closed.
+      def self.of: (Npm::Package | Npm::Manifest package) -> Chosen
+
+      # Returns the packages of all of `chosen`.
+      def self.all: (Array[Chosen] chosen) -> Chosen
+
+      # Holds the `names` of the packages, and a `note` for the person.
+      def initialize: (Array[String] names, ?String? note) -> void
+
+      # The name of each package.
+      attr_reader names: Array[String]
+
+      # Where the packages come from, or nil when a person gave them.
+      attr_reader note: String?
+
+      # Returns the same packages with a note that they are those of `place`.
+      def from: (String place) -> Chosen
+    end
+
+    # How the command learns which packages to set up.
+    class Selection
+      # The manifest at a repository's root.
+      MANIFEST: String
+
+      # Takes `words`, names or files of packages, or, without one, what
+      # `project` has.
+      def initialize: (Array[String] words, CommandLine::ConnectProject project) -> void
+
+      # Returns the packages. Raises CommandLine::Refusal for a word that is
+      # neither, and when the project has none or can't tell.
+      def chosen: () -> Chosen
+
+      @words: Array[String]
+      @project: CommandLine::ConnectProject
+
+      private def named: (String word) -> Chosen
+      private def found: () -> Chosen
+      private def stated: () -> Npm::Manifest?
+    end
+
+    # The packages that a project's build left in its folder.
+    class Built
+      # The folder where `fledge build` writes.
+      FOLDER: String
+
+      # What to do without any package.
+      NONE: String
+
+      # What to do with a folder that can't tell.
+      AGAIN: String
+
+      # Reads the folder of `project`.
+      def initialize: (CommandLine::ConnectProject project) -> void
+
+      # Returns the main package of the newest build, and its platforms'.
+      # Raises CommandLine::Refusal when there is none, when the build has
+      # packages that no main one needs, or when the project's files no
+      # longer have its name.
+      def chosen: () -> Chosen
+
+      @project: CommandLine::ConnectProject
+      @mains: Array[Npm::Package]
+
+      private def sole: () -> Npm::Package
+      private def old: (Npm::Package package) -> String
+    end
+
+    # The packages of every build that a folder still has.
+    class Builds
+      # Reads `folder`.
+      def initialize: (String folder) -> void
+
+      # Returns the packages with the highest version, or all of them when
+      # Cutter releases none of their versions. Raises Npm::Unreadable for a
+      # file that is no package.
+      def newest: () -> Array[Npm::Package]
+
+      @folder: String
+
+      private def packages: () -> Array[Npm::Package]
+    end
+
+    # The workflow that npm has to trust.
+    class Workflow
+      # The workflow of `job`, in `repository`, such as `acme/invoice`.
+      def initialize: (String repository, CommandLine::ConnectedJob job) -> void
+
+      # The repository's owner and name.
+      attr_reader repository: String
+
+      # Its file name, such as `ci.yml`.
+      attr_reader name: String
+
+      # Returns the repository and the file name, for a person.
+      def to_s: () -> String
+
+      # Returns what npm compares: the repository, the file name, and the
+      # environment, empty for none.
+      def to_a: () -> Array[String]
+
+      # Returns the options of `npm trust github` for it.
+      def options: () -> Array[String]
+
+      @environment: String
+    end
+
+    # A package to set up.
+    class Candidate
+      # The package `name`, which is `known` to npm or not.
+      def initialize: (String name, bool known) -> void
+
+      # The package's name.
+      attr_reader name: String
+
+      # Returns whether npm has the package.
+      def known?: () -> bool
+
+      @known: bool
+    end
+
+    # The task that sets one package up.
+    class Setup
+      # Puts a placeholder of `candidate` through `placeholders`, unless npm
+      # has it, and has npm trust `workflow` through `publishers`.
+      def initialize: (Candidate candidate, Workflow workflow, Placeholders placeholders,
+                       Publishers publishers) -> void
+
+      # Returns the package's name.
+      def package: () -> String
+
+      # Returns what #run will do.
+      def todo: () -> String
+
+      # Does it, and returns nil, or what npm says is wrong. A request that
+      # fails is a problem of this package alone.
+      def run: () -> String?
+
+      # Returns whether #run made a publisher, which npm may still forget.
+      def renewed?: () -> bool
+
+      # Returns what holds once #run returned nil.
+      def done: () -> String
+
+      @candidate: Candidate
+      @workflow: Workflow
+      @placeholders: Placeholders
+      @publishers: Publishers
+
+      private def known?: () -> bool
+      private def trust: () -> String
+    end
+
+    # Puts placeholders on npm.
+    class Placeholders
+      # The problem of a package that npm shows only to some accounts.
+      RESTRICTED: String
+
+      # Publishes through `account` to `registry`, for the packages of
+      # `repository`.
+      def initialize: (Account account, Npm::Registry registry, String repository) -> void
+
+      # Publishes a placeholder of the package `name`, which `registry` doesn't
+      # show. Returns nil, RESTRICTED when npm shows it to the person, or what
+      # npm says is wrong.
+      def put: (String name) -> String?
+
+      @account: Account
+      @registry: Npm::Registry
+      @repository: String
+
+      private def published: (String name) -> String?
+      private def asked: (String command, String name, *String words) -> Reply
+    end
+
+    # The trusted publishers of packages.
+    class Publishers
+      # Has npm trust `workflow`, through `account`, and reads what it trusts
+      # from `list`.
+      def initialize: (Account account, Workflow workflow, TrustList list) -> void
+
+      # Returns whether #settle made a publisher of `package`.
+      def renewed?: (String package) -> bool
+
+      # Has npm trust the workflow to publish `package`, unless a version of
+      # it came from that trust already. Returns nil, or what is wrong.
+      def settle: (String package) -> String?
+
+      @account: Account
+      @workflow: Workflow
+      @list: TrustList
+      @renewed: Array[String]
+
+      private def renewed: (String package, Array[String] ids) -> String?
+      private def problem: (Array[Array[String]] requests) -> String?
+    end
+
+    # What npm lists of the publishers it trusts.
+    class TrustList
+      # How often the command looks for a package that npm has just taken.
+      LOOKS: Integer
+
+      # The seconds between two looks.
+      PAUSE: Integer
+
+      # Reads the list through `account`, for the publishers with `claims`,
+      # as Workflow#to_a gives them, and asks `registry` which publishers
+      # versions came from. `patience` waits for npm.
+      def initialize: (Account account, Array[String] claims, Npm::Registry registry,
+                       ?patience: Patience) -> void
+
+      # Returns whether a version of `package` came from one of `own`.
+      def kept?: (String package, OwnPublishers own) -> bool
+
+      # Returns the workflow's publishers of `package`. npm's word that it has
+      # no such package counts only after LOOKS looks.
+      def read: (String package) -> OwnPublishers
+
+      @account: Account
+      @claims: Array[String]
+      @registry: Npm::Registry
+      @patience: Patience
+
+      private def found: (String package) -> Reply?
+      private def listed: (String package) -> Reply
+    end
+
+    # A package's publishers that are for one workflow.
+    class OwnPublishers
+      # The problem of a publisher that npm took and doesn't list.
+      UNSEEN: String
+
+      # Reads `reply`, npm's list, for the publishers with `claims`.
+      def initialize: (Reply reply, Array[String] claims) -> void
+
+      # What npm says is wrong, or nil.
+      attr_reader problem: String?
+
+      # Returns the ID of each.
+      def ids: () -> Array[String]
+
+      # Returns whether one of them may publish and is among `used`, those
+      # that a version came from.
+      def kept?: (Array[String] used) -> bool
+
+      # Returns #problem, or UNSEEN when none may publish, or nil.
+      def fault: () -> String?
+
+      @publishers: Array[Npm::Trusted]
+    end
+
+    # A person's account at npm, which wants a second factor.
+    class Account
+      # Runs npm through `shell`, keeps a code in `home` while npm reads it,
+      # and gets it from the person through `confirmation`.
+      def initialize: (Shell shell, Home home, Confirmation confirmation) -> void
+
+      # Runs npm with `words`, and again once the person has confirmed, when
+      # npm asks for that. Returns npm's last reply.
+      def ask: (*String words) -> Reply
+
+      @shell: Shell
+      @home: Home
+      @confirmation: Confirmation
+
+      private def confirmed: (Reply reply, Array[String] words) -> Reply
+    end
+
+    # A login that the command makes, and gives back.
+    class Login
+      # npm's codes for a person it doesn't know.
+      STRANGER: Array[String]
+
+      # What to do about a login that npm didn't end.
+      LEFT: String
+
+      # Returns whether npm knows the person at `shell`. Raises
+      # CommandLine::Refusal when npm can't tell.
+      def self.there?: (Shell shell) -> bool
+
+      # Logs in through `shell`, and writes to `err`.
+      def initialize: (Shell shell, IO | StringIO err) -> void
+
+      # Has the person log in. Raises CommandLine::Refusal when they don't.
+      def start: () -> void
+
+      # Ends the login, and says so. Does nothing for one that never was.
+      def give_back: () -> void
+
+      @shell: Shell
+      @err: IO | StringIO
+    end
+
+    # How a person confirms with their second factor.
+    class Confirmation
+      # How long a request may take, in seconds.
+      TIMEOUTS: Hash[Symbol, Integer]
+
+      # How often the command asks npm whether the person has confirmed.
+      LOOKS: Integer
+
+      # The seconds between two such requests.
+      PAUSE: Integer
+
+      # What to choose on npm's page.
+      SKIP: String
+
+      # The message for a person who never confirmed.
+      LATE: String
+
+      # Asks the registry at `url`, and the person through `console`.
+      # `patience` waits for the person.
+      def initialize: (String url, CommandLine::Console console, ?patience: Patience) -> void
+
+      # Returns the code for the request that npm answered with `reply`: the
+      # one npm gives once the person has confirmed at its link, or the one
+      # they type when npm gave none. Raises Npm::Refusal with LATE when nobody
+      # confirms, and from then on at once, and GitHub::Error or Npm::Refusal
+      # when npm fails.
+      def code: (Reply reply) -> String
+
+      @console: CommandLine::Console
+      @late: bool
+      @patience: Patience
+      @site: Site
+
+      private def typed: () -> String
+      private def awaited: (Net::HTTPRequest request) -> String
+      private def confirmed: (Net::HTTPRequest request) -> Net::HTTPResponse?
+    end
+
+    # What npm is on Windows.
+    module BatchFile
+      # Matches a character that cmd.exe acts on inside a quoted word.
+      ACTIVE: Regexp
+
+      # Raises CommandLine::Refusal for the first of `words` with such a
+      # character.
+      def self.check: (Array[String] words) -> void
+    end
+
+    # The npm on the person's computer.
+    class Shell
+      # The variables that limit how long npm waits for an answer.
+      LIMIT: Hash[String, String]
+
+      # The message when there is none.
+      MISSING: String
+
+      # Runs npm for the registry at `url`, keeps its files in `home`, and
+      # says each run on `log` first. `windows` says whether npm is a batch
+      # file.
+      def initialize: (String url, Home home, IO | StringIO log, ?windows: bool) -> void
+
+      # Returns npm's version. Raises CommandLine::Refusal with MISSING.
+      def version: () -> String
+
+      # Runs npm with `words`, and returns its reply. Raises
+      # CommandLine::Refusal as BatchFile.check does, on Windows.
+      def run: (Array[String] words) -> Reply
+
+      # Has the person log in on their terminal, and returns whether they
+      # did. The login is in the Home alone, and each later run uses it.
+      def log_in: () -> bool?
+
+      @url: String
+      @home: Home
+      @log: IO | StringIO
+      @windows: bool
+
+      private def variables: () -> Hash[String, String]
+      private def line: (Array[String] words) -> Array[String]
+      private def say: (Array[String] words) -> void
+    end
+
+    # The folder with what npm keeps during a visit, which only the person can
+    # open.
+    class Home
+      # Has no folder yet.
+      def initialize: () -> void
+
+      # Returns its path, and makes it when it isn't there.
+      def folder: () -> String
+
+      # Deletes it, when it is there.
+      def remove: () -> void
+
+      # Returns the variables that have npm keep its files there.
+      def variables: () -> Hash[String, String]
+
+      # Has npm keep a login there from now on, apart from the person's
+      # settings.
+      def keep_login: () -> void
+
+      # Keeps `code` where npm reads it.
+      def confirm: (String code) -> void
+
+      # Deletes the code, when there is one.
+      def forget: () -> void
+
+      @folders: Array[String]
+      @login: Hash[String, String]
+
+      private def path: (String name) -> String
+    end
+
+    # Why npm did not do what it was asked.
+    class Reason
+      # What stands for a reason that npm doesn't give.
+      SILENT: String
+
+      # Matches a line of npm's standard error that gives no reason.
+      ASIDE: Regexp
+
+      # The most characters of npm's words that a message holds.
+      LIMIT: Integer
+
+      # Takes the `summary` of npm's JSON, or, when that is empty, `err`, npm's
+      # standard error.
+      def initialize: (String summary, String err) -> void
+
+      # Returns the first line of what npm says, or SILENT.
+      def to_s: () -> String
+
+      @lines: Array[String]
+    end
+
+    # What npm wrote.
+    class Reply
+      # Matches each JSON object of npm's output.
+      EACH: Regexp
+
+      # Reads `out` and `err`, npm's standard output and standard error. `done`
+      # says whether npm did what it was asked.
+      def initialize: (String out, String err, bool done) -> void
+
+      # Each JSON object that npm wrote, in order.
+      attr_reader documents: Array[Hash[untyped, untyped]]
+
+      # Returns whether npm did it.
+      def done?: () -> bool
+
+      # Returns whether npm says that it doesn't have the package.
+      def missing?: () -> bool
+
+      # Returns npm's code for the error, or an empty String.
+      def code: () -> String
+
+      # Returns the link where a person confirms, or an empty String.
+      def link: () -> String
+
+      # Returns the address that has the result once they did, or an empty
+      # String.
+      def result: () -> String
+
+      # Returns what npm says is wrong, as Reason#to_s does, or nil when it did
+      # what it was asked.
+      def problem: () -> String?
+
+      @err: String
+      @done: bool
+
+
+      private def error: () -> Hash[untyped, untyped]
+    end
+  end
+end

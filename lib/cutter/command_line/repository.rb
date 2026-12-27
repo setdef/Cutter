@@ -22,6 +22,13 @@ module Cutter
         address.chomp
       end
 
+      def names?(word)
+        # Markdown may tell of a name that the project no longer has.
+        whole = "(^|[^A-Za-z0-9._~/@-])#{Regexp.escape(word)}($|[^A-Za-z0-9._~-])"
+        _, found, = TracedGit.new(root, @trace).try(["grep", "--quiet", "-E", "-e", whole, "--", ":!*.md"])
+        found
+      end
+
       def files
         # Each path is whole after -z, whatever characters it holds, where
         # git otherwise quotes some.

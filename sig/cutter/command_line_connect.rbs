@@ -222,11 +222,20 @@ module Cutter
       # its one project, as LocalProjects#to_a does.
       def packages: () -> Array[Project]
 
+      # Returns the path of the file `word`, from the folder that the options
+      # give.
+      def path: (String word) -> String
+
+      # Returns whether the project's files have `word`, as
+      # Repository#names? does.
+      def names?: (String word) -> bool
+
       # Returns the job that calls Cutter's `workflow`, such as `npm.yml`.
       # Raises Refusal as ConnectingJobs#sole does.
       def job: (String workflow) -> ConnectedJob
 
       @repository: Repository
+      @folder: String
     end
 
     # The projects that a clone's settings list, as Cutter's workflows read

@@ -16,6 +16,10 @@ module Cutter
     # Returns the address of `path` on the site.
     def link: (String path) -> URI::Generic
 
+    # Returns `address` when it is one of this site. Raises GitHub::Error for
+    # another site's.
+    def own: (String address) -> URI::Generic
+
     # Sends `request`, and returns the answer, whatever its status. Raises
     # GitHub::Unanswered when it fails on the network.
     def answer: (Net::HTTPRequest request) -> Net::HTTPResponse

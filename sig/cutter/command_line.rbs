@@ -1040,6 +1040,10 @@ module Cutter
       # there is none. Raises Refusal as #root does.
       def origin: () -> String
 
+      # Returns whether a file that git tracks, other than Markdown, has
+      # `word`, whole. Raises Refusal as #root does.
+      def names?: (String word) -> bool
+
       # Returns the path of each file git tracks in the repository, from its
       # root, whatever characters it holds. Raises Refusal as #root does.
       def files: () -> Array[String]

@@ -21,6 +21,8 @@ module Cutter
 
       def needed?(package) = @packages.any? { it.needs.include?(package.name) }
 
+      def mains = @packages.reject { needed?(it) }
+
       def lacking(registry)
         built = @packages.map(&:name)
         ordered.flat_map { it.lacking(it.needs - built, registry) }

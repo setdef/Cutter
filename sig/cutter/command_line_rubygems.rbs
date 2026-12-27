@@ -300,7 +300,7 @@ module Cutter
     # Turns a request that failed into the command's words.
     module Relayed
       # Returns what the block returns. Raises Refusal for a request that
-      # GitHub or RubyGems.org refused, or that failed.
+      # GitHub, npm, or RubyGems.org refused, or that failed.
       def self.refusing: [T] () { () -> T } -> T
 
       # Returns nil, or the message of such a request.

@@ -10,13 +10,18 @@ module Cutter
     class ConnectProject
       def initialize(options, console)
         @console = console
-        @repository = Repository.new(options.directory, console.trace(options), "connect")
+        @folder = options.directory
+        @repository = Repository.new(@folder, console.trace(options), "connect")
       end
 
       # @dynamic console
       attr_reader :console
 
       def root = @repository.root
+
+      def path(word) = File.expand_path(word, @folder)
+
+      def names?(word) = @repository.names?(word)
 
       def name = GitHubRemote.new(@repository.origin).name
 

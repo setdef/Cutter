@@ -13,6 +13,7 @@ module Cutter
       EXCHANGE = "-/npm/v1/oidc/token/exchange/package/"
 
       def initialize(url, log, timeouts: TIMEOUTS)
+        @url = url
         @site = Site.new(url, log, timeouts)
       end
 
@@ -23,6 +24,22 @@ module Cutter
         # itself. Its answer for a whole package may be 5 minutes old.
         link = link(name, after: "/#{URI.encode_uri_component(version)}")
         Listed.new(ask(Net::HTTP::Get.new(link, "Accept" => "application/json")).document)
+      end
+
+      def publishers(name)
+        # The trusted publishers that a version of the package came from. npm's
+        # answer may be 5 minutes old without `write=true`, which its CLI gives
+        # before it changes a package.
+        link = link(name, after: "?write=true")
+        package = ask(Net::HTTP::Get.new(link, "Accept" => "application/json")).document
+        Hash(package["versions"]).values.filter_map { it.dig("_npmUser", "trustedPublisher", "oidcConfigId") }.uniq
+      end
+
+      def setting(name)
+        # A person's own settings may send a scope's packages to another
+        # registry, such as GitHub's.
+        scope = name[%r{\A@[^/]+(?=/)}]
+        scope ? ["--#{scope}:registry=#{@url}"] : []
       end
 
       def token(name, id_token)

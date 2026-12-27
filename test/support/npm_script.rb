@@ -7,6 +7,8 @@ class NpmScript
     @folder = folder
     write("npm", "#!/bin/sh\nprintf '%s\\n' \"$ACTIONS_ID_TOKEN_REQUEST_TOKEN\" \"$@\" > #{path('asked')}\n" \
                  "cat #{path('out')}\ncat #{path('err')} >&2\nexit #{status}\n")
+    # Windows runs no file without an extension, and npm there is this one.
+    write("npm.cmd", "@sh \"%~dp0npm\" %*\r\n")
     write("asked", "")
     write("out", out)
     write("err", err)

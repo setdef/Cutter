@@ -182,6 +182,9 @@ module Cutter
 
     # A package that a run built.
     class Package
+      # Reads the file at `path`. Raises as #initialize does.
+      def self.read: (String path) -> Package
+
       # Reads `tarball`. Raises Unreadable as Tarball#manifest does.
       def initialize: (Tarball tarball) -> void
 
@@ -267,6 +270,9 @@ module Cutter
       # Returns the packages in the order Cutter publishes them.
       def ordered: () -> Array[Package]
 
+      # Returns the packages that no other one needs.
+      def mains: () -> Array[Package]
+
       # Returns whether another package needs `package`.
       def needed?: (Package package) -> bool
 
@@ -338,15 +344,25 @@ module Cutter
       # Returns the registry's host.
       def host: () -> String
 
+      # Returns the ID of each trusted publisher that a version of the
+      # package `name` came from. Raises as #find does.
+      def publishers: (String name) -> Array[String]
+
       # Returns what npm has of `name` at `version`, a version or a dist-tag.
       # Raises Refusal when npm answers otherwise than with it or that there
       # is none, and GitHub::Unanswered when it doesn't answer.
       def find: (String name, String version) -> Listed
 
+      # Returns the option of npm that has it look for the scope of `name`
+      # here, or none for a name without a scope.
+      def setting: (String name) -> Array[String]
+
       # Yields the token as _Registry#token does. Raises as #find does.
       def token: (String name, String id_token) { (String token) -> String } -> String?
 
       @site: Site
+
+      @url: String
 
       private def link: (String name, ?before: String, ?after: String) -> URI::Generic
       private def ask: (Net::HTTPRequest request) -> Answer
@@ -589,6 +605,54 @@ module Cutter
       def initialize: (Array[String] names, Caller caller) -> void
 
       @command: String
+    end
+
+    # A version that holds a package's place on npm until its first release.
+    class Placeholder
+      # The placeholder's version, below every release.
+      VERSION: String
+
+      # The version of itself that the placeholder needs and never gets, so
+      # that no package manager installs it.
+      NEVER: String
+
+      # The placeholder of the package `name`, of the repository
+      # `repository`, such as `acme/invoice`.
+      def initialize: (String name, String repository) -> void
+
+      # Writes its files into `folder`.
+      def write: (String folder) -> void
+
+      @name: String
+      @address: String
+
+      private def manifest: () -> Hash[Symbol, untyped]
+      private def description: () -> String
+    end
+
+    # A trusted publisher of a package, as `npm trust list` writes it.
+    class Trusted
+      # The permission to publish a version that no person approves.
+      PUBLISH: String
+
+      # Holds what npm `stated`.
+      def initialize: (Hash[untyped, untyped] stated) -> void
+
+      # Returns its ID.
+      def id: () -> String
+
+      # Returns whether it is for `claims`: a repository, the file name of a
+      # workflow, and an environment, empty for none.
+      def for?: (Array[String] claims) -> bool
+
+      # Returns whether it may publish a version.
+      def publishes?: () -> bool
+
+      # Returns whether it may publish, and is among `ids`, those that a
+      # version came from.
+      def kept_by?: (Array[String] ids) -> bool
+
+      @stated: Hash[untyped, untyped]
     end
   end
 end
