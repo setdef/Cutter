@@ -171,15 +171,20 @@ module Cutter
 
     # A program that may run for only so long.
     class Bounded
+      # The seconds that #succeeded? gave the process before it ended it, or
+      # nil where it didn't end it.
+      attr_reader ended_after: Numeric?
+
       # Holds the running `process`, which gets `seconds`.
       def initialize: (Process::Waiter process, Numeric seconds) -> void
 
       # Waits for its end, or ends it once its time is up, and returns whether
-      # it succeeded.
+      # it succeeded, which one that it ended never did, whatever its status.
       def succeeded?: () -> bool
 
       @process: Process::Waiter
       @seconds: Numeric
+      @ended_after: Numeric?
     end
 
     # A first recipe that the command writes.
@@ -204,13 +209,16 @@ module Cutter
       # What stands for the reason when gh gives none.
       NOTHING: String
 
-      # Returns what gh said, whose standard output and standard error `texts`
-      # read, and whether it succeeded, `done`.
-      def self.of: (Array[Thread] texts, bool done) -> Said
+      # The end of the reason of a gh that Cutter ended at its limit.
+      ENDED: String
 
-      # Holds what gh wrote on standard output and on standard error, and
-      # whether it succeeded.
-      def initialize: (String out, String err, bool done) -> void
+      # Waits for gh, which `program` bounds, and returns what it said, whose
+      # standard output and standard error `texts` read.
+      def self.of: (Array[Thread] texts, Bounded program) -> Said
+
+      # Holds what gh wrote on standard output and on standard error, whether
+      # it succeeded, and the limit in seconds that it was ended at, or nil.
+      def initialize: (String out, String err, bool done, ?Numeric? ended_after) -> void
 
       # Returns whether gh succeeded.
       def done?: () -> bool
@@ -228,6 +236,7 @@ module Cutter
       @out: String
       @err: String
       @done: bool
+      @ended_after: Numeric?
 
       private def missing?: () -> bool
 

@@ -9,16 +9,20 @@ module Cutter
       # What gh writes at the end of its line for GitHub's answer 404.
       MISSING = "(HTTP 404)"
       NOTHING = "gh gave no answer; run it again"
+      ENDED = "gh didn't answer within %<seconds>s seconds, so cutter ended it; run this again"
 
-      def self.of(texts, done)
+      def self.of(texts, program)
+        # First, since a stream ends only when the program that writes it does.
+        done = program.succeeded?
         out, err = texts.map { it.value.to_s }
-        new(out.to_s, err.to_s, done)
+        new(out.to_s, err.to_s, done, program.ended_after)
       end
 
-      def initialize(out, err, done)
+      def initialize(out, err, done, ended_after = nil)
         @out = out
         @err = err
         @done = done
+        @ended_after = ended_after
       end
 
       def json
@@ -43,8 +47,10 @@ module Cutter
 
       def reason
         # gh writes GitHub's reason on its line, and more of it on others.
-        said = @err.split("\n").reject(&:empty?).join("; ")
-        said.empty? ? NOTHING : said
+        said = @err.split("\n").reject(&:empty?)
+        # After gh's words, so that a line of a 404's there answers nothing.
+        said << format(ENDED, seconds: @ended_after) if @ended_after
+        said.empty? ? NOTHING : said.join("; ")
       end
     end
   end
