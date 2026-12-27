@@ -1,35 +1,12 @@
 # Push your gem to RubyGems.org
 
-In this guide, you set up RubyGems.org and your repository so that Cutter pushes your gem to RubyGems.org with every release, whatever its version. Cutter pushes the `.gem` files of each GitHub release it publishes, with [trusted publishing](https://guides.rubygems.org/trusted-publishing/), so you don't store a RubyGems.org key anywhere.
+In this guide, you set up your repository and RubyGems.org so that Cutter pushes your gem to RubyGems.org with every release, whatever its version. Cutter pushes the `.gem` files of each GitHub release it publishes, with [trusted publishing](https://guides.rubygems.org/trusted-publishing/), so you don't store a RubyGems.org key anywhere.
 
-You need a gem that Cutter releases, whose build puts its `.gem` file in the artifact the release publishes ([Publish what your CI builds](publish-ci-artifacts.md)), and an account on RubyGems.org. When RubyGems.org has your gem already, your account has to be one of its owners.
+You need:
 
-## Create the gem on RubyGems.org
-
-Skip this section when RubyGems.org has your gem already, in any version.
-
-Cutter can push only a gem that RubyGems.org has, and your first push creates it. Push the gem of your newest GitHub release, here 0.1.0, so that RubyGems.org gets the same file:
-
-<!--
-SPDX-SnippetBegin
-SPDX-License-Identifier: MIT-0
-SPDX-SnippetCopyrightText: 2026 setdef
--->
-```zsh
-gh release download v0.1.0 --pattern '*.gem'
-gem push invoice-0.1.0.gem
-```
-<!-- SPDX-SnippetEnd -->
-
-`gem push` asks for your RubyGems.org account, and for a code when your account has multi-factor authentication. The account becomes the gem's owner.
-
-## Add a trusted publisher
-
-1. On RubyGems.org, open your gem's page, and choose **Trusted publishers**. Choose **Create**.
-2. Fill in the fields as [Set up RubyGems.org](../reference/rubygems.md#set-up-rubygemsorg) lists them: your repository's owner and name, the workflow filename `rubygems.yml`, and the workflow repository `setdef` and `Cutter`. Leave **Environment** empty.
-3. Choose **Create Rubygem trusted publisher**.
-
-The workflow filename is `rubygems.yml`, Cutter's workflow, whatever your CI workflow's file is called: RubyGems.org matches the workflow that runs the job.
+- a gem that Cutter releases, whose build puts its `.gem` file in the artifact the release publishes ([Publish what your CI builds](publish-ci-artifacts.md)), with at least one release on GitHub;
+- an account on RubyGems.org. When RubyGems.org has your gem already, the account has to be one of its owners; and
+- `cutter`, Cutter's command line: [Get the command line](get-cutter.md). For a private repository, you don't need it: [Set up a gem on the website](#set-up-a-gem-on-the-website).
 
 ## Call the RubyGems.org workflow
 
@@ -56,6 +33,41 @@ SPDX-SnippetCopyrightText: 2026 setdef
 
 Pin it at the same release of Cutter as your `release` job. Grant all three permissions on this job alone: GitHub refuses to start a run of your CI workflow whose calling job grants less than Cutter's workflow asks for.
 
+## Set up RubyGems.org
+
+See what `cutter` will do, from your clone, with the job in your workflow file:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```zsh
+cutter connect rubygems --dry-run
+```
+<!-- SPDX-SnippetEnd -->
+
+```text
+cutter connect rubygems will, for acme/invoice and its workflow ci.yml:
+  invoice  create it with invoice-0.1.0.gem, and have RubyGems.org trust Cutter's rubygems.yml in this repository
+```
+
+Check each gem's name and files, since you can yank a push, but not undo it. Then run it without `--dry-run`:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```zsh
+cutter connect rubygems
+```
+<!-- SPDX-SnippetEnd -->
+
+It asks for your RubyGems.org username or email, your password, and a second factor if your account has one, since RubyGems.org gives a key only for these. It pushes each gem of your newest release that RubyGems.org lacks, and has RubyGems.org trust Cutter's workflow in your repository. [`cutter connect`](../reference/cli.md#rubygemsorg) says what it does with your password and the key.
+
+When it says that RubyGems.org has your version and trusts the workflow, commit the job, and push it to trunk.
+
 ## Check that it works
 
 Your next release, such as 0.2.0, runs the `rubygems` job after the `release` job. Its summary says `Pushed invoice-0.2.0.gem to RubyGems.org.`, and RubyGems.org lists the version. You do nothing for that version or a later one.
@@ -68,12 +80,36 @@ Every run of a workflow in your repository that calls Cutter's `rubygems.yml` ca
 
 1. In your repository's **Settings**, open **Environments**, and create an environment named `rubygems`. Under **Deployment branches and tags**, allow your trunk, such as `main`, your `release/*` branches, and your `v*` tags. Add no required reviewer and no wait timer: each would hold every run of the job.
 2. Give the job the input `environment: rubygems`, under `with:`.
-3. On RubyGems.org, enter `rubygems` in the trusted publisher's **Environment** field.
+3. Run `cutter connect rubygems` again. It adds a trusted publisher with the environment.
+4. On RubyGems.org, open your gem's page, choose **Trusted publishers**, and delete the publisher that has no environment. While it is there, RubyGems.org takes a job without the environment too, and `cutter` never deletes one.
 
 RubyGems.org then gives a key only to a job whose environment is `rubygems`, and GitHub lets only the runs that the environment's rules allow use it: [Tokens and permissions](../explanation/security.md#rubygemsorg).
 
+## Set up a gem on the website
+
+`cutter connect` reads your releases without a token, so it can't set up a private repository. Set each gem up yourself:
+
+1. When RubyGems.org doesn't have the gem in any version, push the gem of your newest GitHub release, here 0.1.0. The push creates the gem, and your account becomes its owner:
+
+   <!--
+   SPDX-SnippetBegin
+   SPDX-License-Identifier: MIT-0
+   SPDX-SnippetCopyrightText: 2026 setdef
+   -->
+   ```zsh
+   gh release download v0.1.0 --pattern '*.gem'
+   gem push invoice-0.1.0.gem
+   ```
+   <!-- SPDX-SnippetEnd -->
+
+2. On RubyGems.org, open your gem's page, and choose **Trusted publishers**. Choose **Create**.
+3. Fill in the fields as [Set up RubyGems.org](../reference/rubygems.md#set-up-rubygemsorg) lists them: your repository's owner and name, the workflow filename `rubygems.yml`, and the workflow repository `setdef` and `Cutter`. Leave **Environment** empty, unless you gave the job one.
+4. Choose **Create Rubygem trusted publisher**.
+
+The workflow filename is `rubygems.yml`, Cutter's workflow, whatever your CI workflow's file is called: RubyGems.org matches the workflow that runs the job.
+
 ## What this guide doesn't cover
 
-- A gem in a repository of several packages: create each package's gem on RubyGems.org, and give each a separate trusted publisher, with the same fields. One job pushes the gems of each package's release.
+- A repository of several packages: the steps are the same. `cutter connect rubygems` sets up the gem of each package that has a release, and one job pushes the gems of each package's release. Run the command again after a package's first release.
 - The releases from before you added the job: Cutter doesn't push them. Push the ones you want with `gem push`.
 - Publishing to another registry, such as npm: a job you write after `release` reads `needs.release.outputs.releases`, as [Outputs](../reference/release.md#outputs) describes.

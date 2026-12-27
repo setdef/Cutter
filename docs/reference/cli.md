@@ -1,8 +1,8 @@
 # The command line
 
-`cutter` is Cutter's command line, which you run on your computer or in your CI. `cutter lint` checks `.config/cutter.yml`, the settings file Cutter's workflows read, and each changelog it lists, by the rules those workflows apply to them, so that a file `cutter lint` passes is one the workflows can use. `cutter init` writes `.config/cutter.yml` for a project that has none, and lists the inputs to delete from your workflows, or the jobs to add to them. Cutter publishes `cutter` as an archive for each platform with each release: [Get the command line](../how-to/get-cutter.md).
+`cutter` is Cutter's command line, which you run on your computer or in your CI. `cutter lint` checks `.config/cutter.yml`, the settings file Cutter's workflows read, and each changelog it lists, by the rules those workflows apply to them, so that a file `cutter lint` passes is one the workflows can use. `cutter init` writes `.config/cutter.yml` for a project that has none, and lists the inputs to delete from your workflows, or the jobs to add to them. `cutter connect` sets up a package registry, such as RubyGems.org, to take your releases from your CI workflow. Cutter publishes `cutter` as an archive for each platform with each release: [Get the command line](../how-to/get-cutter.md).
 
-`cutter` reads your repository's files on disk, and asks git for the repository's root, its files, and its tags. It doesn't ask GitHub for anything, and doesn't need a token. The same rules apply on a person's computer and in a CI job.
+`cutter` reads your repository's files on disk, and asks git for the repository's root, its files, its tags, and, for `cutter connect`, the address of its remote `origin`. `cutter connect` is the one command that uses the network. No command needs a GitHub token. The same rules apply on a person's computer and in a CI job.
 
 This page describes the `cutter` of the release whose documentation you are reading. `cutter --version` shows which release yours came from, and `cutter --help`, or `cutter help COMMAND`, shows the help of yours.
 
@@ -16,6 +16,7 @@ cutter COMMAND [OPTION...]
 | - | - |
 | [`cutter lint [FILE...]`](#cutter-lint) | Checks `.config/cutter.yml` and each changelog it lists. |
 | [`cutter init`](#cutter-init) | Writes `.config/cutter.yml` for a project that has none. |
+| [`cutter connect CHANNEL [PACKAGE...]`](#cutter-connect) | Sets up a package registry to take your releases. |
 | [`cutter help [COMMAND]`](#cutter-help) | Shows the help of `cutter`, or of COMMAND. |
 
 - **An option goes before or after the command,** so `cutter --json lint` and `cutter lint --json` do the same. Every word after `--` is an operand, not an option.
@@ -40,7 +41,7 @@ Every command takes these, except that `cutter help` doesn't take `--format` or 
 | `--version` | Shows `cutter` and the version of the release it came from, and runs nothing. In a copy of Cutter's repository, it shows `cutter unreleased`. |
 | `--debug` | Writes each git command `cutter` runs on standard error, and, after an unexpected error, its trace. |
 
-`cutter lint` takes one more, `--places`, which [Places Cutter keeps in step](#places-cutter-keeps-in-step) describes. `cutter init` takes five more, which [`cutter init`](#cutter-init) describes: `--force`, `-n` or `--dry-run`, `--changelog PATH`, `--package PREFIX=CHANGELOG`, and `--no-input`.
+`cutter lint` takes one more, `--places`, which [Places Cutter keeps in step](#places-cutter-keeps-in-step) describes. `cutter connect` takes `-n` or `--dry-run`. `cutter init` takes five more, which [`cutter init`](#cutter-init) describes: `--force`, `-n` or `--dry-run`, `--changelog PATH`, `--package PREFIX=CHANGELOG`, and `--no-input`.
 
 ## `cutter lint`
 
@@ -363,6 +364,73 @@ cutter init --config tmp/cutter.yml
 
 Cutter's workflows read only `.config/cutter.yml` at the root, so a file elsewhere is one to read or compare, not one they use.
 
+## `cutter connect`
+
+```text
+cutter connect CHANNEL [PACKAGE...] [OPTION...]
+```
+
+Sets up CHANNEL, a package registry, to take your project's releases from your CI workflow, so that nobody does anything for a version. You run it once for a project, and again after you add a package. CHANNEL is `rubygems`, for [RubyGems.org](#rubygemsorg).
+
+It takes what it needs from your clone: the repository, from the remote `origin`, and the job that calls Cutter's workflow for the channel, from the files in `.github/workflows`, and your packages, from `.config/cutter.yml`, as these files are on disk, committed or not. When several jobs call it, they have to give it the same environment. With no such job, it stops, and says to add one.
+
+1. It shows its plan: each package, and what it will do for it.
+2. It asks for what the channel needs from you, such as a password, and starts. It doesn't ask whether to go on. With `-n` or `--dry-run`, it stops after the plan, and asks for nothing.
+3. It sets up one package after another, and says for each what holds, or what stopped it. A package that it can't set up doesn't stop the others.
+4. It says what to do next.
+
+Run it again after a problem: it does only what is missing, and changes nothing for a package that is set up. It writes each request on standard error before it makes it. However it ends, it keeps no login or key.
+
+### RubyGems.org
+
+```text
+cutter connect rubygems [GEM...]
+```
+
+For each gem, or each GEM you give, it creates the gem on RubyGems.org if need be, and adds Cutter's [RubyGems.org workflow](rubygems.md) to the gem's trusted publishers. [Push your gem to RubyGems.org](../how-to/push-gems.md) walks through a run.
+
+```text
+cutter connect rubygems will, for acme/invoice and its workflow ci.yml:
+  invoice  create it with invoice-0.1.0.gem, and have RubyGems.org trust Cutter's rubygems.yml in this repository
+```
+
+**The gems** are those in the newest GitHub release of your project, or of each package that your settings list, which is the one of its highest version. Drafts and pre-releases don't count, and neither do the releases of a package that your settings no longer list, as after you renamed it. You can yank a push, but not undo it, so read the plan before you type your password. Before your first release with a gem, `cutter connect rubygems` stops, asks for nothing, and says to come back after it.
+
+**What it publishes** is each `.gem` file of that release that RubyGems.org lacks, one for each platform, once its SHA-256 digest is the one GitHub gives for the file. It adds the trusted publisher once RubyGems.org has every file. The publisher has the job's `environment`. A publisher that is there already stays, also one for another environment.
+
+**What it asks for** is your RubyGems.org username or email, your password, which it doesn't show, and a second factor if your account has one: a code from your authenticator app, or a security key, for which it shows a link to open in your browser within 2 minutes. RubyGems.org gives a key only for these, as `gem signin` does. The account has to be an owner of each gem that RubyGems.org has.
+
+> [!WARNING]
+> **The key works for 10 minutes, whoever has it.** It can push gems, and add or remove trusted publishers, for every gem of your account. `cutter` sends it and your password to rubygems.org alone, writes neither to a file or a message, and forgets both at its end. RubyGems.org has no request that deletes a key, so delete `cutter connect` at [rubygems.org/profile/api_keys](https://rubygems.org/profile/api_keys) if you want it gone sooner.
+
+It needs a terminal, so it doesn't run in CI. It reads your releases without a token, so it can't set up a private repository: [Set up a gem on the website](../how-to/push-gems.md#set-up-a-gem-on-the-website).
+
+### Examples
+
+See what `cutter connect` would do on RubyGems.org, and change nothing:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```sh
+cutter connect rubygems --dry-run
+```
+<!-- SPDX-SnippetEnd -->
+
+Set up one gem of a repository of several:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```sh
+cutter connect rubygems invoice
+```
+<!-- SPDX-SnippetEnd -->
+
 ## `cutter help`
 
 ```text
@@ -376,8 +444,8 @@ Shows the help of `cutter`, or of COMMAND, on standard output, and exits with 0.
 | Status | Meaning |
 | - | - |
 | 0 | No problem. For `cutter init`, the file written, or shown with `--dry-run`. |
-| 1 | `cutter lint` found a problem in a file it checked. `cutter init` didn't write the file, since the settings file exists and you gave no `--force`, or since no input could move and the file would hold no setting. |
-| 2 | `cutter` couldn't answer: a mistyped command or option, an option or format the command doesn't take, no git repository, a file it can't read or write, a question it can't ask, settings `cutter init` would write that Cutter's workflows couldn't use, a settings file `cutter init --force` would write over that Cutter can't use, or an unexpected error. |
+| 1 | `cutter lint` found a problem in a file it checked. `cutter init` didn't write the file, since the settings file exists and you gave no `--force`, or since no input could move and the file would hold no setting. `cutter connect` couldn't set up a package. |
+| 2 | `cutter` couldn't answer: a mistyped command or option, an option or format the command doesn't take, no git repository, a file it can't read or write, a question it can't ask, settings `cutter init` would write that Cutter's workflows couldn't use, a settings file `cutter init --force` would write over that Cutter can't use, a channel or a repository that `cutter connect` can't use, a login that a channel refused, or an unexpected error. |
 | 130 | Interrupted, with `Interrupted` on standard error. |
 | 141 | The program that reads `cutter`'s standard output stopped reading, as `head -1` does, and `cutter` stopped, without a message. |
 
@@ -411,7 +479,7 @@ JSON and the `github` format never hold color.
 
 ## JSON documents
 
-Each command writes one document on standard output, with every key always there, so a script reads it without checking which keys exist. A run that stops with a message on standard error, with exit status 2, or `cutter init`'s 1, doesn't write a document.
+Each command but `cutter help` writes one document on standard output, with every key always there, so a script reads it without checking which keys exist. A run that stops with a message on standard error, with exit status 2, or `cutter init`'s 1, doesn't write a document.
 
 ### `cutter lint`
 
@@ -503,6 +571,47 @@ SPDX-SnippetCopyrightText: 2026 setdef
 | `keep` | Each input to keep, with the same keys, and `reason`: why it can't move, or `null` for an input that stays only because another of its group can't. |
 | `add` | The lines of the jobs to add to your CI workflow, indented to go under `jobs:`, as one string; or `null` when your workflows call Cutter, or `cutter` has no release or commit to pin. |
 
+### `cutter connect`
+
+The plan, and how each package went, are on standard error, for the person who answers the questions.
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```json
+{
+  "channel": "rubygems",
+  "project": "acme/invoice and its workflow ci.yml",
+  "packages": [
+    {
+      "package": "invoice",
+      "todo": "create it with invoice-0.1.0.gem, and have RubyGems.org trust Cutter's rubygems.yml in this repository",
+      "done": true,
+      "problem": null
+    }
+  ],
+  "next": [
+    "Cutter publishes every later release to RubyGems.org, and nobody does anything for one."
+  ]
+}
+```
+<!-- SPDX-SnippetEnd -->
+
+| Key | Value |
+| - | - |
+| `channel` | The channel, as you gave it. |
+| `project` | The repository and its workflow, in words. |
+| `packages` | Each package, in the order `cutter connect` takes them. |
+| `packages[].package` | The package's name. |
+| `packages[].todo` | What the plan says for it, in words. |
+| `packages[].done` | `true` when the package is set up, and `false` when it isn't, or with `--dry-run`. |
+| `packages[].problem` | What stopped it, or `null`. |
+| `next` | The lines that say what to do next. |
+
+`cutter connect` writes the document with exit status 0 or 1.
+
 ## Environment
 
 | Variable | Effect |
@@ -516,7 +625,8 @@ SPDX-SnippetCopyrightText: 2026 setdef
 
 ## What it doesn't do
 
-- It doesn't ask GitHub for anything, use the network, or need a token.
+- It doesn't use the network, except for `cutter connect`, and doesn't need a GitHub token.
+- `cutter connect` doesn't write a workflow or commit anything, and doesn't remove a trusted publisher.
 - It doesn't run anything your settings hold, such as the `record-command`.
 - `cutter init` doesn't write a workflow, or any file but the settings file and the folders on its path. It moves only the inputs whose settings Cutter's workflows can read from the settings file.
 - It doesn't give a line or column for a problem about a whole file.

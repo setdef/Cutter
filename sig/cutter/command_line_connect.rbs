@@ -218,11 +218,35 @@ module Cutter
       # GitHubRemote#name does.
       def name: () -> String
 
+      # Returns the project of each package that the repository releases, or
+      # its one project, as LocalProjects#to_a does.
+      def packages: () -> Array[Project]
+
       # Returns the job that calls Cutter's `workflow`, such as `npm.yml`.
       # Raises Refusal as ConnectingJobs#sole does.
       def job: (String workflow) -> ConnectedJob
 
       @repository: Repository
+    end
+
+    # The projects that a clone's settings list, as Cutter's workflows read
+    # them.
+    class LocalProjects
+      # Reads the settings file at `root`. Raises Refusal as
+      # SettingsSources.at does.
+      def initialize: (String root) -> void
+
+      # Returns the project of each package, or the one project of a
+      # repository without packages. Reads the inputs of the jobs that call
+      # Cutter when the file holds none of the settings they give. Raises
+      # Refusal for a file that Cutter can't use.
+      def to_a: () -> Array[Project]
+
+      @root: String
+      @source: _SettingsSource
+
+      private def settings: () -> FileSettings
+      private def given: (FileSettings file) -> FileSettings
     end
 
     # The address of a clone's remote.

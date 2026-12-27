@@ -24,9 +24,9 @@ class SecurityKeyTestCase < RubyGemsApiTestCase
 
   def stands(status, code = nil) = stand_in.on(STATUS, { "status" => status, "code" => code })
 
-  def key(&meanwhile)
+  def key
     account = Cutter::RubyGems::Account.new(api, "ada", "pass word")
-    nap = ->(seconds) { meanwhile.call(@naps << seconds) }
+    nap = ->(seconds) { yield(@naps << seconds) }
     Cutter::CommandLine::SecurityKey.new(account, @err, nap:)
   end
 end

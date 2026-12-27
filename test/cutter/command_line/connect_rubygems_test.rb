@@ -21,6 +21,12 @@ class ConnectRubyGemsTest < RubyGemsConnectTestCase
     assert_equal "RubyGems.org has 0.1.0, and trusts Cutter's rubygems.yml in this repository", connect.said
   end
 
+  def test_sends_github_no_token
+    connect("--dry-run")
+
+    assert_empty(site.requests.select { it.headers.key?("authorization") })
+  end
+
   def test_shows_the_plan_and_changes_nothing_with_dry_run
     run = connect("--dry-run", input: StringIO.new)
 

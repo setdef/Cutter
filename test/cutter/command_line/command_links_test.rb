@@ -17,7 +17,7 @@ class CommandLineCommandLinksTest < CutterTestCase
   end
 
   def test_links_the_section_of_each_command_that_the_reference_has
-    %w[lint init help].each do |name|
+    %w[connect lint init help].each do |name|
       out = StringIO.new
       Cutter::CommandLine::Program.new({}, out, StringIO.new, StringIO.new).run(["help", name])
 
@@ -28,8 +28,8 @@ class CommandLineCommandLinksTest < CutterTestCase
   def test_links_only_sections_that_the_reference_has
     reference = File.read(File.expand_path("../../../docs/reference/cli.md", __dir__))
 
-    sections = %w[help init lint].select { reference.include?("\n## `cutter #{it}`\n") }
+    sections = %w[connect help init lint].select { reference.include?("\n## `cutter #{it}`\n") }
 
-    assert_equal %w[help init lint], sections
+    assert_equal %w[connect help init lint], sections
   end
 end

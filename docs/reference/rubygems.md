@@ -31,7 +31,7 @@ The job starts after `release` has ended, so the `release` job's check of the ru
 
 ## Set up RubyGems.org
 
-RubyGems.org gives a key only for a token that a trusted publisher of the gem matches. On the gem's page on RubyGems.org, choose **Trusted publishers**, then **Create**, and give these values:
+RubyGems.org gives a key only for a token that a trusted publisher of the gem matches. [`cutter connect rubygems`](cli.md#rubygemsorg) creates the gem if need be, and adds the publisher. To add it yourself, on the gem's page on RubyGems.org, choose **Trusted publishers**, then **Create**, and give these values:
 
 | Field | Value |
 | - | - |
@@ -44,7 +44,7 @@ RubyGems.org gives a key only for a token that a trusted publisher of the gem ma
 
 The workflow filename is Cutter's, not your CI workflow's. RubyGems.org matches the token's `job_workflow_ref` claim, which holds the path of the called workflow, `setdef/Cutter/.github/workflows/rubygems.yml`, and the publisher's workflow repository fields say where that file is. RubyGems.org takes the token whichever release or commit of Cutter you pin.
 
-RubyGems.org has a page for the gem only once someone has pushed a version of it, so for a gem that isn't there yet, push one version yourself first: [Create the gem on RubyGems.org](../how-to/push-gems.md#create-the-gem-on-rubygemsorg).
+RubyGems.org has a page for the gem only once someone has pushed a version of it, so without `cutter connect`, push one version of a gem that isn't there yet first: [Set up a gem on the website](../how-to/push-gems.md#set-up-a-gem-on-the-website).
 
 ## What a run does
 
@@ -103,7 +103,7 @@ In a run for a branch, neither a failed download nor an issue that GitHub refuse
 
 ## What it doesn't do
 
-- **Create a gem on RubyGems.org.** The first version of a gem that RubyGems.org doesn't have is yours to push: [Create the gem on RubyGems.org](../how-to/push-gems.md#create-the-gem-on-rubygemsorg).
+- **Create a gem on RubyGems.org.** [`cutter connect rubygems`](cli.md#rubygemsorg) does, once for each gem.
 - **Push a file that GitHub didn't publish.** It pushes from the GitHub release, never from the run's artifact, so what RubyGems.org serves is what the release's page lists.
 - **Attest a gem.** It pushes the gem without a Sigstore attestation.
 - **Push a release on a later run.** Only the run that published a release, or that run's `rubygems` job run again, pushes it.

@@ -6,13 +6,11 @@ require "test_helper"
 require "support/cutter_test_case"
 require "cutter/command_line/flags"
 require "cutter/command_line/help"
-require "cutter/command_line/init"
-require "cutter/command_line/lint"
 require "cutter/command_line/manual"
 require "cutter/command_line/program"
 
 class CommandLineCommandExamplesTest < CutterTestCase
-  COMMANDS = [Cutter::CommandLine::Lint.new, Cutter::CommandLine::Init.new, Cutter::CommandLine::Help::TOPIC].freeze
+  COMMANDS = [*Cutter::CommandLine::Program::COMMANDS.values, Cutter::CommandLine::Help::TOPIC].freeze
 
   # The command line of each example of each command, under its command's name.
   EXAMPLES = COMMANDS.to_h { [it.name, it.examples.keys] }.freeze

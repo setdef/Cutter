@@ -1,6 +1,6 @@
 # Get the command line
 
-In this guide, you download `cutter`, Cutter's command line, from a release of Cutter, check the download, and run it. `cutter lint` checks your `.config/cutter.yml` and your changelog by the rules Cutter's workflows apply to them, before you push, and `cutter init` writes `.config/cutter.yml` for you: [The command line](../reference/cli.md). Cutter's workflows don't need it.
+In this guide, you download `cutter`, Cutter's command line, from a release of Cutter, check the download, and run it. `cutter lint` checks your `.config/cutter.yml` and your changelog by the rules Cutter's workflows apply to them, before you push, `cutter init` writes `.config/cutter.yml` for you, and `cutter connect` sets up a package registry to take your releases: [The command line](../reference/cli.md). Cutter's workflows don't need it.
 
 You don't need Ruby. Each archive holds `cutter`, the Ruby it runs on, and Cutter's code, in one folder.
 

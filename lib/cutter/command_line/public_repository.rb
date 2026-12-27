@@ -21,13 +21,15 @@ module Cutter
       def files = GitHub::PublishedFiles.new(@connection, name)
 
       def gems
-        found = NewestGems.new(@connection, name).to_a
+        found = NewestGems.new(releases, @project.packages).to_a
         return found if found.any?
 
-        raise Refusal, "no release of #{name} on GitHub has a gem yet; run this again after the first one that does"
+        raise Refusal, "no newest release of #{name} on GitHub has a gem; run this again after the first one that does"
       end
 
       private
+
+      def releases = @connection.request("GET", "repos/#{name}/releases?per_page=100").pages(@connection).flatten
 
       def found = @connection.request("GET", "repos/#{@project.name}").found_json
 

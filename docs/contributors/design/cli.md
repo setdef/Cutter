@@ -20,6 +20,16 @@ Every option of every command is parsed on every line, because `OptionParser` pe
 
 `cutter` shows help for `-h` or `--help` wherever it is on the line, as clig.dev says to, even beside a word `OptionParser` would refuse. So `cutter` looks for it among the words before it parses them, and for `--debug` and `--no-color` the same way, so that a line it refuses still gets the trace and the colors a person asked for. That look matches whole words, so the parser finds `-h` in a cluster of short options, such as `-qh`, instead.
 
+## Setting up a channel
+
+`cutter connect` has one frame, and each channel fills it in ([setdef/Cutter#278](https://github.com/setdef/Cutter/issues/278)). The reasons for how RubyGems.org fills it in ([setdef/Cutter#279](https://github.com/setdef/Cutter/issues/279)):
+
+- **A password, not RubyGems.org's website.** A trusted publisher for a gem that isn't there yet can be made on the website alone, by filling in a form. It ends after 12 hours, and the push then has to name the owner, which would be one more setting. A signed-in account can create the gem by pushing it, and add a publisher that doesn't end.
+- **A key of 10 minutes.** RubyGems.org asks for no second factor at each use of a key made to last less than 15, so a person gives it once. The other 5 are for a computer whose clock is wrong, since `cutter` says when the key ends.
+- **The gems from the GitHub releases, not from the clone.** A gem's name is in its gemspec, which is Ruby code of the project's. Running it would run the caller's code, and reading it as text would guess. The clone's settings say whose releases count, though: a project's list of releases still has those of a package that it renamed, and a push of a gem under its old name can be yanked, but not undone.
+- **The repository's name from GitHub.** RubyGems.org compares it with the one in the job's token, case included, and a clone's remote may spell it otherwise.
+- **RubyGems' own listener for a security key.** RubyGems.org's page says that it took the key only once the person's computer has answered it on a local port. The listener comes with Ruby, though not as a documented API, so a new Ruby may move it. `cutter` takes the code from RubyGems.org's API alone, since Safari gives the listener none.
+
 ## Exit statuses
 
 `cutter` tells three answers apart, as `grep` and `diff` do: no problem, a problem in the repository's files, and no answer at all, such as for a mistyped option. So a CI job tells a broken settings file from a typo in the job's workflow. With two statuses, the job couldn't tell them apart, and no reader of `cutter`'s status needs those of `sysexits.h`. When `init` refuses to write over a file, or to write a file with no setting, it ends with 1: the command line was right, and what stops it is in the repository.
@@ -46,6 +56,7 @@ Every option of every command is parsed on every line, because `OptionParser` pe
 
 - **Coverage after one test file.** SimpleCov holds every file to 100%, so a run of one test file reports the rest below it. Read coverage only from the whole suite.
 - **`exe/cutter` has no coverage.** A child Ruby runs it, outside SimpleCov, which is why it holds none of the decisions.
+- **What only RubyGems.org shows.** The tests answer for RubyGems.org as its source does, so its answers to a sign-in, a security key, a first push, and a new trusted publisher rest on RubyGems.org alone.
 - **Windows.** A backslash in a changelog path means another file there, making a symbolic link needs a right an account may lack, and `init --force` renames one file over another. Run the path, link, and file-writing tests on Windows when you change them.
 - **A check, then a rename.** `init` checks that the settings file is absent, then renames its new file into place, so it replaces a file that another program makes between the two.
 - **The stamped lines.** The build replaces the `VERSION` and `COMMIT` lines of `lib/cutter/command_line/dispatch.rb` in the copy as whole lines, and stops when either is missing. Rename or move either and change `tasks/app_source.rb` with it.

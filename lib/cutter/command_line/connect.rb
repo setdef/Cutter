@@ -18,13 +18,16 @@ module Cutter
         Run it again after you add a package: it does only what is missing.
         With --dry-run, it shows what it would do, and does nothing.
 
-        When it logs you in to CHANNEL, it logs you out again at its end, also
-        when you stop it. It exits with 1 when it couldn't set up a package.
+        It keeps no login or key after its end, also when you stop it. It exits
+        with 1 when it couldn't set up a package.
+
+        CHANNEL is rubygems, for RubyGems.org.
       TEXT
 
       EXAMPLES = {
-        "cutter connect npm --dry-run" => "Show what it would do on npm, and do nothing",
-        "cutter connect npm" => "Set npm up for the package of package.json"
+        "cutter connect rubygems --dry-run" => "Show what it would do on RubyGems.org, and do nothing",
+        "cutter connect rubygems" => "Set up the gems of your newest releases",
+        "cutter connect rubygems invoice" => "Set up the gem invoice alone"
       }.freeze
 
       def initialize(channels)

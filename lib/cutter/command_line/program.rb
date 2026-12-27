@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
 require "English"
+require_relative "connect"
 require_relative "console"
 require_relative "dispatch"
 require_relative "init"
 require_relative "lint"
 require_relative "links"
 require_relative "refusal"
+require_relative "rubygems_channel"
 require_relative "words"
 
 module Cutter
@@ -21,7 +23,9 @@ module Cutter
       # ends git, grep, and a Ruby script that writes on, that way.
       PIPE_CLOSED = 141
 
-      COMMANDS = { "init" => Init.new, "lint" => Lint.new }.freeze
+      COMMANDS = {
+        "connect" => Connect.new({ "rubygems" => RubyGemsChannel.new }), "init" => Init.new, "lint" => Lint.new
+      }.freeze
 
       def initialize(env, out, err, input, commands: COMMANDS)
         @console = Console.new(env, out, err, input)

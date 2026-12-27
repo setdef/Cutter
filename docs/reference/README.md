@@ -10,7 +10,7 @@ Cutter has five reusable workflows. A job in your repository calls each one with
 
 Cutter also has a command line, `cutter`, which you run on your computer or in your CI, and which the workflows don't need:
 
-- [The command line](cli.md): `cutter lint`, which checks `.config/cutter.yml` and each changelog it lists by the rules the workflows apply to them, and `cutter init`, which writes `.config/cutter.yml` for a project that has none; their options, exit statuses, and JSON.
+- [The command line](cli.md): `cutter lint`, which checks `.config/cutter.yml` and each changelog it lists by the rules the workflows apply to them, `cutter connect`, which sets up a package registry to take your releases, and `cutter init`, which writes `.config/cutter.yml` for a project that has none; their options, exit statuses, and JSON.
 
 ## What they need
 

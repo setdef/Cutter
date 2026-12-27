@@ -53,6 +53,8 @@ Cutter's [RubyGems.org workflow](../reference/rubygems.md) pushes your gem with 
 
 A trusted publisher for Cutter's workflow holds your repository and `setdef/Cutter/.github/workflows/rubygems.yml`, and RubyGems.org takes the token whichever release or commit of Cutter a job pins. So any workflow in your repository that calls Cutter's `rubygems.yml` can push your gem, from any branch or tag, as can anyone who may push such a workflow. Cutter's workflow pushes only the `.gem` files of a release that GitHub has published, so such a job pushes what your releases' pages list, and anyone who may publish a release on GitHub, or push a workflow that publishes one, can push a gem. To limit pushes to the runs you choose, keep the job in an environment whose rules allow only trunk, your release branches, and your version tags, and enter its name in the trusted publisher: [Let only some runs push](../how-to/push-gems.md#let-only-some-runs-push).
 
+`cutter connect rubygems`, which you run on your computer to set a gem up, asks for your RubyGems.org password, since RubyGems.org gives a key for nothing else. It reads the password with the terminal's echo off, sends it to rubygems.org alone, and gets a key that lasts 10 minutes and can push gems and change trusted publishers for every gem of your account. The password and the key stay in the memory of `cutter` until it ends, and RubyGems.org takes the key until it expires. To see everything it will do before you type a password, run it with `--dry-run`.
+
 RubyGems.org doesn't let anyone push a version twice, so a release once pushed can't be replaced, only yanked.
 
 ## Who may release

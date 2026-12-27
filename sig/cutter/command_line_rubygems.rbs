@@ -71,14 +71,15 @@ module Cutter
       # Returns what reads the files of its releases.
       def files: () -> GitHub::PublishedFiles
 
-      # Returns the gems of its newest releases, as NewestGems#to_a does.
-      # Raises Refusal when there are none.
+      # Returns the gems that the packages of the project release today, as
+      # NewestGems#to_a does. Raises Refusal when there are none.
       def gems: () -> Array[ReleasedGem]
 
       @connection: GitHub::Connection
       @project: ConnectProject
       @name: String?
 
+      private def releases: () -> Array[untyped]
       private def found: () -> untyped
       private def hidden: () -> String
     end

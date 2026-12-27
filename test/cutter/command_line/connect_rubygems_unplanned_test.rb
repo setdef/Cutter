@@ -7,8 +7,8 @@ class ConnectRubyGemsUnplannedTest < RubyGemsConnectTestCase
   def test_says_to_come_back_after_the_first_release
     site.release({})
 
-    assert_unplanned "no release of acme/invoice on GitHub has a gem yet; run this again after the first one that " \
-                     "does"
+    assert_unplanned "no newest release of acme/invoice on GitHub has a gem; run this again after the first one " \
+                     "that does"
   end
 
   def test_says_where_the_steps_for_a_private_repository_are

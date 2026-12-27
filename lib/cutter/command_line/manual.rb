@@ -10,7 +10,8 @@ module Cutter
       ABOUT = <<~TEXT
         cutter writes a project's settings file for Cutter's workflows, and
         checks a project's files by the rules those workflows apply to them,
-        on your machine or in your CI, before a push.
+        on your machine or in your CI, before a push. It also sets up package
+        registries to take your releases from those workflows.
       TEXT
 
       # The first two are the examples of the concise help.
@@ -27,7 +28,8 @@ module Cutter
         Exit status:
           0    No problem
           1    A problem in a file cutter checked, or a file cutter init
-               would write exists, or would hold nothing
+               would write exists, or would hold nothing, or a package
+               that cutter connect couldn't set up
           2    cutter couldn't answer: a mistyped command or option, no git
                repository, a file it can't read or write, or a question it
                couldn't ask

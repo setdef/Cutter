@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "release_tag"
 require_relative "github/release_file"
 require_relative "released_gem"
 require_relative "version_spelling"
@@ -10,21 +9,21 @@ module Cutter
     # A gem's name, as RubyGems allows one.
     NAME = /[A-Za-z0-9._-]+?/
 
-    def initialize(release)
+    def initialize(release, version)
       @assets = release.fetch("assets")
-      @version = ReleaseTag.find(release.fetch("tag_name"))
+      @version = version
     end
 
+    # @dynamic version
+    attr_reader :version
+
     def gems
-      version = @version or return []
-      named(version).map do |name, assets|
-        ReleasedGem.new(name, version, assets.map { GitHub::ReleaseFile.from(it) })
-      end
+      named.map { |name, assets| ReleasedGem.new(name, version, assets.map { GitHub::ReleaseFile.from(it) }) }
     end
 
     private
 
-    def named(version)
+    def named
       # `gem build` names a file for the gem's name, its version, and, for a
       # gem of one platform, the platform.
       spelled = VersionSpelling::RUBYGEMS.spelled(version)

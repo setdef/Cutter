@@ -160,22 +160,22 @@ module Cutter
     private def answered: (_PushAnswer answer) -> String?
   end
 
-  # The gems of a repository's newest releases, for a person who sets them up
-  # on RubyGems.org.
+  # The gems that a repository's projects release today, for a person who sets
+  # them up on RubyGems.org.
   class NewestGems
-    # Reads the releases of `repository`, such as `acme/invoice`, through
-    # `connection`.
-    def initialize: (GitHub::Connection connection, String repository) -> void
+    # Holds `releases`, GitHub's list of a repository's releases, and its
+    # `projects`. A release of none of them, as of a package that was
+    # renamed since, counts for nothing.
+    def initialize: (Array[Hash[String, untyped]] releases, Array[Project] projects) -> void
 
-    # Returns each gem that a release holds, by name, with the files of the
-    # release of its highest version. Leaves out drafts and pre-releases.
-    # Raises GitHub::Error when GitHub refuses or fails a request.
+    # Returns the gems in the release of each project's highest version, by
+    # name. Leaves out drafts and pre-releases.
     def to_a: () -> Array[ReleasedGem]
 
-    @connection: GitHub::Connection
-    @repository: String
+    @releases: Array[Hash[String, untyped]]
+    @projects: Array[Project]
 
-    private def releases: () -> Array[untyped]
+    private def newest: (Project project) -> ListedRelease?
   end
 
   # A release, as GitHub lists it.
@@ -183,17 +183,18 @@ module Cutter
     # Matches a gem's name.
     NAME: Regexp
 
-    # Reads `release`, GitHub's object for a release.
-    def initialize: (Hash[String, untyped] release) -> void
+    # Reads `release`, GitHub's object for the release of `version`.
+    def initialize: (Hash[String, untyped] release, Version version) -> void
 
-    # Returns the gems among its files that are named for its version: none
-    # when its tag is no tag that Cutter releases.
+    # The release's version.
+    attr_reader version: Version
+
+    # Returns the gems among its files that are named for its version.
     def gems: () -> Array[ReleasedGem]
 
     @assets: Array[Hash[String, untyped]]
-    @version: Version?
 
-    private def named: (Version version) -> Hash[String, Array[Hash[String, untyped]]]
+    private def named: () -> Hash[String, Array[Hash[String, untyped]]]
   end
 
   # One gem of a release, in a file for each of its platforms.
