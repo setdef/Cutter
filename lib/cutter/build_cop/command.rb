@@ -4,8 +4,8 @@ require "English"
 require_relative "concerns"
 require_relative "halt"
 require_relative "inputs"
-require_relative "outcome"
 require_relative "refused"
+require_relative "round"
 require_relative "setup_stops"
 require_relative "../git"
 require_relative "../github/error"
@@ -24,11 +24,17 @@ module Cutter
         @halt = Halt.new(@step, SetupStops.new(@desk, Concerns, Concerns::SETUP))
       end
 
-      def run(github, clones, app)
-        @halt.starting(github.problem, app.problem) { failing { unsettled(github) || act(github, clones, app) } }
+      def run(github, clones, app, &)
+        @halt.starting(github.problem, app.problem) do
+          failing do
+            unsettled(github) || round.run(github, clones, app, &)
+          end
+        end
       end
 
       private
+
+      def round = Round.new(@inputs, @step, @desk, @halt)
 
       def failing
         yield
@@ -55,14 +61,6 @@ module Cutter
 
         @inputs = read
         nil
-      end
-
-      def act(github, clones, app)
-        branches = @inputs.branches(github)
-        return @halt.quiet(@inputs.quiet) if branches.empty?
-
-        turns = branches.map { it.turn(github, clones) }
-        Outcome.new(turns, @inputs.hands(github, app), revert: @inputs.revert?).take(@step, @desk)
       end
     end
   end

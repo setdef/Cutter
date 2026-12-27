@@ -30,6 +30,10 @@ module Cutter
       # that waits for a later run when one of them acts on GitHub.
       def initialize: (Array[_Decision] decisions) ?{ () -> _Decision? } -> void
 
+      # Returns true when a step does something, waits, or leaves the branch to
+      # a person.
+      def busy?: () -> bool
+
       # Takes each step with `hands`, and returns each as it was taken. In
       # place of a step that gives an Instead, takes the step that it holds,
       # and when that one doesn't act on GitHub, the block's step too.
@@ -4766,8 +4770,13 @@ module Cutter
       # OldGit file the issue of Concerns.stopped; and each returns 0 once the
       # desk has filed an issue for a person, or 1 when it can't file it. A missing
       # token files nothing, since the run has none to file with, and
-      # returns 1.
-      def run: (_GitHub github, _Clones clones, _App app) -> Integer
+      # returns 1. With `revert: true`, yields once the steps are taken, for
+      # what a project has to hear of beside its branches: the branches'
+      # turns, and what tells a person. The block returns an exit status, and
+      # the run ends with the higher one.
+      def run: (_GitHub github, _Clones clones, _App app) {
+        (Array[Turn] turns, Step step, Issues::_Desk desk) -> Integer
+      } -> Integer
 
       @inputs: Inputs
       @step: Step
@@ -4776,7 +4785,26 @@ module Cutter
 
       private def failing: () { () -> Integer } -> Integer
       private def unsettled: (_GitHub github) -> Integer?
-      private def act: (_GitHub github, _Clones clones, _Credentials app) -> Integer
+      private def round: () -> Round
+    end
+
+    # The steps of one run, once its setup is right.
+    class Round
+      # Reads the branches by `inputs`, writes through `step`, tells a person
+      # through `desk`, and ends through `halt` when no branch has a run.
+      def initialize: (Inputs inputs, Step step, Issues::_Desk desk, Halt halt) -> void
+
+      # Does what Command#run says of the steps and of the block.
+      def run: (_GitHub github, _Clones clones, _Credentials app) {
+        (Array[Turn] turns, Step step, Issues::_Desk desk) -> Integer
+      } -> Integer
+
+      @inputs: Inputs
+      @step: Step
+      @desk: Issues::_Desk
+      @halt: Halt
+
+      private def taken: (Array[Turn] turns, _Hands hands) -> Integer
     end
 
     # How a run of the build cop ends without taking a step: it writes what

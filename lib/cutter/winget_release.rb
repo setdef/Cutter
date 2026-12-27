@@ -3,6 +3,7 @@
 require "English"
 require_relative "github/error"
 require_relative "release_tag"
+require_relative "unproposed_releases"
 require_relative "winget/unready"
 
 module Cutter
@@ -14,7 +15,7 @@ module Cutter
       @step = step
     end
 
-    def key = "winget #{@tag}"
+    def key = UnproposedReleases.key(@tag)
 
     def to_s = @tag
 

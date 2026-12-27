@@ -25,11 +25,13 @@ class BuildCopCommandTestCase < BuildCopTestCase
 
   def command(inputs = {})
     StepEnvironment.open(INPUTS.merge(inputs)) do |env|
-      status = Cutter::BuildCop::Command.new(env, @out, NOW, tracker).run(github, clones, app)
+      status = Cutter::BuildCop::Command.new(env, @out, NOW, tracker).run(github, clones, app, &hearing)
       @files = { output: File.read(env["GITHUB_OUTPUT"]), summary: File.read(env["GITHUB_STEP_SUMMARY"]) }
       status
     end
   end
+
+  def hearing = ->(_turns, _step, _desk) { 0 }
 
   def app = @app ||= FakeApp.new(nil)
 

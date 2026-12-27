@@ -7,15 +7,14 @@ require_relative "shelf"
 module Cutter
   module WinGet
     class Fork
-      # @dynamic account
-      attr_reader :account
-
       def initialize(connection, account)
         @connection = connection
         @account = account
         @name = "#{account}/#{File.basename(Community::REPOSITORY)}"
         @path = "repos/#{@name}/git"
       end
+
+      def head(branch) = "#{@account}:#{branch}"
 
       def texts(request, branch) = Shelf.new(@connection, @name, branch).texts(request.paths)
 

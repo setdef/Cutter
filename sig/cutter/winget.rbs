@@ -328,16 +328,26 @@ module Cutter
       @query: String
     end
 
-    # An open request in Microsoft's repository.
+    # A request in Microsoft's repository.
     class Request
-      # The request's number.
-      attr_reader number: Integer
-
-      # The paths of the files that it adds.
+      # The paths of the files that it adds, when they were asked for.
       attr_reader paths: Array[String]
 
-      # Returns what Microsoft waits for a person to do, a sentence for each.
-      def asks: () -> Array[String]
+      # Holds `pull`, GitHub's answer for the request, and the `paths` of its
+      # files.
+      def initialize: (Hash[String, untyped] pull, ?Array[String] paths) -> void
+
+      # Returns the request's number.
+      def number: () -> Integer
+
+      # Returns the request's address.
+      def to_s: () -> String
+
+      # Returns what became of it.
+      def fate: () -> Fate
+
+      # Returns the version that it adds, or nil when it adds none.
+      def version: () -> Version?
 
       # Returns true when it adds the version `other`.
       def adds?: (Version other) -> bool
@@ -346,21 +356,48 @@ module Cutter
       # Cutter writes the request anew.
       def failed?: () -> bool
 
+      # Returns what Microsoft waits for a person to do, a sentence for each.
+      def asks: () -> Array[String]
+
+      # Returns the request with the `paths` of its files.
+      def with: (Array[String] paths) -> Request
+
       # Returns the request without what Microsoft said of it.
       def renewed: () -> Request
 
-      # Holds `pull`, GitHub's answer for the request, and the `paths` of its
-      # files.
-      def initialize: (Hash[String, untyped] pull, Array[String] paths) -> void
+      @pull: Hash[String, untyped]
 
-      # Returns the version that it adds, or nil when it adds none.
-      def version: () -> Version?
+      private def labels: () -> Array[String]
 
-      # Returns the request's address.
-      def to_s: () -> String
+      private def review: () -> Review
+    end
 
-      @url: String
-      @review: Review
+    # What became of a request.
+    class Fate
+      # The label of a request that Microsoft's bot closes when nobody answers.
+      UNANSWERED: String
+
+      # Reads `pull`, GitHub's answer for the request, whose labels have the
+      # names `labels`.
+      def initialize: (Hash[String, untyped] pull, Array[String] labels) -> void
+
+      # Returns true once Microsoft has merged it.
+      def merged?: () -> bool
+
+      # Returns when it was closed. Raises ArgumentError for an open one.
+      def closed: () -> Time
+
+      # Returns true while it is open.
+      def open?: () -> bool
+
+      # Returns true when Microsoft's bot closed it after `time`, since nobody
+      # answered.
+      def lapsed_since?: (Time time) -> bool
+
+      @open: bool
+      @merged: String?
+      @closed: String?
+      @labels: Array[String]
     end
 
     # What Microsoft says of a request, in the labels that its bot and its
@@ -399,6 +436,23 @@ module Cutter
       private def held: () -> Array[String]
     end
 
+    # The versions that WinGet has.
+    class Catalog
+      # A version that Cutter reads.
+      VERSION: Regexp
+
+      # Reads Microsoft's repository from `shelf`.
+      def initialize: (Shelf shelf) -> void
+
+      # Returns the versions of the package that WinGet has.
+      def versions: (Identifier identifier) -> Array[Version]
+
+      # Returns the text of each manifest of `version`, by its file's name.
+      def manifests: (Identifier identifier, Version version) -> Hash[String, String]
+
+      @shelf: Shelf
+    end
+
     # Microsoft's repository of manifests.
     class Community
       # The repository's name.
@@ -407,24 +461,30 @@ module Cutter
       # Its default branch.
       TRUNK: String
 
-      # A version that Cutter reads.
-      VERSION: Regexp
-
       # Reads the repository, and opens requests in it, through `connection`.
       def initialize: (GitHub::Connection connection) -> void
 
-      # Returns the versions of the package that WinGet has.
-      def versions: (Identifier identifier) -> Array[Version]
+      # Returns what the repository has.
+      def catalog: () -> Catalog
 
-      # Returns the text of each manifest of `version`, by its file's name.
-      def manifests: (Identifier identifier, Version version) -> Hash[String, String]
+      # Returns the open request from `head`, an account and its branch, such
+      # as `acme-bot:cutter/Acme.Invoice`, or nil.
+      def request: (String head) -> Request?
 
-      # Returns the open request from `branch` of `account`, or nil.
-      def request: (String account, String branch) -> Request?
+      # Returns every request from `head`, open or closed, the newest first,
+      # without the paths of their files.
+      def history: (String head) -> Array[Request]
 
-      # Opens a request from `branch` of `account`, with the title and the
-      # body that `words` gives.
-      def open: (String account, String branch, Hash[Symbol, String] words) -> Request
+      # Returns `request` with the paths of its files.
+      def read: (Request request) -> Request
+
+      # Returns what GitHub says happened to `request`, such as each label that
+      # it got.
+      def events: (Request request) -> Array[Hash[String, untyped]]
+
+      # Opens a request from `head`, with the title and the body that `words`
+      # gives.
+      def open: (String head, Hash[Symbol, String] words) -> Request
 
       # Gives `request` the fields that `words` has, and returns it.
       def amend: (Request request, Hash[Symbol, String] words) -> Request
@@ -434,18 +494,19 @@ module Cutter
 
       @connection: GitHub::Connection
       @pulls: String
-      @shelf: Shelf
+
+      private def listed: (String head, String state) -> Array[Request]
 
       private def get: (String target) -> untyped
     end
 
     # The fork that a project's requests come from.
     class Fork
-      # The account that owns the fork.
-      attr_reader account: String
-
       # Writes to the fork of `account` through `connection`.
       def initialize: (GitHub::Connection connection, String account) -> void
+
+      # Returns the account with `branch`, as a request gives them.
+      def head: (String branch) -> String
 
       # Returns the text of each file that `request`, from `branch`, adds, by
       # the file's name.
@@ -456,6 +517,7 @@ module Cutter
       # has no fork.
       def offer: (String branch, Hash[String, String] files, String message) -> void
 
+      @account: String
       @connection: GitHub::Connection
       @name: String
       @path: String
@@ -490,8 +552,8 @@ module Cutter
 
     # A package's versions on WinGet.
     class Package
-      # Asks `community` for the package `identifier`.
-      def initialize: (Identifier identifier, Community community) -> void
+      # Asks `catalog` for the package `identifier`.
+      def initialize: (Identifier identifier, Catalog catalog) -> void
 
       # Returns the versions that WinGet has.
       def versions: () -> Array[Version]
@@ -501,7 +563,7 @@ module Cutter
       def last: () -> Past?
 
       @identifier: Identifier
-      @community: Community
+      @catalog: Catalog
       @versions: Array[Version]?
     end
 
@@ -537,9 +599,9 @@ module Cutter
 
     # Where a package stands: what WinGet has, and what waits for Microsoft.
     class Standing
-      # Compares versions of `package` with those that it has and the one that
-      # the request from the branch `main` adds.
-      def initialize: (String main, Package package, Requests requests) -> void
+      # Compares versions of `package`, whose identifier is `identifier`, with
+      # those that it has and the one that its open one of `requests` adds.
+      def initialize: (Identifier identifier, Package package, Requests requests) -> void
 
       # Returns why no request for `version` is due, as what WinGet does with
       # it, or nil when one is: WinGet has it, or it has a newer version, or a
@@ -549,7 +611,7 @@ module Cutter
       # Returns the branch of the fork for a request that adds `version`.
       def branch: (Version version) -> String
 
-      @main: String
+      @identifier: Identifier
       @package: Package
       @newest: Version
 
@@ -561,8 +623,9 @@ module Cutter
       # Compares `version` with `newest`.
       def initialize: (Version version, Version newest) -> void
 
-      # Returns true when the version is lower.
-      def behind?: () -> bool
+      # Returns the branch of the fork for a request that adds it to the
+      # package `identifier`.
+      def branch: (Identifier identifier) -> String
 
       # Returns true when it is lower, and no patch of an older line, whose
       # people stay on that line.
@@ -570,6 +633,8 @@ module Cutter
 
       @version: Version
       @newest: Version
+
+      private def behind?: () -> bool
 
       private def patch?: () -> bool
     end
@@ -678,6 +743,229 @@ module Cutter
       @proposal: Proposal
       @token: Token
       @account: String
+    end
+
+    # A release about which nothing is due.
+    class Waiting
+      # Holds what the run's summary says of it, by default nothing.
+      def initialize: (?Array[String] said) -> void
+
+      # What the summary says of it.
+      attr_reader said: Array[String]
+
+      # Returns what a person has to hear of.
+      def concerns: () -> Array[Issues::Concern]
+
+      # Returns the keys of the problems that are gone.
+      def cleared: () -> Array[String]
+
+      # Takes the step that is due, if any, with `jobs`, and returns what is left
+      # to tell.
+      def carried_out: (Jobs jobs) -> Waiting
+    end
+
+    # A release that WinGet has, or whose place a newer one took.
+    class Settled < Waiting
+      # Holds the release's `tag`.
+      def initialize: (String tag) -> void
+
+      @tag: String
+    end
+
+    # A release that waits for a person.
+    class Held < Waiting
+      # Holds the release's `tag`, and why it waits.
+      def initialize: (String tag, Array[String] problems) -> void
+
+      @tag: String
+    end
+
+    # A release whose job settles what Microsoft says when it runs again.
+    class Again < Waiting
+      # Holds the release's `tag`, `why` its job runs again, and since when.
+      def initialize: (String tag, String why, Time since) -> void
+
+      # Runs the job of `jobs` again, unless it started since, its run is so
+      # young that the build cop's watch would wait for it, or another run goes
+      # on. Leaves the release
+      # to a person when GitHub has no such job any more.
+      def carried_out: (Jobs jobs) -> Waiting
+
+      @tag: String
+      @why: String
+      @since: Time
+
+      private def again: (Jobs jobs, Job job) -> Waiting
+    end
+
+    # The `winget` job of the run that published a release.
+    class Job
+      # The name of the job that Cutter's workflow has.
+      NAME: Regexp
+
+      # Returns the one among `jobs`, GitHub's answer for the jobs of `run`, or
+      # nil without one that ran.
+      def self.find: (Array[Hash[String, untyped]] jobs, Hash[String, untyped] run) -> Job?
+
+      # Holds `json`, GitHub's answer for the job, and when its run was
+      # `created`, as GitHub writes it.
+      def initialize: (Hash[String, untyped] json, String created) -> void
+
+      # Returns the job's ID.
+      def id: () -> Integer
+
+      # Returns true when it may run again at `now`: it ended, didn't run since
+      # `since`, or was canceled, and its run is so old that the build cop's
+      # watch won't wait for it.
+      def due?: (Time since, Time now) -> bool
+
+      @json: Hash[String, untyped]
+      @created: Time
+
+      private def since?: (Time time) -> bool
+    end
+
+    # The `winget` jobs of a repository's runs.
+    class Jobs
+      # Looks among the runs of `workflow` in `repository`, through
+      # `connection`, at `now`.
+      def initialize: (GitHub::Connection connection, String repository, String workflow, Time now) -> void
+
+      # When it looks.
+      attr_reader now: Time
+
+      # Returns the job of the newest run at the commit of `tag` that has one,
+      # or nil.
+      def of: (String tag) -> Job?
+
+      # Returns true while a run of the workflow goes on or waits.
+      def going?: () -> bool
+
+      # Runs `job` again, with the jobs that need it.
+      def rerun: (Job job) -> void
+
+      @connection: GitHub::Connection
+      @path: String
+      @workflow: String
+
+      private def runs: (String tag) -> Array[Hash[String, untyped]]
+
+      private def found: (String query) -> Array[Hash[String, untyped]]
+    end
+
+    # The checks of Microsoft's that failed for a request.
+    class Failures
+      # How many times Cutter tries again after one label.
+      MOST: Integer
+
+      # Reads `events`, what GitHub says happened to the request, after
+      # `since`.
+      def initialize: (Array[Hash[String, untyped]] events, Time since) -> void
+
+      # Returns when the last one failed.
+      def last: () -> Time
+
+      # Returns the labels that came more than MOST times.
+      def repeated: () -> Array[String]
+
+      @labeled: Array[Hash[String, untyped]]
+    end
+
+    # What Microsoft says of one release.
+    class Inquiry
+      # Asks `community` about the `release` of the package `identifier`, whose
+      # requests are `history`, the newest first.
+      def initialize: (Community community, Identifier identifier, Release release, Array[Request] history) -> void
+
+      # Returns what to do about the release.
+      def verdict: () -> Waiting
+
+      @community: Community
+      @identifier: Identifier
+      @release: Release
+      @history: Array[Request]
+
+      private def answer: (Request request) -> Waiting
+
+      private def taken?: () -> bool
+    end
+
+    # An open request that adds a release.
+    class OpenRequest
+      # Asks `community` about `request`, which adds `release`.
+      def initialize: (Community community, Release release, Request request) -> void
+
+      # Returns what to do about the release.
+      def verdict: () -> Waiting
+
+      @community: Community
+      @release: Release
+      @request: Request
+
+      private def tag: () -> String
+
+      private def failed: (Failures failures) -> Waiting
+    end
+
+    # A request that was closed before Microsoft took its version.
+    class ClosedRequest
+      # Holds the `release` and the requests of its `history`, the newest first,
+      # which added it.
+      def initialize: (Release release, Array[Request] history) -> void
+
+      # Returns what to do about the release.
+      def verdict: () -> Waiting
+
+      @release: Release
+      @history: Array[Request]
+      @request: Request
+
+      private def lapsed_once?: () -> bool
+    end
+
+    # What Microsoft says of a project's newest releases.
+    class Inquiries
+      # For how many seconds after a release Cutter asks.
+      DAYS: Integer
+
+      # Asks `community` about the requests of `account`, at `now`.
+      def initialize: (Community community, String account, Time now) -> void
+
+      # Returns what to do about each of `releases` of the package `identifier`,
+      # the highest version first, that isn't too old.
+      def verdicts: (Identifier identifier, Array[Release] releases) -> Array[Waiting]
+
+      @community: Community
+      @account: String
+      @since: Time
+
+      private def verdict: (Identifier identifier, Release release, Version newest) -> Waiting
+    end
+
+    # What a run of the build cop heard from Microsoft.
+    class Heard
+      # Holds what is left to tell of each release.
+      def initialize: (Array[Waiting] verdicts) -> void
+
+      # Writes it in the summary through `step`, and files and closes issues
+      # through `desk`. Returns the status that the desk gives.
+      def tell: (Step step, Issues::_Desk desk) -> Integer
+
+      @verdicts: Array[Waiting]
+    end
+
+    # What a run says that couldn't ask.
+    class Unheard
+      # What comes next.
+      LATER: String
+
+      # Holds the `problem`.
+      def initialize: (String problem) -> void
+
+      # Writes a warning through `step`, and returns 0.
+      def tell: (Step step, Issues::_Desk _desk) -> Integer
+
+      @problem: String
     end
 
     # Proposes the versions of one package.
@@ -882,6 +1170,27 @@ module Cutter
     private def said: (WinGet::Authorized | WinGet::Unlisted proposal, WinGet::Source source) -> String
   end
 
+  # Hears what Microsoft answers to the releases that Cutter proposed, in a
+  # run of the build cop.
+  class WinGetHearing
+    # Asks `community` about the newest of `releases`, for the packages that the
+    # settings file at the commit of the run in `env` has on WinGet, and runs
+    # jobs of `jobs` again.
+    def initialize: (_Env env, WinGet::Community community, WinGet::Releases releases, WinGet::Jobs jobs) -> void
+
+    # Asks, reading the settings file through `github`, and takes the steps that
+    # are due unless one of `turns`, those of the project's branches, is busy.
+    # Returns what to tell a person, or why it couldn't ask.
+    def hear: (_Contents github, Array[BuildCop::Turn] turns) -> (WinGet::Heard | WinGet::Unheard)
+
+    @env: _Env
+    @community: WinGet::Community
+    @releases: WinGet::Releases
+    @jobs: WinGet::Jobs
+
+    private def verdicts: (WinGet::Enrollment enrollment) -> Array[WinGet::Waiting]
+  end
+
   # Proposes the releases of a run to WinGet.
   class WinGetStep
     # Reads `releases`, the release workflow's output of that name.
@@ -907,6 +1216,16 @@ module Cutter
 
     # Returns what tells a person of a `releases` input that Cutter can't read.
     def self.unread: () -> UnreadReleases
+
+    # Returns the key of the issue of the release `tag`.
+    def self.key: (String tag) -> String
+
+    # Returns the title of the issue of `release`.
+    def self.title: (WinGetRelease | String release) -> String
+
+    # Returns the concern of the release `tag`, whose request waits for a person
+    # for `problems`.
+    def self.answered: (String tag, Array[String] problems) -> Issues::Concern
 
     # Returns what a warning says of `release`, before the problem.
     def self.failure: (WinGetRelease release) -> String

@@ -8,11 +8,17 @@ module Cutter
         @newest = newest
       end
 
-      def behind? = @version < @newest
+      def branch(identifier)
+        # A patch of an older line never takes the place of a newer version,
+        # and the next release never takes the patch's.
+        [identifier.branch, *(@version if behind?)].join("-")
+      end
 
       def superseded? = behind? && !patch?
 
       private
+
+      def behind? = @version < @newest
 
       def patch? = @version.release_branch ? @version.line < @newest.line : false
     end

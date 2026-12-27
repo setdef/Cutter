@@ -16,7 +16,7 @@ module Cutter
         @fork = fork
       end
 
-      def find(branch) = @community.request(@fork.account, branch)
+      def find(branch) = @community.request(@fork.head(branch))
 
       def waiting(branch, version) = find(branch)&.then { it if it.adds?(version) && !it.failed? }
 
@@ -32,7 +32,7 @@ module Cutter
         @fork.offer(branch, files, words.fetch(:title))
         open = find(branch)
         # What Microsoft said of the files before no longer holds.
-        open ? @community.amend(open, words).renewed : @community.open(@fork.account, branch, words)
+        open ? @community.amend(open, words).renewed : @community.open(@fork.head(branch), words)
       end
     end
   end

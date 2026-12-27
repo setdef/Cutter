@@ -11,6 +11,10 @@ require_relative "../lib/cutter/github/build_cop_client"
 require_relative "../lib/cutter/github/installation"
 require_relative "../lib/cutter/github/issue_tracker"
 require_relative "../lib/cutter/step"
+require_relative "../lib/cutter/winget/community"
+require_relative "../lib/cutter/winget/jobs"
+require_relative "../lib/cutter/winget/releases"
+require_relative "../lib/cutter/winget_hearing"
 
 # The token arrives on the first line of standard input, and a GitHub App's
 # private key, when the caller gave one, on the lines after it: never in the
@@ -28,9 +32,13 @@ app_token = Cutter::GitHub::AppToken.new(app, installation, server, Cutter::Step
 connection = Cutter::GitHub::Connection.new(api, token, $stderr)
 github = Cutter::GitHub::BuildCopClient.new(connection, repository, app_token)
 issues = Cutter::GitHub::IssueTracker.new(connection, repository)
-command = Cutter::BuildCop::Command.new(ENV, $stdout, Time.now, issues)
+now = Time.now
+jobs = Cutter::WinGet::Jobs.new(connection, repository, ENV.fetch("CUTTER_CI_WORKFLOW"), now)
+hearing = Cutter::WinGetHearing.new(ENV, Cutter::WinGet::Community.new(connection),
+                                    Cutter::WinGet::Releases.new(connection, repository), jobs)
+command = Cutter::BuildCop::Command.new(ENV, $stdout, now, issues)
 exit(Dir.mktmpdir("cutter-build-cop") do |folder|
   clones = Cutter::BuildCop::Clones.new(folder, url: "#{server}/#{repository}.git",
                                                 credentials: Cutter::Credentials.new(token, server), log: $stderr)
-  command.run(github, clones, app_token)
+  command.run(github, clones, app_token) { |turns, step, desk| hearing.hear(github, turns).tell(step, desk) }
 end)

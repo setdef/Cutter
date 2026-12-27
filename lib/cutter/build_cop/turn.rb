@@ -16,6 +16,8 @@ module Cutter
         @rest = rest
       end
 
+      def busy? = @decisions.any? { it.acts? || it.pending? || it.stops? }
+
       def taken(hands) = @decisions.flat_map { take(it, hands) }
 
       private

@@ -13,14 +13,14 @@ module Cutter
 
       def initialize(identifier, community, fork, check)
         @identifier = identifier
-        @package = Package.new(identifier, community)
+        @package = Package.new(identifier, community.catalog)
         @requests = Requests.new(community, fork)
         @drafts = Drafts.new(identifier, @package, @requests, check)
       end
 
       def make(candidate)
         version = candidate.version
-        standing = Standing.new(@identifier.branch, @package, @requests)
+        standing = Standing.new(@identifier, @package, @requests)
         over = standing.over(version)
         over ? closed(over, version) : asked(candidate, standing.branch(version))
       end
