@@ -19,6 +19,7 @@ class RubyGemsRun
   def self.run(releases = RELEASES, overrides = {})
     RubyGemsStandIn.open do |stand_in|
       answer(stand_in)
+      yield stand_in if block_given?
       new(*execute(stand_in.url, { "CUTTER_RELEASES" => releases, **overrides }), stand_in.requests)
     end
   end

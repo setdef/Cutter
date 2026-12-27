@@ -43,6 +43,24 @@ module Cutter
     private def concern: (R release, Array[P] problems) -> Issues::Concern?
   end
 
+  # Tells a person of a `releases` input that Cutter can't read, so that no
+  # release has an issue.
+  class UnreadReleases
+    # Holds the ID of the `job`, the name of the `channel`, and the page
+    # that describes its workflow, `reference`.
+    def initialize: (String job, String channel, String reference) -> void
+
+    # Returns the key of the issue.
+    def key: () -> String
+
+    # Returns the concern of an input that has `problem`.
+    def concern: (String problem) -> Issues::Concern
+
+    @job: String
+    @channel: String
+    @reference: String
+  end
+
   # A release with an issue of its own.
   interface _Keyed
     # Returns the key of its issue, as Issues::Concern takes it.

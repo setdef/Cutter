@@ -59,7 +59,7 @@ When RubyGems.org has the gem's version already, the run doesn't push that file,
 
 A release whose gems the run can't all push gets a warning for each problem, and an issue titled ``Cutter can't push `v1.2.0` to RubyGems.org``, and the job succeeds. A red job after the release would send the [build cop](build-cop.md) after the commit that the run released. Put right what the issue says, then run the `rubygems` job of that run again: it pushes what RubyGems.org lacks, and closes the issue once every gem of the release is pushed. No later run pushes that release by itself.
 
-A `releases` input that isn't an object of releases with tags stops the run with an error.
+For a `releases` input that isn't an object of releases with tags, the run pushes nothing, warns, and files the issue `Cutter can't tell which releases to publish to RubyGems.org`. The next release whose input Cutter can read closes it.
 
 ## Inputs
 
@@ -97,7 +97,7 @@ The workflow's job asks for all three, and GitHub doesn't start a run of your CI
 | `Cutter can't push v1.2.0 to RubyGems.org: GitHub gave this job no ID token: grant id-token: write to the job that calls Cutter's workflow` | warning | The job's environment has no URL or token to ask GitHub for its token with. Cutter files the issue. |
 | `Cutter can't push v1.2.0 to RubyGems.org: GitHub answered 502 to GET /repos/acme/invoice/releases/tags/v1.2.0` | warning | A request to GitHub or RubyGems.org failed, as for a status Cutter didn't expect, a timeout, or a failed connection. Cutter files the issue. |
 | `Cutter or its Ruby could not be downloaded, so no gem went to RubyGems.org; run the rubygems job of this run again` | warning | In a run for a branch, a download at the start of the job failed. Cutter can't file an issue without them, so only the run's page says so. |
-| `the releases input is no object of releases with tags, as the release workflow's releases output is` | error | The `releases` input isn't the release workflow's output. The job fails. |
+| `the releases input is no object of releases with tags, as the release workflow's releases output is` | warning | The `releases` input isn't the release workflow's output. Cutter files the issue `Cutter can't tell which releases to publish to RubyGems.org`. |
 
 In a run for a branch, neither a failed download nor an issue that GitHub refuses to file fails the job, since the [build cop](build-cop.md) would act on the released commit. The job writes a warning, and only the run's page says that the gems weren't pushed. In a run for a tag, such as `v1.0.0`, the job fails, as the release workflow's does: [Issues for a person](release.md#issues-for-a-person). In both, run the `rubygems` job again.
 

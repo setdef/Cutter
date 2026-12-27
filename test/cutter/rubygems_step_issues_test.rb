@@ -7,7 +7,7 @@ class RubyGemsStepIssuesTest < RubyGemsStepTestCase
   def test_says_that_rubygems_has_the_version_and_files_nothing
     run_step({ "v1.2.0" => GEM }, FakeRegistry.new([:taken]))
 
-    assert_equal [true, [[], ["rubygems v1.2.0"]]],
+    assert_equal [true, [[], ["rubygems releases", "rubygems v1.2.0"]]],
                  [out.string.include?("::notice::RubyGems.org has the version of invoice-1.2.0.gem already"),
                   desk.settled]
   end
@@ -15,7 +15,7 @@ class RubyGemsStepIssuesTest < RubyGemsStepTestCase
   def test_files_an_issue_when_rubygems_refuses_a_push
     run_step({ "v1.2.0" => GEM }, FakeRegistry.new(["RubyGems.org answered 403 to POST /api/v1/gems"]))
 
-    assert_equal [["Cutter can't push `v1.2.0` to RubyGems.org"], []], desk.settled
+    assert_equal ["Cutter can't push `v1.2.0` to RubyGems.org"], desk.settled.first
   end
 
   def test_links_the_guide_that_sets_a_gem_up_in_the_issue

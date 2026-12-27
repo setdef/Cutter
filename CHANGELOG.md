@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `cutter connect rubygems` sets your gem up on RubyGems.org from your computer, so that Cutter pushes every later release. It creates the gem from your newest GitHub release when RubyGems.org doesn't have it, and adds Cutter's workflow to the gem's trusted publishers. It shows its plan, asks once for your RubyGems.org password and second factor, a code or a security key, and keeps none of them. With `--dry-run`, it shows the plan alone: [Push your gem to RubyGems.org](docs/how-to/push-gems.md), [`cutter connect`](docs/reference/cli.md#cutter-connect).
 
+### Fixed
+
+- When Cutter can't read the `releases` input of the RubyGems.org workflow, the `rubygems` job files an issue and succeeds. Before, it failed, and the build cop could revert the released commit.
+
 ## [2.3.0] - 2026-12-27
 
 ### Added
