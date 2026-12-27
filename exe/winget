@@ -9,7 +9,6 @@ require_relative "../lib/cutter/issues"
 require_relative "../lib/cutter/settings"
 require_relative "../lib/cutter/step"
 require_relative "../lib/cutter/winget/check"
-require_relative "../lib/cutter/winget/preview"
 require_relative "../lib/cutter/winget/proposals"
 require_relative "../lib/cutter/winget/releases"
 require_relative "../lib/cutter/winget/source"
@@ -32,6 +31,6 @@ proposals = Cutter::WinGet::Proposals.new(settings, account, Cutter::WinGet::Tok
                                           Cutter::WinGet::Check.new(["winget"], $stderr))
 source = Cutter::WinGet::Source.new(own, repository, Cutter::GitHub::PublishedFiles.new(own, repository),
                                     [ENV.fetch("CUTTER_TAR")])
-preview = Cutter::WinGet::Preview.new(Cutter::WinGet::Releases.new(own, repository), source, step)
+releases = Cutter::WinGet::Releases.new(own, repository)
 desk = Cutter::Issues.ci_desk(ENV, Cutter::GitHub::IssueTracker.new(own, repository), step)
-exit Cutter::WinGetStep.new(ENV.fetch("CUTTER_RELEASES"), step, desk).run(proposals, source, preview)
+exit Cutter::WinGetStep.new(ENV.fetch("CUTTER_RELEASES"), step, desk).run(proposals, source, releases)

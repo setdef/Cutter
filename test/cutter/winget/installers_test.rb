@@ -37,15 +37,19 @@ class WinGetInstallersTest < Minitest::Test
     end
   end
 
-  def test_refuses_a_setup_program_of_another_kind
-    assert_equal "invoice-x64-setup.exe is a setup program of neither NSIS nor Inno Setup",
-                 refusal("invoice-x64-setup.exe")
+  def test_leaves_what_it_doesnt_take_to_a_person
+    %w[invoice-x64-setup.exe invoice-x64.msi invoice-x64.msix invoice-windows-amd64.exe].each do |name|
+      assert_equal "the release has #{name}, and #{Cutter::WinGet::ByHand::TAKEN}: #{Cutter::WinGet::ByHand::STEPS}",
+                   refusal(name)
+    end
   end
 
   def test_refuses_a_release_with_no_app_for_windows
-    ["invoice-0.4.0.gem", "invoice-windows.zip", "invoice-x64.msi"].each do |name|
-      assert_equal "the release #{Cutter::WinGet::Installers::NONE}", refusal(name)
-    end
+    assert_equal "the release #{Cutter::WinGet::Installers::NONE}", refusal("invoice-0.4.0.gem")
+  end
+
+  def test_says_which_file_doesnt_state_its_processor
+    assert_equal "the name of invoice-windows.zip doesn't state x64 or arm64", refusal("invoice-windows.zip")
   end
 
   def test_refuses_two_files_for_one_processor

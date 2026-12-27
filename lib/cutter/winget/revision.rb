@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "by_hand"
 require_relative "listed_files"
 require_relative "unready"
 
@@ -23,7 +24,7 @@ module Cutter
 
       def of(text)
         type = text[CLOSED, 1]
-        raise Unready, "Cutter can't write the next manifest of an installer of the type #{type}" if type
+        raise Unready, "WinGet has the package as an installer of the type #{type}: #{ByHand::STEPS}" if type
 
         # The addresses come last, since the swap would leave them half new.
         ListedFiles.new(text.gsub(@dated, "").gsub(VERSIONED) { swapped(it) }).replaced do |address|

@@ -16,7 +16,7 @@ class WinGetAnswers
              "GET #{FORK}/git/ref/heads/master" => { "object" => { "sha" => "base" } },
              "GET #{FORK}/git/commits/base" => { "tree" => { "sha" => "roots" } } }.freeze
 
-  def self.head(branch) = URI.encode_www_form(state: "open", base: "master", head: "acme-bot:#{branch}")
+  def self.head(branch, state) = URI.encode_www_form(state:, base: "master", head: "acme-bot:#{branch}")
 
   def self.manifest(version)
     "PackageVersion: #{version}\nInstallerUrl: https://github.com/acme/invoice/releases/download/v#{version}/" \
@@ -52,7 +52,11 @@ class WinGetAnswers
     pushed(branch, path, "Moniker: reviewed\n#{WinGetAnswers.manifest(version)}")
   end
 
-  def asked(branch, *pulls) = @stand_in.on("GET #{THERE}/pulls?#{WinGetAnswers.head(branch)}", pulls)
+  def asked(branch, *pulls)
+    { "open" => pulls.reject { it["state"] == "closed" }, "all" => pulls }.each do |state, found|
+      @stand_in.on("GET #{THERE}/pulls?#{WinGetAnswers.head(branch, state)}", found)
+    end
+  end
 
   def pushed(branch, path, text)
     @stand_in.raw("GET #{FORK}/contents/#{path}?#{URI.encode_www_form(ref: branch)}", text)

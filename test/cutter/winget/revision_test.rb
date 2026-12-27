@@ -90,7 +90,7 @@ class WinGetRevisionTest < Minitest::Test
   end
 
   def test_refuses_an_installer_that_states_more_than_its_version
-    assert_equal "Cutter can't write the next manifest of an installer of the type msi",
+    assert_equal "WinGet has the package as an installer of the type msi: #{Cutter::WinGet::ByHand::STEPS}",
                  refusal(INSTALLER.sub("zip", "msi"))
   end
 

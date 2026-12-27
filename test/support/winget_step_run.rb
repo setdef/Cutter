@@ -50,16 +50,14 @@ class WinGetStepRun
     def result(tags, proposals)
       step = Cutter::Step.new(@env, @out)
       releases = JSON.generate(tags.transform_values { { tag: it } })
-      status = Cutter::WinGetStep.new(releases, step, @desk).run(proposals, source, preview(step))
+      status = Cutter::WinGetStep.new(releases, step, @desk).run(proposals, source, listed)
       WinGetStepRun.new(status, @out.string, File.read(@env.fetch("GITHUB_STEP_SUMMARY")), @desk.concerns,
                         @desk.cleared)
     end
 
     private
 
-    def preview(step)
-      Cutter::WinGet::Preview.new(Cutter::WinGet::Releases.new(@connection, "acme/invoice"), source, step)
-    end
+    def listed = Cutter::WinGet::Releases.new(@connection, "acme/invoice")
 
     def source
       files = Cutter::GitHub::PublishedFiles.new(@connection, "acme/invoice")

@@ -4,6 +4,7 @@ require "English"
 require_relative "github/error"
 require_relative "release_tag"
 require_relative "unproposed_releases"
+require_relative "winget/place"
 require_relative "winget/unready"
 
 module Cutter
@@ -27,7 +28,16 @@ module Cutter
       [$ERROR_INFO.to_s]
     end
 
+    def moot(proposals, releases)
+      proposals.of(@prefix) ? older(releases.of(@prefix)).map { UnproposedReleases.key(it.tag) } : []
+    rescue GitHub::Error
+      # The next release closes them.
+      []
+    end
+
     private
+
+    def older(releases) = releases.select { WinGet::Place.new(it.version, @version).superseded? }
 
     def said(proposal, source)
       # WinGet gives everybody the highest version, and has no name for

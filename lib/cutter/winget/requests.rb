@@ -21,7 +21,10 @@ module Cutter
       def waiting(branch, version) = find(branch)&.then { it if it.adds?(version) && !it.failed? }
 
       def past(branch)
-        find(branch)&.then { Past.new(it.version || NONE, @fork.texts(it, branch)) }
+        # A request that Microsoft closed without taking its version still has
+        # what a reviewer changed in it.
+        last = @community.history(@fork.head(branch)).first
+        words(@community.read(last), branch) if last && !last.fate.merged?
       end
 
       def drop(branch, version)
@@ -34,6 +37,10 @@ module Cutter
         # What Microsoft said of the files before no longer holds.
         open ? @community.amend(open, words).renewed : @community.open(@fork.head(branch), words)
       end
+
+      private
+
+      def words(request, branch) = Past.new(request.version || NONE, @fork.texts(request, branch)).whole
     end
   end
 end

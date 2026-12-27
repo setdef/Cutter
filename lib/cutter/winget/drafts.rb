@@ -23,7 +23,7 @@ module Cutter
       def past
         # The words of a request that reviewers have read count before those of
         # the last version that WinGet has.
-        @requests.past(@identifier.branch) || @package.last
+        [@requests.past(@identifier.branch), @package.last].compact.max_by(&:version)
       end
     end
   end

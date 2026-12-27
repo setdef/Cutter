@@ -3,6 +3,7 @@
 require_relative "releases_output"
 require_relative "told_releases"
 require_relative "unproposed_releases"
+require_relative "winget/preview"
 require_relative "winget_release"
 
 module Cutter
@@ -13,14 +14,18 @@ module Cutter
       @step = step
     end
 
-    def run(proposals, source, preview)
+    def run(proposals, source, releases)
       @told.read do
         found = released
-        found.empty? ? preview.show(proposals) : @told.settle(found) { it.propose(proposals, source) }
+        next WinGet::Preview.new(releases, source, @step).show(proposals) if found.empty?
+
+        @told.settle(found, moot(found, proposals, releases)) { it.propose(proposals, source) }
       end
     end
 
     private
+
+    def moot(found, proposals, releases) = found.flat_map { it.moot(proposals, releases) }
 
     def released = ReleasesOutput.new(@releases).prefixed.map { |prefix, tag| WinGetRelease.new(prefix, tag, @step) }
   end

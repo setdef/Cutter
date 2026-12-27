@@ -12,6 +12,8 @@ module Cutter
 
       def self.of(files) = files.map { new(it) }.select(&:usable?)
 
+      def self.unclear(files) = files.map(&:name).grep(FORM)
+
       def self.archive(program)
         { "InstallerType" => "zip", "NestedInstallerType" => "portable",
           "NestedInstallerFiles" => [{ "RelativeFilePath" => program.tr("/", "\\"),

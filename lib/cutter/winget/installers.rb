@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "by_hand"
 require_relative "unready"
 require_relative "windows_file"
 
@@ -15,12 +16,20 @@ module Cutter
 
       def to_a
         found = files.group_by(&:processor)
-        raise Unready, "the release #{NONE}" if found.empty?
+        raise Unready, untaken if found.empty?
 
         found.map { |processor, files| entry(processor, files) }
       end
 
       private
+
+      def untaken
+        all = @assets.files
+        unclear = WindowsFile.unclear(all).join(", ")
+        return "the name of #{unclear} doesn't state x64 or arm64" unless unclear.empty?
+
+        ByHand.of(all.map(&:name)) || "the release #{NONE}"
+      end
 
       def files
         # An app's setup program puts it in the Start menu, where its archive

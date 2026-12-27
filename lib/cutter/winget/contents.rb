@@ -3,6 +3,7 @@
 require "open3"
 require "tmpdir"
 require_relative "archive"
+require_relative "by_hand"
 require_relative "unready"
 
 module Cutter
@@ -20,7 +21,7 @@ module Cutter
       def setup(file)
         bytes = read(file)
         SETUPS.keys.find { bytes.include?(SETUPS.fetch(it)) } ||
-          raise(Unready, "#{file.name} is a setup program of neither NSIS nor Inno Setup")
+          raise(Unready, ByHand.of([file.name]).to_s)
       end
 
       def program(file)

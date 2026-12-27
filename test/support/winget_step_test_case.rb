@@ -9,6 +9,7 @@ class WinGetStepTestCase < WinGetTestCase
   def setup
     super
     released("v0.4.0")
+    stand_in.on("GET /repos/acme/invoice/releases?per_page=100", [])
     stand_in.on("GET /repos/acme/invoice", { html_url: "https://github.com/acme/invoice",
                                              description: "Prints invoices", license: { spdx_id: "MIT" } })
   end

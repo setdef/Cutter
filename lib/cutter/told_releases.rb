@@ -21,9 +21,10 @@ module Cutter
       @desk.settle([@account.unread.concern(problem)], [], 0)
     end
 
-    def settle(releases)
+    def settle(releases, moot = [])
       told = releases.to_h { |release| [release.key, concern(release, yield(release))] }
-      @desk.settle(told.values.compact, [@account.unread.key, *told.reject { |_, concern| concern }.keys], 0)
+      done = told.reject { |_, concern| concern }.keys
+      @desk.settle(told.values.compact, [@account.unread.key, *done, *(moot - told.keys)], 0)
     end
 
     private

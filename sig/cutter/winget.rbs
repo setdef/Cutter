@@ -97,6 +97,23 @@ module Cutter
       private def hash_of: (String name) -> String
     end
 
+    # What Cutter leaves to a person: a file whose manifest states more than
+    # Cutter can find out.
+    module ByHand
+      # The names of such files.
+      FORM: Regexp
+
+      # What a person does.
+      STEPS: String
+
+      # What Cutter takes.
+      TAKEN: String
+
+      # Returns what a person hears of a release with files of `names`, or nil
+      # when none is such a file.
+      def self.of: (Array[String] names) -> String?
+    end
+
     # The files that a manifest installs.
     class ListedFiles
       # Holds the text of a `manifest`.
@@ -206,6 +223,10 @@ module Cutter
       # Returns those of `files` that a manifest can list.
       def self.of: (Array[GitHub::ReleaseFile] files) -> Array[WindowsFile]
 
+      # Returns the names of those of `files` that a manifest could list if their
+      # names said for which processor they are.
+      def self.unclear: (Array[GitHub::ReleaseFile] files) -> Array[String]
+
       # Returns what a manifest says of an archive that WinGet unpacks, with
       # the path of its `program`.
       def self.archive: (String program) -> Hash[String, untyped]
@@ -248,6 +269,8 @@ module Cutter
 
       @assets: Assets
       @contents: Contents
+
+      private def untaken: () -> String
 
       private def files: () -> Array[WindowsFile]
 
@@ -543,6 +566,9 @@ module Cutter
       # Holds the manifests' `texts` by their files' names.
       def initialize: (Version version, Hash[String, String] texts) -> void
 
+      # Returns itself, or nil when the text of a manifest is missing.
+      def whole: () -> Past?
+
       # Returns the manifests of `version`, whose files are `assets`, as
       # Revision#of does.
       def raised: (String version, Assets assets) -> Hash[String, String]
@@ -582,8 +608,8 @@ module Cutter
       # not failed, or nil.
       def waiting: (String branch, Version version) -> Request?
 
-      # Returns the manifests that the open request from `branch` adds, or nil
-      # without one.
+      # Returns the manifests that the newest request from `branch` adds, or nil
+      # when Microsoft merged it, there is none, or its files are gone.
       def past: (String branch) -> Past?
 
       # Closes the open request from `branch` when it adds `version`.
@@ -595,6 +621,8 @@ module Cutter
 
       @community: Community
       @fork: Fork
+
+      private def words: (Request request, String branch) -> Past?
     end
 
     # Where a package stands: what WinGet has, and what waits for Microsoft.
@@ -716,8 +744,8 @@ module Cutter
       # `check` pass them.
       def initialize: (Identifier identifier, Package package, Requests requests, Check check) -> void
 
-      # Returns the manifests of `candidate`, with the words of those that one
-      # of `requests` adds, or else of the last version that WinGet has. Raises
+      # Returns the manifests of `candidate`, with the words of the newest that
+      # a request adds or WinGet has. Raises
       # Unready when there can't be any, or the check refuses them.
       def of: (Candidate candidate) -> Draft
 
@@ -1162,10 +1190,16 @@ module Cutter
     # proposed, or nothing.
     def propose: (WinGet::Proposals proposals, WinGet::Source source) -> Array[String]
 
+    # Returns the keys of the issues of the package's older releases among
+    # `releases`, which nobody gets any more, or none when GitHub fails.
+    def moot: (WinGet::Proposals proposals, WinGet::Releases releases) -> Array[String]
+
     @prefix: String
     @tag: String
     @version: Version
     @step: Step
+
+    private def older: (Array[WinGet::Release] releases) -> Array[WinGet::Release]
 
     private def said: (WinGet::Authorized | WinGet::Unlisted proposal, WinGet::Source source) -> String
   end
@@ -1197,14 +1231,16 @@ module Cutter
     def initialize: (String releases, Step step, Issues::_Desk desk) -> void
 
     # Proposes each release with `proposals`, and files an issue for each that
-    # couldn't be, or for an output that it can't read. Has `preview` show
-    # what a run would propose when there is no release. Returns the job's exit
+    # couldn't be, or for an output that it can't read. Shows what a run would
+    # propose of `releases` when there is no release. Returns the job's exit
     # status.
-    def run: (WinGet::Proposals proposals, WinGet::Source source, WinGet::Preview preview) -> Integer
+    def run: (WinGet::Proposals proposals, WinGet::Source source, WinGet::Releases releases) -> Integer
 
     @told: ToldReleases[WinGetRelease, String]
     @releases: String
     @step: Step
+
+    private def moot: (Array[WinGetRelease] found, WinGet::Proposals proposals, WinGet::Releases releases) -> Array[String]
 
     private def released: () -> Array[WinGetRelease]
   end
