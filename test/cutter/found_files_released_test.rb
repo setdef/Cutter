@@ -26,6 +26,12 @@ class FoundFilesReleasedTest < FoundFilesTestCase
     assert_equal [GEM], found
   end
 
+  def test_finds_a_file_after_a_first_release_whose_version_no_commit_has_yet
+    hold({ GEM => ruby("0.0.0") }, { GEM => ruby("0.3.2") })
+
+    assert_equal [GEM], found(before: Before.new(COMMIT, RELEASED.previous, nil))
+  end
+
   def test_finds_each_line_once_when_both_trees_state_the_release_before
     released = { "package.json" => json("0.3.2"), "package-lock.json" => PACKAGE_LOCK }
     hold(released, released)

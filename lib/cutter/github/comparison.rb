@@ -9,12 +9,14 @@ module Cutter
         @json = json
       end
 
-      def before?
+      def ahead?
         # GitHub compares `base...head` as `git log base..head` would, and
         # says `ahead` when `head` has commits `base` lacks and lacks none of
         # its.
-        status == "ahead" || (status == "diverged" && stands?)
+        status == "ahead"
       end
+
+      def before? = ahead? || (status == "diverged" && stands?)
 
       def held?
         # A branch whose tip is a version commit's parent is `behind` it.

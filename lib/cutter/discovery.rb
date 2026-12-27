@@ -13,7 +13,7 @@ module Cutter
     def stated
       before = @news.previous
       version = before&.version
-      before && version ? found(before.commit, version.to_s) : []
+      before && version ? found(before.commit, version) : []
     end
 
     private
@@ -24,7 +24,10 @@ module Cutter
       # found once a person raises it by hand, and one that states it at the
       # commit alone is found too: a manifest added since that release, or
       # one of a release tagged before Cutter wrote its version.
-      files = [discovery(tagged), commit].flat_map { it.stating(version) }.uniq(&:key)
+      # The commit's files state an older version when no branch holds the
+      # commit that wrote the release before.
+      written = [version, @news.written&.version].compact.uniq
+      files = [*discovery(tagged).stating(version.to_s), *written.flat_map { commit.stating(it.to_s) }].uniq(&:key)
       commit.stated(files).select(&:version)
     end
 

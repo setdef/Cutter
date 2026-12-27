@@ -3,10 +3,13 @@
 require_relative "changelog_file"
 require_relative "history"
 require_relative "late_entries"
+require_relative "releases_before"
 require_relative "since_release"
 
 module Cutter
   class NewChanges
+    include ReleasesBefore
+
     def self.at(github, project, commit) = project.news_at(github, commit)
 
     def initialize(changelog, history)
@@ -37,13 +40,9 @@ module Cutter
 
     def described = since.described
 
-    def previous = @history.latest
-
     def commit = @history.commit
 
     def to_s = @changelog.to_s
-
-    def released = @history.latest_released
 
     private
 

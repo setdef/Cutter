@@ -8,9 +8,11 @@ module Cutter
       @news = news
       @target = target
       @own = own
+      # In an array, since nil is an answer to keep too.
+      @before = nil
     end
 
-    def before = @news.previous&.version
+    def before = (@before ||= [@news.written&.version]).first
 
     def include?(version) = versions.any?(version)
 
@@ -28,7 +30,7 @@ module Cutter
     def versions
       # Asked for only once a place is found, since the release before costs a
       # run requests.
-      @versions ||= [before, @target, *@own.map(&:reading)].compact
+      @versions ||= [before, @news.previous&.version, @target, *@own.map(&:reading)].compact
     end
   end
 end

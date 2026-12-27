@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "ancestry"
+require_relative "earlier_tags"
 
 module Cutter
   class History
@@ -17,6 +18,8 @@ module Cutter
     def at(commit) = History.new(@github, commit, @tags)
 
     def tagged(versions) = @tags.highest_first.select { versions.include?(it.version.to_s) }
+
+    def earlier = EarlierTags.new(@tags, @ancestry)
 
     def latest = earlier.first
 
@@ -35,14 +38,6 @@ module Cutter
       version = latest&.version
       above = version ? @tags.above(version) : @tags.highest_first
       above.find { @ancestry.after?(it.commit) && it.standing?(@github) }
-    end
-
-    private
-
-    def earlier
-      # Lazy, highest version first, so that it asks whether a tag comes
-      # before the commit only until it finds what it looks for.
-      @tags.highest_first.lazy.select { @ancestry.before?(it.commit) }
     end
   end
 end

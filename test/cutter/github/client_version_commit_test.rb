@@ -24,6 +24,12 @@ class GitHubClientVersionCommitTest < ClientTestCase
     assert client.ancestor?(WRITTEN, LATER)
   end
 
+  def test_finds_a_version_commit_in_the_history_of_none_of_them
+    compare(LATER, "diverged")
+
+    refute client.in_history?(WRITTEN, LATER)
+  end
+
   def test_finds_a_version_commit_is_not_before_its_parent
     compare(PASSED, "behind")
 

@@ -11,12 +11,15 @@ module Cutter
 
       def initialize(git)
         @git = git
+        @held = nil
+        @names = nil
       end
 
-      def names
+      def names = @names ||= [*held, *standing]
+
+      def held
         # A repository with no commit has no HEAD, and no release before it.
-        out, found, = @git.try(%w[tag --merged HEAD])
-        found ? out.lines(chomp: true) + standing : []
+        @held ||= @git.try(%w[tag --merged HEAD]).then { |out, found,| found ? out.lines(chomp: true) : [] }
       end
 
       private

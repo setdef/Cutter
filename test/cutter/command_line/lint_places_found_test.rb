@@ -30,7 +30,25 @@ class LintPlacesFoundTest < LintEntriesTestCase
     assert_equal [0, ""], lint("--places", "-q")
   end
 
+  def test_finds_a_file_that_a_release_beside_the_branch_has_not_reached_yet
+    assert_equal [0, "lib/invoice/version.rb:1:12: 0.3.2\n"], after_a_release_beside_the_branch
+  end
+
+  def test_finds_a_file_that_a_release_beside_the_branch_has_reached
+    hold("CHANGELOG.md" => "#{CHANGELOG}\n## [0.4.0] - 2026-12-27\n", GEM => %(VERSION = "0.4.0"\n))
+
+    assert_equal [0, "lib/invoice/version.rb:1:12: 0.4.0\n"], after_a_release_beside_the_branch
+  end
+
   def test_finds_no_file_that_only_the_released_tree_has
     assert_equal([0, ""], lint("--places", "-q") { |root| File.delete(File.join(root, GEM)) })
+  end
+
+  private
+
+  def after_a_release_beside_the_branch
+    lint("--places", "-q") do |root|
+      TaggedRepository.new(root).beside("chore: write v0.4.0 into the version files", "v0.4.0")
+    end
   end
 end

@@ -36,7 +36,7 @@ module Cutter
         TracedGit.new(root, @trace).run(%w[ls-files -z]).split("\0")
       end
 
-      def merged_tags = MergedTags.new(TracedGit.new(root, @trace)).names
+      def merged_tags = MergedTags.new(TracedGit.new(root, @trace))
 
       def branches = LocalBranches.new(TracedGit.new(root, @trace))
 

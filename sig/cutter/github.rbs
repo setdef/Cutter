@@ -820,6 +820,11 @@ module Cutter
       # Comparison#before? says. One request.
       def ancestor?: (String commit, String descendant) -> bool
 
+      # Returns true when the history of the commit `descendant` holds the
+      # commit `commit`, and is not the same commit, as Comparison#ahead? says.
+      # One request.
+      def in_history?: (String commit, String descendant) -> bool
+
       # Returns true when the commit `commit` is the tip of the branch named
       # `branch` or comes before it in its history, as Comparison#held? says,
       # and false when it isn't or the repository has no such branch. One
@@ -843,6 +848,10 @@ module Cutter
     class Comparison
       # Reads `json`, the answer of GitHub's compare endpoint.
       def initialize: (Hash[String, untyped] json) -> void
+
+      # Returns true when the head's history holds the base, and the two aren't
+      # one commit.
+      def ahead?: () -> bool
 
       # Returns true when the base comes before the head: in the head's
       # history, or as a version commit on a commit that comes before the head.

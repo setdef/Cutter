@@ -1341,9 +1341,31 @@ module Cutter
     # commit.
     def before?: (String other) -> bool
 
+    # Returns true when this commit's history holds `other`, and false for a
+    # version commit that no branch holds. Asks GitHub each time.
+    def holds?: (String other) -> bool
+
     @github: _GitHub
     @commit: String
     @earlier: Hash[String, bool]
+  end
+
+  # The tags of a project before a commit, the highest version first.
+  class EarlierTags
+    include Enumerable[Tagged]
+
+    # Picks from `tags` those that `ancestry`, the commit's, puts before it.
+    def initialize: (ProjectTags tags, Ancestry ancestry) -> void
+
+    # Yields each. Asks GitHub about one only as it is reached.
+    def each: () { (Tagged tagged) -> void } -> void
+
+    # Returns true when the commit's history holds the commit of `tagged`, as
+    # Ancestry#holds? says.
+    def reached?: (Tagged tagged) -> bool
+
+    @tags: ProjectTags
+    @ancestry: Ancestry
   end
 
   # The releases before a commit: the tags of one project, `v` plus a
@@ -1373,6 +1395,9 @@ module Cutter
     # GitHub for the tags, and whether each comes before the commit, highest
     # version first, until one does.
     def latest: () -> Tagged?
+
+    # Returns the tags of the project before the commit.
+    def earlier: () -> EarlierTags
 
     # Returns the tag of the highest version before the commit that GitHub
     # has a published release for, or nil when there is none. Asks GitHub
@@ -1405,8 +1430,6 @@ module Cutter
     @tags: ProjectTags
     @ancestry: Ancestry
     @latest_released: Array[Tagged?]?
-
-    private def earlier: () -> Enumerable[Tagged]
   end
 
   # What ProjectTags reads a repository's tags through.
@@ -1544,6 +1567,27 @@ module Cutter
     def initialize: () -> void
   end
 
+  # The releases of a project before a commit, by its history and its
+  # changelog.
+  module ReleasesBefore
+    # Returns the highest tag before the commit, whether or not GitHub has a
+    # release for it, or nil when there is none.
+    def previous: () -> Tagged?
+
+    # Returns the highest tag before the commit that GitHub has a published
+    # release of, as History#latest_released does, or nil when there is
+    # none.
+    def released: () -> Tagged?
+
+    # Returns the highest tag before the commit whose version the commit's
+    # files state, or nil when there is none: one that the changelog records,
+    # or whose commit the commit's history holds.
+    def written: () -> Tagged?
+
+    @changelog: ChangelogFile
+    @history: History
+  end
+
   # What a release lists that the release before it didn't: the entries
   # under `## [Unreleased]` in the changelog at its commit. When that
   # changelog has a heading for the highest published release before it,
@@ -1551,6 +1595,8 @@ module Cutter
   # after taking away, one for one, the entries under `## [Unreleased]` at
   # that release's commit. Every entry is new when there is no such release.
   class NewChanges
+    include ReleasesBefore
+
     # Returns the new entries of the changelog of `project` at the commit
     # `commit`, a full SHA, through `github`, since the releases of
     # `project`, as Project#news_at gives them.
@@ -1598,21 +1644,12 @@ module Cutter
     # SinceRelease#described says it.
     def described: () -> String
 
-    # Returns the highest tag before the commit, whether or not GitHub has a
-    # release for it, or nil when there is none.
-    def previous: () -> Tagged?
-
     # Returns the full SHA of the commit whose changelog this is.
     def commit: () -> String
 
     # Returns the changelog's path and commit, such as `CHANGELOG.md at
     # 4f2a9c1`.
     def to_s: () -> String
-
-    # Returns the highest tag before the commit that GitHub has a published
-    # release of, as History#latest_released does, or nil when there is
-    # none.
-    def released: () -> Tagged?
 
     @changelog: ChangelogFile
     @history: History
@@ -1763,6 +1800,10 @@ module Cutter
     # Returns the newest release before the commit without a prerelease
     # part, or nil when there is none.
     def previous: () -> Tagged?
+
+    # Returns the newest such release whose version the commit's files state,
+    # as NewChanges#written does.
+    def written: () -> Tagged?
 
     # Returns the entries new since the newest release without a prerelease
     # part that GitHub has published.

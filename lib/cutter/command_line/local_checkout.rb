@@ -27,7 +27,7 @@ module Cutter
 
       def stated(project)
         tree = WorkingTree.new(@repository)
-        project.files_at(tree, LocalNews.new(project, tags), nil).to_a
+        project.files_at(tree, LocalNews.new(project, tags, tree), nil).to_a
       end
 
       def tags = @tags ||= @repository.merged_tags

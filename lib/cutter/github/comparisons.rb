@@ -8,6 +8,8 @@ module Cutter
     module Comparisons
       def ancestor?(commit, descendant) = Comparison.new(compared(commit, descendant).json).before?
 
+      def in_history?(commit, descendant) = Comparison.new(compared(commit, descendant).json).ahead?
+
       def on_branch?(commit, branch) = contains?(branch, commit)
 
       def contains?(head, commit)

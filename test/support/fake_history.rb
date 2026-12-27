@@ -6,6 +6,11 @@ require "support/linear_history"
 module FakeHistory
   def ancestor?(commit, descendant)
     @requests << :ancestor?
+    histories.values.any? { it.before?(@held.beside.fetch(commit, commit), descendant) }
+  end
+
+  def in_history?(commit, descendant)
+    @requests << :in_history?
     histories.values.any? { it.before?(commit, descendant) }
   end
 

@@ -18,6 +18,8 @@ module Cutter
       @full.previous
     end
 
+    def written = @full.written
+
     def changes = @full.changes
 
     def changes_since_tag = @full.changes_since_tag

@@ -47,5 +47,5 @@ class MergedTagsTest < Minitest::Test
     end
   end
 
-  def tags(root) = Cutter::CommandLine::Repository.new(root, @trace, "lint").merged_tags
+  def tags(root) = Cutter::CommandLine::Repository.new(root, @trace, "lint").merged_tags.names
 end

@@ -10,6 +10,8 @@ module Cutter
 
     def after?(other) = other != @commit && @github.ancestor?(@commit, other)
 
+    def holds?(other) = @github.in_history?(other, @commit)
+
     def before?(other)
       # A tag on the commit itself, such as a tag pushed again with the
       # right version, comes before it in no history.

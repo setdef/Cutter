@@ -12,7 +12,9 @@ module Cutter
 
       def self.listed(git)
         list = ["for-each-ref", "--no-merged=HEAD", "--format=#{FORMAT}", "refs/tags"]
-        git.run(list).lines(chomp: true).map { new(it.split("\0", -1)) }
+        # A repository with no commit has no HEAD, and git then lists none.
+        out, = git.try(list)
+        out.lines(chomp: true).map { new(it.split("\0", -1)) }
       end
 
       def initialize(fields)

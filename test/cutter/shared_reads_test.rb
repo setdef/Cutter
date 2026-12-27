@@ -6,7 +6,7 @@ require "support/fake_github"
 
 class SharedReadsTest < Minitest::Test
   README = { "path" => "README.md", "before" => 'tag: "v', "after" => '"' }.freeze
-  NO_RELEASE = Data.define(:commit, :previous).new("4f2a9c1", nil)
+  NO_RELEASE = Data.define(:commit, :previous, :written).new("4f2a9c1", nil, nil)
   PACKAGES = %w[invoice/ receipt/].map { { "prefix" => it, "changelog" => "a.md", "version-files" => [README] } }.freeze
 
   def test_reads_a_file_once_for_every_package_that_declares_it

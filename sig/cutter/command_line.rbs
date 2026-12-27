@@ -822,9 +822,9 @@ module Cutter
         attr_reader commit: String
       end
 
-      # Knows of `project` what `tags`, the names of the tags before the next
-      # commit, say.
-      def initialize: (Project project, Array[String] tags) -> void
+      # Knows of `project` what `tags`, the tags before the next commit, and
+      # its changelog in `tree` say.
+      def initialize: (Project project, MergedTags tags, WorkingTree tree) -> void
 
       # Returns WorkingTree::HERE.
       def commit: () -> String
@@ -833,8 +833,16 @@ module Cutter
       # prerelease part, or nil when no tag is of one.
       def previous: () -> Release?
 
+      # Returns the highest of those releases whose version the files on disk
+      # state: one on a commit in the history, or that the changelog records.
+      # Returns nil when there is none.
+      def written: () -> Release?
+
       @project: Project
-      @tags: Array[String]
+      @tags: MergedTags
+      @changelog: Changelog
+
+      private def releases: () -> Array[Release]
     end
 
     # The checkout that `cutter lint` checks settings against.
@@ -860,10 +868,10 @@ module Cutter
       @repository: Repository
       @every: bool
       @lockfiles: LockfileLint
-      @tags: Array[String]?
+      @tags: MergedTags?
 
       private def stated: (Project project) -> Array[stated]
-      private def tags: () -> Array[String]
+      private def tags: () -> MergedTags
     end
 
     # What one project keeps in step.
@@ -1061,10 +1069,17 @@ module Cutter
 
       # Returns the name of each tag on the commit checked out or one before
       # it, and of each on a version commit that no branch holds and whose
-      # parent is one of those, or none when there is no commit.
+      # parent is one of those, or none when there is no commit. Asks git the
+      # first time.
       def names: () -> Array[String]
 
+      # Returns the name of each tag on the commit checked out or one before
+      # it alone. Asks git the first time.
+      def held: () -> Array[String]
+
       @git: TracedGit
+      @held: Array[String]?
+      @names: Array[String]?
 
       private def standing: () -> Array[String]
       private def apart_from_head: (Array[String] commits) -> Array[String]
@@ -1097,9 +1112,8 @@ module Cutter
       # #root does.
       def tags: () -> Array[String]
 
-      # Returns the name of each tag on the commit checked out or one before
-      # it, as MergedTags#names does. Raises Refusal as #root does.
-      def merged_tags: () -> Array[String]
+      # Returns the tags before the next commit. Raises Refusal as #root does.
+      def merged_tags: () -> MergedTags
 
       # Returns the clone's branches. Raises Refusal as #root does.
       def branches: () -> LocalBranches

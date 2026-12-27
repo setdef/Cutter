@@ -95,9 +95,10 @@ module Cutter
     def include?: (Version? version) -> bool
   end
 
-  # The versions of a project that Cutter moves to the one it writes: the
-  # release before, the one it writes, and those the project's version files
-  # state, as after a version commit whose version no run released.
+  # The versions of a project that Cutter moves to the one it writes: those of
+  # the release before and of the one whose version the commit's files state,
+  # the one it writes, and those the project's version files state, as after a
+  # version commit whose version no run released.
   class KeptVersions
     # Keeps the version of the release before, which `news` knows, `target`,
     # the version a run writes or checks, or nil when none is known, and
@@ -105,7 +106,8 @@ module Cutter
     # a method is asked.
     def initialize: (_Before news, Version? target, Array[stated] own) -> void
 
-    # Returns the version of the release before, or nil.
+    # Returns the version of the newest release whose version the commit's
+    # files state, or nil.
     def before: () -> Version?
 
     # Returns the sets of versions to look for in turn: these, and, for a
@@ -118,6 +120,7 @@ module Cutter
     @news: _Before
     @target: Version?
     @own: Array[stated]
+    @before: Array[Version?]?
     @versions: Array[Version]?
 
     private def lone?: () -> boolish
@@ -767,6 +770,11 @@ module Cutter
 
     # Returns the highest tag before the commit, or nil when there is none.
     def previous: () -> _Release?
+
+    # Returns the highest tag whose version the commit's files state, or nil
+    # when there is none. It is #previous, unless no branch holds the version
+    # commit of that one and no commit has brought its version here yet.
+    def written: () -> _Release?
   end
 
   # A release of a project: its version, and the commit it was tagged on.
@@ -959,6 +967,7 @@ module Cutter
     # Returns, with its text at the commit, each file that
     # CommitDiscovery#stating finds stating the version of the release
     # before, in the tree of that release's tagged commit or in the
+    # commit's, or that of the release `news` gives as written, in the
     # commit's, once each, and that states a version at the commit, whichever
     # it states. Returns none, and asks nothing, when there is no release
     # before, as before a project's first release. Asks for each of the two
@@ -969,7 +978,7 @@ module Cutter
     @news: _Before
     @folder: String
 
-    private def found: (String tagged, String version) -> Array[StatedFile]
+    private def found: (String tagged, Version version) -> Array[StatedFile]
     private def discovery: (String commit) -> CommitDiscovery
   end
 
