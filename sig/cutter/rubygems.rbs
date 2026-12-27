@@ -3,10 +3,6 @@ module Cutter
   # of each release that the run published, from the release after 1.0.0
   # on, to RubyGems.org, with trusted publishing.
   class RubyGemsStep
-    # The page that describes the RubyGems.org workflow, which an issue
-    # links.
-    REFERENCE: String
-
     # Pushes the releases in `releases`, the release workflow's `releases`
     # output, writing what it did through `step`, and handing what it left
     # undone to `desk`. Raises ArgumentError as ReleasesOutput does, or for
@@ -26,6 +22,18 @@ module Cutter
     @desk: Issues::_Desk
 
     private def concern: (GemRelease release, Array[String] problems) -> Issues::Concern?
+  end
+
+  # What Cutter tells a person about a release whose gems it couldn't all
+  # push.
+  module UnpushedGems
+    # The page that describes the RubyGems.org workflow, which an issue
+    # links.
+    REFERENCE: String
+
+    # Returns the concern of `release`, for the `problems` that kept its gems
+    # from RubyGems.org, under the release's key.
+    def self.concern: (GemRelease release, Array[String] problems) -> Issues::Concern
   end
 
   # The release workflow's `releases` output, as a later job gets it.
