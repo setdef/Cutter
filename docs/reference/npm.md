@@ -28,7 +28,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 
 Pin Cutter at a release's tag, as [Pinning Cutter](README.md#pinning-cutter) says, the same one as in the `release` job.
 
-The job starts after `release` has ended, so the `release` job's check of the run's other jobs doesn't count it. Without the `if:` line, the job runs in every run, and [shows what it would publish](#see-what-a-run-would-publish) when the run published nothing.
+The job starts after `release` has ended, so the `release` job's check of the run's other jobs doesn't count it. Keep the `if:` line: without it, the job takes a runner in every run of your CI workflow. To see what a build would publish before you release it, [add to the line](../how-to/publish-to-npm.md#see-what-cutter-would-publish), so that the job also runs when you ask for it.
 
 ## Set up npm
 
@@ -113,7 +113,7 @@ The workflow's job asks for all three, and GitHub doesn't start a run of your CI
 
 ## See what a run would publish
 
-Without the `if:` line in the calling job, a run that didn't publish a release says in its summary what it would publish, in which order and with which dist-tag, and publishes nothing:
+A run that didn't publish a release says in its summary what it would publish, in which order and with which dist-tag, and publishes nothing:
 
 ```text
 Cutter would publish @acme/invoice-linux-x64 0.4.0 to npm, with the tag latest.
@@ -121,7 +121,7 @@ Cutter would publish @acme/invoice 0.4.0 to npm, with the tag latest.
 npm doesn't have @acme/invoice-linux-x64 yet. Within the 2 days before the release, run `cutter connect npm @acme/invoice-linux-x64`.
 ```
 
-Such a run doesn't file an issue. It takes a runner in every run of your CI workflow, and needs the artifact in each.
+Such a run doesn't file an issue. It needs the artifact. [See what Cutter would publish](../how-to/publish-to-npm.md#see-what-cutter-would-publish) shows how to run the job only when you ask for it.
 
 ## What a run says
 

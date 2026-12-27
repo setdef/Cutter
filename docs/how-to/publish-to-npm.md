@@ -110,6 +110,32 @@ When Cutter can't publish a release, it files one issue in your repository, titl
 
 Run `cutter connect npm` again whenever you add a platform or a package, or rename the file of your CI workflow. It leaves alone every package that a version has come from.
 
+## See what Cutter would publish
+
+To see which packages a build would put on npm before you release it, let yourself ask for it when you start the workflow by hand:
+
+1. Give your CI workflow an input that a person sets, under its `on:`:
+
+   <!--
+   SPDX-SnippetBegin
+   SPDX-License-Identifier: MIT-0
+   SPDX-SnippetCopyrightText: 2026 setdef
+   -->
+   ```yaml
+     workflow_dispatch:
+       inputs:
+         preview:
+           description: Say what Cutter would publish
+           type: boolean
+           default: false
+   ```
+   <!-- SPDX-SnippetEnd -->
+
+2. In the `npm` job, start it for that input too: `if: needs.release.outputs.published == 'true' || inputs.preview`.
+3. Push your work to a branch, and start the workflow there: `gh workflow run ci.yml --ref try-my-package -f preview=true`.
+
+The job's summary then has a line for each package, such as `Cutter would publish @acme/invoice 0.4.0 to npm, with the tag latest.`, or `npm has @acme/invoice 0.4.0 already.` for a version that npm has. Cutter releases nothing from such a branch. On trunk, a run that passes releases what your changelog calls for, and the job publishes that. In a run where nobody asked for a preview, and that didn't release anything, GitHub skips the job.
+
 ## Let only some runs publish
 
 npm compares your repository and the file name of your CI workflow. So any job of that workflow that has `id-token: write` can publish, in a run for any branch or tag. To limit that to the runs you choose, keep the job in a GitHub environment:
@@ -132,7 +158,6 @@ npm compares your repository and the file name of your CI workflow. So any job o
 
 ## What this guide doesn't cover
 
-- **Seeing what a release would publish,** without publishing it: [See what a run would publish](../reference/npm.md#see-what-a-run-would-publish).
 - **Attaching the packages to the GitHub release.** Cutter leaves them out on purpose.
 - **Publishing to another registry than npm's,** such as GitHub Packages. For RubyGems.org and PyPI: [Push your gem to RubyGems.org](push-gems.md), [Publish your wheels to PyPI](publish-to-pypi.md).
 - **The artifact of a repository whose packages release apart.** One job publishes each package's release, from the folder of the artifact that is named by its tag prefix: [`artifact`](../reference/npm.md#artifact).

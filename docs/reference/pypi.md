@@ -38,7 +38,7 @@ Pin Cutter at a release's tag, as [Pinning Cutter](README.md#pinning-cutter) say
 | `continue-on-error` | GitHub downloads the action before its code starts. It tries three times, and then the job fails. In a run for a branch, the run stays green all the same, so the [build cop](build-cop.md) leaves the released commit alone. |
 | `environment` | Optional. The name of an environment of your repository, with `deployment: false`, so that GitHub doesn't create a deployment. PyPI then takes the job's token for a publisher with that environment, and the environment's rules for branches and tags decide which runs may publish. With a required reviewer or a wait timer, each run waits. |
 
-The job starts after `release` has ended, so the `release` job's check of the run's other jobs doesn't count it. Without the `if:` line, the job runs in every run, and [says what it would publish](#see-what-a-run-would-publish) when the run published nothing.
+The job starts after `release` has ended, so the `release` job's check of the run's other jobs doesn't count it. Keep the `if:` line: without it, the job takes a runner in every run of your CI workflow. To see what a build would publish before you release it, [add to the line](../how-to/publish-to-pypi.md#see-what-cutter-would-publish), so that the job also runs when you ask for it.
 
 > [!WARNING]
 > Don't add another step to the job. Every step in it can ask for the token that PyPI takes, and so can the actions and scripts it runs.
