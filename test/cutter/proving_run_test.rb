@@ -30,7 +30,7 @@ class ProvingRunTest < Minitest::Test
 
   def test_counts_no_run_of_a_pull_request
     assert_equal "ci.yml has no run for a push or a dispatch of the parent, 3e1d2c4",
-                 found([[[7, { event: "pull_request" }]]])
+                 found([[[7, { event: "pull_request" }]]]).to_s
   end
 
   def test_counts_a_run_started_by_a_dispatch

@@ -6,6 +6,8 @@ require "support/proven_test_case"
 class ProvenRecordTest < ProvenTestCase
   # A settings file that gives the release workflow's settings.
   RELEASE = "changelog: CHANGELOG.md\n"
+  LIMIT = "a commit that records a release changes only CHANGELOG.md and the version files' lines that state a " \
+          "version, from lower ones"
   LISTED = "## [Unreleased]\n\n### Added\n\n- Reads CSV.\n"
   SUBJECT = Cutter::CutterCommit.record("v0.4.0").to_s
   RECORDED = "## [Unreleased]\n\n## [0.4.0] - 2026-12-09\n\n### Added\n\n- Reads CSV.\n"
@@ -31,9 +33,9 @@ class ProvenRecordTest < ProvenTestCase
   end
 
   def test_doubts_a_record_commit_that_changes_another_file
-    recorded(RELEASE, GEM => ruby("0.4.0"))
+    recorded(RELEASE, "README.md" => "Invoice\n")
 
-    assert_doubted("it changes lib/invoice/version.rb, where a commit that records a release changes only CHANGELOG.md")
+    assert_doubted("it changes README.md, where #{LIMIT}")
   end
 
   def test_doubts_a_record_commit_of_a_tag_of_no_package

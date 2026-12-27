@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "bringing_allowance"
 require_relative "settings_file"
 
 module Cutter
@@ -14,21 +15,25 @@ module Cutter
              "such file that holds any of the release workflow's settings, so Cutter can't tell whether one made " \
              "part of it".freeze
 
-    def self.of(settings, file, name) = file.equal?(settings) ? new(settings, name) : UNREAD
+    def self.of(settings, file, version) = file.equal?(settings) ? new(settings, version) : UNREAD
 
-    def initialize(settings, name)
-      @project = settings.packages.of_tag(name)
-      @tag = @project.tag(name)
+    def initialize(settings, version)
+      @project, @tag = version.first
       @command = settings.record_command
+      @version = version
     end
 
     def problem = @tag.problem || (COMMANDED unless @command.empty?)
 
     def allows?(change, path) = path == changelog && change.rewritten?(path)
 
+    def for(change) = change.paths == [changelog] ? self : BringingAllowance.new(self, @version)
+
     def kind = "record"
 
-    def said = "it records #{@tag} in #{changelog} and changes nothing else"
+    def recorded = "it records #{@tag} in #{changelog}"
+
+    def said = "#{recorded} and changes nothing else"
 
     def limit = "a commit that records a release changes only #{changelog}"
 

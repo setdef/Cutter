@@ -43,6 +43,8 @@ module Cutter
 
     def recorded_tag = RECORD.match(@subject)&.[](:tag)
 
+    def tags = written_tags || [recorded_tag].compact
+
     def written_tags = VERSION.match(@subject)&.[](:tags)&.split(", ")
   end
 end

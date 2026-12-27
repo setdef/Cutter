@@ -13,7 +13,11 @@ module Cutter
       @lines = nil
     end
 
+    def first = @tags.fetch(0)
+
     def problem = @tags.lazy.filter_map { |_, tag| tag.problem }.first
+
+    def for(_change) = self
 
     def allows?(change, path) = change.rewritten_to?(path, lines.sha(path))
 

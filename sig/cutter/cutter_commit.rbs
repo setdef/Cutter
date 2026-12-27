@@ -65,6 +65,10 @@ module Cutter
     # or `ferro-url/v0.3.0`, or nil when it isn't a record commit.
     def recorded_tag: () -> String?
 
+    # Returns the names of the tags in the subject, of a version commit or a
+    # record commit, or none for any other.
+    def tags: () -> Array[String]
+
     # Returns the tags whose versions the commit writes into the version
     # files, such as `["invoice/v0.4.0", "receipt/v1.3.0"]`, in the
     # subject's order, or nil when it isn't the commit that writes them.

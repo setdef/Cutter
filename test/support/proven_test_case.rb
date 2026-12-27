@@ -29,8 +29,9 @@ class ProvenTestCase < Minitest::Test
     # before, unless `state` says otherwise.
     scene = { parents: [PARENT], tags: { "v0.3.2" => TAGGED }, listings: [[ProvenRuns.seen(5)]],
               jobs: { 5 => ProvenRuns.green } }.merge(state)
+    commits = { SHA => [message, scene.delete(:parents)], **scene.delete(:others).to_h }
     held = files.map { |commit, texts| at(commit, texts) }.reduce({}, :merge)
-    @github = FakeProving.new(commits: { SHA => [message, scene.delete(:parents)] }, files: held,
+    @github = FakeProving.new(commits:, files: held,
                               trunk: [TAGGED, PARENT, SHA], **scene)
   end
 

@@ -12,6 +12,14 @@ module Cutter
     # after it, such as one that pushes gems, have yet to end.
     LIMIT = 15 * 60
 
+    class Unrun
+      def initialize(words)
+        @words = words
+      end
+
+      def to_s = @words
+    end
+
     def initialize(github, workflow, commit)
       @github = github
       @workflow = workflow
@@ -25,7 +33,7 @@ module Cutter
         timer.pause(INTERVAL)
         run = newest
       end
-      run ? judged(run) : "#{@workflow} has no run for a push or a dispatch of #{parent}"
+      run ? judged(run) : Unrun.new("#{@workflow} has no run for a push or a dispatch of #{parent}")
     end
 
     def self.unpassed(jobs, where)

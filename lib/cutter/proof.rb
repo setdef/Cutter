@@ -2,11 +2,14 @@
 
 module Cutter
   class Proof
-    def initialize(commit, allowance, run)
+    def initialize(commit, allowance, run, tested = "its parent's")
       @commit = commit
       @allowance = allowance
       @run = run
+      @tested = tested
     end
+
+    def under(commit, allowance) = Proof.new(commit, allowance, @run, "#{@tested} parent's")
 
     def tell(step)
       step.output(outputs)
@@ -15,7 +18,7 @@ module Cutter
 
     def outputs = { proven: true, "run-id": @run.id, kind: @allowance.kind }
 
-    def to_s = "#{@commit[0, 7]} proves nothing new: #{@allowance.said}, and every job of its parent's #{@run} passed."
+    def to_s = "#{@commit[0, 7]} proves nothing new: #{@allowance.said}, and every job of #{@tested} #{@run} passed."
   end
 
   class Doubt
@@ -23,6 +26,8 @@ module Cutter
       @commit = commit
       @reason = reason
     end
+
+    def under(_commit, _allowance) = nil
 
     def tell(step)
       step.output(outputs)
