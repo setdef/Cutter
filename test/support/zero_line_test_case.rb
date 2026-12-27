@@ -15,6 +15,8 @@ class ZeroLineTestCase < UntaggedTestCase
 
   def run_line(tag, **state)
     @github = FakeGitHub.new(jobs: PASSED, **@line.held, **state)
-    run_untagged(@line.variables, record: @line.recorded(tag))
+    packages = @line.packages
+    run_untagged({ "GITHUB_REF_NAME" => @line.branch, "CUTTER_PACKAGES" => packages },
+                 record: { tags: [tag], packages: })
   end
 end

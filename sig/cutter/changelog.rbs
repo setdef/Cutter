@@ -1580,6 +1580,11 @@ module Cutter
     # Returns the new entries. Asks GitHub the first time.
     def changes: () -> Changes
 
+    # Returns the entries new since #previous, the highest tag before the
+    # commit, whether or not GitHub has a release of it. Asks GitHub for the
+    # changelog at that tag only when it has none.
+    def changes_since_tag: () -> Changes
+
     # Returns the doubt of the entries it counts as the release's before the
     # commit though they were reworded since, which says nothing when there are none.
     # Asks GitHub as #changes does.
@@ -1614,6 +1619,7 @@ module Cutter
     @since: SinceRelease?
 
     private def since: () -> SinceRelease
+    private def since_release: (Tagged? release) -> SinceRelease
   end
 
   # The entries a changelog lists under `## [Unreleased]` at a commit,
@@ -1660,10 +1666,11 @@ module Cutter
   end
 
   # The check that the tag's version is the one its project's news calls
-  # for, as ChangelogCall says.
+  # for, as ChangelogCall says. On the branch of its release line, a tag is
+  # checked against what is new since the tag before it.
   class CalledVersion
-    # Checks `tag` against `news`.
-    def initialize: (Tag tag, NewChanges news) -> void
+    # Checks `tag`, whose commit is on `branch`, against `news`.
+    def initialize: (Tag tag, NewChanges news, ReleaseBranch branch) -> void
 
     # Returns why `news` calls for another version than the tag's, or nil
     # when the tag passes.
@@ -1671,21 +1678,34 @@ module Cutter
 
     @tag: Tag
     @news: NewChanges
+    @branch: ReleaseBranch
   end
 
   # The rule each kind of news calls for a version by.
   module ChangelogCalls
+    # Where a commit is: on a release line, or elsewhere.
+    interface _Place
+      # Returns true for a commit on a release line.
+      def line?: () -> bool
+    end
+
+    # Returns what #of gives for `news` at `place`: on a line, by the entries
+    # new since the newest tag, whether or not GitHub has a release of it,
+    # and elsewhere, by those new since the newest release.
+    def self.at: (NewChanges news, _Place place) -> ChangelogCall
+
     # Returns PrereleaseCall for PrereleaseNews, which numbers pre-releases,
-    # and ChangelogCall for any other news.
-    def self.of: (NewChanges news) -> ChangelogCall
+    # and ChangelogCall for any other news. Each goes by `changes`, by
+    # default the entries of `news` new since the newest release.
+    def self.of: (NewChanges news, ?Changes changes) -> ChangelogCall
   end
 
   # The version a changelog calls for at a commit: after the highest version
   # tagged before the commit, by the largest change among the new entries,
   # or 0.1.0 with no tag before it.
   class ChangelogCall
-    # Reads what `news` lists and the release before it.
-    def initialize: (NewChanges news) -> void
+    # Reads the release before from `news`, and counts `changes`.
+    def initialize: (NewChanges news, Changes changes) -> void
 
     # Returns the version the changelog calls for.
     def version: () -> Version
@@ -1696,11 +1716,12 @@ module Cutter
     def refusal: (Tag tag) -> String?
 
     @news: NewChanges
+    @changes: Changes
 
     private def previous: () -> Version?
 
     # Returns the version after the release before, by the largest change
-    # among the new entries, as Changes#version_after gives it.
+    # among the entries it counts, as Changes#version_after gives it.
     private def called: () -> Version
 
     private def allowed: () -> Array[Version]
@@ -1711,8 +1732,8 @@ module Cutter
   # in its place, such as 2.0.0-beta.1, numbered from the project's tags,
   # and otherwise what ChangelogCall calls for.
   class PrereleaseCall < ChangelogCall
-    # Reads what `news` lists and the release before it.
-    def initialize: (PrereleaseNews news) -> void
+    # Reads the release before from `news`, and counts `changes`.
+    def initialize: (PrereleaseNews news, Changes changes) -> void
 
     # Returns the version the changelog calls for: the next pre-release of
     # the version ChangelogCall calls for when that version raises the major
@@ -1746,6 +1767,10 @@ module Cutter
     # Returns the entries new since the newest release without a prerelease
     # part that GitHub has published.
     def changes: () -> Changes
+
+    # Returns the entries new since the newest tag before the commit without a
+    # prerelease part.
+    def changes_since_tag: () -> Changes
 
     # Returns the next pre-release of `version`: `-beta.` and one more than
     # the highest number of a tag of the project of `version` with that

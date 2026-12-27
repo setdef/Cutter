@@ -25,6 +25,8 @@ module Cutter
       (@found ||= [tag.release_branches.find { github.on_branch?(@commit, it) }]).first
     end
 
+    def line? = name == tag.release_branch
+
     private
 
     def off_branch = ("#{tag} points at #{@commit[0, 7]}, which is #{tag.off_branch}" unless name)

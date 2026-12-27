@@ -4,7 +4,7 @@ require_relative "changelog_call"
 
 module Cutter
   class PrereleaseCall < ChangelogCall
-    def initialize(news)
+    def initialize(news, changes)
       super
       @numbering = news
     end

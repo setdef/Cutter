@@ -4,8 +4,9 @@ require_relative "version"
 
 module Cutter
   class ChangelogCall
-    def initialize(news)
+    def initialize(news, changes)
       @news = news
+      @changes = changes
     end
 
     def version = called
@@ -16,7 +17,7 @@ module Cutter
 
     def previous = @news.previous&.version
 
-    def called = @news.changes.version_after(previous)
+    def called = @changes.version_after(previous)
 
     def allowed
       # Cutter never picks 1.0.0, so it takes the tag of a person who does,

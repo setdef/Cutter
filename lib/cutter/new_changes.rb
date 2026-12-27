@@ -26,6 +26,11 @@ module Cutter
 
     def changes = since.fresh
 
+    def changes_since_tag
+      tag = previous
+      tag.equal?(released) ? changes : since_release(tag).fresh
+    end
+
     def doubt = since.doubt
 
     def doubted = since.doubted
@@ -42,6 +47,8 @@ module Cutter
 
     private
 
-    def since = @since ||= SinceRelease.new(@changelog, released, LateEntries.new(@changelog, @history))
+    def since = @since ||= since_release(released)
+
+    def since_release(release) = SinceRelease.new(@changelog, release, LateEntries.new(@changelog, @history))
   end
 end

@@ -20,6 +20,8 @@ module Cutter
 
     def changes = @full.changes
 
+    def changes_since_tag = @full.changes_since_tag
+
     def next_prerelease(version)
       # Numbered from every tag of the project, so a tag whose run stopped
       # uses its number up, as a stopped tag uses its version up.

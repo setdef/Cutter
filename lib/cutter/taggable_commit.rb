@@ -14,7 +14,7 @@ module Cutter
       @line = line
     end
 
-    def release_tag(news, project) = named(news)&.tag || project.tag_of(ChangelogCalls.of(news).version)
+    def release_tag(news, project) = named(news)&.tag || project.tag_of(ChangelogCalls.at(news, @line).version)
 
     def problem(tag, news)
       return "the tag #{tag} exists already" if news.history.taken?(tag)

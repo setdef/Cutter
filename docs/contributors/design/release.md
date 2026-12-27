@@ -22,6 +22,8 @@ In a run for a tag, the release step stops on a `GitHub::Error`; a run for a bra
 
 For the version and for the notes, Cutter compares the tagged commit with the release before it, and counts that release differently. For the version, it is the highest earlier tag, released or not: a tag never moves, so once a run for `v0.4.0` stops, `0.4.0` is used up. For the notes, it is the highest earlier tag that GitHub has published, so the entries of a stopped release don't vanish from the next one's notes.
 
+On a release line, only what is new since the highest earlier tag calls for the version. Counting from the highest published one lost there: once the release of a line's X.Y.0 is deleted, what broke in it would call for the next minor version, which a line can't release, for as long as the line lives. The notes still go by the published release. On trunk, a stopped release's change still counts, since trunk can release whatever it calls for.
+
 ## What a release listed
 
 What a release listed is the entries under `## [Unreleased]` at its tagged commit. No release's notes are stored anywhere: the tags, the releases, and the changelog's history hold everything, and a `## [X.Y.Z]` heading, which only the record step writes, is the one sign that a release is recorded. Before that heading exists, `## [Unreleased]` still holds what the earlier release listed, so only the difference is new; after it, every entry is.

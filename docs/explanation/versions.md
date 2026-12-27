@@ -74,6 +74,8 @@ In a repository of several packages, each package's tags are its tag prefix, `v`
 
 For the version, a tag counts whether or not GitHub has a release of it. A tag never moves, so once a run for `v0.4.0` stops, by a failed job or a wrong version, `0.4.0` is used up: the next release after it is `0.4.1` or `0.5.0`, and you don't have to delete the tag to go on.
 
+On a release branch, such as `release/0.11`, only what is new since the newest tag picks the version, since the branch releases patches alone. Say you deleted the GitHub release of `v0.11.0`, which had a breaking change. The next fix on the branch still releases as `0.11.1`, and its notes list what `v0.11.0` listed too.
+
 For what's new, only a published release counts. Cutter takes the highest such tag that GitHub has a release of, and counts the entries under `## [Unreleased]` at the tagged commit in one of two ways:
 
 - When the changelog at the tagged commit has a `## [X.Y.Z]` heading for that release, with or without a date, Cutter has already moved that release's entries under it, so every entry under `## [Unreleased]` is new. An entry with the same text as one that release listed, such as "Update dependencies.", is new again.

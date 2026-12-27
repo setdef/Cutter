@@ -62,6 +62,9 @@ module Cutter
     # The run for the branch named `branch`, as a line of `project`.
     def initialize: (Project project, String branch) -> void
 
+    # Returns true when the branch is one of the project's lines.
+    def line?: () -> bool
+
     # Returns why a run for a line below 1.0.0 can't release `tag`, such as
     # `a run for release/0.11 releases only patches of 0.11`, when the tag's
     # version is no patch of the line. Returns nil for a patch of the line,
@@ -70,6 +73,8 @@ module Cutter
 
     @project: Project
     @branch: String
+
+    private def line: () -> Version?
   end
 
   # What a commit on trunk or a release branch would release as, said in a

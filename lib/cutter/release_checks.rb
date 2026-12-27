@@ -25,11 +25,12 @@ module Cutter
     def unfinished(github, own_job_id)
       tag = @tagged.tag
       commit = @tagged.commit
+      branch = ReleaseBranch.new(github, tag, commit)
       # In the order of the reference's steps: a check asks GitHub only once
       # every check before it has passed.
       [AnnotatedTag.new(github, tag), MovedTag.new(github, tag, commit),
-       ReleaseBranch.new(github, tag, commit), PassedJobs.new(github, own_job_id, tag), @news,
-       CalledVersion.new(tag, @news), @publication].lazy.filter_map(&:problem).first
+       branch, PassedJobs.new(github, own_job_id, tag), @news,
+       CalledVersion.new(tag, @news, branch), @publication].lazy.filter_map(&:problem).first
     end
   end
 end
