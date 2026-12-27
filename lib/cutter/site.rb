@@ -5,6 +5,8 @@ require_relative "github/exchange"
 
 module Cutter
   class Site
+    def self.asked(request) = "#{request.method} #{request.path}"
+
     def initialize(url, log, timeouts)
       @base = URI("#{url.chomp('/')}/")
       @log = log

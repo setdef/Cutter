@@ -10,6 +10,10 @@ module Cutter
     # `-beta.` and a number for a pre-release, anchored at neither end.
     VERSION: Regexp
 
+    # Returns the version of `tag`, or nil when it is no tag that Cutter
+    # releases.
+    def self.find: (String tag) -> Version?
+
     # Returns the version of `tag`. Raises ArgumentError when `tag` is no tag
     # that Cutter releases.
     def self.version: (String tag) -> Version

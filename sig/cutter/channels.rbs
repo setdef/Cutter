@@ -2,6 +2,9 @@
 module Cutter
   # A registry's website, over HTTP.
   class Site
+    # Returns the method and the path of `request`, for a message.
+    def self.asked: (Net::HTTPRequest request) -> String
+
     # Sends requests to `url`, such as `https://rubygems.org`, writing each
     # request's method and URL to `log`. A request waits as many seconds as
     # `timeouts` gives.

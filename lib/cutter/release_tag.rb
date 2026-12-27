@@ -12,9 +12,8 @@ module Cutter
     VERSION = /\d+\.\d+\.\d+(?:-beta\.\d+)?/
     FORM = %r{\A(?:[A-Za-z0-9_@-][A-Za-z0-9._@-]*/)*(?:[A-Za-z0-9_@-][A-Za-z0-9._@-]*?)??v?(#{VERSION})\z}
 
-    def self.version(tag)
-      number = tag[FORM, 1] or raise ArgumentError, "#{tag.inspect} is no tag that Cutter releases"
-      Version.parse(number)
-    end
+    def self.find(tag) = tag[FORM, 1]&.then { Version.parse(it) }
+
+    def self.version(tag) = find(tag) || raise(ArgumentError, "#{tag.inspect} is no tag that Cutter releases")
   end
 end
