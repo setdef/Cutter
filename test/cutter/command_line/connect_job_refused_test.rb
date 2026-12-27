@@ -12,6 +12,12 @@ class ConnectJobRefusedTest < ConnectTestCase
                  refusal({ CI => "jobs:\n  test:\n    runs-on: ubuntu-24.04\n  odd: 3\n" })
   end
 
+  def test_reads_a_job_that_a_yaml_alias_gives
+    other = "#{WORKFLOW.sub('canned:', 'canned: &canned')}  again: *canned\n"
+
+    project({ CI => other }) { assert_equal "ci.yml", it.job("canned.yml").workflow }
+  end
+
   def test_refuses_jobs_that_a_channel_tells_apart
     assert_match(%r{\A2 jobs that differ .* in \.github/workflows/ci\.yml and \.github/workflows/other\.yml;},
                  refusal({ CI => WORKFLOW, ".github/workflows/other.yml" => WORKFLOW }))

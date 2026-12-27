@@ -320,16 +320,36 @@ module Cutter
   # A settings file's YAML, read as Psych's `safe_load` reads it, with its
   # defaults and no rule of Cutter's beside them.
   class SettingsYaml
+    # What the reader makes of aliases, before it parses the value.
+    interface _Aliases
+      # Returns whether Psych may load an alias.
+      def allowed?: () -> bool
+
+      # Returns why the text's aliases keep Cutter from reading it, or nil.
+      def problem: (String text) -> String?
+    end
+
     # The most bytes of a file Cutter reads, 512 KiB.
     LIMIT: Integer
 
-    # Reads `text`.
-    def initialize: (String text) -> void
+    # The rule of a settings file, which Psych refuses an alias by.
+    module NoAliases
+      # Returns false.
+      def self.allowed?: () -> bool
+
+      # Returns nil.
+      def self.problem: (String text) -> nil
+    end
+
+    # Reads `text`, with `aliases` for its aliases.
+    def initialize: (String text, ?_Aliases aliases) -> void
 
     # Returns why Cutter can't read the text, or nil, having read it: it is
     # over LIMIT bytes, which Cutter finds before it parses anything; it
     # isn't YAML, which says where libyaml stopped, in libyaml's words; or
-    # Psych refuses it, in Psych's words, as for an alias, a class that
+    # its aliases are refused, in the words of `aliases`; Psych refuses it,
+    # in Psych's words, as for an alias that `aliases` doesn't allow, a class
+    # that
     # `safe_load` doesn't permit, such as the Date of an unquoted date, or
     # nesting too deep for it. A text of several documents reads as its
     # first, and a text of none as nil. Quotes the text only where Psych's
@@ -349,11 +369,49 @@ module Cutter
     def column: () -> Integer?
 
     @text: String
+    @aliases: _Aliases
     @document: untyped
     @syntax: untyped
 
     private def oversized: () -> String?
     private def read: () -> String?
+    private def load: () -> nil
+  end
+
+  # The aliases of a YAML file that may have them, as a workflow may, within
+  # bounds.
+  class BoundedAliases
+    # The most that a file's aliases may add to it, counted in the bytes of
+    # each scalar they repeat plus one for each node.
+    LIMIT: Integer
+
+    # Returns true.
+    def self.allowed?: () -> bool
+
+    # Returns why Cutter refuses the aliases of `text`, or nil: an alias
+    # refers to a node that holds it, or the aliases would add more than
+    # LIMIT. Raises Psych::SyntaxError for text that isn't YAML, and
+    # SystemStackError for nesting too deep.
+    def self.problem: (String text) -> String?
+
+    # Counts the aliases of one document.
+    def initialize: () -> void
+
+    # Returns what #problem returns of the document whose root is `root`.
+    def problem: (Psych::Nodes::Node root) -> String?
+
+    @sizes: Hash[String?, Numeric]
+    @added: Numeric
+
+    private def size: (untyped node) -> Numeric
+
+    private def copied: (String anchor) -> Numeric
+
+    private def scalar: (untyped node) -> Numeric
+
+    private def collection: (untyped node) -> Numeric
+
+    private def anchored: (untyped node) { () -> Numeric } -> Numeric
   end
 
   # The check of a settings file's value, by the rules of the inputs its
