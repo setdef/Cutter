@@ -13,6 +13,8 @@ You need:
 
 > [!WARNING]
 > **From 1.0.0 on, release branches and the build cop wait for your next stable release.** They take trunk's name from your default branch, which is `stable` once you follow [Release 1.0.0](release-1.0.md#make-stable-the-default-branch), and the settings file there has the old name until a release moves `stable`. Until then, runs of release branches release nothing, and the build cop reverts nothing, or, when you list its `branches`, doesn't guard trunk. Issues say so: `Cutter can't find your mainline branch`, and `The build cop's setup stops every run`. Rename trunk when its changelog lists something that isn't released yet: the run in step 5 then releases it, moves `stable`, and ends the wait. Cutter closes both issues by itself.
+>
+> **To end the wait at once,** make `main` the default branch after step 3: in **Settings**, under **Default branch**, choose the switch icon to the right of the branch's name, select `main`, choose **Update**, and confirm. The next run of a release branch releases as it did before, and the build cop's next run closes its issue. The release's issue stays open until your next release, and you may close it before. While `main` is the default, visitors see it instead of your newest release, and GitHub runs your scheduled workflows, such as the build cop, from it. Once a release has moved `stable`, make `stable` the default again, as [Release 1.0.0](release-1.0.md#make-stable-the-default-branch) shows.
 
 1. In the **Actions** tab, wait until no run of your CI workflow for trunk is queued or in progress.
 2. In one commit on trunk, write the new name wherever a workflow or the settings file has the old one. This lists the lines:
