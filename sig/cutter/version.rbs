@@ -359,7 +359,8 @@ module Cutter
 
     # Returns why the run cuts nothing for the release, or nil: GitHub has
     # published it, a tag of the project is on a later commit, a version file
-    # can't be written, as `paths` or the file says, or `branch_hold` holds it.
+    # can't be written, as `paths` or the file says, or `branch_hold` holds it
+    # before it has a tag.
     def held: (BranchHold branch_hold, CutPaths paths) -> Hold?
 
     # Returns what #blocked does, asking GitHub for the tree of the run's

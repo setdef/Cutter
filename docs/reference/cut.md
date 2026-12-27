@@ -85,7 +85,7 @@ The cut stands still for what holds a release back, so that nothing is built in 
 
 - GitHub has a published release of the version, as after you run the job again.
 - A tag of the project is on a later commit, or `v1.0.0` waits for the run of its tag: [Releasing a commit with no tag pushed](release.md#releasing-a-commit-with-no-tag-pushed).
-- A later commit on the branch reverts a change of this one, or the settings file at the branch's tip has `release-without-tag: false`: [Stopping a release](release.md#stopping-a-release).
+- A later commit on the branch reverts a change of this one, or the settings file at the branch's tip has `release-without-tag: false`: [Stopping a release](release.md#stopping-a-release). Once an earlier try of the run has made the tag, neither holds the release, and the workflow gives the tagged commit again.
 - A version file states a higher version, has no line that its declaration describes, or states a version that Cutter doesn't read: [A version higher than the preview](release.md#a-version-higher-than-the-preview).
 - A version file is a symbolic link, or is under `.github/workflows/`, which GitHub doesn't let a run's token change.
 - GitHub lists the commit's tree only in part, past 100,000 entries or 7 MB. Leave this workflow out in such a repository, and Cutter writes each version on your branch instead.

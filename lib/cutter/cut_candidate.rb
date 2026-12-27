@@ -25,8 +25,10 @@ module Cutter
     def behind? = version.behind.any?
 
     def held(branch_hold, paths)
+      # A release whose tag is out is finished, whatever landed since, so that
+      # no tag is left without its release.
       published || LaterTag.new(@news, @tagged).problem(@github) || blocked(paths) ||
-        branch_hold.of_release(@project, tag)
+        (branch_hold.of_release(@project, tag) unless @tagged.made?)
     end
 
     def unwritable = blocked(CutPaths.new(@github, @news.commit))
