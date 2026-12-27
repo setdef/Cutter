@@ -131,8 +131,6 @@ git push origin v0.4.0
 
 The wrong tag points at a commit nobody released. Delete it if your rules allow, or leave it: Cutter releases nothing from it.
 
-On a release branch, the right version may be one the branch can't release, as when you tagged `v1.0.1` on `release/1.0` and the changelog lists a breaking change: [A refused tag on a release branch](patch-release.md#a-refused-tag-on-a-release-branch).
-
 ## Related
 
 - Keeping a commit on trunk from its release: [Stop a release](stop-a-release.md).

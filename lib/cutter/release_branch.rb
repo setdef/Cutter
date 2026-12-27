@@ -25,12 +25,7 @@ module Cutter
       (@found ||= [tag.release_branches.find { github.on_branch?(@commit, it) }]).first
     end
 
-    def line?
-      # Trunk may have the commit of a patch too, and the run for its release
-      # branch has to come to the same version.
-      line = tag.release_branch
-      line ? name == line || github.on_branch?(@commit, line) : false
-    end
+    def line? = name == tag.release_branch
 
     private
 

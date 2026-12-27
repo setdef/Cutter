@@ -10,8 +10,6 @@ module Cutter
       @tag = tag
     end
 
-    def gained?(earlier, later) = @entry.text.then { later.count(it) > earlier.count(it) }
-
     def place = "## [#{@tag.version}]"
 
     def counted(changelog)

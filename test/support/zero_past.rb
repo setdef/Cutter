@@ -11,12 +11,6 @@ ZeroPast = Data.define(:versions, :listed, :released) do
     super
   end
 
-  def self.refused(versions, listed)
-    # The newest version of the line listed what it couldn't have, so its run
-    # refused it, and GitHub has releases of the others alone.
-    new(versions:, listed:, released: versions.values_at(0, 2))
-  end
-
   def self.broken
     # 0.11.0 took something away, and its release is gone, so what is new
     # since the newest release before it, 0.10.3, calls for 0.12.0.

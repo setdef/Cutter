@@ -17,11 +17,7 @@ module Cutter
 
     def listing(version) = SectionListing.of(DatedSectionFile.new(@changelog, version))
 
-    def late(edits)
-      # An entry that is under Unreleased too is released from there.
-      texts = unreleased.map(&:text)
-      sections.flat_map { it.late(edits) }.reject { texts.include?(it.entry.text) }
-    end
+    def late(edits) = sections.flat_map { it.late(edits) }
 
     def added = sections.flat_map(&:added)
 

@@ -865,9 +865,8 @@ module Cutter
     # #problem is called, a question for each branch until one answers yes.
     def name: () -> String?
 
-    # Returns true when the commit is on the tag's release line, whether or
-    # not trunk has it too. Asks GitHub as #name does, and about the line
-    # when the commit is on trunk.
+    # Returns true when the commit is on the tag's release line and not on
+    # trunk. Asks GitHub as #name does.
     def line?: () -> bool
 
     @commit: String

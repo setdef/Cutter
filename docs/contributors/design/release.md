@@ -22,14 +22,7 @@ In a run for a tag, the release step stops on a `GitHub::Error`; a run for a bra
 
 For the version and for the notes, Cutter compares the tagged commit with the release before it, and counts that release differently. For the version, it is the highest earlier tag, released or not: a tag never moves, so once a run for `v0.4.0` stops, `0.4.0` is used up. For the notes, it is the highest earlier tag that GitHub has published, so the entries of a stopped release don't vanish from the next one's notes.
 
-On a release line, only what is new since the counted tag calls for the version: the highest earlier tag whose version could have what it listed ([setdef/Cutter#303](https://github.com/setdef/Cutter/issues/303)). The notes still go by the published release. On trunk, a stopped release's change still counts, since trunk can release whatever it calls for. For the tag of a patch, a commit on the patch's release branch is on the line also when trunk has it, so the run for the tag and the run for the branch can't disagree.
-
-`CountedTag` goes from the newest published release, or a version the changelog dates, up to the commit, and judges each tag by what it listed since the counted tag before it, [entries under dated sections](#entries-under-dated-sections) included. Cutter finds those against the published release, so it leaves out one that the changelog at the counted tag's commit has as often: that tag had it. The ways that lost:
-
-- **The highest published release.** Once the release of a line's X.Y.0 is deleted, what broke in it would call for the next minor version, which a line can't release, for as long as the line lives.
-- **The highest earlier tag, released or not.** The run for a tag may stop at a change that its version can't have, and that change would then go out in the next patch.
-- **Whether GitHub has a release of the tag.** A deleted release and a stopped run leave the same tags and releases.
-- **Judging each tag by all it listed since the published release.** After the releases of `v2.0.0` and `v2.1.0` are both deleted, `v2.1.0` still lists what broke in 2.0.0, which no minor version could have by itself.
+On a release line, only what is new since the highest earlier tag calls for the version. Counting from the highest published one lost there: once the release of a line's X.Y.0 is deleted, what broke in it would call for the next minor version, which a line can't release, for as long as the line lives. The notes still go by the published release. On trunk, a stopped release's change still counts, since trunk can release whatever it calls for.
 
 ## What a release listed
 

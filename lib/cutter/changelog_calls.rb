@@ -7,9 +7,9 @@ require_relative "prerelease_news"
 module Cutter
   module ChangelogCalls
     def self.at(news, place)
-      # A release line releases patches alone, so what a tag without a release
-      # listed counts as part of that tag's version there, a breaking change
-      # included, where the version could have it.
+      # A release line releases patches alone, so only what is new since its
+      # newest tag counts there. What a tag without a release listed, one
+      # that broke something included, went into that tag's version.
       of(news, place.line? ? news.changes_since_tag : news.changes)
     end
 

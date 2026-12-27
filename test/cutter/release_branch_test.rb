@@ -27,23 +27,6 @@ class ReleaseBranchTest < Minitest::Test
     assert_equal [:on_branch?], @github.requests
   end
 
-  def test_takes_a_patch_for_one_of_its_line_on_a_commit_that_trunk_has_too
-    @github = FakeGitHub.new(**PatchRepository::HELD, trunk: [TAGGED])
-
-    assert_predicate branch("v1.0.1"), :line?
-  end
-
-  def test_takes_no_patch_for_one_of_a_line_that_lacks_its_commit
-    @github = FakeGitHub.new(trunk: [TAGGED])
-
-    refute_predicate branch("v1.0.1"), :line?
-  end
-
-  def test_takes_a_minor_release_for_none_of_a_line_and_asks_nothing
-    refute_predicate branch("v1.1.0"), :line?
-    assert_empty @github.requests
-  end
-
   def test_stops_a_minor_release_on_a_release_branch
     assert_equal "v1.1.0 points at 4f2a9c1, which is on no branch Cutter releases from", on("release/1.1", "v1.1.0")
   end

@@ -13,7 +13,7 @@ module Cutter
       @match = nil
     end
 
-    def fresh = Changes.new([*match.fresh, *@late.since(@release)])
+    def fresh = Changes.new([*match.fresh, *@late.fresh])
 
     def doubted = @late.doubted
 
