@@ -24,7 +24,7 @@ The token has limits that shape what Cutter does:
 | `actions: write` | reads the run's jobs, downloads its artifacts, starts your CI | reads CI runs, runs failed jobs again, starts your CI |
 | `issues: write` | lets the job file, update, and close the issues that say what a run left for a person. | the same, with `revert: true` |
 
-The RubyGems.org workflow's job needs `contents: read`, `id-token: write`, and `issues: write`, and nothing else: [Permissions](../reference/rubygems.md#permissions). So does the npm workflow's: [Permissions](../reference/npm.md#permissions). The job with the PyPI action needs `id-token: write` and `issues: write` alone: [Permissions](../reference/pypi.md#permissions). The Homebrew workflow's needs `contents: read` and `issues: write`: [Permissions](../reference/homebrew.md#permissions). So does the WinGet workflow's: [Permissions](../reference/winget.md#permissions). The proven-commit workflow's job only reads, and needs `contents: read` and `actions: read`: [Permissions](../reference/proven.md#permissions).
+The RubyGems.org workflow's job needs `contents: read`, `id-token: write`, and `issues: write`, and nothing else: [Permissions](../reference/rubygems.md#permissions). So does the npm workflow's: [Permissions](../reference/npm.md#permissions). The job with the PyPI action needs `id-token: write` and `issues: write` alone: [Permissions](../reference/pypi.md#permissions). The Homebrew workflow's needs `contents: read` and `issues: write`: [Permissions](../reference/homebrew.md#permissions). So does the Scoop workflow's: [Permissions](../reference/scoop.md#permissions). So does the WinGet workflow's: [Permissions](../reference/winget.md#permissions). The proven-commit workflow's job only reads, and needs `contents: read` and `actions: read`: [Permissions](../reference/proven.md#permissions).
 
 The build cop with `revert: false` only reads, so that job needs `contents: read` and `actions: read`; raise both to `write`, and grant `issues: write`, when you set `revert: true`. Grant them on the job that calls Cutter, and keep `permissions:` empty, or read-only, at the top of the workflow, so your other jobs get none of them.
 
@@ -63,6 +63,18 @@ Cutter's [Homebrew workflow](../reference/homebrew.md) pushes to your tap, anoth
 So this concerns you when people who may not write to your project may push to its tap. Give your project a tap of its own then.
 
 `cutter connect homebrew`, which you run on your computer, acts through `gh`, GitHub's command line, with the login that `gh` has, and never sees that login. It makes the key in a folder that only you can open, gives GitHub both halves, and deletes the folder, also when you stop it.
+
+## Scoop
+
+Cutter's [Scoop workflow](../reference/scoop.md) pushes to your bucket with a stored key, a [deploy key](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys) of the bucket, as the Homebrew workflow does with your tap.
+
+**What the key reaches.** It can push to the bucket, and to no other repository. There it can change every file, so also the manifests of other projects that share the bucket. It doesn't end, and it stays when the person who made it leaves. Each project has a key of its own, so you can delete one, in the bucket's **Settings** under **Deploy keys**, and the others go on working.
+
+**Who could misuse it.** Whoever has the key decides what everyone installs who uses the bucket, and a manifest can hold PowerShell that Scoop runs on their computers. As a repository secret, the key can be read by any workflow of your project, on any branch, so by everyone who may push a branch there. As a secret of an environment, it goes only to runs of the branches and tags that the environment's rules allow. `cutter connect scoop` makes such an environment when your job names one that isn't there.
+
+**What runs in your job.** The job checks each manifest with Scoop's validator, which reads the manifest and runs nothing of it. So whoever may push to the bucket can't run code in your job, as they can in the Homebrew workflow's. The validator itself is code of Scoop's and of its libraries, which PowerShell loads from one commit of Scoop, each file checked against a SHA-256 that Cutter pins. It runs as the job's user, and gets none of the job's variables.
+
+`cutter connect scoop` handles your `gh` login and the key as `cutter connect homebrew` does.
 
 ## npm
 

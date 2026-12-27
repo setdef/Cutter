@@ -46,7 +46,7 @@ The reasons for how PyPI fills it in ([setdef/Cutter#281](https://github.com/set
 - **The job itself, not a call of a workflow.** `CutterAction` and `CutterWorkflow` tell `ConnectingJobs` how to know a channel's job, and where its environment is.
 - **Whether the job has `continue-on-error`.** The job is the project's, so Cutter can't give it the line, and a job without it looks right until GitHub fails to download the action.
 
-The reasons for how Homebrew fills it in ([setdef/Cutter#282](https://github.com/setdef/Cutter/issues/282)):
+The reasons for how Homebrew fills it in ([setdef/Cutter#282](https://github.com/setdef/Cutter/issues/282)), and Scoop the same way, with its manifests ([setdef/Cutter#283](https://github.com/setdef/Cutter/issues/283)):
 
 - **The person's `gh`, not a login of Cutter's.** An OAuth app of Cutter's would need every organization's approval, and would get more rights than the command uses. `gh` has a login already, and encrypts a secret as GitHub wants it, with libsodium, which Ruby's standard library doesn't have. The command hands `gh` the key on its standard input.
 - **A question of the command's.** Nothing else asks the person before `gh` acts, where each registry does.

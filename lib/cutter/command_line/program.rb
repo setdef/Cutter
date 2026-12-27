@@ -5,6 +5,7 @@ require_relative "../npm_account/channel"
 require_relative "../pypi_account/channel"
 require_relative "../recipes_account/channel"
 require_relative "../recipes_account/homebrew"
+require_relative "../recipes_account/scoop"
 require_relative "../winget_account/channel"
 require_relative "connect"
 require_relative "console"
@@ -31,7 +32,9 @@ module Cutter
       COMMANDS = {
         "connect" => Connect.new({ "homebrew" => RecipesAccount::Channel.new(RecipesAccount::HOMEBREW),
                                    "npm" => NpmAccount::Channel.new, "pypi" => PyPIAccount::Channel.new,
-                                   "rubygems" => RubyGemsChannel.new, "winget" => WinGetAccount::Channel.new }),
+                                   "rubygems" => RubyGemsChannel.new,
+                                   "scoop" => RecipesAccount::Channel.new(RecipesAccount::SCOOP),
+                                   "winget" => WinGetAccount::Channel.new }),
         "init" => Init.new, "lint" => Lint.new
       }.freeze
 

@@ -120,7 +120,7 @@ url "https://github.com/acme/invoice/releases/download/v0.4.0/invoice-arm64-darw
 
 ## When something is missing
 
-When Cutter can't publish a release, it files one issue in your repository, titled ``Cutter can't publish `v0.5.0` to Homebrew``, with the reason and what to do. The formula in the tap still installs the version before. [What a run says](../reference/homebrew.md#what-a-run-says) lists every reason.
+When Cutter can't publish a release, it files one issue in your repository, titled ``Cutter can't publish `v0.5.0` to Homebrew``, with the reason and what to do. The formula in the tap still installs the version before. [What a run says](../reference/homebrew.md#what-a-run-says) lists every reason. Once your formulas are past the release with a later one, Cutter closes the issue.
 
 If someone deletes the deploy key or the secret, run `cutter connect homebrew` again. It makes what is missing, and leaves the rest.
 
@@ -161,5 +161,5 @@ The job's summary then says `Cutter would put the next release in Formula/invoic
 - **Who could misuse the key, and what else runs in the job:** [Homebrew](../explanation/security.md#homebrew), in Tokens and permissions. Read it before you share a tap with people who may not write to your project.
 - **Homebrew's official repository,** `homebrew/core`. It takes [programs that it can build from source](https://docs.brew.sh/Acceptable-Formulae), and has its own way to update them.
 - **A private project.** Homebrew downloads a release's files with no login, so it can't install them.
-- **WinGet, for Windows:** [Publish your app to WinGet](publish-to-winget.md).
-- **Other package registries:** [Push your gem to RubyGems.org](push-gems.md), [Publish your packages to npm](publish-to-npm.md), [Publish your wheels to PyPI](publish-to-pypi.md).
+- **Windows:** [Publish your program through Scoop](publish-to-scoop.md) or [Publish your app to WinGet](publish-to-winget.md).
+- **Package registries:** [Push your gem to RubyGems.org](push-gems.md), [Publish your packages to npm](publish-to-npm.md), [Publish your wheels to PyPI](publish-to-pypi.md).

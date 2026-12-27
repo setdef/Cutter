@@ -30,7 +30,7 @@ module Cutter
                  "workflow](#{page}) says. The one that was there still installs the version before.",
           todo: "Put right what the lines under What happened say, then run the `#{job}` job of the run named below " \
                 "again. For a deploy key that is missing or gone, run `cutter connect #{job}` first. A later release " \
-                "does without this one: once one is published, close this issue."
+                "does without this one: once your #{@recipe}s are past this release, Cutter closes this issue."
         )
       end
 

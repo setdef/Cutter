@@ -5,6 +5,9 @@ module Cutter
     # The formulas of Homebrew.
     HOMEBREW: Kind
 
+    # The manifests of Scoop.
+    SCOOP: Kind
+
     # A kind of recipe: its channel, the input that gives its repository, the
     # name of the repository where the input gives none, and what makes the
     # shelf of a checkout.

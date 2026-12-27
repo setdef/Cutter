@@ -42,7 +42,7 @@ For each release in the `releases` input, in its order:
 5. It has [Homebrew check](#homebrews-check) each changed formula.
 6. It pushes one commit to the tap's default branch, such as `invoice 0.5.0`, by `github-actions[bot]`. When someone pushed to the tap first, it starts again from step 2, three times at most. It never pushes with force.
 
-A release that a run can't put in the tap gets a warning for each problem, and one issue titled ``Cutter can't publish `v0.5.0` to Homebrew``, and the job succeeds. The tap stays as it was. A red job after the release would send the [build cop](build-cop.md) after the commit that the run released. Put right what the issue says, then run the `homebrew` job of that run again, which closes the issue once the release is in the tap. No later run publishes that release by itself, but the next release takes its place: close the issue then.
+A release that a run can't put in the tap gets a warning for each problem, and one issue titled ``Cutter can't publish `v0.5.0` to Homebrew``, and the job succeeds. The tap stays as it was. A red job after the release would send the [build cop](build-cop.md) after the commit that the run released. Put right what the issue says, then run the `homebrew` job of that run again, which closes the issue once the release is in the tap. No later run publishes that release by itself. Once your formulas are past it with a later release, Cutter closes the issue. It stays open while a formula such as `invoice@1.1` still lacks that release.
 
 ### What changes in a formula
 
@@ -104,7 +104,7 @@ With the `artifact` input, a run that didn't publish a release says in its summa
 Cutter would put the next release in Formula/invoice.rb, which is at 0.4.0, for Homebrew, in acme/homebrew-tap.
 ```
 
-It doesn't file an issue. [See what Cutter would publish](../how-to/publish-to-homebrew.md#see-what-cutter-would-publish) shows how to run the job only when you ask for it. In a repository of several packages, it reads only files with no folder, and formulas of releases whose tags have no prefix.
+It doesn't file an issue. In a repository of several packages, it takes each package's files from the folder of the artifact named by its [tag prefix](release.md#several-packages-from-one-run). [See what Cutter would publish](../how-to/publish-to-homebrew.md#see-what-cutter-would-publish) shows how to run the job only when you ask for it.
 
 ## What a run says
 
@@ -121,6 +121,7 @@ Each warning starts with `Cutter can't publish v0.5.0 to Homebrew: `, and Cutter
 | `Formula/invoice.rb is there, and has no address of a release of acme/invoice that Cutter can read; write each address in it whole` | warning | The formula with your program's name is of another project, or works its addresses out. |
 | `Formula/invoice.rb has a bottle block, whose files are of the version before; Cutter updates only a formula that installs the release's files` | warning | A bottle is a file that Homebrew built, and Cutter builds none. |
 | `Formula/invoice.rb: Description is too long. It should be less than 80 characters. The current length is 91., for linux on intel` | warning | Homebrew's check found a fault that the formula there doesn't have. |
+| `brew audit failed, and gave no reason that Cutter can read` | warning | The check didn't run to its end. The log has what Homebrew wrote. |
 | `GitHub gives no SHA-256 of invoice-arm64-darwin.tar.gz` | warning | GitHub has no digest of the file. |
 | `GitHub shows this job no repository acme/homebrew-tap; it has to be there, and public` | warning | The tap is missing or private. [`cutter connect homebrew`](cli.md#homebrew) makes it. |
 | `the secret with the deploy key is empty` | warning | The secret is missing where the job looks for it, such as in the repository and not in the environment. |

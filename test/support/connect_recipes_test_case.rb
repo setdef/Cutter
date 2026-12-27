@@ -23,9 +23,13 @@ class ConnectRecipesTestCase < Minitest::Test
           tap-key: ${{ secrets.HOMEBREW_TAP_KEY }}
   YAML
 
+  CHANNEL = "homebrew"
+  KIND = Cutter::RecipesAccount::HOMEBREW
+  REPOSITORY = "acme/homebrew-tap"
+
   def initialize(name)
     super
-    @owner = ConnectedOwner.new("acme/homebrew-tap")
+    @owner = ConnectedOwner.new(self.class::REPOSITORY)
   end
 
   def setup = owner.fill
@@ -42,7 +46,7 @@ class ConnectRecipesTestCase < Minitest::Test
   def hub = owner.hub
 
   def connect(*words, answer: "y\n", files: {})
-    TaggedRepository.open({ WORKFLOW => JOB, **files }, []) do |root|
+    TaggedRepository.open({ WORKFLOW => self.class::JOB, **files }, []) do |root|
       system("git", "-C", root, "remote", "add", "origin", "https://github.com/acme/invoice.git", exception: true)
       run_in(root, words, answer)
     end
@@ -51,12 +55,12 @@ class ConnectRecipesTestCase < Minitest::Test
   def run_in(root, words, answer)
     wrote = Array.new(2) { StringIO.new }
     program = Cutter::CommandLine::Program.new({}, *wrote, Keyboard.new(answer), commands:)
-    @status = program.run(["connect", "homebrew", "-C", root, *words])
+    @status = program.run(["connect", self.class::CHANNEL, "-C", root, *words])
     @out, @err = wrote.map(&:string)
   end
 
   def commands
-    channel = Cutter::RecipesAccount::Channel.new(Cutter::RecipesAccount::HOMEBREW, **owner.places)
-    { "connect" => Cutter::CommandLine::Connect.new({ "homebrew" => channel }) }
+    channel = Cutter::RecipesAccount::Channel.new(self.class::KIND, **owner.places)
+    { "connect" => Cutter::CommandLine::Connect.new({ self.class::CHANNEL => channel }) }
   end
 end

@@ -358,7 +358,7 @@ Wheels go out through an action, `pypi/action.yml`, by the plan of the two chann
 
 ## Keeping a recipe in another repository
 
-Homebrew installs from a file in a repository of the project's owner ([setdef/Cutter#282](https://github.com/setdef/Cutter/issues/282)). The code calls such a file a recipe, and what is Homebrew's alone is in `lib/cutter/homebrew/`. A release goes out by the plan of the channels before it, from the files of the GitHub release, and differs where the repository does:
+Homebrew and Scoop each install from a file in a repository of the project's owner ([setdef/Cutter#282](https://github.com/setdef/Cutter/issues/282), [setdef/Cutter#283](https://github.com/setdef/Cutter/issues/283)). The code calls such a file a recipe, and what is one package manager's alone is in `lib/cutter/homebrew/` or `lib/cutter/scoop/`. A release goes out by the plan of the channels before it, from the files of the GitHub release, and differs where the repository does:
 
 - **A deploy key.** It is the one credential that reaches a single repository, works for a person's account, and needs no page of GitHub's to be filled in. A GitHub App that trusts a workflow would need no stored key. It lost since GitHub offers it to organizations alone, with a policy for each branch, made on its website. A schedule in the tap, with the token of its own runs, lost: it runs late, GitHub turns it off after 60 days without activity, and it can't file an issue in the project.
 - **Known by its addresses, not by a setting.** A recipe that installs a project's files has their addresses, so no name can drift from it.
@@ -400,6 +400,19 @@ A job that runs again turns the release's run, an old and green one, into a run 
 - **The proven-commit workflow** waits up to 15 minutes for its parent's newest run. And a CI workflow whose runs for a branch share a group makes a push wait for the job, or cancels it. So nothing runs again while a run of the workflow goes on. A push that comes during the job can still cancel it, and a canceled job counts as one that didn't run.
 
 There is no state, as in [the build cop](build-cop.md#stateless). The sign that a label was answered is that the job started after the label came, whether or not the job could settle it, so no label starts the job twice. How often a label came since the release counts the tries.
+
+### What Scoop changes
+
+- **Strings replaced in place.** Writing the JSON out again would reformat what a person wrote. Ruby's JSON parser gives no place of a value, and Psych reads less than JSON, so `JsonWords` takes the words after `JSON.parse` has accepted the text.
+- **The highest manifests move.** A formula says in its name that it stays at a version. Scoop reads no manifest name with an `@`, so Cutter takes a manifest that is behind the project's others for one that somebody keeps there. A naming rule of Cutter's, such as `invoice-1.1.json`, lost since nobody would guess it, and trailing digits, as in `python27`, lost since `7zip` has them too.
+- **Scoop's validator, and the runner's PowerShell.** It is the check of Scoop's bucket tests and needs no Windows. The runner has no Scoop, so `exe/install-scoop` downloads the schema and the libraries from one commit, each pinned in `mise.toml`. A check that gives no answer refuses the manifest: the same placeholder fault for the old and the new would cancel out.
+- **The first manifest rests on a layout.** A release lists a zip's name and not what is in it, and Ruby's standard library reads no zip, so `FirstManifest` takes the layout that Fledge builds.
+
+`test/fixtures/scoop/` has a first manifest that Scoop's validator passed. When you change `FirstManifest`, run `lib/cutter/scoop/check.ps1` on the fixture again, with `pwsh`, a clone of Scoop, and the fixture as its two arguments.
+
+### What a release makes moot
+
+Each recipe holds one version, so an issue for an earlier release asks for nothing once every recipe that could take it is past it. `Recipes::Installed#past?` asks that of the checkout, after the push. Closing by the version number alone lost: a formula such as `invoice@1.1` still lacks its patches.
 
 ## Pre-releases toward a major version
 
