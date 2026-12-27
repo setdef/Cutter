@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-27
+
 ### Added
 
 - Cutter publishes your packages to npm. A job that calls the npm workflow, `npm.yml`, publishes the `.tgz` files that your CI run built with each release, whatever its version, with no npm token stored and nobody approving anything. It publishes the packages of an app's platforms before the main one, and nothing when npm doesn't trust your workflow with each of them. A pre-release never becomes `latest`. It takes packages that anyone may install, not restricted ones. A release it can't publish gets one issue with what to do: [Publish your packages to npm](docs/how-to/publish-to-npm.md), [The npm workflow](docs/reference/npm.md).
@@ -719,7 +721,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v2.4.0...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v2.5.0...HEAD
+[2.5.0]: https://github.com/setdef/Cutter/releases/tag/v2.5.0
 [2.4.0]: https://github.com/setdef/Cutter/releases/tag/v2.4.0
 [2.3.0]: https://github.com/setdef/Cutter/releases/tag/v2.3.0
 [2.2.3]: https://github.com/setdef/Cutter/releases/tag/v2.2.3
