@@ -2,6 +2,7 @@
 
 require "test_helper"
 require "support/tap_test_case"
+require "support/unread_checkout"
 
 class HomebrewTapFormulasTest < TapTestCase
   def test_puts_a_patch_of_an_older_line_in_the_formula_of_that_line_alone
@@ -21,5 +22,9 @@ class HomebrewTapFormulasTest < TapTestCase
 
       assert_match(/\Ainvoice 1\.3\.0 </, server.log.first)
     end
+  end
+
+  def test_passes_over_a_formula_that_the_checkout_doesnt_read
+    UnreadCheckout.open("linked.rb") { assert_empty Cutter::Homebrew::Tap.new(it, nil, nil).recipes }
   end
 end

@@ -2,6 +2,7 @@
 
 require "test_helper"
 require "support/bucket_test_case"
+require "support/unread_checkout"
 
 class ScoopBucketTest < BucketTestCase
   # A bucket's files, and where Cutter then writes a first manifest.
@@ -40,6 +41,10 @@ class ScoopBucketTest < BucketTestCase
 
       assert_equal "Published invoice 1.3.0 to Scoop, in acme/shelf.\n", ran.summary
     end
+  end
+
+  def test_passes_over_a_manifest_that_the_checkout_doesnt_read
+    UnreadCheckout.open("linked.json") { assert_empty Cutter::Scoop::Bucket.new(it, nil, nil).recipes }
   end
 
   def test_says_that_a_name_has_the_version_when_that_leaves_no_first_manifest
