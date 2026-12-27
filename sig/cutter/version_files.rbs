@@ -1233,7 +1233,31 @@ module Cutter
     @checkouts: _Checkouts
 
     private def branch_hold: () -> BranchHold
+    private def lost: () -> LostRecord?
     private def chosen: () -> (VersionCommit | NoUntaggedRelease | UntaggedRelease | UntaggedPackages)
+  end
+
+  # The record of the run's build when the run has one that the release job
+  # couldn't download.
+  class LostRecord
+    # The name of the artifact that the version or the cut workflow keeps it
+    # in.
+    ARTIFACT: String
+
+    # Looks for the record of the run in `env`, and asks `github` for the
+    # artifact.
+    def initialize: (StepEnv env, _GitHub github) -> void
+
+    # Returns true when the release workflow had to download the record, has
+    # none, and GitHub has the artifact. Asks GitHub only without a record.
+    def lost?: () -> bool
+
+    # Releases nothing, writes nothing on the branch, and returns the warning
+    # that says so.
+    def release: (Step _step, IO | StringIO _err) -> Hold
+
+    @env: StepEnv
+    @github: _GitHub
   end
 
   # The versions that a run for a branch writes into its projects' files.
