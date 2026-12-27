@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.10.1] - 2026-12-27
+
 ### Fixed
 
 - On a release branch, a change that a refused tag listed, and that its version can't have, no longer goes out in the next patch. A breaking change under `v1.0.1` on `release/1.0` now holds the branch's releases until you revert it, as it calls for `2.0.0`: [A refused tag on a release branch](docs/how-to/patch-release.md#a-refused-tag-on-a-release-branch).
@@ -810,7 +812,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v2.10.0...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v2.10.1...HEAD
+[2.10.1]: https://github.com/setdef/Cutter/releases/tag/v2.10.1
 [2.9.1]: https://github.com/setdef/Cutter/releases/tag/v2.9.1
 [2.10.0]: https://github.com/setdef/Cutter/releases/tag/v2.10.0
 [2.9.0]: https://github.com/setdef/Cutter/releases/tag/v2.9.0
