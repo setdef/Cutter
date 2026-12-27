@@ -200,6 +200,17 @@ module Cutter
       private def history: () -> HistoryBetween
     end
 
+    # The requests that read one commit of a repository.
+    module CommitReads : Repository
+      # Returns the commit whose full SHA is `sha`, with its message and the
+      # SHA of each parent, from git's commit object. One request.
+      def commit: (String sha) -> CommitObject
+
+      # Returns each entry of the tree of the commit `commit`, as
+      # TreeListing#entries gives them. One request.
+      def entries: (String commit) -> Hash[String, TreeEntry]?
+    end
+
     # A workflow's runs for one commit.
     class SeenRuns
       # Returns the run that `json`, one of GitHub's answers, describes.
@@ -240,6 +251,7 @@ module Cutter
     # The repository and the CI run a release is for, on GitHub: Cutter's
     # _GitHub, over a Connection.
     class Client < Repository
+      include CommitReads
       include Comparisons
       include HistoryReads
       include RunQuestions
@@ -673,17 +685,6 @@ module Cutter
       def since: (Time time) -> Array[BuildCop::StartedRun]
 
       @runs: WorkflowRuns
-    end
-
-    # The proven-commit step's port to GitHub, over a repository's REST API.
-    class ProofClient < Client
-      # Returns the commit whose full SHA is `sha`, with its message and the
-      # SHA of each parent, from git's commit object. One request.
-      def commit: (String sha) -> CommitObject
-
-      # Returns each entry of the tree of the commit `commit`, as
-      # TreeListing#entries gives them. One request.
-      def entries: (String commit) -> Hash[String, TreeEntry]?
     end
 
     # The build cop's watch's port to GitHub, over a repository's REST API.

@@ -4,14 +4,6 @@ module Cutter
   interface _Proving
     include _GitHub
 
-    # Returns the commit whose full SHA is `sha`, with its message and its
-    # parents.
-    def commit: (String sha) -> CommitObject
-
-    # Returns each entry of the tree of the commit `commit`, by its path,
-    # or nil when GitHub cuts the listing short.
-    def entries: (String commit) -> Hash[String, TreeEntry]?
-
     # Returns every job of the run whose ID is `run`, on its latest attempt.
     def run_jobs: (String | Integer run) -> Array[Job]
   end

@@ -1,13 +1,12 @@
 # frozen_string_literal: true
 
 require "forwardable"
-require "cutter/commit_object"
-require "cutter/tree_entry"
-require "support/canned_files"
+require "support/fake_commits"
 require "support/fake_github"
 
 class FakeProving
   extend Forwardable
+  include FakeCommits
 
   # What GitHub holds beside what FakeGitHub does: each commit's message and
   # parents by its SHA, each run's jobs by its ID, the entries of the trees
@@ -26,17 +25,6 @@ class FakeProving
     @listings = listings
   end
 
-  def commit(sha)
-    requests << :commit
-    message, parents = @held.commits.fetch(sha)
-    Cutter::CommitObject.new(sha, message, parents)
-  end
-
-  def entries(commit)
-    requests << :entries
-    @held.entries.fetch(commit) { files_of(commit) }
-  end
-
   def runs_of(workflow, commit)
     requests << [:runs_of, workflow, commit]
     @listings.size > 1 ? @listings.shift : @listings.first
@@ -46,12 +34,5 @@ class FakeProving
     requests << [:run_jobs, run]
     @held.error&.then { raise it }
     @held.jobs.fetch(run)
-  end
-
-  private
-
-  def files_of(commit)
-    held = @held.files.select { |(_, sha), _| sha == commit }
-    held.to_h { |(path, _), text| [path, Cutter::TreeEntry.new("100644", "blob", CannedFiles.blob(text))] }
   end
 end

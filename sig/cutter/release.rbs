@@ -70,6 +70,14 @@ module Cutter
     # tree of the commit `commit`, or nil when GitHub cuts the listing short.
     def tree: (String commit) -> Array[String]?
 
+    # Returns the commit whose full SHA is `sha`, with its message and its
+    # parents.
+    def commit: (String sha) -> CommitObject
+
+    # Returns each entry of the tree of the commit `commit`, by its path,
+    # or nil when GitHub cuts the listing short.
+    def entries: (String commit) -> Hash[String, TreeEntry]?
+
     # Returns the commits in the history of `head`, a commit or a branch,
     # that aren't in the history of the commit `base`, oldest first.
     def commits: (String base, String head) -> Array[BuildCop::Commit]
