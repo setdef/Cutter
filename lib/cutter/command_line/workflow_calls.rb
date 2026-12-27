@@ -16,10 +16,10 @@ module Cutter
 
       def self.fixed(refs) = (refs.first if refs.one? && refs.all?(FIXED))
 
+      def self.names(root) = Dir.glob("*.{yml,yaml}", base: File.join(root, FOLDER)).sort.map { "#{FOLDER}/#{it}" }
+
       def initialize(root)
-        folder = File.join(root, FOLDER)
-        names = Dir.glob("*.{yml,yaml}", base: folder).sort.map { "#{FOLDER}/#{it}" }
-        @calls = names.flat_map { WorkflowFile.new(root, it).calls }
+        @calls = WorkflowCalls.names(root).flat_map { WorkflowFile.new(root, it).calls }
       end
 
       def none? = @calls.empty?

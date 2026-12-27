@@ -138,6 +138,10 @@ module Cutter
       # of their names. Raises Refusal as WorkflowFile#calls does.
       def initialize: (String root) -> void
 
+      # Returns the path of each `.yml` and `.yaml` file in FOLDER, from
+      # `root`, in the order of their names.
+      def self.names: (String root) -> Array[String]
+
       # Returns whether no job calls one of Cutter's workflows.
       def none?: () -> bool
 
@@ -162,9 +166,13 @@ module Cutter
       # Text that names one of Cutter's workflows, anywhere in a file.
       NAMES_CUTTER: Regexp
 
-      # What #calls says of a workflow through a symbolic link, after its
-      # name.
+      # What #jobs says of a workflow through a symbolic link, after its
+      # name, with %s for the command.
       LINKED: String
+
+      # What each command that reads workflows looks for in one, by the
+      # command's name.
+      SOUGHT: Hash[String, String]
 
       # Returns the problem SettingsYaml finds in `text`, or nil, and the
       # workflow's jobs, as .jobs gives them, or none with a problem.
@@ -174,19 +182,24 @@ module Cutter
       # has none.
       def self.jobs: (untyped document) -> Hash[untyped, untyped]
 
-      # Reads the workflow named `name`, from `root`.
-      def initialize: (String root, String name) -> void
+      # Reads the workflow named `name`, from `root`, for `command`, one of
+      # SOUGHT's, which a refusal names.
+      def initialize: (String root, String name, ?String command) -> void
 
-      # Returns a CutterCall for each job that calls one of Cutter's
-      # workflows, in order. A file that SettingsYaml can't read as YAML
+      # Returns a CutterCall for each job that calls the release or version
+      # workflow, or the build cop, in order. Raises Refusal as #jobs does.
+      def calls: () -> Array[CutterCall]
+
+      # Returns each job by its ID. A file that SettingsYaml can't read as YAML
       # has none, unless its text names Cutter's workflows; then it
       # raises Refusal. Raises Refusal too when it can't read the file, and,
       # with LINKED, when the file or a folder on its path is a symbolic
       # link, before it reads anything.
-      def calls: () -> Array[CutterCall]
+      def jobs: () -> Hash[untyped, untyped]
 
       @root: String
       @name: String
+      @command: String
 
       private def document: (String text) -> Hash[untyped, untyped]
       private def unread: (String text, String problem) -> Hash[untyped, untyped]

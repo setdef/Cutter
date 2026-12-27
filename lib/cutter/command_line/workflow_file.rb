@@ -13,8 +13,12 @@ module Cutter
       # Text that names one of Cutter's workflows, wherever it is in a file.
       NAMES_CUTTER = %r{(?i:setdef/cutter)/\.github/workflows/}
 
-      # Why cutter init reads no workflow at a path, after the path.
-      LINKED = "is a symbolic link, or is in a folder that is one, and cutter init reads no workflow through one"
+      # Why a command reads no workflow at a path, after the path, with the
+      # command's name in place of %s.
+      LINKED = "is a symbolic link, or is in a folder that is one, and cutter %s reads no workflow through one"
+
+      # What each command reads a workflow for, by the command's name.
+      SOUGHT = { "connect" => "the job that publishes", "init" => "the inputs to move" }.freeze
 
       def self.parsed(text)
         # The reader Cutter reads settings with, since a workflow is the
@@ -29,18 +33,20 @@ module Cutter
         jobs.is_a?(Hash) ? jobs : {}
       end
 
-      def initialize(root, name)
+      def initialize(root, name, command = "init")
         @root = root
         @name = name
+        @command = command
       end
 
-      def calls
+      def calls = jobs.filter_map { |id, job| CutterCall.of(@name, id.to_s, job) }
+
+      def jobs
         # A symbolic link could take the read outside the repository, to a
         # file that never ends.
-        raise Refusal, "#{Printable.name(@name)} #{LINKED}" if CheckoutFile.new(@root, @name).linked?
+        raise Refusal, "#{Printable.name(@name)} #{format(LINKED, @command)}" if CheckoutFile.new(@root, @name).linked?
 
-        jobs = document(DiskFile.new(File.join(@root, @name), @name).text)
-        jobs.filter_map { |id, job| CutterCall.of(@name, id.to_s, job) }
+        document(DiskFile.new(File.join(@root, @name), @name).text)
       end
 
       private
@@ -53,8 +59,8 @@ module Cutter
       def unread(text, problem)
         return {} unless NAMES_CUTTER.match?(text)
 
-        raise Refusal, "can't read #{Printable.name(@name)}: #{problem}; cutter init reads each workflow that " \
-                       "names Cutter's for the inputs to move"
+        raise Refusal, "can't read #{Printable.name(@name)}: #{problem}; cutter #{@command} reads each workflow " \
+                       "that names Cutter's for #{SOUGHT.fetch(@command)}"
       end
     end
   end
