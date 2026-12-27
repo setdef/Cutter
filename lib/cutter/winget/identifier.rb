@@ -23,6 +23,8 @@ module Cutter
 
       def file(kind) = "#{[@text, *kind].join('.')}.yaml"
 
+      def placed(version, manifests) = manifests.transform_keys { "#{folder}/#{version}/#{it}" }
+
       private
 
       def words = @text.split(".")

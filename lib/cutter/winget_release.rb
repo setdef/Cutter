@@ -1,0 +1,37 @@
+# frozen_string_literal: true
+
+require "English"
+require_relative "github/error"
+require_relative "release_tag"
+require_relative "winget/unready"
+
+module Cutter
+  class WinGetRelease
+    def initialize(tag, step)
+      @tag = tag
+      @version = ReleaseTag.version(tag)
+      @step = step
+    end
+
+    def key = "winget #{@tag}"
+
+    def to_s = @tag
+
+    def propose(proposal, source)
+      @step.notice(said(proposal, source))
+      []
+    rescue GitHub::Error, WinGet::Unready
+      [$ERROR_INFO.to_s]
+    end
+
+    private
+
+    def said(proposal, source)
+      # WinGet gives everybody the highest version, and has no name for
+      # another.
+      return "Cutter doesn't propose the pre-release #{@tag} to WinGet." if @version.prerelease?
+
+      proposal.make(source.candidate(@tag, @version))
+    end
+  end
+end

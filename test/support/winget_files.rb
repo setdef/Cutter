@@ -11,6 +11,7 @@ module WinGetFiles
   # the names in them.
   TAR = [RbConfig.ruby, "-e", "text = File.read(ARGV.last); abort if text.empty?; puts text", "--"].freeze
   BYTES = "invoice/ruby.exe\ninvoice/invoice.exe\n"
+  DIGEST = Digest::SHA256.hexdigest(BYTES)
 
   def self.assets(*names, tag: "v0.4.0", digest: "sha256:#{'ab' * 32}")
     Cutter::WinGet::Assets.new("acme/invoice", tag, names.map { Cutter::GitHub::ReleaseFile.new(it, "", digest) })

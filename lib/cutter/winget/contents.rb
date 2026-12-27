@@ -2,6 +2,7 @@
 
 require "open3"
 require "tmpdir"
+require_relative "archive"
 require_relative "unready"
 
 module Cutter
@@ -23,32 +24,28 @@ module Cutter
       end
 
       def program(file)
-        found = names(file).grep(/\.exe\z/i)
-        # An app's archive may hold more programs than the app, such as the
-        # Ruby that it runs on.
-        named = found.select { file.name.downcase.start_with?(File.basename(it, ".*").downcase) }
-        sole(named) || sole(found) || raise(Unready, "Cutter can't tell which program in #{file.name} is the app: " \
-                                                     "#{found.empty? ? 'it has none' : found.join(', ')}")
+        out, status = listed(read(file))
+        name = file.name
+        raise Unready, "#{name} is no archive that opens" unless status.success?
+
+        Archive.new(name, out.scrub.lines(chomp: true)).program
       end
 
       private
 
-      def names(file)
-        out, status = Dir.mktmpdir do |folder|
+      def listed(bytes)
+        # Ruby's standard library reads no zip, and Windows' tar does.
+        Dir.mktmpdir do |folder|
           path = File.join(folder, "archive.zip")
-          File.binwrite(path, read(file))
-          # Ruby's standard library reads no zip, and Windows' tar does.
+          File.binwrite(path, bytes)
           Open3.capture2e(*@tar, "-tf", path)
         end
-        status.success? ? out.scrub.lines(chomp: true) : raise(Unready, "#{file.name} is no archive that opens")
       end
 
       def read(file)
         bytes = @files.bytes(file)
         file.holds?(bytes) ? bytes : raise(Unready, "#{file.name} differs from GitHub's digest of it")
       end
-
-      def sole(programs) = (programs.first if programs.one?)
     end
   end
 end

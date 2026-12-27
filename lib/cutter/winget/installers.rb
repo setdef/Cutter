@@ -30,12 +30,17 @@ module Cutter
       end
 
       def entry(processor, files)
-        names = files.map(&:name)
-        raise Unready, "the release has more than one app for #{processor}: #{names.join(', ')}" if names.size > 1
+        raise Unready, "the release has more than one app for #{processor}: #{files.map(&:name).join(', ')}" if
+          files.size > 1
 
-        address, hash = names.flat_map { @assets.entry(it) }
-        { "Architecture" => processor, "InstallerUrl" => address, "InstallerSha256" => hash,
-          **files.map { it.fields(@contents) }.reduce({}, :merge) }
+        files.reduce({ "Architecture" => processor }) do |found, file|
+          found.merge(listed(file.name), file.fields(@contents))
+        end
+      end
+
+      def listed(name)
+        address, hash = @assets.entry(name)
+        { "InstallerUrl" => address, "InstallerSha256" => hash }
       end
     end
   end

@@ -31,6 +31,10 @@ module Cutter
       # `Acme.Invoice.locale.en-US.yaml` for `["locale", "en-US"]`.
       def file: (Array[String] kind) -> String
 
+      # Returns `manifests` of `version`, texts by their files' names, by their
+      # paths in Microsoft's repository.
+      def placed: (Version version, Hash[String, String] manifests) -> Hash[String, String]
+
       @text: String
 
       private def words: () -> Array[String]
@@ -134,11 +138,28 @@ module Cutter
       @files: _Files
       @tar: Array[String]
 
-      private def names: (GitHub::ReleaseFile file) -> Array[String]
+      private def listed: (String bytes) -> [String, Process::Status]
 
       private def read: (GitHub::ReleaseFile file) -> String
+    end
 
-      private def sole: (Array[String] programs) -> String?
+    # An archive that WinGet unpacks.
+    class Archive
+      # Returns the only one of `programs`, or nil when they are none or more.
+      def self.sole: (Array[String] programs) -> String?
+
+      # Holds the archive's `name` and the `paths` in it.
+      def initialize: (String name, Array[String] paths) -> void
+
+      # Returns the path of the app's program, as Contents#program says.
+      def program: () -> String
+
+      @name: String
+      @programs: Array[String]
+
+      private def named: () -> Array[String]
+
+      private def unclear: () -> String
     end
 
     # A file of a release that may be for Windows.
@@ -198,27 +219,50 @@ module Cutter
       private def files: () -> Array[WindowsFile]
 
       private def entry: (String? processor, Array[WindowsFile] files) -> Hash[String, untyped]
+
+      private def listed: (String name) -> Hash[String, untyped]
+    end
+
+    # What GitHub says of a project, for people who find it on WinGet.
+    class About
+      # How long a description may be.
+      DESCRIPTION: Range[Integer]
+
+      # What GitHub gives for a license that it can't name.
+      UNNAMED: String
+
+      # Reads GitHub's answer for a `repository`.
+      def self.from: (Hash[String, untyped] repository) -> About
+
+      # Holds the project's `address`, its `description`, and the SPDX
+      # identifier of its `license`, each empty when it has none.
+      def initialize: (String address, String description, String license) -> void
+
+      # Returns the fields of a manifest. Raises Unready without a license, or
+      # a description that WinGet takes.
+      def to_h: () -> Hash[String, String]
+
+      @address: String
+      @description: String
+      @license: String
+
+      private def license: () -> String
+
+      private def description: () -> String
     end
 
     # The first manifests of a package that WinGet doesn't have, with what
     # GitHub says of its repository.
     class FirstManifests
-      # What GitHub says of a repository: its `address`, its `description`,
-      # and the SPDX identifier of its `license`, each empty when it has none.
-      type about = Hash[Symbol, String]
-
       # The version of the manifests' schema.
       SCHEMA: String
 
       # The language of the description.
       LOCALE: String
 
-      # How long a description may be.
-      DESCRIPTION: Range[Integer]
-
       # Holds the package's `identifier`, the `version`, and what GitHub says
       # `about` the repository.
-      def initialize: (Identifier identifier, String version, about about) -> void
+      def initialize: (Identifier identifier, String version, About about) -> void
 
       # Returns the text of each manifest by its file's name, for a release
       # with `assets`, whose insides `contents` reads. Raises Unready when
@@ -227,17 +271,11 @@ module Cutter
 
       @identifier: Identifier
       @version: String
-      @about: about
+      @about: About
 
       private def manifest: (String type, Array[String] kind, Hash[String, untyped] fields) -> [String, String]
 
       private def described: () -> Hash[String, String]
-
-      private def address: () -> String
-
-      private def license: () -> String
-
-      private def description: () -> String
     end
 
     # The folders of one branch of a repository, through GitHub's API.
@@ -364,18 +402,51 @@ module Cutter
       @texts: Hash[String, String]
     end
 
-    # Where a package stands: the versions that WinGet has, and the requests
-    # that wait for Microsoft.
-    class Standing
+    # A package's versions on WinGet.
+    class Package
+      # Asks `community` for the package `identifier`.
+      def initialize: (Identifier identifier, Community community) -> void
+
+      # Returns the versions that WinGet has.
+      def versions: () -> Array[Version]
+
+      # Returns the manifests of the highest, or nil for a package that has
+      # none.
+      def last: () -> Past?
+
+      @identifier: Identifier
+      @community: Community
+      @versions: Array[Version]?
+    end
+
+    # The requests from a project's fork that wait for Microsoft.
+    class Requests
       # What stands for the version of a package that has none.
       NONE: Version
 
-      # Asks `community` for the package's versions, and for the open request
-      # from `fork`.
-      def initialize: (Identifier identifier, Community community, Fork fork) -> void
+      # Opens requests in `community` from `fork`.
+      def initialize: (Community community, Fork fork) -> void
 
-      # Returns the open request from `branch` of the fork, or nil.
-      def request: (String branch) -> Request?
+      # Returns the open request from `branch`, or nil.
+      def find: (String branch) -> Request?
+
+      # Returns the manifests that the open request from `branch` adds, or nil
+      # without one.
+      def past: (String branch) -> Past?
+
+      # Puts `files`, texts by their paths, on `branch`, and opens a request
+      # with `words`, or gives them to the one that is open.
+      def put: (String branch, Hash[String, String] files, Hash[Symbol, String] words) -> Request
+
+      @community: Community
+      @fork: Fork
+    end
+
+    # Where a package stands: what WinGet has, and what waits for Microsoft.
+    class Standing
+      # Compares versions of `package` with those that it has and the one that
+      # the request from the branch `main` adds.
+      def initialize: (String main, Package package, Requests requests) -> void
 
       # Returns true when WinGet has `version`.
       def published?: (Version version) -> bool
@@ -387,31 +458,41 @@ module Cutter
       # Returns the branch of the fork for a request that adds `version`.
       def branch: (Version version) -> String
 
-      # Returns the manifests that the next ones follow, or nil for a package
-      # that has none.
-      def past: () -> Past?
-
-      @identifier: Identifier
-      @community: Community
-      @fork: Fork
-      @published: Array[Version]
+      @main: String
+      @package: Package
       @newest: Version
 
-      private def main: () -> String
+      private def place: (Version version) -> Place
+    end
 
-      private def awaited: () -> Past?
+    # A version beside the newest of its package.
+    class Place
+      # Compares `version` with `newest`.
+      def initialize: (Version version, Version newest) -> void
 
-      private def last: () -> Past?
+      # Returns true when the version is lower.
+      def behind?: () -> bool
 
-      private def newer?: (Version version) -> bool
+      # Returns true when it is lower, and no patch of an older line, whose
+      # people stay on that line.
+      def superseded?: () -> bool
 
-      private def patch?: (Version version) -> bool
+      @version: Version
+      @newest: Version
+
+      private def patch?: () -> bool
     end
 
     # WinGet's check of manifests.
     class Check
       # The lowest 8 bits of the status for manifests with a warning.
       WARNED: Integer
+
+      # Writes `files`, texts by their names, into `folder`.
+      def self.write: (String folder, Hash[String, String] files) -> void
+
+      # Returns true for the `status` of manifests that Microsoft takes.
+      def self.passed?: (Process::Status status) -> bool
 
       # Runs the program whose words are `program`, such as the path of
       # `winget.exe`, and says so in `log`.
@@ -424,7 +505,7 @@ module Cutter
       @program: Array[String]
       @log: IO | StringIO
 
-      private def validate: (String folder) -> [String, Process::Status]
+      private def validate: (Hash[String, String] files) -> [String, Process::Status]
     end
 
     # A release to propose.
@@ -434,16 +515,19 @@ module Cutter
 
       # Holds the files of the release, `assets`, their `contents`, and
       # `about`, which answers what GitHub says of the repository.
-      def initialize: (Version version, Assets assets, Contents contents, ^() -> FirstManifests::about about) -> void
+      def initialize: (Version version, Assets assets, Contents contents, ^() -> About about) -> void
 
       # Returns the release's manifests by their files' names, which follow
-      # those of `past`, or are the package's first. Raises Unready as
-      # Revision#of and FirstManifests#to_h do.
-      def manifests: (Identifier identifier, Past? past) -> Hash[String, String]
+      # those of `past`. Raises Unready as Revision#of does.
+      def after: (Past past) -> Hash[String, String]
+
+      # Returns the first manifests of the package `identifier`. Raises
+      # Unready as FirstManifests#to_h does.
+      def first: (Identifier identifier) -> Hash[String, String]
 
       @assets: Assets
       @contents: Contents
-      @about: ^() -> FirstManifests::about
+      @about: ^() -> About
     end
 
     # Proposes the versions of one package.
@@ -463,13 +547,90 @@ module Cutter
       def make: (Candidate candidate) -> String
 
       @identifier: Identifier
-      @community: Community
-      @fork: Fork
+      @package: Package
+      @requests: Requests
       @check: Check
 
-      private def asked: (Candidate candidate, Standing standing) -> Request
+      private def main: () -> String
 
-      private def put: (String branch, Version version, Hash[String, String] manifests) -> void
+      private def asked: (Candidate candidate, String branch) -> Request
+
+      private def drafted: (Candidate candidate) -> [String, Hash[String, String]]
+
+      private def put: (Candidate candidate, String branch) -> Request
     end
+
+    # Where a release's files come from.
+    class Source
+      # Reads releases of `repository` from `files`, what GitHub says of it
+      # through `connection`, and archives with the program `tar`.
+      def initialize: (GitHub::Connection connection, String repository, GitHub::PublishedFiles files,
+                       Array[String] tar) -> void
+
+      # Returns the release `tag`, of `version`. Raises Unready when GitHub has
+      # none, or has not published it.
+      def candidate: (String tag, Version version) -> Candidate
+
+      @connection: GitHub::Connection
+      @repository: String
+      @files: GitHub::PublishedFiles
+      @tar: Array[String]
+
+      private def about: () -> About
+    end
+  end
+
+  # A release to propose to WinGet.
+  class WinGetRelease
+    # Holds the release's `tag`. Raises ArgumentError for a tag that Cutter
+    # doesn't release.
+    def initialize: (String tag, Step step) -> void
+
+    # Returns the key of its issue.
+    def key: () -> String
+
+    # Returns its tag.
+    def to_s: () -> String
+
+    # Has `proposal` propose the release, as `source` gives it, and says in a
+    # notice what came of it. Leaves a pre-release out. Returns why the release
+    # couldn't be proposed, or nothing.
+    def propose: (WinGet::Proposal proposal, WinGet::Source source) -> Array[String]
+
+    @tag: String
+    @version: Version
+    @step: Step
+
+    private def said: (WinGet::Proposal proposal, WinGet::Source source) -> String
+  end
+
+  # Proposes the releases of a run to WinGet.
+  class WinGetStep
+    # Reads `releases`, the release workflow's output of that name. Raises
+    # ArgumentError when it is another text.
+    def initialize: (String releases, Step step, Issues::_Desk desk) -> void
+
+    # Proposes each release whose tag prefix has one of `proposals`, and files
+    # an issue for each that couldn't be. Returns the job's exit status.
+    def run: (Hash[String, WinGet::Proposal] proposals, WinGet::Source source) -> Integer
+
+    @releases: Hash[String, String]
+    @step: Step
+    @desk: Issues::_Desk
+  end
+
+  # The words for a release that Cutter can't propose to WinGet.
+  module UnproposedReleases
+    # The page that describes the workflow.
+    REFERENCE: String
+
+    # Returns what tells a person of a `releases` input that Cutter can't read.
+    def self.unread: () -> UnreadReleases
+
+    # Returns what a warning says of `release`, before the problem.
+    def self.failure: (WinGetRelease release) -> String
+
+    # Returns the concern of `release`, which has `problems`.
+    def self.concern: (WinGetRelease release, Array[String] problems) -> Issues::Concern
   end
 end

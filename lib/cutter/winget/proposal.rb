@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "community"
-require_relative "fork"
+require_relative "package"
 require_relative "standing"
 
 module Cutter
@@ -12,38 +11,40 @@ module Cutter
 
       def initialize(identifier, community, fork, check)
         @identifier = identifier
-        @community = community
-        @fork = fork
+        @package = Package.new(identifier, community)
+        @requests = Requests.new(community, fork)
         @check = check
       end
 
       def make(candidate)
         version = candidate.version
-        standing = Standing.new(@identifier, @community, @fork)
+        standing = Standing.new(main, @package, @requests)
         return "WinGet has #{@identifier} #{version}." if standing.published?(version)
         return "WinGet has or gets a newer version than #{@identifier} #{version}." if standing.superseded?(version)
 
-        "Microsoft reviews #{@identifier} #{version}: #{asked(candidate, standing)}"
+        "Microsoft reviews #{@identifier} #{version}: #{asked(candidate, standing.branch(version))}"
       end
 
       private
 
-      def asked(candidate, standing)
-        version = candidate.version
-        branch = standing.branch(version)
-        open = standing.request(branch)
-        return open if open && open.version == version
+      def main = "cutter/#{@identifier}"
 
-        past = standing.past
-        put(branch, version, candidate.manifests(@identifier, past))
-        words = { title: "New #{past ? 'version' : 'package'}: #{@identifier} version #{version}", body: BODY }
-        open ? @community.amend(open, words) : @community.open(@fork.account, branch, words)
+      def asked(candidate, branch)
+        open = @requests.find(branch)
+        open && open.version == candidate.version ? open : put(candidate, branch)
       end
 
-      def put(branch, version, manifests)
+      def drafted(candidate)
+        past = @requests.past(main) || @package.last
+        past ? ["version", candidate.after(past)] : ["package", candidate.first(@identifier)]
+      end
+
+      def put(candidate, branch)
+        kind, manifests = drafted(candidate)
         @check.pass(manifests)
-        folder = "#{@identifier.folder}/#{version}"
-        @fork.offer(branch, manifests.transform_keys { "#{folder}/#{it}" }, "#{@identifier} #{version}")
+        version = candidate.version
+        @requests.put(branch, @identifier.placed(version, manifests),
+                      { title: "New #{kind}: #{@identifier} version #{version}", body: BODY })
       end
     end
   end
