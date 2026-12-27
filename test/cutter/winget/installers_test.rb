@@ -37,6 +37,12 @@ class WinGetInstallersTest < Minitest::Test
     end
   end
 
+  def test_takes_a_setup_program_whose_name_joins_the_word_to_another
+    found = FIND.call(*ZIPS, "InvoiceSetup-x64.exe", bytes: "NullsoftInst")
+
+    assert_equal(%w[nullsoft], found.map { it.fetch("InstallerType") })
+  end
+
   def test_leaves_what_it_doesnt_take_to_a_person
     %w[invoice-x64-setup.exe invoice-x64.msi invoice-x64.msix invoice-windows-amd64.exe].each do |name|
       assert_equal "the release has #{name}, and #{Cutter::WinGet::ByHand::TAKEN}: #{Cutter::WinGet::ByHand::STEPS}",

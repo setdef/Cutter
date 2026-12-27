@@ -46,7 +46,7 @@ A release that a run can't put in the tap gets a warning for each problem, and o
 
 ### What changes in a formula
 
-- **Each `url` of a file of your releases,** and the `sha256` after it. The tag becomes the release's, and so does the version in a file's name.
+- **Each `url` of a file of your releases,** and the `sha256` after it. The tag becomes the release's, and so does the version in a file's name, but not where it is within a longer number, as `1.2.0` is in `4.1.2.0`.
 - **A `version` line** that states the version before.
 - **A `revision` line** goes, since Homebrew counts with it the rebuilds of one version.
 

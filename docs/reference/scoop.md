@@ -47,7 +47,7 @@ A release that a run can't put in the bucket gets a warning for each problem, an
 ### What changes in a manifest
 
 - **`version`** becomes the release's.
-- **Each `url` of a file of your releases,** and the `hash` that goes with it: the one at the same place in the list of hashes. The tag becomes the release's, and so does the version in a file's name. The hash is the SHA-256 in hexadecimal digits.
+- **Each `url` of a file of your releases,** and the `hash` that goes with it: the one at the same place in the list of hashes. The tag becomes the release's, and so does the version in a file's name, but not where it is within a longer number, as `1.2.0` is in `4.1.2.0`. A fragment at the end of an address, such as `#/dl.zip`, by which Scoop names the download, stays. The hash is the SHA-256 in hexadecimal digits.
 - **A folder in `extract_dir`** whose name has the version before.
 
 Every other byte stays, line endings included. `checkver` and `autoupdate` stay as they are. When one of the addresses is of a file that the release lacks, nothing changes, and you get an issue.

@@ -9,7 +9,7 @@ module Cutter
       # The address of a file of a release on GitHub. A package's tag has a
       # slash, which GitHub writes as %2F, and takes either way.
       FORM = %r{\A(?<folder>https://github\.com/(?<repository>[^/]+/[^/]+)/releases/download/)
-                (?<tag>\S+)/(?<file>[^/\s?\#]+)(?<rest>[?\#]\S*)?\z}x
+                (?<tag>[^\s?\#]+)/(?<file>[^/\s?\#]+)(?<rest>[?\#]\S*)?\z}x
 
       def self.read(text)
         parts = FORM.match(text)&.named_captures or return

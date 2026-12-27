@@ -8,7 +8,7 @@ module Cutter
       PROCESSORS = { "x64" => /(?<![a-z0-9])(?:x64|x86[_-]64|amd64|win64)(?![a-z0-9])/i,
                      "arm64" => /(?<![a-z0-9])(?:arm64|aarch64)(?![a-z0-9])/i }.freeze
       # An archive says that it is for Windows. A setup program needn't.
-      FORM = /(?<![a-z])(?:(?:win(?:dows|32|64)?|mingw|msvc)(?![a-z]).*\.zip|(?:setup|install).*\.exe)\z/i
+      FORM = /(?:(?<![a-z])(?:win(?:dows|32|64)?|mingw|msvc)(?![a-z]).*\.zip|(?:setup|install).*\.exe)\z/i
 
       def self.of(files) = files.map { new(it) }.select(&:usable?)
 

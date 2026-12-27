@@ -97,10 +97,6 @@ module Cutter
     # Returns true when the version has a prerelease part, such as `-beta.1`.
     def prerelease?: () -> bool
 
-    # Matches this version where a text states it whole, so that 1.2.0 isn't
-    # found in 11.2.0 or 1.2.01.
-    def whole: () -> Regexp
-
     # Returns the branch a patch release may come from: `release/` and the
     # major and minor numbers, such as `release/1.0` for 1.0.1. Returns nil for any other version, which only trunk releases,
     # such as 1.0.1-rc.1.
