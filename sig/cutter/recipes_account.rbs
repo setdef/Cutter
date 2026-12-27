@@ -317,11 +317,23 @@ module Cutter
       @done: bool
     end
 
+    # An environment of a repository, by its name.
+    class Environment < Data
+      # Holds the parts.
+      def self.new: (String repository, String name) -> Environment
+
+      # The repository's owner and name.
+      attr_reader repository: String
+
+      # The environment's name.
+      attr_reader name: String
+
+      # Returns its path in GitHub's API.
+      def path: () -> String
+    end
+
     # An environment that takes only some runs.
     class Guard
-      # The branch rules that are an environment's own, as GitHub takes them.
-      OWN_RULES: Hash[Symbol, bool]
-
       # Reaches the environment `name` of `repository` through `hub`.
       def initialize: (_Gh hub, String repository, String name) -> void
 
@@ -330,9 +342,9 @@ module Cutter
 
       # Gives the environment `rules`, each a pattern of names of branches or
       # tags, when every branch may use it or it isn't there. One that has
-      # branch rules keeps them. What it makes a run wait for stays. When a
-      # rule fails, takes back what it did. Raises Unpublishable as Said#check
-      # does.
+      # branch rules keeps them, and one that takes protected branches alone
+      # has to pass ProtectedOnly#check for the first of `rules`. Raises
+      # Unpublishable as that, Limiting#add, and Said#check do.
       def set: (Array[Hash[Symbol, String]] rules) -> void
 
       # Returns whether the environment is there. Raises Unpublishable as
@@ -346,17 +358,52 @@ module Cutter
       def admit: () -> void
 
       @gh: _Gh
-      @name: String
-      @path: String
+      @environment: Environment
       @limited: bool
 
+      private def keep: (Hash[String, bool] policy, Array[Hash[Symbol, String]] rules) -> void
+
       private def state: () -> untyped
+    end
 
-      private def limit: (Array[Hash[Symbol, String]] rules, untyped found) -> void
+    # An environment that takes runs of protected branches alone, which takes
+    # those of every branch while the repository has no branch protection rule.
+    class ProtectedOnly
+      # What a person hears when GitHub shows no rule.
+      NONE: String
 
-      private def add: (Array[Hash[Symbol, String]] rules) { (NewRules made) -> void } -> void
+      # Looks at the branches of `repository` through `hub`.
+      def initialize: (_Gh hub, String repository) -> void
 
-      private def open_again: (NewRules made, Hash[Symbol, untyped] waits) -> void
+      # Raises Unpublishable unless GitHub shows a branch protection rule for
+      # `trunk`, or as Said#check does.
+      def check: (String trunk) -> void
+
+      @gh: _Gh
+      @repository: String
+    end
+
+    # The rules that Cutter gives an environment with none.
+    class Limiting
+      # The branch rules that are an environment's own, as GitHub takes them.
+      OWN_RULES: Hash[Symbol, bool]
+
+      # Reaches through `hub` the environment at `path`, a path of GitHub's
+      # API, of which GitHub says `found`, or nil when it isn't there.
+      def initialize: (_Gh hub, String path, untyped found) -> void
+
+      # Adds `rules` to it, and makes it when it isn't there. What it makes a
+      # run wait for stays. When a rule fails, takes back what it did. Raises
+      # Unpublishable as Said#check does.
+      def add: (Array[Hash[Symbol, String]] rules) -> void
+
+      @gh: _Gh
+      @path: String
+      @found: untyped
+
+      private def whole: (Hash[Symbol, untyped] waits) { (NewRules made) -> void } -> void
+
+      private def undo: (NewRules made, Hash[Symbol, untyped] waits) -> void
 
       private def put: (Hash[Symbol, bool]? policy, Hash[Symbol, untyped] waits) -> Said
     end
