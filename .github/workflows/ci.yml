@@ -22,20 +22,10 @@ jobs:
   # Every job runs on the Linux runner that Cutter's workflows run on, one after
   # another, so that no job starts after a check that failed. The reasons are in
   # docs/contributors/design/release.md, under "Cutter's own releases".
-  #
-  # In a run for a tag, the version is the tag's. In a run for trunk, it is the
-  # version the commit would release as, when the changelog lists something new,
-  # and otherwise empty. The release job reads this job's record of it.
-  version:
-    name: Version
-    uses: ./.github/workflows/version.yml
-    permissions:
-      contents: read
 
   # Whether the commit is one of Cutter's that proves nothing new.
   proven:
     name: Proven
-    needs: version
     uses: ./.github/workflows/proven.yml
     permissions:
       contents: read
@@ -43,7 +33,7 @@ jobs:
 
   gate:
     name: Quality gate
-    needs: [version, proven]
+    needs: proven
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     # actions: read lets the job look for an earlier run that passed.
@@ -53,7 +43,6 @@ jobs:
     env:
       BUNDLE_FROZEN: "true"
       BUNDLE_PATH: /home/runner/bundle
-      VERSION: ${{ needs.version.outputs.version }}
     defaults:
       run:
         shell: bash
@@ -93,13 +82,10 @@ jobs:
           esac
           echo "proven=$PROVEN" >> "$GITHUB_OUTPUT"
       - uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
-        if: steps.earlier.outputs.proven != 'true' || env.VERSION != ''
+        if: steps.earlier.outputs.proven != 'true'
         with:
           version: 2026.11.7
-          install_args: >-
-            http:outfit-ruby
-            ${{ steps.earlier.outputs.proven != 'true' && 'aqua:rhysd/actionlint shellcheck uv pipx:reuse' || '' }}
-            ${{ needs.version.outputs.version != '' && 'github:setdef/Fledge' || '' }}
+          install_args: http:outfit-ruby aqua:rhysd/actionlint shellcheck uv pipx:reuse
           add_shims_to_path: false
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: steps.earlier.outputs.proven != 'true'
@@ -124,28 +110,43 @@ jobs:
           bundle exec rake
           mkdir -p tmp
           touch tmp/rubycritic-passed
-      # The release job releases a branch's commit only when its version files
-      # state the version, and writes them in a commit otherwise. A wrong
-      # answer here can't release a version without its archives, since the
-      # release job then finds no artifact.
-      - name: Tell whether this run releases its commit
-        id: release
-        if: env.VERSION != ''
-        run: |
-          if [ "$GITHUB_REF_TYPE" = tag ]; then
-            released=true
-          elif ruby -r yaml -e 'exit YAML.safe_load_file(".config/cutter.yml").fetch("release-without-tag", true)'; then
-            released="$(ruby exe/cutter lint --places --format json | ruby -r json -e '
-              puts JSON.parse(ARGF.read).fetch("places").all? { it.fetch("version") == ENV.fetch("VERSION") }')"
-          else
-            released=false
-          fi
-          echo "released=$released" >> "$GITHUB_OUTPUT"
-      - if: steps.release.outputs.released == 'true'
+
+  # The commit that this run releases: the one that the gate passed, with the
+  # version written into Cutter's pages, or the commit that a tag is on. No
+  # commit when there is nothing to release.
+  cut:
+    name: Cut
+    needs: gate
+    uses: ./.github/workflows/cut.yml
+    permissions:
+      contents: write
+
+  # The one job that needs the version. The build cop's bisect/ branches get
+  # a commit of a later version, so that a commit that breaks the archives
+  # shows there as well.
+  archives:
+    name: Archives
+    needs: cut
+    if: needs.cut.outputs.commit != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.cut.outputs.commit }}
+          persist-credentials: false
+          # The app that bin/archives tries reads this repository's tags.
+          fetch-depth: 0
+      - uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
+        with:
+          version: 2026.11.7
+          install_args: http:outfit-ruby github:setdef/Fledge
+          add_shims_to_path: false
+      - env:
+          VERSION: ${{ needs.cut.outputs.version }}
         run: bin/archives "$RUNNER_TEMP/release" "$VERSION"
       # The release workflow writes SHA256SUMS for every file here.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.release.outputs.released == 'true'
         with:
           name: release
           path: ${{ runner.temp }}/release/*
@@ -153,7 +154,7 @@ jobs:
 
   release:
     name: Release
-    needs: [version, proven, gate]
+    needs: [proven, gate, cut, archives]
     # In a run for a tag, a failed job still starts this one, so that Cutter's
     # check of the run's jobs stops the release, and files its issue. On a
     # branch, a later run releases what this one didn't.
