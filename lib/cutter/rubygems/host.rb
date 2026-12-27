@@ -4,8 +4,8 @@ require "json"
 require "net/http"
 require "uri"
 require_relative "../github/exchange"
+require_relative "key_answer"
 require_relative "push_answer"
-require_relative "refusal"
 
 module Cutter
   module RubyGems
@@ -23,12 +23,7 @@ module Cutter
       def key(id_token)
         request = post(EXCHANGE, "Content-Type" => "application/json", "Accept" => "application/json")
         request.body = JSON.generate(jwt: id_token)
-        answer = exchange(request)
-        # A message may go into an issue, where the runner hides nothing, so
-        # it gives the status alone, and none of an answer about the token.
-        raise Refusal.answered(request, answer) unless answer.is_a?(Net::HTTPCreated)
-
-        JSON.parse(answer.body).fetch("rubygems_api_key")
+        KeyAnswer.new(request, exchange(request)).key
       end
 
       def push(key, bytes)

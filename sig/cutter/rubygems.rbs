@@ -175,7 +175,7 @@ module Cutter
       # Exchanges `id_token`, a GitHub Actions token for the audience
       # `rubygems.org`, for a key that pushes the gems whose trusted
       # publishers the token matches, and returns the key. Raises Refusal,
-      # with the status alone, when RubyGems.org refuses the exchange, and
+      # as KeyAnswer#key does, when RubyGems.org gives no key, and
       # GitHub::Error when the request fails on the network.
       def key: (String id_token) -> String
 
@@ -190,6 +190,27 @@ module Cutter
 
       private def post: (String path, Hash[String, String] headers) -> Net::HTTP::Post
       private def exchange: (Net::HTTPRequest request) -> Net::HTTPResponse
+    end
+
+    # RubyGems.org's answer to the exchange of a token for a key.
+    class KeyAnswer
+      # What a message says of an answer with no key in it.
+      KEYLESS: String
+
+      # Holds `answer`, RubyGems.org's answer to `request`.
+      def initialize: (Net::HTTPRequest request, Net::HTTPResponse answer) -> void
+
+      # Returns the key in the answer. Raises Refusal, with nothing of the
+      # answer but its status, when RubyGems.org refused the exchange, or
+      # when the answer is no JSON object with a key.
+      def key: () -> String
+
+      @request: Net::HTTPRequest
+      @answer: Net::HTTPResponse
+
+      private def held: () -> String?
+      private def parsed: () -> untyped
+      private def refusal: (?String said) -> Refusal
     end
 
     # RubyGems.org's answer to a push.

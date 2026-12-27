@@ -24,4 +24,21 @@ class RubyGemsHostExchangeTest < RubyGemsHostTestCase
     assert_equal "RubyGems.org answered 404 to #{EXCHANGE}",
                  assert_raises(Cutter::RubyGems::Refusal) { host.key("id.token") }.message
   end
+
+  def test_refuses_an_answer_to_the_exchange_that_holds_no_key
+    said = ["<html></html>", "[]", "{}", '{"rubygems_api_key":7}'].map { refusal(it).message }
+
+    assert_equal ["RubyGems.org answered 201 to #{EXCHANGE}: the answer holds no key Cutter can read"], said.uniq
+  end
+
+  def test_shows_nothing_of_an_answer_it_cant_read
+    refute_includes refusal('{"rubygems_api_key":"rubygems_key"').full_message, "rubygems_key"
+  end
+
+  private
+
+  def refusal(answer)
+    stand_in.says(EXCHANGE, 201, answer)
+    assert_raises(Cutter::RubyGems::Refusal) { host.key("id.token") }
+  end
 end
