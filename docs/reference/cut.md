@@ -18,7 +18,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
   cut:
     needs: test
-    uses: setdef/Cutter/.github/workflows/cut.yml@v2.12.0
+    uses: setdef/Cutter/.github/workflows/cut.yml@v2.12.1
     permissions:
       contents: write
 
@@ -41,7 +41,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [test, cut, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@v2.12.0
+    uses: setdef/Cutter/.github/workflows/release.yml@v2.12.1
     permissions:
       contents: write
       actions: write
