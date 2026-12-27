@@ -214,7 +214,8 @@ module Cutter
     @previews: Array[Preview]?
 
     private def commit: () -> String
-    private def taggable: () -> TaggableCommit
+    private def taggable: (Project project) -> TaggableCommit
+    private def branch: () -> String
     private def projects: () -> Array[Project]
   end
 

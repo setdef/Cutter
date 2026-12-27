@@ -2,6 +2,8 @@
 
 require "test_helper"
 require "cutter/package_tag"
+require "cutter/project"
+require "cutter/run_line"
 require "cutter/tag"
 require "cutter/taggable_commit"
 require "support/fake_github"
@@ -52,5 +54,8 @@ class TaggableCommitTest < Minitest::Test
 
   private
 
-  def commit = Cutter::TaggableCommit.new(@github, TAGGED)
+  def commit
+    line = Cutter::RunLine.new(Cutter::Project.new("CHANGELOG.md"), PatchRepository::BRANCH)
+    Cutter::TaggableCommit.new(@github, TAGGED, line)
+  end
 end

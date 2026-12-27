@@ -40,8 +40,17 @@ class TagLatestTest < Minitest::Test
     assert latest?("invoice/v1.0.1", releases: %w[invoice/v1.1.0])
   end
 
+  def test_is_not_latest_for_a_packages_patch_below_1_0_0_and_below_a_higher_one_of_the_package
+    refute latest?("invoice/v0.11.2", releases: %w[invoice/v0.12.0])
+  end
+
+  def test_is_latest_for_a_packages_highest_0_12_release
+    assert latest?("invoice/v0.12.1", releases: %w[invoice/v0.12.0])
+  end
+
   def test_is_not_latest_for_a_name_that_is_no_version
     refute latest?("v1.0")
+    refute latest?("invoice/v1.0")
   end
 
   private

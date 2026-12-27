@@ -16,7 +16,7 @@ class ReleaseCommandPackageReleaseBranchMinorTest < PackageCommandTestCase
     status = run_with(BRANCH)
 
     assert_equal [0, "4f2a9c1 can't release as invoice/v1.1.0: it is not on trunk, and Cutter releases a package's " \
-                     "tag from a release branch only for a patch from 1.0.0 on.\n", NOTHING],
+                     "tag from a release branch only for a patch.\n", NOTHING],
                  [status, summary, outputs]
   end
 end

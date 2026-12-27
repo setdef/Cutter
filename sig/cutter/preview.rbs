@@ -26,8 +26,9 @@ module Cutter
     # The commit's full SHA.
     attr_reader sha: String
 
-    # Asks `github` about the commit whose full SHA is `sha`.
-    def initialize: (_GitHub github, String sha) -> void
+    # Asks `github` about the commit whose full SHA is `sha`, for a run for
+    # the branch of `line`.
+    def initialize: (_GitHub github, String sha, RunLine line) -> void
 
     # Returns the tag `project` releases the commit as: the highest tag of
     # the project on the commit that is of 1.0.0 or that GitHub has a
@@ -39,16 +40,36 @@ module Cutter
     # tag is on the commit.
     def release_tag: (NewChanges news, Project project) -> Tag
 
-    # Returns why a tag of the version of `tag` can't be pushed on the
-    # commit, such as `the tag v1.0.1 exists already` or `it is on no branch
-    # Cutter releases from`, or nil when it can. Asks `news` whether another
+    # Returns why the run can't release the commit as `tag`, such as `the tag
+    # v1.0.1 exists already`, `it is on no branch Cutter releases from`, or
+    # what RunLine#problem says, or nil when it can. A tag that
+    # #release_tag finds on the commit passes RunLine#problem. Asks `news` whether another
     # commit has a tag of that version, which asks GitHub nothing more than
     # `news` has asked already, and only when none does, asks GitHub which
     # branch the commit is on: one request for a tag of trunk, and two for
-    # a patch from 1.0.0 on that trunk lacks.
+    # a patch that trunk lacks.
     def problem: (Tag tag, NewChanges news) -> String?
 
     @github: _GitHub
+    @line: RunLine
+
+    private def named: (NewChanges news) -> Tagged?
+  end
+
+  # The release line that a run for a branch is for, when the branch is one
+  # of a project's.
+  class RunLine
+    # The run for the branch named `branch`, as a line of `project`.
+    def initialize: (Project project, String branch) -> void
+
+    # Returns why a run for a line below 1.0.0 can't release `tag`, such as
+    # `a run for release/0.11 releases only patches of 0.11`, when the tag's
+    # version is no patch of the line. Returns nil for a patch of the line,
+    # and for any other branch.
+    def problem: (Tag tag) -> String?
+
+    @project: Project
+    @branch: String
   end
 
   # What a commit on trunk or a release branch would release as, said in a

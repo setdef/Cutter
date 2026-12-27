@@ -6,6 +6,7 @@ require_relative "branch_release"
 require_relative "earlier_release"
 require_relative "new_changes"
 require_relative "previews"
+require_relative "run_line"
 require_relative "taggable_commit"
 
 module Cutter
@@ -19,7 +20,7 @@ module Cutter
     def preview = Previews.of(previews)
 
     def previews
-      @previews ||= projects.map { AwaitingPreview.new(NewChanges.at(@github, it, commit), it, taggable, @github) }
+      @previews ||= projects.map { AwaitingPreview.new(NewChanges.at(@github, it, commit), it, taggable(it), @github) }
     end
 
     def report(step, err, checkouts)
@@ -33,8 +34,10 @@ module Cutter
 
     def commit = @env.fetch("GITHUB_SHA")
 
-    def taggable = TaggableCommit.new(@github, commit)
+    def taggable(project) = TaggableCommit.new(@github, commit, RunLine.new(project, branch))
 
-    def projects = BranchProjects.new(@env.settings.packages, @env.fetch("GITHUB_REF_NAME")).to_a
+    def branch = @env.fetch("GITHUB_REF_NAME")
+
+    def projects = BranchProjects.new(@env.settings.packages, branch).to_a
   end
 end

@@ -77,8 +77,8 @@ module Cutter
     # included.
     LINE: Regexp
 
-    # Matches the end of the name of a patch's tag from 1.0.0 on, a package's
-    # included, with no prerelease part.
+    # Matches the end of the name of a patch's tag, a package's included,
+    # with no prerelease part.
     PATCH: Regexp
 
     # Reads the run from `env`, and asks `github` for the default branch's

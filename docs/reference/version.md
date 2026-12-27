@@ -43,7 +43,7 @@ The `changelog` and `packages` inputs are deprecated, and a later major version 
 
 | The run is for | `version` |
 | - | - |
-| A push of a tag named `v` plus a version, or a package's tag prefix, `v`, and a version, or the same without the `v` with [`tags-without-v`](release.md#tags-without-v) | The tag's version. The run asks GitHub for [the settings file](release.md#the-settings-file), whose packages say which package the tag is of, and, for a tag of a patch from 1.0.0 on, whether the commit is on trunk, and if it isn't, for the settings file on your default branch. |
+| A push of a tag named `v` plus a version, or a package's tag prefix, `v`, and a version, or the same without the `v` with [`tags-without-v`](release.md#tags-without-v) | The tag's version. The run asks GitHub for [the settings file](release.md#the-settings-file), whose packages say which package the tag is of, and, for a tag of a patch, whether the commit is on trunk, and if it isn't, for the settings file on your default branch. |
 | A push to, or `workflow_dispatch` on, trunk or a `release/X.Y` branch, or a package's release branch | The version the commit would release as, when the changelog lists something new and a tag of that version could be released from the commit. For a commit that the tag `v1.0.0` is on, that is 1.0.0, before the run for that tag has published it and after. Otherwise empty, as the release workflow's [summary of a run on a branch](release.md#the-summary-of-a-run-on-a-branch) says why. With two or more packages, empty, and `versions` holds each package's. |
 | Any other branch, or a tag whose name isn't a version's | Empty. |
 

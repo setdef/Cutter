@@ -22,7 +22,7 @@ class ReleaseCommandPackageStopTest < PackageCommandTestCase
     run_with
 
     assert_equal "invoice/v0.4.0 points at 4f2a9c1, which is not on trunk, and Cutter releases a package's tag " \
-                 "from a release branch only for a patch from 1.0.0 on\n", summary
+                 "from a release branch only for a patch\n", summary
   end
 
   def test_stops_a_package_patch_tag_on_the_projects_release_branch

@@ -6,10 +6,10 @@ require_relative "unusable_settings"
 
 module Cutter
   class RunNames
-    # The end of a release line's branch, and of the tag of a patch from
-    # 1.0.0 on, which is released from one.
+    # The end of a release line's branch, and of a patch's tag, which may be
+    # released from one.
     LINE = %r{release/(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\z}
-    PATCH = /(?<![\d.])[1-9]\d*\.\d+\.[1-9]\d*\z/
+    PATCH = /(?<![\d.])\d+\.\d+\.[1-9]\d*\z/
 
     def initialize(env, github)
       @env = env

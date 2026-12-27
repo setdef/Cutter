@@ -69,7 +69,7 @@ Cutter refuses a file with a `package` beside `packages`, with an identifier and
 For each release in the `releases` input, in its order:
 
 1. It leaves out a pre-release, such as `v2.0.0-beta.1`, with a notice, since WinGet would give it to everyone.
-2. It asks which versions WinGet has, and which one your open request adds. It proposes nothing when WinGet has the version, or has or gets a higher one. A patch of an older version from 1.0.0 on, such as 1.0.1 after 1.1.0, still goes out.
+2. It asks which versions WinGet has, and which one your open request adds. It proposes nothing when WinGet has the version, or has or gets a higher one. A patch of an older version, such as 1.0.1 after 1.1.0, still goes out.
 3. It writes the version's **manifests,** the files that tell WinGet about it: [What the manifests say](#what-the-manifests-say).
 4. It has WinGet check them, with `winget validate`.
 5. It puts them on a branch of the account's fork, and opens a request. When a request for an earlier version is open, the version goes into that one, which keeps its place and its review. A patch of an older version gets a request of its own.

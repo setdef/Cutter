@@ -14,12 +14,14 @@ class VersionTest < Minitest::Test
     assert_equal %w[0.9.0 0.9.1 0.10.0 1.0.0], versions.sort.map(&:to_s)
   end
 
-  def test_names_the_release_branch_of_a_patch_from_1_0_0_on
-    assert_equal(["release/1.0", "release/12.30"], %w[1.0.1 12.30.4].map { Cutter::Version.parse(it).release_branch })
+  def test_names_the_release_branch_of_a_patch
+    branches = %w[1.0.1 12.30.4 0.4.1].map { Cutter::Version.parse(it).release_branch }
+
+    assert_equal ["release/1.0", "release/12.30", "release/0.4"], branches
   end
 
   def test_names_no_release_branch_for_any_other_version
-    assert_equal([nil, nil, nil], %w[1.1.0 2.0.0 0.4.1].map { Cutter::Version.parse(it).release_branch })
+    assert_equal([nil, nil, nil], %w[1.1.0 0.4.0 1.0.1-beta.1].map { Cutter::Version.parse(it).release_branch })
   end
 
   def test_is_stable_from_1_0_0_on

@@ -130,7 +130,7 @@ A [tag ruleset](../how-to/release-1.0.md) that targets exactly `v1.0.0` lists th
 
 That ruleset's target doesn't match any package's tag. In a repository of several packages, each package's 1.0.0 tag, such as `invoice/v1.0.0`, needs a separate target in the ruleset, or anyone who may push tags can release that package's 1.0.0: [Keep each package's 1.0.0 a person's](../how-to/release-packages.md#keep-each-packages-100-a-persons).
 
-A package's patch after its 1.0.0, such as `invoice/v1.0.1`, is released from the package's release branch, `invoice/release/1.0`, by the branch's passing run or by a pushed tag, as every release after 1.0.0 is. Anyone who may push branches can push a branch with that name, as anyone can push `release/1.0`. Cutter releases the version only when its commit is on trunk or on that branch and its CI run passed.
+A package's patch of an older version, such as `invoice/v1.0.1`, is released from the package's release branch, `invoice/release/1.0`, by the branch's passing run or by a pushed tag. Anyone who may push branches can push a branch with that name, as anyone can push `release/1.0`. Cutter releases the version only when its commit is on trunk or on that branch and its CI run passed.
 
 Cutter doesn't check who pushed a tag. GitHub enforces the ruleset at the push, before any workflow runs.
 

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- You can release a fix for an older version below 1.0.0. With trunk at 0.12, commit the fix on the branch `release/0.11`, and its passing run releases the next patch, such as `v0.11.2`, with no tag pushed. A run for such a branch releases patches of that version alone. The branch's workflows have to pin this release of Cutter or a later one: [What a run does](docs/reference/release.md#what-a-run-does).
+
+### Changed
+
+- The WinGet workflow proposes a patch of an older version below 1.0.0 too, such as 0.11.2 after 0.12.0, in a request of its own, as it does from 1.0.0 on.
+
 ## [2.8.0] - 2026-12-27
 
 ### Added

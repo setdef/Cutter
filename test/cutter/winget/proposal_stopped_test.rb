@@ -13,7 +13,7 @@ class WinGetProposalStoppedTest < WinGetTestCase
   def test_leaves_a_version_older_than_the_newest
     github.published("0.5.0")
 
-    assert_equal ["WinGet has or gets a newer version than Acme.Invoice 0.4.1.", []], [propose("0.4.1"), writes]
+    assert_equal ["WinGet has or gets a newer version than Acme.Invoice 0.4.0.", []], [propose("0.4.0"), writes]
   end
 
   def test_stops_when_winget_refuses_the_manifests

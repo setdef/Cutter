@@ -31,8 +31,8 @@ class ReleaseBranchTest < Minitest::Test
     assert_equal "v1.1.0 points at 4f2a9c1, which is on no branch Cutter releases from", on("release/1.1", "v1.1.0")
   end
 
-  def test_stops_a_patch_before_1_0_0_on_a_release_branch
-    assert_equal "v0.4.1 points at 4f2a9c1, which is on no branch Cutter releases from", on("release/0.4", "v0.4.1")
+  def test_finds_a_patch_before_1_0_0_on_the_release_branch_of_its_minor_version
+    assert_nil on("release/0.4", "v0.4.1")
   end
 
   def test_stops_a_patch_on_the_release_branch_of_another_minor_version
