@@ -8,7 +8,7 @@ on:
           The release workflow's releases output, as needs.release.outputs.releases gives it: a JSON object that
           maps the tag prefix of each release the run published to its tag, version, and commit. For each release,
           Cutter pushes every file of the release GitHub published whose name ends in .gem to RubyGems.org, with
-          trusted publishing. {} pushes nothing. A value that is no such object stops the run.
+          trusted publishing. {} pushes nothing. For a value that is no such object, Cutter files an issue.
         required: true
         type: string
       environment:

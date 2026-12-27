@@ -17,7 +17,7 @@ module Cutter
 
     def run(artifact, publishing)
       ToldReleases.new(@desk, @step, UnpublishedPackages)
-                  .settle(@releases, [UnpublishedPackages::UNREAD]) { it.publish(artifact, publishing) }
+                  .settle(@releases, [UnpublishedPackages::UNREAD.key]) { it.publish(artifact, publishing) }
     end
   end
 end

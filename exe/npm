@@ -42,7 +42,7 @@ begin
 rescue ArgumentError => e
   # The build cop reverts a commit for a job that fails, so this is an issue.
   step_out.warning(e.message)
-  exit desk.settle([Cutter::UnpublishedPackages.unread(e.message)], [], 0)
+  exit desk.settle([Cutter::UnpublishedPackages::UNREAD.concern(e.message)], [], 0)
 end
 exit step.run(artifact, publishing) unless step.none?
 Cutter::Npm::Preview.new(registry, step_out).show(artifact)

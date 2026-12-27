@@ -53,12 +53,8 @@ module Cutter
     # The page that describes the npm workflow, which an issue links.
     REFERENCE: String
 
-    # The key of the issue that .unread gives.
-    UNREAD: String
-
-    # Returns the concern of a `releases` input that Cutter can't read, for
-    # `problem`.
-    def self.unread: (String problem) -> Issues::Concern
+    # What a person hears of a `releases` input that Cutter can't read.
+    UNREAD: UnreadReleases
 
     # Returns what a warning says of `release`, before the problem.
     def self.failure: (NpmRelease release) -> String

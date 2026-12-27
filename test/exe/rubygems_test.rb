@@ -36,8 +36,8 @@ class RubyGemsExeTest < Minitest::Test
     assert_equal ["::add-mask::id.token\n", "::add-mask::rubygems_key\n"], RUN.out.lines.grep(/add-mask/)
   end
 
-  def test_stops_for_a_releases_input_it_cant_read
-    assert_equal [1, "::error::#{Cutter::ReleasesOutput::UNREAD}\n"],
+  def test_warns_of_a_releases_input_it_cant_read
+    assert_equal [0, "::warning::#{Cutter::ReleasesOutput::UNREAD}\n"],
                  RubyGemsRun.run("[]").to_h.values_at(:status, :out)
   end
 end
