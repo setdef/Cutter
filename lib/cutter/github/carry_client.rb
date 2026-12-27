@@ -22,7 +22,7 @@ module Cutter
         TipRun.new(runs.fetch("workflow_runs").first || {}).verdict
       end
 
-      def lacks?(tip, commit) = %w[ahead diverged].include?(comparison(tip, commit))
+      def lacks?(tip, commit) = %w[ahead diverged].include?(compared(tip, commit).json.fetch("status"))
     end
   end
 end

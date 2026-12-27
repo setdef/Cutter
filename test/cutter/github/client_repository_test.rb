@@ -53,6 +53,9 @@ class GitHubClientRepositoryTest < ClientTestCase
   private
 
   def compare(base, head, status)
-    stand_in.on("GET #{REPO}/compare/#{base}...#{head}?per_page=1", { status: })
+    fork = { sha: "0" * 40 }
+    commit = { sha: base, commit: { message: "feat: read CSV" }, parents: [fork] }
+    stand_in.on("GET #{REPO}/compare/#{base}...#{head}?per_page=1",
+                { status:, base_commit: commit, merge_base_commit: fork })
   end
 end

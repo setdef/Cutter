@@ -35,23 +35,7 @@ module Cutter
         pages.flatten.to_h { |tag| [tag.fetch("name"), tag.fetch("commit").fetch("sha")] }
       end
 
-      def ancestor?(commit, descendant)
-        # GitHub compares `base...head` as `git log base..head` would, and
-        # says `ahead` when `head` has commits `base` lacks and lacks none of
-        # its.
-        comparison(commit, descendant) == "ahead"
-      end
-
       def branch(name) = BranchRef.new(connection, repository, name)
-
-      def on_branch?(commit, branch) = contains?(branch, commit)
-
-      def contains?(head, commit)
-        # GitHub answers 404 for a branch or a commit the repository doesn't
-        # have, such as a release branch nobody cut.
-        compared = get("compare/#{commit}...#{RepositoryPath.new(head)}?per_page=1").found_json
-        %w[ahead identical].include?(compared&.fetch("status"))
-      end
 
       def file(path, commit)
         query = URI.encode_www_form(ref: commit)
@@ -68,12 +52,6 @@ module Cutter
       def get(path) = @connection.request("GET", "#{@repository}/#{path}")
 
       def call(method, path, **body) = @connection.request(method, "#{@repository}/#{path}", body:).json
-
-      def comparison(base, head)
-        # One commit of the comparison is enough to read its status, and
-        # fewer make a shorter answer.
-        get("compare/#{base}...#{head}?per_page=1").json.fetch("status")
-      end
     end
   end
 end

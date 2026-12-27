@@ -1025,6 +1025,11 @@ module Cutter
       # holds `other`'s SHA.
       def names?: (Commit other) -> bool
 
+      # Returns the full SHA of the commit that this one writes versions into,
+      # its one parent, or nil when it isn't one of Cutter's version commits,
+      # by its subject.
+      def version_base: () -> String?
+
       # Returns why the build cop never reverts the commit, or nil: it is a
       # merge commit, a revert by its subject, a commit Cutter wrote (see
       # CutterCommit#refusal), or its message has a line `This reverts

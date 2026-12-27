@@ -32,6 +32,8 @@ module Cutter
 
       def names?(other) = named.include?(other.sha)
 
+      def version_base = (parent if @parents.one? && CutterCommit::VERSION.match?(subject))
+
       def refusal
         return "it is a merge commit" if @parents.size > 1
         return "it is a revert" if REVERT.match?(subject)

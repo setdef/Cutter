@@ -140,7 +140,15 @@ The caller's build writes the version into what it builds, before the release jo
 
 A run releases a project's commit only when no tag of the project sits on a later commit, so an older run that ends late can't release below a newer tag; and when the version job's record, the run's other jobs, and the artifact all agree. A hold is a notice, a warning, or a line of the summary, and the job succeeds, since nobody asked for this release.
 
-A `v1.0.0` tag with no release holds back the commits after it too ([setdef/Cutter#151](https://github.com/setdef/Cutter/issues/151)): only the run for the tag releases 1.0.0, and a later commit released meanwhile would ship its entries as the next version. Only the highest tag before the commit counts. A tag on no branch is before no commit, which keeps a tag that a rebase stranded from holding the project forever, and a project's `v1.0.0` from before it used Cutter, with higher tags after it, holds nothing though GitHub may have no release of it. The hold is part of the preview, not one of the release's checks, so the version workflow outputs an empty version for a build that Cutter won't release, and one package's tag doesn't stop another's version commit.
+A `v1.0.0` tag with no release holds back the commits after it too ([setdef/Cutter#151](https://github.com/setdef/Cutter/issues/151)): only the run for the tag releases 1.0.0, and a later commit released meanwhile would ship its entries as the next version. Only the highest tag before the commit counts. A tag on no branch is before no commit, which keeps a tag that a rebase stranded from holding the project forever, and a project's `v1.0.0` from before it used Cutter, with higher tags after it, holds nothing though GitHub may have no release of it. One tag on no branch does count: that of a version commit of Cutter's, which has nothing over its parent but the version, so it stands [where its parent stands](#a-version-commit-that-no-branch-holds). The hold is part of the preview, not one of the release's checks, so the version workflow outputs an empty version for a build that Cutter won't release, and one package's tag doesn't stop another's version commit.
+
+### A version commit that no branch holds
+
+A version commit may be released from the commit that a run tested, after the branch has gone on from there ([setdef/Cutter#259](https://github.com/setdef/Cutter/issues/259)). `GitHub::Comparison` says where such a commit stands, so every question of history has one answer: the release before a commit, the branch of a tag, and trunk's newest release.
+
+- **By the commit, not its tag's name.** Its subject is Cutter's and it has one parent. A person's tag beside the branch, or one that a rebase stranded, still counts for nothing.
+- **In the one answer that Cutter asks for already.** GitHub's comparison of two commits gives the commit where their histories part, and the parents and the message of the first. Asking for the commit apart lost: it costs a request for each tag.
+- **`cutter` asks git the same of a clone,** in `MergedTags`. `git tag --merged` leaves such a tag out.
 
 ### What the branch holds back
 

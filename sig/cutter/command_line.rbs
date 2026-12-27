@@ -1025,6 +1025,51 @@ module Cutter
       private def under: (String folder) -> Array[String]
     end
 
+    # A tag of a clone on a commit that the history of the commit checked out
+    # lacks.
+    class OffBranchTag
+      # What git gives of a tag: its name, and the SHA, the parents, and the
+      # subject of its commit, each after a NUL.
+      FORMAT: String
+
+      # Returns each such tag of the clone that `git`'s folder is in.
+      def self.listed: (TracedGit git) -> Array[OffBranchTag]
+
+      # Holds what git gives of the tag, by FORMAT.
+      def initialize: (Array[String] fields) -> void
+
+      # Returns the tag's name.
+      def name: () -> String
+
+      # Returns the commit that the tag's commit writes versions into, by its
+      # full SHA, or nil when that isn't one of Cutter's version commits.
+      def base: () -> String?
+
+      @fields: Array[String]
+
+      private def parents: () -> Array[String]
+    end
+
+    # The tags of a clone that a run for its next commit would count as before
+    # it.
+    class MergedTags
+      # The most commits it hands git on one command line.
+      LIMIT: Integer
+
+      # Asks `git`, whose folder is in the clone.
+      def initialize: (TracedGit git) -> void
+
+      # Returns the name of each tag on the commit checked out or one before
+      # it, and of each on a version commit that no branch holds and whose
+      # parent is one of those, or none when there is no commit.
+      def names: () -> Array[String]
+
+      @git: TracedGit
+
+      private def standing: () -> Array[String]
+      private def apart_from_head: (Array[String] commits) -> Array[String]
+    end
+
     # The git repository `cutter` works in.
     class Repository
       # Finds the repository that holds `folder`, writes each git command,
@@ -1053,7 +1098,7 @@ module Cutter
       def tags: () -> Array[String]
 
       # Returns the name of each tag on the commit checked out or one before
-      # it, or none when there is no commit. Raises Refusal as #root does.
+      # it, as MergedTags#names does. Raises Refusal as #root does.
       def merged_tags: () -> Array[String]
 
       # Returns the clone's branches. Raises Refusal as #root does.

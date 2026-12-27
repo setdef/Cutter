@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "uri"
+require_relative "comparisons"
 require_relative "drafts"
 require_relative "history_reads"
 require_relative "repository"
@@ -10,6 +11,7 @@ require_relative "workflow_folder"
 module Cutter
   module GitHub
     class Client < Repository
+      include Comparisons
       include HistoryReads
       include RunQuestions
 

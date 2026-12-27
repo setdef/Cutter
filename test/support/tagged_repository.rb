@@ -45,7 +45,38 @@ class TaggedRepository
 
   def tag(names) = names.each { git("tag", it) }
 
+  def beside(*commits)
+    # Commits that trunk doesn't hold, each on the one before, the first on
+    # trunk's tip: the subject of each, and its annotated tag.
+    git("switch", "--quiet", "--detach")
+    commits.each_slice(2) { |subject, tag| empty(subject).annotate(tag) }
+    git("switch", "--quiet", "trunk")
+    self
+  end
+
+  def onward = empty("feat: go on")
+
+  def shallow(subject, tag)
+    # As #beside, in a clone whose history ends at the tagged commit.
+    beside(subject, tag)
+    File.write(File.join(@folder, ".git", "shallow"), commit_of(tag))
+  end
+
+  protected
+
+  def annotate(name)
+    git(*SETTINGS, "tag", "--annotate", "-m", name, name)
+    self
+  end
+
   private
+
+  def empty(subject)
+    git(*SETTINGS, "commit", "--quiet", "--allow-empty", "-m", subject)
+    self
+  end
+
+  def commit_of(tag) = IO.popen(["git", "-C", @folder, "rev-parse", "#{tag}^{commit}"], &:read)
 
   def git(*) = system("git", *, chdir: @folder, exception: true)
 end

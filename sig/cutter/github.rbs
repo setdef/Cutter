@@ -158,24 +158,9 @@ module Cutter
       # tags. One request for each page.
       def tags: () -> Hash[String, String]
 
-      # Returns true when the commit `commit` comes before the commit or
-      # branch `descendant` in its history, and is not the same commit. One
-      # request.
-      def ancestor?: (String commit, String descendant) -> bool
-
       # Returns the branch named `name`, with the run's token. Asks GitHub
       # nothing yet.
       def branch: (String name) -> BranchRef
-
-      # Returns true when the commit `commit` is the tip of the branch named
-      # `branch` or comes before it in its history, and false when it isn't
-      # or the repository has no such branch. One request.
-      def on_branch?: (String commit, String branch) -> bool
-
-      # Returns true when the commit `commit` is `head`, a commit or a branch,
-      # or comes before it in its history, and false when it isn't or the
-      # repository has no such commit or branch. One request.
-      def contains?: (String head, String commit) -> bool
 
       # Returns the text of the file at `path`, from the repository's root,
       # at the commit `commit`, decoded as UTF-8 with each invalid byte
@@ -198,7 +183,6 @@ module Cutter
       private attr_reader repository: String
       private def get: (String path) -> Response
       private def call: (String method, String path, **untyped body) -> untyped
-      private def comparison: (String base, String head) -> String
     end
 
     # The requests about a repository's commits that several clients make.
@@ -256,6 +240,7 @@ module Cutter
     # The repository and the CI run a release is for, on GitHub: Cutter's
     # _GitHub, over a Connection.
     class Client < Repository
+      include Comparisons
       include HistoryReads
       include RunQuestions
 
@@ -825,6 +810,52 @@ module Cutter
       @refs: ^() -> Connection
 
       private def post: (Connection connection, String path, **untyped body) -> untyped
+    end
+
+    # The questions about where a commit stands that Cutter asks of GitHub's
+    # compare endpoint.
+    module Comparisons : Repository
+      # Returns true when the commit `commit` comes before the commit or
+      # branch `descendant` in its history, and is not the same commit, as
+      # Comparison#before? says. One request.
+      def ancestor?: (String commit, String descendant) -> bool
+
+      # Returns true when the commit `commit` is the tip of the branch named
+      # `branch` or comes before it in its history, as Comparison#held? says,
+      # and false when it isn't or the repository has no such branch. One
+      # request.
+      def on_branch?: (String commit, String branch) -> bool
+
+      # Returns true when the commit `commit` is `head`, a commit or a branch,
+      # or comes before it in its history, as Comparison#held? says, and
+      # false when it isn't or the repository has no such commit or branch.
+      # One request.
+      def contains?: (String head, String commit) -> bool
+
+      private def compared: (String base, _ToS head) -> Response
+    end
+
+    # GitHub's comparison of a commit, its base, with another commit or a
+    # branch, its head. Cutter may release a version commit that no branch
+    # holds, on a commit that trunk has gone on from. Such a base has nothing
+    # over its parent but the version, so it counts as standing where its
+    # parent stands.
+    class Comparison
+      # Reads `json`, the answer of GitHub's compare endpoint.
+      def initialize: (Hash[String, untyped] json) -> void
+
+      # Returns true when the base comes before the head: in the head's
+      # history, or as a version commit on a commit that comes before the head.
+      def before?: () -> bool
+
+      # Returns true when the base is the head or in its history, or is a
+      # version commit on the head or on a commit in its history.
+      def held?: () -> bool
+
+      @json: Hash[String, untyped]
+
+      private def stands?: () -> bool
+      private def status: () -> String
     end
 
     # The history between two commits, and what one commit changed.
