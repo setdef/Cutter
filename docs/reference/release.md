@@ -542,7 +542,7 @@ Two kinds of run of the `release` job carry fixes, after the record step:
 | The run | What it carries |
 | - | - |
 | One that published a release from trunk, whether for a tag you pushed or with no tag pushed | That release's fixes, onto every living line below it, each of a kind the line takes, cutting the branch of a line that has none. |
-| A run for a line's branch whose other jobs all passed, on the line's tip | Every fix the line lacks of trunk's newest release, of a kind it takes, onto that line, while the policy keeps it living. |
+| A run for a line's branch, on the line's tip, whose other jobs each passed or were skipped | Every fix the line lacks of trunk's newest release, of a kind it takes, onto that line, while the policy keeps it living. |
 
 A line lacks each fix on trunk since its branch began, or since its newest tag when it has no branch, up to trunk's newest release, whose SHA is in no line `(cherry picked from commit SHA)` of a commit on the line, as `git cherry-pick -x` writes it. A fix that a person cherry-picked onto the line with `-x` counts as carried, and so does one the build cop reverted there. A fix that trunk itself reverted before the release isn't carried, since trunk's release no longer has its change. The fix's SHA is in a line `This reverts commit SHA.` in the message of a commit of the release. When trunk applies the fix again, as by reverting the revert, the commit that does so is the fix.
 
@@ -557,7 +557,7 @@ For each line with a branch, the run looks at the CI run on the line's tip first
 | Failed, and the tip reverts a fix Cutter carried, with another fix Cutter carried left above the line's last passing run | Nothing. The build cop reverts the fix that is left, and the next CI run on the tip tells. |
 | Failed for any other cause, or the tip reverts a fix Cutter carried and no other is left above the line's last passing run | Nothing, and doesn't start a CI run there: the line is broken. |
 
-In a run for the line's branch, another job of the run that ended without passing means the tip failed. Cutter doesn't carry anything or file an issue, and the summary says `release/1.0 carries nothing from its CI run on 3d9e0f2, whose other jobs didn't pass.` The build cop reverts a red line's fix, and a red line's issue is a separate matter: [A broken line](#a-broken-line).
+In a run for the line's branch, another job of the run that failed or was canceled means the tip failed. Cutter doesn't carry anything or file an issue, and the summary says `release/1.0 carries nothing from its CI run on 3d9e0f2, whose other jobs didn't pass.` The build cop reverts a red line's fix, and a red line's issue is a separate matter: [A broken line](#a-broken-line).
 
 ### What a carried fix looks like
 

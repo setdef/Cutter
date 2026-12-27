@@ -15,7 +15,7 @@ module Cutter
         @carrier.github.branch(line.branch).commit == line.tip
       return RedRun.new(line) if others.any?(&:failed?)
 
-      @carrier.onto(line, released, others.all?(&:passed?) ? :passed : :running)
+      @carrier.onto(line, released, others.all?(&:green?) ? :passed : :running)
     end
 
     private
