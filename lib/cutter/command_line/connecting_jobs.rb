@@ -8,6 +8,8 @@ require_relative "workflow_file"
 module Cutter
   module CommandLine
     class ConnectingJobs
+      class Missing < Refusal; end
+
       # A value that GitHub works out only in a run.
       EXPRESSION = "${{"
 
@@ -21,9 +23,11 @@ module Cutter
         @sought = sought
       end
 
+      def to_a = WorkflowCalls.names(@root).flat_map { called(it) }
+
       def sole
-        found = WorkflowCalls.names(@root).flat_map { called(it) }.uniq(&:to_a)
-        raise Refusal, none if found.empty?
+        found = to_a.uniq(&:to_a)
+        raise Missing, none if found.empty?
         raise ConnectedJob.differing(found, @sought) if found.size > 1
 
         found.fetch(0)

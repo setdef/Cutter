@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "uri"
+require_relative "task"
 require_relative "undoing"
 
 module Cutter
@@ -12,7 +13,15 @@ module Cutter
 
       def initialize(hub, repository, name)
         @gh = hub
+        @name = name
         @path = "repos/#{repository}/environments/#{URI.encode_uri_component(name)}"
+      end
+
+      def task(rules)
+        shown = rules.map { it.fetch(:name) }.join(", ")
+        Task.new("environment #{@name}", "make it for runs of #{shown} alone, unless it is there", "it is there") do
+          set(rules)
+        end
       end
 
       def set(rules)

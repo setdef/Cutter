@@ -337,6 +337,10 @@ module Cutter
     # A repository's jobs that call one of Cutter's workflows, or have a step
     # with one of its actions, for a channel.
     class ConnectingJobs
+      # No workflow has the job.
+      class Missing < Refusal
+      end
+
       # What an expression of GitHub's starts with.
       EXPRESSION: String
 
@@ -346,8 +350,12 @@ module Cutter
       # Reads the workflows at `root` for the jobs that have `sought`.
       def initialize: (String root, _Called sought) -> void
 
+      # Returns every job, in the order of the workflows' names. Raises Refusal
+      # as #sole does, but for the number of jobs.
+      def to_a: () -> Array[ConnectedJob]
+
       # Returns the one job, or one of several that a channel can't tell
-      # apart. Raises Refusal for none, for several that differ, for an
+      # apart. Raises Missing for none, Refusal for several that differ, for an
       # environment that is an expression, and as WorkflowFile#jobs does.
       def sole: () -> ConnectedJob
 
@@ -357,6 +365,25 @@ module Cutter
       private def called: (String name) -> Array[ConnectedJob]
       private def environment: (String name, Hash[untyped, untyped] job) -> String
       private def none: () -> String
+    end
+
+    # The secret of the repository's that a job passes to Cutter's workflow.
+    class NamedSecret
+      # Matches the value of a job's secret that is one of the repository's.
+      FORM: Regexp
+
+      # Reads the secret that `job` passes as `key`, whose name is usually
+      # `usual`.
+      def initialize: (ConnectedJob job, String key, String usual) -> void
+
+      # Returns the secret's name. Raises Refusal when the job passes none.
+      def name: () -> String
+
+      @job: ConnectedJob
+      @key: String
+      @usual: String
+
+      private def missing: () -> String
     end
 
     # What a channel compares of the job that publishes to it.

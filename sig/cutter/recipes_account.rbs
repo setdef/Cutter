@@ -81,9 +81,6 @@ module Cutter
 
     # What the project's job asks for.
     class Wanted
-      # Matches the value of a job's secret that is one of the repository's.
-      SECRET: Regexp
-
       # Matches a repository's owner and name.
       REPOSITORY: Regexp
 
@@ -101,8 +98,6 @@ module Cutter
       @job: CommandLine::ConnectedJob
       @kind: Kind
       @secret: String
-
-      private def named: () -> String
 
       private def repository: (String owner) -> String
 
@@ -311,12 +306,16 @@ module Cutter
       # Reaches the environment `name` of `repository` through `hub`.
       def initialize: (_Gh hub, String repository, String name) -> void
 
+      # Returns the task that does what #set does.
+      def task: (Array[Hash[Symbol, String]] rules) -> Task
+
       # Makes the environment with `rules`, each a pattern of names of branches
       # or tags, unless it is there. Leaves none with half of the rules. Raises
       # Unpublishable as Said#check does.
       def set: (Array[Hash[Symbol, String]] rules) -> void
 
       @gh: _Gh
+      @name: String
       @path: String
 
       private def make: (Array[Hash[Symbol, String]] rules) -> void
@@ -486,9 +485,6 @@ module Cutter
       # What a person hears who doesn't say yes.
       NO: String
 
-      # What a person hears whose gh has no login.
-      LOGIN: String
-
       # Asks on `console`, once `hub` can act.
       def initialize: (CommandLine::Console console, _Gh hub) -> void
 
@@ -501,6 +497,15 @@ module Cutter
       @gh: _Gh
 
       private def keyed: (String owner) -> void
+    end
+
+    # The login of a person's gh.
+    module Login
+      # What a person hears whose gh has none.
+      MISSING: String
+
+      # Raises CommandLine::Refusal unless `hub` has one.
+      def self.check: (_Gh hub) -> void
     end
 
     # What the command will do, as CommandLine::_Plan.

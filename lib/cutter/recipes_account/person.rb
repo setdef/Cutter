@@ -4,13 +4,13 @@ require_relative "../command_line/prompt"
 require_relative "../command_line/refusal"
 require_relative "../command_line/relayed"
 require_relative "allowing"
+require_relative "login"
 
 module Cutter
   module RecipesAccount
     class Person
       ASKED = "Do all of this on GitHub? [y/N] "
       NO = "nothing changed, since you didn't answer y"
-      LOGIN = "gh has no login for github.com; run gh auth login, then run this again"
 
       def initialize(console, hub)
         @prompt = CommandLine::Prompt.new(console)
@@ -19,8 +19,7 @@ module Cutter
 
       def agree(owner)
         @prompt.check("your yes")
-        raise CommandLine::Refusal, LOGIN unless @gh.run(%w[auth status --hostname github.com]).done?
-
+        Login.check(@gh)
         CommandLine::Relayed.refusing { keyed(owner) }
         raise CommandLine::Refusal, NO unless @prompt.line(ASKED).strip.match?(/\Ay(?:es)?\z/i)
       end

@@ -1,13 +1,12 @@
 # frozen_string_literal: true
 
+require_relative "../command_line/named_secret"
 require_relative "../command_line/refusal"
 require_relative "setup"
 
 module Cutter
   module RecipesAccount
     class Wanted
-      # The value of a job's secret that names one of the repository's.
-      SECRET = /\A\$\{\{\s*secrets\.(?<name>[A-Za-z_]\w*)\s*\}\}\z/
       # A repository's owner and name.
       REPOSITORY = %r{\A[\w.-]+/[\w.-]+\z}
 
@@ -15,7 +14,7 @@ module Cutter
         @job = job
         @kind = kind
         # What the job lacks shows before anything asks the network.
-        @secret = named
+        @secret = CommandLine::NamedSecret.new(job, kind.key, kind.secret).name
       end
 
       def workflow = @job.workflow
@@ -26,13 +25,6 @@ module Cutter
       end
 
       private
-
-      def named
-        key = @kind.key
-        SECRET.match(@job.given("secrets", key))&.[](:name) ||
-          raise(CommandLine::Refusal, "the job in #{@job.place} passes no secret of yours as #{key}; give it " \
-                                      "#{key}: ${{ secrets.#{@kind.secret} }} under secrets:, and run this again")
-      end
 
       def repository(owner)
         given = @job.given("with", @kind.place)

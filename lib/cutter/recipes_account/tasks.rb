@@ -23,13 +23,7 @@ module Cutter
         end
       end
 
-      def guard(rules)
-        name = @setup.environment
-        shown = rules.map { it.fetch(:name) }.join(", ")
-        Task.new("environment #{name}", "make it for runs of #{shown} alone, unless it is there", "it is there") do
-          Guard.new(@gh, @setup.project, name).set(rules)
-        end
-      end
+      def guard(rules) = Guard.new(@gh, @setup.project, @setup.environment).task(rules)
 
       def right
         repository = @setup.repository
