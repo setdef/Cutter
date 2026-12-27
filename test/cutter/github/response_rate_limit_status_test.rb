@@ -16,6 +16,13 @@ class GitHubResponseRateLimitStatusTest < ClientTestCase
     assert_equal [Cutter::GitHub::Error] * 3, raised(404, 422, 503)
   end
 
+  def test_raises_the_limited_error_for_a_403_that_says_so_in_its_body_alone
+    body = JSON.generate(message: "You have exceeded a secondary rate limit. Please wait a few minutes.")
+    stand_in.give("GET #{REPO}/tags", GitHubStandIn::Answer.new(403, body, {}))
+
+    assert_raises(Cutter::GitHub::Limited) { connection.request("GET", "#{REPO}/tags").rejecting.check }
+  end
+
   private
 
   def raised(*statuses) = statuses.map { answered(it).class }
