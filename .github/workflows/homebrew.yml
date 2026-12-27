@@ -1,0 +1,92 @@
+name: Homebrew
+
+on:
+  workflow_call:
+    inputs:
+      releases:
+        description: >-
+          The release workflow's releases output, as needs.release.outputs.releases gives it: a JSON object that
+          maps the tag prefix of each release the run published to its tag, version, and commit. For each release,
+          Cutter puts the version, addresses, and hashes of the files that GitHub published in the project's
+          Homebrew formula, or writes the first one, once Homebrew's own check finds no fault in it that the one
+          there doesn't have. {} changes nothing. For a value that is no such object, Cutter files an issue.
+        required: true
+        type: string
+      tap:
+        description: >-
+          The owner and name of the public repository with your formulas, such as acme/homebrew-tools. Empty, the
+          default, means the repository homebrew-tap of the owner of the calling repository.
+        required: false
+        type: string
+        default: ""
+      environment:
+        description: >-
+          The name of an environment of the calling repository that the job references, with deployment: false, so
+          that GitHub creates no deployment. The environment may hold the tap-key secret, and its rules for branches
+          and tags then decide which runs can read the key. GitHub creates an environment that doesn't exist yet.
+          With a required reviewer or a wait timer, each run of the job waits. Empty, the default, means none.
+        required: false
+        type: string
+        default: ""
+    secrets:
+      tap-key:
+        description: >-
+          The private key, as ssh-keygen writes it, of a deploy key of the tap's repository that may write there,
+          as cutter connect homebrew makes it. Whoever has it can change every file of that repository, and so what
+          everyone who installs from it gets, until the deploy key is deleted there. Pass it by name, even when the
+          secret exists only in the environment.
+        required: true
+
+permissions: {}
+
+jobs:
+  homebrew:
+    name: homebrew
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # issues: write lets the job file, update, and close the issue of a
+    # release it can't publish.
+    permissions:
+      contents: read
+      issues: write
+    environment:
+      name: ${{ inputs.environment }}
+      deployment: false
+    steps:
+      - name: Check out Cutter at the commit the caller pinned
+        id: cutter
+        continue-on-error: ${{ github.ref_type == 'branch' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: cutter
+          persist-credentials: false
+      - name: Install Ruby
+        id: ruby
+        if: steps.cutter.outcome == 'success'
+        continue-on-error: ${{ github.ref_type == 'branch' }}
+        run: cutter/exe/install-ruby
+      - name: Leave the formula to a person
+        if: steps.ruby.outcome != 'success'
+        run: |
+          message="Cutter or its Ruby could not be downloaded, so Cutter changed no formula; run the homebrew job of this run again"
+          echo "::warning::$message"
+          echo "$message" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish to Homebrew
+        if: steps.ruby.outcome == 'success'
+        env:
+          CUTTER_GITHUB_TOKEN: ${{ github.token }}
+          CUTTER_TAP_KEY: ${{ secrets.tap-key }}
+          CUTTER_RELEASES: ${{ inputs.releases }}
+          CUTTER_TAP: ${{ inputs.tap }}
+          # Homebrew is on GitHub's runner, and not on its PATH.
+          CUTTER_BREW: /home/linuxbrew/.linuxbrew/bin/brew
+          CUTTER_TAPS: /home/linuxbrew/.linuxbrew/Homebrew/Library/Taps
+          CUTTER_ISSUES: "true"
+        # The run's token goes in on standard input, and the deploy key on the
+        # lines after it; `env -u` leaves both out of the environment of the
+        # Ruby process, which gives neither to Homebrew.
+        run: >-
+          printf '%s\n%s' "$CUTTER_GITHUB_TOKEN" "$CUTTER_TAP_KEY" |
+          env -u CUTTER_GITHUB_TOKEN -u CUTTER_TAP_KEY ruby cutter/exe/homebrew

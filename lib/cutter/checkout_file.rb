@@ -13,6 +13,8 @@ module Cutter
 
     def place = (file unless problem)
 
+    def spot = (file if plain? && !linked?)
+
     def problem
       return NOT_A_FILE unless plain?
       return LINKED if linked?

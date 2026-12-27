@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "fileutils"
 require_relative "build_cop/reversal"
 require_relative "checkout_file"
 require_relative "fetch_answer"
@@ -40,6 +41,12 @@ module Cutter
     def read(path) = place(path)&.then { File.binread(it).force_encoding(Encoding::UTF_8) }
 
     def write(path, text) = File.binwrite(place(path).to_s, text)
+
+    def put(path, text)
+      place = CheckoutFile.new(@folder, path).spot or raise ArgumentError, "#{path} is no place for a file"
+      FileUtils.mkdir_p(File.dirname(place))
+      File.binwrite(place, text)
+    end
 
     def stage
       @git.run(%w[add -A])

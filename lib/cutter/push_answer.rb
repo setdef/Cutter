@@ -30,13 +30,15 @@ module Cutter
       "GitHub answered #{code} to the push to #{@branch}" if code && !@pushed
     end
 
+    def raced? = !@pushed && LOST.match?(@out)
+
     def problem = unpushed(RACED, FAILED)
 
     def refused? = unpushed(nil, nil) ? true : false
 
     def unpushed(raced, failed)
       return if @pushed
-      return raced if LOST.match?(@out)
+      return raced if raced?
 
       refusal&.then { "GitHub refused the push to #{@branch}: #{it}" } || failed
     end

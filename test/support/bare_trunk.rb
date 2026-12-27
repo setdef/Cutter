@@ -20,8 +20,9 @@ class BareTrunk
     File.binwrite(file, content)
   end
 
-  def initialize(root)
+  def initialize(root, name = "acme/invoice")
     @root = root
+    @name = name
     BareTrunk.git("init", "-q", "--bare", "-b", "trunk", url)
   end
 
@@ -31,7 +32,7 @@ class BareTrunk
     "file:///#{@root.delete_prefix('/')}"
   end
 
-  def url = File.join(@root, "acme", "invoice.git")
+  def url = File.join(@root, "#{@name}.git")
 
   def push(files, message = "feat: change things") = push_to("trunk", files, message)
 
@@ -55,6 +56,8 @@ class BareTrunk
   def shas = BareTrunk.git("--git-dir", url, "log", "--format=%H", "trunk").lines(chomp: true)
 
   private
+
+  attr_reader :root
 
   def commit_from(clone, files, steps)
     # The clone is the pusher's own, as someone else's would be.

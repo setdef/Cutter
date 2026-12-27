@@ -1,0 +1,29 @@
+class Invoice < Formula
+  desc "Sends invoices"
+  homepage "https://github.com/acme/invoice"
+  url "https://github.com/acme/invoice/releases/download/v1.3.0/invoice-x86_64-darwin.tar.gz"
+  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+  license "MIT"
+
+  on_macos do
+    depends_on arch: :x86_64
+  end
+
+  on_linux do
+    depends_on arch: :arm64
+
+    on_arm do
+      url "https://github.com/acme/invoice/releases/download/v1.3.0/invoice-aarch64-linux.tar.gz"
+      sha256 "1111111111111111111111111111111111111111111111111111111111111111"
+    end
+  end
+
+  def install
+    libexec.install Dir["*"]
+    bin.install_symlink libexec/"invoice"
+  end
+
+  test do
+    assert_path_exists bin/"invoice"
+  end
+end

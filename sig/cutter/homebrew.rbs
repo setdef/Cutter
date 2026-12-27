@@ -1,0 +1,455 @@
+module Cutter
+  # What Cutter's Homebrew workflow needs of formulas, taps, and Homebrew.
+  module Homebrew
+    # A word of a formula's Ruby, as Ruby's lexer gives it.
+    class Token
+      # Returns the tokens of `text`, a formula, which Cutter never runs.
+      def self.all: (String text) -> Array[Token]
+
+      # Holds the token `text` of `kind`, whose first byte is at `place`.
+      def initialize: (Symbol kind, String text, Integer place) -> void
+
+      # What Ripper calls such a token.
+      attr_reader kind: Symbol
+
+      # The token as the formula has it.
+      attr_reader text: String
+
+      # The place of its first byte in the formula.
+      attr_reader place: Integer
+
+      # Returns the edit that puts `other` in its place.
+      def edit: (String other) -> Recipes::Edit
+    end
+
+    # The start of a stanza of a formula, such as `url "https://…"`.
+    class Stanza
+      # The kinds of token of a stanza that states a plain string.
+      PLAIN: Array[Symbol]
+
+      # Holds the first tokens of the stanza, as many as PLAIN has.
+      def initialize: (Array[Token] tokens) -> void
+
+      # Returns the token of its name.
+      def name: () -> Token
+
+      # Returns whether it is called one of `names`.
+      def called?: (*String names) -> bool
+
+      # Returns the token of the plain string that it states, without the
+      # quotes, or nil when it states none.
+      def text: () -> Token?
+
+      @tokens: Array[Token]
+    end
+
+    # The stanzas of a formula that Cutter reads and changes.
+    class Stanzas
+      # The kinds of token that may come between a stanza's name and its text.
+      BETWEEN: Array[Symbol]
+
+      # Reads `text`, a formula.
+      def self.of: (String text) -> Stanzas
+
+      # Holds the stanzas, in the formula's order, among which may be any other
+      # word of it.
+      def initialize: (Array[Stanza] stanzas) -> void
+
+      # Returns each address of the releases of the package that `release` is
+      # of, where the address is a plain string.
+      def sources_of: (Recipes::Release release) -> Array[Source]
+
+      # Returns each version that the formula states as a plain string.
+      def versions: () -> Array[Token]
+
+      # Returns the name of each stanza that counts a version's rebuilds.
+      def rebuilds: () -> Array[Token]
+
+      # Returns whether the formula has files that Homebrew built.
+      def bottled?: () -> bool
+
+      @stanzas: Array[Stanza]
+
+      private def texts: () -> Array[Array[Token?]]
+
+      private def named: (*String names) -> Array[Stanza]
+    end
+
+    # An address of a release's file on GitHub in a formula, with its hash.
+    class Source
+      # Returns the source that the strings `url` and `hash` state, or nil when
+      # `url` is no such address.
+      def self.of: (Token url, Token? hash) -> Source?
+
+      # Holds `address`, which the string `url` is, and `hash`, if any.
+      def initialize: (Recipes::Address address, Token url, Token? hash) -> void
+
+      # Returns the version of the address's release.
+      def version: () -> Version
+
+      # Returns whether the address is of a release of the package that
+      # `release` is of.
+      def of?: (Recipes::Release release) -> bool
+
+      # Returns the edits that put in the address and the hash of the same
+      # file of `release`. Raises Unpublishable when the address has no hash,
+      # or `release` lacks the file.
+      def edits: (Recipes::Release release) -> Array[Recipes::Edit]
+
+      @address: Recipes::Address
+      @url: Token
+      @hash: Token?
+    end
+
+    # A formula in a tap.
+    class Formula
+      include Recipes::Written
+
+      # What Cutter says of a formula with files that Homebrew built.
+      BOTTLED: String
+
+      # Holds the formula at `path` in its tap, whose text is `text`.
+      def initialize: (String path, String text) -> void
+
+      # The formula's path in its tap.
+      attr_reader path: String
+
+      # The formula's text.
+      attr_reader text: String
+
+      # Returns the versions of the project that `release` is of. A formula
+      # with a name such as `invoice@1.2` stays at those of 1.2.
+      def standing: (Recipes::Release release) -> Recipes::Standing
+
+      # Returns the formula with the version, addresses, and hashes of
+      # `release`, and everything else as it is, but for the count of the
+      # earlier version's rebuilds. Raises Unpublishable when Cutter can't.
+      def at: (Recipes::Release release) -> Formula
+
+      @stanzas: Stanzas
+
+    end
+
+    # What changes in a formula that gets a release.
+    class Edits
+      # Holds what puts `release` in the formula with `stanzas`.
+      def initialize: (Stanzas stanzas, Recipes::Release release) -> void
+
+      # Returns `text`, the formula, with the release. Raises Unpublishable as
+      # Source#edits does.
+      def in: (String text) -> String
+
+      @stanzas: Stanzas
+      @release: Recipes::Release
+
+      private def found: () -> Array[Source]
+
+      private def sources: () -> Array[Recipes::Edit]
+
+      private def versions: () -> Array[Recipes::Edit]
+
+      private def rebuilds: (String text) -> Array[Recipes::Edit]
+    end
+
+    # The archives of a release that Homebrew can install one program from.
+    class Archives
+      # Homebrew's words for the system and the processor of each archive, by
+      # the end of its name.
+      PLATFORMS: Hash[String, Array[String]]
+
+      # Matches the name of such an archive.
+      FORM: Regexp
+
+      # Returns the archives among the files `names`, for each program.
+      def self.of: (Array[String] names) -> Array[Archives]
+
+      # Holds the archives of `program` for `platforms`.
+      def initialize: (String program, Array[String] platforms) -> void
+
+      # The name of the program, and of each archive before its platform.
+      attr_reader program: String
+
+      # Returns the platform of the archive that a formula starts with.
+      def first: () -> String
+
+      # Returns the name of the archive for `platform`.
+      def file: (String platform) -> String
+
+      # Returns the processor of each platform of `system`.
+      def on: (String system) -> Hash[String, String]
+
+      # Returns the system that all the archives are for, or nil when they are
+      # for both.
+      def sole_system: () -> String?
+
+      @platforms: Hash[String, Array[String]]
+    end
+
+    # A description that Homebrew's check takes, from a project's.
+    class Description
+      # The most characters of a description.
+      LIMIT: Integer
+
+      # Matches an article that a description can't start with.
+      ARTICLE: Regexp
+
+      # Matches a symbol that a description can't have, such as an emoji.
+      SYMBOL: Regexp
+
+      # Matches a start in lowercase that Homebrew takes.
+      LOWERCASE: Regexp
+
+      # Matches what can't be in a Ruby string as it is.
+      CODE: Regexp
+
+      # Holds `text`, the project's description, for the formula `name`.
+      def initialize: (String text, String name) -> void
+
+      # Returns the description, empty when nothing is left of it.
+      def to_s: () -> String
+
+      @text: String
+      @name: String
+
+      private def trimmed: (String text) -> String
+
+      private def named: () -> Regexp
+    end
+
+    # The addresses and hashes of a release's archives, as a formula has them.
+    class Downloads
+      # Holds those of `archives`, files of `release`, in the repository whose
+      # page is at `page`.
+      def initialize: (String page, Recipes::Release release, Archives archives) -> void
+
+      # Returns the lines that a formula starts with. Raises Unpublishable as
+      # Recipes::Release#digest does.
+      def first: () -> Array[String]
+
+      # Returns the lines of each other archive for `system`, by processor.
+      # Raises as #first does.
+      def others: (String system) -> Hash[String, Array[String]]
+
+      @folder: String
+      @release: Recipes::Release
+      @archives: Archives
+
+      private def lines: (String platform) -> Array[String]
+    end
+
+    # What a first formula says for one system alone.
+    class SystemBlock
+      # Homebrew's names of the processors, where a formula is for one alone.
+      ALONE: Hash[String, String]
+
+      # Holds the block of `system`, for whose `processors` there are archives,
+      # with the lines of the address and hash of each archive that the
+      # formula doesn't start with, by processor.
+      def initialize: (String system, Array[String] processors, Hash[String, Array[String]] sources) -> void
+
+      # Returns the block's text, empty when it would say nothing.
+      def to_s: () -> String
+
+      @system: String
+      @processors: Array[String]
+      @sources: Hash[String, Array[String]]
+
+      private def alone: () -> Array[String]?
+
+      private def blocks: () -> Array[String]
+    end
+
+    # What a first formula says of its program.
+    class Heading
+      # Holds what the formula `name` says of `project`.
+      def initialize: (String name, Recipes::Project project) -> void
+
+      # Returns the formula's first lines, with those of `downloads`.
+      def lines: (Downloads downloads) -> Array[String]
+
+      @name: String
+      @project: Recipes::Project
+
+      private def license: () -> Array[String]
+
+      private def constant: () -> String
+
+      private def description: () -> String
+    end
+
+    # The formula that Cutter writes for a program with none in the tap.
+    # docs/contributors/design/release.md says how to check its shape.
+    class FirstFormula
+      # Returns the first formula of each program that `release`, a release of
+      # `project`, has archives of.
+      def self.all: (Recipes::Project project, Recipes::Release release) -> Array[FirstFormula]
+
+      # Holds the first formula of the program of `archives`.
+      def initialize: (Recipes::Project project, Recipes::Release release, Archives archives) -> void
+
+      # Returns the formula, in `folder` of the tap, or beside the tap's other
+      # files. Raises Unpublishable as Recipes::Release#digest does.
+      def formula: (String? folder) -> Formula
+
+      @project: Recipes::Project
+      @archives: Archives
+      @downloads: Downloads
+
+      private def name: () -> String
+
+      private def head: () -> String
+
+      private def systems: () -> Array[String]
+
+      private def system: (String name) -> String
+
+      private def body: () -> String
+    end
+
+    # What Cutter says and files of Homebrew.
+    CHANNEL: Recipes::Channel
+
+    # What runs Homebrew: Brew.
+    interface _Brew
+      # Runs `brew` with `words`, and returns what it writes, and whether it
+      # succeeded.
+      def run: (*String words) -> [String, bool]
+    end
+
+    # Homebrew's program, on a home folder that nothing else uses.
+    class Brew
+      # The variables that Homebrew gets, and no others.
+      VARIABLES: Hash[String, String]
+
+      # Yields the Homebrew whose program is at `program`, whose home folder is
+      # gone once the block returns.
+      def self.with: [T] (String program, (IO | StringIO) log) { (Brew brew) -> T } -> T
+
+      # Runs `program` with the home folder `home`, and writes what it does in
+      # `log`.
+      def initialize: (String program, String home, (IO | StringIO) log) -> void
+
+      # Runs `brew` with `words`, and returns what it writes, and whether it
+      # succeeded.
+      def run: (*String words) -> [String, bool]
+
+      @program: String
+      @home: String
+      @log: IO | StringIO
+    end
+
+    # The check of the formulas of a tap: Audit, or Recipes::Unchecked.
+    interface _Audit
+      # Returns whether the check finds nothing in the formula `name`.
+      def sound?: (String name) -> bool
+
+      # Returns what the check finds in the formula `name`.
+      def faults_apart: (String name) -> Array[String]
+    end
+
+    # Homebrew's check of the formulas of a tap.
+    class Audit
+      # The systems and processors that a formula is checked for, in
+      # Homebrew's words.
+      COMPUTERS: Array[Array[String]]
+
+      # Homebrew's words for every system and processor.
+      ALL: Array[String]
+
+      # Checks the formulas of `tap`, as Taps.name gives it, with `brew`.
+      def initialize: (_Brew brew, String tap) -> void
+
+      # Returns whether the check finds nothing in the formula `name`, for any
+      # computer.
+      def sound?: (String name) -> bool
+
+      # Returns what the check finds in the formula `name`, for each kind of
+      # computer.
+      def faults_apart: (String name) -> Array[String]
+
+      @brew: _Brew
+      @tap: String
+      @trust: [String, bool]
+
+      private def faults: (String name, Array[String] computer) -> Array[String]
+
+      private def trust: () -> void
+    end
+
+    # What `brew audit` writes of a formula that has a fault.
+    class AuditOutput
+      # Matches a fault, whose `said` group is without its place.
+      FAULT: Regexp
+
+      # Matches what kept Homebrew from loading the formula.
+      STOP: Regexp
+
+      # The fault that stands for output with none that Cutter can read.
+      NOTHING: String
+
+      # Holds `text`, what `brew audit` wrote.
+      def initialize: (String text) -> void
+
+      # Returns each fault, once.
+      def faults: () -> Array[String]
+
+      @text: String
+    end
+
+    # A tap, checked out where Homebrew looks for it.
+    class Tap
+      # The folders that a tap may keep its formulas in.
+      FOLDERS: Array[String]
+
+      # Holds the tap in `checkout`, whose formulas `audit` checks, for
+      # `project`.
+      def initialize: (Checkout checkout, _Audit audit, Recipes::Project project) -> void
+
+      # The tap's checkout.
+      attr_reader checkout: Checkout
+
+      # Returns the tap's formulas, but for a symbolic link.
+      def recipes: () -> Array[Formula]
+
+      # Returns the first formula of each program that `release` has archives
+      # of. Raises Unpublishable as FirstFormula#formula does.
+      def first: (Recipes::Release release) -> Array[Formula]
+
+      # Returns whether Homebrew's check finds nothing in `formula`.
+      def sound?: (Recipes::_Recipe formula) -> bool
+
+      # Returns what Homebrew's check finds in `formula`, for each kind of
+      # computer.
+      def faults: (Recipes::_Recipe formula) -> Array[String]
+
+      @audit: _Audit
+      @project: Recipes::Project
+
+      private def paths: () -> Array[String]
+
+      private def home: () -> String?
+
+      private def folder: () -> String?
+    end
+
+    # The taps of a Homebrew.
+    class Taps
+      # Returns the name that Homebrew gives the tap in `repository`.
+      def self.name: (String repository) -> String
+
+      # Checks taps out of `repositories` in `folder`, whose formulas `brew`
+      # checks.
+      def initialize: (Recipes::_Repositories repositories, _Brew brew, String folder) -> void
+
+      # Returns the tap in `repository`, for the project `project`, where
+      # Homebrew looks for it. Raises Unpublishable as Recipes::Repositories
+      # does.
+      def shelf: (String repository, String project) -> Tap
+
+      @repositories: Recipes::_Repositories
+      @brew: _Brew
+      @folder: String
+    end
+
+  end
+end

@@ -134,6 +134,9 @@ module Cutter
     # the branch named `branch`.
     def initialize: (String out, bool pushed, String branch, ?String err) -> void
 
+    # Returns whether someone else pushed to the branch first.
+    def raced?: () -> bool
+
     # Returns `GitHub answered`, the status, and `to the push to` and the
     # branch, when git didn't push because GitHub answered its request with
     # 401, 403, or 404, which says the token may not push to the repository
@@ -244,7 +247,7 @@ module Cutter
     # from, and #fetch_lacking leaves out what that ref holds, while a
     # push goes to the branch, which it creates when the repository lacks
     # it.
-    def initialize: (url: String, reach: _Reach, credentials: Credentials, log: IO | StringIO) -> void
+    def initialize: (url: String, reach: _Reach, credentials: _Credentials, log: IO | StringIO) -> void
 
     # Returns the branch's name, such as `trunk`.
     def branch: () -> String
@@ -275,7 +278,7 @@ module Cutter
 
     @url: String
     @reach: _Reach
-    @credentials: Credentials
+    @credentials: _Credentials
     @log: IO | StringIO
   end
 
@@ -317,6 +320,11 @@ module Cutter
 
     # Returns the file's place on disk, or nil when #problem has one.
     def place: () -> String?
+
+    # Returns the file's place on disk, whether or not a file is there, or nil
+    # when the path is one that #problem gives NOT_A_FILE for by its parts,
+    # or goes through a symbolic link.
+    def spot: () -> String?
 
     # Returns why Cutter reads and writes no file at the path, as words that
     # follow the path: NOT_A_FILE when a part of the path is empty, `.`,
@@ -376,6 +384,10 @@ module Cutter
     # Writes `text` to the file at `path`, as it is. Call it only for a path
     # #read read.
     def write: (String path, String text) -> void
+
+    # Writes `text` to the file at `path`, which needn't be there. Raises
+    # ArgumentError for a path that CheckoutFile#spot gives no place for.
+    def put: (String path, String text) -> void
 
     # Stages every change in the checkout and returns the path of each file
     # it changes, adds, or deletes.
@@ -545,7 +557,7 @@ module Cutter
     def commit: () -> String
 
     @changelog: BranchChangelog
-    @tries: CommitTries
+    @tries: CommitTries[String]
     @tag: String
     @checkout: _Checkout
   end
@@ -628,22 +640,30 @@ module Cutter
     private def commit_and_push: () -> (String | Symbol)
   end
 
+  # A commit that is made and pushed anew at each try: BranchCommit, or
+  # Recipes::Update.
+  interface _TriedCommit[R]
+    # Makes the commit and pushes it. Returns what came of it, or
+    # PushAnswer::RACED when someone pushed first.
+    def result: () -> (R | Symbol)
+  end
+
   # A commit on a branch, tried again while another push wins each race.
-  class CommitTries
+  class CommitTries[R]
     # How many times the commit is made and pushed before it stops.
     TRIES: Integer
 
     # Tries `commit`.
-    def initialize: (BranchCommit commit) -> void
+    def initialize: (_TriedCommit[R] commit) -> void
 
     # Returns the result of the first try that lost no race, or
     # PushAnswer::RACED when every one of TRIES tries lost one.
-    def result: () -> (String | Symbol)
+    def result: () -> (R | Symbol)
 
     # Returns what #result last returned, or nil before it ran.
-    attr_reader last: String | Symbol | nil
+    attr_reader last: R | Symbol | nil
 
-    @commit: BranchCommit
+    @commit: _TriedCommit[R]
   end
 
   # The changelog in a checkout of a branch, which the record is written in.
@@ -718,14 +738,14 @@ module Cutter
   class Checkouts
     # Checks out the repository at `url` in `folder`, with `credentials`,
     # and writes what git writes to `log`.
-    def initialize: (url: String, folder: String, credentials: Credentials, log: IO | StringIO) -> void
+    def initialize: (url: String, folder: String, credentials: _Credentials, log: IO | StringIO) -> void
 
     # Returns the checkout of the branch named `branch`.
     def call: (String branch) -> Checkout
 
     @url: String
     @folder: String
-    @credentials: Credentials
+    @credentials: _Credentials
     @log: IO | StringIO
   end
 

@@ -15,7 +15,7 @@ module Cutter
     attr_reader :last
 
     def result
-      @last = TRIES.times.lazy.map { @commit.result }.find { it != PushAnswer::RACED } || PushAnswer::RACED
+      @last = TRIES.times.lazy.map { @commit.result }.find { !PushAnswer::RACED.equal?(it) } || PushAnswer::RACED
     end
   end
 end

@@ -1499,5 +1499,17 @@ module Cutter
       private def success?: () -> bool
       private def missing?: () -> bool
     end
+
+    # The keys by which GitHub's git server shows that it is GitHub's.
+    class HostKeys
+      # Asks for them through `connection`.
+      def initialize: (Connection connection) -> void
+
+      # Returns the lines that ssh takes as the hosts it knows. Raises Error
+      # when the request fails.
+      def lines: () -> String
+
+      @connection: Connection
+    end
   end
 end
