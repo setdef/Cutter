@@ -2,6 +2,7 @@
 
 require "json"
 require_relative "../unpublishable"
+require_relative "printed"
 
 module Cutter
   module RecipesAccount
@@ -9,6 +10,9 @@ module Cutter
       # What gh writes at the end of its line for GitHub's answer 404.
       MISSING = "(HTTP 404)"
       NOTHING = "gh gave no answer; run it again"
+      # What gh auth status prints without a login. Of a token that GitHub
+      # refuses, it prints that it failed to log in, and how to.
+      LOGGED_OUT = "You are not logged in"
       ENDED = "gh didn't answer within %<seconds>s seconds, so cutter ended it; run this again"
 
       def self.of(texts, program)
@@ -35,23 +39,25 @@ module Cutter
 
       def done? = @done
 
+      def logged_out? = @err.include?(LOGGED_OUT)
+
       def found = (json unless missing?)
 
       def check
         raise Unpublishable, reason unless @done
       end
 
-      private
-
-      def missing? = !@done && reason.end_with?(MISSING)
-
       def reason
         # gh writes GitHub's reason on its line, and more of it on others.
-        said = @err.split("\n").reject(&:empty?)
+        said = Printed.lines(@err)
         # After gh's words, so that a line of a 404's there answers nothing.
         said << format(ENDED, seconds: @ended_after) if @ended_after
         said.empty? ? NOTHING : said.join("; ")
       end
+
+      private
+
+      def missing? = !@done && reason.end_with?(MISSING)
     end
   end
 end

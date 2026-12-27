@@ -209,6 +209,9 @@ module Cutter
       # What stands for the reason when gh gives none.
       NOTHING: String
 
+      # What gh prints, among more, when it has no login.
+      LOGGED_OUT: String
+
       # The end of the reason of a gh that Cutter ended at its limit.
       ENDED: String
 
@@ -222,6 +225,13 @@ module Cutter
 
       # Returns whether gh succeeded.
       def done?: () -> bool
+
+      # Returns whether gh said that it has no login.
+      def logged_out?: () -> bool
+
+      # Returns why gh failed, on one line: what it wrote on standard error,
+      # with no secret, and that Cutter ended it, where it did.
+      def reason: () -> String
 
       # Returns the JSON that gh gave, empty for none. Raises Unpublishable as
       # #check does, or for no JSON.
@@ -239,8 +249,19 @@ module Cutter
       @ended_after: Numeric?
 
       private def missing?: () -> bool
+    end
 
-      private def reason: () -> String
+    # What a program printed on standard error, fit to show to a person.
+    module Printed
+      # Matches each secret that gh or a wrapper of it may print.
+      SECRET: Regexp
+
+      # What stands for a secret.
+      HIDDEN: String
+
+      # Returns the lines of `text` that have something on them, each with no
+      # secret, and with each character that a terminal acts on escaped.
+      def self.lines: (String text) -> Array[String]
     end
 
     # A new pair of keys for ssh.
@@ -826,7 +847,11 @@ module Cutter
       # What a person hears whose gh has none.
       MISSING: String
 
-      # Raises CommandLine::Refusal unless `hub` has one.
+      # What a person hears whose `gh auth status` fails for another cause.
+      FAILED: String
+
+      # Raises CommandLine::Refusal unless `hub` has one, with why
+      # `gh auth status` failed.
       def self.check: (_Gh hub) -> void
     end
 

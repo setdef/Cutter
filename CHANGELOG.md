@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- When `gh auth status` fails, `cutter connect homebrew`, `scoop`, and `winget` show what `gh` wrote on standard error, with GitHub tokens, passwords in addresses, and `Authorization` headers hidden, and tell you to run `gh auth login` only when `gh` has no login. They said to log in whatever the cause, such as a wrapper script or a policy that forbids `gh`. Every other message with `gh`'s words hides the same secrets.
+
 ## [2.11.2] - 2026-12-27
 
 ### Fixed
