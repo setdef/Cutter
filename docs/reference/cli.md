@@ -381,6 +381,8 @@ It takes what it needs from your clone: the repository, from the remote `origin`
 
 It reads your workflows' [YAML anchors and aliases](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#yaml-anchors-and-aliases) as GitHub does, and so does [`cutter init`](#cutter-init). It stops at a workflow that names Cutter's when one of its aliases refers to what holds it, or its aliases would add more than 512 KiB to it.
 
+For Homebrew, Scoop, and WinGet, `cutter` acts on GitHub through `gh`, GitHub's command line. It runs `gh` with its input and output captured, so a `gh` that needs a terminal doesn't work there. When `gh auth status` fails, `cutter` stops and shows what `gh` wrote on standard error, with `[secret]` in place of each GitHub token, each password in an address, and what follows `Authorization:`.
+
 Run it again after a problem: it does only what is missing, and changes nothing for a package that is set up. It writes each request on standard error before it makes it. However it ends, it keeps no login or key.
 
 ### Homebrew
