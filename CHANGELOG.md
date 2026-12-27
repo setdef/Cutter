@@ -16,6 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - With `tag-tested-commits-only: true`, your CI tests each commit that gets a tag, also where a job calls the proven-commit workflow: `proven` is `false` there for Cutter's commits, so their runs skip nothing. Before, the run of a version commit could skip your tests and release it.
 - `tag-tested-commits-only: true` on your default branch holds for every release branch, also one that you cut before you set the key.
 
+## [2.11.1] - 2026-12-27
+
+### Fixed
+
+- The npm workflow gets a release to npm in one run when npm is slow to show a package. It published one platform's package, waited up to 5 minutes, and only then the next, so the main package stayed back until you ran the job again. It now publishes every platform's package first, then waits once, for up to 60 minutes, and the job may run for 360: [Waiting for npm](docs/reference/npm.md#waiting-for-npm).
+
 ## [2.12.0] - 2026-12-27
 
 ### Added
@@ -886,6 +892,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
 [Unreleased]: https://github.com/setdef/Cutter/compare/v2.12.0...HEAD
+[2.11.1]: https://github.com/setdef/Cutter/releases/tag/v2.11.1
 [2.12.0]: https://github.com/setdef/Cutter/releases/tag/v2.12.0
 [2.10.3]: https://github.com/setdef/Cutter/releases/tag/v2.10.3
 [2.11.0]: https://github.com/setdef/Cutter/releases/tag/v2.11.0
