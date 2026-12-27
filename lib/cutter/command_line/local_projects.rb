@@ -16,6 +16,8 @@ module Cutter
 
       def to_a = settings.packages.to_a
 
+      def winget = settings.winget
+
       private
 
       def settings

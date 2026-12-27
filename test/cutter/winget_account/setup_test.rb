@@ -1,0 +1,32 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "support/connect_winget_test_case"
+
+class WinGetAccountSetupTest < ConnectWinGetTestCase
+  def test_keeps_the_token_as_a_secret_of_the_environment
+    connect
+
+    assert_equal [0, "a-token"], [status, given]
+    assert_includes out, "WINGET_TOKEN: it holds a token of acme-bot\n"
+  end
+
+  def test_limits_the_runs_that_can_read_it
+    owner.hub.fail("api --method GET repos/acme/invoice/environments/winget", "gh: Not Found (HTTP 404)")
+    connect
+
+    assert_equal 3, asked.grep(/deployment-branch-policies/).size
+  end
+
+  def test_never_shows_the_token
+    connect
+
+    assert_empty([out, err, *asked].select { it.include?("a-token") })
+  end
+
+  def test_says_what_only_a_person_can_do_next
+    connect
+
+    assert_includes out, "Microsoft's bot then asks acme-bot there to agree to its Contributor License Agreement"
+  end
+end

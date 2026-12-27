@@ -104,6 +104,18 @@ module Cutter
       private def unfit: (String given, String usual) -> String
     end
 
+    # What says where a secret is.
+    interface _Kept
+      # Returns the project's repository.
+      def project: () -> String
+
+      # Returns the environment that keeps it, or an empty string.
+      def environment: () -> String
+
+      # Returns its name.
+      def secret: () -> String
+    end
+
     # What gh is asked: Gh.
     interface _Gh
       # Asks GitHub's API, with `body` as JSON.
@@ -248,7 +260,7 @@ module Cutter
     # A secret of a project's repository, or of an environment of it.
     class Secret
       # Returns the secret of `setup`, reached through `hub`.
-      def self.of: (_Gh hub, Setup setup) -> Secret
+      def self.of: (_Gh hub, _Kept setup) -> Secret
 
       # Reaches the secret `name` through `hub`, at `place`, gh's options for a
       # repository and an environment.

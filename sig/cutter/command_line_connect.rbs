@@ -222,6 +222,13 @@ module Cutter
       # its one project, as LocalProjects#to_a does.
       def packages: () -> Array[Project]
 
+      # Returns which of them are on WinGet. Raises Refusal as #packages does.
+      def winget: () -> WinGet::Enrollment
+
+      # Returns whether a job calls Cutter's build cop with `revert: true`.
+      # Raises Refusal as ConnectingJobs#to_a does.
+      def reverts?: () -> bool
+
       # Returns the path of the file `word`, from the folder that the options
       # give.
       def path: (String word) -> String
@@ -254,6 +261,9 @@ module Cutter
       # Cutter when the file holds none of the settings they give. Raises
       # Refusal for a file that Cutter can't use.
       def to_a: () -> Array[Project]
+
+      # Returns which of them are on WinGet. Raises Refusal as #to_a does.
+      def winget: () -> WinGet::Enrollment
 
       @root: String
       @source: _SettingsSource
@@ -414,8 +424,9 @@ module Cutter
       # Returns the path of the job's workflow, from the repository's root.
       def place: () -> String
 
-      # Returns what tells two jobs apart: #place and #environment.
-      def to_a: () -> [String, String]
+      # Returns what tells two jobs apart: #place, #environment, and the secrets
+      # that it passes, as the workflow has them.
+      def to_a: () -> [String, String, untyped]
 
       @job: Hash[untyped, untyped]
       @file: String

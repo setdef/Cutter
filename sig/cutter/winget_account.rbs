@@ -1,0 +1,293 @@
+module Cutter
+  # Sets a project up at WinGet, with `cutter connect winget`: a token of the
+  # GitHub account that proposes its releases, and that account's fork.
+  module WinGetAccount
+    # The channel `winget` of `cutter connect`.
+    class Channel
+      # Reaches GitHub's API at `github`, and GitHub's command line as `program`.
+      def initialize: (?github: String, ?program: String) -> void
+
+      # Returns what to do for the project. Raises CommandLine::UsageError when
+      # there are `words`, and CommandLine::Refusal when the clone lacks what a
+      # setup needs, or GitHub shows nobody the project.
+      def plan: (Array[String] words, CommandLine::ConnectProject project) -> Plan
+
+      @github: String
+      @program: String
+    end
+
+    # Makes the plan of a setup.
+    class Planning
+      # Plans for `project`, with GitHub's API at `github`, and `program` for gh.
+      def initialize: (CommandLine::ConnectProject project, String github, String program) -> void
+
+      # Returns the plan of what `wanted` says. Raises CommandLine::Refusal when
+      # GitHub shows nobody the project, and GitHub::Error when GitHub fails.
+      def plan: (Wanted wanted) -> Plan
+
+      @project: CommandLine::ConnectProject
+      @given: Given
+      @hub: RecipesAccount::Gh
+
+      private def rules: () -> Array[Hash[Symbol, String]]
+    end
+
+    # What a project writes to have its releases proposed.
+    module Contract
+      # What a person hears without the settings.
+      SETTINGS: String
+
+      # What a person hears without the job.
+      JOB: String
+
+      # Returns the refusal of a project, whose repository is `repository`, that
+      # has no settings for WinGet.
+      def self.settings: (String repository) -> CommandLine::Refusal
+
+      # Returns the refusal of a project without the job, for `missing`, which
+      # says so.
+      def self.job: (Object? missing) -> CommandLine::Refusal
+    end
+
+    # What the clone says of the setup.
+    class Wanted
+      # The workflow of Cutter's that proposes.
+      WORKFLOW: String
+
+      # What a person hears whose job names no environment.
+      OPEN: String
+
+      # Reads the settings and the workflows of `project`. Raises
+      # CommandLine::Refusal when they lack something.
+      def self.of: (CommandLine::ConnectProject project) -> Wanted
+
+      # Returns the project's job, or raises Contract.job.
+      def self.job: (CommandLine::ConnectProject project) -> CommandLine::ConnectedJob
+
+      # Holds the `account` that proposes, the `job`, and whether the project is
+      # `heard`: a build cop reads what Microsoft answers.
+      def initialize: (String account, CommandLine::ConnectedJob job, bool heard) -> void
+
+      # Returns the setup of `project`, an owner and name.
+      def setup: (String project) -> Setup
+
+      @account: String
+      @job: CommandLine::ConnectedJob
+      @heard: bool
+      @secret: String
+    end
+
+    # What to set up.
+    class Setup < Data
+      # What a person has to have first.
+      NEEDED: String
+
+      # What the token reaches, and until when.
+      REACH: String
+
+      # What a person hears whose project has no such build cop.
+      UNHEARD: String
+
+      # The project's repository.
+      attr_reader project: String
+
+      # The file of the workflow with the job.
+      attr_reader workflow: String
+
+      # The environment that keeps the secret.
+      attr_reader environment: String
+
+      # The secret's name.
+      attr_reader secret: String
+
+      # The account that proposes.
+      attr_reader account: String
+
+      # Whether a build cop reads what Microsoft answers.
+      attr_reader heard: bool
+
+      # Holds these six.
+      def self.new: (project: String, workflow: String, environment: String, secret: String, account: String, heard: bool) -> Setup
+
+      # Returns the project and its workflow, in words.
+      def to_s: () -> String
+
+      # Returns what the plan says beside the tasks.
+      def notes: () -> Array[String]
+    end
+
+    # The token that a person gives, for as long as the command runs.
+    class Given
+      # Reaches GitHub through what `connecting` returns for a token, and with
+      # no token until there is one.
+      def initialize: (^(String token) -> GitHub::Connection connecting) -> void
+
+      # The token, or an empty string.
+      attr_reader token: String
+
+      # What reaches GitHub with it.
+      attr_reader connection: GitHub::Connection
+
+      # Takes `token`. Raises CommandLine::Refusal when `setup` can't use it, as
+      # Credential#problem says.
+      def enter: (String token, Setup setup) -> void
+
+      # Forgets the token.
+      def forget: () -> void
+
+      @connecting: ^(String token) -> GitHub::Connection
+    end
+
+    # The fork of the account that proposes.
+    class Account
+      # How many times Cutter looks for a fork.
+      LOOKS: Integer
+
+      # How many seconds apart.
+      PAUSE: Integer
+
+      # Reaches the account `name` with what is `given`, and looks for the fork
+      # with `patience`.
+      def initialize: (String name, Given given, ?patience: Patience) -> void
+
+      # Returns true when the account has a repository with the fork's name.
+      def fork?: () -> bool
+
+      # Forks Microsoft's repository, and returns once the fork is there. Raises
+      # Unpublishable when GitHub takes too long.
+      def fork: () -> void
+
+      @name: String
+      @given: Given
+      @patience: Patience
+
+      private def found: () -> untyped
+    end
+
+    # A token that a setup may use.
+    class Credential
+      # The one scope that a request in Microsoft's repository needs.
+      SCOPE: String
+
+      # Returns what is wrong with a token that has `scopes`.
+      def self.unfit: (String scopes) -> String
+
+      # Asks GitHub through `connection`, which has the token, about `setup`.
+      def initialize: (GitHub::Connection connection, Setup setup) -> void
+
+      # Returns why the token won't do, or nil: it is another account's, it
+      # reaches more or less than a request needs, or the account can write to
+      # the project. Raises GitHub::Error when GitHub refuses it.
+      def problem: () -> String?
+
+      @connection: GitHub::Connection
+      @setup: Setup
+      @user: GitHub::Response?
+
+      private def account: () -> String
+
+      private def user: () -> GitHub::Response
+
+      private def stranger: () -> String?
+
+      private def reach: () -> String?
+
+      private def right: () -> String?
+    end
+
+    # The person who runs the command.
+    class Person
+      # GitHub's page for a token, with the form filled in.
+      PAGE: String
+
+      # What to do there.
+      STEPS: String
+
+      # The question.
+      ASKED: String
+
+      # The question when the secret is there already.
+      KEPT: String
+
+      # What a person hears who gives no token where one is needed.
+      FORKLESS: String
+
+      # Asks on `console`, once `hub` can act, for `account`.
+      def initialize: (CommandLine::Console console, RecipesAccount::_Gh hub, Account account) -> void
+
+      # Returns once the person gave a token that `setup` can use, which `given`
+      # holds then, or keeps the one that is there. Raises CommandLine::Refusal
+      # when there is no terminal, gh has no login, or the token won't do.
+      def agree: (Setup setup, Given given) -> void
+
+      @err: IO | StringIO
+      @prompt: CommandLine::Prompt
+      @gh: RecipesAccount::_Gh
+      @account: Account
+
+      private def answered: (String token, Setup setup, Given given) -> void
+
+      private def asked: (Setup setup) -> String
+
+      private def held?: (Setup setup) -> bool
+
+      private def kept: (Setup setup) -> void
+    end
+
+    # What the command will do, as CommandLine::_Plan.
+    class Plan
+      # What comes next once everything is set up.
+      FIRST: String
+
+      # What comes next, by whether everything is set up.
+      NEXTS: Hash[bool, String]
+
+      # Holds the `tasks` of `setup`, once `person` agrees and gives a token,
+      # which `given` holds.
+      def initialize: (Setup setup, Array[RecipesAccount::Task] tasks, Person person, Given given) -> void
+
+      # What to set up.
+      attr_reader tasks: Array[RecipesAccount::Task]
+
+      # Returns the project, in words.
+      def project: () -> String
+
+      # Returns what the plan says beside the tasks.
+      def notes: () -> Array[String]
+
+      # Has the person agree.
+      def open: () -> void
+
+      # Forgets the token.
+      def close: () -> void
+
+      # Returns what comes next, by whether everything is set up.
+      def nexts: (bool whole) -> Array[String]
+
+      @setup: Setup
+      @person: Person
+      @given: Given
+    end
+
+    # The tasks of a setup.
+    class Tasks
+      # Has `hub` do those of `setup` in the project, with the token that `given`
+      # holds by then.
+      def initialize: (RecipesAccount::_Gh hub, Setup setup, Given given) -> void
+
+      # Returns them, with `rules` for the environment, and the fork of `account`
+      # unless it is there.
+      def to_a: (Array[Hash[Symbol, String]] rules, Account account) -> Array[RecipesAccount::Task]
+
+      @gh: RecipesAccount::_Gh
+      @setup: Setup
+      @given: Given
+
+      private def name: () -> String
+
+      private def copy: (Account account) -> RecipesAccount::Task
+
+      private def secret: () -> RecipesAccount::Task
+    end
+  end
+end

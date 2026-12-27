@@ -43,6 +43,12 @@ module Cutter
 
       def file_text = (body.file_text if found?)
 
+      def scopes
+        # GitHub gives a classic token's scopes with each answer.
+        check
+        @response["x-oauth-scopes"].to_s.split(/,\s*/)
+      end
+
       def pages(connection)
         following = @response["link"].to_s[NEXT_PAGE, 1]
         [json, *(following ? connection.follow(following).pages(connection) : [])]

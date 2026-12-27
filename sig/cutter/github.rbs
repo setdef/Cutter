@@ -1460,6 +1460,10 @@ module Cutter
       # given, for the error to raise, so that a request can ask for Denied.
       def rejecting: (?singleton(Rejected) failure) -> Response
 
+      # Returns the scopes of the classic token that asked, none for another
+      # kind of token. Raises Error as #check does.
+      def scopes: () -> Array[String]
+
       # Returns the answer's body, parsed from JSON. Raises Error, with the
       # status and the request but not the body, unless the status is 2xx,
       # and, with the request but not the body, when the body is no JSON.

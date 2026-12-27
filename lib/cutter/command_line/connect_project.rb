@@ -29,6 +29,13 @@ module Cutter
 
       def packages = LocalProjects.new(root).to_a
 
+      def winget = LocalProjects.new(root).winget
+
+      def reverts?
+        jobs = ConnectingJobs.new(root, CutterWorkflow.new("build-cop.yml")).to_a
+        jobs.any? { it.given("with", "revert") == "true" }
+      end
+
       def job(workflow) = ConnectingJobs.new(root, CutterWorkflow.new(workflow)).sole
 
       def step(action) = ConnectingJobs.new(root, CutterAction.new(action)).sole
