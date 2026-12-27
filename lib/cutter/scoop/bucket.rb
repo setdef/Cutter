@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "../recipes/first_recipes"
+require_relative "../recipes/program_archives"
 require_relative "first_manifest"
 require_relative "layout"
 require_relative "manifest"
@@ -18,7 +20,11 @@ module Cutter
 
       def recipes = layout.paths.filter_map { |path| checkout.read(path)&.then { Manifest.new(path, it) } }
 
-      def first(release) = FirstManifest.all(@project, release).map { it.manifest(layout.home) }
+      def first(release)
+        manifests = FirstManifest.all(@project, release).map { it.manifest(layout.home) }
+        versioned = Recipes::ProgramArchives.new(release, FirstManifest::FORM).versioned
+        Recipes::FirstRecipes.new(manifests, versioned, "manifest")
+      end
 
       def following(found, release)
         # A manifest that is behind the project's others stays there, as a

@@ -137,8 +137,9 @@ module Cutter
       # Matches the name of such an archive.
       FORM: Regexp
 
-      # Returns the archives among the files `names`, for each program.
-      def self.of: (Array[String] names) -> Array[Archives]
+      # Returns the archives of `release` whose names have no version of it,
+      # for each program.
+      def self.of: (Recipes::Release release) -> Array[Archives]
 
       # Holds the archives of `program` for `platforms`.
       def initialize: (String program, Array[String] platforms) -> void
@@ -394,7 +395,7 @@ module Cutter
 
       # Returns the first formula of each program that `release` has archives
       # of. Raises Unpublishable as FirstFormula#formula does.
-      def first: (Recipes::Release release) -> Array[Formula]
+      def first: (Recipes::Release release) -> Recipes::FirstRecipes
 
       # Returns whether Homebrew's check finds nothing in `formula`.
       def sound?: (Recipes::_Recipe formula) -> bool

@@ -20,6 +20,12 @@ class ScoopFirstManifestTest < Minitest::Test
     assert_equal File.read(FIXTURE), ScoopFirstManifestTest.of(*FILES).fetch(0).text
   end
 
+  def test_writes_none_of_a_file_whose_name_has_the_releases_version
+    manifests = ScoopFirstManifestTest.of(FILES.last, "invoice-kit-1.3.0-x64-mingw-ucrt.zip")
+
+    assert_equal %w[bucket/invoice.json], manifests.map(&:path)
+  end
+
   def test_writes_one_for_each_program
     paths = ScoopFirstManifestTest.of("invoice-x64-mingw-ucrt.zip", "PDF-export-x64-mingw-ucrt.zip").map(&:path)
 

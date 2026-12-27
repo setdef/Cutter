@@ -413,6 +413,8 @@ Homebrew and Scoop each install from a file in a repository of the project's own
 
 ### The first recipe
 
+A first recipe goes by the names of a release's files, and a name that has the release's version before the platform doesn't count ([setdef/Cutter#302](https://github.com/setdef/Cutter/issues/302)). Taking the version out of the name, and writing the recipe under what is left, lost: such a file may be a part that the program downloads, as [Fledge's kits are](https://github.com/setdef/Fledge/releases/tag/v0.35.0), rather than a program.
+
 `test/fixtures/homebrew/` has the formula that Cutter writes for each set of archives. Homebrew's check found nothing in any of them. When you change `FirstFormula`, or what it is made of, put them through it again. In a clone of [Homebrew](https://github.com/Homebrew/brew) that isn't your computer's, make the folder `Library/Taps/acme/homebrew-tools/Formula`, copy one file there as `invoice.rb`, and run its `bin/brew trust acme/tools`, then `bin/brew audit --strict --os=all --arch=all acme/tools/invoice`, with `HOME` set to an empty folder.
 
 ## Proposing a release to WinGet

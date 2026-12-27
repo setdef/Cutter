@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `cutter connect homebrew`, `scoop`, and `winget` no longer store a secret in an environment that takes protected branches alone while your trunk has no branch protection rule, since GitHub then may let every branch in. They say what to change.
 - A run for a release branch carries fixes onto it when an `if:` of yours skipped a job of the run. It took the skipped job for a failure.
 - When you run the `release` job again for a commit whose version Cutter wrote in a commit after it, and that version is out, the run finishes the release's record instead of saying that the tag exists already.
+- `cutter connect homebrew`, `cutter connect scoop`, and their jobs no longer write a first formula or manifest of an archive whose name has the release's version before the platform, such as `invoice-kit-0.4.0-arm64-darwin.tar.gz`. When that leaves nothing to write, they say to name the archive without the version, or to write the first one by hand: [The first formula](docs/reference/homebrew.md#the-first-formula), [The first manifest](docs/reference/scoop.md#the-first-manifest).
 
 ## [2.10.1] - 2026-12-27
 

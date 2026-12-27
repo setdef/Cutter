@@ -14,12 +14,18 @@ module Cutter
       end
 
       def lines
-        return Newcomers.new(@shelf, @release).to_a.map { first(it) } if @found.empty?
+        return newcomers if @found.empty?
 
         @shelf.following(@found, @release).map { said(it.at(@release), it) }
       end
 
       private
+
+      def newcomers
+        those = Newcomers.new(@shelf, @release)
+        kept_out = those.kept_out
+        kept_out ? [refused([kept_out])] : those.to_a.map { first(it) }
+      end
 
       def first(recipe)
         faults = Fitting.new(@shelf, recipe, []).faults

@@ -23,6 +23,14 @@ class HomebrewFirstFormulaTest < Minitest::Test
     end
   end
 
+  def test_writes_none_of_a_file_whose_name_has_the_releases_version
+    # 1.3.01 only holds the digits of 1.3.0, so it is part of a name.
+    names = %w[invoice-kit-1.3.0 invoice-v1.3.0 kit-1.3.01].map { "#{it}-x86_64-linux.tar.gz" }
+    release = InvoiceRelease.of("v1.3.0", LINUX, *names)
+
+    assert_equal %w[Formula/invoice.rb Formula/kit-1.3.01.rb], FirstFormulas.of(release).map(&:path)
+  end
+
   def test_writes_one_for_each_program
     release = InvoiceRelease.of("v1.3.0", LINUX, "PDF-export-x86_64-linux.tar.gz")
 

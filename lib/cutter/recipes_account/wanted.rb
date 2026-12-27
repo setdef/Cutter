@@ -21,7 +21,7 @@ module Cutter
 
       def setup(project)
         Setup.new(channel: @kind.channel, project:, repository: repository(project.split("/").fetch(0)),
-                  environment: @job.environment, secret: @secret)
+                  environment: @job.environment, secret: @secret, unwritten: [])
       end
 
       private

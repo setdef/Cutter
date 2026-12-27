@@ -10,7 +10,7 @@ You need:
 
 ## Attach the zips to your releases
 
-Cutter publishes the files of your GitHub releases. Have your CI build a zip for each platform, and put them in the artifact that you give the `release` job, as [Build for several platforms](publish-ci-artifacts.md#build-for-several-platforms) shows. For Cutter to write your first manifest, name each one for your program and one of these platforms:
+Cutter publishes the files of your GitHub releases. Have your CI build a zip for each platform, and put them in the artifact that you give the `release` job, as [Build for several platforms](publish-ci-artifacts.md#build-for-several-platforms) shows. For Cutter to write your first manifest, name each one for your program and one of these platforms, with no version before the platform:
 
 | Zip | For |
 | - | - |

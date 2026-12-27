@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require_relative "../recipes/first_recipes"
+require_relative "../recipes/program_archives"
+require_relative "archives"
 require_relative "first_formula"
 require_relative "formula"
 
@@ -21,7 +24,10 @@ module Cutter
 
       def recipes = paths.filter_map { |path| checkout.read(path)&.then { Formula.new(path, it) } }
 
-      def first(release) = FirstFormula.all(@project, release).map { it.formula(folder || home) }
+      def first(release)
+        formulas = FirstFormula.all(@project, release).map { it.formula(folder || home) }
+        Recipes::FirstRecipes.new(formulas, Recipes::ProgramArchives.new(release, Archives::FORM).versioned, "formula")
+      end
 
       def following(found, _release) = found
 

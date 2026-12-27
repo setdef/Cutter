@@ -11,15 +11,18 @@ module Cutter
         @shelf = shelf
         @release = release
         @there = Installed.new(shelf, release)
+        @newcomers = Newcomers.new(shelf, release)
       end
 
       def found = @there.found
 
       def recipes
-        @recipes ||= found.empty? ? Newcomers.new(@shelf, @release).to_a : @there.behind.map { it.at(@release) }
+        @recipes ||= found.empty? ? @newcomers.to_a : @there.behind.map { it.at(@release) }
       end
 
       def needed? = !recipes.empty?
+
+      def kept_out = (@newcomers.kept_out if found.empty?)
 
       def faults
         there = found.group_by(&:path)
