@@ -18,8 +18,8 @@ module Cutter
       found = @news.history.later
       return unless found
 
-      Hold.notice("#{found.tag} is on #{found.commit[0, 7]}, which comes after #{short}, so Cutter releases nothing " \
-                  "from #{short}: no release comes after a newer one")
+      Hold.notice("#{found.tag} is on #{found.commit[0, 7]}, which comes after #{short}, so Cutter doesn't release " \
+                  "#{@tagged.tag} from #{short}: no release comes after a newer one")
     end
 
     def other(github)

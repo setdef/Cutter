@@ -34,8 +34,8 @@ class VersionCommitUnreadableTest < VersionCommitTestCase
   def said(stated)
     "the version files at 4f2a9c1 don't all state 0.4.0: lib/invoice/version.rb states #{stated}, and Cutter reads a " \
       "version only as three numbers, none with a leading zero, or as a pre-release of the form it makes, in the " \
-      "file's spelling, so it can't tell whether #{stated} is higher than 0.4.0, and releases nothing from 4f2a9c1: " \
-      "write a version it reads, such as 0.4.0, into the files that state one"
+      "file's spelling, so it can't tell whether #{stated} is higher than 0.4.0, and doesn't release v0.4.0 from " \
+      "4f2a9c1: write a version it reads, such as 0.4.0, into the files that state one"
   end
 
   def unreadable(stated = "1.0.0-rc.1")

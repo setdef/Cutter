@@ -1,37 +1,30 @@
 # frozen_string_literal: true
 
+require_relative "blocked_version"
 require_relative "later_tag"
 require_relative "stated_files"
 require_relative "tagged"
 require_relative "tip_file"
-require_relative "version_stand"
 
 module Cutter
   class VersionWrite
     def initialize(preview, tag, stated)
       @preview = preview
       @tag = tag
-      @stand = VersionStand.new(tag, stated)
+      @blocked = BlockedVersion.new(tag, stated)
+      @stand = @blocked.stand
     end
 
-    # @dynamic tag
-    attr_reader :tag
+    # @dynamic preview, tag
+    attr_reader :preview, :tag
 
     def needed? = @stand.needed?
 
-    def ahead? = @stand.ahead?
-
-    def ahead_said(commit) = @stand.ahead_said(commit)
-
     def held(commit, github)
-      @stand.unwritable(commit[0, 7].to_s) || LaterTag.new(@preview.news, Tagged.new(@tag, commit)).problem(github)
+      @blocked.problem(commit) || LaterTag.new(@preview.news, Tagged.new(@tag, commit)).problem(github)
     end
 
-    def reverted?(step, branch_hold)
-      hold = branch_hold.of_version(@preview.project, @tag)
-      hold&.tell(step) { nil }
-      hold ? true : false
-    end
+    def reverted(branch_hold) = branch_hold.of_version(@preview.project, @tag)
 
     def to_s = @stand.to_s
 

@@ -1215,26 +1215,25 @@ module Cutter
     @version: String
   end
 
-  # What a run for a branch releases: a version commit when a project's
-  # version files don't state the version its commit would release, and
-  # otherwise what UntaggedReleases#of gives.
+  # What a run for a branch does for the versions it previews: releases each
+  # that its project's version files state, and writes the others into theirs.
   class BranchRelease
-    # Chooses for `previews`, the run's in `env`, through `github`, with a
+    # Does it for `previews`, the run's in `env`, through `github`, with a
     # version commit made on a checkout `checkouts` makes.
     def initialize: (StepEnv env, _GitHub github, Array[Preview] previews, _Checkouts checkouts) -> void
 
-    # Releases, or writes the version commit, as the chosen release's
-    # #release does, and returns its Hold.
-    def release: (Step step, IO | StringIO err) -> _Held
+    # Releases as UntaggedReleases#of says, writes the other versions as
+    # VersionCommit#release does, and returns the holds of both. Does
+    # neither when LostRecord#lost?, and returns its warning.
+    def release: (Step step, IO | StringIO err) -> Holds
 
     @env: StepEnv
     @github: _GitHub
     @previews: Array[Preview]
     @checkouts: _Checkouts
 
-    private def branch_hold: () -> BranchHold
-    private def lost: () -> LostRecord?
-    private def chosen: () -> (VersionCommit | NoUntaggedRelease | UntaggedRelease | UntaggedPackages)
+    private def steps: () -> Array[LostRecord | VersionCommit | NoUntaggedRelease | UntaggedRelease | UntaggedPackages]
+    private def built: (BranchHold branch_hold) -> Array[VersionCommit | NoUntaggedRelease | UntaggedRelease | UntaggedPackages]
   end
 
   # The record of the run's build when the run has one that the release job
@@ -1264,49 +1263,58 @@ module Cutter
   module VersionWrites
     # Returns the write of each project of `previews` whose commit a tag
     # could release and whose version files there don't state the version,
-    # as VersionWrite#needed? says, reading the files through `github`.
-    def self.needed: (_Tree github, Array[Preview] previews) -> Array[VersionWrite]
+    # as VersionWrite#needed? says, for the run in `env`, reading the files
+    # through `github`.
+    def self.needed: (StepEnv env, _GitHub github, Array[Preview] previews) -> Array[VersionWrite]
 
-    # Returns the write of the version `preview` shows, when a tag of it
-    # could release the commit its news is of, with the files read there,
-    # or nil when no tag could.
-    def self.of: (_Tree github, Preview preview) -> VersionWrite?
+    # Returns true when a tag of the version `preview` shows could release the
+    # run's commit. A version commit on that one has the version already.
+    def self.unwritten?: (Preview preview) -> bool
+
+    # Returns the write of the version `preview` shows, or nil when each file
+    # states it.
+    def self.of: (StepEnv env, _GitHub github, Preview preview) -> VersionWrite?
+
+    # Returns the write of the version of `tag`, which `preview` shows, into
+    # the files `stated` reads, or nil when each states it. When GitHub fails
+    # to give one, returns an UnreadWrite with the hold that the block
+    # returns.
+    def self.read: (Preview preview, Tag tag, StatedFiles stated) { () -> Hold } -> VersionWrite?
   end
 
-  # The commit a run for a branch writes before it releases a version that
-  # its project's version files don't state: the version written into each
-  # file, on the branch's tip, pushed without force.
+  # The commit a run for a branch writes for the versions that their projects'
+  # version files don't state: each version written into its files, on the
+  # branch's tip, pushed without force.
   class VersionCommit
-    # The commit that writes `writes` on the run's branch, the run's in
-    # `env`, on a checkout `checkouts` makes, asking `github`.
-    def initialize: (StepEnv env, _GitHub github, Array[VersionWrite] writes, _Checkouts checkouts) -> void
+    # The commit that `push` makes of each of `writes` that `check` lets
+    # through.
+    def initialize: (Array[VersionWrite] writes, WriteCheck check, VersionPush push) -> void
 
-    # Holds the release, and returns why. A file that holds no
-    # line its declaration describes, or states a version that isn't three
-    # numbers, holds it with a warning and an issue, a tag on a later commit
-    # or another on this one with a notice, and a job of the run that didn't
-    # pass with a warning, before Cutter writes anything. A job that GitHub
-    # skipped didn't pass, but for a run whose cut gave its build nothing. A project whose
-    # file states a version higher than the one the run previews gets a
-    # notice on `step` that lists the file, what it states, and that
-    # version, and nothing is written for it, nor released from the commit.
-    # A project whose commit holds a change that the branch has reverted since
-    # gets the notice of BranchHold#of_version, and nothing is written for it.
-    # For the other projects, if any, pushes the commit as VersionPush#hold
-    # says, and returns what it returns. Raises GitFailure when git fails to
-    # fetch, or for a git command but the push, and GitHub::Error when
-    # `github` fails before the push.
-    def release: (Step step, IO | StringIO _err) -> _Held
+    # Pushes the commit, as VersionPush#hold says, and returns the hold of
+    # each version, which this run doesn't release: what WriteCheck#hold says
+    # kept it out of the commit, or what became of it. Fetches and pushes
+    # nothing when each version is kept out.
+    def release: (Step _step, IO | StringIO _err) -> Holds
+
+    @writes: Array[VersionWrite]
+    @check: WriteCheck
+    @push: VersionPush
+  end
+
+  # What keeps one version out of a version commit.
+  class WriteCheck
+    # Asks for the run in `env`, through `github`, and `branch_hold` for a
+    # revert.
+    def initialize: (StepEnv env, _GitHub github, BranchHold branch_hold) -> void
+
+    # Returns what VersionWrite#held or VersionWrite#reverted says of `write`,
+    # or nil. Returns what BranchFailure#caught says when a request to GitHub
+    # or a git command fails.
+    def hold: (VersionWrite write) -> Hold?
 
     @env: StepEnv
     @github: _GitHub
-    @writes: Array[VersionWrite]
-    @checkouts: _Checkouts
-
-    private def pushed: (Step step, Array[VersionWrite] behind) -> _Held
-    private def settled: (Step step, [Array[VersionWrite], Array[VersionWrite]] split) -> _Held
-    private def unpassed: (Array[VersionWrite] behind) -> Hold?
-    private def commit: () -> String
+    @branch_hold: BranchHold
   end
 
   # The check that every other job of the run passed, before the run writes a
@@ -1336,14 +1344,19 @@ module Cutter
     # Pushes the commit that writes `writes`, as VersionToken#call does,
     # trying again on the branch's new tip after a lost race, up to
     # CommitTries::TRIES times, and returns what VersionLanding#hold says of
-    # it, or the hold of an App that VersionToken#problem says is missing.
+    # each group of writes that had one result. Pushes nothing when a job of
+    # the run didn't pass, and returns the warning of JobsBeforeVersion#hold.
+    # Returns what BranchFailure#caught says when a request to GitHub fails,
+    # or a git command but the push.
     def hold: (Array[VersionWrite] writes) -> _Held
 
     @env: StepEnv
     @github: _GitHub
     @checkouts: _Checkouts
 
-    private def pushed: (Array[VersionWrite] writes, VersionToken token, _Checkout checkout) -> _Held
+    private def pushed: (Array[VersionWrite] writes) -> Holds
+    private def landed: (Array[VersionWrite] writes, _Checkout checkout, VersionToken token) -> Holds
+    private def landing: (Array[VersionWrite] writes) -> VersionLanding
   end
 
   # One project's version, to write into the files it declares.
@@ -1352,6 +1365,9 @@ module Cutter
     # `preview`, which `stated` read at the run's commit.
     def initialize: (Preview preview, Tag tag, StatedFiles stated) -> void
 
+    # The preview of the version.
+    attr_reader preview: Preview
+
     # The tag of the version written.
     attr_reader tag: Tag
 
@@ -1359,23 +1375,14 @@ module Cutter
     # commit.
     def needed?: () -> bool
 
-    # Returns true when a file states a version higher than the one `tag`
-    # names, which Cutter never lowers.
-    def ahead?: () -> bool
-
-    # Says which files state higher versions than `tag`'s, what each states,
-    # and that Cutter writes nothing for the run's `commit` and releases
-    # nothing from it as `tag`.
-    def ahead_said: (String commit) -> String
-
     # Returns why nothing is written for the run's `commit`, as
-    # VersionStand#unwritable or LaterTag#problem, asking `github`, says,
+    # BlockedVersion#problem or LaterTag#problem, asking `github`, says,
     # or nil.
     def held: (String commit, _GitHub github) -> Hold?
 
-    # Returns true when the branch has reverted a change of the project, and
-    # tells `step` so, as `branch_hold` finds with BranchHold#of_version.
-    def reverted?: (Step step, BranchHold branch_hold) -> bool
+    # Returns the notice of BranchHold#of_version when the branch has reverted
+    # a change of the project, as `branch_hold` finds, or nil.
+    def reverted: (BranchHold branch_hold) -> Hold?
 
     # Returns what the files state at the run's commit, beside the version.
     def to_s: () -> String
@@ -1389,18 +1396,35 @@ module Cutter
     # at the checkout's tip states another version than at the run's
     # commit, since a later commit changed it, and that commit's run
     # decides. Raises Unwritable, and writes nothing, when a file is no
-    # file at the tip.
+    # file at the tip, or is a workflow file, which the run's token can't
+    # change.
     def write: (_Checkout checkout) -> VersionWrite?
 
     @preview: Preview
     @tag: Tag
     @stand: VersionStand
+    @blocked: BlockedVersion
+  end
+
+  # The version of a project whose version files GitHub failed to give, so
+  # nothing is written into them.
+  class UnreadWrite < VersionWrite
+    # As VersionWrite, with `hold`, which says what failed.
+    def initialize: (Preview preview, Tag tag, StatedFiles stated, Hold hold) -> void
+
+    # Returns the hold.
+    def held: (String _commit, _GitHub _github) -> Hold
+
+    @hold: Hold
   end
 
   # What keeps Cutter from writing a version that a run's release would have.
   class BlockedVersion
     # Compares `stated`, read at the run's commit, with the version of `tag`.
     def initialize: (Tag tag, StatedFiles stated) -> void
+
+    # Where the files stand against the version.
+    attr_reader stand: VersionStand
 
     # Returns what VersionStand#unwritable says of the run's `commit`, or a
     # notice of what VersionStand#ahead_said says when a person raised a file
@@ -1488,10 +1512,13 @@ module Cutter
     def states?: (Version version) -> bool
 
     # Writes `version` into each file, every other byte as it was, reading
-    # each again as it is written.
+    # each again as it is written. Raises Unwritable, and writes nothing,
+    # when TipFile#barred says why one can't be written.
     def write: (Version version) -> void
 
     @files: Array[TipFile]
+
+    private def stop: (String? problem) -> void
   end
 
   # One version file at a branch's tip.
@@ -1499,8 +1526,12 @@ module Cutter
     # The file `file`, at `place` in the checkout.
     def initialize: (VersionFile file, BranchFile place) -> void
 
-    # Returns why the file can't be written, or nil.
+    # Returns why the file can't be read, or nil.
     def problem: () -> String?
+
+    # Returns why `version` can't be written into the file, which is a
+    # workflow file that states another, or nil.
+    def barred: (Version version) -> String?
 
     # Returns the version the file states, or nil.
     def version: () -> String?
@@ -1519,25 +1550,26 @@ module Cutter
   # What a version commit changes: the version written into the files of
   # each project that needs it.
   class VersionChange
-    # What #write returns when a later commit changed the files of every
-    # project.
+    # The result for a project whose files a later commit changed.
     UNCHANGED: Symbol
 
-    # What #write returns when it wrote nothing and every file of `writes`
-    # states its version at the tip.
+    # The result when nothing was written, for a project whose files at the
+    # tip state its version already.
     STATED: Symbol
 
     # Writes `writes` in `checkout`.
     def initialize: (_Checkout checkout, Array[VersionWrite] writes) -> void
 
-    # Writes each project's version, as VersionWrite#write does, and returns
-    # nil when one was written; when none was, STATED or UNCHANGED; and the
-    # message of Unwritable when a file can't be written.
-    def write: () -> (String | Symbol | nil)
+    # Writes each project's version, as VersionWrite#write does, but for a
+    # project whose files can't be written. Returns nil when one was written,
+    # and UNCHANGED when none was.
+    def write: () -> Symbol?
 
-    # Commits and pushes the change with `push`, as CommitTries#result does,
-    # and returns what it returns.
-    def tried: (_Push push) -> (String | Symbol)
+    # Commits and pushes the change with `push`, as CommitTries#result does.
+    # Returns the writes by their result: what CommitTries#result returned for
+    # those in the commit, and for the others STATED, UNCHANGED, or the
+    # message of Unwritable.
+    def results: (_Push push) -> Hash[String | Symbol, Array[VersionWrite]]
 
     # Returns `the version-files setting`.
     def source: () -> String
@@ -1548,8 +1580,10 @@ module Cutter
 
     @checkout: _Checkout
     @writes: Array[VersionWrite]
-    @written: Array[VersionWrite]
-    private def unwritten: () -> Symbol
+    @left: Hash[VersionWrite, String | Symbol]
+    private def outdate: () -> nil
+    private def written: () -> Array[VersionWrite]
+    private def left_by: (VersionWrite write) -> (String | Symbol | nil)
   end
 
   # Pushes a version commit on the run's branch, with whichever token GitHub
@@ -1589,9 +1623,9 @@ module Cutter
     # joined by semicolons.
     def to_s: () -> String
 
-    # Returns `Cutter releases nothing from` and the commit's first 7
-    # characters.
-    def nothing: () -> String
+    # Returns `Cutter doesn't release`, the tags, `from`, and the commit's
+    # first 7 characters.
+    def unreleased: () -> String
 
     # Returns the run's branch.
     def branch: () -> String
@@ -1640,10 +1674,10 @@ module Cutter
     # starts the workflows that run on a push, after one with the App's;
     # a warning when the workflow didn't start; for VersionChange::STATED,
     # what VersionStart#on_untested says of the tip, and when it returns nil,
-    # what UNCHANGED gets; a notice when a later commit changed every project's
-    # files, or every try lost a race; a
-    # warning when git failed to push and GitHub gave no refusal; and for
-    # any other problem, VersionSaid#stopped.
+    # what UNCHANGED gets; a notice when a later commit changed the files;
+    # what VersionToken#problem says of an App that is missing; a notice when
+    # every try lost a race; a warning when git failed to push and GitHub gave
+    # no refusal; and for any other problem, VersionSaid#stopped.
     def hold: ((String | Symbol) result, _Checkout checkout, VersionToken token) -> _Held
 
     @said: VersionSaid

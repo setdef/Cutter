@@ -17,12 +17,13 @@ module Cutter
       @build = build
     end
 
-    def of(previews)
+    def of(previews, waiting)
       return NoUntaggedRelease.new unless @env.settings.release_without_tag?
 
       # A run for trunk previews each package of several, and releases each
-      # one whose changelog calls for a version.
-      releases = previews.select(&:releasable).map { release_of(it) }
+      # one whose changelog calls for a version, but for those in `waiting`,
+      # whose files don't state theirs.
+      releases = (previews - waiting).select(&:releasable).map { release_of(it) }
       previews.one? ? releases.first || NoUntaggedRelease.new : UntaggedPackages.new(@env, @github, releases)
     end
 

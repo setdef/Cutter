@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "branch_commit"
 require_relative "branch_file"
 
 module Cutter
@@ -11,9 +12,7 @@ module Cutter
     end
 
     def versions
-      problem = @files.lazy.filter_map(&:problem).first
-      raise Unwritable, problem if problem
-
+      stop(@files.lazy.filter_map(&:problem).first)
       @files.map(&:version)
     end
 
@@ -22,8 +21,13 @@ module Cutter
     def write(version)
       # Each file is read again as it is written, since two declarations may
       # name one file.
+      stop(@files.lazy.filter_map { it.barred(version) }.first)
       @files.each { it.write(version) }
     end
+
+    private
+
+    def stop(problem) = (raise Unwritable, problem if problem)
   end
 
   class TipFile
@@ -33,6 +37,12 @@ module Cutter
     end
 
     def problem = ("#{@place} is not a file" unless @place.read)
+
+    def barred(version)
+      return if !BranchCommit::WORKFLOWS.match?(@file.path) || states?(version)
+
+      "#{@place} is a workflow file, which the run's token can't change"
+    end
 
     def version = @file.stated(@place.read.to_s)
 

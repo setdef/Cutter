@@ -21,8 +21,8 @@ class VersionCommitTest < VersionCommitTestCase
     run_untagged
 
     assert_includes annotations, "::notice::the version files at 4f2a9c1 don't all state 0.4.0: " \
-                                 "lib/invoice/version.rb states 0.3.2, so Cutter releases nothing from 4f2a9c1: it " \
-                                 "wrote v0.4.0 into them in c0ffee1 on trunk, and started ci.yml there\n"
+                                 "lib/invoice/version.rb states 0.3.2, so Cutter doesn't release v0.4.0 from " \
+                                 "4f2a9c1: it wrote v0.4.0 into them in c0ffee1 on trunk, and started ci.yml there\n"
   end
 
   def test_releases_a_commit_whose_files_state_its_version

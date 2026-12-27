@@ -34,8 +34,8 @@ module Cutter
     private
 
     def wanting
-      "#{@refusal}, and the workflow files there differ from those on the default branch, so Cutter writes no " \
-        "version files there and releases nothing: give the release workflow a GitHub App with the app-id input and " \
+      "#{@refusal}, and the workflow files there differ from those on the default branch, so Cutter can't " \
+        "write the version files there: give the release workflow a GitHub App with the app-id input and " \
         "the app-private-key secret"
     end
   end

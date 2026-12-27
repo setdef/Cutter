@@ -39,15 +39,16 @@ module Cutter
     def no_line(short)
       return if other.all?(&:version)
 
-      stopped("#{self}, so Cutter can't write #{version} into them, and releases nothing from #{short}: put the " \
-              "version-files setting right")
+      stopped("#{self}, so Cutter can't write #{version} into them, and doesn't release #{@tag} from #{short}: put " \
+              "the version-files setting right")
     end
 
     def unreadable(short)
       unread = @stated.unread or return
 
-      stopped("#{self}, and #{READS}, so it can't tell whether #{unread} is higher than #{version}, and releases " \
-              "nothing from #{short}: write a version it reads, such as #{version}, into the files that state one")
+      stopped("#{self}, and #{READS}, so it can't tell whether #{unread} is higher than #{version}, and doesn't " \
+              "release #{@tag} from #{short}: write a version it reads, such as #{version}, into the files that " \
+              "state one")
     end
 
     def stopped(message) = Hold.new(message, :warning, concerns: [ReleaseConcerns.release(@tag, message)])

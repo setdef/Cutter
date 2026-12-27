@@ -12,6 +12,9 @@ module Cutter
       @stand = VersionStand.new(tag, stated)
     end
 
+    # @dynamic stand
+    attr_reader :stand
+
     def problem(commit)
       # A version a person raised past the preview is theirs, and no run
       # lowers it.

@@ -1,18 +1,10 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require "support/billing_repository"
-require "support/cut_run_test_case"
+require "support/cut_packages_test_case"
 require "support/reverted_trunk"
-require "support/version_packages_test_case"
 
-class CutCommandPackagesTest < CutRunTestCase
-  # Two gems, whose invoice/v0.4.0 and receipt/v1.3.0 the run's commit would
-  # release.
-  INVOICE = VersionPackagesTestCase::INVOICE_GEM
-  RECEIPT = VersionPackagesTestCase::RECEIPT_GEM
-  STANDING = BillingRepository::HELD
-
+class CutCommandPackagesTest < CutPackagesTestCase
   def test_writes_the_version_of_every_package_in_one_commit
     billing
     cut
@@ -37,14 +29,5 @@ class CutCommandPackagesTest < CutRunTestCase
 
     assert_equal ["chore: write receipt/v1.3.0 into the version files"], written.map(&:first)
     assert_equal({ "tags" => ["receipt/v1.3.0"], "cut" => CUT }, ran.recorded)
-  end
-
-  private
-
-  def billing(**state)
-    stated = { [".config/cutter.yml", SHA] => VersionPackagesTestCase::PACKAGES, [INVOICE, SHA] => ruby("0.3.2"),
-               [RECEIPT, SHA] => ruby("1.2.0") }
-    tags = STANDING.fetch(:tags).except("invoice/v0.4.0")
-    @github = FakeGitHub.new(**STANDING, tags:, files: STANDING.fetch(:files).merge(stated), **state)
   end
 end

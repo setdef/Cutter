@@ -8,6 +8,8 @@ module Cutter
       @holds = holds.uniq(&:said)
     end
 
+    def parts = @holds
+
     def tell(step)
       @holds.each { it.tell(step) { nil } }
       # A run that released any package has no earlier release to finish.

@@ -34,7 +34,7 @@ class VersionCommitAppTest < VersionCommitTestCase
     assert_includes annotations, "GitHub refused the push to trunk: [remote rejected] (refusing to allow a GitHub " \
                                  "App to create or update workflow `.github/workflows/ci.yml` without " \
                                  "`workflows` permission), and the workflow files there differ from those on the " \
-                                 "default branch, so Cutter writes no version files there and releases nothing: " \
+                                 "default branch, so Cutter can't write the version files there: " \
                                  "give the release workflow a GitHub App with the app-id input and the " \
                                  "app-private-key secret\n"
   end

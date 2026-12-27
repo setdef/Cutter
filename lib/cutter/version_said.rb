@@ -14,7 +14,7 @@ module Cutter
 
     def to_s = @writes.join("; ")
 
-    def nothing = "Cutter releases nothing from #{@env.fetch('GITHUB_SHA')[0, 7]}"
+    def unreleased = "Cutter doesn't release #{tags} from #{@env.fetch('GITHUB_SHA')[0, 7]}"
 
     def branch = @env.fetch("GITHUB_REF_NAME")
 
@@ -24,18 +24,18 @@ module Cutter
 
     def tags = @writes.map(&:tag).join(", ")
 
-    def wrote(commit) = "#{self}, so #{nothing}: it wrote #{tags} into them in #{commit} on #{branch}"
+    def wrote(commit) = "#{self}, so #{unreleased}: it wrote #{tags} into them in #{commit} on #{branch}"
 
     def untested(tip)
-      "#{self}, but #{tip}, the tip of #{branch}, states it, with no run of #{workflow}, so #{nothing}"
+      "#{self}, but #{tip}, the tip of #{branch}, states it, with no run of #{workflow}, so #{unreleased}"
     end
 
-    def left(why, level, next_step) = Hold.new("#{self}, and #{why}, so #{nothing}: #{next_step}", level)
+    def left(why, level, next_step) = Hold.new("#{self}, and #{why}, so #{unreleased}: #{next_step}", level)
 
     def stopped(problem)
       # No later run gets past what GitHub refused, or a file that is gone,
       # by itself, so a person hears of it.
-      message = "#{self}, and #{problem}, so #{nothing}"
+      message = "#{self}, and #{problem}, so #{unreleased}"
       Hold.new(message, :warning, concerns: @writes.map { ReleaseConcerns.release(it.tag, message) })
     end
   end

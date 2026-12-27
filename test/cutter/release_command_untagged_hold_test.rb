@@ -12,8 +12,8 @@ class ReleaseCommandUntaggedHoldTest < UntaggedTestCase
     held(trunk: [*HELD.fetch(:trunk), LATER], tags: HELD.fetch(:tags).merge("v0.4.1" => LATER))
     run_untagged
 
-    assert_released_nothing_and_notes("v0.4.1 is on 5b0c1d2, which comes after 4f2a9c1, so Cutter releases " \
-                                      "nothing from 4f2a9c1: no release comes after a newer one")
+    assert_released_nothing_and_notes("v0.4.1 is on 5b0c1d2, which comes after 4f2a9c1, so Cutter doesn't " \
+                                      "release v0.4.0 from 4f2a9c1: no release comes after a newer one")
   end
 
   def test_leaves_the_commit_to_the_run_for_another_tag_on_it_or_to_a_later_commit

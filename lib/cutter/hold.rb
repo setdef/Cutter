@@ -54,6 +54,8 @@ module Cutter
     # @dynamic concerns, cleared
     attr_reader :concerns, :cleared
 
+    def parts = [self]
+
     def released? = @level == :released
 
     def said = [@level, @message]

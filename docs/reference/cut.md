@@ -4,7 +4,7 @@
 
 The commit is a [version commit](release.md#the-version-commit) that no branch has. Cutter makes it through GitHub's API, on the run's commit, and pushes nothing. Once the release is out, the [record commit](release.md#the-record-commit) writes the version into the files on your branch.
 
-Without a job that calls this workflow, a run whose release has an artifact, and whose version files state an older version, releases nothing: it writes the version in a commit on your branch, and the CI run of that commit releases it. A project whose releases have [no artifact](release.md#artifact) doesn't need this workflow, since its release job makes the commit when a job calls [the version workflow](version.md).
+Without a job that calls this workflow, a run whose release has an artifact doesn't release a version that your version files don't state yet: it writes the version in a commit on your branch, and the CI run of that commit releases it. A project whose releases have [no artifact](release.md#artifact) doesn't need this workflow, since its release job makes the commit when a job calls [the version workflow](version.md).
 
 ## Calling it
 

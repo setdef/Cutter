@@ -8,33 +8,50 @@ require_relative "version_write"
 
 module Cutter
   class VersionChange
-    # What #write returns when a later commit changed every project's files.
+    # The result for a project whose files a later commit changed.
     UNCHANGED = :unchanged
-    # What #write returns when it changed nothing because every file at the
-    # tip states the version already.
+    # The result when nothing was written, for a project whose files at the
+    # tip state its version already.
     STATED = :stated
 
     def initialize(checkout, writes)
       @checkout = checkout
       @writes = writes
-      @written = []
+      @left = {}
     end
 
     def write
-      @written = @writes.filter_map { it.write(@checkout) }
-      unwritten if @written.empty?
-    rescue Unwritable
-      $ERROR_INFO.to_s
+      # Each try starts from what the tip holds by then. A project whose file
+      # can't be written there holds back no other.
+      @left = @writes.to_h { [it, left_by(it)] }.compact
+      written.empty? ? UNCHANGED : outdate
     end
 
-    def tried(push) = CommitTries.new(BranchCommit.new(checkout: @checkout, change: self, message: self, push:)).result
+    def results(push)
+      tried = CommitTries.new(BranchCommit.new(checkout: @checkout, change: self, message: self, push:)).result
+      @writes.group_by { @left.fetch(it, tried) }
+    end
 
     def source = "the version-files setting"
 
-    def to_s = CutterCommit.version(@written.map(&:tag)).to_s
+    def to_s = CutterCommit.version(written.map(&:tag)).to_s
 
     private
 
-    def unwritten = @writes.all? { it.stated_at?(@checkout) } ? STATED : UNCHANGED
+    def written = @writes - @left.keys
+
+    def outdate
+      # The tip that stated a version is no tip once this commit is on it.
+      @left.transform_values! { it == STATED ? UNCHANGED : it }
+      nil
+    end
+
+    def left_by(write)
+      return if write.write(@checkout)
+
+      write.stated_at?(@checkout) ? STATED : UNCHANGED
+    rescue Unwritable
+      $ERROR_INFO.to_s
+    end
   end
 end

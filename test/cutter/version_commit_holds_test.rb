@@ -23,7 +23,8 @@ class VersionCommitHoldsTest < VersionCommitTestCase
 
     assert_released_nothing_and_warns("the version files at 4f2a9c1 don't all state 0.4.0: lib/invoice/version.rb " \
                                       "has no line its declaration describes, so Cutter can't write 0.4.0 into " \
-                                      "them, and releases nothing from 4f2a9c1: put the version-files setting right")
+                                      "them, and doesn't release v0.4.0 from 4f2a9c1: put the version-files " \
+                                      "setting right")
   end
 
   def test_notes_every_lost_race
@@ -32,7 +33,7 @@ class VersionCommitHoldsTest < VersionCommitTestCase
 
     assert_includes annotations, "::notice::the version files at 4f2a9c1 don't all state 0.4.0: " \
                                  "lib/invoice/version.rb states 0.3.2, and trunk moved under every try to write " \
-                                 "them, so Cutter releases nothing from 4f2a9c1: a later run writes them\n"
+                                 "them, so Cutter doesn't release v0.4.0 from 4f2a9c1: a later run writes them\n"
   end
 
   def test_warns_when_the_workflow_does_not_start

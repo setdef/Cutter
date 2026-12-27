@@ -23,7 +23,7 @@ module Cutter
       # A tip that a run already tests gets what any later change gets.
       return @start.on_untested(tip) || changed if result == VersionChange::STATED
 
-      left(result) || @said.stopped(result.to_s)
+      token.problem || left(result) || @said.stopped(result.to_s)
     end
 
     private

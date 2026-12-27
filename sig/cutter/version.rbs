@@ -325,15 +325,18 @@ module Cutter
     private def previewed: () -> Array[CutCandidate]
     private def ran: () -> String
     private def held?: (CutCandidate candidate, Step step) -> bool
+    private def unheld: (Array[CutCandidate] candidates, Step step) -> Array[CutCandidate]
   end
 
   # The cut of a project that tags only a commit that its CI has tested: the
   # run's commit, once its files state each version.
   class TestedCut < RunCut
-    # As RunCut, but returns none, and says so in the summary, while a version
-    # file of any project is behind, since the release job then writes the
-    # versions on the branch and this run releases nothing.
+    # As RunCut, but leaves out each project of which a version file is behind,
+    # and says so in the summary, since the release job then writes its
+    # version on the branch, and this run doesn't release it.
     def candidates: (Step step) -> Array[CutCandidate]
+
+    private def leave: (String tags, Step step) -> void
   end
 
   # The cut of a run on a branch of the build cop's, from which nothing is

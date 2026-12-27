@@ -13,7 +13,7 @@ module Cutter
       @cut = NewCut.new(github, ran, env.settings.packages)
     end
 
-    def candidates(step) = previewed.reject { held?(it, step) }
+    def candidates(step) = unheld(previewed, step)
 
     def commit(candidates) = (@cut.of(candidates) if candidates.any?)
 
@@ -22,6 +22,8 @@ module Cutter
     def previewed
       @previewed ||= PreviewInputs.new(@env, @github).releases.map { CutCandidate.previewed(@github, it) }
     end
+
+    def unheld(candidates, step) = candidates.reject { held?(it, step) }
 
     def ran = @env.fetch("GITHUB_SHA")
 

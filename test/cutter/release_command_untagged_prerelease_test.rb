@@ -29,7 +29,7 @@ class ReleaseCommandUntaggedPrereleaseTest < UntaggedTestCase
     run_untagged({}, record: { tags: ["v2.0.0-beta.2"] })
 
     assert_released_nothing_and_notes("v2.0.0-beta.1 is on #{LATER[0, 7]}, which comes after 4f2a9c1, so Cutter " \
-                                      "releases nothing from 4f2a9c1: no release comes after a newer one")
+                                      "doesn't release v2.0.0-beta.2 from 4f2a9c1: no release comes after a newer one")
   end
 
   def test_finds_the_pre_release_it_published_on_the_commit_finished

@@ -236,6 +236,14 @@ The packages share the run's one artifact, and a file goes to the package whose 
 
 A file under no prefix holds back every package, since Cutter can't tell whose release it is, and a wrong guess publishes a file under another package's name.
 
+In a run that writes versions on the branch, some packages may be ready to release while others' files lack their version ([setdef/Cutter#314](https://github.com/setdef/Cutter/issues/314)). `BranchRelease` releases the ready ones and then writes the versions of the others. The ways that lost:
+
+- **Releasing nothing until every version is written.** On a busy trunk, some package's version rises before each run, and no run ever releases.
+- **The version commit first.** Its push starts CI while the run still releases. That CI run would count tags that aren't there yet and build the same releases again, and in a caller whose CI cancels the run in progress for a new one, it would end this run between a tag and its release, which uses the version up. A run that stops before the version commit loses nothing, since any later run writes the versions, while only this run has the files it built.
+- **The version commit in the record step.** It would need the held packages passed between the steps, and doesn't run when nothing was released.
+
+`VersionCommit` leaves out each version that something holds back, and `VersionChange` leaves out one whose files can't be written at the tip, so the rest go on ([setdef/Cutter#195](https://github.com/setdef/Cutter/issues/195)).
+
 The record step records each release in a commit of its own, from the space-separated tags of `record-tag`, so one whose record stops leaves the others recorded, and each package's `record-command` runs alone. One commit for them all lost on both counts. Each record starts the caller's CI on trunk again.
 
 ## The settings file

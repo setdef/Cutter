@@ -12,7 +12,7 @@ module Cutter
       @github = github
     end
 
-    def writes(previews) = VersionWrites.needed(@github, previews)
+    def writes(previews) = VersionWrites.needed(@env, @github, previews)
 
     def placed(preview) = preview.tagged.built_as(commit)
 

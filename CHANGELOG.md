@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- In a repository of several packages, a run that writes versions on your branch, as when your CI calls the version workflow, releases each package whose version files state its version, and writes the versions of the others. Before, one package whose files stated an older version kept the run from releasing any, so a busy repository could go without a release for weeks: [Several packages from one run](docs/reference/release.md#several-packages-from-one-run).
+- What keeps Cutter from writing one package's version, such as a tag with no release or a version file that is gone, no longer keeps the other packages from their versions and releases.
 - The npm workflow gets a release to npm in one run when npm is slow to show a package. It published one platform's package, waited up to 5 minutes, and only then the next, so the main package stayed back until you ran the job again. It now publishes every platform's package first, then waits once, for up to 60 minutes, and the job may run for 360: [Waiting for npm](docs/reference/npm.md#waiting-for-npm).
 - When you push a tag, such as `v0.4.0`, on a commit whose run releases that version with the cut workflow, the run no longer publishes its files under your tag, whose tree states the version before. It leaves the release to the run for the tag: [Releasing a commit with no tag pushed](docs/reference/release.md#releasing-a-commit-with-no-tag-pushed).
 - The cut workflow gives a commit on the build cop's `bisect/` branches in a project with `release-without-tag: false` too. Before, such a project's build was skipped there, and the build cop couldn't revert a commit that broke it.

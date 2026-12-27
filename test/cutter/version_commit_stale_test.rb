@@ -29,8 +29,8 @@ class VersionCommitStaleTest < VersionCommitTestCase
 
     assert_includes annotations, "::notice::the version files at 4f2a9c1 don't all state 0.4.0: " \
                                  "lib/invoice/version.rb states 0.3.2, but c0ffee0, the tip of trunk, states it, " \
-                                 "with no run of ci.yml, so Cutter releases nothing from 4f2a9c1, and started " \
-                                 "ci.yml there\n"
+                                 "with no run of ci.yml, so Cutter doesn't release v0.4.0 from 4f2a9c1, and " \
+                                 "started ci.yml there\n"
   end
 
   def test_leaves_a_tip_that_has_a_run_to_that_run

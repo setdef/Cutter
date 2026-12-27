@@ -325,13 +325,13 @@ module Cutter
     # `branch_hold` doesn't hold back, from what `build` says the run built.
     def initialize: (StepEnv env, _GitHub github, BranchHold branch_hold, RunBuild build) -> void
 
-    # Returns the release of the commit the run is for, as the one preview
-    # of `previews` names its tag, when the settings release without a tag,
+    # Returns the release of each of `previews` but those in `waiting`: the
+    # release of the commit the run is for, as the one preview names its tag, when the settings release without a tag,
     # and a tag of a version can release the commit. For two or more
     # previews, as of the packages a run for trunk previews, returns
     # UntaggedPackages, which releases each. Otherwise returns a
     # NoUntaggedRelease.
-    def of: (Array[Preview] previews) -> (UntaggedRelease | UntaggedPackages | NoUntaggedRelease)
+    def of: (Array[Preview] previews, Array[Preview] waiting) -> (UntaggedRelease | UntaggedPackages | NoUntaggedRelease)
 
     @env: StepEnv
     @github: _GitHub
@@ -782,6 +782,9 @@ module Cutter
   # The holds of a run for trunk that releases each package of several on
   # its own: each package's release, or what held it back.
   class Holds
+    # Returns the holds.
+    def parts: () -> Array[_Part]
+
     # What it holds: a Hold, or a PerPushStart beside one.
     interface _Part
       # Writes it to `step`. A Hold then yields, unless it is of a release.
@@ -864,6 +867,9 @@ module Cutter
   # What a run for a branch did with what it could release: a Hold, or the
   # Holds of several packages.
   interface _Held
+    # Returns its holds, a Hold alone or each of Holds.
+    def parts: () -> Array[Holds::_Part]
+
     # Tells `step` what held the release, and yields when the run released
     # nothing.
     def tell: (Step step) { () -> void } -> void
@@ -929,6 +935,9 @@ module Cutter
     # The keys of the issues the hold finds gone.
     attr_reader cleared: Array[String]
 
+    # Returns the hold alone, in an array, as Holds#parts returns several.
+    def parts: () -> [Hold]
+
     # Returns true when the hold is Hold.released's kind: a release went out.
     def released?: () -> bool
 
@@ -972,6 +981,10 @@ module Cutter
 
     # Describes a failure in a run for the branch named `branch`.
     def initialize: (String branch) -> void
+
+    # Returns what the block returns, or #caught when it raises a
+    # GitHub::Error or a GitFailure.
+    def guarding: [T] () { () -> T } -> (T | Hold)
 
     # Returns the Hold of the GitHub::Error or GitFailure that the caller is
     # rescuing: a warning that a later run releases what this one left, or,
