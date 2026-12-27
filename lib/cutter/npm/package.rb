@@ -17,6 +17,8 @@ module Cutter
 
       def needs = @manifest.needs
 
+      def closed = @manifest.closed
+
       def path = @tarball.path
 
       def integrity = @integrity ||= @tarball.integrity
@@ -46,6 +48,7 @@ module Cutter
         # npm signs where a package was built, and refuses one that states
         # another repository, or spells its name in another case.
         return "#{self} is no package of #{version}" unless self.version == version
+        return closed if closed
         return if @manifest.repository == repository
 
         "#{self} doesn't state #{repository} as its repository, and npm takes a package from a workflow only when it " \

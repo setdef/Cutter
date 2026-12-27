@@ -30,7 +30,7 @@ module Cutter
 
       def lines(batch)
         ordered = batch.ordered
-        [*ordered.map { line(it) }, *batch.lacking(@registry), *unknown(ordered)]
+        [*ordered.map { it.closed || line(it) }, *batch.lacking(@registry), *unknown(ordered)]
       end
 
       def line(package)
@@ -45,7 +45,7 @@ module Cutter
       end
 
       def unknown(packages)
-        names = packages.reject { it.known?(@registry) }.map(&:name)
+        names = packages.reject { it.closed || it.known?(@registry) }.map(&:name)
         return [] if names.empty?
 
         ["npm doesn't have #{names.join(', ')} yet. Within the 2 days before the release, run " \

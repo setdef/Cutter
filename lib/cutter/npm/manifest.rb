@@ -40,6 +40,16 @@ module Cutter
         REQUIRED.flat_map { mapping(it).select { |_, wanted| wanted == version }.keys }
       end
 
+      def closed
+        # npm answers that it doesn't have such a package to everyone without a
+        # login, and a workflow's token reads none.
+        access = mapping("publishConfig").fetch("access", "public")
+        return if access == "public"
+
+        "#{name} has the access #{access} in its publishConfig, so npm shows its versions to nobody without a " \
+          "login; Cutter publishes public packages alone"
+      end
+
       def repository
         stated = mapping("repository").fetch("url") { @document["repository"] }
         GITHUB.match(stated.to_s)&.[](:path)

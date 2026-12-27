@@ -13,6 +13,15 @@ class NpmStepUnusableTest < NpmTestCase
                   "#{MAC} 0.4.0 doesn't state acme/invoice as its repository"], warnings.map { it.split(",").first })
   end
 
+  def test_publishes_nothing_of_a_release_with_a_restricted_package
+    npm_published = published(APP.merge("mac.tgz" => TARBALL.call(MAC, "0.4.0",
+                                                                  publishConfig: { access: "restricted" })))
+
+    assert_empty npm_published
+    assert_equal ["#{MAC} has the access restricted in its publishConfig, so npm shows its versions to nobody " \
+                  "without a login; Cutter publishes public packages alone"], warnings
+  end
+
   def test_refuses_two_packages_of_one_name
     built("a.tgz" => TARBALL.call(MAIN, "0.4.0"), "x/b.tgz" => TARBALL.call(MAIN, "0.4.0", license: "MIT"))
     publish

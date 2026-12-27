@@ -23,6 +23,12 @@ class NpmPreviewUnusableTest < NpmPreviewTestCase
                              "the same run"
   end
 
+  def test_says_that_it_wouldnt_publish_a_restricted_package
+    built("a.tgz" => TARBALL.call(MAIN, "0.4.0", publishConfig: { access: "restricted" }))
+
+    assert_equal(["#{MAIN} has the access restricted in its publishConfig"], preview.map { it.split(",").first })
+  end
+
   def test_says_what_keeps_it_from_telling
     built("a.tgz" => "no tar")
 

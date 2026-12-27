@@ -139,6 +139,10 @@ module Cutter
       # its own version, as a main package requires its platforms'.
       def needs: () -> Array[String]
 
+      # Returns why Cutter can't publish a package whose `publishConfig` lets
+      # only some accounts install it, or nil for a public one.
+      def closed: () -> String?
+
       # Returns the owner and name of the package's repository on GitHub, or
       # nil when it states none there.
       def repository: () -> String?
@@ -189,6 +193,9 @@ module Cutter
 
       # Returns the names that Manifest#needs gives.
       def needs: () -> Array[String]
+
+      # Returns what Manifest#closed does.
+      def closed: () -> String?
 
       # Returns what `registry` has of the package at its version.
       def found: (_Registry registry) -> Listed
