@@ -22,7 +22,7 @@ module Cutter
                "as [the WinGet workflow](#{REFERENCE}) says.",
         todo: "Put right what the lines under What happened say. Then run the `winget` job of the run named below " \
               "again, which GitHub allows for 30 days. A run again proposes only what Microsoft doesn't have yet. " \
-              "After that, close this issue: the next release proposes a new version."
+              "The next release proposes a newer version, and closes this issue."
       )
     end
 
