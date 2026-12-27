@@ -53,8 +53,7 @@ module Cutter
         Open3.popen3(VARIABLES, *command) do |stdin, stdout, stderr, process|
           texts = [stdout, stderr].map(&READING)
           Gh.feed(stdin, input)
-          done = Bounded.new(process, @limit).succeeded?
-          Said.of(texts, done)
+          Said.of(texts, Bounded.new(process, @limit))
         end
       end
     end

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On Windows, `cutter connect homebrew`, `scoop`, and `winget` count a `gh` that they end after 60 seconds as failed. They took it for one that succeeded, so they could say that a secret was stored or a repository made when GitHub didn't have it. On every system, the message now says that `cutter` ended `gh`, and to run the command again.
 - In a repository of several packages with the cut workflow, a run that you run again after it released some of its packages gives the others a commit that states every released version. Before, it cut a second commit without those, so a package's tag could have a tree in which another package stated its version before.
 
 ## [2.12.0] - 2026-12-27

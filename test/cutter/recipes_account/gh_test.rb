@@ -20,7 +20,8 @@ class RecipesGhTest < Minitest::Test
   end
 
   def test_ends_a_gh_that_takes_too_long
-    assert_equal "gh gave no answer; run it again", problem(answer("sleep", "", limit: 0.2))
+    assert_equal "gh didn't answer within 0.2 seconds, so cutter ended it; run this again",
+                 problem(answer("sleep", "", limit: 0.2))
   end
 
   def test_goes_on_when_gh_ends_without_reading

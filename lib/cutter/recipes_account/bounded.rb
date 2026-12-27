@@ -3,15 +3,24 @@
 module Cutter
   module RecipesAccount
     class Bounded
+      # @dynamic ended_after
+      attr_reader :ended_after
+
       def initialize(process, seconds)
         @process = process
         @seconds = seconds
+        @ended_after = nil
       end
 
       def succeeded?
         @process.join(@seconds)
-        Process.kill(:KILL, @process.pid) if @process.alive?
-        @process.value.success? || false
+        return @process.value.success? || false unless @process.alive?
+
+        Process.kill(:KILL, @process.pid)
+        @ended_after = @seconds
+        # The status of a process that Ruby ended says nothing: on Windows
+        # it is 0.
+        false
       end
     end
   end
