@@ -6,8 +6,9 @@ require "support/tap_test_case"
 class HomebrewTapRefusedTest < TapTestCase
   class Refused
     def self.with
-      # GitHub takes no push with this key.
-      yield ["-c", "url.nowhere.insteadOf=/"]
+      # GitHub takes no push with this key. Each test's tap is in the folder
+      # for temporary files, whose path begins with "/" or with a drive.
+      yield ["-c", "url.nowhere.insteadOf=#{Dir.tmpdir}"]
     end
   end
 
