@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.9.1] - 2026-12-27
+
+### Fixed
+
+- `cutter connect homebrew`, `scoop`, and `winget` no longer keep a secret in an environment that every branch can use, as GitHub makes one when your job runs before the command. They limit it to runs of your trunk, release branches, and version tags first. If you ran one of these commands with an earlier `cutter`, run it again.
+
 ## [2.10.0] - 2026-12-27
 
 ### Added
@@ -801,6 +807,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
 [Unreleased]: https://github.com/setdef/Cutter/compare/v2.10.0...HEAD
+[2.9.1]: https://github.com/setdef/Cutter/releases/tag/v2.9.1
 [2.10.0]: https://github.com/setdef/Cutter/releases/tag/v2.10.0
 [2.9.0]: https://github.com/setdef/Cutter/releases/tag/v2.9.0
 [2.8.0]: https://github.com/setdef/Cutter/releases/tag/v2.8.0
