@@ -9,8 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The RubyGems.org workflow pushes every version of your gem, `0.X.Y` and 1.0.0 included. Before, it pushed only the releases after 1.0.0. If you call it for a gem that RubyGems.org doesn't have, or that has no trusted publisher for the workflow, each release gets an issue until you set the gem up: [Push your gem to RubyGems.org](docs/how-to/push-gems.md).
 - When RubyGems.org's answer to the request for a key isn't JSON, or holds no key, the `rubygems` job files the release's issue and succeeds. Before, it failed, and the build cop could revert the released commit.
+
+## [2.2.1] - 2026-12-27
+
+### Fixed
+
+- The RubyGems.org workflow pushes every version of your gem, `0.X.Y` and 1.0.0 included. Before, it pushed only the releases after 1.0.0. If you call it for a gem that RubyGems.org doesn't have, or that has no trusted publisher for the workflow, each release gets an issue until you set the gem up: [Push your gem to RubyGems.org](docs/how-to/push-gems.md).
 
 ## [2.1.3] - 2026-12-26
 
@@ -676,7 +681,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v2.2.1...HEAD
+[2.2.1]: https://github.com/setdef/Cutter/releases/tag/v2.2.1
 [2.1.3]: https://github.com/setdef/Cutter/releases/tag/v2.1.3
 [2.2.0]: https://github.com/setdef/Cutter/releases/tag/v2.2.0
 [2.1.2]: https://github.com/setdef/Cutter/releases/tag/v2.1.2
