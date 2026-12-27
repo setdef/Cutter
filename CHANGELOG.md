@@ -9,7 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `cutter connect rubygems` sets your gem up on RubyGems.org from your computer, so that Cutter pushes every later release. It creates the gem from your newest GitHub release when RubyGems.org doesn't have it, and adds Cutter's workflow to the gem's trusted publishers. It shows its plan, asks once for your RubyGems.org password and second factor, a code or a security key, and keeps none of them. With `--dry-run`, it shows the plan alone: [Push your gem to RubyGems.org](docs/how-to/push-gems.md), [`cutter connect`](docs/reference/cli.md#cutter-connect).
 - The RubyGems.org workflow can say what it would publish without publishing it. Give its `artifact` input the name of the artifact with your gems. In a run that released nothing, the summary then has a line for each gem, and says which RubyGems.org has already: [See what Cutter would publish](docs/how-to/push-gems.md#see-what-cutter-would-publish).
 
 ### Changed
@@ -19,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - When Cutter can't read the `releases` input of the RubyGems.org workflow, the `rubygems` job files an issue and succeeds. Before, it failed, and the build cop could revert the released commit.
+
+## [2.4.0] - 2026-12-27
+
+### Added
+
+- `cutter connect rubygems` sets your gem up on RubyGems.org from your computer, so that Cutter pushes every later release. It creates the gem from your newest GitHub release when RubyGems.org doesn't have it, and adds Cutter's workflow to the gem's trusted publishers. It shows its plan, asks once for your RubyGems.org password and second factor, a code or a security key, and keeps none of them. With `--dry-run`, it shows the plan alone: [Push your gem to RubyGems.org](docs/how-to/push-gems.md), [`cutter connect`](docs/reference/cli.md#cutter-connect).
 
 ## [2.3.0] - 2026-12-27
 
@@ -712,7 +717,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/setdef/Cutter/releases/tag/v2.4.0
 [2.3.0]: https://github.com/setdef/Cutter/releases/tag/v2.3.0
 [2.2.3]: https://github.com/setdef/Cutter/releases/tag/v2.2.3
 [2.2.2]: https://github.com/setdef/Cutter/releases/tag/v2.2.2
