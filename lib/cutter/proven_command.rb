@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "English"
+require_relative "build_cop/trial_branch"
 require_relative "github/error"
 require_relative "input_settings"
 require_relative "proof"
@@ -28,7 +29,9 @@ module Cutter
 
     private
 
-    def verdict(github)
+    def verdict(github) = trial? ? OnTrial.new(commit) : judged(github)
+
+    def judged(github)
       shown = github.commit(commit)
       return Unclaimed.new(commit) unless shown.claimed?
 
@@ -37,6 +40,8 @@ module Cutter
 
       ProvenClaim.new(@env, github, parent).verdict(shown.cutter, @timer)
     end
+
+    def trial? = @env.fetch("GITHUB_REF").start_with?("refs/heads/#{BuildCop::TrialBranch::PREFIX}")
 
     def commit = @env.fetch("GITHUB_SHA")
   end

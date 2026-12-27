@@ -45,7 +45,7 @@ class ProvenTestCase < Minitest::Test
 
   def at(commit, texts) = texts.transform_keys { [it, commit] }
 
-  def ran = ProvenRuns.told(@github, @timer)
+  def ran(variables = {}) = ProvenRuns.told(@github, @timer, variables)
 
   def assert_proven(said, kind)
     notice = "4f2a9c1 proves nothing new: #{said}, and every job of its parent's run [5](#{URL}/5) passed.\n"

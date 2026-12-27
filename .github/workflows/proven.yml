@@ -8,8 +8,9 @@ on:
           true when the run's commit is one Cutter's release workflow wrote that proves nothing new: a commit that
           writes versions into the version files and changes nothing else, or, for a project with no record-command,
           one that records a release in the changelog and changes nothing else, whose parent's newest run of the
-          calling workflow passed every job. false otherwise, and whenever Cutter can't tell, as when GitHub fails or
-          that run is still going after 15 minutes; a notice then says why.
+          calling workflow passed every job. false otherwise, in every run for a bisect/ branch, and whenever Cutter
+          can't tell, as when GitHub fails or that run is still going after 15 minutes; the summary or a notice then
+          says why.
         value: ${{ jobs.proven.outputs.proven }}
       run-id:
         description: >-

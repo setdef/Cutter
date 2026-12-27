@@ -65,9 +65,10 @@ jobs:
           # the commit it reverts and that commit's parent, which may be
           # anywhere in the history.
           fetch-depth: 0
-      # On any other branch, such as the build cop's bisect/ branches, every
-      # check runs: the build cop takes a pass there for what the check found
-      # now, not for what an earlier run found.
+      # On any other branch, such as the build cop's bisect/ branches, no
+      # earlier run with the same files counts, and RubyCritic runs: the build
+      # cop takes a pass there for what the check found now, not for what an
+      # earlier run found. proven.yml itself proves nothing on a bisect/ branch.
       - name: Look for an earlier run that proved the commit's files
         id: earlier
         env:
@@ -75,20 +76,21 @@ jobs:
           PROVEN: ${{ needs.proven.outputs.proven }}
         run: |
           case "$GITHUB_REF" in
-            refs/heads/trunk | refs/heads/release/* | refs/tags/*) echo "counts=true" >> "$GITHUB_OUTPUT" ;;
-            *) exit 0 ;;
+            refs/heads/trunk | refs/heads/release/* | refs/tags/*)
+              echo "counts=true" >> "$GITHUB_OUTPUT"
+              if [ "$PROVEN" != true ]; then
+                TREE="$(git rev-parse 'HEAD^{tree}')"
+                export TREE
+                echo "Asking GitHub for the runs of ci.yml that passed" >&2
+                run="$(timeout 60 gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?status=success&per_page=100" \
+                  --jq '[.workflow_runs[] | select(.head_commit.tree_id == env.TREE) | .id][0] // empty')" || run=""
+                if [ -n "$run" ]; then
+                  PROVEN=true
+                  echo "::notice::Run $run passed with the same files, so this run doesn't check them again"
+                fi
+              fi
+              ;;
           esac
-          if [ "$PROVEN" != true ]; then
-            TREE="$(git rev-parse 'HEAD^{tree}')"
-            export TREE
-            echo "Asking GitHub for the runs of ci.yml that passed" >&2
-            run="$(timeout 60 gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?status=success&per_page=100" \
-              --jq '[.workflow_runs[] | select(.head_commit.tree_id == env.TREE) | .id][0] // empty')" || run=""
-            if [ -n "$run" ]; then
-              PROVEN=true
-              echo "::notice::Run $run passed with the same files, so this run doesn't check them again"
-            fi
-          fi
           echo "proven=$PROVEN" >> "$GITHUB_OUTPUT"
       - uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
         if: steps.earlier.outputs.proven != 'true' || env.VERSION != ''

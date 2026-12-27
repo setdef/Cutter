@@ -17,6 +17,17 @@ class ProvenCommandTest < ProvenTestCase
                  "nothing else, and every job of its parent's run [5](#{URL}/5) passed.\n", ran.last
   end
 
+  def test_proves_nothing_on_a_bisect_branch_and_asks_and_waits_for_nothing
+    written("0.3.2", "0.4.0")
+
+    told = ran("GITHUB_REF" => "refs/heads/bisect/4f2a9c1")
+
+    assert_equal ["proven=false\nrun-id=\nkind=\n",
+                  "4f2a9c1 may prove something new: the run is for a bisect/ branch, where the build cop tries a " \
+                  "commit to see its jobs do their work.\n", ""], told
+    assert_empty github.requests
+  end
+
   def test_waits_for_the_newest_run_of_the_callers_workflow_at_the_parent
     written("0.3.2", "0.4.0")
     ran

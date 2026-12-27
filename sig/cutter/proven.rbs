@@ -19,7 +19,9 @@ module Cutter
     def initialize: (Hash[String, String] env, IO | StringIO out, BuildCop::_Timer timer) -> void
 
     # Says whether the commit the run is for, `GITHUB_SHA`, proves nothing
-    # new, and returns 0. Sets the step's `proven` output to `true`, its
+    # new, and returns 0. In a run whose `GITHUB_REF` is a `bisect/` branch, it
+    # sets `proven` to `false` with a line in the summary, and asks GitHub for
+    # nothing. Sets the step's `proven` output to `true`, its
     # `run-id` output to the ID of the parent's run, and its `kind` output to
     # `version` or `record`, with a notice that says what the commit changes
     # and which run passed, only when all of these hold: the commit's subject
@@ -44,6 +46,10 @@ module Cutter
     @timer: BuildCop::_Timer
 
     private def verdict: (_Proving github) -> _Verdict
+    private def judged: (_Proving github) -> _Verdict
+
+    private def trial?: () -> bool
+
     private def commit: () -> String
   end
 
@@ -506,16 +512,29 @@ module Cutter
     @reason: String
   end
 
+  # A doubt that every run of its kind meets, which the summary alone says.
+  class Expected < Doubt
+    # Sets `proven` to `false`, and `run-id` and `kind` to empty, with a line in
+    # the summary alone.
+    def tell: (Step step) -> void
+  end
+
   # The verdict on a commit Cutter doesn't write.
-  class Unclaimed < Doubt
+  class Unclaimed < Expected
     # Why such a commit may prove something new.
     REASON: String
 
     # The commit whose full SHA is `commit`.
     def initialize: (String commit) -> void
+  end
 
-    # Sets `proven` to `false`, and `run-id` and `kind` to empty, with a line in the
-    # summary alone.
-    def tell: (Step step) -> void
+  # The verdict on the commit of a run for one of the build cop's `bisect/`
+  # branches, where the build cop needs each job to do its work.
+  class OnTrial < Expected
+    # Why its commit may prove something new.
+    REASON: String
+
+    # The commit whose full SHA is `commit`.
+    def initialize: (String commit) -> void
   end
 end

@@ -18,8 +18,8 @@ module ProvenRuns
 
   def self.listing(runs) = runs.map { |id, differences = {}| seen(id, **differences) }
 
-  def self.told(github, timer)
-    StepEnvironment.open do |env|
+  def self.told(github, timer, variables = {})
+    StepEnvironment.open(variables) do |env|
       out = StringIO.new
       Cutter::ProvenCommand.new(env, out, timer).run(github)
       [File.read(env.fetch("GITHUB_OUTPUT")), File.read(env.fetch("GITHUB_STEP_SUMMARY")), out.string]
