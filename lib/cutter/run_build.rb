@@ -14,7 +14,7 @@ module Cutter
 
     def writes(previews) = VersionWrites.needed(@github, previews)
 
-    def placed(tagged) = tagged
+    def placed(preview) = preview.tagged.built_as(commit)
 
     def candidate(preview, tagged, share) = inputs(preview).release(tagged, share)
 

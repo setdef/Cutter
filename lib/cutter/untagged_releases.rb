@@ -31,7 +31,7 @@ module Cutter
     def release_of(preview) = UntaggedRelease.new(@env, @github, @build, tagging(preview))
 
     def tagging(preview)
-      tagged = @build.placed(preview.tagged)
+      tagged = @build.placed(preview)
       workflows = DifferingWorkflows.new(@github, tagged.commit, RunBranch.from(@env))
       maker = TagMaker.new(@github, tagged, workflows) { @branch_hold.of_release(preview.project, tagged.tag) }
       CommitTag.new(tagged, preview, maker)

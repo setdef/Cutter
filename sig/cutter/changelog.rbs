@@ -1279,6 +1279,12 @@ module Cutter
     # plus a version.
     def version: () -> Version?
 
+    # Returns true: the tag exists.
+    def made?: () -> bool
+
+    # Returns the tag as a run that built `_commit` releases it: where it is.
+    def built_as: (String _commit) -> Tagged
+
     # Returns true when the tag's version could have `changes`: they call for
     # no higher version after that of `before`, the tag before this one.
     def could_have?: (Changes changes, Tagged before) -> bool

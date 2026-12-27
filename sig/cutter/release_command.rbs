@@ -659,8 +659,6 @@ module Cutter
     @tagged: Tagged
     @preview: Preview
     @maker: TagMaker
-
-    private def made?: () -> bool
   end
 
   # Makes the tag of a commit, with the token that GitHub takes it from.
@@ -1211,9 +1209,9 @@ module Cutter
     # version commit on the branch, before a later run releases them.
     def writes: (Array[Preview] previews) -> Array[VersionWrite]
 
-    # Returns `tagged`, what a preview says the run would release, on the
-    # commit that the run built.
-    def placed: (Tagged tagged) -> Tagged
+    # Returns the tag that `preview` says the run would release, on the commit
+    # that the run built, or where the tag is already.
+    def placed: (Preview preview) -> Tagged
 
     # Returns the release of `tagged`, which `preview` shows, with the files
     # that `share` gives it.
@@ -1247,8 +1245,21 @@ module Cutter
     private def cut: () -> CutCommit
   end
 
-  # A tag on a cut commit, which no branch holds.
+  # A tag that a run would make on its commit.
+  class UnmadeTag < Tagged
+    # Returns false.
+    def made?: () -> bool
+
+    # Returns itself when the run built its commit, and otherwise the tag on
+    # `commit`, the one that the run cut.
+    def built_as: (String commit) -> Tagged
+  end
+
+  # A tag to make on a cut commit, which no branch holds.
   class CutTagged < Tagged
+    # Returns false.
+    def made?: () -> bool
+
     # Returns true, for a pre-release too.
     def recorded?: () -> bool
   end

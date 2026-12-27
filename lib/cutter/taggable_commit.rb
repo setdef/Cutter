@@ -2,7 +2,7 @@
 
 require_relative "changelog_calls"
 require_relative "release_branch"
-require_relative "tagged"
+require_relative "unmade_tag"
 
 module Cutter
   class TaggableCommit
@@ -29,7 +29,7 @@ module Cutter
 
     def called(news, tag)
       # A tag that an earlier try of the run made is where that try put it.
-      news.history.on_commit.find { it.tag.to_s == tag.to_s } || Tagged.new(tag, @sha)
+      news.history.on_commit.find { it.tag.to_s == tag.to_s } || UnmadeTag.new(tag, @sha)
     end
 
     def named(news)

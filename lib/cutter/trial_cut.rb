@@ -4,7 +4,7 @@ require_relative "changelog_calls"
 require_relative "cut_candidate"
 require_relative "new_changes"
 require_relative "new_cut"
-require_relative "tagged"
+require_relative "unmade_tag"
 require_relative "version"
 
 module Cutter
@@ -34,7 +34,7 @@ module Cutter
 
     def candidate(project)
       news = NewChanges.at(@github, project, @commit)
-      CutCandidate.new(@github, project, news, Tagged.new(project.tag_of(TrialCut.version(news)), @commit))
+      CutCandidate.new(@github, project, news, UnmadeTag.new(project.tag_of(TrialCut.version(news)), @commit))
     end
   end
 end

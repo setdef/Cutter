@@ -14,6 +14,10 @@ module Cutter
 
     def version = @tag.version
 
+    def made? = true
+
+    def built_as(_commit) = self
+
     def could_have?(changes, before) = changes.version_after(before.version) <= version
 
     def short = @commit[0, 7].to_s

@@ -7,8 +7,8 @@ class ReleaseCommandUntaggedBesideTest < VersionCommitTestCase
   # The run's commit states 0.3.2, and v0.4.0 is on WRITTEN, a version commit
   # of Cutter's whose parent the run's commit is.
   WRITTEN = "9c8b7a6#{'0' * 33}".freeze
-  UNBUILT = "v0.4.0 points at 9c8b7a6, which this run didn't build, so the run of 9c8b7a6 releases it, unless that " \
-            "run stops, and then a later commit's run releases the changes"
+  UNBUILT = "v0.4.0 points at 9c8b7a6, which this run didn't build, so it leaves the release to the run " \
+            "that does: when that one stops, a later commit's run releases the changes"
 
   def test_goes_on_to_record_the_release_of_a_version_commit_on_the_runs_commit
     released(releases: %w[v0.3.2 v0.4.0])

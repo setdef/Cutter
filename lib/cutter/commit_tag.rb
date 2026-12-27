@@ -16,11 +16,7 @@ module Cutter
     def make
       # A release whose tag is out is finished, whatever landed since, so
       # that no tag is left without its release.
-      @maker.make unless made?
+      @maker.make unless @tagged.made?
     end
-
-    private
-
-    def made? = news.history.on_commit.any? { it.tag.to_s == @tagged.tag.to_s }
   end
 end
