@@ -19,6 +19,6 @@ module Cutter
 
     def green? = GREEN.include?(@conclusion)
 
-    def failed? = !@conclusion.empty? && !green?
+    def failed? = !@conclusion.empty? && !passed?
   end
 end

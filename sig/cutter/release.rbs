@@ -449,8 +449,8 @@ module Cutter
     # or was skipped, or neutral.
     def green?: () -> bool
 
-    # Returns true when the job ended, and its conclusion is none of GREEN,
-    # as when it failed or was canceled.
+    # Returns true when the job ended without passing: it failed, or was
+    # skipped or canceled. A job that hasn't ended hasn't failed.
     def failed?: () -> bool
 
     @conclusion: String
