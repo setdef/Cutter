@@ -9,11 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `tag-tested-commits-only: true` in `.config/cutter.yml` has Cutter tag only a commit that a CI run has tested, in every project. Cutter then writes each version in a commit on your branch, and the run of that commit releases it: [`tag-tested-commits-only`](docs/reference/release.md#tag-tested-commits-only).
-
-### Changed
-
-- When your `release` job has no `artifact`, and a job calls the version workflow, each version comes out of the run that tested its commit, with no change to your workflow. The `release` job makes a commit on the tested one that writes the version, and tags it. Before, it pushed such a commit to your branch, and that commit's CI run released it. So no CI run tests the tagged commit, whose only difference is the version, and once others have pushed, the tag is on a commit beside your branch: `git fetch --tags` gets it. To keep the old way, set `tag-tested-commits-only: true`: [The version commit](docs/reference/release.md#the-version-commit).
+- `tag-tested-commits-only` in `.config/cutter.yml` says which commits Cutter may tag: [`tag-tested-commits-only`](docs/reference/release.md#tag-tested-commits-only).
+  - With `true`, only a commit that a CI run has tested, in every project. Cutter writes each version in a commit on your branch, and the run of that commit releases it.
+  - With `false`, when your `release` job has no `artifact` and a job calls the version workflow, also a commit that the `release` job makes on the tested one, with nothing but the version written. A release then takes one CI run. Set it only when no job of yours builds or publishes anything from the run's own files, since those state the version before.
+  - Without the key, nothing changes: a run releases a commit that Cutter made in it only when a job calls the cut workflow.
 
 ### Fixed
 

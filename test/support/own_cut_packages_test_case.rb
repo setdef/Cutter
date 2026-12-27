@@ -5,6 +5,7 @@ require "support/version_packages_test_case"
 class OwnCutPackagesTestCase < VersionPackagesTestCase
   # A run of both gems' repository, whose releases have no artifact.
   CUT = "7c6b5a4#{'0' * 33}".freeze
+  UNTESTED = "tag-tested-commits-only: false\n#{PACKAGES}".freeze
   TAGS = %w[invoice/v0.4.0 receipt/v1.3.0].freeze
 
   private
@@ -23,6 +24,8 @@ class OwnCutPackagesTestCase < VersionPackagesTestCase
 
   def stated(versions, commit)
     texts = [INVOICE_GEM, RECEIPT_GEM].zip(versions).to_h { |path, number| [path, version(number)] }
-    files(texts).transform_keys { |path, at| [path, at == SHA ? commit : at] }
+    files(texts).merge([".config/cutter.yml", SHA] => UNTESTED).transform_keys do |path, at|
+      [path, at == SHA ? commit : at]
+    end
   end
 end

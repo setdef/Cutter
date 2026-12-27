@@ -1229,7 +1229,8 @@ module Cutter
 
     # Returns the build of a run that shows `previews`: a CutBuild when the
     # record that the cut workflow left tells of one, and an OwnBuild when the
-    # release has no artifact and the version workflow left its record. A run
+    # project lets the release job tag its own commit, the release has no
+    # artifact, and the version workflow left its record. A run
     # that has to tag a commit that CI tested, and one that OwnCut leaves
     # alone, has a RunBuild.
     def of: (Array[Preview] previews) -> RunBuild

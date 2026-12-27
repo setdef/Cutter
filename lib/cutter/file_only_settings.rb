@@ -32,6 +32,8 @@ module Cutter
 
     def tag_tested_commits_only? = @values.fetch("tag-tested-commits-only", false)
 
+    def tag_untested_commits? = @values["tag-tested-commits-only"] == false
+
     def winget = WinGet::Enrollment.read(@values)
 
     def tag_form

@@ -222,6 +222,10 @@ module Cutter
     # CI has tested, which only the settings file gives.
     def tag_tested_commits_only?: () -> bool
 
+    # Returns true when the project lets the release job tag a commit that
+    # the job made itself, which only the settings file gives.
+    def tag_untested_commits?: () -> bool
+
     # Returns true when the settings come from the step's inputs and the
     # caller gave any of them a value other than its default.
     def inputs_given?: () -> bool

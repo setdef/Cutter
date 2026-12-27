@@ -30,7 +30,7 @@ class OwnCutHoldTest < OwnCutTestCase
   end
 
   def test_leaves_a_version_that_a_person_raised_past_the_preview
-    declare(version("1.0.0"))
+    declare(version("1.0.0"), settings: UNTESTED)
     run_untagged(NOTHING_DOWNLOADED)
 
     assert_includes annotations, "::notice::#{GEM} states 1.0.0, higher than 0.4.0"

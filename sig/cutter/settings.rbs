@@ -206,6 +206,10 @@ module Cutter
     # Returns the value of `tag-tested-commits-only`, by default false.
     def tag_tested_commits_only?: () -> bool
 
+    # Returns true when the file has `tag-tested-commits-only` with the value
+    # false, and false when it leaves the key out.
+    def tag_untested_commits?: () -> bool
+
     # Returns which of the project's packages are on WinGet.
     def winget: () -> WinGet::Enrollment
 
@@ -243,6 +247,10 @@ module Cutter
     # Returns the value of `tag-tested-commits-only`, false when the file
     # leaves it out.
     def tag_tested_commits_only?: () -> bool
+
+    # Returns true when the file has `tag-tested-commits-only` with the value
+    # false, and false when it leaves the key out.
+    def tag_untested_commits?: () -> bool
 
     # Returns which of the project's packages are on WinGet.
     def winget: () -> WinGet::Enrollment

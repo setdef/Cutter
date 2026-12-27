@@ -25,10 +25,13 @@ module Cutter
     end
 
     def own?(record)
-      # Without files to publish, no job had to build the commit that states
-      # the version. A run with no record is of a project that releases by the
-      # tags that people push, and goes on so.
-      record.exist? && settings.release_without_tag? && @env.fetch("CUTTER_ARTIFACT").empty?
+      # A release without files says nothing of what the project's jobs built
+      # from the run's tree, such as a package that a job after the release
+      # publishes, so only the project knows that none did. A run with no
+      # record is of a project that releases by the tags that people push,
+      # and goes on so.
+      settings.tag_untested_commits? && settings.release_without_tag? && record.exist? &&
+        @env.fetch("CUTTER_ARTIFACT").empty?
     end
 
     def settings = @env.settings
