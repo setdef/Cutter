@@ -203,6 +203,9 @@ module Cutter
     # Returns the names of the project's branches.
     def branches: () -> BranchNames
 
+    # Returns the value of `tag-tested-commits-only`, by default false.
+    def tag_tested_commits_only?: () -> bool
+
     # Returns which of the project's packages are on WinGet.
     def winget: () -> WinGet::Enrollment
 
@@ -236,6 +239,10 @@ module Cutter
     # Returns the file name of the build cop's per-push workflow, or an empty
     # string when there is none.
     def per_push_workflow: () -> String
+
+    # Returns the value of `tag-tested-commits-only`, false when the file
+    # leaves it out.
+    def tag_tested_commits_only?: () -> bool
 
     # Returns which of the project's packages are on WinGet.
     def winget: () -> WinGet::Enrollment

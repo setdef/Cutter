@@ -462,6 +462,9 @@ module Cutter
     # `skipped`, and `neutral`.
     GREEN: Array[String]
 
+    # The conclusion of a job that did its work: `success`.
+    PASSED: Array[String]
+
     # The job's ID, which is also the ID of its check run.
     attr_reader id: Integer
 
@@ -471,6 +474,9 @@ module Cutter
     # Makes the job `id`, named `name`, which ended with `conclusion`, or nil
     # while it hasn't ended.
     def initialize: (Integer id, String name, String? conclusion) -> void
+
+    # Returns true when the job ended with one of `conclusions`.
+    def ended?: (Array[String] conclusions) -> bool
 
     # Returns true when the job succeeded. A job that failed, was skipped or
     # canceled, or hasn't ended has not passed.
@@ -538,8 +544,9 @@ module Cutter
   class PassedJobs
     # Checks the jobs of the run `github` answers for, leaving out the job
     # whose ID is `own_job_id`: the job that checks, which is still running.
-    # A job of any other ID counts, whatever its name.
-    def initialize: (_GitHub github, Integer own_job_id, Tag tag) -> void
+    # A job of any other ID counts, whatever its name. `conclusions` are
+    # those of a job that counts as passed.
+    def initialize: (_GitHub github, Integer own_job_id, Tag tag, ?Array[String] conclusions) -> void
 
     # Returns a message that lists each job that didn't pass, or nil when
     # every other job passed. Asks GitHub for the jobs each time.
@@ -548,6 +555,8 @@ module Cutter
     @github: _GitHub
     @own_job_id: Integer
     @tag: Tag
+
+    @conclusions: Array[String]
 
     private def unpassed: () -> Array[Job]
   end

@@ -4,7 +4,7 @@
 
 The commit is a [version commit](release.md#the-version-commit) that no branch has. Cutter makes it through GitHub's API, on the run's commit, and pushes nothing. Once the release is out, the [record commit](release.md#the-record-commit) writes the version into the files on your branch.
 
-Without a job that calls this workflow, a run whose version files state an older version releases nothing: it writes the version in a commit on your branch, and the CI run of that commit releases it.
+Without a job that calls this workflow, a run whose release has an artifact, and whose version files state an older version, releases nothing: it writes the version in a commit on your branch, and the CI run of that commit releases it. A project whose releases have [no artifact](release.md#artifact) doesn't need this workflow, since its release job makes the commit when a job calls [the version workflow](version.md).
 
 ## Calling it
 
@@ -74,7 +74,8 @@ A test of the built files, such as one that installs the gem, goes in a job that
 | A push to, or `workflow_dispatch` on, trunk or a `release/X.Y` branch, or a package's release branch | A commit on the run's commit that has the version of each release in its version files. When every version file states its version already, or your project has none, the run's commit. Empty when the changelog lists nothing new, and when [something holds the release back](#what-holds-a-cut-back). |
 | A push of a tag, such as `v1.0.0` | The tagged commit, whose version files have to state the tag's version: [A run for a tag you push](release.md#a-run-for-a-tag-you-push). |
 | Any run for trunk or a release branch, with [`release-without-tag`](release.md#release-without-tag) set to `false` in the settings file | The run's commit, when it would release a version. Cutter writes that version on the branch, as without this workflow, so that the tag you push is on a commit that states it. |
-| A `bisect/` branch of the [build cop's](build-cop.md) | A commit always, with a higher version in it: [On the build cop's branches](#on-the-build-cops-branches). |
+| Any run for trunk or a release branch, with [`tag-tested-commits-only`](release.md#tag-tested-commits-only) set to `true` | The run's commit, when it has something to release and every version file states its version already. Empty when one doesn't, and the summary says so: Cutter then writes the version on the branch, and the run of that commit builds and releases it. |
+| A `bisect/` branch of the [build cop's](build-cop.md) | A commit always, with a higher version in it, whatever your settings say: [On the build cop's branches](#on-the-build-cops-branches). |
 | Any other branch, or a pull request | Empty. |
 
 A commit that no branch has works with `actions/checkout` like any other, in every job of the run and when you run its failed jobs again. GitHub shows it as made by `github-actions[bot]`, and signs it.

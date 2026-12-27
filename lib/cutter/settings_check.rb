@@ -21,6 +21,7 @@ module Cutter
                                  "title" => SettingRules.method(:string),
                                  "release-without-tag" => SettingRules.method(:boolean),
                                  "tags-without-v" => SettingRules.method(:boolean),
+                                 "tag-tested-commits-only" => SettingRules.method(:boolean),
                                  "breaking" => SettingRules.method(:breaking),
                                  "trunk" => SettingRules.method(:branch),
                                  "stable" => SettingRules.method(:branch),

@@ -8,6 +8,8 @@ module Cutter
 
     def per_push_workflow = file_only.per_push_workflow
 
+    def tag_tested_commits_only? = file_only.tag_tested_commits_only?
+
     def winget = file_only.winget
   end
 end

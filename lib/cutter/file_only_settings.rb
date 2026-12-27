@@ -30,6 +30,8 @@ module Cutter
 
     def branches = BranchNames.read(@values)
 
+    def tag_tested_commits_only? = @values.fetch("tag-tested-commits-only", false)
+
     def winget = WinGet::Enrollment.read(@values)
 
     def tag_form

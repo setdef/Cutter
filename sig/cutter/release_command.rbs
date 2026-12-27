@@ -211,6 +211,9 @@ module Cutter
     # order.
     def previews: () -> Array[Preview]
 
+    # Returns those of #previews that a tag on the commit could release.
+    def releases: () -> Array[Preview]
+
     # Writes #preview's report to `step`. Then, when a project whose commit
     # a tag could release declares version files that don't state the
     # version, writes the version into them in a commit on the branch's tip,
@@ -1206,10 +1209,69 @@ module Cutter
   end
 
   # Tells what a run for a branch built.
-  module Builds
-    # Returns the build of the run in `env`, as the record tells of it that
-    # the version or the cut workflow left: a CutBuild for the latter's.
-    def self.of: (StepEnv env, _GitHub github) -> RunBuild
+  class Builds
+    # Tells of the run in `env`, through `github`. `branch_hold` says what
+    # later commits hold back of a commit that the release job makes.
+    def initialize: (StepEnv env, _GitHub github, BranchHold branch_hold) -> void
+
+    # Returns the build of a run that shows `previews`: a CutBuild when the
+    # record that the cut workflow left tells of one, and an OwnBuild when the
+    # release has no artifact and the version workflow left its record. A run
+    # that has to tag a commit that CI tested, and one that OwnCut leaves
+    # alone, has a RunBuild.
+    def of: (Array[Preview] previews) -> RunBuild
+
+    @env: StepEnv
+    @github: _GitHub
+    @branch_hold: BranchHold
+
+    private def cut: (Array[Preview] previews) -> RunBuild?
+    private def own?: (VersionRecord record) -> bool
+    private def settings: () -> _Settings
+  end
+
+  # The version commit that the release job makes for itself, for a release
+  # with no artifact, once every other job of the run passed.
+  class OwnCut
+    # Cuts from the commit of the run in `env`, through `github`, but not what
+    # `branch_hold` holds back.
+    def initialize: (StepEnv env, _GitHub github, BranchHold branch_hold) -> void
+
+    # Makes one commit with the version of each release that `previews` show
+    # and nothing holds back, and returns the build that releases them. Makes
+    # none when each version file states its version already. Returns nil, for
+    # a build of the run's commit, when there is nothing to release, another
+    # job of the run didn't pass, or GitHub's API can't write a version file.
+    def build: (Array[Preview] previews) -> OwnBuild?
+
+    @env: StepEnv
+    @github: _GitHub
+    @cut: NewCut
+    @holds: OwnHolds
+
+    private def failed?: (CutCandidate? candidate) -> (bool | String | nil)
+    private def built: (Array[CutCandidate] candidates) -> OwnBuild
+    private def commit: () -> String
+  end
+
+  # What keeps releases out of the commit that the release job makes.
+  class OwnHolds
+    # Looks at the record of the build of the run in `env`, and at what
+    # CutCandidate#held gives for `branch_hold` and `paths`.
+    def initialize: (StepEnv env, BranchHold branch_hold, CutPaths paths) -> void
+
+    # Returns those of `candidates` that nothing holds.
+    def free: (Array[CutCandidate] candidates) -> Array[CutCandidate]
+
+    # Returns what #free found to hold the release of `tag`, or nil.
+    def of: (Tag tag) -> Hold?
+
+    @built: BuiltVersion
+    @branch_hold: BranchHold
+    @paths: CutPaths
+    @found: Hash[String, Hold?]
+
+    private def look: (CutCandidate candidate, Tag tag) -> Hold?
   end
 
   # What a run for a branch built: the commit it is for.
@@ -1255,6 +1317,14 @@ module Cutter
     private attr_reader commit: String
     private def ran: () -> String
     private def cut: () -> CutCommit
+  end
+
+  # What the release job cut for itself.
+  class OwnBuild < CutBuild
+    # As CutBuild, with `holds`, what keeps a release out of the commit.
+    def initialize: (StepEnv env, _GitHub github, String commit, OwnHolds holds) -> void
+
+    @holds: OwnHolds
   end
 
   # A tag that a run would make on its commit.

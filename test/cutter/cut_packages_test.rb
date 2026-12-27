@@ -2,7 +2,6 @@
 
 require "test_helper"
 require "support/artifact_folder"
-require "support/reverted_trunk"
 require "support/untagged_packages_test_case"
 require "support/version_packages_test_case"
 
@@ -12,11 +11,6 @@ class CutPackagesTest < VersionPackagesTestCase
   TAGS = %w[invoice/v0.4.0 receipt/v1.3.0].freeze
   COMMITS = { CUT => ["chore: write #{TAGS.join(', ')} into the version files", [SHA]] }.freeze
   RECORD = { cut: CUT, tags: TAGS, packages: BillingRepository::PACKAGES.chomp }.freeze
-  # A revert, on trunk after the run's commit, of what that one changed in
-  # the invoice gem.
-  REVERTED = { trunk: [*BillingRepository::HELD.fetch(:trunk), RevertedTrunk::REVERT],
-               changed: { SHA => [INVOICE_GEM] },
-               messages: { RevertedTrunk::REVERT => RevertedTrunk.reverting(SHA) } }.freeze
 
   def test_releases_every_package_from_the_one_cut_commit
     run_cut

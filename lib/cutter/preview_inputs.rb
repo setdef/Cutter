@@ -23,6 +23,8 @@ module Cutter
       @previews ||= projects.map { AwaitingPreview.new(NewChanges.at(@github, it, commit), it, taggable(it), @github) }
     end
 
+    def releases = previews.select(&:releasable)
+
     def report(step, err, checkouts)
       preview.report(step)
       held = BranchRelease.new(@env, @github, previews, checkouts).release(step, err)

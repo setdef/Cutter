@@ -1,13 +1,15 @@
 # frozen_string_literal: true
 
+require_relative "job"
 require_relative "series"
 
 module Cutter
   class PassedJobs
-    def initialize(github, own_job_id, tag)
+    def initialize(github, own_job_id, tag, conclusions = Job::PASSED)
       @github = github
       @own_job_id = own_job_id
       @tag = tag
+      @conclusions = conclusions
     end
 
     def problem
@@ -21,7 +23,7 @@ module Cutter
       # GitHub lists the job that checks among the run's jobs, still in
       # progress. Its check run's id tells it apart from every other job, even
       # one with the same name.
-      @github.jobs.reject { |job| job.id == @own_job_id || job.passed? }
+      @github.jobs.reject { |job| job.id == @own_job_id || job.ended?(@conclusions) }
     end
   end
 end

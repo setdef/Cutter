@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "support/billing_repository"
+require "support/reverted_trunk"
 require "support/version_commit_test_case"
 
 class VersionPackagesTestCase < VersionCommitTestCase
@@ -17,6 +18,12 @@ class VersionPackagesTestCase < VersionCommitTestCase
         changelog: #{BillingRepository::RECEIPT}
         version-files: [{path: #{RECEIPT_GEM}, kind: version.rb}]
   YAML
+
+  # A revert, on trunk after the run's commit, of what that one changed in
+  # the invoice gem.
+  REVERTED = { trunk: [*BillingRepository::HELD.fetch(:trunk), RevertedTrunk::REVERT],
+               changed: { SHA => [INVOICE_GEM] },
+               messages: { RevertedTrunk::REVERT => RevertedTrunk.reverting(SHA) } }.freeze
 
   def initialize(name)
     super

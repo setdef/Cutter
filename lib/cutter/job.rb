@@ -2,6 +2,8 @@
 
 module Cutter
   class Job
+    # The conclusion of a job that did its work.
+    PASSED = %w[success].freeze
     # The conclusions of a job that leave its run green.
     GREEN = %w[success skipped neutral].freeze
 
@@ -15,9 +17,11 @@ module Cutter
       @conclusion = conclusion.to_s
     end
 
-    def passed? = @conclusion == "success"
+    def ended?(conclusions) = conclusions.include?(@conclusion)
 
-    def green? = GREEN.include?(@conclusion)
+    def passed? = ended?(PASSED)
+
+    def green? = ended?(GREEN)
 
     def failed? = !@conclusion.empty? && !green?
   end

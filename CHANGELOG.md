@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `tag-tested-commits-only: true` in `.config/cutter.yml` has Cutter tag only a commit that a CI run has tested, in every project. Cutter then writes each version in a commit on your branch, and the run of that commit releases it: [`tag-tested-commits-only`](docs/reference/release.md#tag-tested-commits-only).
+
+### Changed
+
+- When your `release` job has no `artifact`, and a job calls the version workflow, each version comes out of the run that tested its commit, with no change to your workflow. The `release` job makes a commit on the tested one that writes the version, and tags it. Before, it pushed such a commit to your branch, and that commit's CI run released it. So no CI run tests the tagged commit, whose only difference is the version, and once others have pushed, the tag is on a commit beside your branch: `git fetch --tags` gets it. To keep the old way, set `tag-tested-commits-only: true`: [The version commit](docs/reference/release.md#the-version-commit).
+
 ### Fixed
 
 - The npm workflow gets a release to npm in one run when npm is slow to show a package. It published one platform's package, waited up to 5 minutes, and only then the next, so the main package stayed back until you ran the job again. It now publishes every platform's package first, then waits once, for up to 60 minutes, and the job may run for 360: [Waiting for npm](docs/reference/npm.md#waiting-for-npm).

@@ -1,6 +1,6 @@
 # The release workflow's design
 
-This page is for the people who change Cutter's release and version workflows. Three decisions hold them up: by [ADR 0024](../decisions/0024-the-ci-run-that-tested-a-commit-releases-what-it-built-from-it-with-an-apps-token-only-where-github-refuses-the-runs-token.md), the caller's CI run that tested a commit releases what it built from it, with a GitHub App's token only where GitHub refuses the run's; by [ADR 0023](../decisions/0023-a-run-releases-a-commit-of-cutters-that-no-branch-holds-made-on-the-one-it-tested-with-nothing-but-the-version-written.md), that run releases a commit that Cutter made on the one it tested, with the version in the project's files; and by [ADR 0018](../decisions/0018-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md), Cutter's Ruby uses the standard library alone. Many GitHub facts below are shared with the build cop and listed in [its design](build-cop.md#the-facts-it-rests-on).
+This page is for the people who change Cutter's release and version workflows. Three decisions hold them up: by [ADR 0024](../decisions/0024-the-ci-run-that-tested-a-commit-releases-what-it-built-from-it-with-an-apps-token-only-where-github-refuses-the-runs-token.md), the caller's CI run that tested a commit releases what it built from it, with a GitHub App's token only where GitHub refuses the run's; by [ADR 0025](../decisions/0025-a-run-releases-a-commit-of-cutters-made-on-the-one-it-tested-with-nothing-but-the-version-written-unless-the-project-wants-each-tagged-commit-tested.md), that run releases a commit that Cutter made on the one it tested, with the version in the project's files, unless the project wants each tagged commit tested; and by [ADR 0018](../decisions/0018-cutters-workflows-run-cutters-ruby-from-a-checkout-of-cutter-at-the-commit-the-caller-pinned-with-only-rubys-standard-library.md), Cutter's Ruby uses the standard library alone. Many GitHub facts below are shared with the build cop and listed in [its design](build-cop.md#the-facts-it-rests-on).
 
 ## GitHub behind a port
 
@@ -162,9 +162,20 @@ A run for a branch builds the commit it is for, or a version commit that it cut 
 - **A job after the tests.** An early job, as `version.yml` has, would do the work for runs whose tests fail. A step of each build job would make a commit for each.
 - **The build cop's branches get a higher version always,** in `TrialCut`. A version may break a build whatever the commit does, and the build cop tells by the commit before. A trial with nothing to release, whose build GitHub skips, would tell it nothing, so it would leave each such failure to a person, and each commit that breaks the build with it.
 - **A tag's run and a project that pushes its tags get the run's commit.** One wiring then serves every run of a project's CI.
+- **A project that tags tested commits alone gets the run's commit only once that states the version,** in `TestedCut`. Giving it the commit always lost: each version would cost a build that no release can have, on top of the run that the project asks for. A commit that breaks the build then shows in the version commit's run. The build cop finds it by the last run in which the job passed, and its trials build always. GitHub skips the build's jobs in such a run, so the version commit counts a skipped job as passed there, in `JobsBeforeVersion`, where a release counts it as failed.
 - **No inputs.** Those of `version.yml` are deprecated, and a workflow that nobody calls yet needn't take them.
 - **A download that fails, fails the job,** where the release job succeeds. Running the failed jobs again makes the release then. If the job succeeded without a commit, the release would wait for the next push.
 - **Two runs may cut one version.** The release step's look at the tags ends that right. A concurrency group in `cut.yml` can't, since it would end with the cut, before the release. The caller can hold one around the cut, the build, and the release.
+
+### The release job's own cut
+
+For a release with no artifact, nothing has to be built between the version commit and the tag, so the release job makes the commit itself, in `OwnCut`, with the pieces of `cut.yml` ([setdef/Cutter#259](https://github.com/setdef/Cutter/issues/259)). `Builds` picks it, and from there on the release goes as one from a cut.
+
+- **Without a change to the caller's workflow.** Asking each such project to add a job lost: it would pay for a runner to do what the release job can.
+- **After the look at the run's other jobs,** and at what else holds a release, so that a run that releases nothing doesn't make a commit. `OwnHolds` keeps what it found, since the release says it later, for each package.
+- **Only in a run with a record.** A project that calls neither `cut.yml` nor `version.yml` gets its releases from the tags that people push. Releasing for it too lost, though the record says nothing that such a release needs: an update within a major version would publish what nobody asked for.
+- **On the branch where the API can't write a file,** as in a tree that GitHub lists in part. Holding the release, as a cut does, lost: such a project had its versions written on the branch before.
+- **No CI run tests that commit as a whole.** A version that breaks something shows after the release. `tag-tested-commits-only` is for a project that can't have that.
 
 ### What holds a release back
 
@@ -333,7 +344,7 @@ A run for a branch files an issue only for a failure no later run gets past, as 
 
 ## Version files
 
-A run releases a version only from a commit whose version files, declared or found, state it. In a run with no [cut](#making-the-cut), Cutter writes a version they lack in a commit on the branch.
+A run releases a version only from a commit whose version files, declared or found, state it. In a run with no cut, [of `cut.yml`](#making-the-cut) or [the release job's](#the-release-jobs-own-cut), Cutter writes a version they lack in a commit on the branch.
 
 - **A passing run writes the version whether or not it would release,** as when the caller sets `release-without-tag` to `false`. Writing only in a run that would release its commit lost: a tag that a person then pushes would point at a tree that states the version before.
 - **When the tip states the version and no run tests it, Cutter starts CI there and writes nothing** ([setdef/Cutter#155](https://github.com/setdef/Cutter/issues/155)). GitHub can create the run Cutter asked for on a branch at the commit before the one just pushed. Such a run finds its commit's files behind and the tip's files right, and starts CI again. Waiting before the dispatch until GitHub's API gives the new tip lost: no document says that the dispatch reads what that request reads.

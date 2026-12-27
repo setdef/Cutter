@@ -1285,7 +1285,8 @@ module Cutter
     # line its declaration describes, or states a version that isn't three
     # numbers, holds it with a warning and an issue, a tag on a later commit
     # or another on this one with a notice, and a job of the run that didn't
-    # pass with a warning, before Cutter writes anything. A project whose
+    # pass with a warning, before Cutter writes anything. A job that GitHub
+    # skipped didn't pass, but for a run whose cut gave its build nothing. A project whose
     # file states a version higher than the one the run previews gets a
     # notice on `step` that lists the file, what it states, and that
     # version, and nothing is written for it, nor released from the commit.
@@ -1306,6 +1307,23 @@ module Cutter
     private def settled: (Step step, [Array[VersionWrite], Array[VersionWrite]] split) -> _Held
     private def unpassed: (Array[VersionWrite] behind) -> Hold?
     private def commit: () -> String
+  end
+
+  # The check that every other job of the run passed, before the run writes a
+  # version on the branch.
+  class JobsBeforeVersion
+    # Checks the jobs of the run in `env`, which `github` answers for.
+    def initialize: (StepEnv env, _GitHub github) -> void
+
+    # Returns a warning that `tag` isn't released, and lists each job that
+    # didn't pass, or nil. A job that GitHub skipped counts as passed when the
+    # cut workflow gave the run's build no commit.
+    def hold: (Tag tag) -> Hold?
+
+    @env: StepEnv
+    @github: _GitHub
+
+    private def conclusions: () -> Array[String]
   end
 
   # The push of a version commit: the version written into each file of

@@ -33,6 +33,8 @@ module Cutter
 
     def unwritable = blocked(CutPaths.new(@github, @news.commit))
 
+    def misplaced?(paths) = version.misplaced(paths) ? true : false
+
     def blocked(paths) = version.problem(@news.commit) || version.misplaced(paths)
 
     private

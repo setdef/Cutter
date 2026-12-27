@@ -218,6 +218,10 @@ module Cutter
     # commit it is for.
     def release_without_tag?: () -> bool
 
+    # Returns true when Cutter tags only a commit that a run of the project's
+    # CI has tested, which only the settings file gives.
+    def tag_tested_commits_only?: () -> bool
+
     # Returns true when the settings come from the step's inputs and the
     # caller gave any of them a value other than its default.
     def inputs_given?: () -> bool

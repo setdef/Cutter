@@ -29,6 +29,8 @@ module Cutter
 
     def cut? = cutting.key?(CUT)
 
+    def uncut? = cut? && !cut
+
     def cut = cutting[CUT].to_s[SHA]
 
     def exist? = File.file?(@path)

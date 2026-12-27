@@ -117,6 +117,11 @@
       "type": "boolean",
       "default": true
     },
+    "tag-tested-commits-only": {
+      "description": "Whether Cutter tags only a commit that a run of your CI has tested. With true, Cutter writes each version in a commit on the branch, and the run of that commit releases it, so that each version costs one more run. With false, a run that passes releases a commit that Cutter made on the tested one, with nothing but the version written, when a job of the run calls the cut workflow or the releases have no artifact. No input gives this setting, so Cutter reads it whichever of the file and the inputs gives the others.",
+      "type": "boolean",
+      "default": false
+    },
     "breaking": {
       "description": "What a breaking entry does from 1.0.0 on. auto-release releases the next major version, such as 2.0.0. pre-release releases the next pre-release of it instead, such as 2.0.0-beta.1, and a person releases the major version by pushing its tag. Before 1.0.0 both raise the minor number. No input gives this setting, so Cutter reads it whichever of the file and the inputs gives the others.",
       "enum": ["auto-release", "pre-release"],

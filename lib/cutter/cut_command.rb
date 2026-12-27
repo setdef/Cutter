@@ -2,9 +2,9 @@
 
 require "English"
 require_relative "cut_versions"
+require_relative "cuts"
 require_relative "git"
 require_relative "input_settings"
-require_relative "run_cut"
 require_relative "version_command"
 
 module Cutter
@@ -25,7 +25,7 @@ module Cutter
     private
 
     def write(env, github)
-      env.cuts? ? cut(RunCut.of(env, github, @checkouts), VersionRecord.from(env)) : built_whole(env, github)
+      env.cuts? ? cut(Cuts.of(env, github, @checkouts), VersionRecord.from(env)) : built_whole(env, github)
       0
     end
 

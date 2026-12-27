@@ -9,8 +9,10 @@ on:
           Cutter made on the run's commit, with the version it releases written into the version files and nothing
           else changed, or the run's commit when its version files state that version. No branch has the first one,
           so check it out by its SHA. In a run for a tag, and for a project that sets release-without-tag to false,
-          the run's commit. On the build cop's bisect/ branches, such a commit always, of a version that nothing
-          releases. Empty when the run has nothing to release: skip the build then.
+          the run's commit. For a project that sets tag-tested-commits-only to true, the run's commit once its
+          version files state the version, and empty before. On the build cop's bisect/ branches, a commit of the
+          first kind always, of a version that nothing releases. Empty when the run has nothing to release: skip the
+          build then.
         value: ${{ jobs.cut.outputs.commit }}
       version:
         description: >-

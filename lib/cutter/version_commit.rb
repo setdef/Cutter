@@ -1,9 +1,8 @@
 # frozen_string_literal: true
 
 require_relative "branch_hold"
-require_relative "hold"
+require_relative "jobs_before_version"
 require_relative "no_untagged_release"
-require_relative "passed_jobs"
 require_relative "version_push"
 require_relative "version_write"
 
@@ -41,8 +40,7 @@ module Cutter
 
     def unpassed(behind)
       # One request, for the first version, which the message names.
-      own = Integer(@env.fetch("CUTTER_CHECK_RUN_ID"))
-      PassedJobs.new(@github, own, behind.fetch(0).tag).problem&.then { Hold.warning(it) }
+      JobsBeforeVersion.new(@env, @github).hold(behind.fetch(0).tag)
     end
 
     def commit = @env.fetch("GITHUB_SHA")

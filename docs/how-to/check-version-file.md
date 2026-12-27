@@ -2,7 +2,7 @@
 
 In this guide, you list the files that state your project's version in `.config/cutter.yml`, so that the tree of each tag states the version it is tagged as. You need it when people install your project straight from its git tag.
 
-You need a CI workflow with a `release` job that calls Cutter's release workflow, and a `cut` job that calls Cutter's cut workflow, as [Publish what your CI builds](publish-ci-artifacts.md#build-the-commit-that-cutter-cuts) shows. A project that builds nothing to publish needs no other job between the two. The examples use a gem, `invoice`, whose `lib/invoice/version.rb` has `VERSION = "0.4.0"`.
+You need a CI workflow with a `release` job that calls Cutter's release workflow, and a job that calls Cutter's version workflow, as [Calling it](../reference/version.md#calling-it) shows. A project that also publishes files has a `cut` job in place of that one: [Publish what your CI builds](publish-ci-artifacts.md#build-the-commit-that-cutter-cuts). The examples use a gem, `invoice`, whose `lib/invoice/version.rb` has `VERSION = "0.4.0"`.
 
 ## Who needs this
 
@@ -90,13 +90,13 @@ Cutter writes the files, so nothing else should raise them:
 
 ## What happens on trunk
 
-Say the last release is `v0.4.0`, and you land a commit, `4f2a9c1`, with a `### Added` entry. Its tests pass, and the `cut` job makes `9c8b7a6` on it, in which `lib/invoice/version.rb` states `0.4.1` and nothing else differs. The `release` job tags `9c8b7a6` as `v0.4.1`. Then it pushes the record commit to trunk, which dates `v0.4.1` in your changelog and writes `0.4.1` into the file there, also when others have pushed since.
+Say the last release is `v0.4.0`, and you land a commit, `4f2a9c1`, with a `### Added` entry. Its tests pass, and the `release` job makes `9c8b7a6` on it, in which `lib/invoice/version.rb` states `0.4.1` and nothing else differs, and tags `9c8b7a6` as `v0.4.1`. With a `cut` job, that one makes the commit. Then the `release` job pushes the record commit to trunk, which dates `v0.4.1` in your changelog and writes `0.4.1` into the file there, also when others have pushed since.
 
 When nobody has, trunk gets `9c8b7a6` too, below the record commit. Otherwise it stays beside trunk, and only the tag holds it: `git fetch --tags` gets it, where `git pull` doesn't.
 
 Cutter pushes with the run's token, so a rule on trunk has to let `github-actions[bot]` push: [Let Cutter push to trunk](../reference/README.md#let-cutter-push-to-trunk). The same holds for a release branch.
 
-With the version workflow in place of the cut workflow, or with `release-without-tag: false`, Cutter writes the version in a commit on trunk first, and the CI run of that commit releases it: [The version commit](../reference/release.md#the-version-commit).
+No CI run tests `9c8b7a6`: the run of `4f2a9c1` tested all of it but the version. When a check of yours has to see the commit that gets the tag, set `tag-tested-commits-only: true` in `.config/cutter.yml`. Cutter then writes the version in a commit on trunk first, and the CI run of that commit releases it: [`tag-tested-commits-only`](../reference/release.md#tag-tested-commits-only).
 
 The build cop never reverts a version commit, even when it turns trunk red, since the next passing run would write it again. It reports the commit instead, and you put the cause right, in the declarations or in what the version broke: [What it never reverts](../reference/build-cop.md#what-it-never-reverts).
 

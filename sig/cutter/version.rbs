@@ -155,6 +155,10 @@ module Cutter
     # Returns true when the cut workflow wrote the record.
     def cut?: () -> bool
 
+    # Returns true when the cut workflow wrote the record, and gave the run's
+    # build no commit.
+    def uncut?: () -> bool
+
     # Returns the full SHA of the commit that the run's build takes, or nil
     # when the record has none, or has text that is no SHA.
     def cut: () -> String?
@@ -284,12 +288,22 @@ module Cutter
     @notice: String
   end
 
-  # The cut of a run for trunk or a release branch.
-  class RunCut
+  # Tells which cut a run makes.
+  module Cuts
     # Returns the cut of the run in `env`: a TrialCut on a branch of the
-    # build cop's, and an IdleCut on one that Cutter previews nothing on.
+    # build cop's, an IdleCut on one that Cutter previews nothing on, a
+    # TestedCut for a project that tags only commits its CI has tested, and
+    # otherwise a RunCut. `checkouts` tell whether a later commit reverts
+    # another.
     def self.of: (StepEnv env, _GitHub github, _Checkouts checkouts) -> _Cut
 
+    # Returns the class of the cut of a run that may release something, for
+    # these `settings`.
+    def self.kind: (_Settings settings) -> singleton(RunCut)
+  end
+
+  # The cut of a run for trunk or a release branch.
+  class RunCut
     # Cuts what the run in `env` would release, through `github`, but what
     # `branch_hold` holds back.
     def initialize: (StepEnv env, _GitHub github, BranchHold branch_hold) -> void
@@ -305,10 +319,21 @@ module Cutter
     @env: StepEnv
     @github: _GitHub
     @branch_hold: BranchHold
-    @cut: NewCut?
+    @cut: NewCut
+    @previewed: Array[CutCandidate]?
 
-    private def cut: () -> NewCut
+    private def previewed: () -> Array[CutCandidate]
+    private def ran: () -> String
     private def held?: (CutCandidate candidate, Step step) -> bool
+  end
+
+  # The cut of a project that tags only a commit that its CI has tested: the
+  # run's commit, once its files state each version.
+  class TestedCut < RunCut
+    # As RunCut, but returns none, and says so in the summary, while a version
+    # file of any project is behind, since the release job then writes the
+    # versions on the branch and this run releases nothing.
+    def candidates: (Step step) -> Array[CutCandidate]
   end
 
   # The cut of a run on a branch of the build cop's, from which nothing is
@@ -366,6 +391,9 @@ module Cutter
     # Returns what #blocked does, asking GitHub for the tree of the run's
     # commit when a version file is behind.
     def unwritable: () -> Hold?
+
+    # Returns true when `paths` can't write a version file that is behind.
+    def misplaced?: (CutPaths paths) -> bool
 
     # Returns why a version file can't be written, or nil.
     def blocked: (CutPaths paths) -> Hold?
