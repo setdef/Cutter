@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require "support/run_names_test_case"
+require "support/run_settings_test_case"
 
-class RunNamesTest < RunNamesTestCase
+class RunSettingsTest < RunSettingsTestCase
   def test_takes_a_release_lines_names_from_the_default_branch_and_the_rest_from_its_own_file
     settings = read("release/1.0")
 

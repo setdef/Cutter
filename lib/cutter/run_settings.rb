@@ -5,7 +5,7 @@ require_relative "settings_file"
 require_relative "unusable_settings"
 
 module Cutter
-  class RunNames
+  class RunSettings
     # The end of a release line's branch, and of a patch's tag, which may be
     # released from one.
     LINE = %r{release/(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\z}
@@ -39,7 +39,7 @@ module Cutter
     def renamed(file)
       default = @env.fetch("CUTTER_DEFAULT_BRANCH")
       settings = default.empty? ? file : of(default)
-      settings.is_a?(UnusableSettings) ? settings : file.named(settings.branches)
+      settings.is_a?(UnusableSettings) ? settings : file.with(settings.file_only.for_lines)
     end
 
     def of(branch)

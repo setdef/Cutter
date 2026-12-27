@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require "support/run_names_test_case"
+require "support/run_settings_test_case"
 
-class RunNamesTagTest < RunNamesTestCase
+class RunSettingsTagTest < RunSettingsTestCase
   TAG = { "GITHUB_REF_TYPE" => "tag" }.freeze
 
   def test_takes_the_names_of_a_patchs_tag_on_a_line_from_the_default_branch

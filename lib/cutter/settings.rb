@@ -2,13 +2,13 @@
 
 require_relative "file_only_settings"
 require_relative "input_settings"
-require_relative "run_names"
+require_relative "run_settings"
 require_relative "settings_file"
 require_relative "unusable_settings"
 
 module Cutter
   module Settings
-    def self.read(env, github) = from(env, RunNames.new(env, github).in(file(env, github)))
+    def self.read(env, github) = from(env, RunSettings.new(env, github).in(file(env, github)))
 
     def self.from(env, file)
       case file

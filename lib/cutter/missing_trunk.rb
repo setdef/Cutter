@@ -2,7 +2,7 @@
 
 require_relative "hold"
 require_relative "named_trunk"
-require_relative "run_names"
+require_relative "run_settings"
 
 module Cutter
   class MissingTrunk
@@ -26,7 +26,7 @@ module Cutter
     private
 
     def where
-      return "" unless RunNames::LINE.match?(@branch)
+      return "" unless RunSettings::LINE.match?(@branch)
 
       "; a run for a release branch reads the name on the default branch, #{@env.fetch('CUTTER_DEFAULT_BRANCH')}"
     end

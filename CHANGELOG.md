@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In a repository of several packages with the cut workflow, a run that you run again after it released some of its packages gives the others a commit that states every released version. Before, it cut a second commit without those, so a package's tag could have a tree in which another package stated its version before.
 - When GitHub refuses a request for making too many in a short time, and says so in its message alone, Cutter takes that for a limit that passes, and a later run goes on. It said that no run could get past the refusal until you put the cause right, and filed an issue.
 - A run no longer makes a tag that it may be unable to publish because GitHub's hourly limit on requests is near. It leaves such a package to a later run, and its summary says which and why. Before, a run with many packages could leave a tag with no release, whose version was used up. When GitHub refuses a request for a short time once the tag is out, the run waits and repeats it: [Many packages in one run](docs/reference/release.md#many-packages-in-one-run).
+- With `tag-tested-commits-only: true`, your CI tests each commit that gets a tag, also where a job calls the proven-commit workflow: `proven` is `false` there for Cutter's commits, so their runs skip nothing. Before, the run of a version commit could skip your tests and release it.
+- `tag-tested-commits-only: true` on your default branch holds for every release branch, also one that you cut before you set the key.
 
 ## [2.12.0] - 2026-12-27
 

@@ -30,6 +30,12 @@ module Cutter
 
     def branches = BranchNames.read(@values)
 
+    def for_lines
+      # What the default branch forbids, a line from before that forbids too.
+      # What it allows is for the files of its own commits.
+      { **branches.to_h, **@values.slice("tag-tested-commits-only").select { |_, forbidden| forbidden } }
+    end
+
     def tag_tested_commits_only? = @values.fetch("tag-tested-commits-only", false)
 
     def tag_untested_commits? = @values["tag-tested-commits-only"] == false

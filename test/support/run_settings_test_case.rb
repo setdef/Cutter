@@ -3,7 +3,7 @@
 require "cutter/settings"
 require "support/step_environment"
 
-class RunNamesTestCase < Minitest::Test
+class RunSettingsTestCase < Minitest::Test
   # GitHub with the settings file's text at each commit or branch, and the one
   # branch that holds the run's commit.
   Held = Struct.new(:files, :branch, :asked) do

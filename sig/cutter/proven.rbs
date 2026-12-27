@@ -113,6 +113,9 @@ module Cutter
   # What a commit of Cutter's may change, by its subject and the project's
   # settings.
   class CommitAllowance
+    # Why no commit is allowed in a project that tags only tested commits.
+    TESTED: String
+
     # Reads the settings at the commit of `env`, and asks `github` about its
     # parent, `parent`, a full SHA.
     def initialize: (Hash[String, String] env, _Proving github, String parent) -> void

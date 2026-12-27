@@ -30,7 +30,7 @@ module Cutter
 
     def inputs_given? = false
 
-    def named(branches) = FileSettings.new(@given.merge(branches.to_h))
+    def with(values) = FileSettings.new(@given.merge(values))
 
     def beyond(keys) = @given.except(*keys)
 

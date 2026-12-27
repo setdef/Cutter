@@ -860,7 +860,7 @@ Give the name in these places too, since GitHub or the build cop reads it there:
 - **The build cop's `branches`,** when you list them. The build cop guards the branches in the list and no others: [Inputs](build-cop.md#inputs).
 - **The branch rules of an environment** that a job of Cutter's references, as with [`app-environment`](#a-github-app).
 
-A run takes the names from the settings file at the commit it is for, with one exception: a run for a release branch, such as `release/1.0`, or for the tag of a patch on one, takes them from the newest commit on your default branch, and every other setting from its own commit. So you don't have to change the settings file of a release branch cut before you gave a name. The branch's workflows have to pin a release of Cutter that reads the keys, though: an earlier one works only with branches called `trunk` and `stable`.
+A run takes the names from the settings file at the commit it is for, with one exception: a run for a release branch, such as `release/1.0`, or for the tag of a patch on one, takes them from the newest commit on your default branch. It takes every other setting from its own commit, and [`tag-tested-commits-only: true`](#tag-tested-commits-only) from either. So you don't have to change the settings file of a release branch cut before you gave a name. The branch's workflows have to pin a release of Cutter that reads the keys, though: an earlier one works only with branches called `trunk` and `stable`.
 
 A key takes any name that git takes for a branch, one with a slash or a dot included, except those that Cutter needs for something else. `trunk: trunk` and `stable: stable` do the same as leaving the key out. Cutter stops every run for a file with a name it refuses, as [The settings file](#the-settings-file) describes, and [`cutter lint`](cli.md#cutter-lint) reports the name. The message starts with the key at fault, here one of the two:
 
@@ -941,7 +941,7 @@ tag-tested-commits-only: true
 
 A commit that Cutter makes in the run is the run's commit with nothing but the version written. No CI run has tested it as a whole, and it may be [beside your branch](#the-record-commit). Where the table says nothing, the run writes the version in a [commit on the branch](#the-version-commit) and starts your CI there, and the run of that commit releases it.
 
-**Set it to `true`** when something in your CI has to see the very commit that gets the tag, such as a check that signs what it tested. Each new version then costs one more CI run, and its release waits for that run and may take in what others pushed meanwhile.
+**Set it to `true`** when something in your CI has to see the very commit that gets the tag, such as a check that signs what it tested. Each new version then costs one more CI run, and its release waits for that run and may take in what others pushed meanwhile. [The proven-commit workflow](proven.md) then lets no run of Cutter's commits skip your tests, those of the record commits included.
 
 **Set it to `false`** when your releases have no artifact, such as those of a plugin that people install from its git tag, and one CI run for each release is enough.
 
@@ -950,7 +950,7 @@ A commit that Cutter makes in the run is the run's commit with nothing but the v
 
 With `true`, a job that calls [the cut workflow](cut.md) may stay. It gives your build the run's commit once the version files there state the version, and no commit before, so that nothing is built that no release will have. In a repository of several [packages](#packages), it gives the commit as soon as one package's files state its version, and `versions` has those packages alone. On the build cop's `bisect/` branches, it goes on giving a commit with a higher version.
 
-A run goes by the setting at the commit it is for. A tag you push is released the same way with either value.
+A run goes by the setting at the commit it is for. A run for a release branch also goes by the one on your default branch: once that is `true`, no release branch tags a commit that wasn't tested, also one that you cut before you set the key. A tag you push is released the same way with either value.
 
 ### `breaking`
 

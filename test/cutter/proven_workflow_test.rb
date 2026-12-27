@@ -28,6 +28,10 @@ class ProvenWorkflowTest < Minitest::Test
     assert_equal "${{ github.workflow_ref }}", STEP.fetch("env").fetch("CUTTER_WORKFLOW_REF")
   end
 
+  def test_names_the_default_branch_whose_settings_a_release_line_goes_by
+    assert_equal "${{ github.event.repository.default_branch }}", STEP.fetch("env").fetch("CUTTER_DEFAULT_BRANCH")
+  end
+
   def test_waits_for_the_parents_run_within_the_jobs_time
     assert_operator JOB.fetch("timeout-minutes") * 60, :>, Cutter::ProvingRun::LIMIT
   end

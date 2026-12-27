@@ -17,7 +17,7 @@ module Cutter
     # Cutter can't use the file, or the inputs, returns UnusableSettings,
     # which answers no setting, so a caller asks which it got before it
     # asks for a setting. A run of a release line takes the names of the two
-    # branches from the default branch instead, as RunNames#in does. Raises
+    # branches from the default branch instead, as RunSettings#in does. Raises
     # Cutter::GitHub::Error when GitHub fails.
     def self.read: (_Env env, _Named github) -> (_Settings | UnusableSettings)
 
@@ -60,7 +60,7 @@ module Cutter
     def file: (String path, String commit) -> String?
   end
 
-  # What RunNames asks of GitHub.
+  # What RunSettings asks of GitHub.
   interface _Named
     include _Contents
 
@@ -68,11 +68,11 @@ module Cutter
     def on_branch?: (String commit, String branch) -> bool
   end
 
-  # The names of the two branches as a run goes by them: those of the
-  # settings file at its commit, and in a run for a release line, those on
-  # the repository's default branch, so that a line cut from an old tag needs
-  # neither name in its own file.
-  class RunNames
+  # The settings file as a run goes by it: the one at its commit, and in a run
+  # for a release line, with some of what the one on the repository's default
+  # branch says, so that a line cut from an old tag needs none of it in its
+  # own file.
+  class RunSettings
     # Matches the end of the name of a release line's branch, a package's
     # included.
     LINE: Regexp
@@ -85,12 +85,12 @@ module Cutter
     # file.
     def initialize: (_Env env, _Named github) -> void
 
-    # Returns `file`, what Settings.file read at the run's commit, with the
-    # names the run goes by. A run of a release line is one for its branch,
+    # Returns `file`, what Settings.file read at the run's commit, as the run
+    # goes by it. A run of a release line is one for its branch,
     # or for a patch's tag on a commit that isn't on the mainline branch that
-    # `file` names. Its names are those of the settings file on the default
-    # branch, `CUTTER_DEFAULT_BRANCH`, each by default its key, and it gets
-    # UnusableSettings when Cutter can't use that file. Any other run gets
+    # `file` names. It gets what FileOnlySettings#for_lines gives of the settings
+    # file on the default branch, `CUTTER_DEFAULT_BRANCH`, and UnusableSettings
+    # when Cutter can't use that file. Any other run gets
     # `file` as it is, nil included. Raises Cutter::GitHub::Error when GitHub
     # fails.
     def in: ((FileSettings | UnusableSettings)? file) -> (FileSettings | UnusableSettings)?
@@ -203,6 +203,11 @@ module Cutter
     # Returns the names of the project's branches.
     def branches: () -> BranchNames
 
+    # Returns what the default branch's file settles for each release line, by
+    # its keys: the names of the branches, and `tag-tested-commits-only` when
+    # it is true.
+    def for_lines: () -> Hash[String, untyped]
+
     # Returns the value of `tag-tested-commits-only`, by default false.
     def tag_tested_commits_only?: () -> bool
 
@@ -301,9 +306,9 @@ module Cutter
     # Returns false: the file gives the settings, and no input is read.
     def inputs_given?: () -> bool
 
-    # Returns these settings with `branches` as the names of the project's
-    # branches, whatever the file gives.
-    def named: (BranchNames branches) -> FileSettings
+    # Returns these settings with `values`, by their keys, in place of what the
+    # file gives.
+    def with: (Hash[String, untyped] values) -> FileSettings
 
     # Returns the settings the file gives under a key that is none of
     # `keys`, each under its key.
