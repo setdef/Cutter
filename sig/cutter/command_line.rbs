@@ -1012,6 +1012,10 @@ module Cutter
       # Raises Refusal when `folder` is in no repository, or doesn't exist.
       def root: () -> String
 
+      # Returns the address of the remote `origin`, or an empty String when
+      # there is none. Raises Refusal as #root does.
+      def origin: () -> String
+
       # Returns the path of each file git tracks in the repository, from its
       # root, whatever characters it holds. Raises Refusal as #root does.
       def files: () -> Array[String]

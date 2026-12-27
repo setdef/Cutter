@@ -16,6 +16,11 @@ module Cutter
 
       def root = @root ||= located
 
+      def origin
+        address, = TracedGit.new(root, @trace).try(%w[remote get-url origin])
+        address.chomp
+      end
+
       def files
         # Each path is whole after -z, whatever characters it holds, where
         # git otherwise quotes some.

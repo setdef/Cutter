@@ -1,0 +1,293 @@
+# `cutter connect`, which sets up a package registry to take a project's
+# releases.
+module Cutter
+  module CommandLine
+    # `cutter connect CHANNEL`, which sets a channel up for a project, with
+    # ConnectRun.
+    class Connect < Command
+      # What `cutter connect` does, for its help.
+      ABOUT: String
+
+      # The examples of the help of `cutter connect`.
+      EXAMPLES: Hash[String, String]
+
+      # Holds the help of `cutter connect`, and sets up `channels`, each
+      # under the name a person gives.
+      def initialize: (Hash[String, _Channel] channels) -> void
+    end
+
+    # A package registry or a package manager that Cutter publishes to.
+    interface _Channel
+      # Returns what the command will do for `project` and `packages`, the
+      # words after the channel's name. Changes nothing, and asks for no
+      # login. Raises Refusal when the command can't start.
+      def plan: (Array[String] packages, ConnectProject project) -> _ConnectPlan
+    end
+
+    # What one run of `cutter connect` does on a channel.
+    interface _ConnectPlan
+      # Returns what the channel will take releases from, such as
+      # `acme/invoice and its workflow ci.yml`.
+      def project: () -> String
+
+      # Returns one task for each package, in the order they run, or none
+      # when nothing is left to do.
+      def tasks: () -> Array[_ConnectTask]
+
+      # Returns the lines a person reads after the tasks and before anything
+      # starts, such as that the command logs them in, or none.
+      def notes: () -> Array[String]
+
+      # Readies the channel for the tasks, as with a login, once the person
+      # has seen the plan. Never called without a task or with `--dry-run`.
+      # Raises Refusal when it can't.
+      def open: () -> void
+
+      # Gives back what #open took, as a login. Called after the tasks, and
+      # when #open or a task raises, an Interrupt included, so it stands a
+      # login that never was.
+      def close: () -> void
+
+      # Returns the lines that say what to do next, such as by when the first
+      # release has to come, given whether every task succeeded.
+      def nexts: (bool whole) -> Array[String]
+    end
+
+    # What `cutter connect` does for one package.
+    interface _ConnectTask
+      # Returns the package's name on the channel. Each task has another.
+      def package: () -> String
+
+      # Returns what #run will do, for the plan.
+      def todo: () -> String
+
+      # Does it, and returns nil, or the problem that kept it from it. The
+      # tasks after it run all the same.
+      def run: () -> String?
+
+      # Returns what holds now, once #run has returned nil.
+      def done: () -> String
+    end
+
+    # One run of `cutter connect`, on one channel.
+    class ConnectRun
+      # Returns the runner of `cutter connect` for `channels`, which raises
+      # UsageError and Refusal as Channels#work does.
+      def self.for: (Hash[String, _Channel] channels) -> ^(Array[String], Options, Console) -> ConnectRun
+
+      # Returns what writes the answer in the format of `options`.
+      def self.view: (Options options, Console console) -> (ConnectText | ConnectJson)
+
+      # Does `work`, and writes to `view`.
+      def initialize: (ChannelWork work, Options options, ConnectText | ConnectJson view) -> void
+
+      # Writes the plan, and then, without `--dry-run`, carries it out.
+      # Writes what to do next at the end. Returns 0, or 1 when a task has a
+      # problem.
+      def answer: () -> Integer
+
+      @work: ChannelWork
+      @options: Options
+      @view: ConnectText | ConnectJson
+    end
+
+    # The channels that `cutter connect` knows.
+    class Channels
+      # Holds `channels`, each under the name a person gives.
+      def initialize: (Hash[String, _Channel] channels) -> void
+
+      # Returns the work on the channel that the first of `words` names, for
+      # the packages after it. Raises UsageError without a word or for an
+      # unknown channel, and Refusal as _Channel#plan does.
+      def work: (Array[String] words, Options options, Console console) -> ChannelWork
+
+      @channels: Hash[String, _Channel]
+
+      private def names: () -> Array[String]
+      private def named: (String name) -> _Channel
+    end
+
+    # A channel's plan, and how far it has got.
+    class ChannelWork
+      # Holds `plan`, the plan of the channel `name`.
+      def initialize: (String name, _ConnectPlan plan) -> void
+
+      # Writes the plan to `view`.
+      def show: (ConnectText | ConnectJson view) -> void
+
+      # Opens the channel, runs each task, writing to `view` how it went,
+      # and closes the channel, whatever happens meanwhile. Does nothing for
+      # a plan without a task.
+      def carry_out: (ConnectText | ConnectJson view) -> void
+
+      # Writes what to do after #carry_out, and returns the exit status: 1
+      # when a task had a problem.
+      def finish: (ConnectText | ConnectJson view) -> Integer
+
+      # Writes what to do after a plan that was only shown, and returns 0.
+      def leave: (ConnectText | ConnectJson view) -> Integer
+
+      @name: String
+      @plan: _ConnectPlan
+      @connections: Array[Connection]
+
+      private def project: () -> String
+      private def whole?: () -> bool
+      private def finished: (ConnectText | ConnectJson view, Array[String] nexts) -> void
+    end
+
+    # One package's task, and how it went.
+    class Connection
+      # Holds `task`, which hasn't run.
+      def initialize: (_ConnectTask task) -> void
+
+      # Returns the package and what will happen to it, for the plan.
+      def row: () -> [String, String]
+
+      # Runs the task, and returns itself.
+      def make: () -> Connection
+
+      # Returns whether the task ran and had a problem.
+      def failed?: () -> bool
+
+      # Returns the package and its problem, or what holds now.
+      def line: () -> String
+
+      # Returns the package's object in the JSON document.
+      def to_h: () -> Hash[Symbol, untyped]
+
+      @task: _ConnectTask
+      @problem: String?
+      @state: :waiting | :done | :failed
+    end
+
+    # The answer of `cutter connect` as text.
+    class ConnectText
+      # Writes to `out`, and leaves out what to do next with `quiet`.
+      def initialize: (IO | StringIO out, bool quiet) -> void
+
+      # Writes `rows`, each package and what will happen to it, below
+      # `heading`, and then `notes`.
+      def plan: (String heading, Hash[String, String] rows, Array[String] notes) -> void
+
+      # Writes how `connection` went.
+      def made: (Connection connection) -> void
+
+      # Writes `nexts`, what to do next, after an empty line.
+      def finish: (Hash[Symbol, untyped] document, Array[String] nexts) -> void
+
+      @out: IO | StringIO
+      @quiet: bool
+    end
+
+    # The answer of `cutter connect` as one JSON document.
+    class ConnectJson
+      # Writes the document to `out`, and to `err` what a person reads
+      # meanwhile.
+      def initialize: (IO | StringIO out, IO | StringIO err) -> void
+
+      # Writes the plan to standard error, as ConnectText#plan does.
+      def plan: (String heading, Hash[String, String] rows, Array[String] notes) -> void
+
+      # Writes how `connection` went to standard error.
+      def made: (Connection connection) -> void
+
+      # Writes `document`, with `nexts` under the key `next`.
+      def finish: (Hash[Symbol, untyped] document, Array[String] nexts) -> void
+
+      @out: IO | StringIO
+      @text: ConnectText
+    end
+
+    # The project that `cutter connect` runs for: a clone of a repository on
+    # GitHub.
+    class ConnectProject
+      # Finds the git repository of the folder `options` give, and talks to
+      # the person through `console`.
+      def initialize: (Options options, Console console) -> void
+
+      # Where the command writes, and what it reads.
+      attr_reader console: Console
+
+      # Returns the path of the repository's root folder. Raises Refusal as
+      # Repository#root does.
+      def root: () -> String
+
+      # Returns the repository's owner and name on GitHub, such as
+      # `acme/invoice`, from the clone's remote `origin`. Raises Refusal as
+      # GitHubRemote#name does.
+      def name: () -> String
+
+      # Returns the job that calls Cutter's `workflow`, such as `npm.yml`.
+      # Raises Refusal as ConnectingJobs#sole does.
+      def job: (String workflow) -> ConnectedJob
+
+      @repository: Repository
+    end
+
+    # The address of a clone's remote.
+    class GitHubRemote
+      # Matches the address of a repository on github.com, whose `name` group
+      # holds the owner and the name.
+      ADDRESS: Regexp
+
+      # Reads `address`, or an empty String for a clone with no remote.
+      def initialize: (String address) -> void
+
+      # Returns the owner and the name. Raises Refusal for an address of none
+      # on github.com.
+      def name: () -> String
+
+      @address: String
+    end
+
+    # A repository's jobs that call one of Cutter's workflows for a channel.
+    class ConnectingJobs
+      # What an expression of GitHub's starts with.
+      EXPRESSION: String
+
+      # Reads the workflows at `root` for the jobs that call `workflow`,
+      # such as `npm.yml`.
+      def initialize: (String root, String workflow) -> void
+
+      # Returns the one job, or one of several that a channel can't tell
+      # apart. Raises Refusal for none, for several that differ, for an
+      # environment that is an expression, and as WorkflowFile#jobs does.
+      def sole: () -> ConnectedJob
+
+      @root: String
+      @workflow: String
+      @uses: Regexp
+
+      private def called: (String name) -> Array[ConnectedJob]
+      private def environment: (String name, untyped given) -> String
+      private def none: () -> String
+    end
+
+    # What a channel compares of the job that publishes to it.
+    class ConnectedJob
+      # Returns the Refusal of `jobs` that a channel would tell apart, which
+      # all call `workflow`.
+      def self.differing: (Array[ConnectedJob] jobs, String workflow) -> Refusal
+
+      # Holds the path of the workflow `file` and the job's `environment`,
+      # empty for none.
+      def initialize: (String file, String environment) -> void
+
+      # The environment that the job gives Cutter's workflow, or an empty
+      # String.
+      attr_reader environment: String
+
+      # Returns the file name of the job's workflow, such as `ci.yml`.
+      def workflow: () -> String
+
+      # Returns the path of the job's workflow, from the repository's root.
+      def place: () -> String
+
+      # Returns what tells two jobs apart: #place and #environment.
+      def to_a: () -> [String, String]
+
+      @file: String
+    end
+  end
+end
