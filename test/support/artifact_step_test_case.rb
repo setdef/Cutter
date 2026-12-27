@@ -32,8 +32,10 @@ class ArtifactStepTestCase < Minitest::Test
 
   def publish(releases = { "" => "v0.4.0" })
     output = JSON.generate(releases.transform_values { { tag: it } })
-    summarized { |artifact, step| ended(Cutter::ArtifactStep.new(output, kind, step), artifact, step) }
+    summarized { |artifact, step| ended(started(output, step), artifact, step) }
   end
+
+  def started(output, step) = Cutter::ArtifactStep.new(output, kind, step)
 
   def ended(started, artifact, step)
     started.run(artifact, publishing(step), Cutter::ToldReleases.new(@desk, step, account))

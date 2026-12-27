@@ -13,6 +13,6 @@ class NpmCallerTest < Minitest::Test
   end
 
   def test_publishes_nothing_without_node
-    assert_equal ["no Node.js"], Cutter::Npm::Unready.new("no Node.js").problems([], nil).map(&:to_s)
+    assert_equal ["no Node.js"], Cutter::Npm::Unready.new("no Node.js").load([], nil).problems.map(&:to_s)
   end
 end

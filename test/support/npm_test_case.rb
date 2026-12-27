@@ -3,12 +3,13 @@
 require "cutter/npm/artifact"
 require "cutter/npm/caller"
 require "cutter/npm/delivery"
+require "cutter/npm/lookout"
 require "cutter/npm/publishing"
 require "cutter/npm/trust"
-require "cutter/npm_release"
+require "cutter/npm_step"
 require "cutter/unpublished_packages"
 require "support/artifact_step_test_case"
-require "support/fake_npm"
+require "support/slow_npm"
 require "support/npm_tarball"
 
 class NpmTestCase < ArtifactStepTestCase
@@ -24,17 +25,18 @@ class NpmTestCase < ArtifactStepTestCase
 
   def initialize(name)
     super
-    @npm = FakeNpm.new(trusted: [MAIN, LINUX, MAC])
+    @npm = SlowNpm.new(trusted: [MAIN, LINUX, MAC])
+    @log = StringIO.new
     @files = APP
     @artifact = ->(folder) { Cutter::Npm::Artifact.new("npm-packages", folder) }
   end
 
   private
 
-  attr_reader :npm
+  attr_reader :npm, :log
 
   def npm_with(trusted: [MAIN, LINUX, MAC], **)
-    @npm = FakeNpm.new(trusted:, **)
+    @npm = SlowNpm.new(trusted:, **)
   end
 
   def published(files, releases = { "" => "v0.4.0" })
@@ -46,8 +48,18 @@ class NpmTestCase < ArtifactStepTestCase
   def publishing(step)
     trust = Cutter::Npm::Trust.new(@npm, @npm, step,
                                    Cutter::Npm::Caller.new("acme/invoice", "ci.yml"))
-    Cutter::Npm::Publishing.new(@npm, trust, Cutter::Npm::Delivery.new(@npm, @npm, step), "acme/invoice")
+    Cutter::Npm::Publishing.new(@npm, trust, delivery(step), "acme/invoice")
   end
+
+  def delivery(step)
+    # No test of a step takes real time.
+    patience = Cutter::Patience.new(Cutter::Npm::Lookout::LOOKS, Cutter::Npm::Lookout::PAUSE, wait: ->(_) {})
+    Cutter::Npm::Delivery.new(@npm, @npm, step, Cutter::Npm::Lookout.new(@npm, @log, patience:))
+  end
+
+  def step_class = Cutter::NpmStep
+
+  def started(output, step) = step_class.new(output, step)
 
   def kind = Cutter::NpmRelease
 

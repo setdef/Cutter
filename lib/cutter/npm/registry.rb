@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "net/http"
+require "stringio"
 require "uri"
 require_relative "../site"
 require_relative "answer"
@@ -14,8 +15,11 @@ module Cutter
 
       def initialize(url, log, timeouts: TIMEOUTS)
         @url = url
+        @timeouts = timeouts
         @site = Site.new(url, log, timeouts)
       end
+
+      def unlogged = Registry.new(@url, StringIO.new, timeouts: @timeouts)
 
       def host = @site.host
 

@@ -48,19 +48,31 @@ npm forgets a trusted publisher through which nothing is published within 2 days
 
 ## What a run does
 
-For each release in the `releases` input, in its order:
+For each release in the `releases` input, in its order, before the first package of any release goes out:
 
 1. It takes the release's packages: the `.tgz` files of the [artifact](#artifact).
 2. It checks each package's `package.json`. The version is the release's, the package isn't [restricted](#restricted-packages), and `repository` is your repository on GitHub. Another package that it requires at exactly its own version, as an app's main package requires those of its platforms, is in the artifact too, or on npm.
 3. It asks npm for each package at that version. One that npm has from the same file counts as published. For one that npm has from another file, the run stops, since npm takes a version only once.
 4. It asks GitHub for the job's token for the audience `npm:registry.npmjs.org`, and npm for a token in exchange, for every package that is left. When npm refuses one, the run publishes nothing of the release. As soon as Cutter has a token, it writes the workflow command `::add-mask::` with it to standard output, so that GitHub's runner hides it in the job's log.
-5. It publishes each package with `npm publish`, those that another requires first. Before it publishes a package that requires another, it waits until npm serves that one, for up to 5 minutes. When a package can't be published, the run holds back the packages that require it, and publishes the others.
+Then it publishes the packages of all the releases together, each with `npm publish`, one after another:
+
+1. First, the packages that require no other package it has yet to publish, such as those of an app's platforms.
+2. Then it [waits](#waiting-for-npm) until npm shows those of them that another package requires, all at once.
+3. Then the packages that required them, and so on, with a wait before each such layer.
+
+When a package can't be published, or npm doesn't show it in time, the run holds back the packages that require it, and publishes the others.
 
 So nobody installs an app whose platform's package isn't on npm yet: npm says nothing of a missing one, and the app's command then fails.
 
 A release with a package that isn't on npm at the end gets a warning for each problem, and one issue titled ``Cutter can't publish `v0.4.0` to npm``, and the job succeeds. A red job after the release would send the [build cop](build-cop.md) after the commit that the run released. Put right what the issue says, then run the `npm` job of that run again: it publishes what npm lacks, and closes the issue once npm has every package of the release. GitHub lets you run a job again for 30 days after the run, as long as the run still has its artifact. No later run publishes that release by itself.
 
 **npm publishes, and signs where a package was built.** The job downloads Node.js 26.15.1 with its npm 11.21.3 from nodejs.org, and checks the archive's SHA-256 before it runs anything of it. For a public package from a public repository, npm adds a [provenance statement](https://docs.npmjs.com/generating-provenance-statements) that says which commit and run it came from. npm runs none of the package's scripts, and reads no `.npmrc`.
+
+### Waiting for npm
+
+npm takes a package some time before it shows it, and has taken 25 minutes to show one. So the run waits for 60 minutes at most, asks npm every 10 seconds for each package that it hasn't shown, and goes on as soon as npm shows the last. It says once which packages it waits for.
+
+A wait costs a runner minute for each minute that it lasts: an app whose platforms' packages npm shows after 12 minutes has a job of 12 minutes and the time to publish. The packages of all the releases of a run share one wait, and packages that require one another in more layers have a wait for each layer that another requires. GitHub ends the job after 360 minutes, the most that it allows a job on its runners, which is room for five waits of the full 60 minutes.
 
 ### Dist-tags
 
@@ -142,7 +154,7 @@ Each warning starts with `Cutter can't publish v0.4.0 to npm: `, and Cutter file
 | `invoice.tgz is no gzipped tar` | warning | A file isn't a package. The message may also say that it holds no `package.json`, or one without a name or a version that npm takes. |
 | `npm publish failed: 403 Forbidden - PUT https://registry.npmjs.org/invoice - ...` | warning | npm refused the package. The message has the first line of what npm says, up to 300 characters. |
 | `Cutter held back @acme/invoice 0.4.0, since npm doesn't have @acme/invoice-linux-x64, which it needs` | warning | Another package of the release couldn't be published. |
-| `npm took @acme/invoice-linux-x64 0.4.0, and doesn't serve it yet` | warning | 5 minutes after the publish, npm still answered that it doesn't have the version. |
+| `npm took @acme/invoice-linux-x64 0.4.0, and hasn't shown it after 60 minutes` | warning | npm took the package, and still answered that it doesn't have the version, or didn't answer. Once npm shows it, run the job again, which finishes the release. |
 | `npm answered 503 to GET /@acme%2finvoice/0.4.0` | warning | A request to npm failed. The message has npm's status, and nothing of its answer. |
 | `GitHub gave this job no ID token: grant id-token: write to the job that calls Cutter's workflow` | warning | The job's environment has no URL or token to ask GitHub for its token with. |
 | `Node.js, which npm runs on, could not be downloaded` | warning | The download from nodejs.org failed, or its SHA-256 differs. |
@@ -163,4 +175,4 @@ In a run for a branch, neither a failed download nor an issue that GitHub refuse
 
 ## Cost
 
-A run downloads Cutter, its Ruby, Node.js (35 MB), and the artifact. For each package, it makes two or three requests to npm before the publish, one exchange, and the requests of `npm publish`, and for a package that another requires, one request every 5 seconds until npm serves it.
+A run downloads Cutter, its Ruby, Node.js (35 MB), and the artifact. For each package, it makes two or three requests to npm before the publish, one exchange, and the requests of `npm publish`, and for a package that another requires, one request every 10 seconds until npm shows it. Most of the job's time can be [that wait](#waiting-for-npm).

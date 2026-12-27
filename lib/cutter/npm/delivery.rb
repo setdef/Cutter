@@ -1,20 +1,13 @@
 # frozen_string_literal: true
 
-require_relative "../patience"
-
 module Cutter
   module Npm
     class Delivery
-      # How often, and how long apart in seconds, Cutter asks npm for a package
-      # it has just published, before it publishes one that needs it.
-      LOOKS = 60
-      PAUSE = 5
-
-      def initialize(registry, program, step, patience: Patience.new(LOOKS, PAUSE))
+      def initialize(registry, program, step, lookout)
         @registry = registry
         @program = program
         @step = step
-        @patience = patience
+        @lookout = lookout
       end
 
       def publish(package, version)
@@ -26,11 +19,7 @@ module Cutter
         nil
       end
 
-      def await(package)
-        return if @patience.seek { package.found(@registry).there? }
-
-        "npm took #{package}, and doesn't serve it yet"
-      end
+      def await(packages) = @lookout.await(packages)
 
       def pass(packages)
         packages.each { @step.notice("npm has #{it} already, so Cutter published nothing of it") }
