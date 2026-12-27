@@ -11,11 +11,11 @@ module Cutter
         @gh = hub
         @setup = setup
         @given = given
+        @guard = RecipesAccount::Guard.new(hub, setup.project, setup.environment)
       end
 
       def to_a(rules, account)
-        guard = RecipesAccount::Guard.new(@gh, @setup.project, @setup.environment).task(rules)
-        [guard, (copy(account) unless account.fork?), secret].compact
+        [@guard.task(rules), (copy(account) unless account.fork?), secret].compact
       end
 
       private
@@ -32,7 +32,7 @@ module Cutter
                                                 "#{@setup.environment}", "it holds a token of #{name}") do
           token = @given.token
           # A person who pressed Enter keeps the one that is there.
-          RecipesAccount::Secret.of(@gh, @setup).set(token) unless token.empty?
+          @guard.keeping(RecipesAccount::Secret.of(@gh, @setup)).set(token) unless token.empty?
         end
       end
     end

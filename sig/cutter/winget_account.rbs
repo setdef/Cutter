@@ -282,6 +282,7 @@ module Cutter
       @gh: RecipesAccount::_Gh
       @setup: Setup
       @given: Given
+      @guard: RecipesAccount::Guard
 
       private def name: () -> String
 

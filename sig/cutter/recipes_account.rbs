@@ -288,7 +288,7 @@ module Cutter
     class Right
       # Holds the right that a key of `keys` with `title` gives, whose private
       # half is `secret`.
-      def initialize: (DeployKeys keys, Secret secret, String title) -> void
+      def initialize: (DeployKeys keys, (Secret | KeptSecret) secret, String title) -> void
 
       # Makes the key and stores it, unless both are there. Takes away a key
       # that it couldn't store, and one with the title that was there without
@@ -296,7 +296,7 @@ module Cutter
       def grant: () -> void
 
       @keys: DeployKeys
-      @secret: Secret
+      @secret: Secret | KeptSecret
       @title: String
 
       private def renew: (Array[Hash[String, untyped]] old) -> void
@@ -319,8 +319,8 @@ module Cutter
 
     # An environment that takes only some runs.
     class Guard
-      # What GitHub is told to have an environment take runs by rules.
-      OWN_RULES: Hash[Symbol, untyped]
+      # The branch rules that are an environment's own, as GitHub takes them.
+      OWN_RULES: Hash[Symbol, bool]
 
       # Reaches the environment `name` of `repository` through `hub`.
       def initialize: (_Gh hub, String repository, String name) -> void
@@ -328,20 +328,83 @@ module Cutter
       # Returns the task that does what #set does.
       def task: (Array[Hash[Symbol, String]] rules) -> Task
 
+      # Gives the environment `rules`, each a pattern of names of branches or
+      # tags, when every branch may use it or it isn't there. One that has
+      # branch rules keeps them. What it makes a run wait for stays. When a
+      # rule fails, takes back what it did. Raises Unpublishable as Said#check
+      # does.
+      def set: (Array[Hash[Symbol, String]] rules) -> void
+
       # Returns whether the environment is there. Raises Unpublishable as
       # Said#check does.
       def there?: () -> bool
 
-      # Makes the environment with `rules`, each a pattern of names of branches
-      # or tags, unless it is there. Leaves none with half of the rules. Raises
-      # Unpublishable as Said#check does.
-      def set: (Array[Hash[Symbol, String]] rules) -> void
+      # Returns `secret`, which is set only once #set has succeeded.
+      def keeping: (Secret secret) -> KeptSecret
+
+      # Raises Unpublishable unless #set has succeeded.
+      def admit: () -> void
 
       @gh: _Gh
       @name: String
       @path: String
+      @limited: bool
 
-      private def make: (Array[Hash[Symbol, String]] rules) -> void
+      private def state: () -> untyped
+
+      private def limit: (Array[Hash[Symbol, String]] rules, untyped found) -> void
+
+      private def add: (Array[Hash[Symbol, String]] rules) { (NewRules made) -> void } -> void
+
+      private def open_again: (NewRules made, Hash[Symbol, untyped] waits) -> void
+
+      private def put: (Hash[Symbol, bool]? policy, Hash[Symbol, untyped] waits) -> Said
+    end
+
+    # The rules that a run of the command adds to an environment.
+    class NewRules
+      # Adds them through `hub` to the environment at `environment`, a path of
+      # GitHub's API.
+      def initialize: (_Gh hub, String environment) -> void
+
+      # Adds each of `rules`. Raises Unpublishable as Said#check does.
+      def add: (Array[Hash[Symbol, String]] rules) -> void
+
+      # Deletes those that #add added.
+      def delete: () -> void
+
+      @gh: _Gh
+      @path: String
+      @made: Array[Hash[String, untyped]]
+    end
+
+    # A secret of an environment that has to be limited first.
+    class KeptSecret
+      # Holds `secret`, of the environment of `guard`.
+      def initialize: (Secret secret, Guard guard) -> void
+
+      # Returns whether GitHub has it. Raises as Secret#there? does.
+      def there?: () -> bool
+
+      # Sets it to `value`. Raises Unpublishable as Guard#admit does, and as
+      # Secret#set does.
+      def set: (String value) -> void
+
+      @secret: Secret
+      @guard: Guard
+    end
+
+    # What an environment makes a run wait for.
+    module Waits
+      # Returns the wait timer and the reviewers of `environment`, as GitHub
+      # gives it, or nothing for none, in the form that GitHub takes.
+      def self.of: (untyped environment) -> Hash[Symbol, untyped]
+
+      # Returns the same for one protection rule.
+      def self.read: (Hash[String, untyped] rule) -> Hash[Symbol, untyped]
+
+      # Returns the reviewers of the rule that has them.
+      def self.reviews: (Hash[String, untyped] rule) -> Hash[Symbol, untyped]
     end
 
     # The names of the branches and tags whose runs may release.
@@ -405,6 +468,9 @@ module Cutter
 
       @gh: _Gh
       @setup: Setup
+      @guard: Guard
+
+      private def secret: () -> (Secret | KeptSecret)
     end
 
     # What GitHub shows everyone of the project.

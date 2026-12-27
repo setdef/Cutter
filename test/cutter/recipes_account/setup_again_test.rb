@@ -44,6 +44,8 @@ class RecipesSetupAgainTest < ConnectRecipesTestCase
   def there(keys, secrets)
     hub.say(ConnectedOwner::LIST, keys)
     hub.say(ConnectedOwner::HELD, secrets)
+    hub.say("api --method GET repos/acme/invoice/environments/homebrew",
+            '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}')
     connect
   end
 

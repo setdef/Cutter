@@ -10,6 +10,7 @@ class FakeGh
     printf '%s\\n' "$*" >> asked
     cat > "in_$key"
     if [ -f "fail_$key" ]; then cat "fail_$key" >&2; exit 1; fi
+    if [ -f "refused_$key" ] && grep -qF -f "refused_$key" "in_$key"; then exit 1; fi
     if [ -f "out_$key" ]; then cat "out_$key"; fi
   SH
   # A key that GitHub has made of what cutter sent.
@@ -33,6 +34,8 @@ class FakeGh
   def say(command, text) = write("out_#{FakeGh.key(command)}", text)
 
   def fail(command, text) = write("fail_#{FakeGh.key(command)}", text)
+
+  def refuse(command, input) = write("refused_#{FakeGh.key(command)}", "#{input}\n")
 
   def answer_for(owner, text)
     command = "api --method GET orgs/#{owner}"

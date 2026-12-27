@@ -66,7 +66,7 @@ cutter connect scoop
 ```text
 cutter connect scoop will, for acme/invoice and its workflow ci.yml:
   acme/scoop-bucket    make the public repository
-  environment scoop    make it for runs of trunk, release/*, v* alone, unless it is there
+  environment scoop    make or limit it for runs of trunk, release/*, v* alone, unless it has branch rules
   SCOOP_BUCKET_KEY     make a deploy key that may write to acme/scoop-bucket, and keep it as this secret, unless both are there
   bucket/invoice.json  write it for 0.4.0
 The key can change every file of acme/scoop-bucket, and reaches no other repository. It doesn't end. To take it

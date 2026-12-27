@@ -88,7 +88,7 @@ cutter connect winget
 
 ```text
 cutter connect winget will, for acme/invoice and its workflow ci.yml:
-  environment winget    make it for runs of trunk, release/*, v* alone, unless it is there
+  environment winget    make or limit it for runs of trunk, release/*, v* alone, unless it has branch rules
   acme-bot/winget-pkgs  fork microsoft/winget-pkgs there, as the account
   WINGET_TOKEN          keep the token of acme-bot as this secret of the environment winget
 ```

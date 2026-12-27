@@ -51,6 +51,7 @@ The reasons for how Homebrew fills it in ([setdef/Cutter#282](https://github.com
 - **The person's `gh`, not a login of Cutter's.** An OAuth app of Cutter's would need every organization's approval, and would get more rights than the command uses. `gh` has a login already, and encrypts a secret as GitHub wants it, with libsodium, which Ruby's standard library doesn't have. The command hands `gh` the key on its standard input.
 - **A question of the command's.** Nothing else asks the person before `gh` acts, where each registry does.
 - **A plan with no login.** A deploy key and a secret show only to someone who may change them, so the plan says "unless both are there", and the command looks once the person has agreed.
+- **Rules for an environment that has none.** GitHub makes an environment for a job that names one, with no rules, so one that is there may let every branch in. Rules that a person chose stay. The command sends the wait timer and the reviewers back with the rules, since GitHub's docs don't say whether its request keeps what it leaves out.
 - **A new key where half of the pair is missing.** Nobody can read a secret back, so a key without its secret is lost. The new key is stored before the old one goes, so that a run in between can push.
 - **A first formula without Homebrew's check.** A person's Homebrew would have to take the tap in to check it, which changes their computer. The formula takes no one's place, and the tests hold the text of each shape that passed the check.
 

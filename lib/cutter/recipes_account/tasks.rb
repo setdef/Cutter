@@ -13,6 +13,7 @@ module Cutter
       def initialize(hub, setup)
         @gh = hub
         @setup = setup
+        @guard = Guard.new(hub, setup.project, setup.environment)
       end
 
       def shelf
@@ -23,19 +24,26 @@ module Cutter
         end
       end
 
-      def guard(rules) = Guard.new(@gh, @setup.project, @setup.environment).task(rules)
+      def guard(rules) = @guard.task(rules)
 
       def right
         repository = @setup.repository
         Task.new(@setup.secret, "make a deploy key that may write to #{repository}, and keep it as this secret, " \
                                 "unless both are there", "it holds a key that may write to #{repository}") do
-          Right.new(DeployKeys.new(@gh, repository), Secret.of(@gh, @setup), @setup.title).grant
+          Right.new(DeployKeys.new(@gh, repository), secret, @setup.title).grant
         end
       end
 
       def recipes(firsts, releases)
         writings = releases.flat_map { |release| firsts.of(release).map { Writing.new(it, release.version) } }
         writings.map { it.task(@gh, @setup.repository) }
+      end
+
+      private
+
+      def secret
+        secret = Secret.of(@gh, @setup)
+        @setup.environment.empty? ? secret : @guard.keeping(secret)
       end
     end
   end
