@@ -24,6 +24,12 @@ class RubyGemsStepIssuesTest < RubyGemsStepTestCase
     assert_includes desk.told, "[Push your gem to RubyGems.org](#{Cutter::UnpublishedGems::GUIDE})"
   end
 
+  def test_gives_the_command_that_sets_a_gem_up_in_the_issue
+    run_step({ "v1.2.0" => GEM }, FakeRegistry.new(["RubyGems.org answered 404 to POST /exchange_token"]))
+
+    assert_includes desk.told, "```sh\ncutter connect rubygems\n```"
+  end
+
   def test_warns_with_what_rubygems_said
     run_step({ "v1.2.0" => GEM }, FakeRegistry.new(["RubyGems.org answered 403 to POST /api/v1/gems"]))
 

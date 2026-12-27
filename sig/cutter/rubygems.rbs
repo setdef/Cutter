@@ -34,6 +34,12 @@ module Cutter
     # The guide that sets a gem up on RubyGems.org, which an issue links.
     GUIDE: String
 
+    # What that issue says to do about any problem.
+    AGAIN: String
+
+    # What it says to do when nobody has set the workflow up for a gem.
+    SETUP: String
+
     # Returns what tells a person of a `releases` input that Cutter can't
     # read.
     def self.unread: () -> UnreadReleases

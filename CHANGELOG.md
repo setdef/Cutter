@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cutter keeps a Homebrew formula in step with your releases, so `brew upgrade` gives people each version once it is out. A job that calls the Homebrew workflow, `homebrew.yml`, puts the version, addresses, and hashes in the formula in your tap, and leaves the rest as you wrote it. It writes your first formula too. A formula in which Homebrew's check finds a new fault never takes the place of one that works, and you get an issue: [Publish your program through Homebrew](docs/how-to/publish-to-homebrew.md), [the Homebrew workflow](docs/reference/homebrew.md).
 - `cutter connect homebrew` makes what that job needs, after one yes: the tap, a first formula, and a deploy key that can write to the tap alone, kept in an environment that only your trunk, release branches, and version tags can use. It acts through your `gh`: [`cutter connect`](docs/reference/cli.md#homebrew). Read [who could misuse the key](docs/explanation/security.md#homebrew).
 
+### Changed
+
+- The issue that the RubyGems.org workflow files for a release it can't publish gives the command that sets your gem up, `cutter connect rubygems`, for when RubyGems.org refused the key or the push because nobody had set up the workflow, as the npm and PyPI issues do.
+
 ### Fixed
 
 - When GitHub has no branch `main` and that is the name Cutter looked for, as after you rename the branch and before the settings file follows, the warning, the build cop's error, and the issue no longer propose `trunk: main`.

@@ -7,6 +7,17 @@ module Cutter
   module UnpublishedGems
     REFERENCE = "https://github.com/setdef/Cutter/blob/trunk/docs/reference/rubygems.md"
     GUIDE = "https://github.com/setdef/Cutter/blob/trunk/docs/how-to/push-gems.md"
+    AGAIN = "Put right what the lines under What happened say. [Push your gem to RubyGems.org](#{GUIDE}) has the " \
+            "steps that set a gem up there. Then run the `rubygems` job of the run named below again.".freeze
+    SETUP = <<~TEXT.chomp
+      When RubyGems.org answered 404 to `POST /api/v1/oidc/trusted_publisher/exchange_token`, or 403 to `POST /api/v1/gems`, nobody has set the workflow up for that gem. In a clone of the repository, run this first:
+
+      ```sh
+      cutter connect rubygems
+      ```
+
+      `cutter` can't read a private repository's releases, so set such a gem up on the website, as the guide shows.
+    TEXT
 
     def self.unread = UnreadReleases.new("rubygems", "RubyGems.org", REFERENCE)
 
@@ -17,10 +28,9 @@ module Cutter
         key: release.key, title: "Cutter can't publish `#{release}` to RubyGems.org", happened: problems,
         tried: "Cutter tried to publish each gem of the release #{release} on GitHub to RubyGems.org, " \
                "with trusted publishing, as [the RubyGems.org workflow](#{REFERENCE}) says.",
-        todo: "Put right what the lines under What happened say. [Push your gem to RubyGems.org](#{GUIDE}) has " \
-              "the steps that set a gem up there. Then run the `rubygems` job of the run named below again. " \
-              "RubyGems.org keeps each version it has, so a run again publishes only what it lacks. " \
-              "Cutter closes this issue once RubyGems.org has every gem of #{release}."
+        todo: [AGAIN, SETUP,
+               "RubyGems.org keeps each version it has, so a run again publishes only what it lacks. " \
+               "Cutter closes this issue once RubyGems.org has every gem of #{release}."].join("\n\n")
       )
     end
   end
