@@ -1,0 +1,203 @@
+module Cutter
+  # Proposes a project's releases to WinGet, in Microsoft's repository of
+  # manifests, `microsoft/winget-pkgs`.
+  module WinGet
+    # A release can't be proposed as it is. The message says why.
+    class Unready < StandardError
+    end
+
+    # The identifier of a package on WinGet, such as `Acme.Invoice`.
+    class Identifier
+      # The form of an identifier that Cutter takes.
+      FORM: Regexp
+
+      # Raises ArgumentError when `text` isn't of FORM.
+      def initialize: (String text) -> void
+
+      # Returns the identifier's text.
+      def to_s: () -> String
+
+      # Returns its first word, such as `Acme`.
+      def publisher: () -> String
+
+      # Returns the words after the first, such as `Invoice`.
+      def app: () -> String
+
+      # Returns the folder of the package's versions in Microsoft's
+      # repository, such as `manifests/a/Acme/Invoice`.
+      def folder: () -> String
+
+      # Returns the name of the manifest of `kind`, such as
+      # `Acme.Invoice.locale.en-US.yaml` for `["locale", "en-US"]`.
+      def file: (Array[String] kind) -> String
+
+      @text: String
+
+      private def words: () -> Array[String]
+    end
+
+    # The files of one release on GitHub, as a manifest lists them.
+    class Assets
+      # Holds the `files` of the release `tag` of `repository`.
+      def initialize: (String repository, String tag, Array[GitHub::ReleaseFile] files) -> void
+
+      # Returns the files' names.
+      def names: () -> Array[String]
+
+      # Returns the address from which anyone downloads the file `name`, and
+      # its SHA-256 as GitHub gives it, in upper case. Raises Unready when the
+      # release has no such file, or GitHub gives no SHA-256 for it.
+      def entry: (String name) -> [String, String]
+
+      # Returns the name of the file at `address`. Raises Unready when it
+      # isn't one of a release of this repository, so that no project raises
+      # another's package.
+      def own: (String address) -> String
+
+      @repository: String
+      @tag: String
+      @files: Hash[String, GitHub::ReleaseFile]
+
+      private def hash_of: (String name) -> String
+    end
+
+    # The files that a manifest installs.
+    class ListedFiles
+      # Holds the text of a `manifest`.
+      def initialize: (String manifest) -> void
+
+      # Returns the address and the SHA-256 of each file. Raises Unready when
+      # an address has no SHA-256.
+      def to_a: () -> Array[Array[String]]
+
+      # Returns the manifest with the address and the SHA-256 of each file
+      # replaced with those that the block returns for the address.
+      def replaced: () { (String address) -> [String, String] } -> String
+
+      @manifest: String
+
+      private def values: (String key) -> Array[String]
+    end
+
+    # Turns the manifests of one version into those of the next, and leaves
+    # every line that isn't about a version as it was.
+    class Revision
+      # The release notes and the release date of the version before.
+      PAST: Regexp
+
+      # A line that states the version, or a name with the version in it.
+      VERSIONED: Regexp
+
+      # The types of installer whose manifests Cutter doesn't write.
+      CLOSED: Regexp
+
+      # Raises manifests from the version `past` to `version`, whose files
+      # are `assets`.
+      def initialize: (String past, String version, Assets assets) -> void
+
+      # Returns the next manifest for `text`. Raises Unready when the release
+      # lacks a file that the package installs, or for a type in CLOSED.
+      def of: (String text) -> String
+
+      @past: Regexp
+      @version: String
+      @assets: Assets
+
+      private def swapped: (String text) -> String
+    end
+
+    # A file that Fledge built for Windows.
+    class WindowsFile
+      # The name of such a file.
+      FORM: Regexp
+
+      # Fledge's names of processors, and WinGet's.
+      ARCHITECTURES: Hash[String, String]
+
+      # Returns the file `name`, or nil when Fledge gives none for Windows
+      # such a name.
+      def self.read: (String name) -> WindowsFile?
+
+      # Returns the app's name, such as `invoice`.
+      def app: () -> String
+
+      # Holds the file's `name`, and the `words` in it that FORM finds.
+      def initialize: (String name, Hash[String, String] words) -> void
+
+      # Returns true for a setup program, and false for an archive.
+      def setup?: () -> bool
+
+      # Returns what the installer manifest says of the file, one of
+      # `assets`.
+      def entry: (Assets assets) -> Hash[String, untyped]
+
+      @name: String
+      @words: Hash[String, String]
+
+      private def program: () -> Hash[String, untyped]
+    end
+
+    # The installers of a release that Fledge built.
+    class Installers
+      # What a manifest says of an archive that WinGet unpacks.
+      ZIP: Hash[String, String]
+
+      # What a manifest says of a setup program.
+      SETUP: Hash[String, String]
+
+      # Finds the installers among `assets`.
+      def initialize: (Assets assets) -> void
+
+      # Returns the fields of the installer manifest, with the setup programs,
+      # or without any, the archives. Raises Unready when the release has no
+      # app for Windows, or more than one.
+      def to_h: () -> Hash[String, untyped]
+
+      @assets: Assets
+      @setups: Array[WindowsFile]
+      @archives: Array[WindowsFile]
+
+      private def fields: (Hash[String, String] type, Array[WindowsFile] files) -> Hash[String, untyped]
+    end
+
+    # The first manifests of a package that WinGet doesn't have, with what
+    # GitHub says of its repository.
+    class FirstManifests
+      # What GitHub says of a repository: its `address`, its `description`,
+      # and the SPDX identifier of its `license`, each empty when it has none.
+      type about = Hash[Symbol, String]
+
+      # The version of the manifests' schema.
+      SCHEMA: String
+
+      # The language of the description.
+      LOCALE: String
+
+      # How long a description may be.
+      DESCRIPTION: Range[Integer]
+
+      # Holds the package's `identifier`, the `version`, and what GitHub says
+      # `about` the repository.
+      def initialize: (Identifier identifier, String version, about about) -> void
+
+      # Returns the text of each manifest by its file's name, for a release
+      # with `assets`. Raises Unready when something WinGet asks for is
+      # missing.
+      def to_h: (Assets assets) -> Hash[String, String]
+
+      @identifier: Identifier
+      @version: String
+      @about: about
+
+      private def manifest: (String type, Array[String] kind, Hash[String, untyped] fields) -> [String, String]
+
+      private def described: () -> Hash[String, String]
+
+      private def address: () -> String
+
+      private def license: () -> String
+
+      private def description: () -> String
+    end
+  end
+end
