@@ -113,6 +113,10 @@ module Cutter
     # outputs.
     def report: (_PreviewStep step) -> void
 
+    # Returns what a release of the commit would be, as
+    # TaggableCommit#release gives it, whether or not it can be made.
+    def tagged: () -> Tagged
+
     # Returns the tag that a release of the commit would have, with the
     # commit it is or will be on, when the
     # changelog lists something new and a tag of that version can be pushed
@@ -131,7 +135,6 @@ module Cutter
     private def release_line: () -> String
     private def short: () -> String
     private def tag: () -> Tag
-    private def tagged: () -> Tagged
     private def hold: (_PreviewStep step, String problem) -> void
     private def undecided: (String problem) -> String
   end

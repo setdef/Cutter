@@ -151,7 +151,7 @@ module Cutter
   class VersionAllowance
     # Judges the commit whose parent is `parent` through `github`, with the
     # packages of `packages`, and the tags named `names`, from its subject.
-    def initialize: (_Proving github, String parent, _Packages packages, Array[String] names) -> void
+    def initialize: (_GitHub github, String parent, _Packages packages, Array[String] names) -> void
 
     # Returns the project and the tag of the first name.
     def first: () -> [Project, Tag]
@@ -168,6 +168,11 @@ module Cutter
     # Reads the files at the parent, the first time it asks.
     def allows?: (TreeChange change, String path) -> bool
 
+    # Returns why `change` is no version commit's: it changes a file that
+    # #allows? doesn't allow, or leaves a file at a lower version. Returns nil
+    # when it writes every version, and nothing else.
+    def strayed: (TreeChange change) -> String?
+
     # Returns `version`.
     def kind: () -> String
 
@@ -178,7 +183,7 @@ module Cutter
     # Returns what such a commit changes.
     def limit: () -> String
 
-    @github: _Proving
+    @github: _GitHub
     @parent: String
     @tags: Array[[Project, Tag]]
     @lines: VersionLines?
@@ -191,23 +196,33 @@ module Cutter
   class VersionLines
     # Reads the files of `lines` at the commit `commit` through `github`,
     # each once, the first time it asks.
-    def initialize: (_Tree github, String commit, Array[WrittenLine] lines) -> void
+    def initialize: (_GitHub github, String commit, Array[WrittenLine] lines) -> void
 
-    # Returns the SHA git names the file at `path` by once each of its
-    # lines is written, or nil when no line is at `path`, there is no file
-    # there, or a line at it states a version higher than its own or one
-    # it can't read.
+    # Returns the path of each file that has a line.
+    def paths: () -> Array[String]
+
+    # Returns the SHA git names #contents by, or nil when that is nil.
     def sha: (String path) -> String?
 
-    # Returns the SHA git names a file whose contents are `text` by.
-    def self.blob: (String text) -> String
+    # Returns the bytes of the file at `path` with each of its lines written,
+    # or nil when no line is at `path`, there is no file there, or a line at
+    # it states a version higher than its own or one it can't read. Every
+    # other byte is the file's.
+    def contents: (String path) -> String?
 
-    # Returns `text` with each of `lines` written, or nil when one of them
+    # Returns the SHA git names a file whose contents are `bytes` by.
+    def self.blob: (String bytes) -> String
+
+    # Returns `bytes` with each of `lines` written, or nil when one of them
     # doesn't raise its version there, by WrittenLine#raises?.
-    def self.rewritten: (String text, Array[WrittenLine] lines) -> String?
+    def self.written: (Array[WrittenLine] lines, String bytes) -> String?
 
-    @texts: CommitTexts
-    @lines: Array[WrittenLine]
+    @github: _GitHub
+    @commit: String
+    @lines: Hash[String, Array[WrittenLine]]
+    @contents: Hash[String, String?]
+
+    private def rewritten: (String path) -> String?
   end
 
   # A version file's line, with the version a version commit writes there.
@@ -313,7 +328,7 @@ module Cutter
     # Returns how the tree of the commit `after` differs from that of the
     # commit `before`, through `github`, or nil when GitHub cuts either
     # listing short. Two requests.
-    def self.between: (_Proving github, String before, String after) -> TreeChange?
+    def self.between: (_GitHub github, String before, String after) -> TreeChange?
 
     # Returns the entries of `tree` that are no folder.
     def self.files: (Hash[String, TreeEntry] tree) -> Hash[String, TreeEntry]

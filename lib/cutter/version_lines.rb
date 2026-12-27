@@ -1,32 +1,39 @@
 # frozen_string_literal: true
 
 require "digest"
-require_relative "commit_texts"
 
 module Cutter
   class VersionLines
     def initialize(github, commit, lines)
-      @texts = CommitTexts.new(github, commit)
-      @lines = lines
+      @github = github
+      @commit = commit
+      @lines = lines.group_by(&:path)
+      @contents = {}
     end
 
-    def sha(path)
-      lines = @lines.select { it.path == path }
-      text = @texts[path] unless lines.empty?
-      VersionLines.rewritten(text, lines)&.then { VersionLines.blob(it) } if text
-    end
+    def paths = @lines.keys
 
-    def self.rewritten(text, lines)
-      lines.reduce(text) { |written, line| line.written(written) } if lines.all? { it.raises?(text) }
-    end
+    def sha(path) = contents(path)&.then { VersionLines.blob(it) }
 
-    def self.blob(text)
+    def contents(path) = @contents.fetch(path) { |name| @contents[name] = rewritten(name) }
+
+    def self.blob(bytes)
       # git names a file's contents by this hash, which GitHub lists in a
-      # tree. The contents endpoint gives text with each byte that isn't
-      # UTF-8 replaced, so a file that holds such a byte gets another hash
-      # than the commit's, and never passes for a rewrite of its line.
-      bytes = text.b
+      # tree.
       Digest::SHA1.hexdigest("blob #{bytes.bytesize}\0#{bytes}")
+    end
+
+    def self.written(lines, bytes)
+      lines.reduce(bytes) { |text, line| line.written(text) }.b if lines.all? { it.raises?(bytes) }
+    end
+
+    private
+
+    def rewritten(path)
+      # The bytes, so that a file that isn't UTF-8 stays as it is.
+      lines = @lines.fetch(path) { return }
+      bytes = @github.bytes(path, @commit)
+      VersionLines.written(lines, bytes) if bytes
     end
   end
 end

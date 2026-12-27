@@ -3,9 +3,16 @@
 require "fileutils"
 require "json"
 require_relative "built_version"
+require_relative "cut_version"
 
 module Cutter
   class VersionRecord
+    # What the cut workflow's record has beside what the version workflow's
+    # does: the commit that the run's build takes, or null for none.
+    CUT = "cut"
+    # A commit's full SHA.
+    SHA = /\A\h{40}\z/
+
     def self.from(env) = unread(env, **env.settings.recorded)
 
     def self.unread(env, **settings)
@@ -18,7 +25,11 @@ module Cutter
       @facts = facts
     end
 
-    def built = BuiltVersion.new(self, @facts)
+    def built = (cut? ? CutVersion : BuiltVersion).new(self, @facts)
+
+    def cut? = cutting.key?(CUT)
+
+    def cut = cutting[CUT].to_s[SHA]
 
     def exist? = File.file?(@path)
 
@@ -32,5 +43,9 @@ module Cutter
       FileUtils.mkdir_p(File.dirname(@path))
       File.write(@path, JSON.generate({ **@facts, tags: tags.map(&:to_s) }))
     end
+
+    private
+
+    def cutting = (read if exist?) || {}
   end
 end

@@ -21,6 +21,14 @@ module Cutter
 
     def allows?(change, path) = change.rewritten_to?(path, lines.sha(path))
 
+    def strayed(change)
+      path = change.beyond(self)
+      return "it changes #{path}, where #{limit}" if path
+
+      missed = lines.paths.find { !allows?(change, it) }
+      "it leaves #{missed} at a lower version" if missed
+    end
+
     def kind = "version"
 
     def said = "it writes #{@tags.map(&:last).join(', ')} into the version files and changes nothing else"

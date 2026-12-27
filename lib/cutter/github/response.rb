@@ -41,7 +41,7 @@ module Cutter
 
       def found_json = (json if found?)
 
-      def file_text = (body.file_text if found?)
+      def file_bytes = (body.file_bytes if found?)
 
       def scopes
         # GitHub gives a classic token's scopes with each answer.

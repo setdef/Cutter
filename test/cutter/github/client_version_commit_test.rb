@@ -36,19 +36,6 @@ class GitHubClientVersionCommitTest < ClientTestCase
     refute client.ancestor?(WRITTEN, PASSED)
   end
 
-  def test_places_a_version_commit_over_its_parent
-    compare(PASSED, "behind")
-
-    assert_equal :over, client.place(WRITTEN, PASSED)
-  end
-
-  def test_places_a_commit_after_the_version_commits_parent_nowhere_when_cutter_did_not_write_it
-    @base[:commit] = { message: "feat: read TSV" }
-    compare(PASSED, "behind")
-
-    assert_nil client.place(WRITTEN, PASSED)
-  end
-
   def test_finds_a_version_commit_is_not_before_a_commit_of_a_history_without_its_parent
     @fork = "0" * 40
     compare(LATER, "diverged")

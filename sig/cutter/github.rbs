@@ -170,6 +170,10 @@ module Cutter
       # `..` part. One request.
       def file: (String path, String commit) -> String?
 
+      # Returns the bytes of the same file, as RepositoryFile#bytes gives
+      # them. One request.
+      def bytes: (String path, String commit) -> String?
+
       # Returns the path, from the repository's root, of every file in the
       # tree of the commit `commit`, as TreeListing#paths lists them. One
       # request.
@@ -181,8 +185,27 @@ module Cutter
 
       private attr_reader connection: Connection
       private attr_reader repository: String
+      private def content: (String path) -> RepositoryFile
       private def get: (String path) -> Response
       private def call: (String method, String path, **untyped body) -> untyped
+    end
+
+    # A file of a repository, at any of its commits.
+    class RepositoryFile
+      # Reads the file at `path`, from the root of the repository whose API
+      # path is `repository`, through `connection`. Raises Error for a path
+      # with an empty, `.`, or `..` part.
+      def initialize: (Connection connection, String repository, String path) -> void
+
+      # Returns the file's bytes at the commit `commit`, or nil when GitHub
+      # has no such file there, as for a folder. One request.
+      def bytes: (String commit) -> String?
+
+      # Returns the same, as RawText#to_s reads it. One request.
+      def text: (String commit) -> String?
+
+      @connection: Connection
+      @path: String
     end
 
     # The requests about a repository's commits that several clients make.
@@ -1446,9 +1469,9 @@ module Cutter
       # no JSON.
       def json: () -> untyped
 
-      # Returns the body as RawText#to_s gives it when it is a file's raw
-      # content, and nil when it isn't, as for a folder.
-      def file_text: () -> String?
+      # Returns the body when it is a file's raw content, and nil when it
+      # isn't, as for a folder.
+      def file_bytes: () -> String?
 
       @response: Net::HTTPResponse
       @bytes: String
@@ -1530,12 +1553,11 @@ module Cutter
       # Error for any other status.
       def found_json: () -> untyped
 
-      # Returns the text of the file in an answer of GitHub's contents API to
-      # a request for the raw media type: the body, read as UTF-8 with each
-      # invalid byte replaced. Returns nil for 404 and for an answer that is
-      # not the file's raw content, as for a folder. Raises Error for any
-      # other status but 2xx.
-      def file_text: () -> String?
+      # Returns the bytes of the file in an answer of GitHub's contents API to
+      # a request for the raw media type. Returns nil for 404 and for an
+      # answer that is not the file's raw content, as for a folder. Raises
+      # Error for any other status but 2xx.
+      def file_bytes: () -> String?
 
       # Returns the answer's body, parsed from JSON, followed by each later
       # page of the list it begins, which it asks for through `connection`

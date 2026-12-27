@@ -20,6 +20,8 @@ module FakeRepository
     @held.files[[path, commit]]
   end
 
+  def bytes(path, commit) = file(path, commit)&.b
+
   def tree(commit)
     @requests << :tree
     @held.files.keys.group_by(&:last).fetch(commit, []).map(&:first)

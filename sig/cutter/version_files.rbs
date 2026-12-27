@@ -1355,6 +1355,19 @@ module Cutter
     @stand: VersionStand
   end
 
+  # What keeps Cutter from writing a version that a run's release would have.
+  class BlockedVersion
+    # Compares `stated`, read at the run's commit, with the version of `tag`.
+    def initialize: (Tag tag, StatedFiles stated) -> void
+
+    # Returns what VersionStand#unwritable says of the run's `commit`, or a
+    # notice of what VersionStand#ahead_said says when a person raised a file
+    # past the version. Returns nil when Cutter may write.
+    def problem: (String commit) -> Hold?
+
+    @stand: VersionStand
+  end
+
   # Where a project's declared files stand against the version a run
   # previews for it, as `stated` read them at the run's commit.
   class VersionStand

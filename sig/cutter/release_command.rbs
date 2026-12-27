@@ -112,21 +112,25 @@ module Cutter
     # run releases.
     def initialize: (StepEnv env, _GitHub github, Project project, NewChanges news) -> void
 
+    # Returns the check of the version files at the run's commit against
+    # `tag`.
+    def tree: (Tag tag) -> TaggedFiles
+
     # Returns the release of `tagged`, one of the project's tags, on the
     # commit it is or will be on. Titles it with the project's name, or, for a project
     # that has none, with StepEnv#title. Takes the project's changelog, at
     # the commit and at trunk's tip, which says whether GitHub's release is
     # recorded, and the artifact the inputs name, or no files when the
     # `artifact` input is empty, whose files `share` gives the project:
-    # every file, by default, as WholeArtifact gives them.
-    def release: (Tagged tagged, ?_Share share) -> Release
+    # every file, by default, as WholeArtifact gives them. `tree` checks
+    # the version files of the commit, by default as #tree does.
+    def release: (Tagged tagged, ?_Share share, ?_CheckedTree tree) -> Release
 
     @env: StepEnv
     @github: _GitHub
     @project: Project
     @news: NewChanges
 
-    private def publication: (Tagged tagged, _Share share) -> Publication
     private def title: () -> String
     private def artifact: (_Share share) -> _Files
   end
@@ -303,8 +307,8 @@ module Cutter
   # Which release of its own commit a run for a branch makes.
   class UntaggedReleases
     # Releases with the run and the settings in `env`, through `github`, what
-    # `branch_hold` doesn't hold back.
-    def initialize: (StepEnv env, _GitHub github, BranchHold branch_hold) -> void
+    # `branch_hold` doesn't hold back, from what `build` says the run built.
+    def initialize: (StepEnv env, _GitHub github, BranchHold branch_hold, RunBuild build) -> void
 
     # Returns the release of the commit the run is for, as the one preview
     # of `previews` names its tag, when the settings release without a tag,
@@ -317,8 +321,10 @@ module Cutter
     @env: StepEnv
     @github: _GitHub
     @branch_hold: BranchHold
+    @build: RunBuild
 
-    private def of_one: (Preview preview) -> (UntaggedRelease | NoUntaggedRelease)
+    private def release_of: (Preview preview) -> UntaggedRelease
+    private def tagging: (Preview preview) -> CommitTag
   end
 
   # What the run's branch says, as GitHub has it now, of the release of the
@@ -485,9 +491,9 @@ module Cutter
   # tagged by that run, from the files the run built with the version the
   # version workflow named.
   class UntaggedRelease
-    # Releases `tagged`, what `preview` says the run would release, with the run and the settings in `env`,
-    # through `github`, unless `branch_hold` holds it back.
-    def initialize: (StepEnv env, _GitHub github, Preview preview, Tagged tagged, BranchHold branch_hold) -> void
+    # Releases what `tagging` tags, with the run and the settings in `env`,
+    # through `github`, from what `build` says the run built.
+    def initialize: (StepEnv env, _GitHub github, RunBuild build, CommitTag tagging) -> void
 
     # As #release_to, to a SoleRelease that writes to `step`.
     def release: (Step step, IO | StringIO err) -> Hold
@@ -507,11 +513,10 @@ module Cutter
 
     @env: StepEnv
     @github: _GitHub
-    @preview: Preview
+    @build: RunBuild
     @tagging: CommitTag
 
-    private def commit_tag: (Tagged tagged, BranchHold branch_hold) -> CommitTag
-    private def candidate: (_Share share) -> Release
+    private def problem: (Publication publication) -> Hold?
   end
 
   # The release that a run for a branch makes once nothing holds it back.
@@ -583,19 +588,21 @@ module Cutter
     # record. The Hold is a notice when the run releases nothing by design,
     # as when the version workflow left no record, another tag has the commit
     # or comes after it, a tag of 1.0.0 with no release is on it, or the tag
-    # is on a version commit, which another run built. It is a
+    # is on a commit that the run didn't build. It is a
     # warning when the run could have released and can't, as when a job of the
     # run didn't pass, the artifact is missing, or the version workflow's
     # record doesn't fit the run. It is a line of the summary, with no
     # annotation, when GitHub has published the release and its record is
     # finished, whatever else holds for the run.
-    def problem: (Publication publication) -> Hold?
+    #
+    # The block returns why the run's build isn't the release's, as
+    # RunBuild#problem does, and is asked after the project's tags.
+    def problem: (Publication publication) { () -> Hold? } -> Hold?
 
     @env: StepEnv
     @github: _GitHub
     @tagging: CommitTag
 
-    private def unbuilt: (Tagged tagged) -> Hold?
     private def unpassed: (Publication publication) -> Hold?
     private def finished: (Publication publication) -> Hold?
   end
@@ -632,22 +639,25 @@ module Cutter
   # The annotated tag that a run for a branch makes of its commit, before it
   # releases it.
   class CommitTag
-    # Makes `tagged` with `maker`, unless `news` shows its tag on the commit
-    # already.
-    def initialize: (Tagged tagged, NewChanges news, TagMaker maker) -> void
+    # Makes `tagged`, what `preview` says the run would release, with
+    # `maker`, unless the tag is there already.
+    def initialize: (Tagged tagged, Preview preview, TagMaker maker) -> void
 
     # The tag and the commit.
     attr_reader tagged: Tagged
 
-    # The changelog's new entries at the commit.
-    attr_reader news: NewChanges
+    # The preview of the release.
+    attr_reader preview: Preview
+
+    # Returns the changelog's new entries at the run's commit.
+    def news: () -> NewChanges
 
     # Returns nil when the tag is on the commit already, and otherwise what
     # TagMaker#make returns.
     def make: () -> Hold?
 
     @tagged: Tagged
-    @news: NewChanges
+    @preview: Preview
     @maker: TagMaker
 
     private def made?: () -> bool
@@ -796,19 +806,18 @@ module Cutter
   # calls for a version, each as UntaggedRelease releases it, from the files
   # of the one artifact under the package's tag prefix.
   class UntaggedPackages
-    # Releases what `previews` say, with the run and the settings in `env`,
-    # through `github`, but the packages that `branch_hold` holds back.
-    def initialize: (StepEnv env, _GitHub github, Array[Preview] previews, BranchHold branch_hold) -> void
+    # Makes `releases`, one for each package that has a version, with the run
+    # and the settings in `env`, through `github`.
+    def initialize: (StepEnv env, _GitHub github, Array[UntaggedRelease] releases) -> void
 
-    # Releases each package that a preview names a tag for, as
-    # UntaggedRelease#release_to does, with a SharedArtifact, writes what
-    # PackageReleases#write writes to `step`, and returns the holds of all.
+    # Releases each package, as UntaggedRelease#release_to does, with a
+    # SharedArtifact, writes what PackageReleases#write writes to `step`, and
+    # returns the holds of all.
     def release: (Step step, IO | StringIO err) -> Holds
 
     @env: StepEnv
     @github: _GitHub
-    @previews: Array[Preview]
-    @branch_hold: BranchHold
+    @releases: Array[UntaggedRelease]
 
     private def released: (PackageReleases report, IO | StringIO err) -> Array[Hold]
   end
@@ -1184,5 +1193,130 @@ module Cutter
     private def settle: (PreviewInputs inputs, _Checkouts checkouts) -> Integer
     private def pass: (String message) -> Integer
     private def stop: (String message) -> Integer
+  end
+
+  # Tells what a run for a branch built.
+  module Builds
+    # Returns the build of the run in `env`, as the record tells of it that
+    # the version or the cut workflow left: a CutBuild for the latter's.
+    def self.of: (StepEnv env, _GitHub github) -> RunBuild
+  end
+
+  # What a run for a branch built: the commit it is for.
+  class RunBuild
+    # Asks about the build of the run in `env` through `github`.
+    def initialize: (StepEnv env, _GitHub github) -> void
+
+    # Returns the versions of `previews` that the run has to write in a
+    # version commit on the branch, before a later run releases them.
+    def writes: (Array[Preview] previews) -> Array[VersionWrite]
+
+    # Returns `tagged`, what a preview says the run would release, on the
+    # commit that the run built.
+    def placed: (Tagged tagged) -> Tagged
+
+    # Returns the release of `tagged`, which `preview` shows, with the files
+    # that `share` gives it.
+    def candidate: (Preview preview, Tagged tagged, _Share share) -> Release
+
+    # Returns why the run's files aren't those of `tagged`, which `preview`
+    # shows, or nil when they are.
+    def problem: (Tagged tagged, Preview preview) -> Hold?
+
+    @env: StepEnv
+    @github: _GitHub
+
+    private attr_reader env: StepEnv
+    private attr_reader github: _GitHub
+    private def commit: () -> String
+    private def inputs: (Preview preview) -> ReleaseInputs
+  end
+
+  # What a run for a branch built when it has a cut: a version commit on the
+  # run's commit that no branch holds, or the run's commit, when that states
+  # each version already.
+  class CutBuild < RunBuild
+    # As RunBuild, whose build took the commit `commit`.
+    def initialize: (StepEnv env, _GitHub github, String commit) -> void
+
+    @commit: String
+    @cut: CutCommit?
+
+    private attr_reader commit: String
+    private def ran: () -> String
+    private def cut: () -> CutCommit
+  end
+
+  # What a cut commit writes, and whether a release may tag it.
+  class CutCommit
+    # Holds `written`, the name of each tag whose version the commit writes,
+    # and why no release may tag the commit, or nil when one may.
+    def initialize: (Array[String] written, ?String? problem) -> void
+
+    # Why no release may tag the commit, or nil.
+    attr_reader problem: String?
+
+    # Returns true when the commit writes the version of `tag`.
+    def writes?: (Tag tag) -> bool
+
+    @written: Array[String]
+  end
+
+  # Judges the commit that a run's record says was cut.
+  class CutJudge
+    # Judges commits on the commit `base`, the run's, through `github`, with
+    # the packages of `packages`.
+    def initialize: (_GitHub github, String base, _Packages packages) -> void
+
+    # Returns what the commit whose full SHA is `sha` writes. A release may
+    # tag it when it is `base`, or a version commit of Cutter's whose one
+    # parent `base` is, which raises every version file of its tags and
+    # changes nothing else. Asks GitHub for the commit, the two trees, and the
+    # version files at `base`.
+    def of: (String sha) -> CutCommit
+
+    # Returns why `change` isn't one that `allowance` allows, or nil. A nil
+    # `change` is one whose trees GitHub listed in part.
+    def self.fault: (VersionAllowance allowance, TreeChange? change) -> String?
+
+    @github: _GitHub
+    @base: String
+    @packages: _Packages
+
+    private def said: (String sha, String? fault) -> String?
+    private def unrelated: () -> String
+    private def strayed: (String sha, Array[String] written) -> String?
+    private def short: () -> String?
+  end
+
+  # The check of the version files at a cut commit.
+  class CutTree
+    # Checks that `cut` states the version of `tag`. `files` checks the
+    # project's version files at the run's commit.
+    def initialize: (CutCommit cut, _CheckedTree files, Tag tag) -> void
+
+    # Returns why the commit can't be tagged `tag`, or nil.
+    def problem: () -> String?
+
+    @cut: CutCommit
+    @files: _CheckedTree
+    @tag: Tag
+  end
+
+  # A tag that may be on a commit that the run didn't build.
+  class UnbuiltTag
+    # Holds `tagged`, the tag and its commit, and `built`, the commit that the
+    # run built.
+    def initialize: (Tagged tagged, String built) -> void
+
+    # Returns a notice that leaves the tag's release to another run when the
+    # run built another commit than the tag's, and nil otherwise.
+    def problem: () -> Hold?
+
+    @tag: Tag
+    @commit: String
+    @built: String
+
+    private def said: () -> String
   end
 end

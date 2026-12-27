@@ -1348,6 +1348,10 @@ module Cutter
     # Asks `github` about the commit whose full SHA is `commit`.
     def initialize: (_GitHub github, String commit) -> void
 
+    # Returns true when `other` is the full SHA of this commit. Asks GitHub
+    # nothing.
+    def at?: (String other) -> bool
+
     # Returns true when the commit `other` comes after this one in its
     # history. A commit doesn't come after itself. Asks GitHub each time.
     def after?: (String other) -> bool
@@ -1453,9 +1457,34 @@ module Cutter
     @tags: ProjectTags
     @ancestry: Ancestry
     @latest_released: Array[Tagged?]?
+    @own: OwnTags?
 
-    private def here?: (Tagged tagged) -> bool
-    private def above: () -> Array[Tagged]
+    private def own: () -> OwnTags
+  end
+
+  # The tags of a project that are a commit's own: on the commit, or on a
+  # version commit of Cutter's whose parent it is.
+  class OwnTags
+    # Looks among `tags` for those of the commit of `ancestry`. `latest` is
+    # the project's release before that commit, or nil when it has none.
+    def initialize: (ProjectTags tags, Ancestry ancestry, Tagged? latest) -> void
+
+    # Returns true when `tagged`, one of the project's tags, is the commit's.
+    # Asks GitHub as Ancestry#over? does, and only about a tag of a version
+    # above the release before.
+    def include?: (Tagged tagged) -> bool
+
+    # Returns each of the commit's tags, the highest version first.
+    def to_a: () -> Array[Tagged]
+
+    # Returns the highest tag on a commit that comes after this one, leaving
+    # out the commit's own, that the block returns true for, or nil. Asks
+    # GitHub about one only as it is reached.
+    def later: () { (Tagged tagged) -> boolish } -> Tagged?
+
+    @tags: ProjectTags
+    @ancestry: Ancestry
+    @above: Array[Tagged]
   end
 
   # What ProjectTags reads a repository's tags through.

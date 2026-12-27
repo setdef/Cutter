@@ -66,6 +66,10 @@ module Cutter
     # the commit `commit`, or nil when there is no such file there.
     def file: (String path, String commit) -> String?
 
+    # Returns the bytes of the file at `path` at the commit `commit`, as the
+    # repository has them, or nil when there is no such file there.
+    def bytes: (String path, String commit) -> String?
+
     # Returns the path, from the repository's root, of every file in the
     # tree of the commit `commit`, or nil when GitHub cuts the listing short.
     def tree: (String commit) -> Array[String]?
@@ -646,6 +650,12 @@ module Cutter
     @news: NewChanges
   end
 
+  # The check of the tree that a release tags.
+  interface _CheckedTree
+    # Returns why the tree that a release tags can't be released, or nil.
+    def problem: () -> String?
+  end
+
   # The files a release publishes.
   interface _Files
     # Returns why the files can't be published, or nil when they can.
@@ -903,7 +913,7 @@ module Cutter
   class Publication
     # Makes the publication that `recorded` checks, that `artifact` holds
     # the files of, and whose tagged tree `tree` checks.
-    def initialize: (RecordedTag recorded, _Files artifact, TaggedFiles tree) -> void
+    def initialize: (RecordedTag recorded, _Files artifact, _CheckedTree tree) -> void
 
     # Returns why the tagged tree, then the artifact, can't be published,
     # unless GitHub has published the release already, which needs neither.
@@ -933,7 +943,7 @@ module Cutter
 
     @recorded: RecordedTag
     @artifact: _Files
-    @tree: TaggedFiles
+    @tree: _CheckedTree
   end
 
   # The checks that stand between a CI run for a tag and the release of that

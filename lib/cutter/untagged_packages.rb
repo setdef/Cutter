@@ -3,15 +3,13 @@
 require_relative "holds"
 require_relative "package_releases"
 require_relative "shared_artifact"
-require_relative "untagged_release"
 
 module Cutter
   class UntaggedPackages
-    def initialize(env, github, previews, branch_hold)
+    def initialize(env, github, releases)
       @env = env
       @github = github
-      @previews = previews
-      @branch_hold = branch_hold
+      @releases = releases
     end
 
     def release(step, err)
@@ -27,10 +25,7 @@ module Cutter
       share = SharedArtifact.new(@env.settings.packages, @github)
       # Each package is released on its own, so one that a check holds back
       # holds back no other.
-      @previews.filter_map do |preview|
-        tagged = preview.releasable
-        UntaggedRelease.new(@env, @github, preview, tagged, @branch_hold).release_to(report, err, share) if tagged
-      end
+      @releases.map { it.release_to(report, err, share) }
     end
   end
 end

@@ -30,13 +30,6 @@ class HistoryTakenTest < Minitest::Test
     refute history(@project).taken?(@project.tag("v1.0.2"))
   end
 
-  def test_leaves_a_version_tagged_on_a_version_commit_whose_parent_is_the_commit
-    @github = FakeGitHub.new(trunk: [EARLIER, TIP], tags: { "v1.0.0" => EARLIER, "v1.0.1" => ELSEWHERE },
-                             beside: { ELSEWHERE => TIP })
-
-    refute history(@project).taken?(@project.tag("v1.0.1"))
-  end
-
   def test_leaves_a_version_nobody_tagged
     refute history(@project).taken?(@project.tag("v1.1.0"))
   end

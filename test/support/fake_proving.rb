@@ -15,7 +15,7 @@ class FakeProving
   Held = Data.define(:commits, :jobs, :entries, :error, :files)
   NOTHING = { commits: {}, jobs: {}, entries: {}, error: nil }.freeze
 
-  def_delegators :@github, :requests, :file, :tree, :tags, :ancestor?, :place, :in_history?, :release?
+  def_delegators :@github, :requests, :file, :bytes, :tree, :tags, :ancestor?, :place, :in_history?, :release?
 
   def initialize(listings: [[]], **state)
     own = NOTHING.keys

@@ -8,6 +8,7 @@ module FakeCommits
   # What `@held` holds: each commit's message and parents by its SHA in
   # `commits`, and in `entries` the entries of the trees that differ from the
   # files each commit has in `files`.
+
   def commit(sha)
     requests << :commit
     message, parents = @held.commits.fetch(sha)

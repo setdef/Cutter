@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 require_relative "branch_hold"
+require_relative "builds"
 require_relative "untagged_releases"
 require_relative "version_commit"
-require_relative "version_writes"
 
 module Cutter
   class BranchRelease
@@ -23,8 +23,9 @@ module Cutter
     def chosen
       # A version its files don't state is written first, and released from
       # that commit's run, whether or not this run would release it.
-      writes = VersionWrites.needed(@github, @previews)
-      return UntaggedReleases.new(@env, @github, branch_hold).of(@previews) if writes.empty?
+      build = Builds.of(@env, @github)
+      writes = build.writes(@previews)
+      return UntaggedReleases.new(@env, @github, branch_hold, build).of(@previews) if writes.empty?
 
       VersionCommit.new(@env, @github, writes, @checkouts)
     end

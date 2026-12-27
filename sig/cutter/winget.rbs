@@ -347,8 +347,10 @@ module Cutter
       def texts: (Array[String] paths) -> Hash[String, String]
 
       @connection: GitHub::Connection
-      @path: String
-      @query: String
+      @repository: String
+      @branch: String
+
+      private def query: () -> String
     end
 
     # A request in Microsoft's repository.

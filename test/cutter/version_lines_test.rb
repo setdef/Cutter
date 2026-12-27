@@ -18,6 +18,12 @@ class VersionLinesTest < Minitest::Test
     assert_equal CannedFiles.blob(ruby("0.4.0")), lines.sha(GEM)
   end
 
+  def test_keeps_each_byte_of_a_file_in_another_encoding
+    latin = "# écrit\n#{ruby('0.3.2')}".encode("ISO-8859-1").b
+
+    assert_equal latin.sub("0.3.2", "0.4.0"), held(GEM => latin).contents(GEM)
+  end
+
   def test_names_nothing_for_a_line_it_wouldnt_write
     assert_nil held(GEM => ruby("0.5.0")).sha(GEM)
   end

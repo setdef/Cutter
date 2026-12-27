@@ -1,15 +1,20 @@
 # frozen_string_literal: true
 
+require_relative "commit_tag"
+require_relative "differing_workflows"
 require_relative "no_untagged_release"
+require_relative "run_branch"
+require_relative "tag_maker"
 require_relative "untagged_packages"
 require_relative "untagged_release"
 
 module Cutter
   class UntaggedReleases
-    def initialize(env, github, branch_hold)
+    def initialize(env, github, branch_hold, build)
       @env = env
       @github = github
       @branch_hold = branch_hold
+      @build = build
     end
 
     def of(previews)
@@ -17,14 +22,19 @@ module Cutter
 
       # A run for trunk previews each package of several, and releases each
       # one whose changelog calls for a version.
-      previews.one? ? of_one(previews.fetch(0)) : UntaggedPackages.new(@env, @github, previews, @branch_hold)
+      releases = previews.select(&:releasable).map { release_of(it) }
+      previews.one? ? releases.first || NoUntaggedRelease.new : UntaggedPackages.new(@env, @github, releases)
     end
 
     private
 
-    def of_one(preview)
-      tagged = preview.releasable
-      tagged ? UntaggedRelease.new(@env, @github, preview, tagged, @branch_hold) : NoUntaggedRelease.new
+    def release_of(preview) = UntaggedRelease.new(@env, @github, @build, tagging(preview))
+
+    def tagging(preview)
+      tagged = @build.placed(preview.tagged)
+      workflows = DifferingWorkflows.new(@github, tagged.commit, RunBranch.from(@env))
+      maker = TagMaker.new(@github, tagged, workflows) { @branch_hold.of_release(preview.project, tagged.tag) }
+      CommitTag.new(tagged, preview, maker)
     end
   end
 end

@@ -14,11 +14,10 @@ module Cutter
     def self.of_tag(env, github)
       name = env.fetch("GITHUB_REF_NAME")
       project = env.settings.packages.of_tag(name)
-      tag = project.tag(name)
-      commit = env.fetch("GITHUB_SHA")
+      tagged = Tagged.new(project.tag(name), env.fetch("GITHUB_SHA"))
       # A person's v2.0.0 after pre-releases is released against the
       # releases before it, so a tag's news is that of the tag.
-      new(env, github, project, project.news_at(github, commit, tag)).release(Tagged.new(tag, commit))
+      new(env, github, project, project.news_at(github, tagged.commit, tagged.tag)).release(tagged)
     end
 
     def initialize(env, github, project, news)
@@ -28,17 +27,14 @@ module Cutter
       @news = news
     end
 
-    def release(tagged, share = WholeArtifact.new(@github))
-      Release.new(tagged:, title:, news: @news, publication: publication(tagged, share))
+    def tree(tag) = TaggedFiles.new(@project.files_at(@github, @news, tag), tag)
+
+    def release(tagged, share = WholeArtifact.new(@github), tree = tree(tagged.tag))
+      recorded = RecordedTag.of(@github, tagged, @project)
+      Release.new(tagged:, title:, news: @news, publication: Publication.new(recorded, artifact(share), tree))
     end
 
     private
-
-    def publication(tagged, share)
-      tag = tagged.tag
-      tree = TaggedFiles.new(@project.files_at(@github, @news, tag), tag)
-      Publication.new(RecordedTag.of(@github, tagged, @project), artifact(share), tree)
-    end
 
     def title = @project.name || @env.title
 

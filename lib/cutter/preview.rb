@@ -20,6 +20,8 @@ module Cutter
       step.preview(release_line, commit: tagged.commit, version: tag.version.to_s, tag:)
     end
 
+    def tagged = @tagged ||= @commit.release(@news, @project)
+
     def releasable = (tagged unless @news.problem || barred)
 
     private
@@ -39,7 +41,5 @@ module Cutter
     def short = @commit.sha[0, 7].to_s
 
     def tag = tagged.tag
-
-    def tagged = @tagged ||= @commit.release(@news, @project)
   end
 end

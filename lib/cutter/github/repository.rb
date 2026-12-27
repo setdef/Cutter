@@ -3,7 +3,7 @@
 require "uri"
 require_relative "branch_ref"
 require_relative "connection"
-require_relative "repository_path"
+require_relative "repository_file"
 require_relative "tags"
 require_relative "tree_listing"
 
@@ -37,10 +37,9 @@ module Cutter
 
       def branch(name) = BranchRef.new(connection, repository, name)
 
-      def file(path, commit)
-        query = URI.encode_www_form(ref: commit)
-        @connection.raw("#{@repository}/contents/#{RepositoryPath.new(path)}?#{query}").file_text
-      end
+      def file(path, commit) = content(path).text(commit)
+
+      def bytes(path, commit) = content(path).bytes(commit)
 
       def tree(commit) = TreeListing.new(@connection, @repository).paths(commit)
 
@@ -48,6 +47,8 @@ module Cutter
 
       # @dynamic connection, repository
       attr_reader :connection, :repository
+
+      def content(path) = RepositoryFile.new(@connection, @repository, path)
 
       def get(path) = @connection.request("GET", "#{@repository}/#{path}")
 

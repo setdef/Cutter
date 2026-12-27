@@ -116,6 +116,12 @@ module Cutter
   # what it decided them from, kept in a file of JSON for the release job
   # of the same run.
   class VersionRecord
+    # The key that only the cut workflow's record has.
+    CUT: String
+
+    # A commit's full SHA.
+    SHA: Regexp
+
     # Returns the record whose file is at the path `CUTTER_VERSION_RECORD`
     # holds, for Cutter's commit in `CUTTER_WORKFLOW_SHA`, the commit the
     # run is for, and the changelog and packages its settings give, all
@@ -134,7 +140,14 @@ module Cutter
 
     # Returns what the record says of the build, for the release job of the
     # same run, whose facts this record holds.
-    def built: () -> BuiltVersion
+    def built: () -> (BuiltVersion | CutVersion)
+
+    # Returns true when the cut workflow wrote the record.
+    def cut?: () -> bool
+
+    # Returns the full SHA of the commit that the run's build takes, or nil
+    # when the record has none, or has text that is no SHA.
+    def cut: () -> String?
 
     # Returns true when a file is at the record's path.
     def exist?: () -> bool
@@ -146,6 +159,8 @@ module Cutter
 
     @path: String
     @facts: Hash[Symbol, String]
+
+    private def cutting: () -> Hash[String, untyped]
   end
 
   # What the version workflow told a run's build, as the release job of the
@@ -173,10 +188,31 @@ module Cutter
     @facts: Hash[Symbol, String]
 
     private def short: () -> String
-    private def pin: () -> String
     private def missing: (Tag tag) -> String
-    private def pinned: (Hash[String, untyped] found) -> Hold?
-    private def inputs: (Hash[String, untyped] found) -> Hold?
     private def unnamed: (Hash[String, untyped] found, Tag tag) -> Hold?
+    private def workflow: () -> String
+    private def lacking: (Tag tag) -> String
+  end
+
+  # Whether the job that left the record ran as the release job does.
+  class RecordMatch
+    # Compares `found`, the record's object, which the job of `workflow`,
+    # such as `the version workflow`, wrote, with `facts`, the release job's.
+    def initialize: (Hash[String, untyped] found, Hash[Symbol, String] facts, String workflow) -> void
+
+    # Returns a warning when the job ran another commit of Cutter, or read
+    # another changelog or other packages, and nil otherwise.
+    def problem: () -> Hold?
+
+    @found: Hash[String, untyped]
+    @facts: Hash[Symbol, String]
+    @workflow: String
+
+    private def pinned: () -> Hold?
+    private def inputs: () -> Hold?
+  end
+
+  # As BuiltVersion, for a record that the cut workflow wrote.
+  class CutVersion < BuiltVersion
   end
 end

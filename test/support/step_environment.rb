@@ -23,6 +23,7 @@ class StepEnvironment
       "CUTTER_ARTIFACT" => "release", "CUTTER_ARTIFACT_PATH" => path("artifact"), "CUTTER_CHECK_RUN_ID" => "9",
       "CUTTER_CHANGELOG" => "CHANGELOG.md", "CUTTER_PACKAGES" => "", "CUTTER_RECORD_COMMAND" => "",
       "CUTTER_RELEASE_WITHOUT_TAG" => "false", "CUTTER_DEFAULT_BRANCH" => "trunk",
+      "CUTTER_VERSION_RECORD" => path("no-record.json"), "CUTTER_WORKFLOW_SHA" => "c0ffee0#{'0' * 33}",
       "CUTTER_ISSUES" => "false", "GITHUB_SERVER_URL" => "https://github.com",
       "CUTTER_WORKFLOW_REF" => "acme/invoice/.github/workflows/ci.yml@refs/heads/trunk" }
   end
