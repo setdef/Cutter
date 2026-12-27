@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Installs a program that Cutter's workflows need, and puts it first on the
+# PATH of the job's later steps: install-pinned KEY NAME LABEL installs the
+# archive that mise.toml pins under KEY, whose bin/NAME is the program, which a
+# message calls LABEL. It runs in other people's jobs, before any Ruby of
+# Cutter's is there, so it needs only what a Linux runner has. Nothing in the
+# archive is unpacked or run before its SHA-256 matches the one in mise.toml,
+# which comes from the commit of Cutter that the caller pinned.
+set -euo pipefail
+
+key="$1"
+name="$2"
+label="$3"
+pins="$(cd "$(dirname "$0")/.." && pwd)/mise.toml"
+pattern=' = \{ url = "(https://[^"]+)", checksum = "sha256:([0-9a-f]{64})" \}$'
+if ! [[ "$(grep --fixed-strings "$key = " "$pins")" =~ $pattern ]]; then
+  echo "::error::mise.toml has no URL and SHA-256 of $label for linux-x64"
+  exit 1
+fi
+url="${BASH_REMATCH[1]}"
+sha256="${BASH_REMATCH[2]}"
+folder="cutter-$name"
+
+cd "$RUNNER_TEMP"
+echo "Downloading $url" >&2
+curl --fail --silent --show-error --location --proto '=https' \
+  --connect-timeout 10 --max-time 120 --retry 2 --retry-all-errors \
+  --output "$folder.tar" "$url"
+downloaded="$(sha256sum < "$folder.tar" | cut -d ' ' -f 1)"
+if [[ "$downloaded" != "$sha256" ]]; then
+  rm "$folder.tar"
+  echo "::error::The SHA-256 of $url is $downloaded, not $sha256, so Cutter doesn't run it"
+  exit 1
+fi
+
+mkdir "$folder"
+tar --extract --file "$folder.tar" --directory "$folder" --strip-components 1
+rm "$folder.tar"
+"$folder/bin/$name" --version
+echo "$RUNNER_TEMP/$folder/bin" >> "$GITHUB_PATH"

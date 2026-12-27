@@ -12,7 +12,7 @@ require "support/ruby_archive"
 RubyInstall = Data.define(:status, :output, :path, :request, :unpacked)
 
 class RubyInstall
-  SCRIPT = File.expand_path("../../exe/install-ruby", __dir__)
+  SCRIPTS = %w[install-ruby install-pinned].to_h { ["cutter/exe/#{it}", File.expand_path("../../exe/#{it}", __dir__)] }
   # Stands in for curl, so that no test reaches the network. It keeps the
   # arguments it gets, and copies the archive to the path after --output.
   CURL = <<~SH
@@ -31,7 +31,7 @@ class RubyInstall
   class Execution
     def initialize(root, pins)
       @root = root
-      { "cutter/mise.toml" => pins, "cutter/exe/install-ruby" => File.binread(SCRIPT), "bin/curl" => CURL,
+      { "cutter/mise.toml" => pins, **SCRIPTS.transform_values { File.binread(it) }, "bin/curl" => CURL,
         "temp/archive" => RubyArchive::BYTES, "temp/asked" => "", "path" => "" }.each { |name, text| write(name, text) }
     end
 
