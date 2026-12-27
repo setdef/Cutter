@@ -2,7 +2,7 @@
 
 `setdef/Cutter/.github/workflows/release.yml` is a reusable workflow. The `release` job of your CI workflow calls it with `uses:`. In a run for trunk or a `release/X.Y` branch, it shows the version the commit would release as. When the changelog lists something new, and each [version file](#version-files) states that version, it then releases the commit itself, from the files that run built with that version and tested, with no tag pushed, as [Releasing a commit with no tag pushed](#releasing-a-commit-with-no-tag-pushed) describes. In a run for a version tag you push, such as `v1.0.0`, it releases what that run built. Such a run also records a release that GitHub published before its commit and that your changelog has no record of yet, and from 1.0.0 on moves `stable` to it. A run for any other branch succeeds with a notice that it previews nothing there.
 
-From 1.0.0 on, the job also carries each fix that releases from trunk onto each release line, such as `release/1.0`, that your backport policy keeps living, and cuts a line's branch when the line first takes a fix, as [Carrying fixes to release lines](#carrying-fixes-to-release-lines) describes.
+The job also carries each fix that releases from trunk onto each release line, such as `release/1.0` or `release/0.11`, that your backport policy keeps living, and cuts a line's branch when the line first takes a fix, as [Carrying fixes to release lines](#carrying-fixes-to-release-lines) describes.
 
 Trunk and `stable` are the branches you name in your [settings](#trunk-and-stable), and the messages on this page are of a project that keeps the default names.
 
@@ -194,7 +194,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 | `the artifact release holds README.txt, which is under no package's tag prefix: put each package's files in a folder of the artifact named by its tag prefix` | warning | A file's path doesn't start with any package's tag prefix, so Cutter can't tell whose release it belongs in. The run doesn't release any package. |
 | `the artifact release holds no file under receipt/` | warning | The artifact holds files, and none of them is the package's. The run releases the other packages. |
 
-The summary has a line for each release, such as `Published the release invoice/v0.4.0 of 4f2a9c1e0b7d3a5c8f6e2d1b9a0c7e5f3d2b1a09.`, and the [`releases`](#outputs) output holds each one, while `commit`, `version`, and `tag` stay empty. The record step records each release in a separate commit, such as `chore: record invoice/v0.4.0 in the changelog`, and starts your CI workflow on trunk after each. From 1.0.0 on, the carry step carries each package's fixes onto that package's lines.
+The summary has a line for each release, such as `Published the release invoice/v0.4.0 of 4f2a9c1e0b7d3a5c8f6e2d1b9a0c7e5f3d2b1a09.`, and the [`releases`](#outputs) output holds each one, while `commit`, `version`, and `tag` stay empty. The record step records each release in a separate commit, such as `chore: record invoice/v0.4.0 in the changelog`, and starts your CI workflow on trunk after each. The carry step carries each package's fixes onto that package's lines.
 
 A run for a package's tag, or for a package's release branch, releases that package alone, and publishes every file of the artifact, as for a repository of one project.
 
@@ -450,10 +450,10 @@ The gem that requires yours also states the version in its gemspec, and Cutter d
 
 ## Carrying fixes to release lines
 
-From 1.0.0 on, each fix that releases from trunk reaches the people who use an older minor version too, on the lines your backport policy keeps living. Cutter cherry-picks it onto each such line, the line's CI tests it, and a passing run of the line releases the patch, after a [version commit](#the-version-commit) where the line has version files, as [Releasing a commit with no tag pushed](#releasing-a-commit-with-no-tag-pushed) describes. Nobody cuts a branch, cherry-picks, or pushes a tag.
+Each fix that releases from trunk reaches the people who use an older minor version too, on the lines your backport policy keeps living. Cutter cherry-picks it onto each such line, the line's CI tests it, and a passing run of the line releases the patch, after a [version commit](#the-version-commit) where the line has version files, as [Releasing a commit with no tag pushed](#releasing-a-commit-with-no-tag-pushed) describes. Nobody cuts a branch, cherry-picks, or pushes a tag.
 
 - **A fix** is a commit on trunk that adds entries under `### Fixed` or `### Security` in `## [Unreleased]`, and none under another heading or marked `**Breaking:**`. A commit that adds a feature with its fix isn't carried, since a line releases patches alone. A commit that only rewords an entry adds none, so it isn't carried. Cutter compares the entries of a commit's changelog with its first parent's by where they stand, so an entry reworded where it stood isn't an added one, whatever else the commit changes, and neither is one added in the same stretch of lines that rewords another, where Cutter can't tell which is new. Cherry-pick such a fix onto the line yourself, with `git cherry-pick -x`. A fix that adds entries under `### Security` alone is a security fix, one that adds entries under `### Fixed` alone is a fixed one, and one that adds entries under both goes to the lines that either kind's rules cover.
-- **A release line** is a minor version from 1.0.0 on, such as 1.0, below the minor version of trunk's newest release, that has a tag. Its branch is `release/1.0`, or for a package of the [`packages`](#packages) input, the package's tag prefix and then `release/1.0`, such as `invoice/release/1.0`. A package's lines are judged among that package's tags alone.
+- **A release line** is a minor version, such as 1.0 or 0.11, below the minor version of trunk's newest release, that has a tag, whether or not GitHub has a release of the tag. Its branch is `release/1.0`, or for a package of the [`packages`](#packages) input, the package's tag prefix and then `release/1.0`, such as `invoice/release/1.0`. A package's lines are judged among that package's tags alone.
 - **A living line** is one that your backport policy covers for at least one kind of fix: [The backport policy](#the-backport-policy).
 
 ### The backport policy
@@ -479,8 +479,8 @@ backports:
 
 | Key | What it holds |
 | - | - |
-| `fixed` | The rules for the lines a fixed fix goes to: a list of mappings, each of one rule. A line lives for the kind when any rule covers it. When left out, it takes the default, `[{newest-minors: 1}]`. When empty, `[]`, Cutter carries fixed fixes nowhere. |
-| `security` | The same, for security fixes. When left out, it takes the default, `[{newest-majors: 2}]`. |
+| `fixed` | The rules for the lines a fixed fix goes to: a list of mappings, each of one rule. A line lives for the kind when any rule covers it. When left out, it takes [the default](#the-default-policy). When empty, `[]`, Cutter carries fixed fixes nowhere. |
+| `security` | The same, for security fixes. |
 | `end-of-life` | For each line, by its branch, such as `release/1.0` or `invoice/release/1.0`, the last day on which it takes a fix of either kind, written `YYYY-MM-DD` in quotes, in UTC. From the next day on, the line doesn't take a fix, whatever the rules cover. An entry for a branch that isn't a line of your project caps nothing. |
 
 Each rule takes a whole number above 0 as its N:
@@ -488,14 +488,21 @@ Each rule takes a whole number above 0 as its N:
 | Rule | The lines it covers |
 | - | - |
 | `newest-minors: N` | The newest N lines. With trunk's newest release at 2.3.0, and lines 2.2, 2.1, 2.0, 1.4, and 1.3, `newest-minors: 2` covers 2.2 and 2.1. |
-| `newest-majors: N` | The newest line of each of the newest N major versions. With the same lines, `newest-majors: 2` covers 2.2 and 1.4. |
+| `newest-majors: N` | The newest line of each of the newest N major versions. With the same lines, `newest-majors: 2` covers 2.2 and 1.4. Every version below 1.0.0 is of major version 0, so with trunk at 1.1.0, and lines 1.0, 0.12, and 0.11, it covers 1.0 and 0.12. |
 | `released-within-days: N` | Each line whose first version, X.Y.0, GitHub published a release of within N days of the run. A line whose X.Y.0 has no published release, as when its run stopped, is covered by no such rule. |
 
 Cutter works out which lines live from the policy and your tags in each run that carries, and doesn't store anything.
 
 #### The default policy
 
-With no `backports` setting, or no settings file, Cutter follows the default policy: a fixed fix goes to the newest line, and a security fix to the newest line of each of the two newest major versions, with no end-of-life date. It is this policy:
+With no `backports` setting, or no settings file, Cutter follows the default policy, which has no end-of-life date:
+
+| Your lines | A fixed fix goes to | A security fix goes to |
+| - | - | - |
+| One or more from 1.0 on, such as 2.2, 2.1, 1.4, 1.3, and 0.9 | The newest line, here 2.2. | The newest line of each of the two newest major versions from 1 on, here 2.2 and 1.4. |
+| All below 1.0, such as 0.11 and 0.10 | No line. | The newest line, here 0.11. |
+
+From 1.0 on, that is this policy:
 
 <!--
 SPDX-SnippetBegin
@@ -511,7 +518,9 @@ backports:
 ```
 <!-- SPDX-SnippetEnd -->
 
-With trunk's newest release at 2.3.0, and lines 2.2, 2.1, 2.0, 1.4, and 1.3, a fixed fix goes to 2.2, and a security fix to 2.2 and 1.4. Older lines take fixes only where your `backports` setting covers them. A fix still reaches a line only where it applies and the line's CI passes, and a project below 1.0.0 has no line to carry onto.
+Once you write these rules in your settings file, they cover a line below 1.0 as they do any other. With trunk at 0.12, this policy also carries fixed fixes onto 0.11.
+
+Other lines take fixes only where your `backports` setting covers them. That includes your last line below 1.0, such as 0.12, once 1.1.0 is out: until then, it is your newest line, and takes security fixes. A fix still reaches a line only where it applies and the line's CI passes.
 
 When a `backports` setting has no `fixed` or `security`, Cutter uses the default rules for that kind, so a file that holds only `end-of-life`, or only `security`, keeps the default for the kind it lacks, and `end-of-life` caps the default rules as it caps yours. To carry a kind nowhere, give it an empty list. This turns carrying off:
 
@@ -531,7 +540,7 @@ There is no other way to turn it off.
 
 ### When a line begins and ends
 
-A line's branch is cut when the line first takes a fix. When a run publishes a release from trunk, and a living line with no branch lacks a fix of a kind it takes, Cutter cherry-picks the fixes onto the line's newest tag, such as `v1.1.2`, and pushes them as the new branch `release/1.1`, then starts your CI workflow there. The line releases the patch once that CI passes, after a [version commit](#the-version-commit) where it has version files. A living line that has every fix it takes doesn't get a branch. A branch that exists already, as one you cut yourself, is the line's, as it is.
+A line's branch is cut when the line first takes a fix. When a run publishes a release from trunk, and a living line with no branch lacks a fix of a kind it takes, Cutter cherry-picks the fixes onto the line's newest tag, such as `v1.1.2`, and pushes them as the new branch `release/1.1`, then starts your CI workflow there. The newest tag counts even when you deleted its release on GitHub. The line releases the patch once that CI passes, after a [version commit](#the-version-commit) where it has version files. A living line that has every fix it takes doesn't get a branch. A branch that exists already, as one you cut yourself, is the line's, as it is.
 
 The policy retires a line: once no rule covers it, or after its end-of-life date, Cutter doesn't carry anything more onto it, whether or not its branch exists, and closes the line's open issue, such as one that 0.6.2 filed titled `` `release/1.1` was not cut, and fixes for it wait for you ``. For a retired line whose branch exists, the summary says `release/1.0 takes no fix, since the backport policy keeps it living for neither kind.` A branch with no tag of its minor version, such as `release/1.5` with no `v1.5.0` or later patch, isn't a line, since lines come from your tags: Cutter doesn't carry anything onto it, doesn't mention it, and closes an open issue for it. Deleting a branch doesn't retire a line: a line the policy keeps living gets its branch back, cut from its newest tag, when it next takes a fix. Delete a retired line's branch when nobody needs it; its tags stay.
 
@@ -607,6 +616,12 @@ git push origin 'v1.0.3^{commit}:refs/heads/release/1.0'
 <!-- SPDX-SnippetEnd -->
 
 For a fix that changes a workflow file, cherry-pick it onto the line with `git cherry-pick -x`.
+
+### The release of Cutter that a line pins
+
+GitHub runs a line's CI from the workflows on the line's branch, which Cutter cuts at the line's newest tag. The release of Cutter that runs there is the one those workflows pin, and not the one on trunk. Cutter v2.8.0 and earlier release nothing from a line below 1.0: once the line's CI passes, the summary says `3d9e0f2 can't release as v0.11.2: it is on no branch Cutter releases from.`
+
+To have such a line release, change the pins on its branch, as an account that may push workflow changes: [Fix a version below 1.0.0](../how-to/patch-release.md#fix-a-version-below-100). Do so on every line that still takes fixes before you put a line below 1.0 under `end-of-life`. A run for a line also reads the settings file on your default branch, and an earlier release of Cutter than the one these pages describe may stop at such a key.
 
 ### What the summary says
 
@@ -684,7 +699,7 @@ Cutter can't use a file:
 - with a version file that has neither a `path` nor `paths`, or both, or `paths` with a `kind`, a `kind` Cutter doesn't know, a `kind` together with a `before`, `after`, or `below`, neither a `kind` nor a `before` or `after`, a text with a line break, or an empty `below`, or with an entry of the top-level `version-files` beside packages that has no `{package}`: [Entries every package shares](#entries-every-package-shares);
 - with a `winget` that [the WinGet workflow](winget.md#settings) can't use;
 - with a `trunk` or `stable` whose name Cutter refuses: [`trunk` and `stable`](#trunk-and-stable);
-- with a backport rule that isn't a mapping of exactly one of `newest-minors`, `newest-majors`, and `released-within-days`, a rule's N that isn't a whole number above 0, an `end-of-life` key that isn't a line's branch, such as `release/1.0` or `invoice/release/1.0`, with a minor version from 1.0 on, or an end-of-life date that isn't a real day written `YYYY-MM-DD`.
+- with a backport rule that isn't a mapping of exactly one of `newest-minors`, `newest-majors`, and `released-within-days`, a rule's N that isn't a whole number above 0, an `end-of-life` key that isn't a line's branch, such as `release/1.0` or `invoice/release/0.11`, or an end-of-life date that isn't a real day written `YYYY-MM-DD`.
 
 Cutter stops every run for such a file, a run for a branch it previews nothing on included, as it does for a `packages` input it can't read, and doesn't file an issue. The message gives the key's path, or Psych's words for what it found, with a line and a column for a syntax error, such as `Cutter can't use .config/cutter.yml at 4f2a9c1: packages[0].prefix has no letter or digit to title its releases with`. For a key longer than 64 characters, which no setting has, the message gives its first 64, in quotes and followed by `...`.
 
@@ -1121,7 +1136,7 @@ Grant the calling job these three, and no others, in a `permissions:` key on tha
 
 | Permission | Why |
 | - | - |
-| `contents: write` | To create the release, upload its files, and push the record commit, to tag a commit it releases with no tag pushed, and to push the [version commit](#the-version-commit). From 1.0.0 on, it also lets the release workflow move `stable`, cut a release line's branch, and push carried fixes onto it. A branch rule or ruleset on the branch has to let `github-actions[bot]` push: [Let Cutter push to trunk](README.md#let-cutter-push-to-trunk). |
+| `contents: write` | To create the release, upload its files, and push the record commit, to tag a commit it releases with no tag pushed, and to push the [version commit](#the-version-commit). It also lets the release workflow cut a release line's branch and push carried fixes onto it, and from 1.0.0 on, move `stable`. A branch rule or ruleset on the branch has to let `github-actions[bot]` push: [Let Cutter push to trunk](README.md#let-cutter-push-to-trunk). |
 | `actions: write` | To read this run's jobs, download its artifacts, and start your CI workflow on the record commit, the version commit, and a tip that states the version and has no run, and on a release line after Cutter pushes to it. Your [per-push workflow](#the-per-push-workflow) starts through it too. |
 | `issues: write` | To file, update, and close the issues in which Cutter says what a run left for you: [Issues for a person](#issues-for-a-person). The release job needs it, so a calling job that doesn't grant it can't start the job. |
 

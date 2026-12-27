@@ -21,12 +21,12 @@ module Cutter
     private
 
     def lines
-      # A line is a minor version from 1.0.0 on below trunk's newest release's
-      # minor, with a tag of its own: the project's tags say which lines there
-      # are, and the newest tag of each is where its branch begins.
+      # A line is a minor version below trunk's newest release's minor, with a
+      # tag of its own: the project's tags say which lines there are, and the
+      # newest tag of each is where its branch begins.
       @lines ||= ProjectTags.new(@github, @project).below(@released.line)
                             .map { TaggedLine.new(it, @project, @github) }
-                            .select(&:stable?).uniq(&:branch)
+                            .reject(&:prerelease?).uniq(&:branch)
     end
   end
 end

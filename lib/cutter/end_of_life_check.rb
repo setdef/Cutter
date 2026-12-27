@@ -6,10 +6,10 @@ require_relative "tag_prefix"
 module Cutter
   module EndOfLifeCheck
     # A line's branch: a tag prefix, or none, then `release/` and a minor
-    # version from 1.0 on, with no leading zero, as a tag's numbers have
-    # none. The setting names a line by its branch, not by a bare version,
-    # since YAML reads a plain 1.0 as a float, and 1.10 as the number 1.1.
-    BRANCH = %r{\A(?<prefix>.*)release/[1-9]\d*\.(?:0|[1-9]\d*)\z}
+    # version, with no leading zero, as a tag's numbers have none. The setting
+    # names a line by its branch, not by a bare version, since YAML reads a
+    # plain 1.0 as a float, and 1.10 as the number 1.1.
+    BRANCH = %r{\A(?<prefix>.*)release/(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\z}
     DATE = /\A(\d{4})-(\d{2})-(\d{2})\z/
 
     def self.call(value, path)

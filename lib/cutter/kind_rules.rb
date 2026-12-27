@@ -1,12 +1,10 @@
 # frozen_string_literal: true
 
-require_relative "backport_rules"
-
 module Cutter
   class KindRules
     def initialize(kind, rules)
       @kind = kind
-      @rules = rules.map { BackportRules.read(it) }
+      @rules = rules
     end
 
     # @dynamic kind

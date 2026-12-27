@@ -49,8 +49,8 @@ class CarryStepTestCase < Minitest::Test
     carry("CUTTER_PUBLISHED" => "true", "CUTTER_RELEASES" => ReleasesOutput.of(tag, commit:))
   end
 
-  def line_run(commit = "a" * 40)
-    carry("CUTTER_PUBLISHED" => "false", "GITHUB_REF_TYPE" => "branch", "GITHUB_REF_NAME" => "release/1.0",
+  def line_run(commit = "a" * 40, branch: "release/1.0")
+    carry("CUTTER_PUBLISHED" => "false", "GITHUB_REF_TYPE" => "branch", "GITHUB_REF_NAME" => branch,
           "GITHUB_SHA" => commit)
   end
 

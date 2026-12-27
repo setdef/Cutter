@@ -1,6 +1,6 @@
 # The build cop
 
-`setdef/Cutter/.github/workflows/build-cop.yml` is a reusable workflow that keeps trunk, and from 1.0.0 on each `release/X.Y` branch, releasable. A job in your repository calls it whenever a run of your CI workflow ends, and on a schedule. When a CI run on one of those branches fails, the build cop runs its failed jobs again, and if they fail again, it finds the commit that broke the branch and reverts it. Where it can try the commit before, it reverts a commit only once that one has passed a job that the commit failed, and the commit has failed the job again since, so a failure that began outside your repository and lasts doesn't get a commit reverted there. [Trying the commit before](#trying-the-commit-before) lists the cases in which it reverts without that try.
+`setdef/Cutter/.github/workflows/build-cop.yml` is a reusable workflow that keeps trunk, and each `release/X.Y` branch, releasable. A job in your repository calls it whenever a run of your CI workflow ends, and on a schedule. When a CI run on one of those branches fails, the build cop runs its failed jobs again, and if they fail again, it finds the commit that broke the branch and reverts it. Where it can try the commit before, it reverts a commit only once that one has passed a job that the commit failed, and the commit has failed the job again since, so a failure that began outside your repository and lasts doesn't get a commit reverted there. [Trying the commit before](#trying-the-commit-before) lists the cases in which it reverts without that try.
 
 Trunk is the branch you name in your [settings](release.md#trunk-and-stable), and the messages on this page are of a project that keeps the default name, `trunk`.
 
@@ -629,9 +629,9 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```
 <!-- SPDX-SnippetEnd -->
 
-### Guard trunk only, for a project before 1.0.0
+### Guard trunk only
 
-`branches` holds the name of your trunk, here `main`:
+For a project that doesn't fix older versions, as with empty lists in its [backport policy](release.md#the-backport-policy), `branches` holds the name of your trunk, here `main`:
 
 <!--
 SPDX-SnippetBegin

@@ -20,7 +20,7 @@ The token has limits that shape what Cutter does:
 
 | Permission | Release workflow | Build cop |
 | - | - | - |
-| `contents: write` | creates the release, uploads its files, pushes the record commit, and tags a commit it releases with no tag pushed. From 1.0.0 on, it also moves `stable` | pushes reverts and `bisect/` branches |
+| `contents: write` | creates the release, uploads its files, pushes the record commit, tags a commit it releases with no tag pushed, and carries fixes onto release branches. From 1.0.0 on, it also moves `stable` | pushes reverts and `bisect/` branches |
 | `actions: write` | reads the run's jobs, downloads its artifacts, starts your CI | reads CI runs, runs failed jobs again, starts your CI |
 | `issues: write` | lets the job file, update, and close the issues that say what a run left for a person. | the same, with `revert: true` |
 

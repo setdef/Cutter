@@ -135,5 +135,5 @@ The wrong tag points at a commit nobody released. Delete it if your rules allow,
 
 - Keeping a commit on trunk from its release: [Stop a release](stop-a-release.md).
 - 1.0.0 is a person's choice, and every release after it is made as this one is: [Release 1.0.0](release-1.0.md).
-- Fixing a version people already depend on, after 1.0.0: [Release a fix for an older version](patch-release.md).
+- Fixing a version people already depend on, once trunk has moved past it: [Release a fix for an older version](patch-release.md).
 - How the version is worked out: [How Cutter picks a version](../explanation/versions.md).

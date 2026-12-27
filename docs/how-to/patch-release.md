@@ -2,13 +2,13 @@
 
 In this guide, you release a fix for a version that people already depend on, after trunk has moved past it: for example, `v1.0.4` while trunk is at 1.2. You say which versions take fixes, fix the bug on trunk, and Cutter carries the fix onto the `release/1.0` branch and releases it once the branch's CI passes.
 
-This applies from 1.0.0 on. Before 1.0.0, release the fix from trunk as the next version: [Release a version](release.md). The guide describes a repository's one project. A package of several gets its fixes on a release branch named with its tag prefix: [Release a fix for an older version of a package](release-packages.md#release-a-fix-for-an-older-version-of-a-package).
+The steps are the same below 1.0.0, as for `v0.11.2` while trunk is at 0.12, where a project with no policy of its own gets fewer fixes carried, and an old version may need a change to its workflows first: [Fix a version below 1.0.0](#fix-a-version-below-100). The guide describes a repository's one project. A package of several gets its fixes on a release branch named with its tag prefix: [Release a fix for an older version of a package](release-packages.md#release-a-fix-for-an-older-version-of-a-package).
 
 The examples are of a gem, `invoice`, whose `lib/invoice/version.rb` states its version. Such a file is a [version file](../reference/release.md#version-files), whether you list it in `.config/cutter.yml` or Cutter finds it. While a version file states a lower version than the one to release, a release takes two CI runs, on trunk and on a release branch alike. The first passing run writes the version into the files in a commit, such as `chore: write v1.0.4 into the version files`, and releases nothing. The passing run of that commit releases the version. With no version files, the first passing run releases it.
 
 ## Before you start
 
-- Your backport policy keeps the version's line living for the fix's kind. With no `backports` key in `.config/cutter.yml`, or no file, the default policy does, for the newest line below trunk's and, for a security fix, the newest line of each of the two newest major versions. A policy you write, as [Say which versions take fixes](#say-which-versions-take-fixes) shows, replaces the default for each kind it covers, and `.config/cutter.yml` holds it.
+- Your backport policy keeps the version's line living for the fix's kind. With no `backports` key in `.config/cutter.yml`, or no file, the default policy does, for the newest line below trunk's and, for a security fix, the newest line of each of the two newest major versions. Below 1.0.0, it does so for a security fix alone. A policy you write, as [Say which versions take fixes](#say-which-versions-take-fixes) shows, replaces the default for each kind it covers, and `.config/cutter.yml` holds it.
 - Your CI workflow runs on pushes to `release/**`, as [Getting started](../getting-started.md) shows.
 - The [build cop](build-cop.md) runs with `revert: true`, and its `branches` input holds `release/*`, as it does by default. It reverts a fix whose CI run fails on a release branch, which is how Cutter skips a fix that doesn't work there.
 - Where trunk changed a workflow file since a version's newest tag, and that version has no release branch yet, the release workflow has a [GitHub App](../reference/release.md#a-github-app), or you cut the branch yourself. Otherwise GitHub can refuse the push that cuts it, and Cutter files an issue titled `` `release/1.0` needs a GitHub App, and fixes wait for it ``. [Workflow files that differ](../reference/release.md#workflow-files-that-differ) has the command that cuts it. Once the branch exists, its runs take fixes and release without an App.
@@ -81,6 +81,68 @@ Cut release/1.0 from v1.0.3 with 7c1e5ab carried onto it in 3d9e0f2, and started
 ```
 
 A line that no fix reaches gets no branch. A branch you cut yourself, from a tag, is a release branch the same way, and Cutter carries onto it as it is.
+
+## Fix a version below 1.0.0
+
+Before 1.0.0, a breaking release raises the middle number, so with trunk at 0.12, people stay on 0.11 until they have dealt with the break. With no `backports` setting, a security fix that releases from trunk goes onto `release/0.11`, the newest version below trunk's, and other fixes go nowhere. To carry those too, onto the two newest versions below trunk's, write the policy:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+backports:
+  fixed:
+    - newest-minors: 2
+  security:
+    - newest-minors: 2
+```
+<!-- SPDX-SnippetEnd -->
+
+Cutter carries each fix that the branch lacks since its version's newest tag, so also one that trunk released before you wrote the policy, or before you used Cutter. The next release from trunk carries it.
+
+### Change the pins of an old version
+
+The branch's CI runs the workflows on the branch, which are those of the version's newest tag. Cutter v2.8.0 and earlier release nothing from a branch such as `release/0.11`. Look at which release of Cutter the tag's workflows pin:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```zsh
+git fetch --tags origin
+git grep -n 'setdef/Cutter/' v0.11.1 -- .github/workflows
+```
+<!-- SPDX-SnippetEnd -->
+
+If it is one of those, cut the branch yourself, or take the one that Cutter has cut, and change the pins there. In this example, `7c1e5ab` is the fix on trunk:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```zsh
+git switch -c release/0.11 v0.11.1
+# Or, when the branch exists:
+# git switch release/0.11 && git pull --ff-only
+
+# Change every pin of Cutter in .github/workflows/ to the release that trunk's
+# workflows pin, then:
+git commit -am "ci: release from this branch"
+
+# Leave this out when the branch has the fix already.
+git cherry-pick -x 7c1e5ab
+git push origin release/0.11
+```
+<!-- SPDX-SnippetEnd -->
+
+Once the branch's CI passes, Cutter releases `v0.11.2`, as [Let Cutter carry the fix](#let-cutter-carry-the-fix) shows. When the cherry-pick conflicts, resolve it as [When Cutter skips a fix](#when-cutter-skips-a-fix) shows. A major version of Cutter between the two pins may ask for other changes to the workflows or to `.config/cutter.yml`: [Pinning Cutter](../reference/README.md#pinning-cutter) says where to read which.
+
+> [!WARNING]
+> **Push the pins together with the fix when you deleted the release of `v0.11.1`,** as after a mistake in it. With its release gone, what it listed counts as not released yet. If you push the pins alone, Cutter releases `v0.11.2` with the mistake still in it.
 
 ## When Cutter skips a fix
 

@@ -9,10 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Fixes reach older versions below 1.0.0. With trunk at 0.12, Cutter carries each security fix that releases from trunk onto `release/0.11`, cuts that branch when it isn't there, and releases `v0.11.2` once the branch's CI passes. The rules under `backports` have other fixes, or older versions, take part too, and `security: []` turns it off. `end-of-life` takes such a branch. A version whose workflows pin Cutter v2.8.0 or earlier needs its pins changed first: [Fix a version below 1.0.0](docs/how-to/patch-release.md#fix-a-version-below-100).
 - You can release a fix for an older version below 1.0.0. With trunk at 0.12, commit the fix on the branch `release/0.11`, and its passing run releases the next patch, such as `v0.11.2`, with no tag pushed. A run for such a branch releases patches of that version alone. The branch's workflows have to pin this release of Cutter or a later one: [What a run does](docs/reference/release.md#what-a-run-does).
 
 ### Changed
 
+- The rules that you write under `backports` count your versions below 1.0.0 too. With trunk at 1.3 or at 2.0, `newest-majors: 2` covers your newest `0.X` version too, and `newest-minors` and `released-within-days` cover each one they reach. The default policy doesn't, but for a security fix until 1.1.0 is out. To keep such a version as it is, give it a past date under `end-of-life`: [The backport policy](docs/reference/release.md#the-backport-policy).
 - On a release branch, only what is new since the newest tag picks the next version, whether or not that tag has a release on GitHub. So a branch whose version you took back, by deleting its release, still releases the next patch, even when that version had a breaking change: [The release before it](docs/explanation/versions.md#the-release-before-it).
 - The WinGet workflow proposes a patch of an older version below 1.0.0 too, such as 0.11.2 after 0.12.0, in a request of its own, as it does from 1.0.0 on.
 

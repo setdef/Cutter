@@ -142,11 +142,13 @@ Limits to know:
 
 - With more than 100 commits since the newest published release, Cutter reads none of them, so it warns of every entry that differs from what a release listed, a reworded one too, and releases nothing for it.
 - Cutter compares only the sections of versions that your project has a tag of, and leaves a section alone when its release listed none of the section's entries, as when you write a missing section long after the release.
-- From 1.0.0 on, Cutter carries a fix to your release lines only when its commit adds the entry under `## [Unreleased]`. Cherry-pick a fix whose entry went under a dated section with `git cherry-pick -x`, as [Carrying fixes to release lines](../reference/release.md#carrying-fixes-to-release-lines) describes.
+- Cutter carries a fix to your release lines only when its commit adds the entry under `## [Unreleased]`. Cherry-pick a fix whose entry went under a dated section with `git cherry-pick -x`, as [Carrying fixes to release lines](../reference/release.md#carrying-fixes-to-release-lines) describes.
 
 ### Before 1.0.0
 
 Semantic Versioning says that a `0.y.z` version "is for initial development. Anything MAY change at any time." Cutter still tells breaking releases apart from the rest before 1.0.0: a breaking release raises the middle number, and any other release raises the last. Someone who depends on `~> 0.4.0`, or `>=0.4.0, <0.5.0`, gets your fixes and none of your breaks.
+
+Once trunk has moved to 0.5, that person stays on 0.4 until they have dealt with the break. A security fix still reaches them: Cutter carries it onto the branch `release/0.4`, and releases it as the next 0.4 version. Your [backport policy](../reference/release.md#the-backport-policy) can have other fixes, or older versions, take part too: [Release branches](releases.md#release-branches).
 
 ### 1.0.0
 

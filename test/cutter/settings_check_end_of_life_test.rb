@@ -22,11 +22,16 @@ class SettingsCheckEndOfLifeTest < Minitest::Test
   end
 
   def test_names_an_end_of_life_whose_key_is_no_lines_branch
-    ["release/1.0.1", "release/0.9", "release/1.01", "release/01.0", "trunk", "-/release/1.0", "invoice release/1.0",
+    ["release/1.0.1", "release/00.9", "release/1.01", "release/01.0", "trunk", "-/release/1.0", "invoice release/1.0",
      "../release/1.0", "release/1.0\n"].each do |branch|
       assert_equal "#{Cutter::KeyPath.new.key('backports').key('end-of-life').key(branch)} #{BRANCH}",
                    problem({ branch => "2027-01-01" }), branch.inspect
     end
+  end
+
+  def test_takes_the_branch_of_any_line
+    assert_nil problem({ "release/1.0" => "2027-01-01", "release/0.11" => "2027-01-01",
+                         "invoice/release/0.0" => "2027-01-01" })
   end
 
   def test_names_an_end_of_life_that_is_no_date

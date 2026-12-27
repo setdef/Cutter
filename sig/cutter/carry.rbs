@@ -391,7 +391,7 @@ module Cutter
     def workflows_changed?: (String since) -> bool
   end
 
-  # A release line: a minor version from 1.0.0 on, at its branch, such as
+  # A release line: a minor version, at its branch, such as
   # `release/1.0`, with the kinds of fix the backport policy keeps it
   # living for.
   class ReleaseLine
@@ -427,9 +427,8 @@ module Cutter
     # 3d9e0f2`.
     def carried: (_ToS fixes, String tip) -> String
 
-    # Returns true when the line is of a version from 1.0.0 on, and of a
-    # minor version below that of `released`, a version released from
-    # trunk.
+    # Returns true when the line is of a minor version below that of
+    # `released`, a version released from trunk.
     def below?: (Version released) -> bool
 
     # Returns the fixes of `fixes` that the line takes, in their order: each
@@ -1178,8 +1177,7 @@ module Cutter
     private def settle: (Array[_LineOutcome] outcomes) -> Integer
   end
 
-  # A minor version from 1.0.0 on below trunk's newest release's minor that
-  # has a tag of the project's own: a release line, whether or not the
+  # A minor version below trunk's newest release's minor that has a tag of the project's own: a release line, whether or not the
   # project's backport policy keeps it living, and whether or not its
   # branch exists.
   class TaggedLine
@@ -1190,9 +1188,12 @@ module Cutter
     # Returns the line's first version, X.Y.0.
     def version: () -> Version
 
-    # Returns true when the line's newest tag has a version from 1.0.0 on
-    # with no prerelease part, as Version#stable? says.
+    # Returns true for a line from 1.0 on.
     def stable?: () -> bool
+
+    # Returns true when the line's newest tag has a prerelease part, which no
+    # release from the line's branch has.
+    def prerelease?: () -> bool
 
     # Returns the line's branch: the project's line prefix and
     # `release/X.Y`, such as `invoice/release/1.0`.
@@ -1325,6 +1326,27 @@ module Cutter
       @days: Integer
     end
 
+    # A rule that passes over the lines below 1.0.0.
+    class FromStable
+      include _Rule
+
+      # Names what `rule` names of the lines from 1.0 on.
+      def initialize: (_Rule rule) -> void
+
+      @rule: _Rule
+    end
+
+    # The rules of each kind a mapping leaves out, by the kind's key: from
+    # 1.0.0 on, fixes go to the newest line, and security fixes to the newest
+    # line of each of the two newest major versions. Below 1.0.0, security
+    # fixes alone go to the newest line, while no line from 1.0 on is there.
+    DEFAULTS: Hash[String, Array[_Rule]]
+
+    # Returns the rules that `values`, the `backports` mapping of a settings
+    # file, gives for the kind with the key `kind`, or DEFAULTS when it gives
+    # none.
+    def self.of: (String kind, Hash[String, untyped] values) -> Array[_Rule]
+
     # Each rule's class, by the key that gives it in the settings file.
     BY_KEY: Hash[String, singleton(NewestMinors) | singleton(NewestMajors) | singleton(ReleasedWithinDays)]
 
@@ -1348,13 +1370,8 @@ module Cutter
     # end-of-life dates.
     def initialize: (Array[KindRules] kinds, EndsOfLife ends) -> void
 
-    # The rules of each kind a mapping leaves out, by the kind's key: fixes
-    # go to the newest line, and security fixes to the newest line of each
-    # of the two newest major versions.
-    DEFAULT_RULES: Hash[String, Array[Hash[String, Integer]]]
-
-    # The policy of a project with none, the default: DEFAULT_RULES for each
-    # kind, and no end-of-life date.
+    # The policy of a project with none, the default: BackportRules::DEFAULTS
+    # for each kind, and no end-of-life date.
     DEFAULT: Backports
 
     # Returns each line of `lines` that lives at the time `now`, newest
@@ -1371,9 +1388,8 @@ module Cutter
 
   # The rules of a backport policy for one kind of fix.
   class KindRules
-    # Holds the rules of `rules`, as the settings file gives them, each a
-    # mapping of one key, for the fixes of `kind`.
-    def initialize: (Fix::kind kind, Array[Hash[String, untyped]] rules) -> void
+    # Holds `rules` for the fixes of `kind`.
+    def initialize: (Fix::kind kind, Array[BackportRules::_Rule] rules) -> void
 
     # The kind of fix the rules are for.
     attr_reader kind: Fix::kind

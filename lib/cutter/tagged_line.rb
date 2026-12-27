@@ -14,11 +14,13 @@ module Cutter
 
     def version = newest.line
 
-    def stable?
+    def stable? = version.stable?
+
+    def prerelease?
       # Only a version without a prerelease part is released from a line's
       # branch, so a project whose tags all have one, such as 4.1.0-1, has
       # no line.
-      newest.stable?
+      newest.prerelease?
     end
 
     def branch = "#{@project.line_prefix}#{version.line_name}"

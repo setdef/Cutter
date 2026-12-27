@@ -90,7 +90,7 @@ When the build cop reverts your commit, fix it on your clone and push it again. 
 
 ## Guard release branches
 
-From 1.0.0 on, the build cop guards `release/X.Y` branches as well as trunk, with the default `branches` input. Your CI workflow has to run on pushes to them too, with `release/**` in its `branches:`.
+The build cop guards `release/X.Y` branches as well as trunk, with the default `branches` input. Your CI workflow has to run on pushes to them too, with `release/**` in its `branches:`.
 
 On a release branch, a fix that the release workflow carried there from trunk is a commit like any other: when CI fails with it, the build cop reverts it, and the release workflow doesn't carry that fix there again. A package's release branches, such as `invoice/release/1.0`, need a pattern in `branches` too, such as `invoice/release/*`, since `*` matches no slash: [Release a fix for an older version](patch-release.md).
 

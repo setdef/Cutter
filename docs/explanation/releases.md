@@ -52,21 +52,23 @@ WinGet reads a repository too, but Microsoft's, where nobody else may push. A ve
 
 The request has to come from an account on GitHub, since GitHub lets neither a run's token nor a token limited to one repository open one in somebody else's. Your own account would do, and would be the wrong one. Whoever took its token from your project could write to every public repository that you can write to, your project first of all. An account that owns nothing but a fork has nothing to take. It is the one thing in Cutter that a person has to sign up for, and it serves all your projects.
 
-## Release branches, once people depend on 1.0
+## Release branches
 
-Before 1.0.0, a fix ships as the next release from trunk: nobody expects a fix to an older `0.x` line.
+A library's users choose when to upgrade. People who depend on 1.0 can't take 2.0's breaking changes just to get a fix, and may not want 1.1's additions with it either. So the fix has to ship as `1.0.1` too, even after trunk has moved on to 1.1 and beyond. This is the practice [branch for release](https://trunkbaseddevelopment.com/branch-for-release/) describes, in its late form:
 
-A library can't do that after 1.0.0. People who depend on 1.0 can't take 1.1's changes just to get a fix, so the fix has to ship as `1.0.1`, even after trunk has moved on to 1.1 and beyond. This is the practice [branch for release](https://trunkbaseddevelopment.com/branch-for-release/) describes, in its late form:
-
-- You release from trunk, and a backport policy says which older versions take fixes, and how long: by default the newest line, and for security fixes the newest line of each of the two newest major versions, until you write a policy.
+- You release from trunk, and a backport policy says which older versions take fixes, and how long: by default the newest line, and for security fixes the newest line of each of the two newest major versions, until you write a policy. [Below 1.0.0](#below-100), the default is less.
 - You fix the bug on trunk first, with a test, and Cutter cherry-picks the fix onto each release branch the policy keeps living once trunk releases it, cutting a version's `release/1.0` branch from its newest tag when it first takes a fix. Fixing the release branch first risks the fix never reaching trunk, and the bug coming back in the next release.
 - CI runs on the release branch too, and Cutter releases `v1.0.1` from it the same way it releases from trunk. A fix whose CI fails on the branch didn't work there, and the build cop reverts it, as it reverts any commit that turns a branch red.
 
-An application you deploy continuously doesn't need release branches: it ships the fix from trunk. A library does, because its users choose when to upgrade.
+An application you deploy continuously doesn't need release branches: it ships the fix from trunk.
+
+### Below 1.0.0
+
+Before 1.0.0, a breaking release raises the middle number, so `0.11` is to `0.12` what `1.0` is to `2.0`: someone on `~> 0.11.0` gets nothing from 0.12 until they have dealt with the break. A project that breaks things often would soon have many such versions, and each one that takes fixes costs CI runs. So the default carries only what nobody should have to wait for, a security fix, and only to the newest version below trunk's. A project whose users stay longer says so in its policy, and one that doesn't want even that turns it off.
 
 ## What this costs
 
-- After 1.0.0, each active release branch runs CI too, so you pay for its runs alongside trunk's.
+- Each active release branch runs CI too, so you pay for its runs alongside trunk's.
 
 Releasing from trunk adds three more costs:
 

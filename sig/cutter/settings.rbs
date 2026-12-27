@@ -846,7 +846,7 @@ module Cutter
   # The rule of a backport policy's `end-of-life` mapping.
   module EndOfLifeCheck
     # A line's branch: a tag prefix, or none, then `release/` and a
-    # minor version from 1.0 on, such as `invoice/release/1.0`.
+    # minor version, such as `invoice/release/1.0`.
     BRANCH: Regexp
 
     # A date written YYYY-MM-DD.

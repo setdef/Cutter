@@ -340,10 +340,10 @@ jobs:
         run: >-
           printf '%s\n%s' "$CUTTER_GITHUB_TOKEN" "$CUTTER_APP_PRIVATE_KEY" |
           env -u CUTTER_GITHUB_TOKEN -u CUTTER_APP_PRIVATE_KEY ruby cutter/exe/record
-      # From 1.0.0 on, a run that published a release from trunk carries each
-      # fix in it onto every release line, and cuts the line of the minor
-      # before a newer minor; a passing run of a line carries onto that line
-      # every fix it lacks. Any other run has nothing to carry.
+      # A run that published a release from trunk carries each fix in it onto
+      # every release line that the backport policy keeps living, and cuts the
+      # branch of a line that has none; a passing run of a line carries onto
+      # that line every fix it lacks. Any other run has nothing to carry.
       - name: Carry fixes to the release lines
         if: >-
           steps.release.outputs.published == 'true' || steps.ruby.outcome == 'success' &&

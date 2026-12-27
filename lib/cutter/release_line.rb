@@ -24,7 +24,7 @@ module Cutter
 
     def carried(fixes, tip) = "Carried #{fixes} onto #{self} in #{tip}"
 
-    def below?(released) = @version.stable? && @version < released.line
+    def below?(released) = @version < released.line
 
     def taken(fixes) = fixes.select { it.kinds.intersect?(@kinds) }
 

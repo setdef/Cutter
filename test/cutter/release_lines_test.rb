@@ -16,12 +16,12 @@ class ReleaseLinesTest < Minitest::Test
     @tips = TIPS
   end
 
-  def test_lists_the_lines_from_1_0_below_the_minor_of_a_release
-    assert_equal %w[release/1.0 release/1.1], branches(Cutter::Project.new("CHANGELOG.md"), "1.2.0")
+  def test_lists_the_lines_below_the_minor_of_a_release
+    assert_equal %w[release/0.9 release/1.0 release/1.1], branches(Cutter::Project.new("CHANGELOG.md"), "1.2.0")
   end
 
   def test_lists_no_line_of_the_released_minor_or_after_it
-    assert_equal %w[release/1.0], branches(Cutter::Project.new("CHANGELOG.md"), "1.1.3")
+    assert_equal %w[release/0.9 release/1.0], branches(Cutter::Project.new("CHANGELOG.md"), "1.1.3")
   end
 
   def test_lists_a_packages_lines_by_its_prefix
