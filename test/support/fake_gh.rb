@@ -17,15 +17,18 @@ class FakeGh
 
   def self.key(command) = command.gsub(/[^A-Za-z0-9]/, "_")
 
-  def initialize(folder)
+  def initialize(folder, windows: Gem.win_platform?)
     @folder = folder
+    @windows = windows
     write("gh", SCRIPT)
+    # Windows runs no file without an extension.
+    write("gh.cmd", "@sh \"%~dp0gh\" %*\r\n")
     write("asked", "")
     say("api --method POST repos/acme/homebrew-tap/keys --input -", ADDED)
     fail("api --method GET orgs/acme", "gh: Not Found (HTTP 404)")
   end
 
-  def program = File.join(@folder, "gh")
+  def program = File.join(@folder, @windows ? "gh.cmd" : "gh")
 
   def say(command, text) = write("out_#{FakeGh.key(command)}", text)
 
