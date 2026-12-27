@@ -27,6 +27,11 @@ class ScoopValidatorTest < Minitest::Test
     end
   end
 
+  def initialize(name)
+    super
+    @log = StringIO.new
+  end
+
   def test_runs_pwsh_with_the_script
     assert_match(/^-NoProfile -NonInteractive -File \S+check\.ps1 scoop-folder invoice\.json$/, said)
   end
@@ -38,12 +43,10 @@ class ScoopValidatorTest < Minitest::Test
   private
 
   def said
-    log = StringIO.new
     ENV["CUTTER_SECRET"] = "x"
-    found = Cutter::Scoop::Validator.with(PWSH, "scoop-folder", log) { it.faults("invoice.json") }
 
-    assert_empty found
-    log.string
+    assert_empty Cutter::Scoop::Validator.with(PWSH, "scoop-folder", @log) { it.faults("invoice.json") }
+    @log.string
   ensure
     ENV.delete("CUTTER_SECRET")
   end

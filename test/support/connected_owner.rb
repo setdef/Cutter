@@ -26,10 +26,14 @@ class ConnectedOwner
     @server = BareTrunk.new(File.join(@folder, "server"), repository)
   end
 
+  def self.answers
+    { "invoice" => RecipeServer::SAID, "homebrew-tap" => { "default_branch" => "trunk" },
+      "scoop-bucket" => { "default_branch" => "trunk" } }
+  end
+
   def fill(files = { "README.md" => "# Recipes\n" })
     @server.push(files)
-    github.on("GET /repos/acme/invoice", RecipeServer::SAID)
-    %w[homebrew-tap scoop-bucket].each { github.on("GET /repos/acme/#{it}", { "default_branch" => "trunk" }) }
+    ConnectedOwner.answers.each { |repository, said| github.on("GET /repos/acme/#{repository}", said) }
     release("invoice-x86_64-linux.tar.gz")
     hub.say(LIST, "[]")
   end
