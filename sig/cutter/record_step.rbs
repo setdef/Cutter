@@ -402,8 +402,9 @@ module Cutter
 
     # Fetches the commit `commit`, by its full SHA. When its first parent is
     # the commit checked out, makes `commit` the parent of the next commit in
-    # that one's place, and changes no file.
-    def continue_from: (String commit) -> void
+    # that one's place, and changes no file, and returns `commit`. Returns
+    # nil otherwise.
+    def continue_from: (String commit) -> String?
 
     # Returns the full SHA of the commit checked out, or of the commit made
     # on it.
@@ -507,8 +508,9 @@ module Cutter
     def write: (String path, String text) -> void
 
     # Makes the next commit on the commit `commit`, by its full SHA, when that
-    # one is on the branch's tip, so that a push takes both to the branch.
-    def continue_from: (String commit) -> void
+    # one is on the branch's tip, so that a push takes both to the branch, and
+    # returns it. Returns nil when it isn't.
+    def continue_from: (String commit) -> String?
 
     # Returns the path of every file at the commit checked out, but for one that
     # is a symbolic link or in a folder that is one.
@@ -543,49 +545,150 @@ module Cutter
     def self.to: (String message) -> String
   end
 
-  # The record commit of one release, made on a branch as it stands, and
-  # made again when another push wins the race to the branch.
-  class Recording
+  # A commit that the record step makes for one release on a branch as it
+  # stands, and makes again when another push wins the race to the branch.
+  class BranchWriting
+    # Commits what `change` changes in `checkout`, with the subject `message`,
+    # for the release of `tag`.
+    def initialize: (_Checkout checkout, _ToS tag, _Change change, _ToS message) -> void
+
+    # Returns true when a push landed, and false before the commit was
+    # tried, when it stopped, and when the branch lacked nothing.
+    def pushed?: () -> bool
+
+    # Returns the name of the branch.
+    def branch: () -> String
+
+    # Returns the full SHA of the commit checked out, which is the commit
+    # made once #pushed? is true.
+    def commit: () -> String
+
+    @checkout: _Checkout
+    @tag: _ToS
+    @tries: CommitTries[String]
+
+    private attr_reader tag: _ToS
+    private attr_reader tries: CommitTries[String]
+    private def short: () -> String?
+  end
+
+  # What the record step tells of a BranchWriting.
+  interface _Recorded
+    # Tries up to CommitTries::TRIES times, each from the branch as it
+    # stands then, as BranchCommit does, until one is not a lost race.
+    # Returns nil once a push lands or the branch lacks nothing, and otherwise
+    # why the commit stopped, with what becomes of the work.
+    def problem: () -> String?
+
+    # Returns true when a push landed.
+    def pushed?: () -> bool
+
+    # Returns true when #problem found a cause that no person has to put
+    # right.
+    def later?: () -> bool
+
+    # Returns the name of the branch.
+    def branch: () -> String
+
+    # Returns the full SHA of the commit made.
+    def commit: () -> String
+
+    # Returns the sentences that the commit leaves a person to check.
+    def doubt: () -> Array[String]
+
+    # Returns the sentence that says that the branch lacked nothing.
+    def unchanged: () -> String
+
+    # Says that the commit was made, where, and with which SHA.
+    def made: () -> String
+
+    # Says that the commit is on its branch.
+    def stands: () -> String
+  end
+
+  # The record commit of one release.
+  class Recording < BranchWriting
     # Makes the record of `record` in the changelog at `path` of
     # `checkout`, with the changes `command` makes, and says on `log` when
     # the branch already records the release.
     def initialize: (checkout: _Checkout, path: String, record: ReleaseRecord, command: _Work, log: IO | StringIO) -> void
 
-    # Tries up to CommitTries::TRIES times, each from the branch as it
-    # stands then, as BranchCommit does, until one is not a lost race. Makes
-    # no commit when the changelog has a `## [X.Y.Z]` heading for the
-    # release's version already, with or without a date. Returns nil once a
-    # push lands or the branch already records the release, or why the
-    # record stopped: the changelog is no file, is not UTF-8, or has no
-    # `## [Unreleased]` heading, the command failed or changed the folder
-    # `.github/workflows` or a file under it, GitHub refused the push for a
-    # reason other than another push, or every try lost the race, which
+    # As _Recorded#problem. Makes no commit when the changelog has a
+    # `## [X.Y.Z]` heading for the release's version already, with or without
+    # a date. The record stops when the changelog is no file, is not UTF-8,
+    # or has no `## [Unreleased]` heading, the command failed or changed the
+    # folder `.github/workflows` or a file under it, GitHub refused the push
+    # for a reason other than another push, or every try lost the race, which
     # RecordAgain's advice follows.
     def problem: () -> String?
-
-    # Returns true when #problem found nil because a push landed, and false
-    # before it ran, when it found a problem, and when the branch already
-    # records the release.
-    def pushed?: () -> bool
 
     # Returns true when #problem found that git failed to push and GitHub
     # gave no refusal, which a later run tries again.
     def later?: () -> bool
 
-    # Returns the name of the branch the record is made on.
-    def branch: () -> String
-
     # Returns what the last try said, as BranchChangelog#doubt does.
     def doubt: () -> Array[String]
 
-    # Returns the full SHA of the commit checked out, which is the record
-    # commit once #pushed? is true.
-    def commit: () -> String
+    # Says that the changelog records the release already.
+    def unchanged: () -> String
+
+    # Says where the release was recorded.
+    def made: () -> String
+
+    # Says that the record is on its branch.
+    def stands: () -> String
 
     @changelog: BranchChangelog
-    @tries: CommitTries[String]
-    @tag: String
-    @checkout: _Checkout
+  end
+
+  # The commit that brings a pre-release's version to a branch. A pre-release
+  # has no record, since its entries wait for its major version.
+  class Bringing < BranchWriting
+    # What becomes of a version that didn't reach the branch.
+    NEXT: String
+
+    # What such a commit changes: the lines of the version files alone.
+    class Change
+      # What #write returns when the branch has the version.
+      PRESENT: Symbol
+
+      # Brings the version of `project` to `checkout`.
+      def initialize: (_Checkout checkout, ReleasedProject project) -> void
+
+      # Writes what ReleasedProject#bring_version writes, and returns nil, or
+      # PRESENT when it wrote nothing.
+      def write: () -> Symbol?
+
+      # Returns the setting that says which files state the version.
+      def source: () -> String
+
+      @checkout: _Checkout
+      @project: ReleasedProject
+    end
+
+    # Brings the version of `project`, which its release of `tag` has, to
+    # the branch of `checkout`.
+    def initialize: (_Checkout checkout, Tag tag, ReleasedProject project) -> void
+
+    # As _Recorded#problem, with NEXT after a cause that the next release may
+    # not meet.
+    def problem: () -> String?
+
+    # Returns false when GitHub refused the push or the fetch for a cause that
+    # a person has to put right, and true for any other.
+    def later?: () -> bool
+
+    # Returns nothing.
+    def doubt: () -> Array[String]
+
+    # Says that the branch states the version already.
+    def unchanged: () -> String
+
+    # Says where the version was written.
+    def made: () -> String
+
+    # Says that the version is on its branch.
+    def stands: () -> String
   end
 
   # What pushes a checkout's commit, with one token or another.
@@ -654,7 +757,7 @@ module Cutter
     def initialize: (checkout: _Checkout, change: _Change, message: _ToS, ?push: _Push) -> void
 
     # Fetches the branch's tip, then has the change write its files, and
-    # commits and pushes what changed. Returns PUSHED when the push landed,
+    # commits and pushes what changed, or pushes alone when no file did. Returns PUSHED when the push landed,
     # what the change returns when it returns something, PushAnswer::RACED
     # when another push came first, and otherwise why the commit stops: the
     # change touched the folder `.github/workflows` or a file under it, or
@@ -671,6 +774,7 @@ module Cutter
 
     private def fetch: () -> void
     private def commit_and_push: () -> (String | Symbol)
+    private def pushed: (Array[String] staged) -> (String | Symbol)
   end
 
   # A commit that is made and pushed anew at each try: BranchCommit, or
@@ -808,7 +912,7 @@ module Cutter
 
     # Stops for `problem`, the problem of `recording`: as #stop does when
     # Recording#later? is true, and as #left does otherwise.
-    def stopped: (Recording recording, String problem) -> Integer
+    def stopped: (_Recorded recording, String problem) -> Integer
 
     # Once `recording` has no problem, starts the caller's workflow on its
     # branch through `github` when it pushed a commit, says so in the
@@ -819,7 +923,7 @@ module Cutter
     # then starts `per_push` there, writes what came of it, and keeps its
     # problem, or its key as found gone, in the tally. When the branch records the release already, says that Cutter made no
     # commit and started no workflow there, and returns 0.
-    def finish: (Recording recording, _GitHub github, PerPushWorkflow per_push) -> Integer
+    def finish: (_Recorded recording, _GitHub github, PerPushWorkflow per_push) -> Integer
 
     # Writes `message` as a warning annotation and in the summary, and
     # returns 0.
@@ -830,29 +934,26 @@ module Cutter
     @step: Step
     @tally: Issues::Tally
 
-    private def pushed: (Recording recording, _GitHub github) -> void
+    private def pushed: (_Recorded recording, _GitHub github) -> void
     private def started: (Array[PerPushStart] starts) -> Integer
-    private def unchanged: (String branch) -> Integer
     private def done: (String summary) -> Integer
   end
 
   # The start of the caller's CI workflow on a record commit.
   class RecordStart
     # The start of the workflow whose file is named `workflow` on the commit
-    # that `recording` pushed for the release of `tag`.
-    def initialize: (Recording recording, String tag, String workflow) -> void
+    # that `recording` pushed.
+    def initialize: (_Recorded recording, String workflow) -> void
 
     # Starts it through `github`, and writes to `step`'s summary where the
     # release is recorded and that the workflow started, or, when it didn't,
     # a warning that the branch's next run of it tests the commit.
     def write: (Step step, _GitHub github) -> void
 
-    @recording: Recording
-    @tag: String
+    @recording: _Recorded
     @workflow: String
 
     private def branch: () -> String
-    private def commit: () -> String
     private def untested: () -> String
   end
 
@@ -874,14 +975,21 @@ module Cutter
     # the release or after, and has the next commit made on the released commit
     # when that is on the branch's tip. Leaves alone a file that states a higher
     # version, or none that Cutter reads. Does nothing when the branch holds the
-    # released commit, which one request to GitHub tells.
-    def bring_version: (_Checkout checkout) -> void
+    # released commit, which one request to GitHub tells. Returns what the
+    # branch lacked: each file it wrote, and the released commit's SHA when the
+    # next commit goes on it.
+    def bring_version: (_Checkout checkout) -> Array[VersionFile | String]
+
+    # Returns what the record step makes on the branch of `checkout`, the
+    # release's: a Bringing alone for a pre-release, and what the block returns
+    # for any other release, given this project.
+    def recordings: (_Checkout checkout) { (ReleasedProject project) -> Array[Recording | Bringing] } -> Array[Recording | Bringing]
 
     @github: _GitHub
     @release: ProjectRelease
 
     private def project: () -> Project
-    private def raise_files: (_Checkout checkout) -> void
+    private def raise_files: (_Checkout checkout) -> Array[VersionFile]
     private def behind: (_Checkout checkout, Version version) -> Array[VersionFile]
   end
 
@@ -1172,8 +1280,9 @@ module Cutter
     # changelog has no heading for, as LineRecord says, and the second adds the
     # release's dated section and link to trunk's changelog, leaves
     # `## [Unreleased]` and its link as they are, and runs no command. Call
-    # it only once #problem is nil.
-    def recordings: (_RecordGitHub github, _Checkouts checkouts, ^(String text) -> _Command commands) -> Array[Recording]
+    # it only once #problem is nil. For a pre-release, returns one Bringing,
+    # which runs no command.
+    def recordings: (_RecordGitHub github, _Checkouts checkouts, ^(String text) -> _Command commands) -> Array[Recording | Bringing]
 
     # Returns the per-push workflow of the settings, as PerPushWorkflow.of
     # gives it, asking `github`.
@@ -1387,7 +1496,7 @@ module Cutter
     @report: RecordReport
     @github: _RecordGitHub
 
-    private def record_each: (Array[Recording] recordings, StableBranch stable) -> Integer
+    private def record_each: (Array[Recording | Bringing] recordings, StableBranch stable) -> Integer
     private def moved: (StableBranch stable) -> Integer
   end
 

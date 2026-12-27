@@ -15,7 +15,8 @@ module Cutter
       # the record step, which records each release on its own.
       return [env] if env.fetch("GITHUB_REF_TYPE") == "tag"
 
-      env.fetch("CUTTER_RECORD_TAG").split.map { env.merge("CUTTER_RECORD_TAG" => it) }
+      # Each release's tag is in the place of its commit.
+      env.values_at(*BRANCH_RUN).map { it.to_s.split }.transpose.map { env.merge(BRANCH_RUN.zip(it).to_h) }
     end
 
     def initialize(env)

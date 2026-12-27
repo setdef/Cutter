@@ -2,9 +2,9 @@
 
 require_relative "blocked_version"
 require_relative "cut_judge"
+require_relative "cut_tagged"
 require_relative "cut_tree"
 require_relative "run_build"
-require_relative "tagged"
 
 module Cutter
   class CutBuild < RunBuild
@@ -22,7 +22,7 @@ module Cutter
 
     def placed(tagged)
       # A tag that an earlier try of the run made stays where it is.
-      tagged.commit == ran ? Tagged.new(tagged.tag, commit) : tagged
+      tagged.commit == ran && commit != ran ? CutTagged.new(tagged.tag, commit) : tagged
     end
 
     def candidate(preview, tagged, share)

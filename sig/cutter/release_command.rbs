@@ -839,9 +839,9 @@ module Cutter
     # Tagged#said or Unfinished#said, and sets `published`, true when the
     # run published any; `record` true; `releases`, as Tagged.releases
     # gives those it published; `record-tag`, the tags of every release it
-    # gathered, separated by spaces; and `record-commit`, the full SHA
-    # `commit`. Writes nothing otherwise.
-    def write: (Step step, String commit) -> void
+    # gathered, separated by spaces; and `record-commit`, the full SHA of the
+    # commit of each, in the same order. Writes nothing otherwise.
+    def write: (Step step) -> void
 
     @published: Array[Tagged]
     @recorded: Array[Tagged | Unfinished]
@@ -1245,6 +1245,12 @@ module Cutter
     private attr_reader commit: String
     private def ran: () -> String
     private def cut: () -> CutCommit
+  end
+
+  # A tag on a cut commit, which no branch holds.
+  class CutTagged < Tagged
+    # Returns true, for a pre-release too.
+    def recorded?: () -> bool
   end
 
   # What a cut commit writes, and whether a release may tag it.

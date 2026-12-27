@@ -37,11 +37,10 @@ module Cutter
     def stopped(recording, problem) = recording.later? ? stop(problem) : left(problem)
 
     def finish(recording, github, per_push)
-      branch = recording.branch
-      return unchanged(branch) unless recording.pushed?
+      return done(recording.unchanged) unless recording.pushed?
 
       pushed(recording, github)
-      started(per_push.start(branch))
+      started(per_push.start(recording.branch))
     end
 
     def stop(message)
@@ -54,14 +53,9 @@ module Cutter
 
     private
 
-    def unchanged(branch)
-      done("The changelog on #{branch} already records #{@tag}, so Cutter made no commit and started no workflow " \
-           "there.")
-    end
-
     def pushed(recording, github)
       recording.doubt.each { @step.note("#{it}.", it) }
-      RecordStart.new(recording, @tag, @workflow).write(@step, github)
+      RecordStart.new(recording, @workflow).write(@step, github)
     end
 
     def started(starts)

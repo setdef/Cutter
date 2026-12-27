@@ -34,7 +34,7 @@ class PackageReleasesPrereleaseTest < Minitest::Test
   def written(names)
     releases = self.class.releases(names)
     StepEnvironment.open do |env|
-      releases.write(Cutter::Step.new(env, StringIO.new), COMMIT)
+      releases.write(Cutter::Step.new(env, StringIO.new))
       File.read(env.fetch("GITHUB_OUTPUT"))
     end
   end

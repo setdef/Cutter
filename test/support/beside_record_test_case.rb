@@ -25,8 +25,10 @@ class BesideRecordTestCase < RecordStepTestCase
 
   private
 
-  def record_with(changed = {})
-    @checkout = FakeCheckout.new(@files.merge(changed))
+  def record_with(changed = {}) = record_on(FakeCheckout.new(@files.merge(changed)))
+
+  def record_on(checkout)
+    @checkout = checkout
     passed = "5b0c1d2".ljust(40, "0")
     hold(trunk: [InvoiceRepository::RELEASED, passed, TIP], beside: { InvoiceRepository::TAGGED => passed })
     record

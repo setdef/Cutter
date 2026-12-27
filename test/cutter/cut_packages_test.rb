@@ -24,6 +24,12 @@ class CutPackagesTest < VersionPackagesTestCase
     assert_equal(TAGS.map { [it, CUT] }, created)
   end
 
+  def test_hands_each_release_to_the_record_step_with_the_cut_commit
+    run_cut
+
+    assert_includes outputs, "record-tag=#{TAGS.join(' ')}\nrecord-commit=#{CUT} #{CUT}\n"
+  end
+
   def test_reads_the_cut_commit_once_for_every_package
     run_cut
 

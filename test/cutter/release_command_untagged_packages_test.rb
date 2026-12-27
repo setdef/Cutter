@@ -22,6 +22,6 @@ class ReleaseCommandUntaggedPackagesTest < UntaggedPackagesTestCase
     run_packages
 
     assert_equal "published=true\nrecord=true\n#{ReleasesOutput.line(*TAGS)}record-tag=#{TAGS.join(' ')}\n" \
-                 "record-commit=#{SHA}\n", outputs.lines.last(5).join
+                 "record-commit=#{SHA} #{SHA}\n", outputs.lines.last(5).join
   end
 end

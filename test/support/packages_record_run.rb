@@ -14,7 +14,7 @@ class PackagesRecordRun
   VARIABLES = { "GITHUB_REF_TYPE" => "branch", "GITHUB_REF_NAME" => "trunk",
                 "CUTTER_PACKAGES" => BillingRepository::PACKAGES,
                 "CUTTER_RECORD_TAG" => "invoice/v0.4.0 receipt/v1.3.0",
-                "CUTTER_RECORD_COMMIT" => StepEnvironment::SHA }.freeze
+                "CUTTER_RECORD_COMMIT" => "#{StepEnvironment::SHA} #{StepEnvironment::SHA}" }.freeze
   # The receipt gem's release before, and trunk's changelogs.
   RECEIPT = BillingRepository::HELD.fetch(:trunk).fetch(1)
   FILES = { BillingRepository::INVOICE => InvoiceChangelog::TAGGED,

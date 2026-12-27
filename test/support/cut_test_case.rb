@@ -34,7 +34,7 @@ class CutTestCase < VersionCommitTestCase
   end
 
   def hold_cut
-    parent = { **FILES, GEM => version("0.3.2") }
+    parent = { **self.class::FILES, GEM => version("0.3.2") }
     held(files: HELD.fetch(:files).merge(at(SHA, parent), at(CUT, parent.merge(@files))), commits: { CUT => @commit },
          **@cut)
   end

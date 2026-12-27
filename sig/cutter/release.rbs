@@ -619,6 +619,9 @@ module Cutter
     # Returns the release's tag.
     def tag: () -> Tag
 
+    # Returns the full SHA of the release's commit.
+    def commit: () -> String
+
     # Returns what the summary says of the release, such as `GitHub has
     # published v0.4.0 of 4f2a9c1..., and trunk's changelog has no ## [0.4.0]
     # heading yet, so Cutter records the release.`

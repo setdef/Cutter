@@ -5,15 +5,14 @@ require_relative "github/error"
 
 module Cutter
   class RecordStart
-    def initialize(recording, tag, workflow)
+    def initialize(recording, workflow)
       @recording = recording
-      @tag = tag
       @workflow = workflow
     end
 
     def write(step, github)
       github.start_workflow(@workflow, branch)
-      step.summarize("Recorded #{@tag} on #{branch} in #{commit}, and started #{@workflow} there.")
+      step.summarize("#{@recording.made}, and started #{@workflow} there.")
     rescue GitHub::Error
       # The record commit is on its branch, and the branch's next run of the
       # workflow tests it with the commits after it.
@@ -25,12 +24,9 @@ module Cutter
 
     def branch = @recording.branch
 
-    def commit = @recording.commit
-
     def untested
-      short = commit[0, 7]
-      "#{@tag} is recorded on #{branch} in #{short}, and #{@workflow} did not start there; the next run of " \
-        "#{@workflow} on #{branch} tests #{short}"
+      "#{@recording.stands}, and #{@workflow} did not start there; the next run of #{@workflow} on #{branch} tests " \
+        "#{@recording.commit[0, 7]}"
     end
   end
 end

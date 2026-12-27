@@ -17,6 +17,8 @@ module Cutter
 
     def tag = @tagged.tag
 
+    def commit = @tagged.commit
+
     def said = "GitHub has published #{tag} of #{@tagged.commit}, and #{@why}."
 
     private

@@ -273,6 +273,8 @@ The record commit brings the release's version too, when the branch doesn't hold
 
 When the released commit is on the branch's tip, the record commit is made on it, so that one push brings both and the tag is in the branch's history. git changes only the parent of the commit for that, since the files are the same either way.
 
+A pre-release has no record, so its version goes to the branch in a commit of its own, `Bringing`, or as the released commit itself while the branch hasn't gone on. The record step makes no second try in a later run: a run can't tell from the tags and the changelog that the branch lacks the version, and would have to read every version file each time. The next release brings its version anyway, and nothing on the way reads the files for more than the release before.
+
 A file that states no version Cutter reads, or whose line a later commit took away, doesn't stop the record: the release is out, and the next run that writes a version reports the file. Trunk's files get no version of a patch from a release branch.
 
 A tag on `release/X.Y` is recorded on the release branch first, then on trunk. Trunk's heading is the sign that a release is recorded, so when the release branch's record stops, a rerun records both.

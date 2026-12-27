@@ -19,9 +19,11 @@ module Cutter
     def problem(github) = branch(github).problem
 
     def recordings(github, checkouts, commands)
-      command = commands.call(@env.settings.record_command)
-      BranchRecords.new(record: record(github), project: ReleasedProject.new(github, release), trunk:, log: @log)
-                   .on(branch(github).name.to_s, checkouts, command)
+      name = branch(github).name.to_s
+      ReleasedProject.new(github, release).recordings(checkouts.call(name)) do |project|
+        command = commands.call(@env.settings.record_command)
+        BranchRecords.new(record: record(github), project:, trunk:, log: @log).on(name, checkouts, command)
+      end
     end
 
     def per_push(github) = PerPushWorkflow.of(@env, github)

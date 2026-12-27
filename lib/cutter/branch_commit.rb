@@ -41,10 +41,16 @@ module Cutter
     end
 
     def commit_and_push
-      workflow = @checkout.stage.find { WORKFLOWS.match?(it) }
+      staged = @checkout.stage
+      workflow = staged.find { WORKFLOWS.match?(it) }
       return "#{@change.source} changed #{workflow}, which the run's token can't push" if workflow
 
-      @checkout.commit(@message.to_s)
+      pushed(staged)
+    end
+
+    def pushed(staged)
+      # What the branch lacks may be a commit alone.
+      @checkout.commit(@message.to_s) if staged.any?
       @push.call(@checkout).problem || PUSHED
     end
   end

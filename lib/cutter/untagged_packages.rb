@@ -15,7 +15,7 @@ module Cutter
     def release(step, err)
       report = PackageReleases.new
       holds = released(report, err)
-      report.write(step, @env.fetch("GITHUB_SHA"))
+      report.write(step)
       Holds.new(holds)
     end
 
