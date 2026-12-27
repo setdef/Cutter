@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-27
+
 ### Added
 
 - Your mainline branch can have any name, and so can the branch that Cutter moves to each newest stable release. Give the names in `.config/cutter.yml`, as `trunk: main` and `stable: production`. Each key that you leave out keeps its own name, `trunk` or `stable`, as before. `cutter init` writes `trunk` when your clone shows which branch it is. When GitHub has no branch of the name you gave, Cutter releases and reverts nothing, and files an issue that says so. Since GitHub decides which jobs wait before Cutter can read the file, the release job of a run for a feature branch may now wait for a release that is going on. It isn't canceled for that, and it doesn't take a runner while it waits. It never waits in a pull request's run or on a `bisect/` branch: [The settings file](docs/reference/release.md#the-settings-file).
@@ -697,7 +699,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v2.2.3...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/setdef/Cutter/releases/tag/v2.3.0
 [2.2.3]: https://github.com/setdef/Cutter/releases/tag/v2.2.3
 [2.2.2]: https://github.com/setdef/Cutter/releases/tag/v2.2.2
 [2.2.1]: https://github.com/setdef/Cutter/releases/tag/v2.2.1
