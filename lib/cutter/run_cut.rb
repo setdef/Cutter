@@ -15,7 +15,7 @@ module Cutter
 
     def candidates(step) = unheld(previewed, step)
 
-    def commit(candidates) = (@cut.of(candidates) if candidates.any?)
+    def commit(candidates) = (@cut.of(candidates, previewed) if candidates.any?)
 
     private
 

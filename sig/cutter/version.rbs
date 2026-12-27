@@ -421,9 +421,10 @@ module Cutter
     attr_reader paths: CutPaths
 
     # Returns the full SHA of a commit that states the version of each of
-    # `candidates`: the one an earlier try of the run made and tagged, `base`
-    # when no version file is behind, or a version commit that it makes.
-    def of: (Array[CutCandidate] candidates) -> String
+    # `free`, and of each other of `all` that an earlier try of the run
+    # released: the one that try made and tagged, `base` when no version file
+    # is behind, or a version commit that it makes.
+    def of: (Array[CutCandidate] free, ?Array[CutCandidate] all) -> String
 
     @github: _GitHub
     @base: String
@@ -431,6 +432,29 @@ module Cutter
     @paths: CutPaths
 
     private def written: (Array[Tag] tags) -> String
+  end
+
+  # The commit that an earlier try of a run cut, and left a tag on.
+  class EarlierCut
+    # Looks for it among the tags of `candidates`, each project that the run
+    # would release, for a run of the commit `base`, through `github`.
+    def initialize: (_GitHub github, String base, Array[CutCandidate] candidates) -> void
+
+    # Returns the full SHA of the commit that a tag of `free` is on, or else
+    # that a tag of another candidate is on, when that commit states the
+    # version of each of `free`. Returns nil when there is none.
+    def commit: (Array[CutCandidate] free) -> String?
+
+    # Returns `free` and each candidate whose tag is on an earlier cut.
+    def with: (Array[CutCandidate] free) -> Array[CutCandidate]
+
+    @github: _GitHub
+    @base: String
+    @candidates: Array[CutCandidate]
+
+    private def tagged_by: (Array[CutCandidate] candidates) -> String?
+    private def tagged?: (CutCandidate candidate) -> bool
+    private def states?: (String commit, Array[CutCandidate] free) -> bool
   end
 
   # Which files of a commit the run's token can write anew in another one.

@@ -2,6 +2,7 @@
 
 require_relative "cut_paths"
 require_relative "cutter_commit"
+require_relative "earlier_cut"
 require_relative "version_allowance"
 
 module Cutter
@@ -16,10 +17,10 @@ module Cutter
     # @dynamic paths
     attr_reader :paths
 
-    def of(candidates)
-      # An earlier try of the run may have left a tag on the commit it cut.
-      made = candidates.map { it.tagged.commit }.find { it != @base }
-      made || written(candidates.select(&:behind?).map(&:tag))
+    def of(free, all = free)
+      # An earlier try of the run may have released a package from its cut.
+      earlier = EarlierCut.new(@github, @base, all)
+      earlier.commit(free) || written(earlier.with(free).select(&:behind?).map(&:tag))
     end
 
     private

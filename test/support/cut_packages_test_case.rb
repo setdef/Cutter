@@ -17,6 +17,6 @@ class CutPackagesTestCase < CutRunTestCase
     stated = { [".config/cutter.yml", SHA] => settings, [INVOICE, SHA] => ruby("0.3.2"),
                [RECEIPT, SHA] => ruby(receipt) }
     tags = STANDING.fetch(:tags).except("invoice/v0.4.0")
-    @github = FakeGitHub.new(**STANDING, tags:, files: STANDING.fetch(:files).merge(stated), **state)
+    @github = FakeGitHub.new(**STANDING, tags:, **state, files: STANDING.fetch(:files).merge(stated))
   end
 end

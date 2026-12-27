@@ -26,7 +26,7 @@ module Cutter
 
     def built(candidates)
       free = @holds.free(candidates)
-      OwnBuild.new(@env, @github, free.empty? ? commit : @cut.of(free), @holds)
+      OwnBuild.new(@env, @github, free.empty? ? commit : @cut.of(free, candidates), @holds)
     end
 
     def failed?(candidate)

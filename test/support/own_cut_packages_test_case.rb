@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "support/first_try"
 require "support/version_packages_test_case"
 
 class OwnCutPackagesTestCase < VersionPackagesTestCase
@@ -16,10 +17,17 @@ class OwnCutPackagesTestCase < VersionPackagesTestCase
     # The commit that the run makes states `versions`, and the tags `tags` are
     # in its message.
     held = { **BillingRepository::HELD, tags: BillingRepository::HELD.fetch(:tags).except("invoice/v0.4.0") }
-    files = stated(%w[0.3.2 1.2.0], SHA).merge(stated(versions, CUT))
-    @github = FakeGitHub.new(jobs: PASSED, **held, **state, files:,
-                             commits: { CUT => ["chore: write #{tags.join(', ')} into the version files", [SHA]] })
+    run_in(commits: FirstTry.commits(CUT => tags), files: texts(CUT => versions), **held.except(:files), **state)
+  end
+
+  def run_in(**state)
+    @github = FakeGitHub.new(jobs: PASSED, **state)
     run_untagged({ "CUTTER_ARTIFACT" => "" }, record: { tags: TAGS, packages: BillingRepository::PACKAGES.chomp })
+  end
+
+  def texts(versions)
+    # Each commit's files, from the versions of both gems by its SHA.
+    { SHA => %w[0.3.2 1.2.0], **versions }.map { |commit, numbers| stated(numbers, commit) }.reduce(:merge)
   end
 
   def stated(versions, commit)
