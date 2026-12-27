@@ -16,9 +16,11 @@ module Cutter
     VERSION = /\d+\.\d+\.\d+(?:-beta\.\d+)?/
     TAG = %r{\A(?:[A-Za-z0-9_@-][A-Za-z0-9._@-]*/)*(?:[A-Za-z0-9_@-][A-Za-z0-9._@-]*?)??v?(#{VERSION})\z}
 
+    def self.version(tag) = tag[TAG, 1]&.then { Version.parse(it) }
+
     def self.of(tag, step)
-      number = tag[TAG, 1] or raise ArgumentError, "#{tag.inspect} is no tag that Cutter releases"
-      new(tag, Version.parse(number), step)
+      version = self.version(tag) or raise ArgumentError, "#{tag.inspect} is no tag that Cutter releases"
+      new(tag, version, step)
     end
 
     def initialize(tag, version, step)

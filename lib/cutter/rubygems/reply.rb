@@ -19,6 +19,8 @@ module Cutter
 
       def success? = @answer.is_a?(Net::HTTPSuccess)
 
+      def granted = success? ? self : raise(refusal)
+
       def text = @answer.body.to_s.dup.force_encoding(Encoding::UTF_8).scrub
 
       def json
