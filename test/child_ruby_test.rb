@@ -13,6 +13,15 @@ class ChildRubyTest < Minitest::Test
     assert_predicate status, :success?
   end
 
+  def test_loads_openssl_with_no_certificates_named
+    # A test process that has loaded openssl hands its children these.
+    unnamed = { "SSL_CERT_FILE" => nil, "SSL_CERT_DIR" => nil }
+    _, error, status = ChildRuby.capture(unnamed, "-e", 'require "openssl"', stdin_data: "")
+
+    assert_equal "", error
+    assert_predicate status, :success?
+  end
+
   def test_cannot_load_a_gem_in_the_default_gem_folder_of_the_ruby
     _, error, status = ChildRuby.capture({}, "-e", 'require "webrick"', stdin_data: "")
 

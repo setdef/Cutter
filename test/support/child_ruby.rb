@@ -10,8 +10,12 @@ class ChildRuby
   # included, and nothing `gem install` or `bundle install` put anywhere, so
   # where the gems are installed can't change what a script may require.
   STANDARD_LIBRARY_ONLY = "--disable-gems"
+  # RubyGems loads RbConfig in every other Ruby, and the openssl.rb of
+  # Outfit's Ruby for Windows reads it without requiring it.
+  AS_WITH_RUBYGEMS = "-rrbconfig"
 
   def self.capture(variables, *, stdin_data:)
-    Open3.capture3(UNBUNDLED.merge(variables), Gem.ruby, STANDARD_LIBRARY_ONLY, *, stdin_data:)
+    Open3.capture3(UNBUNDLED.merge(variables), Gem.ruby, STANDARD_LIBRARY_ONLY, AS_WITH_RUBYGEMS, *,
+                   stdin_data:)
   end
 end
