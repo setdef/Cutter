@@ -6,6 +6,7 @@ require_relative "page"
 require_relative "publication"
 require_relative "recorded_tag"
 require_relative "release_checks"
+require_relative "requests_left"
 require_relative "tagged"
 require_relative "unfinished"
 
@@ -24,6 +25,8 @@ module Cutter
     attr_reader :tagged, :publication
 
     def published? = @publication.published?
+
+    def requests(allowance) = RequestsLeft.new(allowance, @tagged, @publication.assets.size)
 
     def announce(step)
       step.publish(@tagged)

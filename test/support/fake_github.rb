@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "cutter/job"
+require "support/fake_allowance"
 require "support/fake_commits"
 require "support/fake_history"
 require "support/fake_repository"
@@ -10,6 +11,7 @@ require "support/published_release"
 require "support/step_environment"
 
 class FakeGitHub
+  include FakeAllowance
   include FakeCommits
   include FakeHistory
   include FakeRepository

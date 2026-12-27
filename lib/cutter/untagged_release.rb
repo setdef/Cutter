@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "branch_failure"
+require_relative "covered_tag"
 require_relative "delivery"
 require_relative "sole_release"
 require_relative "untagged_hold"
@@ -21,11 +22,16 @@ module Cutter
       # One package's failure holds back no other.
       BranchFailure.from(@env).guarding do
         candidate = @build.candidate(@tagging.preview, @tagging.tagged, share)
-        problem(candidate.publication) || Delivery.new(@env, @github, @tagging, candidate).to(report, err)
+        requests = candidate.requests(@github.allowance)
+        requests.hold || problem(candidate.publication) || delivery(candidate, requests).to(report, err)
       end
     end
 
     private
+
+    def delivery(candidate, requests)
+      Delivery.new(@env, @github, CoveredTag.new(@tagging, requests), candidate)
+    end
 
     def problem(publication)
       UntaggedHold.new(@env, @github, @tagging).problem(publication) do

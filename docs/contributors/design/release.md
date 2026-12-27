@@ -267,7 +267,17 @@ The release is created as a draft of the existing tag with no target commit, its
 - **A draft,** so nobody sees a release without its files, and because GitHub still takes files on a draft in a repository whose releases it keeps immutable.
 - **The prerelease mark on the draft,** because the draft is the one request that creates the release, so no release is published without the mark its version calls for. The mark follows the version's prerelease part, with no setting, since GitHub never makes a prerelease the latest release.
 - **The latest mark on the request that publishes,** because GitHub can't make a draft the latest release, and makes each release it publishes the latest unless that request says otherwise, so a patch of an older line took the mark ([setdef/Cutter#179](https://github.com/setdef/Cutter/issues/179)). Cutter compares the versions itself, by the rule that moves `stable`. GitHub's `legacy` value lost: GitHub's docs say that it goes by the release's creation date as well as its version, and not which of the two wins. Marking the highest release again after each lower one lost: it is a request that can fail once the release is out, and changes something only where a release from before Cutter compared versions, or a person, moved the mark.
+- **After the tag,** so that a tag that GitHub refuses, or a revert that lands while the files upload, leaves no draft behind. The price is that the version is used up when nothing publishes the draft, which [What GitHub allows](#what-github-allows) guards against. A draft first, and its tag once the files are up, would leave one request between the two. It lost for now: only a job that is killed at that moment would gain from it, and nobody has tried whether GitHub takes a draft from the run's token for a tag that isn't there.
 - **`SHA256SUMS` last,** because GitHub may store a file under another name than it was sent, and only its answer to each upload gives the stored name.
+
+## What GitHub allows
+
+GitHub allows the runs of a repository 1,000 requests an hour together, and refuses the rest ([setdef/Cutter#315](https://github.com/setdef/Cutter/issues/315)). A refusal between a tag and its release uses the version up, and nobody hears of it, since GitHub refuses the issue too.
+
+- **A look at what is left before each tag,** in `RequestsLeft`, by the headers of GitHub's last answer, so the look costs no request. It is taken twice: before a package's checks, since a run that is short would spend the rest on checks for packages that it can't release, and right before the tag, since other workflows use the same requests meanwhile. GitHub says that the number may differ from one answer to the next, so `SPARE` leaves a margin.
+- **The record counts too.** Each release keeps some requests back for its record, because the record commit starts the run that goes on with what is left. Using all on releases lost: they would stay unrecorded, and nothing would start that run.
+- **A wait only once the tag is out,** in `PatientConnection`. A request that GitHub refused did nothing, so it can be made again. Before the tag, nothing is lost by leaving the package to a later run. `Waits` has room for the short limits on many requests at once, and not for the hour, which the job's timeout has no room for.
+- **Each token's allowance apart,** in its connection's `Wire`, since GitHub counts the App's token by itself.
 
 ## A release with no files
 

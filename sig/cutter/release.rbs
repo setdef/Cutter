@@ -15,6 +15,9 @@ module Cutter
     # nil when it can. Asks GitHub nothing.
     def problem: () -> String?
 
+    # Returns what GitHub still allows the run's token.
+    def allowance: () -> GitHub::Allowance
+
     # Returns every job of the run, on its latest attempt, the job that asks
     # among them.
     def jobs: () -> Array[Job]
@@ -1018,6 +1021,9 @@ module Cutter
     # send the run on to the record step, and says in `step`'s summary why,
     # as RecordedTag#unfinished says. Call it once #problem has returned nil.
     def go_on: (Step step) -> void
+
+    # Returns the requests that the release takes, held against `allowance`.
+    def requests: (GitHub::Allowance allowance) -> RequestsLeft
 
     # Sets the outputs of the published release, and says in `step`'s
     # summary that it is published, as Step#publish does. Then writes, as

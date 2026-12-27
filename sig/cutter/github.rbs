@@ -312,6 +312,9 @@ module Cutter
       # asking for the run's artifacts of that name. One request.
       def artifact_uploaded?: (String name) -> bool
 
+      # Returns what GitHub still allows the run's token.
+      def allowance: () -> Allowance
+
       # Returns true when GitHub finds a published release for the tag named
       # `tag`, and false when it answers 404. One request.
       def release?: (String tag) -> bool
@@ -343,6 +346,8 @@ module Cutter
       def discard_drafts: (String tag) -> Array[Integer]
 
       @run_id: String
+
+      @patient: PatientConnection?
 
       private def drafts: (String tag) -> Drafts
     end
@@ -953,7 +958,7 @@ module Cutter
       # Looks, through `connection`, in the repository whose API path is
       # `repository`, such as `repos/acme/invoice`, for drafts of the tag
       # named `tag`.
-      def initialize: (Connection connection, String repository, String tag) -> void
+      def initialize: (_Asked connection, String repository, String tag) -> void
 
       # Deletes each draft, and returns their IDs, in the order of GitHub's
       # list. One request for each page of the list, which GitHub gives 100
@@ -964,7 +969,7 @@ module Cutter
       # as a prerelease when `page` is one. One request.
       def create: (Page page) -> Draft
 
-      @connection: Connection
+      @connection: _Asked
       @repository: String
       @tag: String
 
@@ -992,7 +997,7 @@ module Cutter
       # Works on the draft that `release`, GitHub's answer to creating it,
       # describes, in the repository whose API path is `repository`, such as
       # `repos/acme/invoice`, through `connection`.
-      def initialize: (Connection connection, String repository, Hash[String, untyped] release) -> void
+      def initialize: (_Asked connection, String repository, Hash[String, untyped] release) -> void
 
       # Writes `content` to the file `name` in `folder`, and returns `name`
       # and the file's path, as a Hash pair.
@@ -1014,7 +1019,7 @@ module Cutter
       # publishing, the release may be published, and nothing is deleted.
       def release: (Hash[String, String] files, bool latest) { (Hash[String, String] stored) -> Hash[String, String] } -> untyped
 
-      @connection: Connection
+      @connection: _Asked
       @path: String
       @tag: String
       @upload_url: String
@@ -1249,6 +1254,13 @@ module Cutter
       # request.
       def problem: () -> String?
 
+      # Returns what GitHub allows the token, as its last answer said.
+      def allowance: () -> Allowance
+
+      # Returns this connection as one that waits for a rate limit as `waits`
+      # says, and makes the refused request again.
+      def patient: (?Waits waits) -> PatientConnection
+
       # Sends a `method` request, such as `GET`, to `target`: a path under the
       # API's URL, or a whole URL GitHub gave. Sends `body` as JSON when
       # given. Returns GitHub's answer, whatever its status. Raises Error
@@ -1282,11 +1294,9 @@ module Cutter
 
       @requests: ApiRequests
       @token: String
-      @log: IO | StringIO
-      @timeouts: Hash[Symbol, Numeric]
+      @wire: Wire
 
       private def get: (String target, String accept) -> Net::HTTPRequest
-      private def exchange: (Net::HTTPRequest request) -> Response
     end
 
     # Something that tells the time.
@@ -1513,7 +1523,8 @@ module Cutter
       @bytes: String
     end
 
-    # Whether GitHub's answer says that a rate limit refused the request.
+    # What GitHub's answer says of its rate limits: whether one refused the
+    # request, and what is left.
     class RateLimit
       # The statuses GitHub answers a rate limit with: 403 and 429.
       STATUSES: Array[Integer]
@@ -1533,9 +1544,138 @@ module Cutter
       # last of the quota can.
       def reached?: () -> bool
 
+      # The kind of requests that GitHub counts together with most others.
+      CORE: String
+
+      # Returns true for a request of the kind CORE, or of one that GitHub
+      # doesn't say.
+      def core?: () -> bool
+
+      # Returns how many more requests GitHub allows the token, or nil when
+      # the answer doesn't say.
+      def left: () -> Integer?
+
+      # Returns when that number is whole again, in seconds since 1970, or nil
+      # when the answer doesn't say.
+      def resets: () -> Integer?
+
+      # Returns how many seconds after `now` GitHub takes the request again, or
+      # nil when the answer doesn't say.
+      def seconds: (Time now) -> Integer?
+
       @response: Net::HTTPResponse
 
       private def marked?: () -> bool
+      private def after: () -> Integer?
+      private def spent?: () -> bool
+      private def number: (String header) -> Integer?
+    end
+
+    # What GitHub allows one token, as its last answer said.
+    class Allowance
+      # Allows `left` more requests, until `resets`, in seconds since 1970. With
+      # nil for `left`, GitHub hasn't said.
+      def initialize: (?Integer? left, ?Integer? resets) -> void
+
+      # Takes what `limit` says is left: nothing once it refused a request, and
+      # nothing new for a kind of requests that GitHub counts apart.
+      def note: (RateLimit limit) -> void
+
+      # Keeps `requests` of what is left for later, and returns nil.
+      def keep: (Integer requests) -> nil
+
+      # Returns true when `requests` are left beside those kept, or when GitHub
+      # hasn't said how many are.
+      def covers?: (Integer requests) -> bool
+
+      # Returns what is left, such as `41 more requests until 17:05 UTC`.
+      def to_s: () -> String
+
+      @left: Integer?
+      @resets: Integer?
+      @kept: Integer
+    end
+
+    # The waits of a run for GitHub's rate limits.
+    class Waits
+      # The most seconds that a run waits in all.
+      LIMIT: Integer
+
+      # The seconds of the first wait where GitHub gives no time.
+      MINUTE: Integer
+
+      # Reads the time from `clock`, and waits with `wait`.
+      def initialize: (?clock: _Clock, ?wait: ^(Integer) -> void) -> void
+
+      # Returns true once the wait that `limit` asks for is over, having said
+      # so in `log`. Returns false, without a wait, when `limit` refused
+      # nothing, or asks for more than is left of LIMIT.
+      def over?: (RateLimit limit, IO | StringIO log) -> bool
+
+      @clock: _Clock
+      @wait: ^(Integer) -> void
+      @left: Integer
+      @unsaid: Integer
+
+      private def unsaid: () -> Integer
+      private def spend: (Integer seconds, IO | StringIO log) -> void
+    end
+
+    # What makes requests of GitHub, whether or not it waits for a rate limit.
+    interface _Asked
+      # As Connection#request.
+      def request: (String method, String target, ?body: Hash[Symbol, untyped]?) -> Response
+
+      # As Connection#follow.
+      def follow: (String link) -> Response
+
+      # As Connection#upload.
+      def upload: (String target, String path) -> Response
+    end
+
+    # A connection that makes a request again once a rate limit that refused
+    # it is over.
+    class PatientConnection
+      # Asks through `connection`, waits as `waits` says, and writes each wait
+      # to `log`.
+      def initialize: (Connection connection, Waits waits, IO | StringIO log) -> void
+
+      # As Connection#request.
+      def request: (String method, String target, ?body: Hash[Symbol, untyped]?) -> Response
+
+      # As Connection#follow.
+      def follow: (String link) -> Response
+
+      # As Connection#upload.
+      def upload: (String target, String path) -> Response
+
+      @connection: Connection
+      @waits: Waits
+      @log: IO | StringIO
+
+      private def patiently: () { () -> Response } -> Response
+    end
+
+    # Sends the requests of one token, and keeps count of what GitHub allows it.
+    class Wire
+      # Gives each request the seconds in `timeouts`, and writes it to `log`.
+      def initialize: (Hash[Symbol, Numeric] timeouts, IO | StringIO log) -> void
+
+      # What GitHub allows the token.
+      attr_reader allowance: Allowance
+
+      # Sends `request`, and returns GitHub's answer.
+      def response: (Net::HTTPRequest request) -> Response
+
+      # Returns the bytes of the file that `request` asks for, as
+      # Download#bytes does.
+      def bytes: (Net::HTTPRequest request) -> String
+
+      # Returns `connection` as one that waits as `waits` says.
+      def patient: (Connection connection, Waits waits) -> PatientConnection
+
+      @timeouts: Hash[Symbol, Numeric]
+      @log: IO | StringIO
     end
 
     # GitHub's answer to one request.
@@ -1550,6 +1690,9 @@ module Cutter
       # limit, with an `x-ratelimit-remaining` of 0 or a `retry-after`
       # header, which clears with time, raises Limited in its place.
       def initialize: (String request_line, Net::HTTPResponse response, ?singleton(Error) failure) -> void
+
+      # Returns what the answer says of GitHub's rate limits.
+      def limit: () -> RateLimit
 
       # Returns this answer, for a request whose refusal comes from the
       # caller's setup and repeats each time: its #check, and so its #json
@@ -1590,7 +1733,7 @@ module Cutter
       # page of the list it begins, which it asks for through `connection`
       # while GitHub's `Link` header names a next page. Raises Error when a
       # next page is at another address than the API's.
-      def pages: (Connection connection) -> Array[untyped]
+      def pages: (_Asked connection) -> Array[untyped]
 
       @request_line: String
       @response: Net::HTTPResponse

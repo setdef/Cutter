@@ -17,6 +17,8 @@ module Cutter
         @failure = RateLimit.new(response).reached? ? Limited : failure
       end
 
+      def limit = RateLimit.new(@response)
+
       def rejecting(failure = Rejected) = Response.new(@request_line, @response, failure)
 
       def json

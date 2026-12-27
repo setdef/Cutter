@@ -5,8 +5,7 @@ require "net/http"
 require_relative "../concealed"
 require_relative "api_requests"
 require_relative "body"
-require_relative "download"
-require_relative "exchange"
+require_relative "wire"
 
 module Cutter
   module GitHub
@@ -18,9 +17,12 @@ module Cutter
       def initialize(api_url, token, log, timeouts: TIMEOUTS)
         @requests = ApiRequests.new(api_url, token)
         @token = token
-        @log = log
-        @timeouts = timeouts
+        @wire = Wire.new(timeouts, log)
       end
+
+      def allowance = @wire.allowance
+
+      def patient(waits = Waits.new) = @wire.patient(self, waits)
 
       def problem
         "the release step got no GitHub token on standard input; run the release job again" if @token.empty?
@@ -29,29 +31,27 @@ module Cutter
       def request(method, target, body: nil)
         request = @requests.make(Net::HTTP.const_get(method.capitalize), target)
         request.body = JSON.generate(body) if body
-        exchange(request)
+        @wire.response(request)
       end
 
       def follow(link) = request("GET", @requests.own(link))
 
-      def raw(target) = exchange(get(target, "#{Body::RAW}+json"))
+      def raw(target) = @wire.response(get(target, "#{Body::RAW}+json"))
 
       def upload(target, path)
         File.open(path, "rb") do |file|
           request = @requests.make(Net::HTTP::Post, target, "Content-Type" => "application/octet-stream",
                                                             "Content-Length" => file.size.to_s)
           request.body_stream = file
-          exchange(request)
+          @wire.response(request)
         end
       end
 
-      def download(target) = Download.new(get(target, "application/octet-stream"), @timeouts, @log).bytes
+      def download(target) = @wire.bytes(get(target, "application/octet-stream"))
 
       private
 
       def get(target, accept) = @requests.make(Net::HTTP::Get, target, "Accept" => accept)
-
-      def exchange(request) = Exchange.new(request, @timeouts, @log).response
     end
   end
 end

@@ -26,6 +26,8 @@ module Cutter
         get("actions/runs/#{@run_id}/artifacts?#{URI.encode_www_form(name:)}").json.fetch("total_count").positive?
       end
 
+      def allowance = connection.allowance
+
       def release?(tag) = get("releases/tags/#{tag}").found?
 
       def workflows_differ?(commit) = WorkflowFolder.new(connection, repository).differs?(commit)
@@ -36,7 +38,11 @@ module Cutter
 
       private
 
-      def drafts(tag) = Drafts.new(connection, repository, tag)
+      def drafts(tag)
+        # The release's tag is out by now, and without a release it would use
+        # its version up.
+        Drafts.new(@patient ||= connection.patient, repository, tag)
+      end
     end
   end
 end

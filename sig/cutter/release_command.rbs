@@ -502,6 +502,52 @@ module Cutter
     @folder: String
   end
 
+  # The requests that a release takes of GitHub, held against what GitHub still
+  # allows.
+  class RequestsLeft
+    # The most requests that a release takes, beside one for each file.
+    RELEASE: Integer
+
+    # The most that its record and the carrying of its fixes take.
+    RECORD: Integer
+
+    # What a run leaves to the repository's other workflows, and to its end.
+    SPARE: Integer
+
+    # Holds the release of `tagged`, of `files` files, against `allowance`.
+    def initialize: (GitHub::Allowance allowance, Tagged tagged, Integer files) -> void
+
+    # Returns a notice that a later run makes the release, when what is left
+    # may not cover it, or nil. Asks GitHub nothing.
+    def hold: () -> Hold?
+
+    # Keeps what the record takes from the releases after this one.
+    def take: () -> nil
+
+    @allowance: GitHub::Allowance
+    @tagged: Tagged
+    @needed: Integer
+
+    private def said: () -> String
+  end
+
+  # The tag of a release that is made only once GitHub's allowance covers the
+  # release too.
+  class CoveredTag
+    # The tag that `tagging` makes, for the release that `requests` counts.
+    def initialize: (CommitTag tagging, RequestsLeft requests) -> void
+
+    # Returns the tag on its commit.
+    def tagged: () -> Tagged
+
+    # Returns RequestsLeft#hold, or else what CommitTag#make returns when it
+    # returns a hold. Otherwise the tag is made, and returns nil.
+    def make: () -> Hold?
+
+    @tagging: CommitTag
+    @requests: RequestsLeft
+  end
+
   # The release of the commit a run for trunk or a release branch is for,
   # tagged by that run, from the files the run built with the version the
   # version workflow named.
@@ -513,7 +559,8 @@ module Cutter
     # As #release_to, to a SoleRelease that writes to `step`.
     def release: (Step step, IO | StringIO err) -> Hold
 
-    # Returns what holds the release back, as UntaggedHold#problem finds it,
+    # Returns what holds the release back, as RequestsLeft#hold or
+    # UntaggedHold#problem finds it,
     # having told `report` nothing. Otherwise returns Hold.released, having
     # either told `report` that GitHub published the release already and
     # the run goes on to record it, or tagged the commit, as CommitTag#make
@@ -532,13 +579,14 @@ module Cutter
     @tagging: CommitTag
 
     private def problem: (Publication publication) -> Hold?
+    private def delivery: (Release candidate, RequestsLeft requests) -> Delivery
   end
 
   # The release that a run for a branch makes once nothing holds it back.
   class Delivery
     # Delivers `candidate`, the release of the tag that `tagging` makes, in
     # the run in `env`, through `github`.
-    def initialize: (StepEnv env, _GitHub github, CommitTag tagging, Release candidate) -> void
+    def initialize: (StepEnv env, _GitHub github, CoveredTag tagging, Release candidate) -> void
 
     # Tags the commit, publishes the release, tells `report`, and returns
     # Hold.released. Writes what drafts it deletes to `err`. For a release
@@ -551,7 +599,7 @@ module Cutter
 
     @env: StepEnv
     @github: _GitHub
-    @tagging: CommitTag
+    @tagging: CoveredTag
     @candidate: Release
 
     private def stopped: (IO | StringIO err) -> Hold?
