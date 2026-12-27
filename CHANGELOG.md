@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - When Cutter can't read the `releases` input of the RubyGems.org workflow, the `rubygems` job files an issue and succeeds. Before, it failed, and the build cop could revert the released commit.
+- When GitHub has no branch `main` and that is the name Cutter looked for, as after you rename the branch and before the settings file follows, the warning, the build cop's error, and the issue no longer propose `trunk: main`.
 
 ## [2.4.0] - 2026-12-27
 
