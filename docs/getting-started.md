@@ -119,7 +119,7 @@ jobs:
 
   cut:
     needs: test
-    uses: setdef/Cutter/.github/workflows/cut.yml@v2.11.0
+    uses: setdef/Cutter/.github/workflows/cut.yml@v2.11.1
     permissions:
       contents: write
 
@@ -144,7 +144,7 @@ jobs:
   release:
     needs: [test, cut, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@v2.11.0
+    uses: setdef/Cutter/.github/workflows/release.yml@v2.11.1
     permissions:
       contents: write
       actions: write
@@ -254,7 +254,7 @@ permissions: {}
 
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@v2.11.0
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@v2.11.1
     permissions:
       contents: read
       actions: read

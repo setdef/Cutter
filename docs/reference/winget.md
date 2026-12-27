@@ -15,7 +15,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   winget:
     needs: release
     if: needs.release.outputs.published == 'true'
-    uses: setdef/Cutter/.github/workflows/winget.yml@v2.11.0
+    uses: setdef/Cutter/.github/workflows/winget.yml@v2.11.1
     permissions:
       contents: read
       issues: write
