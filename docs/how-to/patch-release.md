@@ -4,7 +4,9 @@ In this guide, you release a fix for a version that people already depend on, af
 
 The steps are the same below 1.0.0, as for `v0.11.2` while trunk is at 0.12, where a project with no policy of its own gets fewer fixes carried, and an old version may need a change to its workflows first: [Fix a version below 1.0.0](#fix-a-version-below-100). The guide describes a repository's one project. A package of several gets its fixes on a release branch named with its tag prefix: [Release a fix for an older version of a package](release-packages.md#release-a-fix-for-an-older-version-of-a-package).
 
-The examples are of a gem, `invoice`, whose `lib/invoice/version.rb` states its version. Such a file is a [version file](../reference/release.md#version-files), whether you list it in `.config/cutter.yml` or Cutter finds it. While a version file states a lower version than the one to release, a release takes two CI runs, on trunk and on a release branch alike. The first passing run writes the version into the files in a commit, such as `chore: write v1.0.4 into the version files`, and releases nothing. The passing run of that commit releases the version. With no version files, the first passing run releases it.
+The examples are of a gem, `invoice`, whose `lib/invoice/version.rb` states its version. Such a file is a [version file](../reference/release.md#version-files), whether you list it in `.config/cutter.yml` or Cutter finds it. Its CI workflow calls [the cut workflow](../reference/cut.md), so the run that passes a commit releases it, on trunk and on a release branch alike.
+
+A release branch runs the CI workflow that it was cut with, though. While that one calls the version workflow, a release there takes two runs: the first writes the version into the files in a commit on the branch, such as `chore: write v1.0.4 into the version files`, and the run of that commit releases it: [The version commit](../reference/release.md#the-version-commit).
 
 ## Before you start
 
@@ -40,7 +42,7 @@ Reproduce the bug on trunk, and fix it there in one commit, with a test that fai
 
 Fixing the release branch first, and bringing the fix to trunk afterward, risks the fix never reaching trunk, and the bug coming back in the next release. Only when the bug can't be reproduced on trunk at all does the fix start on the release branch, as [A fix for one branch alone](#a-fix-for-one-branch-alone) shows, and then it goes to trunk in the same piece of work.
 
-Push the fix. Once CI passes, Cutter releases it as the next version from trunk, such as `v1.2.1`. With version files, Cutter first writes `1.2.1` into them in a version commit, and releases from that commit's run.
+Push the fix. Once CI passes, Cutter releases it as the next version from trunk, such as `v1.2.1`.
 
 ## Let Cutter carry the fix
 
@@ -50,21 +52,12 @@ The run that published the fix from trunk carries it onto each line that your ba
 Carried 7c1e5ab onto release/1.0 in 3d9e0f2, and started ci.yml there.
 ```
 
-The carried commit's version files state the branch's last version, `1.0.3`, so its CI run releases nothing. Once that run passes, Cutter writes `1.0.4` into them on the branch, and the summary says so:
+The CI run on the branch tests the fix, cuts a commit that states `1.0.4`, here `8a4b6c2`, and releases it once every job passes:
 
 ```text
 3d9e0f2 would release as v1.0.4: CHANGELOG.md lists 1 new entry under Unreleased, under Fixed.
-the version files at 3d9e0f2 don't all state 1.0.4: lib/invoice/version.rb states 1.0.3, so Cutter releases nothing from 3d9e0f2: it wrote v1.0.4 into them in 8a4b6c2 on release/1.0, and started ci.yml there
-```
-
-The CI run of the version commit, `8a4b6c2`, releases `v1.0.4` once it passes:
-
-```text
-8a4b6c2 would release as v1.0.4: CHANGELOG.md lists 1 new entry under Unreleased, under Fixed.
 Published the release v1.0.4 of 8a4b6c2d1f0e9a8b7c6d5e4f3a2b1c0d9e8f7a6b.
 ```
-
-With no version files, the carried commit's run publishes `v1.0.4` itself, and there is no version commit.
 
 The cherry-picked commit's message ends with `(cherry picked from commit 7c1e5ab…)`, which holds the SHA of the fix on trunk, and the branch's changelog gets the fix's entry under the branch's `## [Unreleased]`. Cutter dates `v1.0.4` in the branch's changelog, with a section for any release before it that the changelog lacks, as the first patch of 1.0 finds none for `v1.0.0`, and adds its dated section to trunk's changelog too, so trunk's changelog records the branch's releases as well as trunk's.
 

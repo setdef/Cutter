@@ -1,6 +1,6 @@
 # Why a release is a tag on a proven commit
 
-Many release tools start a release with a commit: one that raises the version number, dates the changelog, and lands on the main branch before the tag. Cutter releases without one. When CI passes a commit on trunk whose changelog lists something new, the last job of that run tags the commit and releases what that run built and tested. Nobody pushes a tag but for 1.0.0, and no second run tests the commit. This page explains why, and what follows from it.
+Many release tools start a release with a commit: one that raises the version number, dates the changelog, and lands on the main branch before the tag. Cutter releases without one. When CI passes a commit on trunk whose changelog lists something new, that run releases it: Cutter writes the version in a commit of its own that no branch has, your build builds that one, and the last job of the run tags it and publishes what was built. Nobody pushes a tag but for 1.0.0, and there is no second run. This page explains why, and what follows from it.
 
 The steps are in [Release a version](../how-to/release.md), and the version rules in [How Cutter picks a version](versions.md).
 

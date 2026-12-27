@@ -6,7 +6,7 @@ require "yaml"
 class ReleaseWorkflowJobTest < Minitest::Test
   PATH = File.expand_path("../../.github/workflows/release.yml", __dir__)
   JOB = YAML.safe_load_file(PATH).fetch("jobs").fetch("release")
-  RECORD = JOB.fetch("steps").find { it["name"] == "Download the version workflow's record" }
+  RECORD = JOB.fetch("steps").find { it["name"] == "Download the record of the run's build" }
 
   def test_never_cancels_a_release_in_progress
     refute JOB.fetch("concurrency").fetch("cancel-in-progress")

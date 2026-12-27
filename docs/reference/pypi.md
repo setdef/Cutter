@@ -117,7 +117,7 @@ Each warning starts with `Cutter can't publish v0.4.0 to PyPI: `, and Cutter fil
 | `PyPI has invoice-0.4.0-py3-none-any.whl already, so Cutter published nothing of it` | notice | An earlier run of the job uploaded the wheel. |
 | `the artifact wheels holds no .whl file of invoice/v0.4.0, or this run didn't upload it, so Cutter published nothing of it to PyPI` | notice | In a repository of several packages, this one has nothing for PyPI. |
 | `PyPI answered 422 to POST /_/oidc/mint-token: invalid-publisher` | warning | No publisher on PyPI matches the job. Run `cutter connect pypi`, and compare the values with what PyPI lists. The message has PyPI's status and its code for the problem, and nothing else of its answer. [PyPI's page](https://docs.pypi.org/trusted-publishers/troubleshooting/#token-minting) says what each code means. |
-| `invoice-0.3.0-py3-none-any.whl is no wheel of 0.4.0` | warning | The build ignored the version workflow's `version` output. |
+| `invoice-0.3.0-py3-none-any.whl is no wheel of 0.4.0` | warning | The build didn't check out the commit that the cut workflow gave, or ignored the version workflow's `version` output. |
 | `invoice-0.4.0-py3-none-linux_x86_64.whl is for linux_x86_64, which PyPI takes no wheel for: build it for manylinux or musllinux` | warning | The wheel doesn't say which Linux it needs. |
 | `PyPI takes Invoice-0.4.0-py3-none-any.whl only when its name starts with invoice` | warning | The tool that built the wheel doesn't write the name as Python's standard asks. |
 | `invoice.whl has no name that a wheel can have` | warning | The file's name lacks the version or a tag. |

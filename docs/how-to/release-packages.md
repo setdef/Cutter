@@ -188,16 +188,16 @@ A passing run for trunk releases each package whose changelog lists something ne
    4f2a9c1 would release as receipt/v1.3.0: gems/receipt/CHANGELOG.md lists 1 new entry under Unreleased, under Added.
    ```
 
-   When a version file states a lower version, the run releases nothing and writes the version of each package whose files state a lower one into them in one commit, `chore: write invoice/v0.4.0, receipt/v1.3.0 into the version files`. The run of that commit has the lines above, and releases. [Version files](../reference/release.md#version-files) lists the rules.
+   Once `test` passes, the `cut` job writes the versions of both into their version files in one commit on yours, `chore: write invoice/v0.4.0, receipt/v1.3.0 into the version files`, which no branch has, and `package` builds the gems from it.
 
-2. Once every other job of the run passes, the `release` job tags the commit `invoice/v0.4.0` and `receipt/v1.3.0`, and publishes the GitHub release of each, titled `invoice 0.4.0` and `receipt 1.3.0`, with the notes from each package's changelog and the files of its folder of the artifact:
+2. Once every other job of the run passes, the `release` job tags that commit `invoice/v0.4.0` and `receipt/v1.3.0`, and publishes the GitHub release of each, titled `invoice 0.4.0` and `receipt 1.3.0`, with the notes from each package's changelog and the files of its folder of the artifact:
 
    ```text
-   Published the release invoice/v0.4.0 of 4f2a9c1e0b7d3a5c8f6e2d1b9a0c7e5f3d2b1a09.
-   Published the release receipt/v1.3.0 of 4f2a9c1e0b7d3a5c8f6e2d1b9a0c7e5f3d2b1a09.
+   Published the release invoice/v0.4.0 of 9c8b7a6e0b7d3a5c8f6e2d1b9a0c7e5f3d2b1a09.
+   Published the release receipt/v1.3.0 of 9c8b7a6e0b7d3a5c8f6e2d1b9a0c7e5f3d2b1a09.
    ```
 
-3. The record step pushes `chore: record invoice/v0.4.0 in the changelog` to trunk, which dates the release in `gems/invoice/CHANGELOG.md` alone, and then `chore: record receipt/v1.3.0 in the changelog`.
+3. The record step pushes `chore: record invoice/v0.4.0 in the changelog` to trunk, which dates the release in `gems/invoice/CHANGELOG.md` and writes `0.4.0` into `invoice`'s version file there, and then `chore: record receipt/v1.3.0 in the changelog` for `receipt`.
 
 Each package releases apart from the others: a package that something holds back, such as a later commit with a tag of that package, doesn't hold back any other, and releases with the next commit whose run releases it. A package whose changelog lists nothing new is left out of the run. The release job's `releases` output says which packages the run released: [Several packages from one run](../reference/release.md#several-packages-from-one-run).
 
@@ -207,25 +207,20 @@ To choose each release yourself, set `release-without-tag: false` in `.config/cu
 
 Cutter carries each fix of a package that releases from trunk onto the package's release branches that the backport policy keeps living, as it does for a repository of one project, below 1.0.0 too, with one policy for every package, each package's lines judged among that package's tags: [Release a fix for an older version](patch-release.md) has each step and the reasons for it. A package's release branch is named with its tag prefix and then `release/X.Y`, such as `invoice/release/1.0` for `invoice/` and `gems/invoice/release/1.0` for `gems/invoice/`. A tag of `invoice` on another package's branch, or on `release/1.0` with no prefix, stops the run.
 
-In this example, `invoice` released 1.1.0 from trunk, and the backport policy keeps its 1.0 line living. You fix a bug on trunk, with a test and an entry under `### Fixed` in `gems/invoice/CHANGELOG.md`, and push it. Once CI passes, Cutter writes `1.1.1` into `invoice`'s version file in a version commit, `chore: write invoice/v1.1.1 into the version files`. The passing run of that commit publishes `invoice/v1.1.1`, and carries the fix onto `invoice/release/1.0`:
+In this example, `invoice` released 1.1.0 from trunk, and the backport policy keeps its 1.0 line living. You fix a bug on trunk, with a test and an entry under `### Fixed` in `gems/invoice/CHANGELOG.md`, and push it. Once CI passes, that run publishes `invoice/v1.1.1`, and carries the fix onto `invoice/release/1.0`:
 
 ```text
 Cut invoice/release/1.0 from invoice/v1.0.1 with 7c1e5ab carried onto it in 3d9e0f2, and started ci.yml there.
 ```
 
-The branch's version file still states `1.0.1`, so the branch's CI run releases nothing. Once it passes, Cutter writes `1.0.2` into the file on the branch. A run for a package's release branch is of that package alone:
+The CI run on the branch cuts and releases the patch, with no tag pushed. A run for a package's release branch is of that package alone:
 
 ```text
 3d9e0f2 would release as invoice/v1.0.2: gems/invoice/CHANGELOG.md lists 1 new entry under Unreleased, under Fixed.
-the version files at 3d9e0f2 don't all state 1.0.2: gems/invoice/lib/invoice/version.rb states 1.0.1, so Cutter releases nothing from 3d9e0f2: it wrote invoice/v1.0.2 into them in 8a4b6c2 on invoice/release/1.0, and started ci.yml there
-```
-
-The CI run of the version commit releases `invoice/v1.0.2` once it passes, with no tag pushed:
-
-```text
-8a4b6c2 would release as invoice/v1.0.2: gems/invoice/CHANGELOG.md lists 1 new entry under Unreleased, under Fixed.
 Published the release invoice/v1.0.2 of 8a4b6c2d1f0e9a8b7c6d5e4f3a2b1c0d9e8f7a6b.
 ```
+
+A branch runs the CI workflow that it was cut with. While that one calls the version workflow, its run writes `1.0.2` into the version file on the branch first, and the run of that commit releases: [The version commit](../reference/release.md#the-version-commit).
 
 The build cop's `branches` input guards `release/*` by default, which a package's branches don't match, since `*` matches no slash: add each package's, such as `main release/* invoice/release/* receipt/release/*`, so that it reverts a fix whose CI run fails there. Start the list with your trunk's name, since the build cop then guards only the branches in it. As for a project's release branch, GitHub can refuse the push that cuts the branch once trunk has changed a workflow file since the package's newest tag: [Workflow files that differ](../reference/release.md#workflow-files-that-differ).
 

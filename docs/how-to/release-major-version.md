@@ -6,7 +6,7 @@ You need a project with `breaking: pre-release` in `.config/cutter.yml` that has
 
 ## Raise the version files, then tag that commit
 
-1. Make a commit on trunk that writes `2.0.0` into every file that states your project's version: the files your settings file lists under [`version-files`](../reference/release.md#version-files), or the ones Cutter finds when it lists none. For each pre-release, Cutter wrote its version into them in a version commit, in each file's spelling, such as `2.0.0.pre.beta.3` in `lib/invoice/version.rb` and in both of the gem's lines in `Gemfile.lock` ([Declarations](../reference/release.md#declarations)). Write `2.0.0` alike in every file, and leave none at the pre-release's version.
+1. Make a commit on trunk that writes `2.0.0` into every file that states your project's version: the files your settings file lists under [`version-files`](../reference/release.md#version-files), or the ones Cutter finds when it lists none. For each pre-release, Cutter wrote its version into them on trunk, in each file's spelling, such as `2.0.0.pre.beta.3` in `lib/invoice/version.rb` and in both of the gem's lines in `Gemfile.lock` ([Declarations](../reference/release.md#declarations)). Write `2.0.0` alike in every file, and leave none at the pre-release's version.
 2. Tag that commit, and push the commit and the tag:
 
    <!--

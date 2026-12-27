@@ -97,7 +97,7 @@ What a run writes when it holds the release:
 
 | Message | Kind | Cause |
 | - | - | - |
-| `4f2a9c1 would release as v0.4.0, but this run has no record from Cutter's version workflow, so its build may carry another version, and Cutter releases nothing: add a job that calls setdef/Cutter/.github/workflows/version.yml, build with its version output, and put the job in the needs of your build jobs and your release job` | notice | The run has no job that calls the version workflow. [Publish what your CI builds](../how-to/publish-ci-artifacts.md) shows one. |
+| `4f2a9c1 would release as v0.4.0, but this run has no record of what its build was given, so its files may carry another version, and Cutter releases nothing: add a job that calls setdef/Cutter/.github/workflows/cut.yml, have your build jobs check out its commit output, and put the job in the needs of your build jobs and your release job` | notice | The run has no job that calls the cut workflow or the version workflow. [Publish what your CI builds](../how-to/publish-ci-artifacts.md) shows one. |
 | `the version workflow ran Cutter at c0ffee0, and the release workflow at 1a2b3c4, so Cutter releases nothing: pin both at one commit` | warning | The two `uses:` lines pin different releases or commits of Cutter. |
 | `the version workflow's changelog input differs from the release workflow's, so Cutter releases nothing: give both the same changelog input` | warning | The two workflows read different changelogs. The same holds for the `packages` input. |
 | `the version workflow named no v0.4.0 for this run's build, so its files may carry another version, and Cutter releases nothing: a later commit's run releases 4f2a9c1's changes` | warning | The version workflow output another version, or none, as when a tag was pushed between the two jobs, or GitHub failed it. |
@@ -466,7 +466,7 @@ The gem that requires yours also states the version in its gemspec, and Cutter d
 
 ## Carrying fixes to release lines
 
-Each fix that releases from trunk reaches the people who use an older minor version too, on the lines your backport policy keeps living. Cutter cherry-picks it onto each such line, the line's CI tests it, and a passing run of the line releases the patch, after a [version commit](#the-version-commit) where the line has version files, as [Releasing a commit with no tag pushed](#releasing-a-commit-with-no-tag-pushed) describes. Nobody cuts a branch, cherry-picks, or pushes a tag.
+Each fix that releases from trunk reaches the people who use an older minor version too, on the lines your backport policy keeps living. Cutter cherry-picks it onto each such line, the line's CI tests it, and a passing run of the line releases the patch, as [Releasing a commit with no tag pushed](#releasing-a-commit-with-no-tag-pushed) describes. Nobody cuts a branch, cherry-picks, or pushes a tag.
 
 - **A fix** is a commit on trunk that adds entries under `### Fixed` or `### Security` in `## [Unreleased]`, and none under another heading or marked `**Breaking:**`. A commit that adds a feature with its fix isn't carried, since a line releases patches alone. A commit that only rewords an entry adds none, so it isn't carried. Cutter compares the entries of a commit's changelog with its first parent's by where they stand, so an entry reworded where it stood isn't an added one, whatever else the commit changes, and neither is one added in the same stretch of lines that rewords another, where Cutter can't tell which is new. Cherry-pick such a fix onto the line yourself, with `git cherry-pick -x`. A fix that adds entries under `### Security` alone is a security fix, one that adds entries under `### Fixed` alone is a fixed one, and one that adds entries under both goes to the lines that either kind's rules cover.
 - **A release line** is a minor version, such as 1.0 or 0.11, below the minor version of trunk's newest release, that has a tag, whether or not GitHub has a release of the tag. Its branch is `release/1.0`, or for a package of the [`packages`](#packages) input, the package's tag prefix and then `release/1.0`, such as `invoice/release/1.0`. A package's lines are judged among that package's tags alone.
@@ -556,7 +556,7 @@ There is no other way to turn it off.
 
 ### When a line begins and ends
 
-A line's branch is cut when the line first takes a fix. When a run publishes a release from trunk, and a living line with no branch lacks a fix of a kind it takes, Cutter cherry-picks the fixes onto the line's newest tag, such as `v1.1.2`, and pushes them as the new branch `release/1.1`, then starts your CI workflow there. The newest tag counts even when you deleted its release on GitHub. The line releases the patch once that CI passes, after a [version commit](#the-version-commit) where it has version files. A living line that has every fix it takes doesn't get a branch. A branch that exists already, as one you cut yourself, is the line's, as it is.
+A line's branch is cut when the line first takes a fix. When a run publishes a release from trunk, and a living line with no branch lacks a fix of a kind it takes, Cutter cherry-picks the fixes onto the line's newest tag, such as `v1.1.2`, and pushes them as the new branch `release/1.1`, then starts your CI workflow there. The newest tag counts even when you deleted its release on GitHub. The line releases the patch once that CI passes. When the CI workflow it was cut with calls the version workflow, a [version commit](#the-version-commit) on the line comes first. A living line that has every fix it takes doesn't get a branch. A branch that exists already, as one you cut yourself, is the line's, as it is.
 
 The policy retires a line: once no rule covers it, or after its end-of-life date, Cutter doesn't carry anything more onto it, whether or not its branch exists, and closes the line's open issue, such as one that 0.6.2 filed titled `` `release/1.1` was not cut, and fixes for it wait for you ``. For a retired line whose branch exists, the summary says `release/1.0 takes no fix, since the backport policy keeps it living for neither kind.` A branch with no tag of its minor version, such as `release/1.5` with no `v1.5.0` or later patch, isn't a line, since lines come from your tags: Cutter doesn't carry anything onto it, doesn't mention it, and closes an open issue for it. Deleting a branch doesn't retire a line: a line the policy keeps living gets its branch back, cut from its newest tag, when it next takes a fix. Delete a retired line's branch when nobody needs it; its tags stay.
 
@@ -586,7 +586,7 @@ In a run for the line's branch, another job of the run that failed or was cancel
 
 ### What a carried fix looks like
 
-Each fix is a commit on the line with the fix's message and a last line `(cherry picked from commit SHA)` that holds the SHA of the commit on trunk. Its author is the fix's, and `github-actions[bot]` commits it. Its changelog is the line's, with the fix's entries added under their headings in `## [Unreleased]`, and every other section as it was. The line's CI run then calls for a patch, such as `v1.0.4`, which its passing run releases, or, where the line has version files, the passing run of the [version commit](#the-version-commit).
+Each fix is a commit on the line with the fix's message and a last line `(cherry picked from commit SHA)` that holds the SHA of the commit on trunk. Its author is the fix's, and `github-actions[bot]` commits it. Its changelog is the line's, with the fix's entries added under their headings in `## [Unreleased]`, and every other section as it was. The line's CI run then calls for a patch, such as `v1.0.4`, which its passing run releases, or, in a line without [a cut](cut.md), the passing run of the [version commit](#the-version-commit).
 
 Cutter skips a fix on a line, and says so in the summary, when its cherry-pick conflicts in a file other than the changelog, when the line has its change already, or when the line's changelog has no `## [Unreleased]` heading, isn't a file, or isn't UTF-8. Each later run that carries onto the line tries the fix again. To keep a fix off a line for good, cherry-pick it there with `-x` and revert it.
 
@@ -670,7 +670,7 @@ When your repository has the file `.config/cutter.yml`, and the file holds at le
 
 ### The settings file
 
-`.config/cutter.yml`, at your repository's root, holds five of the inputs in one place that the release workflow and the [version workflow](version.md) both read, so you don't give any of them twice. Its keys are the inputs' names: `changelog`, `packages`, `record-command`, `title`, and `release-without-tag`. Each key takes what its input takes, by the input's rules, except `packages`, which is a list of mappings, each with the keys `prefix` and `changelog`, in place of the input's lines. The settings of the example in [`packages`](#packages) are:
+`.config/cutter.yml`, at your repository's root, holds five of the inputs in one place that the release workflow reads, and the [cut](cut.md) or [version workflow](version.md) too, so you don't give any of them twice. Its keys are the inputs' names: `changelog`, `packages`, `record-command`, `title`, and `release-without-tag`. Each key takes what its input takes, by the input's rules, except `packages`, which is a list of mappings, each with the keys `prefix` and `changelog`, in place of the input's lines. The settings of the example in [`packages`](#packages) are:
 
 <!--
 SPDX-SnippetBegin
@@ -690,7 +690,7 @@ Each step of each run reads the file through GitHub's API, at the commit the run
 
 - Cutter takes all five settings from the file, and ignores those five inputs, whatever you give them. GitHub hands a called workflow an input's default when the caller gives none, so Cutter can't tell an input you gave from its default, and says nothing of one.
 - A key the file lacks gets the default in [Inputs](#inputs), not the input's value. With a file that holds only `title: Invoice`, Cutter releases the repository as one project, with `CHANGELOG.md`, no record command, the title `Invoice`, and `release-without-tag` `true`.
-- The version workflow's record holds the file's changelog and packages, so the release job compares what the two read as it compares their inputs.
+- The cut or version workflow's record holds the file's changelog and packages, so the release job compares what the two read as it compares their inputs.
 
 Without the file, or with a file that holds none of the five keys, such as one that holds only a `build-cop` key, the five inputs work as [Inputs](#inputs) says. Cutter can't tell an input you gave from its default for one key, but a file with none of the five keys says nothing of these workflows, so Cutter takes the inputs then, and a project that moved only its build cop settings into the file keeps reading the `changelog` and `packages` it gave in `with:`. `artifact`, `app-id`, `app-environment`, and the secret stay inputs, since GitHub reads them before any step runs.
 
@@ -750,11 +750,11 @@ With the input left out, or empty, Cutter publishes each release with its notes 
 
 Naming an artifact that this run didn't upload, or that holds no file, still stops the run, since naming an artifact and uploading nothing is a mistake: `this run uploaded no artifact named release`. To publish no files, leave the input out.
 
-Neither is a way to mark a commit as one not to release. With the input left out, a passing run for a branch releases its commit with its notes alone. When you name an artifact and a run for a branch uploads none, the run holds its release with a warning, as it does when another job fails, and Cutter releases the commit's changes with the next commit it releases: [Releasing a commit with no tag pushed](#releasing-a-commit-with-no-tag-pushed). In a run for a branch that calls for no version, where the [version workflow](version.md)'s `versions` output is `{}`, your build can skip the upload, and Cutter doesn't report a missing artifact.
+Neither is a way to mark a commit as one not to release. With the input left out, a passing run for a branch releases its commit with its notes alone. When you name an artifact and a run for a branch uploads none, the run holds its release with a warning, as it does when another job fails, and Cutter releases the commit's changes with the next commit it releases: [Releasing a commit with no tag pushed](#releasing-a-commit-with-no-tag-pushed). In a run for a branch that calls for no version, where the `versions` output of the [cut](cut.md) or [version workflow](version.md) is `{}`, your build can skip the upload, and Cutter doesn't report a missing artifact.
 
 With an artifact named, every file in the artifact is published under its file name, whether it sits at the artifact's top level or in a folder. A run for trunk with two or more packages publishes each package's folder in that package's release: [Several packages from one run](#several-packages-from-one-run). Two files with one name in different folders stop the run, and so does a name with a newline or a backslash. A file named `SHA256SUMS` in the artifact stops the run too, since Cutter writes that one. So does a symbolic link, since it could point outside the artifact's folder: upload the file itself.
 
-The calling run uploads the artifact with [`actions/upload-artifact`](https://github.com/actions/upload-artifact), in a job the `release` job needs. That job builds your project with the version the [version workflow](version.md) outputs, which on a tag run is the tag's: [Publish what your CI builds](../how-to/publish-ci-artifacts.md).
+The calling run uploads the artifact with [`actions/upload-artifact`](https://github.com/actions/upload-artifact), in a job the `release` job needs. That job builds the commit that the [cut workflow](cut.md) gives, or builds with the version that the [version workflow](version.md) outputs, which on a tag run are the tag's: [Publish what your CI builds](../how-to/publish-ci-artifacts.md).
 
 ### `record-command`
 
@@ -892,7 +892,7 @@ tags-without-v: true
 
 Cutter reads and makes tags of that one form, for the repository's one project and for every package. With `true`:
 
-- A run for a branch tags the commit it releases `0.4.0`, and the version workflow's `tag` output is `0.4.0`.
+- A run for a branch tags the commit it releases `0.4.0`, and the `tag` output of the cut or version workflow is `0.4.0`.
 - Cutter releases a tag you push when its name is the version alone, such as `1.0.0`. It stops the run for a tag named `v1.0.0`, as it stops a run for any tag whose name isn't a version: `v1.0.0 is not a version such as 0.4.0`.
 - Cutter doesn't count a `v` tag as a release of the project, so such a tag is never the release before a commit.
 - The record commit's message is `chore: record 0.4.0 in the changelog`, and the version commit's is `chore: write 0.4.0 into the version files`.
@@ -1352,7 +1352,7 @@ A run on a branch that Cutter previews nothing on asks for the settings file, an
 
 A run that carries fixes reads the settings file, one request, and asks for your tags and each line's branches, one request each for each hundred, and for each living line with a branch the CI run on its tip, and for each living line whether it lacks anything of the release, one request each. A `released-within-days` rule costs one request for each line whose first version has a tag. A line that lacks commits costs one more request for the commits on the line, a fetch of trunk's commits since the line began, and one push. With a [per-push workflow](#the-per-push-workflow), each start of your CI workflow costs one request more, and one or more to list the runs of a tip that has none of your CI workflow. A run that published nothing from trunk and isn't a run of a line doesn't carry anything or ask for anything.
 
-One release runs at a time in each repository: a run for a second tag waits for the first to finish, and neither cancels the other. With [`release-without-tag`](#release-without-tag) set to `true`, the release job of each run for a branch waits in the same line, a feature branch's included, because GitHub decides whether a job waits before Cutter can read your trunk's name. It then downloads your artifact and the version workflow's record, whether or not the run releases. A job that waits doesn't hold a runner. In a pull request's run, and on a `bisect/` branch, it doesn't wait.
+One release runs at a time in each repository: a run for a second tag waits for the first to finish, and neither cancels the other. With [`release-without-tag`](#release-without-tag) set to `true`, the release job of each run for a branch waits in the same line, a feature branch's included, because GitHub decides whether a job waits before Cutter can read your trunk's name. It then downloads your artifact and the cut or version workflow's record, whether or not the run releases. A job that waits doesn't hold a runner. In a pull request's run, and on a `bisect/` branch, it doesn't wait.
 
 ## Examples
 

@@ -133,7 +133,7 @@ Each warning starts with `Cutter can't publish v0.4.0 to npm: `, and Cutter file
 | `the artifact npm-packages holds no .tgz file of invoice/v0.4.0, or this run didn't upload it, so Cutter published nothing of it to npm` | notice | In a repository of several packages, this one has nothing for npm. |
 | `npm doesn't let ci.yml of acme/invoice publish @acme/invoice, so Cutter published nothing` | warning | npm didn't give a token for any package that the message lists. The package isn't on npm, or its trusted publisher is missing, is for another workflow or environment, or was forgotten after 2 days. |
 | `@acme/invoice 0.4.0 needs @acme/invoice-linux-x64 0.4.0, which neither the artifact nor npm has: build it in the same run` | warning | A platform's package is missing. |
-| `@acme/invoice 0.3.0 is no package of 0.4.0` | warning | The build ignored the version workflow's `version` output. |
+| `@acme/invoice 0.3.0 is no package of 0.4.0` | warning | The build didn't check out the commit that the cut workflow gave, or ignored the version workflow's `version` output. |
 | `@acme/invoice has the access restricted in its publishConfig, so npm shows its versions to nobody without a login; Cutter publishes public packages alone` | warning | [Restricted packages](#restricted-packages) says why. |
 | `@acme/invoice 0.4.0 doesn't state acme/invoice as its repository, and npm takes a package from a workflow only when it does: put https://github.com/acme/invoice in the repository of its package.json` | warning | `repository` is missing, or is another repository, or has other letters' case. |
 | `npm has another file as @acme/invoice 0.4.0, and takes a version only once` | warning | Someone published the version from another build. Release the next version. |

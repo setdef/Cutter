@@ -12,11 +12,12 @@ class ReleaseCommandUntaggedRecordTest < UntaggedTestCase
     status = run_untagged(record: nil)
 
     assert_equal 0, status
-    assert_released_nothing_and_notes("4f2a9c1 would release as v0.4.0, but this run has no record from Cutter's " \
-                                      "version workflow, so its build may carry another version, and Cutter " \
+    assert_released_nothing_and_notes("4f2a9c1 would release as v0.4.0, but this run has no record of what its " \
+                                      "build was given, so its files may carry another version, and Cutter " \
                                       "releases nothing: add a job that calls " \
-                                      "setdef/Cutter/.github/workflows/version.yml, build with its version output, " \
-                                      "and put the job in the needs of your build jobs and your release job")
+                                      "setdef/Cutter/.github/workflows/cut.yml, have your build jobs check out its " \
+                                      "commit output, and put the job in the needs of your build jobs and your " \
+                                      "release job")
   end
 
   def test_releases_nothing_when_the_version_workflow_ran_another_commit_of_cutter

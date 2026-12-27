@@ -86,9 +86,10 @@ on:
           true, the default, has a run for your mainline branch, or a release branch, release its own commit once every
           other job of the run passed, when its changelog lists something new for a version that a tag on the commit
           could release: the run tags the commit, publishes the files it built, and records the release, as a run for a
-          pushed tag does. The run needs a job that calls the version workflow, version.yml, at the same commit of
-          Cutter and with the same changelog and packages inputs, and builds with its version output; without one, the
-          run releases nothing and says so in a notice. false keeps releases to the runs for tags you push. A tag you
+          pushed tag does. The run needs a job that calls the cut workflow, cut.yml, whose commit output it
+          builds, or the version workflow, version.yml, whose version output it builds with, at the same commit of
+          Cutter and with the same changelog and packages; without either, the run releases nothing and says so in a
+          notice. false keeps releases to the runs for tags you push. A tag you
           push, v1.0.0 above all, releases through its run either way. When the repository has .config/cutter.yml at
           the run's commit, and the file holds at least one of title, changelog, record-command, packages, and
           release-without-tag, Cutter reads this setting from that file, or takes its default when the file leaves it
@@ -270,9 +271,10 @@ jobs:
             startsWith(inputs.artifact, '!') || startsWith(inputs.artifact, '#')) && inputs.artifact || '' }}
           pattern: ${{ inputs.artifact }}
           path: ${{ runner.temp }}/cutter-artifact
-      # The version workflow's record of what the run's build was told; a run
+      # The record of what the run's build was given, which the cut workflow or
+      # the version workflow left; a run
       # without one releases nothing of its branch.
-      - name: Download the version workflow's record
+      - name: Download the record of the run's build
         if: >-
           github.ref_type == 'branch' && inputs.release-without-tag && github.event_name != 'pull_request' &&
           !startsWith(github.ref_name, 'bisect/')

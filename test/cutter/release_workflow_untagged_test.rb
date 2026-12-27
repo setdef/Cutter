@@ -27,11 +27,11 @@ class ReleaseWorkflowUntaggedTest < Minitest::Test
   def test_downloads_the_artifact_the_version_workflow_keeps
     kept = VERSION.fetch("Keep the version for the release job").fetch("with").fetch("name")
 
-    assert_equal kept, STEPS.fetch("Download the version workflow's record").fetch("with").fetch("name")
+    assert_equal kept, STEPS.fetch("Download the record of the run's build").fetch("with").fetch("name")
   end
 
   def test_reads_the_record_from_the_folder_it_downloads_to
-    folder = STEPS.fetch("Download the version workflow's record").fetch("with").fetch("path")
+    folder = STEPS.fetch("Download the record of the run's build").fetch("with").fetch("path")
 
     assert_equal "#{folder}/version.json", STEPS.fetch("Release").fetch("env").fetch("CUTTER_VERSION_RECORD")
   end

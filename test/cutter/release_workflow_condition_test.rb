@@ -23,7 +23,7 @@ class ReleaseWorkflowConditionTest < Minitest::Test
 
   def test_downloads_the_version_workflows_record_in_a_run_for_a_branch_that_may_release
     assert_equal "github.ref_type == 'branch' && #{MAY_RELEASE}",
-                 condition("Download the version workflow's record")
+                 condition("Download the record of the run's build")
   end
 
   private

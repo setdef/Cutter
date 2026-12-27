@@ -4,7 +4,7 @@ Cutter has ten reusable workflows and an action. A job in your repository calls 
 
 - [The release workflow](release.md): `release.yml`, called by the job of your CI workflow that runs after every job that builds or tests, which shows on trunk the version each passing commit would release as, and releases what a tag's CI run built. On trunk it releases each passing commit whose changelog lists something new, with no tag pushed.
 - [The cut workflow](cut.md): `cut.yml`, a job after your tests that makes the commit this run releases, with the version in its files, for your build jobs to check out.
-- [The version workflow](version.md): `version.yml`, a job early in your CI workflow that outputs the version your build should use.
+- [The version workflow](version.md): `version.yml`, for a project whose build stamps the version in, or whose CI tests each commit that gets a tag: a job early in your CI workflow, in place of the cut workflow's, that outputs the version your build should use.
 - [The proven-commit workflow](proven.md): `proven.yml`, a job early in your CI workflow that outputs whether the run's commit is one Cutter wrote that proves nothing new, and which run proved it, so that your jobs skip their work.
 - [The build cop](build-cop.md): `build-cop.yml`, which runs failed CI jobs again, finds the commit that turned a branch red, and reverts it.
 - [The RubyGems.org workflow](rubygems.md): `rubygems.yml`, a job after the `release` job, which pushes the gems of each release to RubyGems.org, with trusted publishing.

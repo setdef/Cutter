@@ -55,7 +55,7 @@ Confidence: option 1 works on GitHub. With the run's token, runs released [a pus
 * Bad, because someone has to push the tag of 1.0.0, each tag of a caller that sets `release-without-tag` to `false`, and each major version of a project that chooses pre-releases before it. CI then runs twice for the commit.
 * Bad, for the people who operate a calling project without an App, because once a later push has changed a workflow file, the commit before it isn't released, and its changes wait for a later commit. For the same reason, a release branch can't be cut at a tag with a workflow file that no branch's tip has any more, and the fixes for it wait until a person cuts it.
 * Bad, for a caller who gives an App, because its key is a stored credential that can push to the repository and change its workflows for as long as the key works. A tag made with the App's token also starts a second CI run that releases nothing.
-* Bad, because each calling project's CI has to ask Cutter for the version early and build with it. Cutter can't tell when a build ignores the version.
+* Bad, because each calling project's CI has to build what a job of Cutter's gives it: a commit that states the version, or the version alone. Cutter can't tell when a build ignores either.
 * Bad, for Cutter's maintainers, because each step of the release can hold two tokens and has a path for GitHub's refusal, and because GitHub doesn't start a workflow for a push made with the run's token, so Cutter has to start CI there.
 
 ### Confirmation
@@ -68,7 +68,7 @@ These tests fail when the code departs from the decision:
 * [`test/cutter/release_command_untagged_elsewhere_test.rb`](../../../test/cutter/release_command_untagged_elsewhere_test.rb), [`test/cutter/version_commit_run_token_test.rb`](../../../test/cutter/version_commit_run_token_test.rb), [`test/cutter/carrier_run_token_test.rb`](../../../test/cutter/carrier_run_token_test.rb), and [`test/cutter/run_token_try_test.rb`](../../../test/cutter/run_token_try_test.rb), when a step takes the App's token, or holds back for want of an App, where GitHub accepts the run's, or takes the App's token past a refusal for another cause.
 * [`test/cutter/versions_test.rb`](../../../test/cutter/versions_test.rb), when Cutter's version rules pick 1.0.0.
 
-GitHub refused an account without the admin role a tag that such a ruleset covers ([setdef/Cutter#43](https://github.com/setdef/Cutter/issues/43)). Nothing automated checks that a caller's build uses the version it asked for.
+GitHub refused an account without the admin role a tag that such a ruleset covers ([setdef/Cutter#43](https://github.com/setdef/Cutter/issues/43)). Nothing automated checks that a caller's build uses the commit or the version it was given.
 
 ## More Information
 
