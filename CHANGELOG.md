@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-27
+
 ### Added
 
 - Cutter keeps a Scoop manifest in step with your releases, so `scoop update` gives people on Windows each version once it is out. A job that calls the Scoop workflow, `scoop.yml`, puts the version, addresses, and hashes in the manifest in your bucket, and leaves the rest as you wrote it. It writes your first manifest too. A manifest in which Scoop's check finds a new fault never takes the place of one that works, and you get an issue: [Publish your program through Scoop](docs/how-to/publish-to-scoop.md), [the Scoop workflow](docs/reference/scoop.md).
@@ -773,7 +775,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v2.7.0...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v2.8.0...HEAD
+[2.8.0]: https://github.com/setdef/Cutter/releases/tag/v2.8.0
 [2.6.1]: https://github.com/setdef/Cutter/releases/tag/v2.6.1
 [2.7.0]: https://github.com/setdef/Cutter/releases/tag/v2.7.0
 [2.5.1]: https://github.com/setdef/Cutter/releases/tag/v2.5.1
