@@ -34,8 +34,6 @@ module Cutter
 
     def prerelease? = !@prerelease.empty?
 
-    def whole = /(?<![\d.])#{Regexp.escape(to_s)}(?!\d)/
-
     def release_branch = (line_name if @prerelease.empty? && @patch.positive?)
 
     def line = Version.new(@major, @minor, 0)

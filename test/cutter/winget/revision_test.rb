@@ -55,6 +55,13 @@ class WinGetRevisionTest < Minitest::Test
     Moniker: invoice
   YAML
 
+  def test_follows_a_version_after_a_period_in_a_files_name
+    old = INSTALLER.gsub("invoice-0.3.0-x64", "Invoice.0.3.0.x64")
+    assets = WinGetFiles.assets("Invoice.0.4.0.x64.zip", "invoice-arm64.zip")
+
+    assert_equal RAISED.gsub("invoice-0.4.0-x64", "Invoice.0.4.0.x64"), RAISE.call(old, assets)
+  end
+
   def test_raises_the_version_the_addresses_and_the_hashes_alone
     assert_equal RAISED, RAISE.call(INSTALLER)
   end

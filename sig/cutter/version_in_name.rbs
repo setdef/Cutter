@@ -1,0 +1,20 @@
+module Cutter
+  # A version where it is written in a file's name, or in a line of a file,
+  # and is no part of a longer number.
+  class VersionInName
+    # What may stand before a version that is within a longer number.
+    LONGER: Regexp
+
+    # Looks for `version`.
+    def initialize: ((Version | String) version) -> void
+
+    # Returns whether `name` states the version.
+    def in?: (String name) -> bool
+
+    # Returns `name` with `other` wherever the version stands.
+    def replaced: (String name, String other) -> String
+
+    @version: String
+    @form: Regexp
+  end
+end

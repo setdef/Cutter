@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "../version_in_name"
 require_relative "by_hand"
 require_relative "listed_files"
 require_relative "unready"
@@ -17,7 +18,7 @@ module Cutter
       def initialize(past, version, assets)
         # A request written anew for its version keeps that version's notes.
         @dated = past == version ? /(?!)/ : PAST
-        @past = /(?<![\d.])#{Regexp.escape(past)}(?!\.?\d)/
+        @past = VersionInName.new(past)
         @version = version
         @assets = assets
       end
@@ -34,7 +35,7 @@ module Cutter
 
       private
 
-      def swapped(text) = text.gsub(@past, @version)
+      def swapped(text) = @past.replaced(text, @version)
     end
   end
 end

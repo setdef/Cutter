@@ -39,6 +39,13 @@ class ScoopManifestTest < Minitest::Test
     assert_equal "1.3.0", bare.at(RELEASE).standing(RELEASE).to_s
   end
 
+  def test_puts_the_release_in_an_address_with_a_fragment_and_keeps_it
+    # Scoop takes what follows "#/" as the name of the download.
+    renamed = InvoiceManifest.with('mingw-ucrt.zip",', 'mingw-ucrt.zip#/dl.zip",')
+
+    assert_equal UPDATED.sub('mingw-ucrt.zip",', 'mingw-ucrt.zip#/dl.zip",'), renamed.at(RELEASE).text
+  end
+
   def test_leaves_a_file_that_is_no_json_as_it_is
     assert_equal "not JSON", InvoiceManifest.of("not JSON").at(RELEASE).text
   end
