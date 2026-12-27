@@ -1135,10 +1135,10 @@ module Cutter
 
     # Returns what Carrier#onto gives for `line`, whose tip is this run's
     # commit, and the fixes of `released`: passed once every other job of
-    # the run passed, and running otherwise. When the line's branch moved
+    # the run ended green, as Job#green? says, and running otherwise. When the line's branch moved
     # past the run's commit, returns a line of the summary that leaves it to
-    # the run on its tip. When another job of the run ended without
-    # passing, returns a line of the summary that says the run carries
+    # the run on its tip. When another job of the run ended
+    # otherwise, returns a line of the summary that says the run carries
     # nothing, with no issue.
     def outcome: (ReleaseLine line, Tagged released) -> _LineOutcome
 
