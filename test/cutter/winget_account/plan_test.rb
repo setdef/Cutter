@@ -21,6 +21,14 @@ class WinGetAccountPlanTest < ConnectWinGetTestCase
     assert_includes out, "That can write to every public repository that acme-bot can write to. It\ndoesn't end"
   end
 
+  def test_says_before_it_starts_that_a_person_agrees_to_microsofts_terms
+    owner.forked(404)
+    connect("--dry-run")
+
+    assert_includes out, "Only a person can agree to Microsoft's\nContributor License Agreement as that account"
+    assert_includes out, "cutter never agrees for you."
+  end
+
   def test_says_that_nothing_hears_from_microsoft_without_a_build_cop
     connect("--dry-run")
 
