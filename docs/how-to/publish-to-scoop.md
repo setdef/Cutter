@@ -34,7 +34,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   scoop:
     needs: release
     if: needs.release.outputs.published == 'true'
-    uses: setdef/Cutter/.github/workflows/scoop.yml@v2.12.2
+    uses: setdef/Cutter/.github/workflows/scoop.yml@v2.12.3
     permissions:
       contents: read
       issues: write
