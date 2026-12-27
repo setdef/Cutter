@@ -15,7 +15,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   homebrew:
     needs: release
     if: needs.release.outputs.published == 'true'
-    uses: setdef/Cutter/.github/workflows/homebrew.yml@v2.10.2
+    uses: setdef/Cutter/.github/workflows/homebrew.yml@v2.10.3
     permissions:
       contents: read
       issues: write
