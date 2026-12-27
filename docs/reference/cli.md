@@ -370,9 +370,9 @@ Cutter's workflows read only `.config/cutter.yml` at the root, so a file elsewhe
 cutter connect CHANNEL [PACKAGE...] [OPTION...]
 ```
 
-Sets up CHANNEL, a package registry, to take your project's releases from your CI workflow, so that nobody does anything for a version. You run it once for a project, and again after you add a package. CHANNEL is `npm`, for [npm](#npm), or `rubygems`, for [RubyGems.org](#rubygemsorg).
+Sets up CHANNEL, a package registry, to take your project's releases from your CI workflow, so that nobody does anything for a version. You run it once for a project, and again after you add a package. CHANNEL is `npm`, for [npm](#npm), `pypi`, for [PyPI](#pypi), or `rubygems`, for [RubyGems.org](#rubygemsorg).
 
-It takes what it needs from your clone: the repository, from the remote `origin`, and the job that calls Cutter's workflow for the channel, from the files in `.github/workflows`, as these files are on disk, committed or not. Each channel's section says where it finds your packages. When several jobs call it, they have to give it the same environment. With no such job, it stops, and says to add one.
+It takes what it needs from your clone: the repository, from the remote `origin`, and the job that calls Cutter's workflow for the channel, or has Cutter's action for it as a step, from the files in `.github/workflows`, as these files are on disk, committed or not. Each channel's section says where it finds your packages. When several jobs do, they have to be in one workflow, with the same environment. With no such job, it stops, and says to add one.
 
 1. It shows its plan: each package, and what it will do for it.
 2. It asks for what the channel needs from you, such as a password, and starts. It doesn't ask whether to go on. With `-n` or `--dry-run`, it stops after the plan, and asks for nothing.
@@ -417,6 +417,36 @@ It runs the `npm` on your computer, which has to be 11.15.0 or later, and it wri
 
 > [!WARNING]
 > **A placeholder stays on npm.** When npm takes it and then refuses the trusted publisher, the package is there with nothing in it until you run the command again and release a version.
+
+### PyPI
+
+```text
+cutter connect pypi [PROJECT...]
+```
+
+For each project, it shows you the page of pypi.org where you add your CI workflow as a trusted publisher, as Cutter's [PyPI action](pypi.md) needs, with each value to enter, and waits until you say that you did. [Publish your wheels to PyPI](../how-to/publish-to-pypi.md) walks through a run.
+
+```text
+cutter connect pypi will, for acme/invoice and its workflow ci.yml:
+  invoice          wait while you open your account's page on PyPI, paste 4 values, and click Add
+  invoice-reports  wait while you open its page on PyPI, with the values filled in, and click Add
+```
+
+**The projects** are the first of these that applies:
+
+1. Each PROJECT you give: a project's name, or one of its `.whl` files.
+2. The `name` below `[project]` in the `pyproject.toml` at the repository's root, on a line such as `name = "invoice"`.
+3. The projects of the `.whl` files in `dist/`, where `uv build` and `fledge build` write them. A project's name has to be in a file that git tracks, other than Markdown, so that an old build doesn't bring back a name that your project gave up.
+
+Otherwise, it stops, and says to build first or to give a name. It writes and compares names as PyPI does, in lowercase and with `-` for `_` and `.`.
+
+**What you do** depends on whether PyPI has the project, which `cutter` asks PyPI. For one that is there, the link opens a form with the values filled in. For one that isn't, you paste them on your account's page: PyPI takes none from a link there. Press Enter once PyPI lists the workflow. When you type anything else, the project counts as not set up.
+
+**Several projects that PyPI doesn't have:** PyPI takes one at a time for a workflow and environment. `cutter` sets the first one up, and leaves the others, with exit status 1. Release the first, and run the command again.
+
+**What it can't check.** PyPI tells nobody which publishers a project has. So exit status 0 means that you said of each project that it is set up. `cutter` asks PyPI for no password or token.
+
+When the job has no `continue-on-error`, the plan says so: [Using it](pypi.md#using-it). It needs a terminal, so it doesn't run in CI. For a private repository, GitHub doesn't show `cutter` the name, so it takes the one in the address of your remote, and says so: check that its letters' case is GitHub's.
 
 ### RubyGems.org
 
@@ -465,6 +495,18 @@ SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```sh
 cutter connect npm dist/invoice-0.4.0.tgz
+```
+<!-- SPDX-SnippetEnd -->
+
+Set up one project on PyPI:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```sh
+cutter connect pypi invoice
 ```
 <!-- SPDX-SnippetEnd -->
 
@@ -667,7 +709,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 | `packages` | Each package, in the order `cutter connect` takes them. |
 | `packages[].package` | The package's name. |
 | `packages[].todo` | What the plan says for it, in words. |
-| `packages[].done` | `true` when the package is set up, and `false` when it isn't, or with `--dry-run`. |
+| `packages[].done` | `true` when the package is set up, on PyPI by your word, and `false` when it isn't, or with `--dry-run`. |
 | `packages[].problem` | What stopped it, or `null`. |
 | `next` | The lines that say what to do next. |
 

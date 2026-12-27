@@ -134,6 +134,6 @@ npm compares your repository and the file name of your CI workflow. So any job o
 
 - **Seeing what a release would publish,** without publishing it: [See what a run would publish](../reference/npm.md#see-what-a-run-would-publish).
 - **Attaching the packages to the GitHub release.** Cutter leaves them out on purpose.
-- **Publishing to another registry than npm's,** such as GitHub Packages.
+- **Publishing to another registry than npm's,** such as GitHub Packages. For RubyGems.org and PyPI: [Push your gem to RubyGems.org](push-gems.md), [Publish your wheels to PyPI](publish-to-pypi.md).
 - **The artifact of a repository whose packages release apart.** One job publishes each package's release, from the folder of the artifact that is named by its tag prefix: [`artifact`](../reference/npm.md#artifact).
 - **Why it works this way,** with a placeholder, and with a job that stays green when npm refuses a package: [Packages go out after the release](../explanation/releases.md#packages-go-out-after-the-release).

@@ -24,7 +24,7 @@ The token has limits that shape what Cutter does:
 | `actions: write` | reads the run's jobs, downloads its artifacts, starts your CI | reads CI runs, runs failed jobs again, starts your CI |
 | `issues: write` | lets the job file, update, and close the issues that say what a run left for a person. | the same, with `revert: true` |
 
-The RubyGems.org workflow's job needs `contents: read`, `id-token: write`, and `issues: write`, and nothing else: [Permissions](../reference/rubygems.md#permissions). So does the npm workflow's: [Permissions](../reference/npm.md#permissions). The proven-commit workflow's job only reads, and needs `contents: read` and `actions: read`: [Permissions](../reference/proven.md#permissions).
+The RubyGems.org workflow's job needs `contents: read`, `id-token: write`, and `issues: write`, and nothing else: [Permissions](../reference/rubygems.md#permissions). So does the npm workflow's: [Permissions](../reference/npm.md#permissions). The job with the PyPI action needs `id-token: write` and `issues: write` alone: [Permissions](../reference/pypi.md#permissions). The proven-commit workflow's job only reads, and needs `contents: read` and `actions: read`: [Permissions](../reference/proven.md#permissions).
 
 The build cop with `revert: false` only reads, so that job needs `contents: read` and `actions: read`; raise both to `write`, and grant `issues: write`, when you set `revert: true`. Grant them on the job that calls Cutter, and keep `permissions:` empty, or read-only, at the top of the workflow, so your other jobs get none of them.
 
@@ -56,6 +56,14 @@ npm compares your repository, the file name of your CI workflow, and the environ
 `cutter connect npm`, which you run on your computer to set packages up, uses the npm there. When you are logged in, npm uses that login. When you aren't, `cutter` has you log in, keeps the login in a folder that only you can open, and ends it when it is done, so that no other program on your computer can use it. The one-time code of your second factor is in a file there while npm reads it, and never in a command line. A computer that loses power, or a `cutter` that is killed with no chance to clean up, leaves that folder and the login behind: end the login at [npmjs.com](https://www.npmjs.com/settings/~/tokens).
 
 npm takes a version only once, so a version once published can't be replaced. Once Cutter has published one, no token has to be able to publish the package any more, and npm recommends [turning that off](https://docs.npmjs.com/trusted-publishers) in the package's settings.
+
+## PyPI
+
+Cutter's [PyPI action](../reference/pypi.md) uploads your wheels with [trusted publishing](https://docs.pypi.org/trusted-publishers/), so you store no PyPI token. Its job asks GitHub for a token that GitHub signs for that job, and PyPI gives a token in exchange, when a project has a trusted publisher that matches the job. PyPI's token works for 15 minutes, and uploads to each project whose publisher matches. `uv`, which uploads, reads it from its environment, and no other program that Cutter starts has it.
+
+PyPI compares your repository, the file name of the workflow with the job, and the environment. It doesn't compare the branch. So any job of that workflow that has `id-token: write` can publish the project, with any content, in a run for any branch or tag, and whoever can push a branch can change the workflow there. Grant `id-token: write` on the `pypi` job alone, don't give that job another step, and to limit it to the runs you choose, keep the job in an environment: [Let only some runs publish](../how-to/publish-to-pypi.md#let-only-some-runs-publish).
+
+`cutter connect pypi`, which you run on your computer to set projects up, never sees your PyPI password or a token. It shows you which page of pypi.org to open, and what to enter there.
 
 ## RubyGems.org
 

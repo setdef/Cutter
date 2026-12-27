@@ -8,8 +8,8 @@ title: Cutter
 
 # Each release of Cutter's pages has to show that release. These entries cover
 # every page under docs/ and the README, so an example added later needs no
-# entry: a line that ends in a call of a workflow, and under docs/ also a call
-# in inline code and a schema's address.
+# entry: a line that ends in a call of a workflow, and under docs/ also one that
+# ends in the PyPI action, a call in inline code, and a schema's address.
 #
 # CHANGELOG.md is left out, since a release's dated section is never edited.
 # The README has no entry for inline code or a schema's address, since an
@@ -22,4 +22,5 @@ version-files:
   - { paths: README.md, before: ".yml@v", after: "" }
   - { paths: "docs/**/*.md", before: ".yml@v", after: "" }
   - { paths: "docs/**/*.md", before: ".yml@v", after: "`" }
+  - { paths: "docs/**/*.md", before: "setdef/Cutter/pypi@v", after: "" }
   - { paths: "docs/**/*.md", before: "setdef/Cutter/v", after: "/schema/" }

@@ -66,4 +66,4 @@ The run for the wrong tag stops before it publishes anything, with `the version 
 - Turning pre-releases on, and what each one is: [`breaking`](../reference/release.md#breaking).
 - How Cutter numbers the pre-releases, and why they are no release of the major version: [Pre-releases toward a major version](../explanation/versions.md#pre-releases-toward-a-major-version).
 - Releasing 1.0.0: [Release 1.0.0](release-1.0.md).
-- Having Cutter publish to a package registry, 2.0.0 and its pre-releases included: [Push your gem to RubyGems.org](push-gems.md), [Publish your packages to npm](publish-to-npm.md).
+- Having Cutter publish to a package registry, 2.0.0 and its pre-releases included: [Push your gem to RubyGems.org](push-gems.md), [Publish your packages to npm](publish-to-npm.md), [Publish your wheels to PyPI](publish-to-pypi.md).

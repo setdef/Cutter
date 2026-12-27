@@ -169,4 +169,4 @@ The workflow filename is `rubygems.yml`, Cutter's workflow, whatever your CI wor
 
 - A repository of several packages: the steps are the same. `cutter connect rubygems` sets up the gem of each package that has a release, and one job pushes the gems of each package's release. Run the command again after a package's first release.
 - The releases from before you added the job: Cutter doesn't push them. Push the ones you want with `gem push`.
-- Publishing to another registry. For npm: [Publish your packages to npm](publish-to-npm.md). For any other, a job you write after `release` reads `needs.release.outputs.releases`, as [Outputs](../reference/release.md#outputs) describes.
+- Publishing to another registry. For npm: [Publish your packages to npm](publish-to-npm.md). For PyPI: [Publish your wheels to PyPI](publish-to-pypi.md). For any other, a job you write after `release` reads `needs.release.outputs.releases`, as [Outputs](../reference/release.md#outputs) describes.

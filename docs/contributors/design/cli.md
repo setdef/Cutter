@@ -39,6 +39,13 @@ The reasons for how npm fills it in ([setdef/Cutter#280](https://github.com/setd
 - **A look with the person's login before a placeholder.** npm answers a stranger that it doesn't have a package which only some accounts may install. A placeholder published with `--tag latest` would then take the `latest` of a package that is in use, since npm holds that tag back only from a version that gives no tag.
 - **`dist/` only for a name that the project still has.** Old builds stay there, and a name on npm can't be taken back.
 
+The reasons for how PyPI fills it in ([setdef/Cutter#281](https://github.com/setdef/Cutter/issues/281)):
+
+- **The person's word.** PyPI has no request that adds a trusted publisher or lists one ([pypi/warehouse#14456](https://github.com/pypi/warehouse/issues/14456)). Signing in with a password and sending the website's forms lost: it rests on pages that PyPI promises nobody, and has people type their PyPI password into a terminal. An account's API token lost too: it uploads to every project of the account, and still can't add a publisher.
+- **One new project at a time.** PyPI's table of publishers for projects that aren't there yet has one row for a repository, workflow, and environment, whatever the project. The first upload frees it.
+- **The job itself, not a call of a workflow.** `CutterAction` and `CutterWorkflow` tell `ConnectingJobs` how to know a channel's job, and where its environment is.
+- **Whether the job has `continue-on-error`.** The job is the project's, so Cutter can't give it the line, and a job without it looks right until GitHub fails to download the action.
+
 ## Exit statuses
 
 `cutter` tells three answers apart, as `grep` and `diff` do: no problem, a problem in the repository's files, and no answer at all, such as for a mistyped option. So a CI job tells a broken settings file from a typo in the job's workflow. With two statuses, the job couldn't tell them apart, and no reader of `cutter`'s status needs those of `sysexits.h`. When `init` refuses to write over a file, or to write a file with no setting, it ends with 1: the command line was right, and what stops it is in the repository.
@@ -65,7 +72,7 @@ The reasons for how npm fills it in ([setdef/Cutter#280](https://github.com/setd
 
 - **Coverage after one test file.** SimpleCov holds every file to 100%, so a run of one test file reports the rest below it. Read coverage only from the whole suite.
 - **`exe/cutter` has no coverage.** A child Ruby runs it, outside SimpleCov, which is why it holds none of the decisions.
-- **What only RubyGems.org shows.** The tests answer for RubyGems.org as its source does, so its answers to a sign-in, a security key, a first push, and a new trusted publisher rest on RubyGems.org alone. The same holds for npm's: how often it asks for the second factor, whether its skip covers `npm publish`, and that the ID of a trusted publisher in its list is the one in public package data.
+- **What only RubyGems.org shows.** The tests answer for RubyGems.org as its source does, so its answers to a sign-in, a security key, a first push, and a new trusted publisher rest on RubyGems.org alone. The same holds for npm's: how often it asks for the second factor, whether its skip covers `npm publish`, and that the ID of a trusted publisher in its list is the one in public package data. For PyPI, no one has run the pages' forms: that the link fills them in, and that the values are the ones PyPI compares, come from its source.
 - **npm on Windows is a batch file.** cmd.exe runs it, and acts on some characters inside a quoted word, though Ruby gets each word as an item of a list. So a name in a clone's workflow could start a command, and `cutter` refuses those characters there. Try a change to how `cutter` starts npm on Windows.
 - **Windows.** A backslash in a changelog path means another file there, making a symbolic link needs a right an account may lack, and `init --force` renames one file over another. Run the path, link, and file-writing tests on Windows when you change them.
 - **A check, then a rename.** `init` checks that the settings file is absent, then renames its new file into place, so it replaces a file that another program makes between the two.

@@ -1,6 +1,6 @@
 # Reference
 
-Cutter has six reusable workflows. A job in your repository calls each one with `uses:`, pinned at a release of Cutter. Each page gives a workflow's inputs, secrets, outputs, and permissions, what a run does, and every reason a run stops.
+Cutter has six reusable workflows and an action. A job in your repository calls each workflow with `uses:`, or has the action as a step, pinned at a release of Cutter. Each page gives its inputs, secrets, outputs, and permissions, what a run does, and every reason a run stops.
 
 - [The release workflow](release.md): `release.yml`, called by the job of your CI workflow that runs after every job that builds or tests, which shows on trunk the version each passing commit would release as, and releases what a tag's CI run built. On trunk it releases each passing commit whose changelog lists something new, with no tag pushed.
 - [The version workflow](version.md): `version.yml`, a job early in your CI workflow that outputs the version your build should use.
@@ -8,6 +8,7 @@ Cutter has six reusable workflows. A job in your repository calls each one with 
 - [The build cop](build-cop.md): `build-cop.yml`, which runs failed CI jobs again, finds the commit that turned a branch red, and reverts it.
 - [The RubyGems.org workflow](rubygems.md): `rubygems.yml`, a job after the `release` job, which pushes the gems of each release to RubyGems.org, with trusted publishing.
 - [The npm workflow](npm.md): `npm.yml`, a job after the `release` job, which publishes the npm packages of each release to npm, with trusted publishing.
+- [The PyPI action](pypi.md): `setdef/Cutter/pypi`, the one step of a job after the `release` job, which uploads the wheels of each release to PyPI, with trusted publishing.
 
 Cutter also has a command line, `cutter`, which you run on your computer or in your CI, and which the workflows don't need:
 
@@ -41,7 +42,7 @@ The default matters to a job only when neither the workflow nor the job has a `p
 
 ## Pinning Cutter
 
-Pin each `uses:` line that calls Cutter at the tag of a release, as `setdef/Cutter/.github/workflows/build-cop.yml@v2.5.0` does, and pin them all at the same release. In the pages at a release's tag, every example pins that release.
+Pin each `uses:` line that calls Cutter, or that has its action, at the tag of a release, as `setdef/Cutter/.github/workflows/build-cop.yml@v2.5.0` does, and pin them all at the same release. In the pages at a release's tag, every example pins that release.
 
 **The tag is safe to pin because GitHub lets nobody move it.** Every release of Cutter from v0.10.0 on is immutable: nobody, with push access to Cutter or without, can move its tag to another commit, delete the tag while the release exists, or use the tag's name again after that ([Immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)). GitHub shows **Immutable** on the page of such a release. Don't pin a branch, such as `trunk`, since its code changes with each push.
 
@@ -51,4 +52,4 @@ To find the commit of a release, run `git rev-parse 'v0.9.3^{commit}'` in a clon
 
 To upgrade, change the pin to a newer release's, and read [CHANGELOG.md](https://github.com/setdef/Cutter/blob/trunk/CHANGELOG.md) on trunk for what changed: at a release's tag, the file still lists that release's changes under `## [Unreleased]`. Before 1.0.0, any release may change an input, an output, or a permission. From 1.0.0 on, a breaking change to any of them raises the major version.
 
-A run of a Cutter workflow checks out Cutter at the commit your pin points at, so the workflow and the code it runs always come from one commit.
+A run of a Cutter workflow checks out Cutter at the commit your pin points at, so the workflow and the code it runs always come from one commit. For the action, GitHub downloads Cutter at that commit.

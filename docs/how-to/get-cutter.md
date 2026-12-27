@@ -152,4 +152,4 @@ To upgrade, download the newer release's archive, check it, unpack it, and put i
 
 ## Next
 
-[Set up a project with `cutter init`](cutter-init.md) writes `.config/cutter.yml` for a project. [Push your gem to RubyGems.org](push-gems.md) and [Publish your packages to npm](publish-to-npm.md) set up a package registry with `cutter connect`. [The command line](../reference/cli.md) lists every command, option, and exit status.
+[Set up a project with `cutter init`](cutter-init.md) writes `.config/cutter.yml` for a project. [Push your gem to RubyGems.org](push-gems.md), [Publish your packages to npm](publish-to-npm.md), and [Publish your wheels to PyPI](publish-to-pypi.md) set up a package registry with `cutter connect`. [The command line](../reference/cli.md) lists every command, option, and exit status.

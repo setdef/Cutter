@@ -21,12 +21,13 @@ module Cutter
         It keeps no login or key after its end, also when you stop it. It exits
         with 1 when it couldn't set up a package.
 
-        CHANNEL is npm, or rubygems for RubyGems.org.
+        CHANNEL is npm, pypi for PyPI, or rubygems for RubyGems.org.
       TEXT
 
       EXAMPLES = {
         "cutter connect npm --dry-run" => "Show what it would do on npm, and do nothing",
         "cutter connect npm" => "Set up the packages of your project",
+        "cutter connect pypi" => "Show where to set up your projects on PyPI",
         "cutter connect rubygems --dry-run" => "Show what it would do on RubyGems.org, and do nothing",
         "cutter connect rubygems" => "Set up the gems of your newest releases",
         "cutter connect rubygems invoice" => "Set up the gem invoice alone"

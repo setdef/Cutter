@@ -36,13 +36,15 @@ GitHub limits what that token can do. GitHub refuses a release made with that to
 
 ## Packages go out after the release
 
-A release on GitHub comes first, and a job after it publishes to each package registry: RubyGems.org, npm, or both. The order matters. GitHub's release can be the record of what went out only if a registry never has a version that GitHub lacks.
+A release on GitHub comes first, and a job after it publishes to each package registry that you choose: RubyGems.org, npm, or PyPI. The order matters. GitHub's release can be the record of what went out only if a registry never has a version that GitHub lacks.
 
 A registry can be down, or refuse a package for a setting that says nothing about your commit. So a job that can't publish stays green and files an issue. If it failed, the run of a commit whose tests passed would be red, and the build cop would revert a change that is already released. The issue has the way out, and running the job again publishes only what the registry lacks.
 
 Nobody approves a version on the way. The commit has passed every test you gave it, and an approval per version would bring back the person whom the release did without. npm offers that approval, called staged publishing, and Cutter has npm trust your workflow to publish directly instead. Who may push to your trunk therefore decides what reaches your users: [Who may release](security.md#who-may-release).
 
 Your first contact with a registry is the exception, since a registry has to learn once that the package is yours. RubyGems.org takes a gem from your computer, so `cutter connect rubygems` gives it the one that GitHub has published already. npm trusts a workflow only for a package that it has, and forgets a workflow that publishes nothing for 2 days. If `cutter connect npm` published the real files, CI would have nothing left to publish, and npm would forget it before your next release. So it puts a placeholder there that no package manager installs, and the first version that anybody can use comes from CI, as every later one does.
+
+PyPI takes a workflow for a project that isn't there yet, and the first version creates the project. But it takes one on its website alone, from a person, and has no request that adds a publisher or lists one. A program could sign in with your password and send the website's forms for you. It would then ask you to type your PyPI password into a terminal, and would break whenever the pages change. So `cutter connect pypi` finds each value and shows you where it goes, and you add it.
 
 ## Release branches, once people depend on 1.0
 
