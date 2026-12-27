@@ -6,8 +6,9 @@ class WinGetScripts
   WINGET = "#!/bin/sh\ncat \"$3\"/*.yaml > \"$(dirname \"$0\")/checked\"\n"
   TAR = "#!/bin/sh\ncat \"$2\"\n"
 
-  def initialize(folder)
+  def initialize(folder, windows: Gem.win_platform?)
     @folder = folder
+    @windows = windows
     { "winget" => WINGET, "zipped" => TAR }.each do |name, text|
       write(name, text)
       # Windows runs no file without an extension.
@@ -17,7 +18,7 @@ class WinGetScripts
 
   def variables
     { "PATH" => [@folder, ENV.fetch("PATH")].join(File::PATH_SEPARATOR),
-      "CUTTER_TAR" => path(Gem.win_platform? ? "zipped.cmd" : "zipped") }
+      "CUTTER_TAR" => path(@windows ? "zipped.cmd" : "zipped") }
   end
 
   def checked = File.read(path("checked"))
