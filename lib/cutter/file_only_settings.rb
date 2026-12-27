@@ -10,6 +10,7 @@ require_relative "read_once"
 require_relative "sole_project"
 require_relative "tag_form"
 require_relative "version_entries"
+require_relative "winget/enrollment"
 
 module Cutter
   class FileOnlySettings
@@ -28,6 +29,8 @@ module Cutter
     def package_files(entry, at) = files_of(entry, KeyPath.new.key("packages").index(at), @entries.package(at))
 
     def branches = BranchNames.read(@values)
+
+    def winget = WinGet::Enrollment.read(@values)
 
     def tag_form
       mark = @values["tags-without-v"] ? "" : "v"

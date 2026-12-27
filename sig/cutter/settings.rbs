@@ -198,6 +198,9 @@ module Cutter
     # Returns the names of the project's branches.
     def branches: () -> BranchNames
 
+    # Returns which of the project's packages are on WinGet.
+    def winget: () -> WinGet::Enrollment
+
     # Returns how the project's tags, and each package's after its prefix,
     # are named: the version alone when `tags-without-v` is true, and
     # otherwise `v` and the version, of three numbers, and with `breaking:
@@ -228,6 +231,9 @@ module Cutter
     # Returns the file name of the build cop's per-push workflow, or an empty
     # string when there is none.
     def per_push_workflow: () -> String
+
+    # Returns which of the project's packages are on WinGet.
+    def winget: () -> WinGet::Enrollment
   end
 
   # What OnlyInFile answers from.
@@ -651,6 +657,82 @@ module Cutter
     # The rule of the mapping: `fixed` and `security`, each a list of
     # rules, and `end-of-life`, and no other key.
     BACKPORTS: MappingRule
+  end
+
+  # The rule of a string of one form.
+  class FormRule
+    # Takes a string that matches `form`, and says `words` of any other.
+    def initialize: (Regexp form, String words) -> void
+
+    # Returns why `value`, at `path`, can't be used, or nil when it can.
+    def call: (untyped value, KeyPath path) -> KeyProblem?
+
+    @form: Regexp
+    @words: String
+  end
+
+  # The rules of the settings file's `winget` mappings.
+  module WinGetSetting
+    # The rule of a WinGet::Identifier.
+    IDENTIFIER: FormRule
+
+    # The rule of the name of a GitHub account.
+    ACCOUNT: FormRule
+
+    # The rule of the mapping beside `packages`, or of a repository of one
+    # project.
+    PROJECT: MappingRule
+
+    # The rule of the mapping in an entry of `packages`.
+    PACKAGE: MappingRule
+  end
+
+  # The check of a settings file's `winget` mappings beside each other, once
+  # each value follows its rule.
+  class WinGetRule
+    # What is wrong with an identifier beside `packages`.
+    BESIDE: String
+
+    # The path of the mapping beside `packages`.
+    PATH: KeyPath
+
+    # Checks `document`, a loaded settings file.
+    def initialize: (Hash[String, untyped] document) -> void
+
+    # Returns why the mappings can't be used, or nil when they can.
+    def problem: () -> KeyProblem?
+
+    @settings: Array[Hash[String, untyped]]
+    @packages: Array[Hash[String, untyped]]
+
+    private def packageless: () -> KeyProblem?
+    private def beside: () -> KeyProblem?
+    private def entries: () -> KeyProblem?
+  end
+
+  # The `winget` mappings of a settings file's packages.
+  class WinGetEntries
+    # What is wrong with an identifier in a file that gives no account.
+    ACCOUNTLESS: String
+
+    # What is wrong with an identifier that two packages have.
+    TWICE: String
+
+    # Reads the `packages` of a settings file.
+    def initialize: (Array[Hash[String, untyped]] packages) -> void
+
+    # Returns a problem at the first mapping, for a file that gives no
+    # account, or nil when no package has one.
+    def accountless: () -> KeyProblem?
+
+    # Returns a problem at the first identifier that an earlier package has,
+    # or nil when each has its own.
+    def twice: () -> KeyProblem?
+
+    @names: Hash[Integer, String]
+
+    private def places: () -> Array[KeyPath]
+    private def again: () -> Integer?
   end
 
   # The rule of the settings file's `version-files`, a list of

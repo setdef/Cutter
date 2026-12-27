@@ -40,6 +40,34 @@ module Cutter
       private def words: () -> Array[String]
     end
 
+    # A project's packages on WinGet.
+    class Enrollment
+      # Reads `values`, the settings of a file that SettingsCheck finds no
+      # problem in.
+      def self.read: (Hash[String, untyped] values) -> Enrollment
+
+      # Returns the `winget` mapping of each of `packages`, by its tag prefix,
+      # empty for one that has none.
+      def self.entries: (Array[Hash[String, untyped]] packages) -> Hash[String, Hash[String, untyped]]
+
+      # Returns the identifier that each of `entries` has.
+      def self.named: (Hash[String, Hash[String, untyped]] entries) -> Hash[String, Identifier]
+
+      # Holds the GitHub `account` that proposes them, and the identifier of
+      # each package that is on WinGet, by its tag prefix, which is empty for
+      # a repository of one project.
+      def initialize: (String account, Hash[String, Identifier] packages) -> void
+
+      # The account, or an empty string when the project gives none.
+      attr_reader account: String
+
+      # The identifiers by their tag prefixes.
+      attr_reader packages: Hash[String, Identifier]
+
+      # Returns true when no package is on WinGet.
+      def none?: () -> bool
+    end
+
     # The files of one release on GitHub, as a manifest lists them.
     class Assets
       # Holds the `files` of the release `tag` of `repository`.

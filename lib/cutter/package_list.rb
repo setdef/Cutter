@@ -3,11 +3,13 @@
 require_relative "mapping_rule"
 require_relative "setting_rules"
 require_relative "version_files_setting"
+require_relative "winget_setting"
 
 module Cutter
   class PackageList
     PACKAGE = MappingRule.new({ "prefix" => SettingRules.method(:prefix), "changelog" => SettingRules.method(:path),
-                                "version-files" => VersionFilesSetting::VERSION_FILES },
+                                "version-files" => VersionFilesSetting::VERSION_FILES,
+                                "winget" => WinGetSetting::PACKAGE },
                               stranger: "is not a key of a package", required: %w[prefix changelog])
 
     def initialize(packages, path)

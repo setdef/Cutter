@@ -7,5 +7,7 @@ module Cutter
     def branches = file_only.branches
 
     def per_push_workflow = file_only.per_push_workflow
+
+    def winget = file_only.winget
   end
 end

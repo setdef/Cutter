@@ -5,6 +5,7 @@ require_relative "branch_names_documents"
 require_relative "breaking_documents"
 require_relative "plain_value_documents"
 require_relative "version_files_documents"
+require_relative "winget_documents"
 
 module SettingsDocuments
   # Settings files that Cutter's check and the published JSON Schema both
@@ -14,7 +15,7 @@ module SettingsDocuments
   #
   # The files of the keys that have a list of their own.
   OTHERS = [BackportsDocuments, BranchNamesDocuments, BreakingDocuments, PlainValueDocuments,
-            VersionFilesDocuments].freeze
+            VersionFilesDocuments, WinGetDocuments].freeze
   # Tag prefixes the packages input refuses.
   BAD_PREFIXES = ["ferro?url/", "ferró/", "../", "a//b/", "/a/", ".a/", "-/", "_/", "@/", "--/", "-/_/", "@-", "a/\n",
                   ""].freeze

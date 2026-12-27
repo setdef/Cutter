@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Cutter's settings",
-  "description": "A project's settings for Cutter's workflows, in .config/cutter.yml at the repository's root. When the file holds changelog, packages, record-command, title, or release-without-tag, the release and version workflows take those five settings from it alone and ignore their inputs of the same names; a file with none of them leaves those workflows on their inputs. The build cop does the same for a build-cop key. Cutter also refuses a file in which two packages have one tag prefix, or in which trunk and stable are one branch, or one of them a folder of the other or of a package's release branches, which this schema can't express.",
+  "description": "A project's settings for Cutter's workflows, in .config/cutter.yml at the repository's root. When the file holds changelog, packages, record-command, title, or release-without-tag, the release and version workflows take those five settings from it alone and ignore their inputs of the same names; a file with none of them leaves those workflows on their inputs. The build cop does the same for a build-cop key. Cutter also refuses a file in which two packages have one tag prefix or one package on WinGet, or in which trunk and stable are one branch, or one of them a folder of the other or of a package's release branches, which this schema can't express.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -36,6 +36,13 @@
           "version-files": {
             "description": "The files that state the package's version, which Cutter keeps in step with the version it releases. Without this key, Cutter finds them under the folder of the package's changelog; an empty list keeps none.",
             "$ref": "#/$defs/versionFiles"
+          },
+          "winget": {
+            "description": "The package on WinGet that Cutter proposes this package's releases to. The account is in the winget mapping beside packages.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["package"],
+            "properties": { "package": { "$ref": "#/$defs/wingetPackage" } }
           }
         }
       }
@@ -133,6 +140,20 @@
     "version-files": {
       "description": "The files that state the version of a repository of one project, which Cutter keeps in step with the version it releases. Without this key, Cutter finds them; an empty list keeps none. In a repository with packages, each entry here applies to every package, and holds {package}, which stands for the package's tag prefix without its slash; a package's other files are in its entry of packages.",
       "$ref": "#/$defs/versionFiles"
+    },
+    "winget": {
+      "description": "The package on WinGet that Cutter proposes each release to, and the GitHub account that proposes it. In a repository with packages, it has the account alone, and each package's identifier is in the winget of its entry.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["account"],
+      "properties": {
+        "package": { "$ref": "#/$defs/wingetPackage" },
+        "account": {
+          "description": "The GitHub account that owns the fork of microsoft/winget-pkgs the requests come from.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$"
+        }
+      }
     }
   },
   "if": {
@@ -152,10 +173,23 @@
             { "required": ["below"], "properties": { "below": { "pattern": "\\{package\\}" } } }
           ]
         }
-      }
-    }
+      },
+      "winget": { "not": { "required": ["package"] } }
+    },
+    "if": {
+      "properties": { "packages": { "contains": { "type": "object", "required": ["winget"] } } }
+    },
+    "then": { "required": ["winget"] }
+  },
+  "else": {
+    "properties": { "winget": { "required": ["package"] } }
   },
   "$defs": {
+    "wingetPackage": {
+      "description": "The identifier of a package on WinGet, such as Acme.Invoice: the publisher, the app, and up to six words more, with a period between.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_+-]{1,32}(?:\\.[A-Za-z0-9_+-]{1,32}){1,7}$"
+    },
     "branchName": {
       "type": "string",
       "allOf": [

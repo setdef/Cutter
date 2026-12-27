@@ -9,6 +9,8 @@ require_relative "package_name"
 require_relative "packages_rule"
 require_relative "setting_rules"
 require_relative "version_files_setting"
+require_relative "winget_rule"
+require_relative "winget_setting"
 
 module Cutter
   module SettingsCheck
@@ -24,7 +26,8 @@ module Cutter
                                  "stable" => SettingRules.method(:branch),
                                  "build-cop" => BuildCop::SettingsRules::BUILD_COP,
                                  "backports" => BackportsSetting::BACKPORTS,
-                                 "version-files" => VersionFilesSetting::VERSION_FILES },
+                                 "version-files" => VersionFilesSetting::VERSION_FILES,
+                                 "winget" => WinGetSetting::PROJECT },
                                stranger: "is not a setting of Cutter's")
 
     # What is wrong with an entry beside packages that names none.
@@ -33,7 +36,8 @@ module Cutter
                "version-files".freeze
 
     def self.problem(document)
-      SETTINGS.call(document, KeyPath.new) || beside_packages(document) || BranchNamesRule.new(document).problem
+      SETTINGS.call(document, KeyPath.new) || beside_packages(document) || BranchNamesRule.new(document).problem ||
+        WinGetRule.new(document).problem
     end
 
     def self.beside_packages(document)
