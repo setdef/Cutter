@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "prose"
+require_relative "../prose"
 
 module Cutter
   module CommandLine

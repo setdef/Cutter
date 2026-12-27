@@ -1,0 +1,7 @@
+module Cutter
+  # Words for a list.
+  module Prose
+    # Returns `items` as a list in words: `a`, `a and b`, or `a, b, and c`.
+    def self.list: (Array[String] items) -> String
+  end
+end

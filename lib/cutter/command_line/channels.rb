@@ -2,7 +2,7 @@
 
 require_relative "channel_work"
 require_relative "connect_project"
-require_relative "prose"
+require_relative "../prose"
 require_relative "usage_error"
 
 module Cutter

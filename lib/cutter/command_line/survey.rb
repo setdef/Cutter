@@ -4,7 +4,7 @@ require_relative "../tag"
 require_relative "../tag_prefix"
 require_relative "package_proposal"
 require_relative "printable"
-require_relative "prose"
+require_relative "../prose"
 require_relative "report"
 require_relative "sole_layout"
 
