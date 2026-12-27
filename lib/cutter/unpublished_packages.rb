@@ -7,8 +7,7 @@ module Cutter
   module UnpublishedPackages
     REFERENCE = "https://github.com/setdef/Cutter/blob/trunk/docs/reference/npm.md"
 
-    # What a person hears of an output that names no release Cutter can read.
-    UNREAD = UnreadReleases.new("npm", "npm", REFERENCE)
+    def self.unread = UnreadReleases.new("npm", "npm", REFERENCE)
 
     def self.failure(release) = "Cutter can't publish #{release} to npm"
 

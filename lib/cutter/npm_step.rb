@@ -16,8 +16,7 @@ module Cutter
     def none? = @releases.empty?
 
     def run(artifact, publishing)
-      ToldReleases.new(@desk, @step, UnpublishedPackages)
-                  .settle(@releases, [UnpublishedPackages::UNREAD.key]) { it.publish(artifact, publishing) }
+      ToldReleases.new(@desk, @step, UnpublishedPackages).settle(@releases) { it.publish(artifact, publishing) }
     end
   end
 end

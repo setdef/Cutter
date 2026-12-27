@@ -26,7 +26,7 @@ class NpmStepIssueTest < NpmTestCase
   end
 
   def test_says_which_input_to_give_when_it_cant_read_the_releases
-    concern = Cutter::UnpublishedPackages::UNREAD.concern("the releases input is no object")
+    concern = Cutter::UnpublishedPackages.unread.concern("the releases input is no object")
 
     assert_includes concern.body("[Run 7](https://example.com)"), "`${{ needs.release.outputs.releases }}`"
   end

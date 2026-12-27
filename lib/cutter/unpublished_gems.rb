@@ -8,8 +8,7 @@ module Cutter
     REFERENCE = "https://github.com/setdef/Cutter/blob/trunk/docs/reference/rubygems.md"
     GUIDE = "https://github.com/setdef/Cutter/blob/trunk/docs/how-to/push-gems.md"
 
-    # What a person hears of an output that names no release Cutter can read.
-    UNREAD = UnreadReleases.new("rubygems", "RubyGems.org", REFERENCE)
+    def self.unread = UnreadReleases.new("rubygems", "RubyGems.org", REFERENCE)
 
     def self.failure(release) = "Cutter can't publish #{release} to RubyGems.org"
 

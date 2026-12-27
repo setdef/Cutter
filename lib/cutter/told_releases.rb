@@ -8,9 +8,9 @@ module Cutter
       @account = account
     end
 
-    def settle(releases, cleared = [])
+    def settle(releases)
       told = releases.to_h { |release| [release.key, concern(release, yield(release))] }
-      @desk.settle(told.values.compact, cleared + told.reject { |_, concern| concern }.keys, 0)
+      @desk.settle(told.values.compact, [@account.unread.key, *told.reject { |_, concern| concern }.keys], 0)
     end
 
     private

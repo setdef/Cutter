@@ -14,7 +14,7 @@ module Cutter
     end
 
     def run(files, registry)
-      ToldReleases.new(@desk, @step, UnpublishedGems).settle(@releases, [UnpublishedGems::UNREAD.key]) { it.push(files, registry) }
+      ToldReleases.new(@desk, @step, UnpublishedGems).settle(@releases) { it.push(files, registry) }
     end
   end
 end

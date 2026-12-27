@@ -32,9 +32,9 @@ module Cutter
     def initialize: (Issues::_Desk desk, Step step, _Account[R, P] account) -> void
 
     # Yields each of `releases`, for its problems. Closes the issue of each
-    # release with none, and those with the keys in `cleared`. Returns the
-    # status that Issues::_Desk#settle gives.
-    def settle: (Array[R] releases, ?Array[String] cleared) { (R release) -> Array[P] } -> Integer
+    # release with none, and the one of an input that Cutter couldn't read.
+    # Returns the status that Issues::_Desk#settle gives.
+    def settle: (Array[R] releases) { (R release) -> Array[P] } -> Integer
 
     @desk: Issues::_Desk
     @step: Step
@@ -69,6 +69,10 @@ module Cutter
 
   # A channel's words for a release it couldn't take.
   interface _Account[R, P]
+    # Returns what tells a person of a `releases` input that Cutter can't
+    # read.
+    def unread: () -> UnreadReleases
+
     # Returns what a warning says of `release`, before the problem.
     def failure: (R release) -> String
 

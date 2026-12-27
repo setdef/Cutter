@@ -28,7 +28,7 @@ begin
 rescue ArgumentError => e
   # The build cop reverts a commit for a job that fails, so this is an issue.
   step_out.warning(e.message)
-  exit desk.settle([Cutter::UnpublishedGems::UNREAD.concern(e.message)], [], 0)
+  exit desk.settle([Cutter::UnpublishedGems.unread.concern(e.message)], [], 0)
 end
 exit step.run(Cutter::GitHub::PublishedFiles.new(connection, repository),
               Cutter::RubyGems::TrustedPublishing.new(id_token, host, step_out))
