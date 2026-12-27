@@ -7,6 +7,9 @@ class UvScript
     @folder = folder
     write("uv", "#!/bin/sh\nprintf '%s\\n' \"$UV_PUBLISH_TOKEN $*\" >> #{path('asked')}\n" \
                 "cat #{path('said')} >&2\nexit #{status}\n")
+    # Windows runs no file without an extension, and would find the real uv,
+    # which mise.toml pins, further along the search path.
+    write("uv.cmd", "@sh \"%~dp0uv\" %*\r\n")
     write("asked", "")
     write("said", said)
   end
