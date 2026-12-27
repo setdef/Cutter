@@ -13,6 +13,8 @@ module Cutter
       end
 
       def problems(packages)
+        return [] if packages.empty?
+
         # One token of GitHub's serves every package of the run.
         id_token = masked(@id_token.for("npm:#{@registry.host}"))
         Untrusted.of(packages.map(&:name).reject { given?(it, id_token) }, @caller)

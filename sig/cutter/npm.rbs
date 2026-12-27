@@ -12,17 +12,36 @@ module Cutter
     # Returns the tag.
     def to_s: () -> String
 
-    # Publishes the release's packages in `artifact`, and returns what kept
-    # it from any. Writes a notice for a release of one of several packages
-    # that has nothing for npm.
-    def publish: (Npm::Artifact artifact, Npm::_Publishing publishing) -> Array[Npm::Problem]
+    # Returns what `publishing` makes of the release's packages in
+    # `artifact`, ready to go out, or what kept it from any. Writes a notice
+    # for a release of one of several packages that has nothing for npm.
+    def load: (Npm::Artifact artifact, Npm::_Publishing publishing) -> Npm::_Shipment
 
     @prefix: String
     @tag: String
     @version: Version
     @step: Step
 
-    private def none: (Npm::Artifact artifact) -> Array[Npm::Problem]
+    private def none: (Npm::Artifact artifact) -> Npm::_Shipment
+  end
+
+  # The step of the npm workflow: it publishes the npm packages of every
+  # release that the run published.
+  class NpmStep
+    # Holds each release in `releases`, the release workflow's `releases`
+    # output, each of which writes through `step`. Raises UnknownRelease as
+    # ReleasesOutput does, and ArgumentError as NpmRelease does.
+    def initialize: (String releases, Step step) -> void
+
+    # Returns true when the run released nothing.
+    def none?: () -> bool
+
+    # Judges each release's packages in `artifact`, sends them all off
+    # together, and then tells a person of each release's problems as
+    # ToldReleases#settle does. Returns its status.
+    def run: (Npm::Artifact artifact, Npm::_Publishing publishing, ToldReleases[NpmRelease, Npm::Problem] told) -> Integer
+
+    @releases: Array[NpmRelease]
   end
 
   # The issue of a release whose packages npm doesn't have.
@@ -45,9 +64,12 @@ module Cutter
   module Npm
     # Where a release's packages go: Publishing, or Unready without npm.
     interface _Publishing
-      # Publishes `packages`, the packages of `version`, and returns what
-      # kept it from any.
-      def problems: (Array[Package] packages, Version version) -> Array[Problem]
+      # Returns `packages`, the packages of `version`, as a shipment of those
+      # that can go out, or of what keeps every one of them back.
+      def load: (Array[Package] packages, Version version) -> _Shipment
+
+      # Publishes the packages of `shipments`, which then hold their problems.
+      def ship: (Array[_Shipment] shipments) -> void
     end
 
     # What npm's registry is asked: Registry.
@@ -63,6 +85,10 @@ module Cutter
 
       # Returns the registry's host.
       def host: () -> String
+
+      # Returns the same registry, with requests that nobody hears of, for
+      # one that is repeated and was announced once.
+      def unlogged: () -> _Registry
     end
 
     # What publishes one package: Program.
@@ -233,27 +259,35 @@ module Cutter
 
     # The packages of one release, and how they need each other.
     class Batch
-      # Returns `packages`, each after those of them that it needs.
-      def self.sorted: (Array[Package] packages) -> Array[Package]
+      # Returns `packages` in waves, each of those that need none of the
+      # packages that are not in a wave before it. Packages that need each
+      # other make the last wave.
+      def self.waves: (Array[Package] packages) -> Array[Array[Package]]
 
       # Holds `packages`.
       def initialize: (Array[Package] packages) -> void
 
+      # Returns the packages in the waves Cutter publishes them in.
+      def waves: () -> Array[Array[Package]]
+
       # Returns the packages in the order Cutter publishes them.
       def ordered: () -> Array[Package]
 
+      # Returns the waves with those of the packages in `chosen` alone, and
+      # without the waves that have none of them.
+      def waves_of: (Array[Package] chosen) -> Array[Array[Package]]
+
       # Returns the packages that no other one needs.
       def mains: () -> Array[Package]
-
-      # Returns whether another package needs `package`.
-      def needed?: (Package package) -> bool
 
       # Returns a message for each package that one of these needs, and that
       # neither they nor `registry` have.
       def lacking: (_Registry registry) -> Array[String]
 
       @packages: Array[Package]
-      @ordered: Array[Package]?
+      @waves: Array[Array[Package]]?
+
+      private def needed?: (Package package) -> bool
     end
 
     # What npm has of a release's packages.
@@ -313,6 +347,9 @@ module Cutter
       # it makes it.
       def initialize: (String url, IO | StringIO log, ?timeouts: Hash[Symbol, Integer | Float]) -> void
 
+      # Returns the same registry, whose requests write nothing to the log.
+      def unlogged: () -> Registry
+
       # Returns the registry's host.
       def host: () -> String
 
@@ -335,6 +372,7 @@ module Cutter
       @site: Site
 
       @url: String
+      @timeouts: Hash[Symbol, Integer | Float]
 
       private def link: (String name, ?before: String, ?after: String) -> URI::Generic
       private def ask: (Net::HTTPRequest request) -> Answer
@@ -424,23 +462,16 @@ module Cutter
 
     # Publishes one package, and sees that npm has it.
     class Delivery
-      # How often Cutter looks for a package that it has published.
-      LOOKS: Integer
-
-      # The seconds between two looks.
-      PAUSE: Integer
-
       # Publishes through `program`, looks at `registry`, and says what it
-      # did through `step`. `patience` waits for npm.
-      def initialize: (_Registry registry, _Program program, Step step, ?patience: Patience) -> void
+      # did through `step`. `lookout` waits for npm.
+      def initialize: (_Registry registry, _Program program, Step step, Lookout lookout) -> void
 
       # Publishes `package`, a package of `version`. Returns nil, or what is
       # wrong.
       def publish: (Package package, Version version) -> String?
 
-      # Waits until npm serves `package`. Returns nil, or a message once it
-      # has looked LOOKS times.
-      def await: (Package package) -> String?
+      # Waits as Lookout#await does.
+      def await: (Array[Package] packages) -> Array[Package]
 
       # Says that npm has `packages` already.
       def pass: (Array[Package] packages) -> void
@@ -448,26 +479,135 @@ module Cutter
       @registry: _Registry
       @program: _Program
       @step: Step
-      @patience: Patience
+      @lookout: Lookout
     end
 
-    # The packages of one release on their way to npm.
+    # Waits for npm to show the packages it took.
+    class Lookout
+      # The most seconds of one wait.
+      LIMIT: Integer
+
+      # The seconds between two looks.
+      PAUSE: Integer
+
+      # The most looks of one wait.
+      LOOKS: Integer
+
+      # Gives the seconds of a clock that no change of the time of day moves.
+      CLOCK: ^() -> Float
+
+      # Looks at `registry`, and says what it waits for in `log`. `patience`
+      # pauses between looks, and `clock` gives the seconds that have passed
+      # since some moment.
+      def initialize: (_Registry registry, IO | StringIO log, ?patience: Patience, ?clock: ^() -> Numeric) -> void
+
+      # Says once that it waits for `packages`, and waits until npm shows
+      # each of them, for LIMIT seconds at most. Returns those that npm
+      # hasn't shown. A look that fails shows nothing.
+      def await: (Array[Package] packages) -> Array[Package]
+
+      @registry: _Registry
+      @log: IO | StringIO
+      @patience: Patience
+      @clock: ^() -> Numeric
+
+      private def unshown: (Array[Package] packages) -> Array[Package]
+      private def now: () -> Numeric
+      private def still: (Array[Package] packages) -> Array[Package]
+      private def shown?: (Package package) -> bool
+    end
+
+    # One release on its way to npm: Shipment, or StoppedShipment.
+    interface _Shipment
+      # What has kept a package from npm.
+      def problems: () -> Array[Problem]
+
+      # Returns how many waves there are.
+      def depth: () -> Integer
+
+      # Publishes the wave numbered `wave` through `delivery`, and returns
+      # the packages to wait for.
+      def publish: (Integer wave, Delivery delivery) -> Array[Package]
+
+      # Takes `late`, packages that npm hasn't shown.
+      def unshown: (Array[Package] late) -> void
+    end
+
+    # A release none of whose packages can go out.
+    class StoppedShipment
+      # Returns the shipment whose problems say `texts`.
+      def self.of: (Array[String] texts) -> StoppedShipment
+
+      # Holds `problems`, what keeps them back.
+      def initialize: (Array[Problem] problems) -> void
+
+      # What keeps the packages back.
+      attr_reader problems: Array[Problem]
+
+      # Returns 0.
+      def depth: () -> Integer
+
+      # Publishes nothing, and returns an empty list.
+      def publish: (Integer _wave, Delivery _delivery) -> Array[Package]
+
+      # Does nothing.
+      def unshown: (Array[Package] _late) -> void
+    end
+
+    # The packages of one release on their way to npm, wave by wave.
     class Shipment
-      # Publishes `batch`, the packages of `version`, through `delivery`.
-      def initialize: (Batch batch, Version version, Delivery delivery) -> void
+      # Holds `waves`, the packages of `version` that npm lacks, each wave
+      # those that need only the waves before it.
+      def initialize: (Array[Array[Package]] waves, Version version) -> void
 
-      # Publishes `waiting`, those of the packages that npm lacks, in order.
-      # Holds back each one that needs a package it couldn't publish.
-      # Returns the problems.
-      def problems: (Array[Package] waiting) -> Array[Problem]
+      # What has kept a package from npm.
+      attr_reader problems: Array[Problem]
 
-      @batch: Batch
+      # Returns how many waves there are.
+      def depth: () -> Integer
+
+      # Publishes the packages of the wave numbered `wave` through
+      # `delivery`, and holds back each one that needs a package that npm
+      # doesn't have. Returns those of the published ones that a package of a
+      # later wave waits for.
+      def publish: (Integer wave, Delivery delivery) -> Array[Package]
+
+      # Takes those of `late`, packages that npm hasn't shown, that this
+      # shipment published for ones that npm doesn't have.
+      def unshown: (Array[Package] late) -> void
+
+      @waves: Array[Array[Package]]
       @version: Version
-      @delivery: Delivery
+      @problems: Array[Problem]
       @missing: Array[String]
 
-      private def unsent: (Package package) -> String?
-      private def refused: (Package package) -> String?
+      private def awaited: (Integer wave) -> Array[String]
+      private def delivered?: (Package package, Delivery delivery) -> bool
+      private def refused: (Package package, Delivery delivery) -> String?
+    end
+
+    # The shipments of a run's releases, which go out together.
+    class Convoy
+      # Sends `shipments` through `delivery`.
+      def initialize: (Array[_Shipment] shipments, Delivery delivery) -> void
+
+      # Publishes each wave of every shipment, and then waits once for the
+      # packages that a later wave needs.
+      def send_off: () -> void
+
+      @shipments: Array[_Shipment]
+      @delivery: Delivery
+
+      private def wave: (Integer number) -> void
+    end
+
+    # The problem of a package that npm took and hasn't shown.
+    class Unshown < Problem
+      # Holds `package`.
+      def initialize: (Package package) -> void
+
+      # Returns what to do: run the job again once npm shows it.
+      def remedy: () -> String
     end
 
     # Publishes a release's packages, once each of them can be.
@@ -476,17 +616,20 @@ module Cutter
       # first goes out through `delivery`, for the workflows of `repository`.
       def initialize: (_Registry registry, Trust trust, Delivery delivery, String repository) -> void
 
-      # Publishes `packages` as _Publishing#problems does. Publishes nothing
-      # when any of them can't be published.
-      def problems: (Array[Package] packages, Version version) -> Array[Problem]
+      # Returns the shipment of `packages` as _Publishing#load does. It holds
+      # none of them when any can't be published.
+      def load: (Array[Package] packages, Version version) -> _Shipment
+
+      # Publishes `shipments` as _Publishing#ship does.
+      def ship: (Array[_Shipment] shipments) -> void
 
       @registry: _Registry
       @trust: Trust
       @delivery: Delivery
       @repository: String
 
-      private def stocked: (Batch batch, Version version) -> Array[Problem]
-      private def shipped: (Shipment shipment, Array[Package] waiting) -> Array[Problem]
+      private def stocked: (Batch batch, Version version) -> _Shipment
+      private def shipped: (Batch batch, Array[Package] waiting, Version version) -> _Shipment
     end
 
     # Stands for npm in a job that can't publish.
@@ -497,8 +640,11 @@ module Cutter
       # Holds `text`, the problem of every release.
       def initialize: (String text) -> void
 
-      # Returns the one problem.
-      def problems: (Array[Package] _packages, Version _version) -> Array[Problem]
+      # Returns a shipment of nothing, with the one problem.
+      def load: (Array[Package] _packages, Version _version) -> _Shipment
+
+      # Does nothing.
+      def ship: (Array[_Shipment] _shipments) -> void
 
       @text: String
     end

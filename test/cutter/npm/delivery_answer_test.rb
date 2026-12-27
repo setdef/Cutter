@@ -45,7 +45,7 @@ class NpmDeliveryAnswerTest < Minitest::Test
 
   def published(held)
     npm = Silent.new(held)
-    [Cutter::Npm::Delivery.new(npm, npm, @said).publish(Package.new("invoice", "sha512-a"), Cutter::Version.parse("0.4.0")),
+    [Cutter::Npm::Delivery.new(npm, npm, @said, nil).publish(Package.new("invoice", "sha512-a"), Cutter::Version.parse("0.4.0")),
      @said.text]
   end
 end

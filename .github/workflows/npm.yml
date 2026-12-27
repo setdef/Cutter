@@ -37,7 +37,10 @@ jobs:
   npm:
     name: npm
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    # The most that GitHub allows a job on its runners: room for the
+    # publishing, and for five waits of 60 minutes, one for each layer of
+    # packages that another needs.
+    timeout-minutes: 360
     # id-token: write lets the job ask GitHub for the token that npm takes in
     # exchange for one that publishes a package. issues: write lets it file,
     # update, and close the issue of a release it can't publish.

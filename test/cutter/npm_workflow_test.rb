@@ -2,6 +2,7 @@
 
 require "test_helper"
 require "yaml"
+require "cutter/npm/lookout"
 
 class NpmWorkflowTest < Minitest::Test
   WORKFLOW = YAML.safe_load_file(File.expand_path("../../.github/workflows/npm.yml", __dir__)).freeze
@@ -19,6 +20,10 @@ class NpmWorkflowTest < Minitest::Test
                                 "Download the npm packages")
 
     assert_equal((["${{ github.ref_type == 'branch' }}"] * 2) + ([true] * 2), downloads.map { it["continue-on-error"] })
+  end
+
+  def test_leaves_room_for_the_publishing_and_a_full_wait_in_each_of_several_layers
+    assert_operator JOB.fetch("timeout-minutes") * 60, :>=, (5 * Cutter::Npm::Lookout::LIMIT) + (60 * 60)
   end
 
   def test_hands_both_tokens_to_ruby_on_standard_input_and_out_of_its_environment

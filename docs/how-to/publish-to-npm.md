@@ -102,6 +102,8 @@ Before then, do one of these:
 - **Release a version,** as you always do. The `npm` job publishes it.
 - **When your newest release came before the setup,** open its CI run on GitHub, and run the `npm` job there again. GitHub lets you do that for 30 days after the run.
 
+For an app with a package for each platform, the job publishes the platforms' packages, waits until npm shows them, and then publishes the main package. npm can take some minutes to show a package, and the job runs for that long: [Waiting for npm](../reference/npm.md#waiting-for-npm).
+
 From the first version on, npm keeps the trust, and each release publishes itself. The job's summary has a line for each package, such as `Published @acme/invoice 0.4.0 to npm.`
 
 ## When something is missing

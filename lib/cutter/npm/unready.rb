@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "problem"
+require_relative "stopped_shipment"
 
 module Cutter
   module Npm
@@ -11,7 +12,9 @@ module Cutter
         @text = text
       end
 
-      def problems(_packages, _version) = Problem.all([@text])
+      def load(_packages, _version) = StoppedShipment.new(Problem.all([@text]))
+
+      def ship(_shipments) = nil
     end
   end
 end
