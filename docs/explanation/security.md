@@ -24,7 +24,7 @@ The token has limits that shape what Cutter does:
 | `actions: write` | reads the run's jobs, downloads its artifacts, starts your CI | reads CI runs, runs failed jobs again, starts your CI |
 | `issues: write` | lets the job file, update, and close the issues that say what a run left for a person. | the same, with `revert: true` |
 
-The RubyGems.org workflow's job needs `contents: read`, `id-token: write`, and `issues: write`, and nothing else: [Permissions](../reference/rubygems.md#permissions). The proven-commit workflow's job only reads, and needs `contents: read` and `actions: read`: [Permissions](../reference/proven.md#permissions).
+The RubyGems.org workflow's job needs `contents: read`, `id-token: write`, and `issues: write`, and nothing else: [Permissions](../reference/rubygems.md#permissions). So does the npm workflow's: [Permissions](../reference/npm.md#permissions). The proven-commit workflow's job only reads, and needs `contents: read` and `actions: read`: [Permissions](../reference/proven.md#permissions).
 
 The build cop with `revert: false` only reads, so that job needs `contents: read` and `actions: read`; raise both to `write`, and grant `issues: write`, when you set `revert: true`. Grant them on the job that calls Cutter, and keep `permissions:` empty, or read-only, at the top of the workflow, so your other jobs get none of them.
 
@@ -46,6 +46,16 @@ Within the build cop's job, Cutter keeps the key and the token it mints from the
 - To ask for the token, Cutter signs a JSON Web Token with the key, which GitHub takes as the App's for 5 minutes.
 - git gets the App's token as it gets the run's: from a file that only the runner's user can read, which Cutter deletes once the push returns. Neither token is ever on git's command line, in its environment, or in the clone's `.git/config`. The record step moves `stable`, and the release step makes a tag's reference, through GitHub's API, and git never gets the App's token there.
 - Cutter writes neither the key nor a token in the job's log, its summary, or its annotations. As soon as it mints a token, it writes the workflow command `::add-mask::` and the token to standard output, so that GitHub's runner hides the token in the rest of the job's log. The runner doesn't echo that command into the log: in [`src/Runner.Worker/ActionCommandManager.cs`](https://github.com/actions/runner/blob/main/src/Runner.Worker/ActionCommandManager.cs), `AddMaskCommandExtension` has `public bool OmitEcho => true;`, and the runner echoes a command's line only when `!extension.OmitEcho`. When GitHub refuses a request, Cutter writes the request and GitHub's status, and nothing of GitHub's answer.
+
+## npm
+
+Cutter's [npm workflow](../reference/npm.md) publishes your packages with [trusted publishing](https://docs.npmjs.com/trusted-publishers), so you store no npm token. Its job asks GitHub for a token that GitHub signs for that job, and npm gives a token for one package in exchange, when the package has a trusted publisher that matches the job. npm says that such a token lasts about an hour, and no request of Cutter's ends one sooner. npm itself publishes in that job, since it signs where a package was built. So its process, and no other that Cutter starts, has the token that asks GitHub for the job's token in its environment, where npm reads it. The run's token never reaches npm.
+
+npm compares your repository, the file name of your CI workflow, and the environment. It doesn't compare Cutter's workflow, as RubyGems.org does. So any job of your CI workflow that has `id-token: write` can publish the package, with any content, in a run for any branch or tag. Grant `id-token: write` on the `npm` job alone, and to limit it to the runs you choose, keep the job in an environment: [Let only some runs publish](../how-to/publish-to-npm.md#let-only-some-runs-publish).
+
+`cutter connect npm`, which you run on your computer to set packages up, uses the npm there. When you are logged in, npm uses that login. When you aren't, `cutter` has you log in, keeps the login in a folder that only you can open, and ends it when it is done, so that no other program on your computer can use it. The one-time code of your second factor is in a file there while npm reads it, and never in a command line. A computer that loses power, or a `cutter` that is killed with no chance to clean up, leaves that folder and the login behind: end the login at [npmjs.com](https://www.npmjs.com/settings/~/tokens).
+
+npm takes a version only once, so a version once published can't be replaced. Once Cutter has published one, no token has to be able to publish the package any more, and npm recommends [turning that off](https://docs.npmjs.com/trusted-publishers) in the package's settings.
 
 ## RubyGems.org
 

@@ -148,8 +148,8 @@ In PowerShell, `$env:Path = "$PWD\cutter-x64-mingw-ucrt;$env:Path"` does the sam
 
 ## Upgrade or remove it
 
-To upgrade, download the newer release's archive, check it, unpack it, and put its folder where the old one was. To remove `cutter`, delete its folder, and take it off your `PATH`. `cutter` keeps nothing outside its folder: the only file it writes is the settings file `cutter init` writes in your repository.
+To upgrade, download the newer release's archive, check it, unpack it, and put its folder where the old one was. To remove `cutter`, delete its folder, and take it off your `PATH`. `cutter` keeps nothing outside its folder but the settings file that `cutter init` writes in your repository.
 
 ## Next
 
-[Set up a project with `cutter init`](cutter-init.md) writes `.config/cutter.yml` for a project, and [The command line](../reference/cli.md) lists every command, option, and exit status.
+[Set up a project with `cutter init`](cutter-init.md) writes `.config/cutter.yml` for a project. [Push your gem to RubyGems.org](push-gems.md) and [Publish your packages to npm](publish-to-npm.md) set up a package registry with `cutter connect`. [The command line](../reference/cli.md) lists every command, option, and exit status.

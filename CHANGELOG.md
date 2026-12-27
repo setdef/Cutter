@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Cutter publishes your packages to npm. A job that calls the npm workflow, `npm.yml`, publishes the `.tgz` files that your CI run built with each release, whatever its version, with no npm token stored and nobody approving anything. It publishes the packages of an app's platforms before the main one, and nothing when npm doesn't trust your workflow with each of them. A pre-release never becomes `latest`. It takes packages that anyone may install, not restricted ones. A release it can't publish gets one issue with what to do: [Publish your packages to npm](docs/how-to/publish-to-npm.md), [The npm workflow](docs/reference/npm.md).
+- `cutter connect npm` sets your packages up on npm from your computer, however many there are. It has npm trust your CI workflow, and puts a placeholder on npm for each package that isn't there yet, which no package manager installs. When it had to log you in, it logs you out again at its end. Release within 2 days, or npm forgets the setup and you run it again: [`cutter connect`](docs/reference/cli.md#npm).
 - The RubyGems.org workflow can say what it would publish without publishing it. Give its `artifact` input the name of the artifact with your gems. In a run that released nothing, the summary then has a line for each gem, and says which RubyGems.org has already: [See what Cutter would publish](docs/how-to/push-gems.md#see-what-cutter-would-publish).
 
 ### Changed

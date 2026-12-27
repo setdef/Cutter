@@ -117,7 +117,17 @@ SPDX-SnippetCopyrightText: 2026 setdef
 
 Change nothing else in the section. Cutter still reads the heading as the record of `0.4.1`, so no run records `0.4.1` again.
 
-Tell the people who depend on your project wherever they hear of your releases, so that anyone who pinned `0.4.1` exactly moves to `0.4.2`.
+Tell the people who depend on your project wherever they hear of your releases, so that anyone who pinned `0.4.1` exactly moves to `0.4.2`. When your project is on npm, have npm warn whoever installs `0.4.1`, with [`npm deprecate`](https://docs.npmjs.com/cli/v11/commands/npm-deprecate):
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```sh
+npm deprecate invoice@0.4.1 "Rounds totals to cents by mistake. Use 0.4.2."
+```
+<!-- SPDX-SnippetEnd -->
 
 ## If you push tags yourself
 

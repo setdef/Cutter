@@ -30,6 +30,15 @@ Every option of every command is parsed on every line, because `OptionParser` pe
 - **The repository's name from GitHub.** RubyGems.org compares it with the one in the job's token, case included, and a clone's remote may spell it otherwise.
 - **RubyGems' own listener for a security key.** RubyGems.org's page says that it took the key only once the person's computer has answered it on a local port. The listener comes with Ruby, though not as a documented API, so a new Ruby may move it. `cutter` takes the code from RubyGems.org's API alone, since Safari gives the listener none.
 
+The reasons for how npm fills it in ([setdef/Cutter#280](https://github.com/setdef/Cutter/issues/280)):
+
+- **A placeholder for a package that npm doesn't have.** npm trusts a workflow only for a package that is there, and forgets the trust when the workflow publishes nothing within 2 days. Publishing the real files from the person's computer lost: CI would have nothing left to publish, and the trust would end before the next release. `npm stage` lost: its placeholder is as public, and a person approves each version. The placeholder needs a version of itself that never comes, since that stops every package manager tried, where pnpm installed one for a system that no computer has.
+- **The person's npm, not requests of Cutter's.** It has their login, and the login's requests aren't in npm's API reference. `npm trust` refuses an option it doesn't know, so npm gets its settings from its environment, which holds paths alone.
+- **The second factor through npm's JSON answer.** npm asks on a terminal only when its output is one, where `cutter` has to read that output. Its JSON error has the link for the person and the address of the code instead. The code goes into a file that npm reads as its global settings, since a command line is open to other users.
+- **A publisher that no version came from is replaced.** npm's list doesn't say which are past, and public package data has the ID of the publisher that each version came from. Replacing one that still counts only starts its 2 days again.
+- **A look with the person's login before a placeholder.** npm answers a stranger that it doesn't have a package which only some accounts may install. A placeholder published with `--tag latest` would then take the `latest` of a package that is in use, since npm holds that tag back only from a version that gives no tag.
+- **`dist/` only for a name that the project still has.** Old builds stay there, and a name on npm can't be taken back.
+
 ## Exit statuses
 
 `cutter` tells three answers apart, as `grep` and `diff` do: no problem, a problem in the repository's files, and no answer at all, such as for a mistyped option. So a CI job tells a broken settings file from a typo in the job's workflow. With two statuses, the job couldn't tell them apart, and no reader of `cutter`'s status needs those of `sysexits.h`. When `init` refuses to write over a file, or to write a file with no setting, it ends with 1: the command line was right, and what stops it is in the repository.
@@ -56,7 +65,8 @@ Every option of every command is parsed on every line, because `OptionParser` pe
 
 - **Coverage after one test file.** SimpleCov holds every file to 100%, so a run of one test file reports the rest below it. Read coverage only from the whole suite.
 - **`exe/cutter` has no coverage.** A child Ruby runs it, outside SimpleCov, which is why it holds none of the decisions.
-- **What only RubyGems.org shows.** The tests answer for RubyGems.org as its source does, so its answers to a sign-in, a security key, a first push, and a new trusted publisher rest on RubyGems.org alone.
+- **What only RubyGems.org shows.** The tests answer for RubyGems.org as its source does, so its answers to a sign-in, a security key, a first push, and a new trusted publisher rest on RubyGems.org alone. The same holds for npm's: how often it asks for the second factor, whether its skip covers `npm publish`, and that the ID of a trusted publisher in its list is the one in public package data.
+- **npm on Windows is a batch file.** cmd.exe runs it, and acts on some characters inside a quoted word, though Ruby gets each word as an item of a list. So a name in a clone's workflow could start a command, and `cutter` refuses those characters there. Try a change to how `cutter` starts npm on Windows.
 - **Windows.** A backslash in a changelog path means another file there, making a symbolic link needs a right an account may lack, and `init --force` renames one file over another. Run the path, link, and file-writing tests on Windows when you change them.
 - **A check, then a rename.** `init` checks that the settings file is absent, then renames its new file into place, so it replaces a file that another program makes between the two.
 - **The stamped lines.** The build replaces the `VERSION` and `COMMIT` lines of `lib/cutter/command_line/dispatch.rb` in the copy as whole lines, and stops when either is missing. Rename or move either and change `tasks/app_source.rb` with it.

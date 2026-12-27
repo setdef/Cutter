@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "English"
+require_relative "../npm_account/channel"
 require_relative "connect"
 require_relative "console"
 require_relative "dispatch"
@@ -24,7 +25,8 @@ module Cutter
       PIPE_CLOSED = 141
 
       COMMANDS = {
-        "connect" => Connect.new({ "rubygems" => RubyGemsChannel.new }), "init" => Init.new, "lint" => Lint.new
+        "connect" => Connect.new({ "npm" => NpmAccount::Channel.new, "rubygems" => RubyGemsChannel.new }),
+        "init" => Init.new, "lint" => Lint.new
       }.freeze
 
       def initialize(env, out, err, input, commands: COMMANDS)

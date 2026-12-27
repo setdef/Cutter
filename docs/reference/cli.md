@@ -1,8 +1,8 @@
 # The command line
 
-`cutter` is Cutter's command line, which you run on your computer or in your CI. `cutter lint` checks `.config/cutter.yml`, the settings file Cutter's workflows read, and each changelog it lists, by the rules those workflows apply to them, so that a file `cutter lint` passes is one the workflows can use. `cutter init` writes `.config/cutter.yml` for a project that has none, and lists the inputs to delete from your workflows, or the jobs to add to them. `cutter connect` sets up a package registry, such as RubyGems.org, to take your releases from your CI workflow. Cutter publishes `cutter` as an archive for each platform with each release: [Get the command line](../how-to/get-cutter.md).
+`cutter` is Cutter's command line, which you run on your computer or in your CI. `cutter lint` checks `.config/cutter.yml`, the settings file Cutter's workflows read, and each changelog it lists, by the rules those workflows apply to them, so that a file `cutter lint` passes is one the workflows can use. `cutter init` writes `.config/cutter.yml` for a project that has none, and lists the inputs to delete from your workflows, or the jobs to add to them. `cutter connect` sets up a package registry, RubyGems.org or npm, to take your releases from your CI workflow. Cutter publishes `cutter` as an archive for each platform with each release: [Get the command line](../how-to/get-cutter.md).
 
-`cutter` reads your repository's files on disk, and asks git for the repository's root, its files, its tags, and, for `cutter connect`, the address of its remote `origin`. `cutter connect` is the one command that uses the network. No command needs a GitHub token. The same rules apply on a person's computer and in a CI job.
+`cutter` reads your repository's files on disk, and asks git for the repository's root, its files, its tags, and, for `cutter connect`, the address of its remote `origin` and whether a file has a package's name. `cutter connect` is the one command that uses the network. No command needs a GitHub token. The same rules apply on a person's computer and in a CI job.
 
 This page describes the `cutter` of the release whose documentation you are reading. `cutter --version` shows which release yours came from, and `cutter --help`, or `cutter help COMMAND`, shows the help of yours.
 
@@ -370,9 +370,9 @@ Cutter's workflows read only `.config/cutter.yml` at the root, so a file elsewhe
 cutter connect CHANNEL [PACKAGE...] [OPTION...]
 ```
 
-Sets up CHANNEL, a package registry, to take your project's releases from your CI workflow, so that nobody does anything for a version. You run it once for a project, and again after you add a package. CHANNEL is `rubygems`, for [RubyGems.org](#rubygemsorg).
+Sets up CHANNEL, a package registry, to take your project's releases from your CI workflow, so that nobody does anything for a version. You run it once for a project, and again after you add a package. CHANNEL is `npm`, for [npm](#npm), or `rubygems`, for [RubyGems.org](#rubygemsorg).
 
-It takes what it needs from your clone: the repository, from the remote `origin`, and the job that calls Cutter's workflow for the channel, from the files in `.github/workflows`, and your packages, from `.config/cutter.yml`, as these files are on disk, committed or not. When several jobs call it, they have to give it the same environment. With no such job, it stops, and says to add one.
+It takes what it needs from your clone: the repository, from the remote `origin`, and the job that calls Cutter's workflow for the channel, from the files in `.github/workflows`, as these files are on disk, committed or not. Each channel's section says where it finds your packages. When several jobs call it, they have to give it the same environment. With no such job, it stops, and says to add one.
 
 1. It shows its plan: each package, and what it will do for it.
 2. It asks for what the channel needs from you, such as a password, and starts. It doesn't ask whether to go on. With `-n` or `--dry-run`, it stops after the plan, and asks for nothing.
@@ -380,6 +380,43 @@ It takes what it needs from your clone: the repository, from the remote `origin`
 4. It says what to do next.
 
 Run it again after a problem: it does only what is missing, and changes nothing for a package that is set up. It writes each request on standard error before it makes it. However it ends, it keeps no login or key.
+
+### npm
+
+```text
+cutter connect npm [PACKAGE...]
+```
+
+For each package, it has npm trust your CI workflow to publish it, as Cutter's [npm workflow](npm.md) needs. A package that npm doesn't have gets a placeholder first, since npm trusts a workflow only for a package that it has. [Publish your packages to npm](../how-to/publish-to-npm.md) walks through a run.
+
+```text
+cutter connect npm will, for acme/invoice and its workflow ci.yml:
+  @acme/invoice-linux-x64  put a placeholder on npm, and have npm trust ci.yml to publish it
+  @acme/invoice            have npm trust ci.yml to publish it
+```
+
+**The packages** are the first of these that applies:
+
+1. Each PACKAGE you give: a package's name, or the `.tgz` file of an app's main package, from which `cutter` also takes the packages of its platforms.
+2. The `package.json` at the repository's root, unless it has `"private": true`.
+3. The `.tgz` files in `dist/`, where `fledge build` writes them. `cutter` takes those with the highest version, which have to be one main package and the packages it needs. Its name has to be in a file that git tracks, other than Markdown, so that an old build doesn't put a name on npm that your project gave up.
+
+Otherwise, it stops, and says to build first or to give a name. The packages that a package needs are those it requires, in `dependencies` or `optionalDependencies`, at exactly its own version.
+
+**The placeholder** is version `0.0.0-setup` of the package. Its description and its page say that no version is out yet. It depends on a version of itself that doesn't exist, so npm, pnpm, and Yarn stop with an error instead of installing it. Your first release becomes `latest` in its place. Anyone may see it.
+
+**A restricted package,** which only some accounts may install, `cutter` doesn't set up, since the workflow [can't publish one](npm.md#restricted-packages). It stops when the `publishConfig.access` of the package it reads is `restricted`. For one that npm shows only to you, it says so once you are logged in, and changes nothing, though the plan lists a placeholder for it.
+
+**The trusted publisher** has your repository's name as GitHub writes it, the file name of the workflow that calls Cutter's, and the job's `environment`. It may publish a version directly, so none waits for an approval. npm forgets one through which nothing is published within 2 days, and its list doesn't say which are past. So `cutter` replaces a publisher for your workflow that no version has come from, which starts the 2 days again, and leaves alone one that a version came from. It never touches a publisher for another workflow, repository, or environment.
+
+**What it asks for** is your second factor, which npm wants before it changes anything. `cutter` shows a link to open in your browser within 10 minutes. After that, it sets up no further package. Choose there to skip it for the next 5 minutes, or npm asks again for each request. An account whose second factor is an authenticator app may get a question for a code instead.
+
+**Your login** stays as it is when you are logged in to npm on this computer, and the plan says so. When you aren't, `npm login` opens in the terminal, and `cutter` logs you out again at its end, also when you stop it. That login is in a folder that only you can open and that `cutter` deletes, never in your `.npmrc`.
+
+It runs the `npm` on your computer, which has to be 11.15.0 or later, and it writes each command of npm's on standard error first. npm reads your settings, but not those of the project. On Windows, `cutter` refuses a workflow file or an `environment` whose name has a `"`, a `%`, or a `^`, on which Windows acts when it starts npm. For a private repository, GitHub doesn't show `cutter` the name, so it takes the one in the address of your remote, and says so: check that its letters' case is GitHub's.
+
+> [!WARNING]
+> **A placeholder stays on npm.** When npm takes it and then refuses the trusted publisher, the package is there with nothing in it until you run the command again and release a version.
 
 ### RubyGems.org
 
@@ -406,6 +443,30 @@ cutter connect rubygems will, for acme/invoice and its workflow ci.yml:
 It needs a terminal, so it doesn't run in CI. It reads your releases without a token, so it can't set up a private repository: [Set up a gem on the website](../how-to/push-gems.md#set-up-a-gem-on-the-website).
 
 ### Examples
+
+See what `cutter connect` would do on npm, and change nothing:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```sh
+cutter connect npm --dry-run
+```
+<!-- SPDX-SnippetEnd -->
+
+Set up an app and its platforms from the main package that you built:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```sh
+cutter connect npm dist/invoice-0.4.0.tgz
+```
+<!-- SPDX-SnippetEnd -->
 
 See what `cutter connect` would do on RubyGems.org, and change nothing:
 
@@ -626,7 +687,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ## What it doesn't do
 
 - It doesn't use the network, except for `cutter connect`, and doesn't need a GitHub token.
-- `cutter connect` doesn't write a workflow or commit anything, and doesn't remove a trusted publisher.
+- `cutter connect` doesn't write a workflow or commit anything, and doesn't remove a trusted publisher that a version came from. On npm, it replaces one of your workflow's that none did.
 - It doesn't run anything your settings hold, such as the `record-command`.
 - `cutter init` doesn't write a workflow, or any file but the settings file and the folders on its path. It moves only the inputs whose settings Cutter's workflows can read from the settings file.
 - It doesn't give a line or column for a problem about a whole file.
