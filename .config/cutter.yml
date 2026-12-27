@@ -6,12 +6,6 @@
 # and proves none of Cutter's record commits.
 title: Cutter
 
-# Holds every release of trunk until setdef/Cutter#277 has been tried on GitHub
-# in a repository whose mainline branch is main: a release, a fix carried to a
-# release line, a build cop's revert, and a rename. A push that takes this line
-# out lets the releases go on.
-release-without-tag: false
-
 # Each release of Cutter's pages has to show that release. These entries cover
 # every page under docs/ and the README, so an example added later needs no
 # entry: a line that ends in a call of a workflow, and under docs/ also a call
