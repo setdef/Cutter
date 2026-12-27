@@ -1,8 +1,11 @@
 # frozen_string_literal: true
 
+require "support/recipe_example"
 require "cutter/homebrew/formula"
 
 module InvoiceFormula
+  extend RecipeExample
+
   # A formula as a person writes it, for the release 1.2.0 of acme/invoice.
   # Each hash is one letter, repeated.
   TEXT = <<~RUBY.freeze
@@ -36,12 +39,10 @@ module InvoiceFormula
       end
     end
   RUBY
+  RECIPE = Cutter::Homebrew::Formula
+  AT = "Formula/%s.rb"
   PATH = "Formula/invoice.rb"
   FILES = %w[invoice-arm64-darwin.tar.gz invoice-x86_64-linux.tar.gz].freeze
-
-  def self.of(text = TEXT, name: "invoice") = Cutter::Homebrew::Formula.new("Formula/#{name}.rb", text)
-
-  def self.with(old, new) = of(TEXT.gsub(old, new))
 
   def self.stating(*lines) = of("class Invoice < Formula\n#{lines.map { "  #{it}\n" }.join}end\n")
 

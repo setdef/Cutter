@@ -387,6 +387,10 @@ module Cutter
       # Returns the tap's formulas, but for a symbolic link.
       def recipes: () -> Array[Formula]
 
+      # Returns `found`: a formula that stays at older versions says which in
+      # its name.
+      def following: (Array[Recipes::_Recipe] found, Recipes::Release release) -> Array[Recipes::_Recipe]
+
       # Returns the first formula of each program that `release` has archives
       # of. Raises Unpublishable as FirstFormula#formula does.
       def first: (Recipes::Release release) -> Array[Formula]

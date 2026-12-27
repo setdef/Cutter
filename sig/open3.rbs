@@ -15,4 +15,9 @@ module Open3
   # As capture2e, with standard output and standard error apart.
   def self?.capture3: (env env, *String command, chdir: String) -> [String, String, Process::Status]
                     | ...
+
+  # As capture3, in this process's folder, and with none of its environment but
+  # `env` when `unsetenv_others` is true.
+  def self?.capture3: (env env, *String command, unsetenv_others: bool) -> [String, String, Process::Status]
+                    | ...
 end

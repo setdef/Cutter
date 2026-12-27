@@ -32,7 +32,9 @@ module Cutter
 
       private
 
-      def behind = found.select { it.standing(@release).behind?(@release.version) }
+      def behind
+        @shelf.following(found, @release).select { it.standing(@release).behind?(@release.version) }
+      end
     end
   end
 end

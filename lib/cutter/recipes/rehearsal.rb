@@ -16,7 +16,7 @@ module Cutter
       def lines
         return Newcomers.new(@shelf, @release).to_a.map { first(it) } if @found.empty?
 
-        @found.map { said(it.at(@release), it) }
+        @shelf.following(@found, @release).map { said(it.at(@release), it) }
       end
 
       private

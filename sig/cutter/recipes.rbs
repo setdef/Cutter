@@ -32,6 +32,10 @@ module Cutter
       # Returns its recipes.
       def recipes: () -> Array[_Recipe]
 
+      # Returns those of `found`, the project's recipes there, that follow its
+      # releases, of which `release` is one.
+      def following: (Array[_Recipe] found, Release release) -> Array[_Recipe]
+
       # Returns the first recipe of each program that `release` has files of.
       def first: (Release release) -> Array[_Recipe]
 
@@ -198,6 +202,9 @@ module Cutter
       # Returns the highest version, or an empty text for none.
       def to_s: () -> String
 
+      # Returns the highest version, or nil for none.
+      def version: () -> Version?
+
       # Returns whether the recipe has the project at all.
       def any?: () -> bool
 
@@ -207,8 +214,6 @@ module Cutter
 
       @versions: Array[Version]
       @line: Array[String]
-
-      private def version: () -> Version?
 
       private def takes?: (Version version) -> bool
     end
@@ -257,6 +262,9 @@ module Cutter
       # Returns `name`, the name of a file of the release of `version`, with
       # this release's version in place of that one.
       def renamed: (String name, Version version) -> String
+
+      # Returns `name` renamed from each of `versions` in turn.
+      def renamed_all: (String name, Array[Version] versions) -> String
 
       # Returns the SHA-256 of the file `name`, in hexadecimal digits. Raises
       # Unpublishable when the release has no such file, or GitHub gives no
@@ -496,6 +504,9 @@ module Cutter
 
       # Returns no fault.
       def self.faults_apart: (String _name) -> Array[String]
+
+      # Returns no fault of a recipe's file.
+      def self.faults: (String _file) -> Array[String]
     end
 
     # A recipe on trial in the checkout, before it takes another's place.

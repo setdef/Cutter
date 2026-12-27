@@ -1,0 +1,346 @@
+module Cutter
+  # What Cutter's Scoop workflow needs of manifests, buckets, and Scoop.
+  module Scoop
+    # What Cutter says and files of Scoop.
+    CHANNEL: Recipes::Channel
+
+    # A value of a JSON text, in its place.
+    class JsonNode
+      # Returns the node of `word`, a string, a number, or a name.
+      def self.of: (JsonWords::Word word) -> JsonNode
+
+      # Holds `value`, whose text starts at the byte `start`, and for a string,
+      # is `length` bytes long.
+      def initialize: (untyped value, Integer start, Integer length) -> void
+
+      # The value: a Hash or an Array of nodes, a String, a number, or nil.
+      attr_reader value: untyped
+
+      # Returns the member `key` of an object, or nil.
+      def []: (String key) -> JsonNode?
+
+      # Returns the items of a list, or the value alone, as Scoop reads a
+      # string where it takes a list too.
+      def items: () -> Array[JsonNode]
+
+      # Returns the string, or an empty one for another kind of value.
+      def text: () -> String
+
+      # Returns the edit that puts what the block makes of the string in its
+      # place, or none when that is the string as it is.
+      def restated: () { (String text) -> String } -> Array[Recipes::Edit]
+
+      # Returns the edit that puts the string `other` in this string's place.
+      def edit: (String other) -> Recipes::Edit
+
+      @value: untyped
+      @start: Integer
+      @length: Integer
+    end
+
+    # The words of a JSON text, taken one by one.
+    class JsonWords
+      # Matches each word of a JSON text, and captures it.
+      APART: Regexp
+
+      # Matches what is between two words.
+      BLANK: Regexp
+
+      # A word of the text, with the place of its first byte.
+      class Word < Data
+        # Holds the parts.
+        def self.new: (String text, Integer start) -> Word
+
+        # The word, as bytes.
+        attr_reader text: String
+
+        # The place of its first byte.
+        attr_reader start: Integer
+      end
+
+      # Holds the words of `text`, a JSON text.
+      def initialize: (String text) -> void
+
+      # Returns the next word, and takes it off.
+      def take: () -> Word
+
+      # Takes the words of a list or an object, up to and with `closing`, and
+      # returns what the block returns at each item.
+      def separated: [T] (String closing) { () -> T } -> Array[T]
+
+      @words: Array[Word]
+
+      private def ahead?: (String mark) -> bool
+    end
+
+    # A JSON text, read with the place of each value.
+    class JsonReading
+      # What some editors write at the start of a file.
+      MARK: String
+
+      # What reads each value that holds others, by the mark it starts with.
+      HOLDERS: Hash[String, Symbol]
+
+      # Returns the value of `text`, or nil when it is no JSON.
+      def self.of: (String text) -> JsonNode?
+
+      # Reads the values that `words` are.
+      def initialize: (JsonWords words) -> void
+
+      # Takes the next value off the words.
+      def value: () -> JsonNode
+
+      @words: JsonWords
+
+      private def object: () -> Hash[String, JsonNode]
+
+      private def list: () -> Array[JsonNode]
+
+      private def member: () -> [String, JsonNode]
+    end
+
+    # A part of a manifest that Scoop reads for a computer: the manifest
+    # itself, or what it has for one processor.
+    class Section
+      # What Cutter says of an address with no hash.
+      UNPAIRED: String
+
+      # Holds the part that `node` is.
+      def initialize: (JsonNode node) -> void
+
+      # Returns each address of the releases of the package that `release` is
+      # of, with its hash.
+      def sources_of: (Recipes::Release release) -> Array[Recipes::Source]
+
+      # Returns the edits that give each folder that Scoop takes out of an
+      # archive the version of `release`, in place of each of `before`.
+      def folder_edits: (Recipes::Release release, Array[Version] before) -> Array[Recipes::Edit]
+
+      @node: JsonNode
+
+      private def strings: (String key) -> Array[JsonNode?]
+    end
+
+    # A manifest in a bucket.
+    class Manifest
+      include Recipes::Written
+
+      # Holds the manifest at `path` in its bucket, whose text is `text`.
+      def initialize: (String path, String text) -> void
+
+      # The manifest's path in its bucket.
+      attr_reader path: String
+
+      # The manifest's text.
+      attr_reader text: String
+
+      # Returns the versions of the project that `release` is of: those of its
+      # addresses, and the manifest's own, or none without such an address.
+      def standing: (Recipes::Release release) -> Recipes::Standing
+
+      # Returns the manifest with the version, addresses, hashes, and folders
+      # of `release`, and every other byte as it is. Raises Unpublishable when
+      # Cutter can't.
+      def at: (Recipes::Release release) -> Manifest
+
+      @content: Content
+    end
+
+    # What a manifest says, where Cutter reads and changes it.
+    class Content
+      # Holds `root`, the manifest's value, or nil for a file that is no JSON.
+      def initialize: (JsonNode? root) -> void
+
+      # Returns each address of the releases of the package that `release` is
+      # of, with its hash.
+      def sources_of: (Recipes::Release release) -> Array[Recipes::Source]
+
+      # Returns the version that the manifest states, or none when it states
+      # none that Cutter can read.
+      def stated: () -> Array[Version]
+
+      # Returns the edits that give the manifest the version, addresses,
+      # hashes, and folders of `release`. Raises Unpublishable when Cutter
+      # can't.
+      def edits: (Recipes::Release release) -> Array[Recipes::Edit]
+
+      @root: JsonNode?
+
+      private def sections: () -> Array[Section]
+
+      private def versions: (Recipes::Release release) -> Array[Recipes::Edit]
+
+      private def version: () -> JsonNode?
+    end
+
+    # The manifest that Cutter writes for a program with none in the bucket.
+    # docs/contributors/design/release.md says how to check its shape.
+    class FirstManifest
+      # Scoop's name for the processor of each archive, by the end of its name.
+      ARCHITECTURES: Hash[String, String]
+
+      # Matches the name of such an archive.
+      FORM: Regexp
+
+      # What Scoop writes for a license that nobody states.
+      UNKNOWN: String
+
+      # Returns the first manifest of each program that `release`, a release of
+      # `project`, has archives of.
+      def self.all: (Recipes::Project project, Recipes::Release release) -> Array[FirstManifest]
+
+      # Returns the platforms of each program among the file names `names`.
+      def self.programs: (Array[String] names) -> Hash[String, Array[String]]
+
+      # Holds the first manifest of `program`, with archives for `platforms`.
+      def initialize: (Recipes::Project project, Recipes::Release release, String program, Array[String] platforms) -> void
+
+      # Returns the manifest, in `folder` of the bucket, or beside the bucket's
+      # other files. Raises Unpublishable as Recipes::Release#digest does.
+      def manifest: (String? folder) -> Manifest
+
+      @project: Recipes::Project
+      @release: Recipes::Release
+      @program: String
+      @platforms: Hash[String, String]
+
+      private def content: () -> Hash[String, untyped]
+
+      private def description: () -> Hash[String, String]
+
+      private def downloads: () -> Hash[String, Hash[String, String]]
+
+      private def download: (String folder) -> Hash[String, String]
+    end
+
+    # The check of the manifests of a bucket: Validator, or Recipes::Unchecked.
+    interface _Validator
+      # Returns what the check finds in the manifest in `file`.
+      def faults: (String file) -> Array[String]
+    end
+
+    # Scoop's validator, run by pwsh.
+    class Validator
+      # The script that loads Scoop's validator.
+      SCRIPT: String
+
+      # The variables that pwsh gets, and no others.
+      VARIABLES: Hash[String, String]
+
+      # pwsh's options before the script.
+      OPTIONS: Array[String]
+
+      # Yields the validator of the copy of Scoop in `scoop`, run by `program`,
+      # whose home folder is gone once the block returns.
+      def self.with: [T] (String program, String scoop, IO | StringIO log) { (Validator validator) -> T } -> T
+
+      # Runs `program` with the home folder `home`, and writes what it does in
+      # `log`.
+      def initialize: (String program, String scoop, String home, IO | StringIO log) -> void
+
+      # Returns what Scoop's validator finds in the manifest in `file`.
+      def faults: (String file) -> Array[String]
+
+      @command: Array[String]
+      @home: String
+      @log: IO | StringIO
+    end
+
+    # What the script of Scoop's validator writes of a manifest.
+    class ValidatorOutput
+      # Matches an error of the validator's: what it says, and its line.
+      ERROR: Regexp
+
+      # Matches what it says of a file that is no JSON.
+      UNREAD: Regexp
+
+      # What Cutter says of a check that said nothing it can read.
+      NOTHING: String
+
+      # Returns the errors that `out`, what the script wrote, lists, or nil when
+      # it is no list of them.
+      def self.errors: (String out) -> Array[String]?
+
+      # Returns the fault that `error`, one of them, states.
+      def self.fault: (String error) -> String
+
+      # Holds what the script wrote, `out`, and whether it succeeded.
+      def initialize: (String out, bool passed) -> void
+
+      # Returns each fault, once. Raises Unpublishable when the check gave no
+      # answer that Cutter can read.
+      def faults: () -> Array[String]
+
+      @out: String
+      @passed: bool
+
+    end
+
+    # Where a bucket has its manifests, and where a new one goes.
+    class Layout
+      # The folder where Scoop looks for manifests, when it is there.
+      FOLDER: String
+
+      # Holds the folder `root`, a bucket's files.
+      def initialize: (String root) -> void
+
+      # Returns the path of each JSON file that Scoop may take for a manifest.
+      def paths: () -> Array[String]
+
+      # Returns the folder for a new manifest, or nil for one beside the
+      # others.
+      def home: () -> String?
+
+      @root: String
+
+      private def folder: () -> String?
+    end
+
+    # A bucket, checked out.
+    class Bucket
+      # Holds the bucket in `checkout`, whose manifests `validator` checks, for
+      # `project`.
+      def initialize: (Checkout checkout, _Validator validator, Recipes::Project project) -> void
+
+      # The bucket's checkout.
+      attr_reader checkout: Checkout
+
+      # Returns the bucket's manifests, but for a symbolic link.
+      def recipes: () -> Array[Manifest]
+
+      # Returns the first manifest of each program that `release` has archives
+      # of. Raises Unpublishable as FirstManifest#manifest does.
+      def first: (Recipes::Release release) -> Array[Manifest]
+
+      # Returns those of `found` at the highest version among them. One that
+      # is behind stays where someone keeps it.
+      def following: (Array[Recipes::_Recipe] found, Recipes::Release release) -> Array[Recipes::_Recipe]
+
+      # Returns whether Scoop's validator finds nothing in `manifest`.
+      def sound?: (Recipes::_Recipe manifest) -> bool
+
+      # Returns what Scoop's validator finds in `manifest`.
+      def faults: (Recipes::_Recipe manifest) -> Array[String]
+
+      @validator: _Validator
+      @project: Recipes::Project
+
+      private def layout: () -> Layout
+    end
+
+    # The bucket of a run.
+    class Buckets
+      # Checks the bucket out of `repositories` in `folder`, whose manifests
+      # `validator` checks.
+      def initialize: (Recipes::_Repositories repositories, _Validator validator, String folder) -> void
+
+      # Returns the bucket in `repository`, for the project `project`. Raises
+      # Unpublishable as Recipes::Repositories does.
+      def shelf: (String repository, String project) -> Bucket
+
+      @repositories: Recipes::_Repositories
+      @validator: _Validator
+      @folder: String
+    end
+  end
+end

@@ -23,6 +23,8 @@ module Cutter
 
       def first(release) = FirstFormula.all(@project, release).map { it.formula(folder || home) }
 
+      def following(found, _release) = found
+
       def sound?(formula) = @audit.sound?(formula.name)
 
       def faults(formula) = @audit.faults_apart(formula.name)

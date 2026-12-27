@@ -30,6 +30,8 @@ module Cutter
         name.gsub(/(?<![\d.])#{Regexp.escape(version.to_s)}(?!\d)/, self.version.to_s)
       end
 
+      def renamed_all(name, versions) = versions.reduce(name) { |current, version| renamed(current, version) }
+
       def digest(name)
         file = @files.find { it.name == name } or raise Unpublishable, "the release #{tag} has no file #{name}"
         stated = file.digest.to_s

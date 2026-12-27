@@ -10,6 +10,8 @@ module Cutter
 
       def to_s = version.to_s
 
+      def version = @versions.max
+
       def any? = @versions.any?
 
       def behind?(version)
@@ -18,8 +20,6 @@ module Cutter
       end
 
       private
-
-      def version = @versions.max
 
       def takes?(version) = version.to_s.split(".").first(@line.size) == @line
     end
