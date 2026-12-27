@@ -25,6 +25,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When a release failed after its tag was made, running all the jobs of the run again finishes it, also once a revert or `release-without-tag: false` has landed. The cut workflow gave nothing to build then.
 - A `release` job that can't download the record of the run's cut releases nothing, and says to run it again. It took the run for one without a cut, and wrote the version in a commit on trunk.
 
+## [2.10.3] - 2026-12-27
+
+### Fixed
+
+- `cutter connect homebrew`, `cutter connect scoop`, and their jobs no longer write a first formula or manifest of an archive whose name has the release's version before the platform, such as `invoice-kit-0.4.0-arm64-darwin.tar.gz`. When that leaves nothing to write, they say to name the archive without the version, or to write the first one by hand: [The first formula](docs/reference/homebrew.md#the-first-formula), [The first manifest](docs/reference/scoop.md#the-first-manifest).
+- On a `bisect/` branch, the proven-commit workflow outputs `proven` as `false`, so your jobs do their work where the build cop tries a commit. You need no condition of your own for that: [When a commit proves nothing new](docs/reference/proven.md#when-a-commit-proves-nothing-new).
+- `cutter connect` and `cutter init` read a workflow that has YAML anchors and aliases, as GitHub does. `.config/cutter.yml` still can't have them.
+- A Scoop manifest follows your releases when its addresses end in a fragment, such as `invoice-1.2.0.zip#/dl.zip`, and keeps the fragment. Before, a manifest with only such addresses never moved, and one with another address too got the new version beside the old address and hash.
+- Scoop, WinGet, and Homebrew follow a version that comes after a period in a file's name, such as `Invoice.Setup.0.3.0.x64.exe`, as GitHub writes a space.
+- WinGet takes a setup program whose name joins the word to another, such as `InvoiceSetup-x64.exe`.
+- `cutter connect homebrew` and `scoop` no longer delete each other's deploy key in a repository that is both a tap and a bucket. Each channel's key has a title of its own. If your project has such a repository, run both commands again.
+- The issue for a release that can't go to WinGet no longer closes just because you published a newer release. It closes once Microsoft has merged the release, or once a request with a later version is open or merged. Reopen an issue that closed while WinGet still lacked your release, if no later version took its place.
+- The plan of `cutter connect winget` says that a person has to agree to Microsoft's Contributor License Agreement as the account that proposes, and that `cutter` doesn't do it for you. Only the text at the end said so.
+
 ## [2.11.0] - 2026-12-27
 
 ### Added
@@ -862,6 +876,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
 [Unreleased]: https://github.com/setdef/Cutter/compare/v2.11.0...HEAD
+[2.10.3]: https://github.com/setdef/Cutter/releases/tag/v2.10.3
 [2.11.0]: https://github.com/setdef/Cutter/releases/tag/v2.11.0
 [2.10.2]: https://github.com/setdef/Cutter/releases/tag/v2.10.2
 [2.10.1]: https://github.com/setdef/Cutter/releases/tag/v2.10.1
