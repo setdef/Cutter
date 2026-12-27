@@ -1,29 +1,29 @@
 ---
 status: accepted
-date: 2026-12-26
-deciders: "[setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54) records the accepted requirement that a passing CI run on trunk releases its commit, while 1.0.0 stays a person's release. [setdef/Cutter#44](https://github.com/setdef/Cutter/issues/44) records the decision that a GitHub App's token takes part only where GitHub refuses the run's token. The project's architect, an AI agent, approved the requirement of [setdef/Cutter#243](https://github.com/setdef/Cutter/issues/243) that a project without an App gets every tag and push that GitHub accepts from the run's token. AI agents chose the rest of the mechanism and built it. No public issue records who weighed the options."
+date: 2026-12-27
+deciders: "[setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54) records the accepted requirement that a passing CI run on trunk releases its commit, while 1.0.0 stays a person's release. [setdef/Cutter#44](https://github.com/setdef/Cutter/issues/44) records the decision that a GitHub App's token takes part only where GitHub refuses the run's token. The project's architect, an AI agent, approved the requirement of [setdef/Cutter#243](https://github.com/setdef/Cutter/issues/243) that a project without an App gets every tag and push that GitHub accepts from the run's token. The architect approved the requirements of [setdef/Cutter#259](https://github.com/setdef/Cutter/issues/259), by which a run may release a commit that it made from the one it tested. AI agents chose the rest of the mechanism and built it. No public issue records who weighed the options."
 ---
 
-# The CI run that tested a commit releases it, with a GitHub App's token only where GitHub refuses the run's token
+# The CI run that tested a commit releases what it built from it, with a GitHub App's token only where GitHub refuses the run's token
 
 ## Context and Problem Statement
 
-A project that nobody tags piles up unreleased commits, and Cutter does such routine work without a person ([the Tao of Cutter](../../../CONTRIBUTING.md#the-tao-of-cutter)). The token GitHub gives each run can't do all of it. GitHub refuses that token a release whose target commit changes a file under `.github/workflows/` compared with the default branch ([REST API endpoints for releases](https://docs.github.com/en/rest/releases/releases)). It also refuses it a branch or a tag at a commit with a workflow file that no branch's tip has ([setdef/Cutter#15](https://github.com/setdef/Cutter/issues/15), setdef/Cutter#243). From 1.0.0 on, Cutter also moves the branch `stable`, and carries fixes onto release branches, some of which it cuts at tags with such files. Which run makes the tag and the release, and with which credential?
+A project that nobody tags piles up unreleased commits, and Cutter does such routine work without a person ([the Tao of Cutter](../../../CONTRIBUTING.md#the-tao-of-cutter)). The token GitHub gives each run can't do all of it. GitHub refuses that token a release whose target commit changes a file under `.github/workflows/` compared with the default branch ([REST API endpoints for releases](https://docs.github.com/en/rest/releases/releases)). It also refuses it a branch or a tag at a commit with a workflow file that no branch's tip has ([setdef/Cutter#15](https://github.com/setdef/Cutter/issues/15), setdef/Cutter#243). Cutter also carries fixes onto release branches, some of which it cuts at tags with such files, and from 1.0.0 on moves the branch `stable`. Which run makes the tag and the release, and with which credential?
 
 ## Decision Drivers
 
-* Every release but 1.0.0 needs no person, unless the project chooses to tag its releases: a passing CI run releases the commit it tested, for each package of a repository of several too ([setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54), [setdef/Cutter#116](https://github.com/setdef/Cutter/issues/116)).
+* Every release but 1.0.0 needs no person, unless the project chooses to tag its releases: a passing CI run releases the commit it tested, or one that Cutter made from it with nothing but the version written ([ADR 0023](0023-a-run-releases-a-commit-of-cutters-that-no-branch-holds-made-on-the-one-it-tested-with-nothing-but-the-version-written.md)), for each package of a repository of several too ([setdef/Cutter#54](https://github.com/setdef/Cutter/issues/54), [setdef/Cutter#116](https://github.com/setdef/Cutter/issues/116)).
 * No second CI run of a commit takes part in its release (setdef/Cutter#54).
-* A release publishes exactly the files CI built and tested for the commit.
-* No release commit lands before the tag, and nobody waits for the tip of a busy trunk.
+* A release publishes exactly the files that run built, once every job of the run has passed.
+* Nobody waits for the tip of a busy trunk.
 * A stored credential that can change workflow files takes part only where GitHub refuses the run's token, and only when the caller gives one (setdef/Cutter#44).
 * A project without an App gets every tag, move of `stable`, version commit, and carried fix that GitHub accepts from the run's token (setdef/Cutter#243).
 * Only a person releases 1.0.0, and GitHub enforces that. From 1.0.0 on, a breaking change raises the major version, and a person settles what goes with that, such as the gem's name on a registry.
-* One workflow serves releases from trunk before 1.0.0 and from `release/X.Y` branches after it.
+* One workflow serves releases from trunk and from `release/X.Y` branches, before 1.0.0 and after it.
 
 ## Considered Options
 
-1. The calling project's CI run that tested a commit releases it, in a job that starts once the run's other jobs have ended, and only when they passed. A run for trunk or a release branch tags its commit when the changelog calls for a version, and a run for a tag that someone pushed, as for 1.0.0, releases that tag. Cutter asks for each tag and push with the run's token, and uses a GitHub App's token only once GitHub has refused one at a commit whose workflow files differ from the default branch's.
+1. The calling project's CI run that tested a commit releases it, in a job that starts once the run's other jobs have ended, and only when they passed. A run for trunk or a release branch tags the commit it built when the changelog calls for a version, and a run for a tag that someone pushed, as for 1.0.0, releases that tag. Cutter asks for each tag and push with the run's token, and uses a GitHub App's token only once GitHub has refused one at a commit whose workflow files differ from the default branch's.
 2. Only the CI run for a pushed tag releases, and a run for a branch only previews.
 3. An early job of the CI run pushes the tag, and the release job releases from it.
 4. A dispatched workflow picks the newest commit whose CI passed, builds its files, and creates the tag and the release together by naming the target commit, with the run's token.
@@ -50,7 +50,7 @@ Confidence: option 1 works on GitHub. With the run's token, runs released [a pus
 ### Consequences
 
 * Good, because a caller who gives no App stores nothing that can rewrite its workflows, and Cutter still releases the tip of trunk and of each release branch, whatever the default branch is.
-* Good, because a release made with the run's token needs no person and no second CI run, and holds the files CI tested.
+* Good, because a release made with the run's token needs no person and no second CI run, and holds the files that the run built.
 * Good, because a tag ruleset on GitHub, not Cutter, keeps the release of 1.0.0 to a person.
 * Bad, because someone has to push the tag of 1.0.0, each tag of a caller that sets `release-without-tag` to `false`, and each major version of a project that chooses pre-releases before it. CI then runs twice for the commit.
 * Bad, for the people who operate a calling project without an App, because once a later push has changed a workflow file, the commit before it isn't released, and its changes wait for a later commit. For the same reason, a release branch can't be cut at a tag with a workflow file that no branch's tip has any more, and the fixes for it wait until a person cuts it.
@@ -62,7 +62,7 @@ Confidence: option 1 works on GitHub. With the run's token, runs released [a pus
 
 These tests fail when the code departs from the decision:
 
-* [`test/cutter/release_command_untagged_test.rb`](../../../test/cutter/release_command_untagged_test.rb) and [`test/cutter/release_command_untagged_hold_test.rb`](../../../test/cutter/release_command_untagged_hold_test.rb), when a run for a branch doesn't tag the commit it tested, or tags it while another job failed.
+* [`test/cutter/release_command_untagged_test.rb`](../../../test/cutter/release_command_untagged_test.rb) and [`test/cutter/release_command_untagged_hold_test.rb`](../../../test/cutter/release_command_untagged_hold_test.rb), when a run for a branch doesn't tag the commit it built, or tags it while another job failed.
 * `test_creates_a_draft_of_the_existing_tag_with_no_target_commit`, in [`test/cutter/github/client_publish_test.rb`](../../../test/cutter/github/client_publish_test.rb), when Cutter sends a target commit with a release.
 * [`test/cutter/release_command_untagged_app_test.rb`](../../../test/cutter/release_command_untagged_app_test.rb), [`test/cutter/version_commit_app_test.rb`](../../../test/cutter/version_commit_app_test.rb), [`test/cutter/stable_move_app_test.rb`](../../../test/cutter/stable_move_app_test.rb), and [`test/cutter/carrier_push_test.rb`](../../../test/cutter/carrier_push_test.rb), when a step that GitHub refused the run's token goes ahead without an App, or doesn't take the App's token with one.
 * [`test/cutter/release_command_untagged_elsewhere_test.rb`](../../../test/cutter/release_command_untagged_elsewhere_test.rb), [`test/cutter/version_commit_run_token_test.rb`](../../../test/cutter/version_commit_run_token_test.rb), [`test/cutter/carrier_run_token_test.rb`](../../../test/cutter/carrier_run_token_test.rb), and [`test/cutter/run_token_try_test.rb`](../../../test/cutter/run_token_try_test.rb), when a step takes the App's token, or holds back for want of an App, where GitHub accepts the run's, or takes the App's token past a refusal for another cause.

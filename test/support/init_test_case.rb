@@ -16,15 +16,15 @@ class InitTestCase < Minitest::Test
   # none of Cutter's, and what it says to do next.
   JOBS = <<~TEXT.freeze
 
-    Add these jobs to your CI workflow, under jobs:, with each job that builds or tests in the release job's needs:
+    Add these jobs to your CI workflow, under jobs:, with each job that tests in the cut job's needs:, and each one that builds or tests in the release job's needs:
 
-      version:
-        uses: setdef/Cutter/.github/workflows/version.yml@#{PIN} # unreleased
+      cut:
+        uses: setdef/Cutter/.github/workflows/cut.yml@#{PIN} # unreleased
         permissions:
-          contents: read
+          contents: write
 
       release:
-        needs: [version]
+        needs: [cut]
         if: ${{ !cancelled() }}
         uses: setdef/Cutter/.github/workflows/release.yml@#{PIN} # unreleased
         permissions:

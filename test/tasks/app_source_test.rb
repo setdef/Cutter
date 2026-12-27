@@ -21,7 +21,7 @@ class AppSourceTest < AppSourceTestCase
     write("0.9.0")
     out, = ScratchRepository.open({ "CHANGELOG.md" => "# Changelog\n" }) { cutter("init", "-C", it, "--dry-run") }
 
-    assert_includes out, "version.yml@v0.9.0\n"
+    assert_includes out, "cut.yml@v0.9.0\n"
   end
 
   def test_stamps_the_commit_that_init_pins_in_a_build_no_release_names

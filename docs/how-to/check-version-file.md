@@ -1,14 +1,14 @@
 # Keep the version files of a project installed from its tag in step
 
-In this guide, you list the files that state your project's version in `.config/cutter.yml`, so that Cutter writes each new version into them before it releases, and the tree of each tag states the version it is tagged as. You need it when people install your project straight from its git tag.
+In this guide, you list the files that state your project's version in `.config/cutter.yml`, so that the tree of each tag states the version it is tagged as. You need it when people install your project straight from its git tag.
 
-You need a CI workflow with a `release` job that calls Cutter's release workflow, and a `version` job that calls Cutter's version workflow, as [Publish what your CI builds](publish-ci-artifacts.md#write-the-version-into-your-project) shows. The examples use a gem, `invoice`, whose `lib/invoice/version.rb` has `VERSION = "0.4.0"`.
+You need a CI workflow with a `release` job that calls Cutter's release workflow, and a `cut` job that calls Cutter's cut workflow, as [Publish what your CI builds](publish-ci-artifacts.md#build-the-commit-that-cutter-cuts) shows. A project that builds nothing to publish needs no other job between the two. The examples use a gem, `invoice`, whose `lib/invoice/version.rb` has `VERSION = "0.4.0"`.
 
 ## Who needs this
 
 Some projects are installed from a tag with no build between the tag and the installer: a gem that its users install with `gem "invoice", github: "acme/invoice", tag: "v0.4.0"` in their Gemfile, a Go module, or a Swift package. The installer reads the tagged tree as it is.
 
-A tag can point only at a commit that exists, so a tagged tree states its version only when the version was written in a commit before the tag. With your version files listed, a passing run for trunk that would release a version they don't state writes it into them in a separate commit, and releases nothing. The run of that commit releases the version, from a tree that states it.
+A tag can point only at a commit that exists, so a tagged tree states its version only when the version was written in a commit before the tag. Once your tests pass, Cutter makes such a commit on the one that was tested, with the version in the files you list, and the same run tags it. The commit that records the release then writes the version into the files on your branch.
 
 In the version commit, Cutter changes the version on the lines you declare, and nothing else. Cutter doesn't run a generator, and doesn't commit anything the run built, such as a checksums file. A file you keep in step with the version in another way stays as you last committed it: [The version commit](../reference/release.md#the-version-commit).
 
@@ -90,15 +90,13 @@ Cutter writes the files, so nothing else should raise them:
 
 ## What happens on trunk
 
-Say the last release is `v0.4.0`, and you land a commit, `4f2a9c1`, with a `### Added` entry. Its run passes, and its summary says `4f2a9c1 would release as v0.4.1`. `lib/invoice/version.rb` still states `0.4.0`, so the release job writes `0.4.1` into it in a commit on trunk, `chore: write v0.4.1 into the version files`, starts your CI workflow there, and writes a notice:
+Say the last release is `v0.4.0`, and you land a commit, `4f2a9c1`, with a `### Added` entry. Its tests pass, and the `cut` job makes `9c8b7a6` on it, in which `lib/invoice/version.rb` states `0.4.1` and nothing else differs. The `release` job tags `9c8b7a6` as `v0.4.1`. Then it pushes the record commit to trunk, which dates `v0.4.1` in your changelog and writes `0.4.1` into the file there, also when others have pushed since.
 
-```text
-the version files at 4f2a9c1 don't all state 0.4.1: lib/invoice/version.rb states 0.4.0, so Cutter releases nothing from 4f2a9c1: it wrote v0.4.1 into them in 9c8b7a6 on main, and started ci.yml there
-```
+When nobody has, trunk gets `9c8b7a6` too, below the record commit. Otherwise it stays beside trunk, and only the tag holds it: `git fetch --tags` gets it, where `git pull` doesn't.
 
-The run of `9c8b7a6` finds the file stating `0.4.1`, and releases `v0.4.1` from it. Each new version costs one CI run more than a release without version files, and its release waits for that run. When someone lands a commit after `4f2a9c1` before the version commit, Cutter writes on top of it, and the run of the newest commit releases.
+Cutter pushes with the run's token, so a rule on trunk has to let `github-actions[bot]` push: [Let Cutter push to trunk](../reference/README.md#let-cutter-push-to-trunk). The same holds for a release branch.
 
-Cutter pushes the version commit with the run's token, as it pushes the record commit, so a rule on trunk has to let `github-actions[bot]` push: [Let Cutter push to trunk](../reference/README.md#let-cutter-push-to-trunk). The same holds for a release branch.
+With the version workflow in place of the cut workflow, or with `release-without-tag: false`, Cutter writes the version in a commit on trunk first, and the CI run of that commit releases it: [The version commit](../reference/release.md#the-version-commit).
 
 The build cop never reverts a version commit, even when it turns trunk red, since the next passing run would write it again. It reports the commit instead, and you put the cause right, in the declarations or in what the version broke: [What it never reverts](../reference/build-cop.md#what-it-never-reverts).
 

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A CI run can release the commit it tested, version and all, with no second run in between. A job that calls the cut workflow, `cut.yml`, once your tests pass, gives your build a commit with the next version in your version files, and the `release` job tags that one. Your release no longer waits for the run of the version commit, or for what others push meanwhile, and a run with nothing to release builds nothing: [The cut workflow](docs/reference/cut.md), [Publish what your CI builds](docs/how-to/publish-ci-artifacts.md#build-the-commit-that-cutter-cuts). When trunk has gone on, the tag is on a commit beside it, so `git describe` there gives an earlier release, and `git fetch --tags` gets the tag. A CI workflow that calls the version workflow goes on as before.
+
+### Changed
+
+- `cutter init` shows the cut job for a project that calls none of Cutter's workflows, in place of the version job.
+
 ### Fixed
 
 - `cutter connect homebrew`, `cutter connect scoop`, and their jobs no longer write a first formula or manifest of an archive whose name has the release's version before the platform, such as `invoice-kit-0.4.0-arm64-darwin.tar.gz`. When that leaves nothing to write, they say to name the archive without the version, or to write the first one by hand: [The first formula](docs/reference/homebrew.md#the-first-formula), [The first manifest](docs/reference/scoop.md#the-first-manifest).

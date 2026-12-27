@@ -297,7 +297,7 @@ When the file exists, `cutter init` doesn't write it, and exits with 1, unless y
 
 When two jobs give one setting two values, `cutter init` stops with exit status 2 and a message that lists both: `the release job in .github/workflows/ci.yml gives title "Invoice", and the release job in .github/workflows/other.yml gives "Receipt"`.
 
-**The jobs to add,** for a repository whose workflows call none of Cutter's: the version job and the release job, with `if: ${{ !cancelled() }}` on the release job, each `uses:` pinned at the tag of the release `cutter` came from. [Getting started](../getting-started.md) shows the jobs in a whole CI workflow. `cutter` run from a copy of Cutter's repository pins the full SHA of the commit checked out there, with `unreleased` in a comment.
+**The jobs to add,** for a repository whose workflows call none of Cutter's: the cut job and the release job, with `if: ${{ !cancelled() }}` on the release job, each `uses:` pinned at the tag of the release `cutter` came from. [Getting started](../getting-started.md) shows the jobs in a whole CI workflow. `cutter` run from a copy of Cutter's repository pins the full SHA of the commit checked out there, with `unreleased` in a comment.
 
 ### What `cutter init` answers
 

@@ -10,7 +10,7 @@ You need:
 
 ## Upload the wheels from your build
 
-Cutter publishes the `.whl` files that your CI run built, as `uv build --wheel` or `fledge build` writes them. Build them with the version that the version workflow outputs, as [Write the version into your project](publish-ci-artifacts.md#write-the-version-into-your-project) shows, and upload them in an artifact:
+Cutter publishes the `.whl` files that your CI run built, as `uv build --wheel` or `fledge build` writes them. Build them from the commit that the cut workflow gives, as [Build the commit that Cutter cuts](publish-ci-artifacts.md#build-the-commit-that-cutter-cuts) shows, and upload them in an artifact:
 
 <!--
 SPDX-SnippetBegin

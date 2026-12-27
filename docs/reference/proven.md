@@ -48,7 +48,44 @@ Otherwise `proven` is `false`, and the job succeeds. For a commit Cutter doesn't
 
 Not in v0.10.6 or earlier: `kind`. With an earlier pin, `kind` is empty, so the example below builds in every run.
 
+## Skip your tests
+
+With [the cut workflow](cut.md), a run builds only what it releases, so your tests are all there is to skip. Each job that tests needs `proven`, and each of its steps tests the output in an `if:`. Skip the steps, not the job: the release job stops a release when a job in its `needs:` was skipped ([Calling it](release.md#calling-it)).
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+jobs:
+  proven:
+    uses: setdef/Cutter/.github/workflows/proven.yml@v2.10.2
+    permissions:
+      contents: read
+      actions: read
+
+  test:
+    needs: proven
+    runs-on: ubuntu-24.04
+    steps:
+      - if: needs.proven.outputs.proven != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: needs.proven.outputs.proven != 'true'
+        run: bin/test
+```
+<!-- SPDX-SnippetEnd -->
+
+The `cut` job needs `test`, and the jobs after it stay as [Calling it](cut.md#calling-it) shows, with no `if:` on `proven`. The run of a record commit may have a release to make: when two runs ended close together, the one that came second left its changes to it. That run then builds the commit it cuts.
+
+> [!WARNING]
+> **Don't take the parent's files in such a run.** The parent's run may have built the same changes under another version, the one that the other run then released.
+
 ## Skip your work and take the parent's files
+
+This is for a CI workflow that calls [the version workflow](version.md), whose build runs in every run.
 
 Each job that you want to skip needs `proven`, and each of its steps tests the output in an `if:`. Skip the steps, not the job: the release job stops a release when a job in its `needs:` was skipped ([Calling it](release.md#calling-it)). A job that builds what the release publishes downloads the parent's run's artifact instead on a record commit, with `actions/download-artifact` and its `run-id` input, and uploads it again under the same name, since the release workflow publishes the artifact of the run it is in. On a version commit it builds again, as the warning below says.
 

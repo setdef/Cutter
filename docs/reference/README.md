@@ -1,8 +1,9 @@
 # Reference
 
-Cutter has nine reusable workflows and an action. A job in your repository calls each workflow with `uses:`, or has the action as a step, pinned at a release of Cutter. Each page gives its inputs, secrets, outputs, and permissions, what a run does, and every reason a run stops.
+Cutter has ten reusable workflows and an action. A job in your repository calls each workflow with `uses:`, or has the action as a step, pinned at a release of Cutter. Each page gives its inputs, secrets, outputs, and permissions, what a run does, and every reason a run stops.
 
 - [The release workflow](release.md): `release.yml`, called by the job of your CI workflow that runs after every job that builds or tests, which shows on trunk the version each passing commit would release as, and releases what a tag's CI run built. On trunk it releases each passing commit whose changelog lists something new, with no tag pushed.
+- [The cut workflow](cut.md): `cut.yml`, a job after your tests that makes the commit this run releases, with the version in its files, for your build jobs to check out.
 - [The version workflow](version.md): `version.yml`, a job early in your CI workflow that outputs the version your build should use.
 - [The proven-commit workflow](proven.md): `proven.yml`, a job early in your CI workflow that outputs whether the run's commit is one Cutter wrote that proves nothing new, and which run proved it, so that your jobs skip their work.
 - [The build cop](build-cop.md): `build-cop.yml`, which runs failed CI jobs again, finds the commit that turned a branch red, and reverts it.
@@ -20,7 +21,7 @@ Cutter also has a command line, `cutter`, which you run on your computer or in y
 ## What they need
 
 - **A trunk,** the one branch that everyone commits to, and a `release/X.Y` branch for each older version you still fix. Cutter takes the branch called `trunk`, unless [the settings file](release.md#trunk-and-stable) holds another name, such as `trunk: main`.
-- **A CI workflow** that runs on every push to those branches and of a `v*` tag, or of each package's tags in a repository of several packages, can be started with `workflow_dispatch`, and has no `cancel-in-progress: true` for runs on those branches, so GitHub never cancels a run in progress there. With a `concurrency:` group, GitHub may cancel a run still waiting when a newer push starts another, so one run can test several commits. The release workflow runs in the `release` job, which needs every other job that builds or tests, and the build cop reads its runs on the branches to find a red one. Its build jobs need a job that calls the version workflow, and build with its `version` output. [Getting started](../getting-started.md) shows one.
+- **A CI workflow** that runs on every push to those branches and of a `v*` tag, or of each package's tags in a repository of several packages, can be started with `workflow_dispatch`, and has no `cancel-in-progress: true` for runs on those branches, so GitHub never cancels a run in progress there. With a `concurrency:` group, GitHub may cancel a run still waiting when a newer push starts another, so one run can test several commits. The release workflow runs in the `release` job, which needs every other job that builds or tests, and the build cop reads its runs on the branches to find a red one. Its build jobs need a job that calls the cut workflow, and check out its `commit` output, or one that calls the version workflow, and build with its `version` output. [Getting started](../getting-started.md) shows one.
 - **A changelog** in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form, for the release workflow: [How Cutter picks a version](../explanation/versions.md).
 
 ## Trunk and `stable` on these pages

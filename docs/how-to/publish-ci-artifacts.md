@@ -1,10 +1,56 @@
 # Publish what your CI builds
 
-Cutter publishes the files that your CI run built and uploaded, and nothing else. In this guide, you set up your CI workflow to build your project with the version the run would release as, and to upload the files a release publishes.
+Cutter publishes the files that your CI run built and uploaded, and nothing else. In this guide, you set up your CI workflow to build your project from a commit that states the version the run releases, and to upload the files a release publishes.
+
+## Build the commit that Cutter cuts
+
+Add a job that calls [the cut workflow](../reference/cut.md), pinned at the same release of Cutter as your `release` job, and have it need every job that tests. It makes a commit on the run's commit, with the version this run releases written into your [version files](../reference/release.md#version-files), and nothing else changed:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+  cut:
+    needs: test
+    uses: setdef/Cutter/.github/workflows/cut.yml@v2.10.2
+    permissions:
+      contents: write
+```
+<!-- SPDX-SnippetEnd -->
+
+The job that builds needs `cut`, runs when there is something to release, and checks out that commit:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```yaml
+  package:
+    needs: cut
+    if: needs.cut.outputs.commit != ''
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.cut.outputs.commit }}
+          persist-credentials: false
+      # ...install its tools and build it here...
+```
+<!-- SPDX-SnippetEnd -->
+
+Build from the files as they are. A build that puts the version somewhere else too, such as in an archive's name, reads `needs.cut.outputs.version`. In a run for a tag you push, `commit` is the tagged commit and `version` the tag's, so the same job serves both.
+
+> [!WARNING]
+> Every job that builds release files needs the `ref`. One without it builds the run's commit, whose files state the version before, and Cutter publishes its files under the next version's name: it can't look inside them.
+
+A change that breaks the build alone shows in the next run that releases. To hear of it sooner, build the project in a job of your tests as well.
 
 ## Write the version into your project
 
-Add a job that calls [the version workflow](../reference/version.md), pinned at the same release of Cutter as your `release` job. Its `version` output is the version this run would release as: on a run for trunk, the version its summary shows, and on a run for a tag you push, the tag's version without its `v`:
+When no file of your tree states the version, since your build stamps it in, or when your CI has to test each commit that gets a tag, call the version workflow in place of the cut workflow. Add a job that calls [the version workflow](../reference/version.md), pinned at the same release of Cutter as your `release` job. Its `version` output is the version this run would release as: on a run for trunk, the version its summary shows, and on a run for a tag you push, the tag's version without its `v`:
 
 <!--
 SPDX-SnippetBegin
@@ -92,7 +138,8 @@ SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```yaml
   package:
-    needs: version
+    needs: cut
+    if: needs.cut.outputs.commit != ''
     strategy:
       matrix:
         os: [ubuntu-24.04, macos-15, windows-2025]
@@ -100,19 +147,12 @@ SPDX-SnippetCopyrightText: 2026 setdef
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.cut.outputs.commit }}
           persist-credentials: false
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
           ruby-version: "4.0"
           bundler-cache: true
-      # Build the gem with the version this run would release, if any.
-      # Bash runs the step on every runner, and `-i.bak` works with GNU and
-      # macOS sed.
-      - if: needs.version.outputs.version != ''
-        shell: bash
-        env:
-          VERSION: ${{ needs.version.outputs.version }}
-        run: sed -i.bak "s/VERSION = \".*\"/VERSION = \"$VERSION\"/" lib/invoice/version.rb
       - run: bundle exec rake native gem
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -130,7 +170,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
           pattern: release-*
 
   release:
-    needs: [version, test, package, merge]
+    needs: [test, cut, package, merge]
     if: ${{ !cancelled() }}
     uses: setdef/Cutter/.github/workflows/release.yml@v2.10.2
     permissions:
@@ -155,14 +195,14 @@ The `merge` action takes these inputs, as its [`action.yml`](https://github.com/
 Check these when you adapt the example:
 
 - **Name every file apart.** With `separate-directories: false`, a file with the same path in two artifacts is overwritten, and with `true`, Cutter stops the release for two files with one name in different folders: [`artifact`](../reference/release.md#artifact). Put the platform in each file's name.
-- **Keep the pattern to the per-platform artifacts.** The merge matches `pattern` against the names of every artifact the run has, so the default, `*`, takes in any artifact another job uploaded too, the version workflow's `cutter-version` among them, and the release would publish its files. `release-*` takes in only the platforms' artifacts.
+- **Keep the pattern to the per-platform artifacts.** The merge matches `pattern` against the names of every artifact the run has, so the default, `*`, takes in any artifact another job uploaded too, the `cutter-version` of Cutter's own job among them, and the release would publish its files. `release-*` takes in only the platforms' artifacts.
 - **The per-platform artifacts stay by default.** They remain in the run, and count toward your storage until their retention ends. Cutter downloads only the artifact you give as `artifact`, so leaving them doesn't affect the release. Set `delete-merged: true` to delete them once merged.
 - **Put `merge` in the `release` job's `needs:`.** A failed platform job then keeps `merge` from running, and `release` stops the release, since a job that GitHub skipped didn't pass ([step 4](../reference/release.md#what-a-run-does)).
 - **Where it works.** The merge reads only artifacts that `actions/upload-artifact` v4 or later made in the same run, and it isn't supported on GitHub Enterprise Server: [its README](https://github.com/actions/upload-artifact/blob/cf430e030ddbb5b0abf93d22962f4752f3646cd9/merge/README.md).
 
 ## Make the release job wait for every job
 
-Put every job that builds or tests in the `release` job's `needs:`, `version` included. A job that needs `release` can't be one of them: GitHub creates it after `release` has ended. Cutter also checks that every other job of the run passed, so a job you leave out of `needs:` still stops the release when it fails, but `release` may then start before it ends and stop for that reason:
+Put every job that builds or tests in the `release` job's `needs:`, `cut` included. A job that needs `release` can't be one of them: GitHub creates it after `release` has ended. Cutter also checks that every other job of the run passed, so a job you leave out of `needs:` still stops the release when it fails, but `release` may then start before it ends and stop for that reason:
 
 <!--
 SPDX-SnippetBegin
@@ -171,7 +211,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```yaml
   release:
-    needs: [version, test, package]
+    needs: [test, cut, package]
     if: ${{ !cancelled() }}
     uses: setdef/Cutter/.github/workflows/release.yml@v2.10.2
 ```

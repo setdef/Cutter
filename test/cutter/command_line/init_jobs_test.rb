@@ -20,7 +20,7 @@ class InitJobsTest < InitWorkflowsTestCase
     Dir.mktmpdir do |folder|
       built(Cutter::CommandLine::Build.new(folder))
 
-      assert_equal ["Wrote .config/cutter.yml.\n\nAdd the version and release jobs to your CI workflow, as " \
+      assert_equal ["Wrote .config/cutter.yml.\n\nAdd the cut and release jobs to your CI workflow, as " \
                     "https://github.com/setdef/Cutter/blob/trunk/docs/getting-started.md shows.\n\n" \
                     "#{JOBS[/Next.*\n/]}", "{}\n"],
                    init.values_at(1, 3)
@@ -34,7 +34,7 @@ class InitJobsTest < InitWorkflowsTestCase
   end
 
   def test_gives_the_jobs_in_json
-    assert_equal JOBS[/  version:.*issues: write\n/m], JSON.parse(init("--json")[1])["add"]
+    assert_equal JOBS[/  cut:.*issues: write\n/m], JSON.parse(init("--json")[1])["add"]
   end
 
   def test_gives_no_jobs_in_json_when_a_workflow_calls_cutter

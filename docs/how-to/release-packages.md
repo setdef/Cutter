@@ -10,7 +10,7 @@ You need a repository that already releases with Cutter, or the steps of [Gettin
 
 ## List the packages
 
-Each package is an entry of `packages` in `.config/cutter.yml`, which the version and release jobs both read: its tag prefix, its changelog's path, and the files that state its version. Cutter writes each release's version into those files in a commit before the tag, so no command of yours does. `trunk` holds the name of the branch that Cutter releases them from:
+Each package is an entry of `packages` in `.config/cutter.yml`, which the cut and release jobs both read: its tag prefix, its changelog's path, and the files that state its version. Cutter writes each release's version into those files in a commit before the tag, so no command of yours does. `trunk` holds the name of the branch that Cutter releases them from:
 
 <!--
 SPDX-SnippetBegin
@@ -85,11 +85,6 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  version:
-    uses: setdef/Cutter/.github/workflows/version.yml@v2.10.2
-    permissions:
-      contents: read
-
   test:
     runs-on: ubuntu-24.04
     steps:
@@ -102,12 +97,20 @@ jobs:
           bundler-cache: true
       - run: bundle exec rake test
 
+  cut:
+    needs: test
+    uses: setdef/Cutter/.github/workflows/cut.yml@v2.10.2
+    permissions:
+      contents: write
+
   package:
-    needs: version
+    needs: cut
+    if: needs.cut.outputs.commit != ''
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.cut.outputs.commit }}
           persist-credentials: false
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
@@ -125,7 +128,7 @@ jobs:
           path: release/
 
   release:
-    needs: [version, test, package]
+    needs: [test, cut, package]
     if: ${{ !cancelled() }}
     uses: setdef/Cutter/.github/workflows/release.yml@v2.10.2
     permissions:
@@ -137,11 +140,11 @@ jobs:
 ```
 <!-- SPDX-SnippetEnd -->
 
-The `version` and `release` jobs pin Cutter at one release, as [Pinning Cutter](../reference/README.md#pinning-cutter) says, and don't take inputs for the packages, since they read the settings file. Four parts of these files differ from a repository of one project:
+The `cut` and `release` jobs pin Cutter at one release, as [Pinning Cutter](../reference/README.md#pinning-cutter) says, and don't take inputs for the packages, since they read the settings file. Four parts of these files differ from a repository of one project:
 
 - **`tags: ["*/v*"]`:** GitHub runs CI for a tag whose prefix is one name and a slash, such as `invoice/v0.4.0`. In GitHub's filter, `*` matches no slash, so a prefix of another form needs another pattern, such as `invoice-v*` for `invoice-`, or `*/*/v*` for `gems/invoice/`. CI doesn't run for a tag that no pattern matches, so no release job starts for it, and nothing is released.
 - **`"*/release/*"` in `branches`:** GitHub runs CI for a push to a package's release branch, such as `invoice/release/1.0`. In GitHub's filter, `*` matches no slash, so a prefix of another form needs another pattern, such as `"*/*/release/*"` for `gems/invoice/`. Cutter's release job runs for such a branch for that package alone: [`packages`](../reference/release.md#packages).
-- **The build step** puts each gem in the artifact's folder of its tag prefix, `release/invoice/` for `invoice/`, so that Cutter can tell whose release each file is in. Each gem's version file states the version it releases as, since Cutter writes it there first, so the step builds every gem as it stands. A build that writes the version itself reads each package's from the version job's `versions` output: [Versions of several packages](../reference/version.md#versions-of-several-packages).
+- **The build step** puts each gem in the artifact's folder of its tag prefix, `release/invoice/` for `invoice/`, so that Cutter can tell whose release each file is in. Each gem's version file states the version it releases as in the commit that the `cut` job gives, so the step builds every gem as it stands. Cutter publishes only those that the run releases. A build that takes long can leave out a package that has no version in the `versions` output: [Outputs](../reference/cut.md#outputs). Leave out the step then, and not the job.
 - **`packages` in `.config/cutter.yml`** lists each package, with its version files. A tag that starts with no package's prefix, such as `v0.4.0`, stops the run.
 
 ### Call Cutter from one job
@@ -156,14 +159,14 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
   # Wrong: a run for invoice/v0.4.0 runs release-receipt too.
   release-invoice:
-    needs: [version, test, package]
+    needs: [test, cut, package]
     if: ${{ !cancelled() }}
     uses: setdef/Cutter/.github/workflows/release.yml@v2.10.2
     with:
       artifact: release
       packages: invoice/ gems/invoice/CHANGELOG.md
   release-receipt:
-    needs: [version, test, package]
+    needs: [test, cut, package]
     if: ${{ !cancelled() }}
     uses: setdef/Cutter/.github/workflows/release.yml@v2.10.2
     with:

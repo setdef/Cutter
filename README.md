@@ -32,7 +32,7 @@ If you know these tools, here is how Cutter differs:
 
 ## A first example
 
-In a project's `.github/workflows/ci.yml`, CI runs for pushes to trunk and for version tags. Its `version` job asks Cutter which version the run would release, its `package` job builds with it, and its `release` job calls Cutter's release workflow once every job it needs has passed.
+In a project's `.github/workflows/ci.yml`, CI runs for pushes to trunk and for version tags. Its `cut` job has Cutter make a commit with the next version in the gem's files once the tests pass, its `package` job builds that commit, and its `release` job calls Cutter's release workflow, which tags the commit and publishes the gem.
 
 <!--
 SPDX-SnippetBegin
@@ -61,11 +61,6 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  version:
-    uses: setdef/Cutter/.github/workflows/version.yml@v2.10.2
-    permissions:
-      contents: read
-
   test:
     runs-on: ubuntu-24.04
     steps:
@@ -78,21 +73,24 @@ jobs:
           bundler-cache: true
       - run: bundle exec rake test
 
+  cut:
+    needs: test
+    uses: setdef/Cutter/.github/workflows/cut.yml@v2.10.2
+    permissions:
+      contents: write
+
   package:
-    needs: version
+    needs: cut
+    if: needs.cut.outputs.commit != ''
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.cut.outputs.commit }}
           persist-credentials: false
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
           ruby-version: "4.0"
-      # Build the gem with the version this run would release, if any.
-      - if: needs.version.outputs.version != ''
-        env:
-          VERSION: ${{ needs.version.outputs.version }}
-        run: sed -i "s/VERSION = \".*\"/VERSION = \"$VERSION\"/" lib/invoice/version.rb
       - run: gem build invoice.gemspec
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -100,7 +98,7 @@ jobs:
           path: "*.gem"
 
   release:
-    needs: [version, test, package]
+    needs: [test, cut, package]
     if: ${{ !cancelled() }}
     uses: setdef/Cutter/.github/workflows/release.yml@v2.10.2
     permissions:
@@ -161,7 +159,7 @@ Cutter's command line, `cutter`, is optional. Download the archive for your comp
 ## Usage
 
 1. **Keep a changelog.** Each change your users would notice gets an entry under `## [Unreleased]`, under `### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed`, or `### Security`. Start an entry with `**Breaking:**` when it breaks what a user relies on. Cutter works out each version from these entries: [How Cutter picks a version](docs/explanation/versions.md).
-2. **Build with the version your `version` job outputs.** A `version` job early in your CI asks Cutter for the version the run would release, and your build writes it into your project before it builds, and uploads the files a release publishes as an artifact: [Publish what your CI builds](docs/how-to/publish-ci-artifacts.md).
+2. **Build the commit your `cut` job gives.** Once your tests pass, Cutter makes a commit on yours that writes the next version into your project's files. Your build checks it out, and uploads the files a release publishes as an artifact: [Publish what your CI builds](docs/how-to/publish-ci-artifacts.md).
 3. **Add the release job** to your CI workflow, as in [A first example](#a-first-example). Its inputs and permissions are in [the release workflow's reference](docs/reference/release.md).
 4. **Check your files before you push,** with Cutter's command line, which is optional. `cutter lint` checks your changelog and `.config/cutter.yml` by the rules Cutter's workflows apply to them, on your computer or in your CI, and `cutter init` moves your workflows' inputs into `.config/cutter.yml`: [The command line](docs/reference/cli.md).
 5. **Release.** Land your changes with their entries on trunk. Each run that passes releases what its changelog lists as new: [Release a version](docs/how-to/release.md).
