@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-27
+
 ### Added
 
 - Cutter publishes your wheels to PyPI. A job with the PyPI action, `setdef/Cutter/pypi`, uploads the `.whl` files that your CI run built with each release, whatever its version, with no PyPI token stored. When it can't, it files an issue, and your run stays green: [Publish your wheels to PyPI](docs/how-to/publish-to-pypi.md), [the PyPI action](docs/reference/pypi.md).
@@ -736,7 +738,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v2.5.0...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v2.6.0...HEAD
+[2.6.0]: https://github.com/setdef/Cutter/releases/tag/v2.6.0
 [2.5.0]: https://github.com/setdef/Cutter/releases/tag/v2.5.0
 [2.4.0]: https://github.com/setdef/Cutter/releases/tag/v2.4.0
 [2.3.0]: https://github.com/setdef/Cutter/releases/tag/v2.3.0
