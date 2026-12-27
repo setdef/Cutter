@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.10.0] - 2026-12-27
+
 ### Added
 
 - Fixes reach older versions below 1.0.0. With trunk at 0.12, Cutter carries each security fix that releases from trunk onto `release/0.11`, cuts that branch when it isn't there, and releases `v0.11.2` once the branch's CI passes. The rules under `backports` have other fixes, or older versions, take part too, and `security: []` turns it off. `end-of-life` takes such a branch. A version whose workflows pin Cutter v2.8.0 or earlier needs its pins changed first: [Fix a version below 1.0.0](docs/how-to/patch-release.md#fix-a-version-below-100).
@@ -798,7 +800,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v2.9.0...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v2.10.0...HEAD
+[2.10.0]: https://github.com/setdef/Cutter/releases/tag/v2.10.0
 [2.9.0]: https://github.com/setdef/Cutter/releases/tag/v2.9.0
 [2.8.0]: https://github.com/setdef/Cutter/releases/tag/v2.8.0
 [2.6.1]: https://github.com/setdef/Cutter/releases/tag/v2.6.1
