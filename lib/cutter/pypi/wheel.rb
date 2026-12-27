@@ -10,6 +10,9 @@ module Cutter
       # number, if any, and its tags, the last of which gives its platforms.
       FORM = /\A(?<project>[A-Za-z0-9._]+)-(?<version>[^-]+)(?:-\d[^-]*)?-[^-]+-[^-]+-(?<platforms>[^-]+)\.whl\z/
 
+      # A name that PyPI takes for a project.
+      PROJECT = /\A[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?\z/
+
       # What `bdist_wheel` calls a computer's own Linux. PyPI takes a wheel for
       # one only where no manylinux version covers the processor.
       BARE_LINUX = /\Alinux_(?!armv[67]l\z)/

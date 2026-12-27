@@ -22,7 +22,7 @@ class NpmAccountPlanTest < NpmChannelTestCase
     npm_has("invoice" => nil)
 
     assert_equal "ACME/invoice and its workflow ci.yml", plan("invoice").project
-    assert_includes log.string, Cutter::NpmAccount::RepositoryName::UNSEEN
+    assert_includes log.string, format(Cutter::CommandLine::RepositoryName::UNSEEN, "npm")
   end
 
   def test_stops_when_a_request_for_the_plan_fails

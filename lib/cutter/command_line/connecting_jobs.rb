@@ -11,17 +11,20 @@ module Cutter
       # A value that GitHub works out only in a run.
       EXPRESSION = "${{"
 
-      def initialize(root, workflow)
+      def self.dug(job, keys)
+        # A workflow is the project's, so any value may be there.
+        keys.reduce(job) { |found, key| found[key] if found.is_a?(Hash) }
+      end
+
+      def initialize(root, sought)
         @root = root
-        @workflow = workflow
-        # GitHub reads an owner's and a repository's name in any case.
-        @uses = %r{\A(?i:setdef/cutter)/\.github/workflows/#{Regexp.escape(workflow)}@\S+\z}
+        @sought = sought
       end
 
       def sole
         found = WorkflowCalls.names(@root).flat_map { called(it) }.uniq(&:to_a)
         raise Refusal, none if found.empty?
-        raise ConnectedJob.differing(found, @workflow) if found.size > 1
+        raise ConnectedJob.differing(found, @sought) if found.size > 1
 
         found.fetch(0)
       end
@@ -30,19 +33,20 @@ module Cutter
 
       def called(name)
         jobs = WorkflowFile.new(@root, name, "connect").jobs.values.grep(Hash)
-        jobs.select { @uses.match?(it["uses"].to_s) }.map { ConnectedJob.new(name, environment(name, it["with"])) }
+        jobs.select { @sought.in?(it) }
+            .map { ConnectedJob.new(name, environment(name, it), it.key?("continue-on-error")) }
       end
 
-      def environment(name, given)
-        stated = given.is_a?(Hash) ? given["environment"].to_s : ""
+      def environment(name, job)
+        stated = @sought.environment_keys.filter_map { ConnectingJobs.dug(job, it) }.first.to_s
         return stated unless stated.include?(EXPRESSION)
 
-        raise Refusal, "the environment that #{name} gives #{@workflow} is an expression, which GitHub works out " \
-                       "only in a run; write its name there"
+        raise Refusal, "the environment that #{name} gives Cutter's #{@sought} is an expression, which GitHub works " \
+                       "out only in a run; write its name there"
       end
 
       def none
-        "no workflow in #{WorkflowCalls::FOLDER} calls Cutter's #{@workflow}; add the job that does, and run this again"
+        "no workflow in #{WorkflowCalls::FOLDER} calls Cutter's #{@sought}; add the job that does, and run this again"
       end
     end
   end

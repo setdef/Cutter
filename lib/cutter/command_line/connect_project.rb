@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require_relative "connecting_jobs"
+require_relative "cutter_action"
+require_relative "cutter_workflow"
 require_relative "github_remote"
 require_relative "local_projects"
 require_relative "repository"
@@ -27,7 +29,9 @@ module Cutter
 
       def packages = LocalProjects.new(root).to_a
 
-      def job(workflow) = ConnectingJobs.new(root, workflow).sole
+      def job(workflow) = ConnectingJobs.new(root, CutterWorkflow.new(workflow)).sole
+
+      def step(action) = ConnectingJobs.new(root, CutterAction.new(action)).sole
     end
   end
 end

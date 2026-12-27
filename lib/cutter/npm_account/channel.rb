@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../command_line/relayed"
-require_relative "repository_name"
+require_relative "../command_line/repository_name"
 require_relative "selection"
 require_relative "shell"
 require_relative "visit"
@@ -29,7 +29,7 @@ module Cutter
 
       private
 
-      def workflow(project, job) = Workflow.new(RepositoryName.new(@github, project).to_s, job)
+      def workflow(project, job) = Workflow.new(CommandLine::RepositoryName.new(@github, project, "npm").to_s, job)
     end
   end
 end

@@ -23,24 +23,6 @@ module Cutter
       private def workflow: (CommandLine::ConnectProject project, CommandLine::ConnectedJob job) -> Workflow
     end
 
-    # The repository's name as GitHub writes it, which npm compares.
-    class RepositoryName
-      # What a person reads when GitHub doesn't show the repository.
-      UNSEEN: String
-
-      # Asks GitHub's API at `url` for the repository of `project`.
-      def initialize: (String url, CommandLine::ConnectProject project) -> void
-
-      # Returns the name GitHub gives, or, for a repository it shows nobody,
-      # the one of the clone's remote. Raises GitHub::Error when the request
-      # fails.
-      def to_s: () -> String
-
-      @project: CommandLine::ConnectProject
-      @err: IO | StringIO
-      @connection: GitHub::Connection
-    end
-
     # One run's dealings with npm.
     class Visit
       # Talks to the registry at `url`, to the person through `console`, and

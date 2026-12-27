@@ -1,0 +1,271 @@
+module Cutter
+  # What `cutter connect pypi` has a person do on PyPI's website.
+  module PyPIAccount
+    # PyPI, as a channel of `cutter connect`.
+    class Channel
+      # The name of Cutter's action that publishes to PyPI.
+      CALLED: String
+
+      # Asks GitHub's API at `github` and PyPI at `pypi`.
+      def initialize: (?github: String, ?pypi: String) -> void
+
+      # Returns the plan for the projects that Selection chooses by `words`.
+      # Raises CommandLine::Refusal as Selection#names and `project` do, and
+      # for a request that failed.
+      def plan: (Array[String] words, CommandLine::ConnectProject project) -> Plan
+
+      @github: String
+      @pypi: String
+
+      private def visiting: (Array[String] names, CommandLine::ConnectedJob job, CommandLine::ConnectProject project) -> Plan
+    end
+
+    # The projects to set up.
+    class Selection
+      # What the refusal says when the clone names no project.
+      NONE: String
+
+      # Returns the project that `word`, a name or the path of a wheel, gives.
+      # Raises CommandLine::Refusal as .named and .built do.
+      def self.given: (String word) -> String
+
+      # Returns the project that `word` names, as PyPI compares it. Raises
+      # CommandLine::Refusal for a word that names none.
+      def self.named: (String word) -> String
+
+      # Returns the project of the wheel at `path`. Raises
+      # CommandLine::Refusal for a file whose name PyPI refuses.
+      def self.built: (String path) -> String
+
+      # Holds the `words` of the command line, each a project's name or the
+      # path of a wheel, and the clone, `project`.
+      def initialize: (Array[String] words, CommandLine::ConnectProject project) -> void
+
+      # Returns the names that the words give, or Cloned#names without words.
+      # Raises CommandLine::Refusal for a word that gives none, and when
+      # there is none.
+      def names: () -> Array[String]
+
+      @words: Array[String]
+      @cloned: Cloned
+    end
+
+    # The projects that a clone builds.
+    class Cloned
+      # The file that states a Python project's name.
+      MANIFEST: String
+
+      # The folder of the built wheels.
+      FOLDER: String
+
+      # Reads the clone `project`.
+      def initialize: (CommandLine::ConnectProject project) -> void
+
+      # Returns the name in `pyproject.toml`, or those of the wheels in
+      # `dist/` that the project's files still name, as PyPI compares them.
+      def names: () -> Array[String]
+
+      @project: CommandLine::ConnectProject
+      @stated: VersionLine
+
+      private def stated: () -> String?
+      private def built: () -> Array[String]
+      private def current?: (String name) -> bool
+    end
+
+    # The trusted publisher that a project needs.
+    class Publisher
+      # The label on PyPI's page of each parameter of its form.
+      LABELS: Hash[String, String]
+
+      # What a job without continue-on-error costs, with its file in place of
+      # %s.
+      RED: String
+
+      # Holds the `repository`, such as `acme/invoice`, and the `job` that
+      # publishes.
+      def initialize: (String repository, CommandLine::ConnectedJob job) -> void
+
+      # Returns the repository and the workflow, for a message.
+      def to_s: () -> String
+
+      # Returns the file name of the workflow that publishes.
+      def workflow: () -> String
+
+      # Returns what to change in the job, if anything.
+      def warnings: () -> Array[String]
+
+      # Returns the query with which PyPI fills its form in.
+      def query: () -> String
+
+      # Returns the value of each field that has one, by its label.
+      def labeled: () -> Hash[String, String]
+
+      @repository: String
+      @job: CommandLine::ConnectedJob
+
+      private def fields: () -> Hash[String, String]
+    end
+
+    # A page of PyPI's where a person adds a publisher.
+    interface _Page
+      # Returns what the command does for it.
+      def todo: () -> String
+
+      # Returns the lines that tell the person what to do there.
+      def steps: () -> Array[String]
+
+      # Returns the file name of the workflow that PyPI then lists.
+      def workflow: () -> String
+    end
+
+    # The page of a project that PyPI has.
+    class ProjectPage
+      include _Page
+
+      # Holds the page for `project` at `url`, filled in for `publisher`.
+      def initialize: (String url, String project, Publisher publisher) -> void
+
+      @link: String
+      @workflow: String
+    end
+
+    # The page of the person's account, for a project that PyPI doesn't have.
+    class AccountPage
+      include _Page
+
+      # Holds the page at `url`, and the values that `publisher` and `project`
+      # need there.
+      def initialize: (String url, String project, Publisher publisher) -> void
+
+      @link: String
+      @workflow: String
+      @values: Hash[String, String]
+    end
+
+    # The pages where a person adds one publisher.
+    class Pages
+      # Holds PyPI's `url`, and the `publisher`.
+      def initialize: (String url, Publisher publisher) -> void
+
+      # Returns the page for `project` that PyPI doesn't have.
+      def account: (String project) -> AccountPage
+
+      # Returns the page for `project` that PyPI has.
+      def project: (String project) -> ProjectPage
+
+      @url: String
+      @publisher: Publisher
+    end
+
+    # The person at the terminal.
+    class Person
+      # Talks to them through `console`.
+      def initialize: (CommandLine::Console console) -> void
+
+      # Raises CommandLine::Refusal unless a person can answer.
+      def check: () -> void
+
+      # Tells them the `steps`, waits, and returns whether PyPI lists `sought`
+      # now, by their word.
+      def did?: (Array[String] steps, String sought) -> bool
+
+      @prompt: CommandLine::Prompt
+      @err: IO | StringIO
+    end
+
+    # A project that a person sets up on PyPI now.
+    class Visit
+      # Has `person` go to `page` for `package`.
+      def initialize: (String package, _Page page, Person person) -> void
+
+      # The project's name.
+      attr_reader package: String
+
+      # Returns what the command does for it.
+      def todo: () -> String
+
+      # Waits for the person, and returns nil once they say it is done, or
+      # what they said is missing.
+      def run: () -> String?
+
+      # Returns what is true once it is done.
+      def done: () -> String
+
+      @page: _Page
+      @person: Person
+    end
+
+    # A project that has to wait for another.
+    class Wait
+      # Holds the project `package`, which waits for `first`.
+      def initialize: (String package, String first) -> void
+
+      # The project's name.
+      attr_reader package: String
+
+      # Returns why the command does nothing for it.
+      def todo: () -> String
+
+      # Returns what to do first.
+      def run: () -> String
+
+      # Returns an empty String, since it is never done.
+      def done: () -> String
+
+      @first: String
+    end
+
+    # What a run does for each project.
+    class Visits
+      # Asks `index` which projects PyPI has, and has `person` go to `pages`.
+      def initialize: (PyPI::_Index index, Pages pages, Person person) -> void
+
+      # Returns what to do for each of `names`, in their order. Raises
+      # PyPI::Refusal, or GitHub::Error.
+      def of: (Array[String] names) -> Array[Visit | Wait]
+
+      @index: PyPI::_Index
+      @pages: Pages
+      @person: Person
+
+      private def created: (String name, String first) -> (Visit | Wait)
+      private def visit: (String name, _Page page) -> Visit
+    end
+
+    # What the command will do.
+    class Plan
+      # Why the person's word is all there is.
+      UNSEEN: String
+
+      # What comes next, by whether every project is set up.
+      NEXTS: Hash[bool, Array[String]]
+
+      # Holds the `publisher` and what the command does for it, `tasks`, with
+      # the `person`.
+      def initialize: (Publisher publisher, Array[Visit | Wait] tasks, Person person) -> void
+
+      # Returns what the command connects.
+      def project: () -> String
+
+      # What the command does for each project.
+      attr_reader tasks: Array[Visit | Wait]
+
+      # Returns what the person reads below the plan.
+      def notes: () -> Array[String]
+
+      # Raises CommandLine::Refusal unless a person can answer.
+      def open: () -> void
+
+      # Does nothing.
+      def close: () -> void
+
+      # Returns what the person does next, by whether every project is set up.
+      def nexts: (bool whole) -> Array[String]
+
+      @publisher: Publisher
+      @person: Person
+      @nexts: Hash[bool, Array[String]]
+    end
+  end
+end

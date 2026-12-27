@@ -105,6 +105,9 @@ module Cutter
       # Matches the file name of a wheel, by its parts.
       FORM: Regexp
 
+      # Matches a name that PyPI takes for a project.
+      PROJECT: Regexp
+
       # Matches a platform that says nothing of the Linux it needs, which PyPI
       # refuses.
       BARE_LINUX: Regexp

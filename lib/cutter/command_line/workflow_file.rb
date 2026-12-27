@@ -10,8 +10,9 @@ require_relative "refusal"
 module Cutter
   module CommandLine
     class WorkflowFile
-      # Text that names one of Cutter's workflows, wherever it is in a file.
-      NAMES_CUTTER = %r{(?i:setdef/cutter)/\.github/workflows/}
+      # Text that names one of Cutter's workflows, or its action for PyPI,
+      # wherever it is in a file.
+      NAMES_CUTTER = %r{(?i:setdef/cutter)/(?:\.github/workflows/|pypi@)}
 
       # Why a command reads no workflow at a path, after the path, with the
       # command's name in place of %s.

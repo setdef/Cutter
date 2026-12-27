@@ -18,7 +18,7 @@ class ConnectJobRefusedTest < ConnectTestCase
   end
 
   def test_refuses_an_environment_that_only_a_run_knows
-    assert_match(/\Athe environment that .* gives canned\.yml is an expression/,
+    assert_match(/\Athe environment that .* gives Cutter's canned\.yml is an expression/,
                  refusal({ CI => "#{WORKFLOW}    with:\n      environment: ${{ vars.PLACE }}\n" }))
   end
 

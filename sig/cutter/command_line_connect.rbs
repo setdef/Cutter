@@ -234,6 +234,10 @@ module Cutter
       # Raises Refusal as ConnectingJobs#sole does.
       def job: (String workflow) -> ConnectedJob
 
+      # Returns the job with a step that has Cutter's `action`, such as `pypi`,
+      # as #job does.
+      def step: (String action) -> ConnectedJob
+
       @repository: Repository
       @folder: String
     end
@@ -274,14 +278,73 @@ module Cutter
       @address: String
     end
 
-    # A repository's jobs that call one of Cutter's workflows for a channel.
+    # The repository's name as GitHub writes it, which npm and PyPI compare.
+    class RepositoryName
+      # What a person reads when GitHub doesn't show the repository, with the
+      # channel's name in place of %s.
+      UNSEEN: String
+
+      # Asks GitHub's API at `url` for the repository of `project`, for the
+      # channel named `channel`.
+      def initialize: (String url, ConnectProject project, String channel) -> void
+
+      # Returns the name GitHub gives, or, for a repository it shows nobody,
+      # the one of the clone's remote. Raises GitHub::Error when the request
+      # fails.
+      def to_s: () -> String
+
+      @project: ConnectProject
+      @channel: String
+      @err: IO | StringIO
+      @connection: GitHub::Connection
+    end
+
+    # What of Cutter's a channel's job has.
+    interface _Called
+      # Returns its name, for a message.
+      def to_s: () -> String
+
+      # Returns whether `job`, as a workflow file states it, has it.
+      def in?: (Hash[untyped, untyped] job) -> bool
+
+      # Returns the keys that lead to the environment in a job, in the order
+      # to try them.
+      def environment_keys: () -> Array[Array[String]]
+    end
+
+    # One of Cutter's workflows, which a job calls.
+    class CutterWorkflow
+      include _Called
+
+      # Holds the name of its `file`, such as `npm.yml`.
+      def initialize: (String file) -> void
+
+      @file: String
+      @uses: Regexp
+    end
+
+    # One of Cutter's actions, which a job has as a step.
+    class CutterAction
+      include _Called
+
+      # Holds the `name` of its folder, such as `pypi`.
+      def initialize: (String name) -> void
+
+      @name: String
+      @uses: Regexp
+    end
+
+    # A repository's jobs that call one of Cutter's workflows, or have a step
+    # with one of its actions, for a channel.
     class ConnectingJobs
       # What an expression of GitHub's starts with.
       EXPRESSION: String
 
-      # Reads the workflows at `root` for the jobs that call `workflow`,
-      # such as `npm.yml`.
-      def initialize: (String root, String workflow) -> void
+      # Returns the value in `job` below `keys`, or nil when there is none.
+      def self.dug: (untyped job, Array[String] keys) -> untyped
+
+      # Reads the workflows at `root` for the jobs that have `sought`.
+      def initialize: (String root, _Called sought) -> void
 
       # Returns the one job, or one of several that a channel can't tell
       # apart. Raises Refusal for none, for several that differ, for an
@@ -289,23 +352,26 @@ module Cutter
       def sole: () -> ConnectedJob
 
       @root: String
-      @workflow: String
-      @uses: Regexp
+      @sought: _Called
 
       private def called: (String name) -> Array[ConnectedJob]
-      private def environment: (String name, untyped given) -> String
+      private def environment: (String name, Hash[untyped, untyped] job) -> String
       private def none: () -> String
     end
 
     # What a channel compares of the job that publishes to it.
     class ConnectedJob
       # Returns the Refusal of `jobs` that a channel would tell apart, which
-      # all call `workflow`.
-      def self.differing: (Array[ConnectedJob] jobs, String workflow) -> Refusal
+      # all have `sought`.
+      def self.differing: (Array[ConnectedJob] jobs, _Called sought) -> Refusal
 
-      # Holds the path of the workflow `file` and the job's `environment`,
-      # empty for none.
-      def initialize: (String file, String environment) -> void
+      # Holds the path of the workflow `file`, the job's `environment`, empty
+      # for none, and whether the job is `excused`.
+      def initialize: (String file, String environment, bool excused) -> void
+
+      # Returns whether the job has `continue-on-error`, so that its failure
+      # may leave the run green.
+      def excused?: () -> bool
 
       # The environment that the job gives Cutter's workflow, or an empty
       # String.
@@ -320,6 +386,7 @@ module Cutter
       # Returns what tells two jobs apart: #place and #environment.
       def to_a: () -> [String, String]
 
+      @excused: bool
       @file: String
     end
   end
