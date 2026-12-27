@@ -8,14 +8,14 @@ module Cutter
     module Comparisons
       def ancestor?(commit, descendant) = Comparison.new(compared(commit, descendant).json).before?
 
-      def in_history?(commit, descendant) = Comparison.new(compared(commit, descendant).json).ahead?
+      def in_history?(commit, descendant) = Comparison.new(compared(commit, descendant).json).reached?
 
       def on_branch?(commit, branch) = contains?(branch, commit)
 
       def contains?(head, commit)
         # GitHub answers 404 for a branch or a commit the repository doesn't
         # have, such as a release branch nobody cut.
-        found = compared(commit, RepositoryPath.new(head)).found_json
+        found = compared(commit, head).found_json
         found ? Comparison.new(found).held? : false
       end
 
@@ -24,7 +24,7 @@ module Cutter
       def compared(base, head)
         # One commit of the comparison is enough to read its status, and
         # fewer make a shorter answer.
-        get("compare/#{base}...#{head}?per_page=1")
+        get("compare/#{base}...#{RepositoryPath.new(head)}?per_page=1")
       end
     end
   end

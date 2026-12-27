@@ -346,9 +346,39 @@ module Cutter
     private def steps: () -> Array[String]
   end
 
+  # The files of a checkout, as they are on disk.
+  module CheckoutFiles
+    # Returns the path of every file that git has at the commit checked out,
+    # but for one that #read can't read, such as a symbolic link, or whose path
+    # isn't valid UTF-8.
+    def paths: () -> Array[String]
+
+    # Returns the text of the file at `path`, from the checkout's root, read
+    # as UTF-8 with every byte as it is, so that the text may not be valid
+    # UTF-8, or nil when there is no file
+    # there: when it is missing or a folder, when a part of the path is
+    # empty, `.`, or `..`, or when the path goes through a symbolic link.
+    def read: (String path) -> String?
+
+    # Writes `text` to the file at `path`, as it is. Call it only for a path
+    # #read read.
+    def write: (String path, String text) -> void
+
+    # Writes `text` to the file at `path`, which needn't be there. Raises
+    # ArgumentError for a path that CheckoutFile#spot gives no place for.
+    def put: (String path, String text) -> void
+
+    @git: Git
+    @folder: String
+
+    private def place: (String path) -> String?
+  end
+
   # A shallow checkout of one branch of the caller's repository, made with
   # git, which takes nothing from the caller's history but the branch's tip.
   class Checkout
+    include CheckoutFiles
+
     # The variables that make github-actions[bot] the author and committer
     # of a commit, whatever git's settings and the step's variables say.
     IDENTITY: Hash[String, String]
@@ -370,24 +400,14 @@ module Cutter
     # of them the `depth` commits that end its history.
     def fetch: (*String commits, ?depth: Integer) -> void
 
+    # Fetches the commit `commit`, by its full SHA. When its first parent is
+    # the commit checked out, makes `commit` the parent of the next commit in
+    # that one's place, and changes no file.
+    def continue_from: (String commit) -> void
+
     # Returns the full SHA of the commit checked out, or of the commit made
     # on it.
     def tip: () -> String
-
-    # Returns the text of the file at `path`, from the checkout's root, read
-    # as UTF-8 with every byte as it is, so that the text may not be valid
-    # UTF-8, or nil when there is no file
-    # there: when it is missing or a folder, when a part of the path is
-    # empty, `.`, or `..`, or when the path goes through a symbolic link.
-    def read: (String path) -> String?
-
-    # Writes `text` to the file at `path`, as it is. Call it only for a path
-    # #read read.
-    def write: (String path, String text) -> void
-
-    # Writes `text` to the file at `path`, which needn't be there. Raises
-    # ArgumentError for a path that CheckoutFile#spot gives no place for.
-    def put: (String path, String text) -> void
 
     # Stages every change in the checkout and returns the path of each file
     # it changes, adds, or deletes.
@@ -415,8 +435,6 @@ module Cutter
 
     @git: Git
     @remote: Remote
-
-    private def place: (String path) -> String?
   end
 
   # The caller's record-command, which the record step runs in the
@@ -488,6 +506,14 @@ module Cutter
     # Writes `text` to the file at `path`.
     def write: (String path, String text) -> void
 
+    # Makes the next commit on the commit `commit`, by its full SHA, when that
+    # one is on the branch's tip, so that a push takes both to the branch.
+    def continue_from: (String commit) -> void
+
+    # Returns the path of every file at the commit checked out, but for one that
+    # is a symbolic link or in a folder that is one.
+    def paths: () -> Array[String]
+
     # Fetches as #fetch does, and returns true when the commit `later` undoes
     # the commit `commit`, both by their full SHAs.
     def undoes?: (String later, String commit) -> bool
@@ -523,7 +549,7 @@ module Cutter
     # Makes the record of `record` in the changelog at `path` of
     # `checkout`, with the changes `command` makes, and says on `log` when
     # the branch already records the release.
-    def initialize: (checkout: _Checkout, path: String, record: ReleaseRecord, command: RecordCommand, log: IO | StringIO) -> void
+    def initialize: (checkout: _Checkout, path: String, record: ReleaseRecord, command: _Work, log: IO | StringIO) -> void
 
     # Tries up to CommitTries::TRIES times, each from the branch as it
     # stands then, as BranchCommit does, until one is not a lost race. Makes
@@ -580,11 +606,18 @@ module Cutter
     def source: () -> String
   end
 
+  # What a record commit does on a branch besides the record.
+  interface _Work
+    # Does it in `folder`, a checkout of the branch, and returns why it failed,
+    # or nil.
+    def problem: (String folder) -> String?
+  end
+
   # What the record commit changes: the record in the changelog, and what
   # the caller's command changes.
   class RecordChange
     # Writes the record in `changelog`, and runs `command` in `folder`.
-    def initialize: (changelog: BranchChangelog, command: RecordCommand, folder: String) -> void
+    def initialize: (changelog: BranchChangelog, command: _Work, folder: String) -> void
 
     # Writes the record, as BranchChangelog#write does, and returns what it
     # returns unless that is nil. Then runs the command, and returns why it
@@ -595,7 +628,7 @@ module Cutter
     def source: () -> String
 
     @changelog: BranchChangelog
-    @command: RecordCommand
+    @command: _Work
     @folder: String
   end
 
@@ -823,11 +856,76 @@ module Cutter
     private def untested: () -> String
   end
 
+  # The project a release is of, as the record step brings the release to a
+  # branch. A release from a commit that the branch has gone on from leaves the
+  # branch's files at the version before.
+  class ReleasedProject
+    # The project of `release`. Asks `github` what a branch holds.
+    def initialize: (_GitHub github, ProjectRelease release) -> void
+
+    # Returns the path of the project's changelog.
+    def changelog: () -> String
+
+    # Returns the variables of the project's record-command.
+    def variables: () -> Hash[String, String]
+
+    # Writes the release's version into each of the project's version files on
+    # the branch of `checkout` that states a lower one, whether it came before
+    # the release or after, and has the next commit made on the released commit
+    # when that is on the branch's tip. Leaves alone a file that states a higher
+    # version, or none that Cutter reads. Does nothing when the branch holds the
+    # released commit, which one request to GitHub tells.
+    def bring_version: (_Checkout checkout) -> void
+
+    @github: _GitHub
+    @release: ProjectRelease
+
+    private def project: () -> Project
+    private def raise_files: (_Checkout checkout) -> void
+    private def behind: (_Checkout checkout, Version version) -> Array[VersionFile]
+  end
+
+  # What a record commit changes besides the changelog, on the branch of the
+  # release: the version, and then what the caller's command changes.
+  class BranchWork
+    # Brings the version of `project` to `checkout`, and runs `command`.
+    def initialize: (ReleasedProject project, _Checkout checkout, RecordCommand command) -> void
+
+    # Does so, with the command in `folder`, and returns why the command
+    # failed, or nil.
+    def problem: (String folder) -> String?
+
+    @project: ReleasedProject
+    @checkout: _Checkout
+    @command: RecordCommand
+  end
+
+  # The files of the commit checked out, read on disk, and of every other
+  # commit, read through GitHub.
+  class TipTree
+    # Reads `checkout` for its tip, and `github` for any other commit.
+    def initialize: (_Tree github, _Checkout checkout) -> void
+
+    # Returns the path of every file in the tree of the commit `commit`, or nil
+    # when GitHub cuts the listing short.
+    def tree: (String commit) -> Array[String]?
+
+    # Returns the text of the file at `path` at the commit `commit`, with each
+    # invalid byte replaced, or nil when it has no such file.
+    def file: (String path, String commit) -> String?
+
+    @github: _Tree
+    @checkout: _Checkout
+    @tip: String
+
+    private def text: (String path) -> String?
+  end
+
   # The records of one release on the branches it is recorded on.
   class BranchRecords
     # Makes the records of `record` in the changelog of `project`, whose
     # mainline branch is named `trunk`, and says on `log` when a branch records it already.
-    def initialize: (record: ReleaseRecord, project: Project, trunk: String, log: IO | StringIO) -> void
+    def initialize: (record: ReleaseRecord, project: ReleasedProject, trunk: String, log: IO | StringIO) -> void
 
     # Returns the record on `branch`, the branch the tagged commit is on,
     # with `command`, the record-command, run with the record's versions and
@@ -837,13 +935,13 @@ module Cutter
     def on: (String branch, _Checkouts checkouts, _Command command) -> Array[Recording]
 
     @record: ReleaseRecord
-    @project: Project
+    @project: ReleasedProject
     @trunk: String
     @log: IO | StringIO
 
     private def none: () -> CallerCommand
     private def run: (_Command command) -> RecordCommand
-    private def recording: (_Checkout checkout, ReleaseRecord record, RecordCommand command) -> Recording
+    private def recording: (_Checkout checkout, ReleaseRecord record, _Work command) -> Recording
   end
 
   # The caller's workflow that a run of the release workflow is part of.
@@ -1119,6 +1217,11 @@ module Cutter
     # Project#news_at reads them for the tag through `github`, the same ones
     # each time.
     def news: (_GitHub github) -> NewChanges
+
+    # Returns the project's version files on the branch of `checkout`, at the
+    # commit checked out, as Project#files_at reads them for a run there. Reads
+    # that commit on disk, and asks `github` for what came before it.
+    def files_at: (_GitHub github, _Checkout checkout) -> StatedFiles
 
     # Returns the record of the release, published at `date`, from the
     # repository whose page is at `repository_url`.

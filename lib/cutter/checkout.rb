@@ -1,12 +1,13 @@
 # frozen_string_literal: true
 
-require "fileutils"
 require_relative "build_cop/reversal"
-require_relative "checkout_file"
+require_relative "checkout_files"
 require_relative "fetch_answer"
 
 module Cutter
   class Checkout
+    include CheckoutFiles
+
     # The account GitHub shows as the actor of what the run's token does,
     # with its user ID's noreply address. git takes these variables over any
     # setting.
@@ -34,19 +35,15 @@ module Cutter
       @git.run(%w[clean -q -ffdx])
     end
 
+    def continue_from(commit)
+      # With its parent, which a clone of one commit cuts off.
+      FetchAnswer.guarding(branch) { @remote.fetch(@git, commit, depth: 2) }
+      @git.run(["reset", "-q", "--soft", commit]) if @git.run(["rev-parse", "#{commit}^"]).strip == tip
+    end
+
     def branch = @remote.branch
 
     def tip = @git.run(%w[rev-parse HEAD]).strip
-
-    def read(path) = place(path)&.then { File.binread(it).force_encoding(Encoding::UTF_8) }
-
-    def write(path, text) = File.binwrite(place(path).to_s, text)
-
-    def put(path, text)
-      place = CheckoutFile.new(@folder, path).spot or raise ArgumentError, "#{path} is no place for a file"
-      FileUtils.mkdir_p(File.dirname(place))
-      File.binwrite(place, text)
-    end
 
     def stage
       @git.run(%w[add -A])
@@ -66,9 +63,5 @@ module Cutter
     def push = @remote.push(@git)
 
     def push_with(credentials) = @remote.push(@git, credentials)
-
-    private
-
-    def place(path) = CheckoutFile.new(@folder, path).place
   end
 end

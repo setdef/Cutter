@@ -248,6 +248,16 @@ After the release is published, the record step writes the record commit on the 
 
 It commits with git from a fresh checkout of the branch's tip on each try, since the `record-command` needs a working tree anyway; the Git Data API lost for that reason.
 
+The record commit brings the release's version too, when the branch doesn't hold [the version commit it came from](#a-version-commit-that-no-branch-holds). `ReleasedProject` writes the version into each file on the branch that states a lower one, files that came after the release included, so a project's files and its changelog can't disagree about which release they have. The ways that lost:
+
+- **A version commit of its own beside the record commit.** Each would start the caller's CI, and a run between the two would find a recorded release whose version the files lack.
+- **Merging the released commit into the branch.** The build cop takes each commit of a list to hold those before it, so it could revert a good commit, and GitHub refuses a merge commit on a branch that requires a linear history ([setdef/Cutter#259](https://github.com/setdef/Cutter/issues/259)).
+- **The files as they are in the released commit.** It would take back what later commits changed in them.
+
+When the released commit is on the branch's tip, the record commit is made on it, so that one push brings both and the tag is in the branch's history. git changes only the parent of the commit for that, since the files are the same either way.
+
+A file that states no version Cutter reads, or whose line a later commit took away, doesn't stop the record: the release is out, and the next run that writes a version reports the file. Trunk's files get no version of a patch from a release branch.
+
 A tag on `release/X.Y` is recorded on the release branch first, then on trunk. Trunk's heading is the sign that a release is recorded, so when the release branch's record stops, a rerun records both.
 
 A line is cut at a release's tagged commit, and the commit that records that release is on trunk alone, so the line's changelog lists the release's entries under `## [Unreleased]` until the line's first patch is recorded ([setdef/Cutter#180](https://github.com/setdef/Cutter/issues/180)). The record of a patch therefore writes the sections of the releases before it that the line's changelog lacks, each from its tagged commit, as its release's notes were. The ways that lost:

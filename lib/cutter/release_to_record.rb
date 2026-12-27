@@ -5,6 +5,7 @@ require_relative "caller_repository"
 require_relative "earlier_records"
 require_relative "per_push_workflow"
 require_relative "recorded_release"
+require_relative "released_project"
 
 module Cutter
   class ReleaseToRecord
@@ -19,7 +20,7 @@ module Cutter
 
     def recordings(github, checkouts, commands)
       command = commands.call(@env.settings.record_command)
-      BranchRecords.new(record: record(github), project: release.project, trunk:, log: @log)
+      BranchRecords.new(record: record(github), project: ReleasedProject.new(github, release), trunk:, log: @log)
                    .on(branch(github).name.to_s, checkouts, command)
     end
 

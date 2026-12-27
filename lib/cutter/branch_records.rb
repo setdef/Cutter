@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "branch_work"
 require_relative "caller_command"
 require_relative "record_command"
 require_relative "recording"
@@ -14,11 +15,13 @@ module Cutter
     end
 
     def on(branch, checkouts, command)
-      tagged = recording(checkouts.call(branch), @record, run(command))
+      checkout = checkouts.call(branch)
+      tagged = recording(checkout, @record, BranchWork.new(@project, checkout, run(command)))
       return [tagged] if branch == @trunk
 
-      # Trunk's changelog records every release, and trunk's tip runs no
-      # record-command: its version files are trunk's own.
+      # Trunk's changelog records every release, and its version files are
+      # trunk's own: a patch's version goes into none, and no record-command
+      # runs there.
       [tagged, recording(checkouts.call(@trunk), @record.copy, RecordCommand.new(none, {}))]
     end
 

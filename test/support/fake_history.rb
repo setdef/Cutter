@@ -1,22 +1,15 @@
 # frozen_string_literal: true
 
 require "cutter/build_cop/changed_files"
+require "support/fake_ancestry"
 require "support/linear_history"
 
 module FakeHistory
-  def ancestor?(commit, descendant)
-    @requests << :ancestor?
-    histories.values.any? { it.before?(@held.beside.fetch(commit, commit), descendant) }
-  end
-
-  def in_history?(commit, descendant)
-    @requests << :in_history?
-    histories.values.any? { it.before?(commit, descendant) }
-  end
+  include FakeAncestry
 
   def on_branch?(commit, branch)
     @requests << :on_branch?
-    histories.fetch(branch, LinearHistory.new([])).hold?(commit)
+    histories.fetch(branch, LinearHistory.new([])).hold?(standing(commit))
   end
 
   def contains?(head, commit)

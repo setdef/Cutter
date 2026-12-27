@@ -1,8 +1,11 @@
 # frozen_string_literal: true
 
 require "cutter/push_answer"
+require "support/fake_released_commit"
 
 class FakeCheckout
+  include FakeReleasedCommit
+
   # A push that landed: the commit's message and files, and what pushed it,
   # :run for the run's token.
   Pushed = Data.define(:message, :files, :credentials)

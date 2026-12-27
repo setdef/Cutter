@@ -38,10 +38,10 @@ module Cutter
     # commit, in its history, and is not the same commit.
     def ancestor?: (String commit, String descendant) -> bool
 
-    # Returns true when the history of the commit `descendant` holds the
-    # commit `commit`, and is not the same commit. It is #ancestor?, but for a
-    # version commit that no branch holds, which stands before the commits
-    # after its parent and is in the history of none.
+    # Returns true when the commit `commit` is `descendant`, a commit or a
+    # branch, or in its history. A version commit that no branch holds stands
+    # before the commits after its parent, as #ancestor? says, and is in the
+    # history of none.
     def in_history?: (String commit, String descendant) -> bool
 
     # Returns true when the commit `commit` is on the branch named `branch`:
