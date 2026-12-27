@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - When GitHub has no branch `main` and that is the name Cutter looked for, as after you rename the branch and before the settings file follows, the warning, the build cop's error, and the issue no longer propose `trunk: main`.
+- The Homebrew workflow no longer publishes a formula when `brew audit` fails without saying why. It files an issue instead.
 
 ## [2.5.0] - 2026-12-27
 

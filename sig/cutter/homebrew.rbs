@@ -360,13 +360,14 @@ module Cutter
       # Matches what kept Homebrew from loading the formula.
       STOP: Regexp
 
-      # The fault that stands for output with none that Cutter can read.
+      # What Cutter says of output with no fault that it can read.
       NOTHING: String
 
       # Holds `text`, what `brew audit` wrote.
       def initialize: (String text) -> void
 
-      # Returns each fault, once.
+      # Returns each fault, once. Raises Unpublishable for output with none that
+      # Cutter can read.
       def faults: () -> Array[String]
 
       @text: String

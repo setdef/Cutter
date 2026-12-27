@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "../unpublishable"
+
 module Cutter
   module Homebrew
     class AuditOutput
@@ -16,7 +18,11 @@ module Cutter
 
       def faults
         found = [FAULT, STOP].flat_map { @text.scan(it).flatten }.map(&:strip).uniq
-        found.empty? ? [NOTHING] : found
+        # A check that says nothing would find the same in any formula, and must
+        # pass none.
+        raise Unpublishable, NOTHING if found.empty?
+
+        found
       end
     end
   end
