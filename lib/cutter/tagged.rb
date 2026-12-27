@@ -23,6 +23,8 @@ module Cutter
 
     def could_have?(changes, before) = changes.version_after(before.version) <= version
 
+    def short = @commit[0, 7].to_s
+
     def outputs = { commit: @commit, version:, tag: @tag }
 
     def handed = { "record-tag": @tag, "record-commit": @commit }

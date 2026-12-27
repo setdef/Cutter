@@ -155,6 +155,7 @@ A version commit may be released from the commit that a run tested, after the br
 
 - **By the commit, not its tag's name.** Its subject is Cutter's and it has one parent. A person's tag beside the branch, or one that a rebase stranded, still counts for nothing.
 - **In the one answer that Cutter asks for already.** GitHub's comparison of two commits gives the commit where their histories part, and the parents and the message of the first. Asking for the commit apart lost: it costs a request for each tag.
+- **Its tag is the release of its parent.** A run again at the parent then ends as it does after any release, where taking the tag for one on a later commit held the run back and left the record to the next push. The files that such a run built may state the version before, so it never publishes: while GitHub has no release of the tag, `UntaggedHold` leaves that to the run that built the version commit.
 - **`cutter` asks git the same of a clone,** in `MergedTags`. `git tag --merged` leaves such a tag out.
 
 ### What the branch holds back

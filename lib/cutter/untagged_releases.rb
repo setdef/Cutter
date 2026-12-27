@@ -23,8 +23,8 @@ module Cutter
     private
 
     def of_one(preview)
-      tag = preview.releasable
-      tag ? UntaggedRelease.new(@env, @github, preview, tag, @branch_hold) : NoUntaggedRelease.new
+      tagged = preview.releasable
+      tagged ? UntaggedRelease.new(@env, @github, preview, tagged, @branch_hold) : NoUntaggedRelease.new
     end
   end
 end

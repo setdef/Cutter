@@ -5,7 +5,7 @@ module Cutter
     def initialize(github, commit)
       @github = github
       @commit = commit
-      @earlier = {}
+      @places = {}
     end
 
     def after?(other) = other != @commit && @github.ancestor?(@commit, other)
@@ -15,7 +15,13 @@ module Cutter
     def before?(other)
       # A tag on the commit itself, such as a tag pushed again with the
       # right version, comes before it in no history.
-      other != @commit && @earlier.fetch(other) { @earlier[other] = @github.ancestor?(other, @commit) }
+      other != @commit && place(other) == :before
     end
+
+    def over?(other) = place(other) == :over
+
+    private
+
+    def place(other) = @places.fetch(other) { @places[other] = @github.place(other, @commit) }
   end
 end

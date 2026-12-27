@@ -817,8 +817,12 @@ module Cutter
     module Comparisons : Repository
       # Returns true when the commit `commit` comes before the commit or
       # branch `descendant` in its history, and is not the same commit, as
-      # Comparison#before? says. One request.
+      # Comparison#place says. One request.
       def ancestor?: (String commit, String descendant) -> bool
+
+      # Returns where the commit `commit` stands beside the commit `other`, as
+      # Comparison#place says. One request.
+      def place: (String commit, String other) -> place?
 
       # Returns true when the commit `commit` is `descendant`, a commit or a
       # branch, or in its history, as Comparison#reached? says. One request.
@@ -848,9 +852,11 @@ module Cutter
       # Reads `json`, the answer of GitHub's compare endpoint.
       def initialize: (Hash[String, untyped] json) -> void
 
-      # Returns true when the base comes before the head: in the head's
-      # history, or as a version commit on a commit that comes before the head.
-      def before?: () -> bool
+      # Returns `:before` when the base comes before the head: in the head's
+      # history, or as a version commit on a commit that comes before the
+      # head. Returns `:over` when the base is a version commit whose parent
+      # is the head, and nil for any other base.
+      def place: () -> place?
 
       # Returns true when the base is the head or in its history.
       def reached?: () -> bool

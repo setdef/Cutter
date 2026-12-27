@@ -30,29 +30,32 @@ module Cutter
     # the branch of `line`.
     def initialize: (_GitHub github, String sha, RunLine line) -> void
 
-    # Returns the tag `project` releases the commit as: the highest tag of
-    # the project on the commit that is of 1.0.0 or that GitHub has a
-    # published release of, a pre-release Cutter made or a tag a person
-    # pushed, and otherwise the tag of the version that `news`, the
-    # changelog's new entries at the commit, calls for. A tag of 1.0.0 counts
-    # before GitHub has its release, since the run for it makes one. Asks GitHub whether it has a release of each other tag
-    # on the commit, highest first, until one has, which costs nothing when no
-    # tag is on the commit.
-    def release_tag: (NewChanges news, Project project) -> Tag
+    # Returns what `project` releases the commit as: the highest tag of the
+    # project on the commit, as History#on_commit gives them, that is of
+    # 1.0.0 or that GitHub has a published release of, a pre-release Cutter
+    # made or a tag a person pushed, and otherwise the tag of the version
+    # that `news`, the changelog's new entries at the commit, calls for, on
+    # the commit that has it already, or on this one. A tag of 1.0.0 counts
+    # before GitHub has its release, since the run for it makes one. Asks
+    # GitHub whether it has a release of each other tag on the commit,
+    # highest first, until one has, which costs nothing when no tag is on the
+    # commit.
+    def release: (NewChanges news, Project project) -> Tagged
 
     # Returns why the run can't release the commit as `tag`, such as `the tag
     # v1.0.1 exists already`, `it is on no branch Cutter releases from`, or
     # what RunLine#problem says, or nil when it can. A tag that
-    # #release_tag finds on the commit passes RunLine#problem. Asks `news` whether another
-    # commit has a tag of that version, which asks GitHub nothing more than
-    # `news` has asked already, and only when none does, asks GitHub which
-    # branch the commit is on: one request for a tag of trunk, and two for
-    # a patch that trunk lacks.
+    # #release finds on the commit passes RunLine#problem. Asks `news` whether
+    # another commit has a tag of that version, which asks GitHub nothing more
+    # than `news` has asked already, and only when none does, asks GitHub which
+    # branch the commit is on: one request for a tag of trunk, and two for a
+    # patch that trunk lacks.
     def problem: (Tag tag, NewChanges news) -> String?
 
     @github: _GitHub
     @line: RunLine
 
+    private def called: (NewChanges news, Tag tag) -> Tagged
     private def named: (NewChanges news) -> Tagged?
   end
 
@@ -92,7 +95,7 @@ module Cutter
     # The project the preview is of.
     attr_reader project: Project
 
-    # The version and tag are those TaggableCommit#release_tag gives, so a
+    # The version and tag are those TaggableCommit#release gives, so a
     # tag on the commit that GitHub has published is the one the preview
     # names, whatever the changelog calls for.
     #
@@ -110,23 +113,25 @@ module Cutter
     # outputs.
     def report: (_PreviewStep step) -> void
 
-    # Returns the tag that a release of the commit would have, when the
+    # Returns the tag that a release of the commit would have, with the
+    # commit it is or will be on, when the
     # changelog lists something new and a tag of that version can be pushed
     # on the commit, and nil otherwise. Asks GitHub nothing that #report has
     # asked already.
-    def releasable: () -> Tag?
+    def releasable: () -> Tagged?
 
     @news: NewChanges
     @commit: TaggableCommit
     @project: Project
     @barred: Array[String?]?
-    @tag: Tag?
+    @tagged: Tagged?
 
     private def barred: () -> String?
 
     private def release_line: () -> String
     private def short: () -> String
     private def tag: () -> Tag
+    private def tagged: () -> Tagged
     private def hold: (_PreviewStep step, String problem) -> void
     private def undecided: (String problem) -> String
   end
@@ -144,7 +149,7 @@ module Cutter
     def report: (_PreviewStep step) -> void
 
     # Returns nil while 1.0.0 is awaited, and otherwise what Preview does.
-    def releasable: () -> Tag?
+    def releasable: () -> Tagged?
 
     @github: _GitHub
     @awaited: Array[Tag?]?

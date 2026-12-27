@@ -21,8 +21,6 @@ module Cutter
       above(version).any? { it.fully_released?(@github) }
     end
 
-    def elsewhere?(tag, commit) = highest_first.any? { it.version == tag.version && it.commit != commit }
-
     private
 
     def sorted = @sorted ||= by_version.sort_by(&:first).reverse

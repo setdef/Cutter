@@ -47,7 +47,7 @@ class ReleaseVersionTest < ReleaseTestCase
   def test_counts_no_tag_on_the_tagged_commit_itself
     github_with(jobs: PASSED, tags: { "v0.3.2" => RELEASED, "v0.3.3" => TAGGED, "v0.4.0" => TAGGED })
 
-    assert_equal [nil, 1], [problem, github.requests.count(:ancestor?)]
+    assert_equal [nil, 1], [problem, github.requests.count(:place)]
   end
 
   def test_takes_the_highest_version_by_number_and_skips_other_tags

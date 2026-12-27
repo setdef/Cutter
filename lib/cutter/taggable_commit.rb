@@ -2,6 +2,7 @@
 
 require_relative "changelog_calls"
 require_relative "release_branch"
+require_relative "tagged"
 
 module Cutter
   class TaggableCommit
@@ -14,7 +15,7 @@ module Cutter
       @line = line
     end
 
-    def release_tag(news, project) = named(news)&.tag || project.tag_of(ChangelogCalls.at(news, @line).version)
+    def release(news, project) = named(news) || called(news, project.tag_of(ChangelogCalls.at(news, @line).version))
 
     def problem(tag, news)
       return "the tag #{tag} exists already" if news.history.taken?(tag)
@@ -25,6 +26,11 @@ module Cutter
     end
 
     private
+
+    def called(news, tag)
+      # A tag that an earlier try of the run made is where that try put it.
+      news.history.on_commit.find { it.tag.to_s == tag.to_s } || Tagged.new(tag, @sha)
+    end
 
     def named(news)
       # A release GitHub published of a tag on this commit, a pre-release

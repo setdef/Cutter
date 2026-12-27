@@ -6,7 +6,9 @@ require_relative "repository_path"
 module Cutter
   module GitHub
     module Comparisons
-      def ancestor?(commit, descendant) = Comparison.new(compared(commit, descendant).json).before?
+      def ancestor?(commit, descendant) = place(commit, descendant) == :before
+
+      def place(commit, other) = Comparison.new(compared(commit, other).json).place
 
       def in_history?(commit, descendant) = Comparison.new(compared(commit, descendant).json).reached?
 

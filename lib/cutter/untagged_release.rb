@@ -16,11 +16,11 @@ require_relative "whole_artifact"
 
 module Cutter
   class UntaggedRelease
-    def initialize(env, github, preview, tag, branch_hold)
+    def initialize(env, github, preview, tagged, branch_hold)
       @env = env
       @github = github
       @preview = preview
-      @tagging = commit_tag(Tagged.new(tag, env.fetch("GITHUB_SHA")), branch_hold)
+      @tagging = commit_tag(tagged, branch_hold)
     end
 
     def release(step, err) = release_to(SoleRelease.new(step), err)
@@ -37,7 +37,7 @@ module Cutter
     private
 
     def candidate(share)
-      ReleaseInputs.new(@env, @github, @preview.project, @preview.news).release(@tagging.tagged.tag, share)
+      ReleaseInputs.new(@env, @github, @preview.project, @preview.news).release(@tagging.tagged, share)
     end
 
     def commit_tag(tagged, branch_hold)

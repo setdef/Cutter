@@ -1,6 +1,10 @@
 # Cutter's release workflow: the checks a tag passes before it is released,
 # and the release of what its CI run built.
 module Cutter
+  # Where a commit stands beside another one: before it in its history, or
+  # over it, as a version commit of Cutter's whose one parent the other is.
+  type place = :before | :over
+
   # What Cutter asks of GitHub to release a tag from a CI run, or a commit
   # from a CI run for a branch. A Cutter::GitHub::RecordClient answers for a
   # repository and a run on GitHub, with the caller's GitHub App or none. The
@@ -37,6 +41,10 @@ module Cutter
     # Returns true when the commit `commit` comes before `descendant`, a
     # commit, in its history, and is not the same commit.
     def ancestor?: (String commit, String descendant) -> bool
+
+    # Returns where the commit `commit` stands beside `other`, a commit, or
+    # nil when it is neither before nor over it.
+    def place: (String commit, String other) -> place?
 
     # Returns true when the commit `commit` is `descendant`, a commit or a
     # branch, or in its history. A version commit that no branch holds stands

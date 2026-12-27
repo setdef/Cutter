@@ -46,6 +46,6 @@ module Cutter
       "unless that run stops, and then a later commit's run releases #{short}'s changes"
     end
 
-    def short = @tagged.commit[0, 7].to_s
+    def short = @news.commit[0, 7].to_s
   end
 end

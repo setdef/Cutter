@@ -32,7 +32,7 @@ module Cutter
 
     def previewed(github)
       previews = PreviewInputs.new(@env, github).previews
-      tags = previews.filter_map(&:releasable)
+      tags = previews.filter_map(&:releasable).map(&:tag)
       previews.one? ? @build.name(tags) : @build.name_each(tags)
     end
   end

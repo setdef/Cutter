@@ -112,22 +112,21 @@ module Cutter
     # run releases.
     def initialize: (StepEnv env, _GitHub github, Project project, NewChanges news) -> void
 
-    # Returns the release of `tag`, one of the project's tags, on the commit
-    # the run is for. Titles it with the project's name, or, for a project
+    # Returns the release of `tagged`, one of the project's tags, on the
+    # commit it is or will be on. Titles it with the project's name, or, for a project
     # that has none, with StepEnv#title. Takes the project's changelog, at
     # the commit and at trunk's tip, which says whether GitHub's release is
     # recorded, and the artifact the inputs name, or no files when the
     # `artifact` input is empty, whose files `share` gives the project:
     # every file, by default, as WholeArtifact gives them.
-    def release: (Tag tag, ?_Share share) -> Release
+    def release: (Tagged tagged, ?_Share share) -> Release
 
     @env: StepEnv
     @github: _GitHub
     @project: Project
     @news: NewChanges
 
-    private def commit: () -> String
-    private def publication: (Tag tag, _Share share) -> Publication
+    private def publication: (Tagged tagged, _Share share) -> Publication
     private def title: () -> String
     private def artifact: (_Share share) -> _Files
   end
@@ -486,10 +485,9 @@ module Cutter
   # tagged by that run, from the files the run built with the version the
   # version workflow named.
   class UntaggedRelease
-    # Releases `tag`, the tag that `preview` says a release of the commit the
-    # run is for would have, with the run and the settings in `env`,
+    # Releases `tagged`, what `preview` says the run would release, with the run and the settings in `env`,
     # through `github`, unless `branch_hold` holds it back.
-    def initialize: (StepEnv env, _GitHub github, Preview preview, Tag tag, BranchHold branch_hold) -> void
+    def initialize: (StepEnv env, _GitHub github, Preview preview, Tagged tagged, BranchHold branch_hold) -> void
 
     # As #release_to, to a SoleRelease that writes to `step`.
     def release: (Step step, IO | StringIO err) -> Hold
@@ -584,7 +582,8 @@ module Cutter
     # the release but its record isn't finished, which the run goes on to
     # record. The Hold is a notice when the run releases nothing by design,
     # as when the version workflow left no record, another tag has the commit
-    # or comes after it, or a tag of 1.0.0 with no release is on it. It is a
+    # or comes after it, a tag of 1.0.0 with no release is on it, or the tag
+    # is on a version commit, which another run built. It is a
     # warning when the run could have released and can't, as when a job of the
     # run didn't pass, the artifact is missing, or the version workflow's
     # record doesn't fit the run. It is a line of the summary, with no
@@ -596,6 +595,7 @@ module Cutter
     @github: _GitHub
     @tagging: CommitTag
 
+    private def unbuilt: (Tagged tagged) -> Hold?
     private def unpassed: (Publication publication) -> Hold?
     private def finished: (Publication publication) -> Hold?
   end

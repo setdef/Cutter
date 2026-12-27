@@ -9,11 +9,15 @@ module Cutter
         @json = json
       end
 
-      def before?
+      def place
         # GitHub compares `base...head` as `git log base..head` would, and
         # says `ahead` when `head` has commits `base` lacks and lacks none of
         # its.
-        status == "ahead" || (status == "diverged" && stands?)
+        case status
+        when "ahead" then :before
+        when "diverged" then (:before if stands?)
+        when "behind" then (:over if stands?)
+        end
       end
 
       def reached? = %w[ahead identical].include?(status)

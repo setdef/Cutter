@@ -28,8 +28,8 @@ module Cutter
       # Each package is released on its own, so one that a check holds back
       # holds back no other.
       @previews.filter_map do |preview|
-        tag = preview.releasable
-        UntaggedRelease.new(@env, @github, preview, tag, @branch_hold).release_to(report, err, share) if tag
+        tagged = preview.releasable
+        UntaggedRelease.new(@env, @github, preview, tagged, @branch_hold).release_to(report, err, share) if tagged
       end
     end
   end

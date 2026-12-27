@@ -20,10 +20,20 @@ module Cutter
 
       tagged = @tagging.tagged
       LaterTag.new(@tagging.news, tagged).problem(@github) || VersionRecord.from(@env).built.problem(tagged.tag) ||
-        unpassed(publication)
+        unbuilt(tagged) || unpassed(publication)
     end
 
     private
+
+    def unbuilt(tagged)
+      # An earlier try left the tag on a version commit, and the files of this
+      # run, built from that one's parent, may state the version before.
+      return if tagged.commit == @env.fetch("GITHUB_SHA")
+
+      short = tagged.short
+      Hold.notice("#{tagged.tag} points at #{short}, which this run didn't build, so the run of #{short} releases " \
+                  "it, unless that run stops, and then a later commit's run releases the changes")
+    end
 
     def unpassed(publication)
       problem = PassedJobs.new(@github, Integer(@env.fetch("CUTTER_CHECK_RUN_ID")), @tagging.tagged.tag).problem ||

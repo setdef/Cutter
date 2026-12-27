@@ -1283,6 +1283,9 @@ module Cutter
     # no higher version after that of `before`, the tag before this one.
     def could_have?: (Changes changes, Tagged before) -> bool
 
+    # Returns the first seven characters of the commit's SHA.
+    def short: () -> String
+
     # Returns the commit, the version, and the tag, as a release's outputs
     # give them.
     def outputs: () -> { commit: String, version: Version?, tag: Tag }
@@ -1351,8 +1354,12 @@ module Cutter
 
     # Returns true when the commit `other` comes before this one in its
     # history. A commit doesn't come before itself. Asks GitHub once for each
-    # commit.
+    # commit, for this method and #over? together.
     def before?: (String other) -> bool
+
+    # Returns true when the commit `other` is a version commit of Cutter's
+    # whose one parent is this commit. Asks GitHub as #before? does.
+    def over?: (String other) -> bool
 
     # Returns true when this commit's history holds `other`, and false for a
     # version commit that no branch holds. Asks GitHub each time.
@@ -1360,7 +1367,9 @@ module Cutter
 
     @github: _GitHub
     @commit: String
-    @earlier: Hash[String, bool]
+    @places: Hash[String, place?]
+
+    private def place: (String other) -> place?
   end
 
   # The tags of a project before a commit, the highest version first.
@@ -1418,20 +1427,21 @@ module Cutter
     def latest_released: () -> Tagged?
 
     # Returns true when the repository has a tag of the version of `tag`,
-    # for this project, on another commit than the one this history is
-    # before, whether or not that commit is in its history. Asks GitHub for
-    # the tags the first time this method or #latest is called, and not again.
+    # for this project, on another commit than those #on_commit counts,
+    # whether or not that commit is in its history. Asks GitHub for the tags
+    # the first time this method or #latest is called, and not again.
     def taken?: (Tag tag) -> bool
 
-    # Returns each tag of the project on the commit itself, highest version
-    # first, but a tag of a pre-release that GitHub has no published release
-    # of. Asks GitHub for the tags as #taken? does, and whether it has a
-    # release of each tag of a pre-release on the commit.
+    # Returns each tag of the project on the commit itself, or on a version
+    # commit of Cutter's whose parent it is, highest version first, but a tag
+    # of a pre-release that GitHub has no published release of. Asks GitHub
+    # what #latest asks, and whether it has a release of each tag of a
+    # pre-release that it finds.
     def on_commit: () -> Array[Tagged]
 
     # Returns the highest tag of the project on a commit that comes after
-    # this one in its history, or nil when there is none, passing over a tag
-    # of a pre-release that GitHub has no published release of. Asks GitHub
+    # this one in its history, or nil when there is none, passing over those
+    # of #on_commit, and a tag of a pre-release that GitHub has no published release of. Asks GitHub
     # only about the tags of a version above #latest's, all of them when
     # there is no tag before the commit, one request for each, and one more
     # for whether GitHub has a release of each such tag of a pre-release,
@@ -1443,6 +1453,9 @@ module Cutter
     @tags: ProjectTags
     @ancestry: Ancestry
     @latest_released: Array[Tagged?]?
+
+    private def here?: (Tagged tagged) -> bool
+    private def above: () -> Array[Tagged]
   end
 
   # What ProjectTags reads a repository's tags through.
@@ -1481,11 +1494,6 @@ module Cutter
     # part. Asks GitHub as #above does, and for a release of each such tag,
     # the highest first, until it has one.
     def released_above?: (Version version) -> bool
-
-    # Returns true when the project has a tag of the version of `tag` on
-    # another commit than `commit`, a full SHA. A tag of that version on
-    # `commit` itself doesn't count.
-    def elsewhere?: (Tag tag, String commit) -> bool
 
     @github: _Tags
     @project: Project

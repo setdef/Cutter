@@ -6,6 +6,13 @@ module FakeAncestry
     reached?(standing(commit), descendant)
   end
 
+  def place(commit, other)
+    @requests << :place
+    return :over if @held.beside[commit] == other
+
+    :before if reached?(standing(commit), other)
+  end
+
   def in_history?(commit, descendant)
     @requests << :in_history?
     tip = histories[descendant]&.tip || descendant
