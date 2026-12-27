@@ -43,8 +43,9 @@ module Cutter
     # Yields each of `releases`, for its problems. Closes the issue of each
     # release with none, the one of an input that Cutter couldn't read, and
     # those whose keys are in `moot`, of releases that nobody gets any more.
-    # Returns the status that Issues::_Desk#settle gives.
-    def settle: (Array[R] releases, ?Array[String] moot) { (R release) -> Array[P] } -> Integer
+    # Yields `moot` with each, for the block to add to. Returns the status
+    # that Issues::_Desk#settle gives.
+    def settle: (Array[R] releases, ?Array[String] moot) { (R release, Array[String] moot) -> Array[P] } -> Integer
 
     @desk: Issues::_Desk
     @step: Step

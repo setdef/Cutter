@@ -19,18 +19,10 @@ class WinGetHearingReleasesTest < WinGetHearingTestCase
     assert_cleared
   end
 
-  def test_closes_the_issue_of_a_release_whose_place_a_newer_one_took
-    microsoft.list("v0.5.0" => 2, "v0.4.0" => 48)
-    microsoft.asked
-    hear
-
-    assert_cleared "winget v0.4.0"
-  end
-
   def test_asks_for_the_request_of_a_patch_of_an_older_line
     microsoft.list("v1.1.0" => 1000, "v1.0.1" => 2)
-    microsoft.asked(MicrosoftAnswers::MERGED, branch: "#{MicrosoftAnswers::MAIN}-1.0.1")
-    microsoft.adds("1.0.1")
+    WinGetAnswers.new(stand_in).published("1.1.0")
+    microsoft.asked(MicrosoftAnswers::MERGED, branch: "#{MicrosoftAnswers::MAIN}-1.0.1", version: "1.0.1")
     hear
 
     assert_cleared "winget v1.0.1"

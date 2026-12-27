@@ -6,6 +6,11 @@ require "support/winget_step_test_case"
 class WinGetStepMootTest < WinGetStepTestCase
   LIST = "GET /repos/acme/invoice/releases?per_page=100"
 
+  def setup
+    super
+    WinGetAnswers.new(stand_in).ready("0.2.0")
+  end
+
   def test_closes_the_issues_of_the_releases_before_but_that_of_an_older_lines_patch
     stand_in.on(LIST, %w[v0.4.0 v0.3.1 v0.3.0].map(&WinGetStepRun::LISTED))
 

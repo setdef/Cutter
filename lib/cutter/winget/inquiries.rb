@@ -3,6 +3,7 @@
 require_relative "inquiry"
 require_relative "place"
 require_relative "settled"
+require_relative "taken"
 
 module Cutter
   module WinGet
@@ -17,17 +18,19 @@ module Cutter
       end
 
       def verdicts(identifier, releases)
-        versions = releases.map(&:version)
+        taken = Taken.new(@community, @account, identifier)
         recent = releases.select { it.published > @since }
-        recent.map { verdict(identifier, it, versions.max) }
+        recent.map { verdict(identifier, it, taken) }
       end
 
       private
 
-      def verdict(identifier, release, newest)
-        place = Place.new(release.version, newest)
-        # A newer release took over the request.
-        return Settled.new(release.tag) if place.superseded?
+      def verdict(identifier, release, taken)
+        version = release.version
+        # A newer release that couldn't be proposed takes nothing's place.
+        return Settled.new(release.tag) if taken.past?(version)
+
+        place = Place.new(version, taken.newest(version))
 
         history = @community.history("#{@account}:#{place.branch(identifier)}")
         Inquiry.new(@community, identifier, release, history).verdict

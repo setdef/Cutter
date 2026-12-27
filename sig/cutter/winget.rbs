@@ -6,6 +6,37 @@ module Cutter
     class Unready < StandardError
     end
 
+    # The request is there with the release's version, and Microsoft waits in
+    # it for a person.
+    class Asked < Unready
+    end
+
+    # The versions of a package that are on WinGet or on the way there.
+    class Taken
+      # Looks in `community` for those of the package `identifier`, and in the
+      # open request of `account`.
+      def initialize: (Community community, String account, Identifier identifier) -> void
+
+      # Returns whether WinGet has `version`, or has or is asked for a later
+      # one that takes its place.
+      def past?: (Version version) -> bool
+
+      # Returns the highest of them and `version`.
+      def newest: (Version version) -> Version
+
+      @community: Community
+      @account: String
+      @identifier: Identifier
+      @merged: Array[Version]
+      @all: Array[Version]
+
+      private def merged: () -> Array[Version]
+
+      private def all: () -> Array[Version]
+
+      private def open: () -> Request?
+    end
+
     # The identifier of a package on WinGet, such as `Acme.Invoice`.
     class Identifier
       # The form of an identifier that Cutter takes.
@@ -969,7 +1000,7 @@ module Cutter
       @account: String
       @since: Time
 
-      private def verdict: (Identifier identifier, Release release, Version newest) -> Waiting
+      private def verdict: (Identifier identifier, Release release, Taken taken) -> Waiting
     end
 
     # What a run of the build cop heard from Microsoft.
@@ -1013,7 +1044,7 @@ module Cutter
       # may pass then. Changes nothing for a version that a request adds
       # already, or that a newer one took the place of, and closes the request
       # for one that WinGet has. Raises Unready when the release can't be
-      # proposed, or Microsoft waits for a person.
+      # proposed, and Asked when Microsoft waits for a person.
       def make: (Candidate candidate) -> String
 
       # Returns the manifests that `candidate` would be proposed with, once the
@@ -1190,11 +1221,12 @@ module Cutter
     # gives it, and says in a notice what came of it. Leaves a pre-release out,
     # and a package that isn't on WinGet. Returns why the release couldn't be
     # proposed, or nothing.
-    def propose: (WinGet::Proposals proposals, WinGet::Source source) -> Array[String]
+    def propose: (WinGet::Proposals proposals, WinGet::Source source) { () -> void } -> Array[String]
 
     # Returns the keys of the issues of the package's older releases among
-    # `releases`, which nobody gets any more, or none when GitHub fails.
-    def moot: (WinGet::Proposals proposals, WinGet::Releases releases) -> Array[String]
+    # `releases`, which this one takes the place of once #propose has yielded,
+    # or none when GitHub fails.
+    def moot: (WinGet::Releases releases) -> Array[String]
 
     @prefix: String
     @tag: String
@@ -1203,7 +1235,7 @@ module Cutter
 
     private def older: (Array[WinGet::Release] releases) -> Array[WinGet::Release]
 
-    private def said: (WinGet::Authorized | WinGet::Unlisted proposal, WinGet::Source source) -> String
+    private def offer: (WinGet::Authorized | WinGet::Unlisted proposal, WinGet::Source source) { () -> void } -> void
   end
 
   # Hears what Microsoft answers to the releases that Cutter proposed, in a
@@ -1242,8 +1274,9 @@ module Cutter
     @releases: String
     @step: Step
 
-    private def moot: (Array[WinGetRelease] found, WinGet::Proposals proposals, WinGet::Releases releases) -> Array[String]
 
+
+    private def answer: (WinGet::Proposals proposals, WinGet::Source source, WinGet::Releases releases) -> Integer
     private def released: () -> Array[WinGetRelease]
   end
 

@@ -22,7 +22,7 @@ module Cutter
                "as [the WinGet workflow](#{REFERENCE}) says.",
         todo: "Put right what the lines under What happened say. Then run the `winget` job of the run named below " \
               "again, which GitHub allows for 30 days. A run again proposes only what Microsoft doesn't have yet. " \
-              "The next release proposes a newer version, and closes this issue."
+              "Once a later version is proposed, Cutter closes this issue."
       )
     end
 
@@ -35,7 +35,7 @@ module Cutter
         todo: "Do what the lines under What happened say, on GitHub's page of the request, signed in as the account " \
               "that proposed it. For a request that Microsoft closed, run the `winget` job of the run that " \
               "published #{tag} again once nothing is in the way: it opens another. Cutter closes this issue once " \
-              "WinGet has #{tag}, or a newer release has taken its place."
+              "WinGet has #{tag}, or a later version has taken its place there."
       )
     end
   end
