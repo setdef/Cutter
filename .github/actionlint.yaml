@@ -34,6 +34,10 @@ paths:
       - 'property "workflow_(repository|sha)" is not defined in object type'
   .github/workflows/homebrew.yml:
     ignore:
+      # The key that keeps a job from the caches, which actionlint 1.7.12
+      # doesn't know:
+      # https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching
+      - 'unexpected key "cache-mode" for "job" section'
       # The contexts of the caller's pin, as in release.yml.
       - 'property "workflow_(repository|sha)" is not defined in object type'
   .github/workflows/proven.yml:

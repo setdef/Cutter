@@ -18,9 +18,13 @@ class HomebrewWorkflowTest < Minitest::Test
                  PUBLISH.fetch("env").values_at("CUTTER_ISSUES", "CUTTER_BREW", "CUTTER_TAPS")
   end
 
-  def test_hands_the_token_and_the_key_to_ruby_on_standard_input_and_out_of_its_environment
-    assert_equal "printf '%s\\n%s' \"$CUTTER_GITHUB_TOKEN\" \"$CUTTER_TAP_KEY\" | " \
-                 "env -u CUTTER_GITHUB_TOKEN -u CUTTER_TAP_KEY ruby cutter/exe/homebrew", PUBLISH.fetch("run")
+  def test_hands_the_token_and_the_key_to_ruby_on_standard_input_and_leaves_no_shell_that_has_them
+    assert_equal "exec env -u CUTTER_GITHUB_TOKEN -u CUTTER_TAP_KEY ruby cutter/exe/homebrew " \
+                 "< <(printf '%s\\n%s' \"$CUTTER_GITHUB_TOKEN\" \"$CUTTER_TAP_KEY\")", PUBLISH.fetch("run")
+  end
+
+  def test_keeps_the_job_from_the_projects_caches
+    assert_equal "none", WORKFLOW.dig("jobs", "homebrew", "cache-mode")
   end
 
   def test_fails_no_run_for_a_branch_for_a_download_of_cutter_or_its_ruby

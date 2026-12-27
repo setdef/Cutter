@@ -44,6 +44,9 @@ jobs:
     name: homebrew
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    # Homebrew runs the Ruby of whoever may push to the tap, which mustn't
+    # leave anything in the project's caches for a later run.
+    cache-mode: none
     # issues: write lets the job file, update, and close the issue of a
     # release it can't publish.
     permissions:
@@ -86,7 +89,9 @@ jobs:
           CUTTER_ISSUES: "true"
         # The run's token goes in on standard input, and the deploy key on the
         # lines after it; `env -u` leaves both out of the environment of the
-        # Ruby process, which gives neither to Homebrew.
+        # Ruby process, which gives neither to Homebrew. With `exec`, that
+        # process takes the shell's place, so that no shell waits with both in
+        # its environment, where a formula's Ruby could read them.
         run: >-
-          printf '%s\n%s' "$CUTTER_GITHUB_TOKEN" "$CUTTER_TAP_KEY" |
-          env -u CUTTER_GITHUB_TOKEN -u CUTTER_TAP_KEY ruby cutter/exe/homebrew
+          exec env -u CUTTER_GITHUB_TOKEN -u CUTTER_TAP_KEY ruby cutter/exe/homebrew
+          < <(printf '%s\n%s' "$CUTTER_GITHUB_TOKEN" "$CUTTER_TAP_KEY")
