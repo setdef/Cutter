@@ -321,6 +321,10 @@ module Cutter
       # Returns the task that does what #set does.
       def task: (Array[Hash[Symbol, String]] rules) -> Task
 
+      # Returns whether the environment is there. Raises Unpublishable as
+      # Said#check does.
+      def there?: () -> bool
+
       # Makes the environment with `rules`, each a pattern of names of branches
       # or tags, unless it is there. Leaves none with half of the rules. Raises
       # Unpublishable as Said#check does.

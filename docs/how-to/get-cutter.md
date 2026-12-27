@@ -1,6 +1,6 @@
 # Get the command line
 
-In this guide, you download `cutter`, Cutter's command line, from a release of Cutter, check the download, and run it. `cutter lint` checks your `.config/cutter.yml` and your changelog by the rules Cutter's workflows apply to them, before you push, `cutter init` writes `.config/cutter.yml` for you, and `cutter connect` sets up a package registry or Homebrew to take your releases: [The command line](../reference/cli.md). Cutter's workflows don't need it.
+In this guide, you download `cutter`, Cutter's command line, from a release of Cutter, check the download, and run it. `cutter lint` checks your `.config/cutter.yml` and your changelog by the rules Cutter's workflows apply to them, before you push, `cutter init` writes `.config/cutter.yml` for you, and `cutter connect` sets up a package registry, Homebrew, or WinGet to take your releases: [The command line](../reference/cli.md). Cutter's workflows don't need it.
 
 You don't need Ruby. Each archive holds `cutter`, the Ruby it runs on, and Cutter's code, in one folder.
 
@@ -152,4 +152,4 @@ To upgrade, download the newer release's archive, check it, unpack it, and put i
 
 ## Next
 
-[Set up a project with `cutter init`](cutter-init.md) writes `.config/cutter.yml` for a project. [Push your gem to RubyGems.org](push-gems.md), [Publish your packages to npm](publish-to-npm.md), [Publish your wheels to PyPI](publish-to-pypi.md), and [Publish your program through Homebrew](publish-to-homebrew.md) use `cutter connect`. [The command line](../reference/cli.md) lists every command, option, and exit status.
+[Set up a project with `cutter init`](cutter-init.md) writes `.config/cutter.yml` for a project. [Push your gem to RubyGems.org](push-gems.md), [Publish your packages to npm](publish-to-npm.md), [Publish your wheels to PyPI](publish-to-pypi.md), [Publish your program through Homebrew](publish-to-homebrew.md), and [Publish your app to WinGet](publish-to-winget.md) use `cutter connect`. [The command line](../reference/cli.md) lists every command, option, and exit status.

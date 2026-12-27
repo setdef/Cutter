@@ -54,6 +54,14 @@ The reasons for how Homebrew fills it in ([setdef/Cutter#282](https://github.com
 - **A new key where half of the pair is missing.** Nobody can read a secret back, so a key without its secret is lost. The new key is stored before the old one goes, so that a run in between can push.
 - **A first formula without Homebrew's check.** A person's Homebrew would have to take the tap in to check it, which changes their computer. The formula takes no one's place, and the tests hold the text of each shape that passed the check.
 
+The reasons for how WinGet fills it in ([setdef/Cutter#284](https://github.com/setdef/Cutter/issues/284)):
+
+- **A token that the person makes.** GitHub has no request that makes one. The device flow would show the person a code instead, and needs an OAuth App of setdef's, which [setdef/Cutter#286](https://github.com/setdef/Cutter/issues/286) asks for.
+- **No question besides.** Nothing changes before the person has pasted the token, so that is the consent.
+- **Exactly the scope `public_repo`.** GitHub gives a token's scopes with each answer, so `cutter` refuses a token that reaches more, and one of another kind, which has none.
+- **A look at the account's rights in the project alone.** With `public_repo`, GitHub lists the repositories that the account can write to, but a person may use one account for projects that share it, and `cutter` can't tell those from a mistake.
+- **An environment is required,** where Homebrew's key may do without. A tap's key reaches one repository, and this token reaches whatever the account may write to.
+
 ## Exit statuses
 
 `cutter` tells three answers apart, as `grep` and `diff` do: no problem, a problem in the repository's files, and no answer at all, such as for a mistyped option. So a CI job tells a broken settings file from a typo in the job's workflow. With two statuses, the job couldn't tell them apart, and no reader of `cutter`'s status needs those of `sysexits.h`. When `init` refuses to write over a file, or to write a file with no setting, it ends with 1: the command line was right, and what stops it is in the repository.

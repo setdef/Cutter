@@ -1,6 +1,6 @@
 # The command line
 
-`cutter` is Cutter's command line, which you run on your computer or in your CI. `cutter lint` checks `.config/cutter.yml`, the settings file Cutter's workflows read, and each changelog it lists, by the rules those workflows apply to them, so that a file `cutter lint` passes is one the workflows can use. `cutter init` writes `.config/cutter.yml` for a project that has none, and lists the inputs to delete from your workflows, or the jobs to add to them. `cutter connect` sets up a package registry or Homebrew to take your releases from your CI workflow. Cutter publishes `cutter` as an archive for each platform with each release: [Get the command line](../how-to/get-cutter.md).
+`cutter` is Cutter's command line, which you run on your computer or in your CI. `cutter lint` checks `.config/cutter.yml`, the settings file Cutter's workflows read, and each changelog it lists, by the rules those workflows apply to them, so that a file `cutter lint` passes is one the workflows can use. `cutter init` writes `.config/cutter.yml` for a project that has none, and lists the inputs to delete from your workflows, or the jobs to add to them. `cutter connect` sets up a package registry, Homebrew, or WinGet to take your releases from your CI workflow. Cutter publishes `cutter` as an archive for each platform with each release: [Get the command line](../how-to/get-cutter.md).
 
 `cutter` reads your repository's files on disk, and asks git for the repository's root, its files, its tags, and, for `cutter connect`, the address of its remote `origin` and whether a file has a package's name. `cutter connect` is the one command that uses the network. No command needs a GitHub token. The same rules apply on a person's computer and in a CI job.
 
@@ -16,7 +16,7 @@ cutter COMMAND [OPTION...]
 | - | - |
 | [`cutter lint [FILE...]`](#cutter-lint) | Checks `.config/cutter.yml` and each changelog it lists. |
 | [`cutter init`](#cutter-init) | Writes `.config/cutter.yml` for a project that has none. |
-| [`cutter connect CHANNEL [PACKAGE...]`](#cutter-connect) | Sets up a package registry or Homebrew to take your releases. |
+| [`cutter connect CHANNEL [PACKAGE...]`](#cutter-connect) | Sets up a package registry, Homebrew, or WinGet to take your releases. |
 | [`cutter help [COMMAND]`](#cutter-help) | Shows the help of `cutter`, or of COMMAND. |
 
 - **An option goes before or after the command,** so `cutter --json lint` and `cutter lint --json` do the same. Every word after `--` is an operand, not an option.
@@ -370,9 +370,9 @@ Cutter's workflows read only `.config/cutter.yml` at the root, so a file elsewhe
 cutter connect CHANNEL [PACKAGE...] [OPTION...]
 ```
 
-Sets up CHANNEL, a package registry or a package manager, to take your project's releases from your CI workflow, so that nobody does anything for a version. You run it once for a project, and again after you add a package. CHANNEL is `homebrew`, for [Homebrew](#homebrew), `npm`, for [npm](#npm), `pypi`, for [PyPI](#pypi), or `rubygems`, for [RubyGems.org](#rubygemsorg).
+Sets up CHANNEL, a package registry or a package manager, to take your project's releases from your CI workflow, so that nobody does anything for a version. You run it once for a project, and again after you add a package. CHANNEL is `homebrew`, for [Homebrew](#homebrew), `npm`, for [npm](#npm), `pypi`, for [PyPI](#pypi), `rubygems`, for [RubyGems.org](#rubygemsorg), or `winget`, for [WinGet](#winget).
 
-It takes what it needs from your clone: the repository, from the remote `origin`, and the job that calls Cutter's workflow for the channel, or has Cutter's action for it as a step, from the files in `.github/workflows`, as these files are on disk, committed or not. Each channel's section says where it finds your packages. When several jobs do, they have to be in one workflow, with the same environment. With no such job, it stops, and says to add one.
+It takes what it needs from your clone: the repository, from the remote `origin`, and the job that calls Cutter's workflow for the channel, or has Cutter's action for it as a step, from the files in `.github/workflows`, as these files are on disk, committed or not. Each channel's section says where it finds your packages. When several jobs do, they have to be in one workflow, with the same environment and secrets. With no such job, it stops, and says to add one.
 
 1. It shows its plan: each package, and what it will do for it.
 2. It asks for what the channel needs from you, such as a password, and starts. It asks whether to go on only for Homebrew, where nothing else would ask you. With `-n` or `--dry-run`, it stops after the plan, and asks for nothing.
@@ -505,6 +505,39 @@ cutter connect rubygems will, for acme/invoice and its workflow ci.yml:
 
 It needs a terminal, so it doesn't run in CI. It reads your releases without a token, so it can't set up a private repository: [Set up a gem on the website](../how-to/push-gems.md#set-up-a-gem-on-the-website).
 
+### WinGet
+
+```text
+cutter connect winget
+```
+
+It makes what Cutter's [WinGet workflow](winget.md) needs of GitHub: a fork of Microsoft's repository, and a secret with a token of the account that proposes your releases. It takes no PACKAGE, since one account proposes every package of the project, and it opens no request: the job does. [Publish your app to WinGet](../how-to/publish-to-winget.md) walks through a run.
+
+```text
+cutter connect winget will, for acme/invoice and its workflow ci.yml:
+  environment winget    make it for runs of trunk, release/*, v* alone, unless it is there
+  acme-bot/winget-pkgs  fork microsoft/winget-pkgs there, as the account
+  WINGET_TOKEN          keep the token of acme-bot as this secret of the environment winget
+```
+
+**What it takes from the clone:** the `account`, from [`winget`](winget.md#settings) in `.config/cutter.yml`; and from the job that calls Cutter's workflow, the `environment`, and the name of the secret, from `account-token: ${{ secrets.WINGET_TOKEN }}`. When the settings or the job aren't there, it stops, and shows what to add. It stops for a job with no environment too, since a workflow on any branch could read the token then.
+
+**What you need first** is a GitHub account that can't write to your project. Only a person can sign up for one. The plan says so, and when no workflow calls Cutter's build cop with `revert: true`, it also says that nothing will tell you what Microsoft answers.
+
+**What it asks for** is a token of that account, with the terminal's echo off. It shows the address of GitHub's page for a [classic token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#personal-access-tokens-classic), with the form filled in, and how to be signed in there as the account while you stay signed in as yourself. When the secret is there already, press Enter to keep it, or paste another token to replace it. It can't tell whether a secret that is there still works. Nothing changes before you answer.
+
+It refuses:
+
+- a token of another account than the settings give;
+- a token with any other scope than `public_repo`, which is all that a request needs;
+- a token of an account that can write to your project, since whoever had the token could release your project.
+
+**The fork** is made with the token, with the default branch alone. `cutter` waits up to 5 minutes for GitHub to make it. A repository `winget-pkgs` that the account has already stays as it is.
+
+**The environment** takes runs of your trunk, your `release/*` branches, and your version tags alone. In a repository of several packages, those are each package's. One that is there keeps its rules.
+
+It acts in your project through `gh`, GitHub's command line, as the account that `gh` is logged in with, which has to be allowed to change your repository's environments and secrets. It needs a terminal, so it doesn't run in CI. It can't set up a private repository, since WinGet downloads files with no login.
+
 ### Examples
 
 See what `cutter connect` would do on npm, and change nothing:
@@ -540,6 +573,18 @@ SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```sh
 cutter connect homebrew --dry-run
+```
+<!-- SPDX-SnippetEnd -->
+
+See what `cutter connect` would do for WinGet, and do nothing:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```sh
+cutter connect winget --dry-run
 ```
 <!-- SPDX-SnippetEnd -->
 

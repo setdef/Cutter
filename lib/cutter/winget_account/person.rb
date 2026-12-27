@@ -3,6 +3,7 @@
 require_relative "../command_line/prompt"
 require_relative "../command_line/refusal"
 require_relative "../command_line/relayed"
+require_relative "../recipes_account/guard"
 require_relative "../recipes_account/login"
 require_relative "../recipes_account/secret"
 
@@ -45,7 +46,11 @@ module Cutter
         @prompt.secret(held ? format(KEPT, secret: setup.secret) : ASKED).strip
       end
 
-      def held?(setup) = RecipesAccount::Secret.of(@gh, setup).there?
+      def held?(setup)
+        # gh lists no secrets of an environment that isn't there.
+        guard = RecipesAccount::Guard.new(@gh, setup.project, setup.environment)
+        guard.there? && RecipesAccount::Secret.of(@gh, setup).there?
+      end
 
       def kept(setup)
         raise CommandLine::Refusal, "it got no token" unless held?(setup)

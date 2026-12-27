@@ -161,4 +161,5 @@ The job's summary then says `Cutter would put the next release in Formula/invoic
 - **Who could misuse the key, and what else runs in the job:** [Homebrew](../explanation/security.md#homebrew), in Tokens and permissions. Read it before you share a tap with people who may not write to your project.
 - **Homebrew's official repository,** `homebrew/core`. It takes [programs that it can build from source](https://docs.brew.sh/Acceptable-Formulae), and has its own way to update them.
 - **A private project.** Homebrew downloads a release's files with no login, so it can't install them.
+- **WinGet, for Windows:** [Publish your app to WinGet](publish-to-winget.md).
 - **Other package registries:** [Push your gem to RubyGems.org](push-gems.md), [Publish your packages to npm](publish-to-npm.md), [Publish your wheels to PyPI](publish-to-pypi.md).

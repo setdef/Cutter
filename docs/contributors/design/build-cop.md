@@ -122,6 +122,10 @@ GitHub doesn't send a `workflow_run` event when a run that the run's token start
 
 The watch asks again after a failure that a later answer may not repeat, and doesn't leave it to the schedule as the `build-cop` job does, since the watch exists for when the schedule is late ([setdef/Cutter#152](https://github.com/setdef/Cutter/issues/152)). A dispatch made again may start a second build cop run, which does no harm with no state.
 
+## Hearing from Microsoft
+
+A run asks what Microsoft says of the project's releases on WinGet, too ([setdef/Cutter#284](https://github.com/setdef/Cutter/issues/284)), since the build cop's schedule is the one thing in a project that runs without a push. `Command#run` yields the branches' turns once the steps are taken, and `exe/build-cop` hands them to `WinGetHearing`, so none of WinGet's code is among the build cop's. [The release workflow's design](release.md#hearing-what-microsoft-says) says why it works this way, and what it leaves alone while a branch is red. A request to GitHub that fails there warns, and changes nothing about the branches.
+
 ## Failing, or filing an issue
 
 A run exists to carry on without a person, so it ends red, or with issues on files an issue and succeeds, only where a person has to act ([setdef/Cutter#57](https://github.com/setdef/Cutter/issues/57), [setdef/Cutter#60](https://github.com/setdef/Cutter/issues/60)). Every other problem is decided again by the next run from GitHub's answers. Each problem is an object of one of two classes and acts on itself, so the code that takes the steps never tests a problem's class:

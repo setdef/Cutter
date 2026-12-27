@@ -295,6 +295,12 @@ A watch waits 50 minutes at most. When none of its runs has ended by then, it st
 
 Your build cop workflow needs `workflow_dispatch:` in its `on:` for the watch. Without it, GitHub refuses to start the workflow with a status of 4xx. The `watch` job then fails with GitHub's answer and says that a later run gets the same answer until you put your setup right, and does so in each run until you add the trigger, as [When a run fails](#when-a-run-fails) says.
 
+### What Microsoft answers about WinGet
+
+In a project whose [settings file](release.md#the-settings-file) has a `winget`, each run with `revert: true` also reads what Microsoft says of the versions that the [WinGet workflow](winget.md) proposed, once it has taken its steps. It files, updates, and closes the issues of those releases. Where Microsoft's check failed for a reason that may pass, it runs the `winget` job of the release's CI run again: [What Microsoft answers](winget.md#what-microsoft-answers).
+
+That job turns up as another attempt of an old, green CI run. The build cop still counts that run as passed, and starts it only while no guarded branch is red and no run of your CI workflow goes on. A request that fails here gets a warning, and changes nothing about the run's status or its `action` output.
+
 ## What it never reverts
 
 - A commit that is itself a revert: one whose subject starts with `Revert "`, or with `revert:` or `revert(SCOPE):`, with or without a `!` before the colon.
@@ -470,6 +476,8 @@ Cutter closes an issue only when a later run finds its problem gone. With `rever
 The run's messages don't hold a token or a key, and the issue shows them as code, so a name in them, such as a file's path with an `@` in it, mentions nobody.
 
 When GitHub refuses to list or file the issues, as it does without `issues: write` or with issues turned off in your repository's settings, a run with something to file fails, and one with nothing to file warns. When GitHub answers that the token may not use the repository's issues, or that they are turned off, as a 401, 403, 404, or 410 does, the message says to grant `issues: write` and to turn issues on. For any other failure, such as a 5xx or no answer, the message holds GitHub's alone. With `revert: false`, the build cop doesn't file or close an issue.
+
+In a project that publishes to WinGet, a run also files the issue of a release that waits for a person there: [What Microsoft answers](winget.md#what-microsoft-answers).
 
 ### A 4xx answer that every run gets
 

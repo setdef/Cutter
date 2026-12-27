@@ -12,10 +12,11 @@ class WinGetAccountSetupTest < ConnectWinGetTestCase
   end
 
   def test_limits_the_runs_that_can_read_it
-    owner.hub.fail("api --method GET repos/acme/invoice/environments/winget", "gh: Not Found (HTTP 404)")
+    { "api --method GET repos/acme/invoice/environments/winget" => "gh: Not Found (HTTP 404)",
+      WinGetOwner::HELD => "failed to get secrets: HTTP 404: Not Found" }.each { |words, said| owner.hub.fail(words, said) }
     connect
 
-    assert_equal 3, asked.grep(/deployment-branch-policies/).size
+    assert_equal [0, 3], [status, asked.grep(/deployment-branch-policies/).size]
   end
 
   def test_never_shows_the_token

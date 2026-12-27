@@ -26,8 +26,10 @@ module Cutter
 
       def set(rules)
         # One that is there has the rules that a person gave it.
-        make(rules) unless @gh.api("GET", @path).found
+        make(rules) unless there?
       end
+
+      def there? = @gh.api("GET", @path).found ? true : false
 
       private
 

@@ -672,6 +672,7 @@ The file takes these keys too, which no input of these workflows has. Cutter rea
 | `backports` | Which older versions take fixes: [The backport policy](#the-backport-policy). |
 | `tags-without-v` | Whether your tags have a `v`: [`tags-without-v`](#tags-without-v). |
 | `breaking` | What a breaking entry releases from 1.0.0 on: [`breaking`](#breaking). |
+| `winget` | Which package on WinGet your releases go to, and which GitHub account proposes them: [Settings](winget.md#settings). |
 | `build-cop` | The [build cop's](build-cop.md#the-settings-file) settings. The release workflow reads one of them, `per-push-workflow`: [The per-push workflow](#the-per-push-workflow). The version workflow doesn't read any. Both refuse a `build-cop` key that the build cop couldn't use. |
 
 Cutter can't use a file:
@@ -681,6 +682,7 @@ Cutter can't use a file:
 - that Ruby's YAML reader, Psych, refuses when it loads it safely: an alias, a value it would make an object of, such as the date `2027-06-30` or the symbol `:invoice` (put the value in quotes to make it a string), or nesting too deep for it;
 - whose document isn't a mapping, as an empty file's isn't, or with a key that isn't a setting, a value of the wrong type, a changelog path that is empty or has an empty part, `.`, or `..`, a tag prefix the `packages` input would refuse, or two packages with one prefix;
 - with a version file that has neither a `path` nor `paths`, or both, or `paths` with a `kind`, a `kind` Cutter doesn't know, a `kind` together with a `before`, `after`, or `below`, neither a `kind` nor a `before` or `after`, a text with a line break, or an empty `below`, or with an entry of the top-level `version-files` beside packages that has no `{package}`: [Entries every package shares](#entries-every-package-shares);
+- with a `winget` that [the WinGet workflow](winget.md#settings) can't use;
 - with a `trunk` or `stable` whose name Cutter refuses: [`trunk` and `stable`](#trunk-and-stable);
 - with a backport rule that isn't a mapping of exactly one of `newest-minors`, `newest-majors`, and `released-within-days`, a rule's N that isn't a whole number above 0, an `end-of-life` key that isn't a line's branch, such as `release/1.0` or `invoice/release/1.0`, with a minor version from 1.0 on, or an end-of-life date that isn't a real day written `YYYY-MM-DD`.
 
@@ -689,7 +691,7 @@ Cutter stops every run for such a file, a run for a branch it previews nothing o
 > [!NOTE]
 > Cutter reads the file as Psych reads YAML, which follows YAML 1.1, and an editor that checks it against the schema follows YAML 1.2, so the two read some plain values differently, such as `yes`, `no`, `on`, `off`, and `1:30` (`true`, `false`, and 5400 in YAML 1.1, strings in YAML 1.2) and `0o17` and `1e3` (strings in YAML 1.1, numbers in YAML 1.2): put such a value in quotes to give both the same string. Cutter takes what Psych returns, so for a file with several documents it uses the first, for a key given twice it uses the last value, and a merge key `<<` merges.
 
-Cutter publishes a JSON Schema of the file, `schema/cutter.schema.json`, JSON Schema draft 2020-12, beside its workflows, so that an editor completes and checks the file. Point your editor at the schema of the release of Cutter you pin, whose raw address is `https://raw.githubusercontent.com/setdef/Cutter/`, the release's tag, and `/schema/cutter.schema.json`. If you pin a commit, its full SHA goes in the tag's place. The schema can't say that two packages may not share a prefix, or that [`trunk` and `stable`](#trunk-and-stable) may not clash with each other or with a package's release branches, so only Cutter refuses those.
+Cutter publishes a JSON Schema of the file, `schema/cutter.schema.json`, JSON Schema draft 2020-12, beside its workflows, so that an editor completes and checks the file. Point your editor at the schema of the release of Cutter you pin, whose raw address is `https://raw.githubusercontent.com/setdef/Cutter/`, the release's tag, and `/schema/cutter.schema.json`. If you pin a commit, its full SHA goes in the tag's place. The schema can't say that two packages may not share a prefix or an identifier on WinGet, or that [`trunk` and `stable`](#trunk-and-stable) may not clash with each other or with a package's release branches, so only Cutter refuses those.
 
 ### Deprecated settings
 

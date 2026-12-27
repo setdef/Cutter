@@ -24,7 +24,7 @@ The token has limits that shape what Cutter does:
 | `actions: write` | reads the run's jobs, downloads its artifacts, starts your CI | reads CI runs, runs failed jobs again, starts your CI |
 | `issues: write` | lets the job file, update, and close the issues that say what a run left for a person. | the same, with `revert: true` |
 
-The RubyGems.org workflow's job needs `contents: read`, `id-token: write`, and `issues: write`, and nothing else: [Permissions](../reference/rubygems.md#permissions). So does the npm workflow's: [Permissions](../reference/npm.md#permissions). The job with the PyPI action needs `id-token: write` and `issues: write` alone: [Permissions](../reference/pypi.md#permissions). The Homebrew workflow's needs `contents: read` and `issues: write`: [Permissions](../reference/homebrew.md#permissions). The proven-commit workflow's job only reads, and needs `contents: read` and `actions: read`: [Permissions](../reference/proven.md#permissions).
+The RubyGems.org workflow's job needs `contents: read`, `id-token: write`, and `issues: write`, and nothing else: [Permissions](../reference/rubygems.md#permissions). So does the npm workflow's: [Permissions](../reference/npm.md#permissions). The job with the PyPI action needs `id-token: write` and `issues: write` alone: [Permissions](../reference/pypi.md#permissions). The Homebrew workflow's needs `contents: read` and `issues: write`: [Permissions](../reference/homebrew.md#permissions). So does the WinGet workflow's: [Permissions](../reference/winget.md#permissions). The proven-commit workflow's job only reads, and needs `contents: read` and `actions: read`: [Permissions](../reference/proven.md#permissions).
 
 The build cop with `revert: false` only reads, so that job needs `contents: read` and `actions: read`; raise both to `write`, and grant `issues: write`, when you set `revert: true`. Grant them on the job that calls Cutter, and keep `permissions:` empty, or read-only, at the top of the workflow, so your other jobs get none of them.
 
@@ -91,6 +91,20 @@ A trusted publisher for Cutter's workflow holds your repository and `setdef/Cutt
 `cutter connect rubygems`, which you run on your computer to set a gem up, asks for your RubyGems.org password, since RubyGems.org gives a key for nothing else. It reads the password with the terminal's echo off, sends it to rubygems.org alone, and gets a key that lasts 10 minutes and can push gems and change trusted publishers for every gem of your account. The password and the key stay in the memory of `cutter` until it ends, and RubyGems.org takes the key until it expires. To see everything it will do before you type a password, run it with `--dry-run`.
 
 RubyGems.org doesn't let anyone push a version twice, so a release once pushed can't be replaced, only yanked.
+
+## WinGet
+
+Cutter's [WinGet workflow](../reference/winget.md) opens requests in Microsoft's repository, from a fork that a second GitHub account owns. So it needs a stored token of that account: a [classic personal access token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#personal-access-tokens-classic) with the scope `public_repo`. GitHub has nothing narrower that can open a request in a repository of somebody else's.
+
+**What the token reaches.** It can write to every public repository that the account can write to, and read what is public. It reaches no private repository, and can't change workflow files. It doesn't end, though GitHub removes one that nobody used for a year. To take it back, sign in as the account, and delete it in its [tokens](https://github.com/settings/tokens).
+
+**Use an account for this alone.** The token then reaches a fork, and nothing that anybody installs from. `cutter connect winget` refuses an account that can write to your project, since whoever had the token could release your project then. It can't see what else the account may write to, so don't give the account rights anywhere.
+
+**Who could misuse it.** Whoever has the token can propose versions of any app in the account's name, yours included. Microsoft's checks and reviewers stand between such a request and the people who install your app. As a repository secret, the token could be read by any workflow of your project, on any branch, so by everyone who may push a branch there. So `cutter connect winget` takes only a job that names an environment, and makes that environment for trunk, your release branches, and your version tags when it isn't there. Then it takes the right to push to one of those. When several projects share the account, a token that leaks from one can change the open requests of the others.
+
+Within the job, both tokens reach Cutter's Ruby on standard input, and neither is in its environment, a file, or an argument. The two programs that Cutter starts, Windows' `tar` and WinGet, get neither. The job downloads WinGet from Microsoft's release on GitHub, and checks its SHA-256 against the one in Cutter's `mise.toml` before it unpacks anything. It never runs your app.
+
+`cutter connect winget`, which you run on your computer, reads the token with the terminal's echo off, and keeps it in memory until it ends. It sends the token to github.com, and to `gh`, on its standard input, which encrypts it for GitHub. It never sees the password of either account.
 
 ## Who may release
 
