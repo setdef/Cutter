@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- In a repository of several packages with the cut workflow, a run that you run again after it released some of its packages gives the others a commit that states every released version. Before, it cut a second commit without those, so a package's tag could have a tree in which another package stated its version before.
+
+## [2.12.0] - 2026-12-27
+
 ### Added
 
 - `tag-tested-commits-only` in `.config/cutter.yml` says which commits Cutter may tag: [`tag-tested-commits-only`](docs/reference/release.md#tag-tested-commits-only).
@@ -21,7 +27,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The npm workflow gets a release to npm in one run when npm is slow to show a package. It published one platform's package, waited up to 5 minutes, and only then the next, so the main package stayed back until you ran the job again. It now publishes every platform's package first, then waits once, for up to 60 minutes, and the job may run for 360: [Waiting for npm](docs/reference/npm.md#waiting-for-npm).
 - When you push a tag, such as `v0.4.0`, on a commit whose run releases that version with the cut workflow, the run no longer publishes its files under your tag, whose tree states the version before. It leaves the release to the run for the tag: [Releasing a commit with no tag pushed](docs/reference/release.md#releasing-a-commit-with-no-tag-pushed).
 - The cut workflow gives a commit on the build cop's `bisect/` branches in a project with `release-without-tag: false` too. Before, such a project's build was skipped there, and the build cop couldn't revert a commit that broke it.
-- In a repository of several packages with the cut workflow, a run that you run again after it released some of its packages gives the others a commit that states every released version. Before, it cut a second commit without those, so a package's tag could have a tree in which another package stated its version before.
 - When a release failed after its tag was made, running all the jobs of the run again finishes it, also once a revert or `release-without-tag: false` has landed. The cut workflow gave nothing to build then.
 - A `release` job that can't download the record of the run's cut releases nothing, and says to run it again. It took the run for one without a cut, and wrote the version in a commit on trunk.
 
@@ -875,7 +880,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v2.11.0...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v2.12.0...HEAD
+[2.12.0]: https://github.com/setdef/Cutter/releases/tag/v2.12.0
 [2.10.3]: https://github.com/setdef/Cutter/releases/tag/v2.10.3
 [2.11.0]: https://github.com/setdef/Cutter/releases/tag/v2.11.0
 [2.10.2]: https://github.com/setdef/Cutter/releases/tag/v2.10.2
