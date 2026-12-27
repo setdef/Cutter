@@ -20,6 +20,6 @@ class RecipesJobTest < Minitest::Test
   def test_previews_for_a_run_that_released_nothing
     ran = HomebrewJobRun.run({ "CUTTER_RELEASES" => "{}", "CUTTER_ARTIFACT" => "release" })
 
-    assert_includes ran.summary, "Cutter can't tell what it would publish to Homebrew, in acme/homebrew-tap"
+    assert_equal "#{Cutter::Recipes::Preview::NOTHING}\n", ran.summary
   end
 end

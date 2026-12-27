@@ -425,8 +425,8 @@ module Cutter
       def place: () -> String
 
       # Returns what tells two jobs apart: #place, #environment, and the secrets
-      # that it passes, as the workflow has them.
-      def to_a: () -> [String, String, untyped]
+      # and inputs that it passes, as the workflow has them.
+      def to_a: () -> [String, String, untyped, untyped]
 
       @job: Hash[untyped, untyped]
       @file: String

@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `cutter connect winget` sets a project up for that. The requests come from a second GitHub account, which you sign up for, and which can't write to your project. The command shows you the page that makes a token of it, refuses one that reaches more than a request needs, makes the fork, and keeps the token in an environment that only your trunk, release branches, and version tags can use: [`cutter connect`](docs/reference/cli.md#winget). Read [who could misuse the token](docs/explanation/security.md#winget).
 - The build cop reads what Microsoft answers to those requests, for 30 days after a release, in a project that has `winget` in its settings and calls the build cop with `revert: true`. It has the job try again when a check failed for a reason that may pass, and files an issue for what only a person settles: [What Microsoft answers](docs/reference/winget.md#what-microsoft-answers).
 
+### Changed
+
+- A preview of what the Homebrew workflow would publish covers every package of a repository of several, each with the files under its tag prefix in your artifact.
+- The issue that the Homebrew workflow files for a release it can't publish closes by itself once your tap's formulas are past that release.
+- `cutter connect` stops at two jobs that call one channel with inputs that differ under `with:`, instead of following one of them.
+
 ## [2.5.1] - 2026-12-27
 
 ### Fixed

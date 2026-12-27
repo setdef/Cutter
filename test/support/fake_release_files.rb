@@ -19,5 +19,12 @@ class FakeReleaseFiles
     files&.map { |name, bytes| Cutter::GitHub::ReleaseFile.new(name, name, "sha256:#{Digest::SHA256.hexdigest(bytes)}") }
   end
 
+  def tags
+    listed = @releases.fetch("", @releases.keys)
+    raise listed if listed.is_a?(Cutter::GitHub::Error)
+
+    listed
+  end
+
   def bytes(file) = @releases.values.grep(Hash).reduce({}, :merge).fetch(file.url)
 end

@@ -21,6 +21,11 @@ module Cutter
 
       def package? = !@prefix.empty?
 
+      def earlier(names)
+        same = names.select { like?(it) }.map { PublishedTag.new(@prefix, it) }
+        same.select { it.version < version }
+      end
+
       def like?(name) = name.start_with?(@prefix) && UNPREFIXED.match?(name.delete_prefix(@prefix))
     end
   end

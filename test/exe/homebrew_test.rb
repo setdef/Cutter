@@ -42,8 +42,7 @@ class HomebrewScriptTest < Minitest::Test
   def test_says_what_it_would_publish_in_a_run_that_released_nothing
     ran = HomebrewRun.run({ "CUTTER_RELEASES" => "{}", "CUTTER_ARTIFACT" => "release" })
 
-    assert_equal [0, "Cutter can't tell what it would publish to Homebrew, in acme/homebrew-tap: the release v1.0.0 " \
-                     "has no file invoice-arm64-darwin.tar.gz\n"], ran.ended
+    assert_equal [0, "The artifact holds no file that a program is installed from.\n"], ran.ended
     assert_equal InvoiceFormula::TEXT, ran.formula
   end
 

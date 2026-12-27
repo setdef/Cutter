@@ -36,21 +36,23 @@ class HomebrewTapPreviewTest < TapTestCase
                  previewed({ "invoice-1.3.0.gem" => "gem" }, { "README.md" => "x" })
   end
 
+  def self.published = Cutter::Recipes::Releases.new("acme/invoice", FakeReleaseFiles.new({}))
+
   private
 
   def previewed(built, files = THERE, **given)
     RecipeServer.serve(files) do |server|
-      said = show(built, TapTestCase.place(server, USUAL.merge(given)))
+      said = show(built, TapTestCase.place(server, USUAL.merge(given)), HomebrewTapPreviewTest.published)
 
       assert_equal 1, server.shas.size
       said
     end
   end
 
-  def show(built, place)
+  def show(built, place, published)
     ArtifactFolder.open(built) do |path|
       folder = Cutter::Folder.new(path)
-      RecipesRun.stepping { Cutter::Recipes::Preview.new(place, it).show("acme/invoice", folder) }.last
+      RecipesRun.stepping { Cutter::Recipes::Preview.new(place, it).show(folder, published) }.last
     end
   end
 end

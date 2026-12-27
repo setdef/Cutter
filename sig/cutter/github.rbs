@@ -1044,6 +1044,10 @@ module Cutter
       # fails the request.
       def of: (String tag) -> Array[ReleaseFile]?
 
+      # Returns the tags of the newest 100 published releases. Raises as #of
+      # does.
+      def tags: () -> Array[String]
+
       # Returns the bytes of `file`, as Connection#download does.
       def bytes: (ReleaseFile file) -> String
 

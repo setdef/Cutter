@@ -17,10 +17,13 @@ class BucketTestCase < Minitest::Test
 
   def self.publish(server, given)
     given = USUAL.merge(given)
+    RecipesRun.of(Cutter::Scoop::CHANNEL, place(server, given), { given.fetch(:tag) => given.fetch(:files) })
+  end
+
+  def self.place(server, given)
     folder = File.join(File.dirname(server.url), "checkouts")
     buckets = Cutter::Scoop::Buckets.new(server, FakeValidator.new(&given.fetch(:faults)), folder)
-    place = Cutter::Recipes::Place.new(Cutter::Scoop::CHANNEL, RecipesRun::REPOSITORY, buckets, Cutter::Anonymous)
-    RecipesRun.of(Cutter::Scoop::CHANNEL, place, { given.fetch(:tag) => given.fetch(:files) })
+    Cutter::Recipes::Place.new(Cutter::Scoop::CHANNEL, RecipesRun::REPOSITORY, buckets, Cutter::Anonymous)
   end
 
   private

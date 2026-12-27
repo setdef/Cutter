@@ -22,15 +22,24 @@ module Cutter
 
       def to_s = @tag.to_s
 
-      def problems(releases, place)
+      def problems(releases, place, moot)
         return prerelease(place) if @tag.version.prerelease?
 
-        place.take(releases.find(@tag), @step)
+        found = place.take(releases.find(@tag), @step)
+        moot.concat(older(releases, place)) if found.empty?
+        found
       rescue GitHub::Error, GitFailure, Unpublishable
         [$ERROR_INFO.to_s]
       end
 
       private
+
+      def older(releases, place)
+        place.past(releases.older(@tag)).map { "#{@job} #{it.tag}" }
+      rescue GitHub::Error, GitFailure, Unpublishable
+        # The next release closes them.
+        []
+      end
 
       def prerelease(place)
         @step.notice("#{@tag} #{PRERELEASE} #{place}")

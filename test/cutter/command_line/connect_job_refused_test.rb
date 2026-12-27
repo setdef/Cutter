@@ -17,6 +17,13 @@ class ConnectJobRefusedTest < ConnectTestCase
                  refusal({ CI => WORKFLOW, ".github/workflows/other.yml" => WORKFLOW }))
   end
 
+  def test_refuses_jobs_that_pass_inputs_that_differ
+    other = "#{WORKFLOW}    with:\n      tap: acme/homebrew-other\n"
+
+    assert_match(/\A2 jobs that differ in their workflow, environment, inputs, or secrets/,
+                 refusal({ CI => WORKFLOW, ".github/workflows/other.yml" => other }))
+  end
+
   def test_refuses_an_environment_that_only_a_run_knows
     assert_match(/\Athe environment that .* gives Cutter's canned\.yml is an expression/,
                  refusal({ CI => "#{WORKFLOW}    with:\n      environment: ${{ vars.PLACE }}\n" }))

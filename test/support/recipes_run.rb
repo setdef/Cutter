@@ -19,15 +19,18 @@ class RecipesRun
   REPOSITORY = "acme/shelf"
 
   def self.of(channel, place, files)
-    # The files of the release by its tag.
+    # The files of each release by its tag. The run published those that have
+    # files; the others are releases from before.
     desk = RecordingDesk.new
     wrote = stepping do |step|
-      Cutter::RecipesStep.new(output(files.keys), channel.job, step)
+      Cutter::RecipesStep.new(output(published(files)), channel.job, step)
                          .run(Cutter::Recipes::Releases.new("acme/invoice", FakeReleaseFiles.new(files)), place,
                               Cutter::ToldReleases.new(desk, step, channel))
     end
     new(*wrote, desk)
   end
+
+  def self.published(files) = files.reject { |tag, found| tag.empty? || found == {} }.keys
 
   def self.output(tags) = JSON.generate(tags.to_h { [it[%r{\A.*/}].to_s, { "tag" => it }] })
 

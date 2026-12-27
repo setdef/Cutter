@@ -189,6 +189,10 @@ module Cutter
       # Returns whether `name` is a tag of the same package.
       def like?: (String name) -> bool
 
+      # Returns the tags among `names` that are of the same package's earlier
+      # versions.
+      def earlier: (Array[String] names) -> Array[PublishedTag]
+
       @prefix: String
       @name: String
     end
@@ -460,9 +464,9 @@ module Cutter
       # that Cutter can't read.
       def releases: () -> RecipesStep
 
-      # Says in the summary what a release of `project` would change at
-      # `place`, when the run published none and the caller asks for that.
-      def preview: (String project, RecipesStep releases, Place place) -> void
+      # Says in the summary what a release of the project that `published` has
+      # the releases of would change at `place`, when the run published none and the caller asks for that.
+      def preview: (RecipesStep releases, Place place, Releases published) -> void
 
       @env: _Env
       @channel: Channel
@@ -486,6 +490,10 @@ module Cutter
       # Update#result and _Shelves#shelf do.
       def take: (Release release, Step step) -> Array[String]
 
+      # Returns those of `releases` that the project's recipes there are all
+      # past, so that nothing is left to put there.
+      def past: (Array[Release] releases) -> Array[Release]
+
       # Returns what putting `release` there would do, a line for each recipe,
       # and changes nothing but the checkout. Raises Unpublishable when a
       # recipe can't have the release, and otherwise as #take does.
@@ -494,6 +502,10 @@ module Cutter
       @channel: Channel
       @shelves: _Shelves
       @key: _Credentials
+
+      private def gone: (String project, Array[Release] releases) -> Array[Release]
+
+      private def fetched: (String project) -> _Shelf
     end
 
     # The check of a computer with no package manager to ask, which finds
@@ -536,7 +548,7 @@ module Cutter
       def initialize: (_Shelf shelf, Release release) -> void
 
       # The project's recipes that were there.
-      attr_reader found: Array[_Recipe]
+      def found: () -> Array[_Recipe]
 
       # Returns the recipes with the release, empty when nothing has to change.
       # Raises Unpublishable when a recipe can't have the release, or as
@@ -556,9 +568,8 @@ module Cutter
       @shelf: _Shelf
       @release: Release
 
+      @there: Installed
       @recipes: Array[_Recipe]
-
-      private def behind: () -> Array[_Recipe]
     end
 
     # The first recipes of a project.
@@ -622,29 +633,72 @@ module Cutter
       private def refused: (Array[String] faults) -> String
     end
 
-    # Says what a run would publish, in one that released nothing.
+    # What a run that released nothing says it would publish.
     class Preview
-      # What it says of an artifact with nothing for the package manager.
+      # What the summary says of an artifact with nothing to install.
       NOTHING: String
 
-      # The version of a build whose files' names have none.
-      UNSAID: String
-
-      # Returns the release of `project` that the files in `folder` would make.
-      def self.release: (String project, Folder folder) -> Release
-
-      # Returns the digest of the file at `path`, as GitHub gives one.
-      def self.digest: (String path) -> String
-
-      # Says it through `step`, of `place`.
+      # Previews at `place`, and tells `step`.
       def initialize: (Place place, Step step) -> void
 
-      # Says what the files in `folder`, a build of `project`, would change, or
-      # why Cutter can't tell.
-      def show: (String project, Folder folder) -> void
+      # Says in the summary what a release of each package's files in `folder`
+      # would change there. `published` has the project's releases, whose tags
+      # give the packages.
+      def show: (Folder folder, Releases published) -> void
 
       @place: Place
       @step: Step
+
+      private def lines_of: (Folder folder, Releases published) -> Array[String]
+
+      private def said: (Release release) -> Array[String]
+
+      private def unsaid: () -> String
+    end
+
+    # The releases that the files of an artifact would be, one for each
+    # package.
+    class Built
+      # The version of a build whose files don't say it.
+      UNSAID: String
+
+      # Returns the digest of the file at `path`, as GitHub writes it.
+      def self.digest: (String path) -> String
+
+      # Returns the file at `path`, as a release lists it.
+      def self.file: (String path) -> GitHub::ReleaseFile
+
+      # Reads the artifact in `folder` of `project`.
+      def initialize: (String project, Folder folder) -> void
+
+      # Returns the release of each package whose files are there, where
+      # `prefixes` are the packages' tag prefixes.
+      def releases: (Array[String] prefixes) -> Array[Release]
+
+      @project: String
+      @folder: Folder
+
+      private def packages: (Array[String] prefixes) -> Hash[String, Array[String]]
+
+      private def release: (String prefix, Array[String] paths) -> Release
+    end
+
+    # The project's recipes that are in a repository, beside one release.
+    class Installed
+      # Looks in `shelf` for those of the project that `release` is of.
+      def initialize: (_Shelf shelf, Release release) -> void
+
+      # Returns them.
+      attr_reader found: Array[_Recipe]
+
+      # Returns those that the release belongs in.
+      def behind: () -> Array[_Recipe]
+
+      # Returns whether there are some, and the release belongs in none.
+      def past?: () -> bool
+
+      @shelf: _Shelf
+      @release: Release
     end
 
     # What a run says of a release that is in the recipes, or needn't be.
@@ -672,6 +726,17 @@ module Cutter
       # Holds those of the project `project`, whose files `files` lists.
       def initialize: (String project, GitHub::PublishedFiles files) -> void
 
+      # The owner and name of the project's repository.
+      attr_reader project: String
+
+      # Returns the tag prefix of each package that has a published release.
+      # Raises GitHub::Error as GitHub::PublishedFiles#tags does.
+      def prefixes: () -> Array[String]
+
+      # Returns the releases of `tag`'s package before it, without their files.
+      # Raises as #prefixes does.
+      def older: (PublishedTag tag) -> Array[Release]
+
       # Returns the release of `tag`. Raises Unpublishable when GitHub has
       # published none.
       def find: (PublishedTag tag) -> Release
@@ -695,12 +760,15 @@ module Cutter
       def to_s: () -> String
 
       # Puts the release, one of `releases`, in the recipes at `place`, and
-      # returns what kept it from that.
-      def problems: (Releases releases, Place place) -> Array[String]
+      # returns what kept it from that. With nothing to keep it, adds to `moot`
+      # the keys of the issues of earlier releases that need nothing done now.
+      def problems: (Releases releases, Place place, Array[String] moot) -> Array[String]
 
       @tag: PublishedTag
       @job: String
       @step: Step
+
+      private def older: (Releases releases, Place place) -> Array[String]
 
       private def prerelease: (Place place) -> Array[String]
     end
@@ -724,6 +792,7 @@ module Cutter
     def run: (Recipes::Releases releases, Recipes::Place place, ToldReleases[Recipes::Publishing, String] told) -> Integer
 
     @releases: Array[Recipes::Publishing]
+    @moot: Array[String]
   end
 
   # Credentials for a repository that anyone may read.

@@ -7,7 +7,7 @@ module Cutter
   module CommandLine
     class ConnectedJob
       def self.differing(jobs, sought)
-        Refusal.new("#{jobs.size} jobs that differ in their workflow, environment, or secrets call Cutter's " \
+        Refusal.new("#{jobs.size} jobs that differ in their workflow, environment, inputs, or secrets call Cutter's " \
                     "#{sought}, in #{Prose.list(jobs.map(&:place).uniq)}; keep one of them, and run this again")
       end
 
@@ -31,7 +31,7 @@ module Cutter
 
       def place = @file
 
-      def to_a = [@file, @environment, @job["secrets"]]
+      def to_a = [@file, @environment, @job["secrets"], @job["with"]]
     end
   end
 end

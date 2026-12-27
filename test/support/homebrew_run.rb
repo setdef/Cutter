@@ -41,6 +41,7 @@ class HomebrewRun
     assets = recipes::FILES.map { { "name" => it, "url" => "", "digest" => "sha256:#{'e' * 64}" } }
     { "/invoice/releases/tags/v1.3.0" => { "assets" => assets },
       "/#{File.basename(repository)}" => { "default_branch" => "trunk" },
+      "/invoice/releases?per_page=100" => [{ "tag_name" => "v1.3.0", "published_at" => "now" }],
       "/invoice" => { "full_name" => "a/b" } }.each { |path, said| stand_in.on("GET /repos/acme#{path}", said) }
     stand_in.on("GET /meta", { "ssh_keys" => ["ssh-ed25519 AAAA"] })
   end

@@ -30,8 +30,9 @@ module Cutter
       end
 
       def publish(releases, place, told)
-        @request.preview(@remote.project, releases, place)
-        releases.run(@remote.releases, place, told)
+        published = @remote.releases
+        @request.preview(releases, place, published)
+        releases.run(published, place, told)
       end
     end
   end

@@ -19,12 +19,12 @@ module Cutter
 
       def releases = RecipesStep.new(@env.fetch("CUTTER_RELEASES"), @channel.job, @step)
 
-      def preview(project, releases, place)
+      def preview(releases, place, published)
         artifact = @env.fetch("CUTTER_ARTIFACT")
         # A caller who asks for no preview gives no artifact.
         return unless releases.none? && !artifact.empty?
 
-        Preview.new(place, @step).show(project, Folder.new(@env.fetch("CUTTER_ARTIFACT_PATH")))
+        Preview.new(place, @step).show(Folder.new(@env.fetch("CUTTER_ARTIFACT_PATH")), published)
       end
     end
   end
