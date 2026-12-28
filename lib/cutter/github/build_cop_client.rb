@@ -3,6 +3,7 @@
 require_relative "bisect_branches"
 require_relative "history_reads"
 require_relative "job_reruns"
+require_relative "line_tips"
 require_relative "repository"
 require_relative "run_reads"
 
@@ -10,6 +11,7 @@ module Cutter
   module GitHub
     class BuildCopClient < Repository
       include HistoryReads
+      include LineTips
       include RunReads
 
       TOKENLESS = "the build cop got no GitHub token on standard input"

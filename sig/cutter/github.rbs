@@ -408,10 +408,8 @@ module Cutter
       @app: AppToken
     end
 
-    # What the release step's release lines need of GitHub, besides what a
-    # RecordClient answers: a repository's release lines, the verdict of a
-    # CI run on a commit, and the commits between two commits.
-    class CarryClient < RecordClient
+    # The request about release branches that several clients make.
+    module LineTips : Repository
       # What a branch's full reference starts with.
       HEADS: String
 
@@ -419,6 +417,13 @@ module Cutter
       # then `release`, such as `invoice/release/1.0` for the prefix
       # `invoice/`, by its name. One request for each 100 branches.
       def line_tips: (String prefix) -> Hash[String, String]
+    end
+
+    # What the release step's release lines need of GitHub, besides what a
+    # RecordClient answers: a repository's release lines, the verdict of a
+    # CI run on a commit, and the commits between two commits.
+    class CarryClient < RecordClient
+      include LineTips
 
       # Returns what the newest run of the workflow whose file is named
       # `workflow`, on the branch named `branch`, for the commit `commit`,
@@ -523,6 +528,7 @@ module Cutter
     # build cop's _GitHub, over a Connection.
     class BuildCopClient < Repository
       include HistoryReads
+      include LineTips
       include RunReads
 
       # Why the build cop can't ask GitHub anything without a token.

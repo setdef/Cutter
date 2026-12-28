@@ -51,7 +51,7 @@ class BuildCopTestCase < Minitest::Test
 
   def jobs = { 9 => [], **@held.fetch(:jobs) }
 
-  def runs_on(branches) = @github = FakeCIAttempts.new(**world, runs: branches)
+  def runs_on(branches) = @github = FakeCIAttempts.new(**world, runs: branches, names: ["trunk", *branches.keys])
 
   def trials = tried_in(@tried)
 

@@ -65,6 +65,10 @@ module Cutter
       # it does for a file that is no workflow of the repository.
       def runs: (String workflow, Time since) -> Hash[String, Array[CIRun]]
 
+      # Returns the full SHA of the newest commit of each release branch whose name
+      # starts with `prefix` and `release/`, by the branch's name.
+      def line_tips: (String prefix) -> Hash[String, String]
+
       # Returns the CI run whose ID is `id`, or nil when the repository has none.
       # Asks GitHub once.
       def run: (Integer id) -> CIRun?
@@ -4759,14 +4763,19 @@ module Cutter
       # runner as the RunnerWait of `now` says.
       def initialize: (Guarded guarded, Time now) -> void
 
+      # How the name of a release branch starts.
+      LINE: String
+
       # Returns a Guard for each guarded branch that has runs of `pushed`, the
       # per-push workflow, or `batched`, the CI workflow, sorted by name.
-      def of: (Followed pushed, Followed batched) -> Array[Guard]
+      # Asks `github` which release branches are there when one has runs, and
+      # leaves out any that is gone.
+      def of: (Followed pushed, Followed batched, _GitHub github) -> Array[Guard]
 
       @guarded: Guarded
       @wait: RunnerWait
 
-      private def kept: (Array[String] names) -> Array[String]
+      private def kept: (Array[String] names, _GitHub github) -> Array[String]
     end
 
     # A workflow the build cop follows, and its runs.

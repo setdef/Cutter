@@ -169,6 +169,8 @@ The build cop guards the mainline branch, by [the name in the settings file](rel
 
 Before it guards the mainline branch, the build cop asks whether GitHub has it, and stops as for a settings file it can't use when it doesn't. GitHub goes on listing the red runs of a branch after a rename, and a revert of one would push the old branch back into being.
 
+A release branch that somebody deleted has runs in GitHub's list too, and gets no step ([setdef/Cutter#341](https://github.com/setdef/Cutter/issues/341)). So once a release branch has runs, the build cop asks GitHub which ones are there, in one request for all. Taking a 404 to a later question for a deleted branch lost, since a commit or a run that is gone gives one too.
+
 ## The facts it rests on
 
 Facts about GitHub that more than one part of the build cop depends on. The probes and their runs are in the issues linked.

@@ -47,7 +47,7 @@ GitHub runs it from your default branch, when a run of your workflow ends and on
 
 ## What a run does
 
-A run looks at trunk and at each release branch, and takes one next step for each. It keeps nothing between runs: everything it decides comes from your runs and your branches.
+A run looks at trunk and at each release branch, and takes one next step for each. It keeps nothing between runs: everything it decides comes from your runs and your branches. It does nothing about a release branch that you deleted.
 
 For a branch whose newest run failed:
 

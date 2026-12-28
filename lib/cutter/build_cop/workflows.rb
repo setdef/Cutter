@@ -24,7 +24,7 @@ module Cutter
         trials = TrialBranches.new(github)
         batched = Followed.new(Branch, @batched, github.runs(@batched, since), trials)
         pushed = Followed.new(PerPushBranch, @per_push.to_s, @per_push&.then { github.runs(it, since) } || {}, trials)
-        guards.of(pushed, batched)
+        guards.of(pushed, batched, github)
       end
 
       def started(github, since, guarded)
