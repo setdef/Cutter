@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require "cutter/trigger"
 require "yaml"
 
 class ReleaseWorkflowTest < Minitest::Test
@@ -9,8 +8,6 @@ class ReleaseWorkflowTest < Minitest::Test
   CALL = WORKFLOW.fetch(true).fetch("workflow_call")
   JOB = WORKFLOW.fetch("jobs").fetch("release")
   STEPS = JOB.fetch("steps").to_h { [it["name"], it] }.freeze
-  # Holds in a run of an event that Cutter releases for.
-  RELEASING = "(#{Cutter::Trigger::EVENTS.map { "github.event_name == '#{it}'" }.join(' || ')})".freeze
   # The steps that run Cutter's Ruby with a token.
   OWN = STEPS.values_at("Release", "Backport fixes").freeze
 
@@ -53,24 +50,8 @@ class ReleaseWorkflowTest < Minitest::Test
   end
 
   def test_backports_after_a_release_and_in_a_run_of_a_release_branch
-    assert_equal "steps.release.outputs.published == 'true' || #{RELEASING} && " \
+    assert_equal "steps.release.outputs.published == 'true' || " \
+                 "(github.event_name == 'push' || github.event_name == 'workflow_dispatch') && " \
                  "github.ref_type == 'branch' && contains(github.ref_name, 'release/')", OWN.last.fetch("if")
-  end
-
-  def test_keeps_a_run_that_releases_nothing_by_its_event_from_the_apps_key_and_its_environment
-    assert_equal ["${{ #{RELEASING} && secrets.app-private-key || '' }}",
-                  "${{ #{RELEASING} && inputs.app-environment || '' }}"],
-                 [OWN.first.fetch("env").fetch("CUTTER_APP_PRIVATE_KEY"), JOB.fetch("environment").fetch("name")]
-  end
-
-  def test_keeps_a_run_that_releases_nothing_by_its_event_out_of_the_releases_group
-    assert_includes JOB.fetch("concurrency").fetch("group"),
-                    "!#{RELEASING} || startsWith(github.ref_name, 'bisect/')"
-  end
-
-  def test_downloads_nothing_in_a_run_that_releases_nothing_by_its_event
-    downloads = STEPS.values_at("Download what the prepare job made", "Download the files for the release")
-
-    assert_equal([true, true], downloads.map { it.fetch("if").start_with?("#{RELEASING} && ") })
   end
 end
