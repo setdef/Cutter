@@ -121,7 +121,7 @@ In a repository of several packages, a file belongs to the package whose prefix 
 - a package that the run releases and that has no file in the artifact;
 - a file under no package's prefix.
 
-A package that the run doesn't release can do without files there. If it has some, Cutter leaves them out: [Build what the run releases](../how-to/release-packages.md#build-what-the-run-releases).
+A package that the run doesn't release can do without files there. If it has some, Cutter leaves them out: [Build every package in one workflow](../how-to/release-packages.md#build-every-package-in-one-workflow).
 
 GitHub may rename a file with special characters in its name. `SHA256SUMS` has the names that people download.
 

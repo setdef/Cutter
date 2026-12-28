@@ -38,6 +38,8 @@ If each push gets its own run, there is nothing to search. That costs more runs,
 
 The build cop reverts only when it's sure that the revert does what it should. A merge commit, a revert, or a commit whose lines others have changed since needs a person to think. In those cases, trunk stays red, and you get an issue that says why.
 
+A commit whose fault no run showed at the time needs a person too. Suppose that a run builds a package only when it releases it, and a push breaks that build. Nobody hears of it until the package's next release, days later. The build then fails at the newest commit and at the one before, so the build cop has nothing to tell them apart by, and reverts neither. That is why each push gets its tests and its builds, except for those that [it can't affect](../how-to/leave-out-work.md).
+
 ## What it costs
 
 - An author finds their change gone from trunk. The message of the revert has a link to the run that failed.
