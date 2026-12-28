@@ -41,6 +41,16 @@ The order matters. Cutter's commit moved your changelog entry under a heading wi
 
 Right before Cutter makes the tag, it looks at trunk once more. When it finds its commit reverted, it releases nothing, and the run's summary says so. The version number stays free for your next release.
 
+### If you revert only your change
+
+Cutter releases nothing either: the release has a commit that is reverted, and the run's summary says which. The build cop then takes Cutter's commit back for you, and the other changes come out in the next release. `git revert` can stop at a conflict in the changelog, though, because Cutter's commit is still there.
+
+### If you cancel the run
+
+That stops the release too, but your change stays on trunk. The build cop takes Cutter's commit back, and a later run releases the change: the build cop's own, if somebody pushed meanwhile, or else that of the next push. So revert the change if it isn't fit to go out.
+
+## What happens to the other changes
+
 If other changes were in the same release, they are back under `## [Unreleased]`, and the run of your revert starts their release.
 
 ## If it's out already

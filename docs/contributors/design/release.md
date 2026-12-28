@@ -41,9 +41,9 @@ A run releases what `prepare` made, in `PreparedStory`, or a person's tag of 1.0
 
 Every other tag that a person pushes is left alone. To release it would be a second way to release ([ADR 0027](../decisions/0027-cutter-commits-a-version-number-and-its-dated-changelog-heading-to-the-branch-immediately-and-tags-that-commit-after-test-automation-passes.md)), from a commit that needn't state its version.
 
-Three things can keep a commit from its tag, and each ends the job in the way that the build cop needs:
+Three things can keep a commit from its tag, and each ends the job in the way that the build cop needs. A revert counts by its message alone, as `git revert` writes it. Asking git whether it undoes the whole change lost: a person who resolves a conflict in the changelog writes a revert that git can't confirm, and the change would go out. A version held back by mistake comes out a run later.
 
-- **Another job didn't pass, or somebody reverted the commit.** The job succeeds and says why, and [the build cop](build-cop.md#cutters-commit-first) takes the commit back. Failing for a skipped job lost: the build cop would run the release job again for nothing. So a job that neither passed nor failed gets an issue, since nobody opens a green run.
+- **Another job didn't pass, or somebody reverted the commit, or one that the version has.** The job succeeds and says why, and [the build cop](build-cop.md#cutters-commit-first) takes the commit back. Failing for a skipped job lost: the build cop would run the release job again for nothing, and then report the version number as what broke the tests. So a job that neither passed nor failed gets an issue, since nobody opens a green run.
 - **The run built no files, or files that can't be published.** The job fails, since a later run of the same commit would build the same. The build cop then takes Cutter's commit back.
 - **GitHub failed.** The job fails, and the build cop runs it again, as [When a job fails](#when-a-job-fails) says.
 

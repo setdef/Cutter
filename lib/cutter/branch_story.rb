@@ -1,10 +1,8 @@
 # frozen_string_literal: true
 
-require_relative "branch_commits"
 require_relative "branch_hold"
 require_relative "branch_versions"
 require_relative "caller_repository"
-require_relative "hold"
 require_relative "preview_inputs"
 
 module Cutter
@@ -41,14 +39,6 @@ module Cutter
       # What an earlier job of this run made, as the branch has it.
       tip = @github.branch(branch).commit
       BranchHold.new(self).again(versions(tip)) if tip
-    end
-
-    def taken_back(commit)
-      tip = @github.branch(branch).commit.to_s
-      return Hold.summary("#{branch} is gone, so this run releases nothing.") if tip.empty?
-
-      revert = BranchCommits.new(@github.commits(commit, tip).reverse).standing.revert_of(commit)
-      Hold.summary("#{revert.short} reverts Cutter's commit #{commit[0, 7]}, so this run releases nothing.") if revert
     end
 
     def versions(tip) = BranchVersions.new(@github, tip, run)

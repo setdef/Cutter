@@ -28,6 +28,11 @@ module Cutter
 
     def stable = StableBranch.new(@github, tagged, @news.project)
 
+    def adds?(commit)
+      # The release before had every commit in its history.
+      [@news.previous].compact.none? { @github.contains?(it.commit, commit) }
+    end
+
     def make(repository, log)
       RequestsLeft.new(@github.allowance, tagged, @artifact.assets.size).check
       PlannedTag.new(@github, tagged).make || publish(repository, log)

@@ -38,7 +38,7 @@ In a run for trunk or a release branch, when `prepare` made a commit:
 
 1. It checks that every other job of the run passed. A skipped job didn't.
 2. It checks that the artifact is there, with at least one file, if you gave its name.
-3. It checks that nobody has reverted Cutter's commit since.
+3. It checks that nobody has reverted Cutter's commit since, or a commit that the release has.
 4. It tags the commit, such as `v0.4.0`, with an annotated tag.
 5. It creates the GitHub release as a draft, uploads the files and `SHA256SUMS`, and publishes it.
 6. It moves [`stable`](#stable), from 1.0.0 on.
@@ -139,6 +139,7 @@ Once the run that made Cutter's commit has ended without tagging it, the [build 
 | You canceled it | The commit is taken back |
 | GitHub skipped a job, such as for its `if:` | The commit is taken back. Cutter files an issue that says which job it was. |
 | A job that isn't in the `needs:` of `release` still ran | The same |
+| Somebody reverted a commit that the release has | The commit is taken back. The summary of the run says which revert it was. |
 | GitHub refused the tag | The commit is taken back. Cutter files an issue that says why. |
 
 While the run goes on, or you run its jobs again, the build cop leaves the commit alone. It takes the commit back sooner only when it has found that a commit in the release broke the branch.

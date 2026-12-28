@@ -26,8 +26,6 @@ module Cutter
 
     def newest?(sha) = @commits.first&.sha == sha
 
-    def revert_of(sha) = find { it.named.include?(sha) }
-
     def undone
       # Cutter's commit that the newest one reverts. What came between the two
       # is a reason to make the version again.

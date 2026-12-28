@@ -32,7 +32,7 @@ Writing the number first has a price. For as long as the tests run, the number i
 
 So Cutter's [build cop](build-cop.md) takes Cutter's commit back. It does that before anything else, because that commit moved your changelog entry under the new heading, and reverting your commit first could conflict with that. Nothing was tagged, so the number is free, and the next release gets it. Then the build cop finds the commit that broke trunk, and reverts it. Cutter doesn't start another release until trunk is green.
 
-The same goes for a version that ends any other way, as when you cancel its run, or GitHub skips a job. Such a version won't come out any more, and as long as its commit is on trunk, no other can. So the build cop takes the commit back even when trunk is green, and a later release has the changes.
+The same goes for a version that ends any other way, as when you cancel its run, GitHub skips a job, or somebody reverts a change that is in it. Such a version won't come out any more, and as long as its commit is on trunk, no other can. So the build cop takes the commit back even when trunk is green, and a later release has the changes.
 
 Your trunk then has two commits that cancel out. That is untidy, and it is the trade: a little noise after a broken push, for one test run in every release that works.
 

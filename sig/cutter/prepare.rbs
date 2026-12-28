@@ -320,8 +320,8 @@ module Cutter
     # Returns what to say when `prepare` made no commit, or nil.
     def idle: () -> String?
 
-    # Returns why the commit isn't to be tagged, such as its revert, or nil.
-    def hold: (Array[PlannedRelease] _plans) -> Hold?
+    # Returns why the commit isn't to be tagged, as LastLook#hold says, or nil.
+    def hold: (Array[PlannedRelease] plans) -> Hold?
 
     # Returns the issue of the branch.
     def unpassed: (String message) -> Issues::Concern
@@ -420,6 +420,54 @@ module Cutter
     def tags: () -> Hash[String, String]
   end
 
+  # The last look at the branch before a commit is tagged.
+  class LastLook
+    # What the summary says, with the reason in place of %s.
+    IDLE: String
+
+    # Looks at the branch named `branch`, through `github`, for what became of
+    # `contents`.
+    def initialize: (_GitHub github, String branch, VersionContents contents) -> void
+
+    # Returns why the version isn't to come out, or nil: a commit on the branch
+    # reverts Cutter's or one that the version has, or the branch is gone. Returns
+    # nil once a tag of the version is there.
+    def hold: () -> Hold?
+
+    @github: _GitHub
+    @branch: String
+    @contents: VersionContents
+
+    private def reason: (String tip) -> String?
+    private def later: (String tip) -> BranchCommits
+    private def reverted: (BranchCommits later) -> String?
+  end
+
+  # The commits that come out with one commit of Cutter's.
+  class VersionContents
+    # Holds Cutter's commit `commit`, for the releases of `plans`, and asks
+    # `github`.
+    def initialize: (_GitHub github, String commit, Array[PlannedRelease] plans) -> void
+
+    # The full SHA of Cutter's commit.
+    attr_reader commit: String
+
+    # Returns true when the repository has a tag of one of the releases.
+    def tagged?: () -> bool
+
+    # Returns true when the commit `sha` is Cutter's, or comes out with it.
+    def include?: (String sha) -> bool
+
+    # Returns what the summary calls the commit `sha`.
+    def shown: (String sha) -> String
+
+    @github: _GitHub
+    @commit: String
+    @plans: Array[PlannedRelease]
+
+    private def tags: () -> Array[String]
+  end
+
   # Commits of a branch, the newest first.
   class BranchCommits
     include Enumerable[BuildCop::Commit]
@@ -442,10 +490,6 @@ module Cutter
 
     # Returns true when the newest is the commit `sha`.
     def newest?: (String sha) -> bool
-
-    # Returns the first whose message says that it reverts the commit `sha`, or
-    # nil.
-    def revert_of: (String sha) -> BuildCop::Commit?
 
     # Returns Cutter's commit for a release that the newest one takes back, when it
     # is the one right before it, or nil.
@@ -499,10 +543,6 @@ module Cutter
     # Returns the commit that an earlier job of this run made, as the branch has
     # it, or nil.
     def made: () -> Prepared?
-
-    # Returns why Cutter's commit `commit` isn't to be tagged: somebody reverted
-    # it, or the branch is gone. Returns nil otherwise.
-    def taken_back: (String commit) -> Hold?
 
     # Returns what Cutter committed for releases up to the commit `tip`.
     def versions: (String tip) -> BranchVersions
@@ -629,6 +669,10 @@ module Cutter
     # Returns why the release can't be made, for which the build is at fault, or
     # nil.
     def problem: () -> String?
+
+    # Returns true when the commit `commit`, one in the history of the release's,
+    # isn't in that of the release before.
+    def adds?: (String commit) -> bool
 
     # Returns the branch at the highest release.
     def stable: () -> StableBranch

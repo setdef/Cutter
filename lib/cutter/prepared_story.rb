@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
 require_relative "branch_story"
+require_relative "last_look"
 require_relative "passed_jobs"
 require_relative "prepared_note"
 require_relative "previewed_branches"
 require_relative "release_concerns"
+require_relative "version_contents"
 
 module Cutter
   class PreparedStory
@@ -21,7 +23,7 @@ module Cutter
 
     def idle = ("Nothing to release." if names.empty?)
 
-    def hold(_plans) = @branch.taken_back(commit)
+    def hold(plans) = LastLook.new(@github, @branch.branch, VersionContents.new(@github, commit, plans)).hold
 
     def unpassed(message) = ReleaseConcerns.unpassed(@branch.branch, message)
 

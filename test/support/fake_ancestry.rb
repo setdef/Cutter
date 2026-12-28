@@ -8,6 +8,11 @@ module FakeAncestry
     :before if reached?(standing(commit), other)
   end
 
+  def contains?(head, commit)
+    @requests << :contains?
+    head == commit || reached?(commit, head)
+  end
+
   def in_history?(commit, descendant)
     @requests << :in_history?
     commit == descendant || reached?(commit, descendant)
