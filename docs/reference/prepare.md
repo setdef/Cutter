@@ -56,6 +56,11 @@ Your workflow may have other triggers. What Cutter's jobs do in a run goes by it
 
 In a run that releases nothing, `prepare` and `release` pass, and each says so in its summary. `commit` is the run's commit, so a scheduled run tests the newest commit of your default branch. Cutter tags, publishes, pushes, and files nothing, and `release` neither names your `app-environment` nor reads the `app-private-key` secret.
 
+Whether a branch or a commit passed goes by its runs for `push` and `workflow_dispatch` alone. A run of another event, whatever its result, costs you no commit, doesn't hold a release back or hide that a push broke the branch, and Cutter doesn't run it again. That goes for a pull request from a fork whose branch has the name of one of yours, too.
+
+> [!IMPORTANT]
+> **A failure that only a scheduled run finds is yours to act on.** Cutter doesn't revert a commit or file an issue for it.
+
 ## The commit it makes
 
 The commit is on the branch's newest commit, and has these changes and no others:

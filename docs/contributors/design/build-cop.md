@@ -19,6 +19,8 @@ Every run decides from GitHub's answers alone ([ADR 0004](../decisions/0004-the-
 - The jobs of those runs, and of the branch's, show when each started and ended, so a later run can tell in what order two commits passed and failed, and how long a failure has lasted. Those of a canceled attempt show it too.
 - A commit on the branch that git finds undoes the culprit, with the line `This reverts commit SHA.`, shows that the branch is put right while CI on it runs.
 
+The runs it reads are those of [the events that release](release.md#which-events-release).
+
 A new step that spans runs needs such a sign. Cutter's issues are never one: a run reads them only to update or close them.
 
 ## Reruns and runs with no verdict

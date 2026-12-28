@@ -36,7 +36,7 @@ class CarryAnswers
 
   def answer_line
     on("git/matching-refs/heads/release/?per_page=100", [{ ref: "refs/heads/release/1.0", object: { sha: @line } }])
-    on("actions/workflows/ci.yml/runs?", { workflow_runs: [{ status: "completed", conclusion: "success" }] })
+    on("actions/workflows/ci.yml/runs?", { workflow_runs: [{ id: 1, status: "completed", conclusion: "success" }] })
     on("compare/#{@line}...#{@released}?per_page=1", { status: "ahead" })
     on("git/ref/heads/release/1.0", { object: { sha: @line } })
   end

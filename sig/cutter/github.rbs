@@ -269,6 +269,29 @@ module Cutter
       private def post: (String path, **untyped body) -> String
     end
 
+    # GitHub's list of one workflow's runs.
+    class RunListing
+      # The runs of the workflow whose file is named `workflow` in the
+      # repository whose API path is `repository`, such as
+      # `repos/acme/invoice`, through `connection`.
+      def initialize: (Connection connection, String repository, String workflow) -> void
+
+      # Returns GitHub's run objects for the newest runs of the events in
+      # Trigger::EVENTS, which alone say whether a branch or a commit can be
+      # released, that `query`, the parameters of GitHub's list such as
+      # `branch` and `per_page`, asks for, newest first by ID. `per_page`
+      # counts for each event alone. One request for each event.
+      def releasing: (**(String | Integer) query) -> Array[Hash[String, untyped]]
+
+      # Returns GitHub's run objects for one page of the runs that `query`
+      # asks for, in GitHub's order, whatever their event unless `query`
+      # gives one. One request.
+      def of_any_event: (**(String | Integer) query) -> Array[Hash[String, untyped]]
+
+      @connection: Connection
+      @path: String
+    end
+
     # A workflow's runs for one commit.
     class SeenRuns
       # Returns the run that `json`, one of GitHub's answers, describes.
@@ -304,7 +327,8 @@ module Cutter
       def runs_of: (String workflow, String commit) -> Array[SeenRun]
 
       # Returns how the newest run that ended of the workflow `workflow` went on
-      # the branch named `branch`: `:passed`, `:failed`, or nil.
+      # the branch named `branch`: `:passed`, `:failed`, or nil. Reads the
+      # runs of the events in Trigger::EVENTS alone.
       def verdict_on: (String workflow, String branch) -> Symbol?
 
       private def newest_runs: (String workflow, String branch) -> Array[Hash[String, untyped]]
@@ -427,7 +451,8 @@ module Cutter
 
       # Returns what the newest run of the workflow whose file is named
       # `workflow`, on the branch named `branch`, for the commit `commit`,
-      # says of the commit, as TipRun#verdict reads it. One request.
+      # says of the commit, as TipRun#verdict reads it, among the runs of the
+      # events in Trigger::EVENTS. One request for each of them.
       def tested: (String workflow, String branch, String commit) -> verdict
 
       # Returns true when the commit `commit` has commits in its history that
@@ -702,7 +727,8 @@ module Cutter
       # `repository`, such as `repos/acme/invoice`.
       def initialize: (Connection connection, String repository, String workflow) -> void
 
-      # Returns the workflow's runs that GitHub created at or after `time`, keyed
+      # Returns the workflow's runs for the events in Trigger::EVENTS that
+      # GitHub created at or after `time`, keyed
       # by the name of the branch each is for, as GitHub's `head_branch` gives
       # it, newest first by when GitHub created them. One request for each page
       # of 100 runs. Raises Rejected when GitHub answers with a status of 4xx.

@@ -2,7 +2,8 @@
 
 module Cutter
   class Trigger
-    # The events whose runs Cutter releases for.
+    # The events whose runs Cutter releases for, and judges branches and
+    # commits by.
     EVENTS = %w[push workflow_dispatch].freeze
 
     def initialize(env)

@@ -29,7 +29,8 @@ module CannedTrunk
       "releases/tags/v0.3.2" => { id: 4 },
       # Cutter has made no commit there yet.
       "commits?" => [],
-      "actions/workflows/release.yml/runs?branch=trunk&per_page=30" => { workflow_runs: [] },
+      "actions/workflows/release.yml/runs?branch=trunk&per_page=30&event=push" => { workflow_runs: [] },
+      "actions/workflows/release.yml/runs?branch=trunk&per_page=30&event=workflow_dispatch" => { workflow_runs: [] },
       "issues?state=open&labels=cutter&per_page=100" => [] }
   end
 end

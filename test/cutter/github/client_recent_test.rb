@@ -5,7 +5,7 @@ require "support/client_test_case"
 
 class ClientRecentTest < ClientTestCase
   TIP = "c0ffee0".ljust(40, "0").freeze
-  RUNS = "GET #{REPO}/actions/workflows/release.yml/runs?branch=release%2F1.0&per_page=30".freeze
+  RUNS = "GET #{REPO}/actions/workflows/release.yml/runs?branch=release%2F1.0&per_page=30&event=".freeze
 
   def test_gives_cutters_newest_commits_of_a_branch_by_their_author
     author = "41898282%2Bgithub-actions%5Bbot%5D%40users.noreply.github.com"
@@ -21,6 +21,12 @@ class ClientRecentTest < ClientTestCase
          [4, "completed", "success"])
 
     assert_equal :failed, client.verdict_on("release.yml", "release/1.0")
+  end
+
+  def test_takes_the_newer_verdict_of_a_pushs_run_and_a_dispatched_one
+    runs([4, "completed", "failure"], dispatched: [[5, "completed", "success"]])
+
+    assert_equal :passed, client.verdict_on("release.yml", "release/1.0")
   end
 
   def test_leaves_out_the_run_that_asks
@@ -44,9 +50,14 @@ class ClientRecentTest < ClientTestCase
 
   private
 
-  def runs(*listed)
-    stand_in.on(RUNS, { workflow_runs: listed.map { |id, status, conclusion| { id:, status:, conclusion: } } })
+  def runs(*pushed, dispatched: [])
+    answer("push", pushed)
+    answer("workflow_dispatch", dispatched)
   end
+
+  def answer(event, runs) = stand_in.on("#{RUNS}#{event}", { workflow_runs: runs.map { listed_run(*it) } })
+
+  def listed_run(id, status, conclusion) = { id:, status:, conclusion: }
 
   def listed(sha, message, parent) = { sha:, commit: { message: }, parents: [{ sha: parent }] }
 end

@@ -41,10 +41,15 @@ class MicrosoftAnswers
 
   def ran(created: 48, **job)
     @stand_in.on("GET #{OWN}/commits/v0.4.0", { "sha" => "4f2a9c1" })
-    @stand_in.on("GET #{OWN}/actions/workflows/ci.yml/runs?head_sha=4f2a9c1&per_page=100",
-                 { "workflow_runs" => [{ "id" => 7, "created_at" => MicrosoftAnswers.ago(created) }] })
+    pushed([{ "id" => 7, "created_at" => MicrosoftAnswers.ago(created) }])
     goes_on("completed")
     held({ "started_at" => MicrosoftAnswers.ago(47), "conclusion" => "success", **job.transform_keys(&:to_s) })
+  end
+
+  def pushed(runs)
+    path = "GET #{OWN}/actions/workflows/ci.yml/runs?head_sha=4f2a9c1&per_page=100&event="
+    @stand_in.on("#{path}push", { "workflow_runs" => runs })
+    @stand_in.on("#{path}workflow_dispatch", { "workflow_runs" => [] })
   end
 
   def goes_on(status = "queued")

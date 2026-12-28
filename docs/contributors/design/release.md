@@ -23,6 +23,12 @@ The first job of a run makes the commit, and the last one tags it. What the seco
 
 `Trigger` lists the events that Cutter releases for, `push` and `workflow_dispatch`, and passes a run of any other before a job asks GitHub anything. `release.yml` repeats the list in each condition that keeps a secret, an environment, or the releases' concurrency group from such a run, since a workflow can't ask Ruby there, and a test holds the two together. Listing the events to pass instead lost: GitHub has dozens, and each one missing from the list turned a run red, which could cost a commit ([setdef/Cutter#331](https://github.com/setdef/Cutter/issues/331)).
 
+The same list says which runs tell anything about a branch or a commit: those that the build cop reads, the look for a red branch before a version, the look at whether an older version's branch passed, and the search for a release's run for WinGet. GitHub lists a fork's pull request among the runs of the branch whose name the fork's branch has, and a scheduled run beside the pushes. The ways that lost:
+
+- **A red run of another event counts, and a green one doesn't.** A stranger's pull request, or a scheduled run in an outage, would turn trunk red.
+- **Every run counts.** A green run of another event would clear a failed push, and Cutter's commit would never be taken back.
+- **An issue for another event's red run.** It is a new kind of issue for a failure that GitHub already tells people of.
+
 ## Making the commit
 
 `prepare` works in a checkout, with git, where everything else before a release goes through GitHub's API: the `record-command` needs a working tree. Each try starts from the branch's newest commit, not the run's, so that what others pushed meanwhile is in the release and is tested with it. After three lost races, the next run does it.

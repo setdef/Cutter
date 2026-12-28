@@ -4,6 +4,7 @@ require "time"
 require "uri"
 require_relative "../build_cop/attempt"
 require_relative "../build_cop/ci_run"
+require_relative "../trigger"
 
 module Cutter
   module GitHub
@@ -35,8 +36,11 @@ module Cutter
       private
 
       def newest(time)
-        # Newest first, whatever order the pages came in.
-        listed(time).sort_by { it.fetch("created_at") }.reverse
+        # Newest first, whatever order the pages came in. A run of another
+        # event says nothing of whether a branch can be released, and GitHub
+        # lists a fork's pull request under the name of its branch.
+        releasing = listed(time).select { Trigger::EVENTS.include?(it.fetch("event")) }
+        releasing.sort_by { it.fetch("created_at") }.reverse
       end
     end
   end

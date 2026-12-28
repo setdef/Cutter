@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-require "uri"
 require_relative "../job"
 require_relative "run_jobs"
+require_relative "run_listing"
 require_relative "seen_runs"
 require_relative "tip_run"
 
@@ -24,8 +24,7 @@ module Cutter
       private
 
       def newest_runs(workflow, branch)
-        query = URI.encode_www_form(branch:, per_page: 30)
-        get("actions/workflows/#{URI.encode_uri_component(workflow)}/runs?#{query}").json.fetch("workflow_runs")
+        RunListing.new(connection, repository, workflow).releasing(branch:, per_page: 30)
       end
     end
   end

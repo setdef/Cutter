@@ -892,7 +892,7 @@ module Cutter
       attr_reader now: Time
 
       # Returns the job of the newest run at the commit of `tag` that has one,
-      # or nil.
+      # among the runs of the events in Trigger::EVENTS, or nil.
       def of: (String tag) -> Job?
 
       # Returns true while a run of the workflow goes on or waits.
@@ -903,11 +903,9 @@ module Cutter
 
       @connection: GitHub::Connection
       @path: String
-      @workflow: String
+      @listing: GitHub::RunListing
 
       private def runs: (String tag) -> Array[Hash[String, untyped]]
-
-      private def found: (String query) -> Array[Hash[String, untyped]]
     end
 
     # The checks of Microsoft's that failed for a request.

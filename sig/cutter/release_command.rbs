@@ -323,8 +323,8 @@ module Cutter
       def call: (String message) -> T
     end
 
-    # The events whose runs Cutter releases for: `push` and
-    # `workflow_dispatch`.
+    # The events whose runs Cutter releases for, and judges branches and
+    # commits by: `push` and `workflow_dispatch`.
     EVENTS: Array[String]
 
     # Reads the run's event and ref from `env`.

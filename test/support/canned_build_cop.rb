@@ -17,7 +17,7 @@ class CannedBuildCop
   FIRST = { started_at: "2026-11-28T14:10:00Z", completed_at: "2026-11-28T14:15:00Z" }.freeze
 
   def self.ci_run(id, sha, **fields)
-    { id:, head_branch: "trunk", head_sha: sha, run_attempt: 1, conclusion: "success",
+    { id:, event: "push", head_branch: "trunk", head_sha: sha, run_attempt: 1, conclusion: "success",
       created_at: "2026-11-28T14:0#{id}:00Z", html_url: "#{PAGE}/#{id}", **fields }
   end
 
