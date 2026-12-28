@@ -40,7 +40,7 @@ jobs:
 
 `workflows:` has your workflow's `name:`, and `workflow` its file name.
 
-GitHub runs it from your default branch, when a run of your workflow ends and on the schedule. GitHub may start a scheduled run late, or leave it out, which costs only time.
+GitHub runs it from your default branch, when a run of your workflow ends and on the schedule. It reads [the settings](settings.md) on that branch too. With [`stable` as the default](../how-to/release-1.0.md#choose-your-default-branch), a change to this file or to the settings reaches it with your next release. GitHub may start a scheduled run late, or leave it out, which costs only time.
 
 > [!NOTE]
 > GitHub turns scheduled workflows off in a public repository after 60 days without activity. Turn it on again in the **Actions** tab.

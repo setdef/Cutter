@@ -9,6 +9,7 @@
 Use Cutter day to day:
 
 - [Set up a project](how-to/cutter-init.md)
+- [Upgrade from version 2](how-to/upgrade-from-2.md)
 - [Release a version](how-to/release.md)
 - [Stop a release](how-to/stop-a-release.md)
 - [What to do when trunk is red](how-to/build-cop.md)

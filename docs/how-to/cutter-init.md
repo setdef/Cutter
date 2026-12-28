@@ -2,7 +2,7 @@
 
 This guide shows you how to have Cutter release a project you already have. When you're done, a change you push with a line in the changelog is released once its tests pass, and a change that breaks trunk is taken back.
 
-If you've never used Cutter, do [Getting started](../getting-started.md) first. It takes a practice project through two releases.
+If you've never used Cutter, do [Getting started](../getting-started.md) first. It takes a practice project through two releases. If your project runs on Cutter 2, [upgrade it](upgrade-from-2.md) instead.
 
 You need:
 
@@ -161,7 +161,7 @@ No problems in .config/cutter.yml, CHANGELOG.md, .github/workflows/test.yml.
 
 Commit the files, and push them to trunk. If your changelog lists something under `## [Unreleased]`, that push is your first release with Cutter: [Release a version](release.md) shows how to follow it.
 
-GitHub runs the build cop only from your default branch, so make sure that trunk is the default, under **Settings**, **Default branch**.
+GitHub runs the build cop only from your default branch, so make sure that trunk is the default, under **Settings**, **Default branch**. A change to `build-cop.yml` then takes effect when you push it. From 1.0.0 on, `stable` may take trunk's place: [Choose your default branch](release-1.0.md#choose-your-default-branch).
 
 ## Related
 

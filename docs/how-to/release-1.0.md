@@ -77,16 +77,20 @@ git push origin v1.0.0
 
 GitHub starts a run for the tag. It tests and builds the commit once more, and publishes the release. If a job of that run fails, run the failed jobs again.
 
-## Make `stable` your default branch
+## Choose your default branch
 
-With 1.0.0, Cutter creates the branch `stable`, and from then on keeps it at your highest release. If you make it the default, visitors see the code and the documentation of the version they can install:
+With 1.0.0, Cutter creates the branch `stable`, and keeps it at your highest release from then on. Once it is there, `stable` may take trunk's place as your default branch. GitHub runs the build cop from the default branch, and the build cop reads [the settings](../reference/settings.md) there:
+
+| Default branch | Visitors see | A change to `build-cop.yml` or to the settings reaches the build cop |
+| - | - | - |
+| Trunk | What you are working on | When you push it |
+| `stable` | The code and the documentation of the version they can install | With your next release |
+
+To keep trunk, change nothing. To make `stable` the default:
 
 1. In **Settings**, under **Default branch**, choose the switch icon, select `stable`, and choose **Update**.
 
 If you use a branch called `stable` for something else, give Cutter another name before you push the tag: [`stable`](../reference/settings.md#stable).
-
-> [!WARNING]
-> **GitHub runs scheduled workflows from your default branch,** the build cop among them. With `stable` as the default, a change to `build-cop.yml` takes effect with your next release.
 
 ## What changes from now on
 

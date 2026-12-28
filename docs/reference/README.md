@@ -40,7 +40,7 @@ Each line that calls Cutter ends in a release's tag, such as `prepare.yml@v3.0.0
 
 Every release of Cutter from v0.10.0 on is [immutable](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases): nobody can move its tag, so the code you run changes only when you change the line. Don't pin a branch.
 
-To upgrade, read [the changelog](https://github.com/setdef/Cutter/blob/trunk/CHANGELOG.md), then change every pin. A breaking change to a workflow's inputs, outputs, or permissions, or to the settings, raises the first number.
+To upgrade, read [the changelog](https://github.com/setdef/Cutter/blob/trunk/CHANGELOG.md), then change every pin. From version 2, follow [Upgrade from version 2](../how-to/upgrade-from-2.md). A breaking change to a workflow's inputs, outputs, or permissions, or to the settings, raises the first number.
 
 ## Let Cutter push to trunk
 
