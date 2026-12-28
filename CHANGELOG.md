@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-28
+
 ### Changed
 
 - The issue about a skipped job that kept a version from coming out says how to leave the job's work out and still release: put the `if:` on the job's steps. It links the guide, [Leave out work that a change doesn't need](docs/how-to/leave-out-work.md).
@@ -979,7 +981,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v3.0.0...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/setdef/Cutter/releases/tag/v3.1.0
 [3.0.0]: https://github.com/setdef/Cutter/releases/tag/v3.0.0
 [2.9.2]: https://github.com/setdef/Cutter/releases/tag/v2.9.2
 [2.11.3]: https://github.com/setdef/Cutter/releases/tag/v2.11.3
