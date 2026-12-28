@@ -22,6 +22,15 @@ class PrepareCommandChangelogTest < PrepareTestCase
     assert_equal [[], checkout.tip, "2.0.0-beta.1"], [pushed, *outputs.values_at("commit", "version")]
   end
 
+  def test_says_where_to_give_the_path_of_a_changelog_that_is_elsewhere
+    held({ "CHANGELOG.md" => nil })
+    prepare
+
+    assert_includes summary, "CHANGELOG.md at c0ffee0 does not exist; give your changelog's path in " \
+                             ".config/cutter.yml, as the changelog setting, or for a package as its changelog " \
+                             "under packages"
+  end
+
   def test_says_what_keeps_it_from_reading_the_changelog
     held({ "CHANGELOG.md" => "# Changelog\n" })
 

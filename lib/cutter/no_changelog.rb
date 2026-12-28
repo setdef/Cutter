@@ -8,7 +8,10 @@ module Cutter
       @changes = Changes.new([])
     end
 
-    def problem = "does not exist; set the changelog input to your changelog's path"
+    def problem
+      "does not exist; give your changelog's path in .config/cutter.yml, as the changelog setting, " \
+        "or for a package as its changelog under packages"
+    end
 
     def released?(_version) = false
 

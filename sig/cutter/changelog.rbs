@@ -1590,10 +1590,9 @@ module Cutter
     # or it lists nothing new. Returns nil when there is something.
     def problem: () -> String?
 
-    # Returns why the changelog can't be read, such as `CHANGELOG.md at
-    # 4f2a9c1 does not exist; set the changelog input to your changelog's
-    # path`, or nil when it can. Says nothing of a changelog that lists
-    # nothing new.
+    # Returns why the changelog can't be read, such as that there is no file
+    # at its path, with where in `.config/cutter.yml` to give the path, or
+    # nil when it can. Says nothing of a changelog that lists nothing new.
     def unreadable: () -> String?
 
     # Returns how `later`, the entries at the commit `commit`, a later one,
