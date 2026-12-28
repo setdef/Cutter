@@ -9,9 +9,9 @@ module FakeOwnCommits
     held.older[id]
   end
 
-  def line_tips(_prefix)
+  def line_tips(prefix)
     requests << :line_tips
-    held.names.to_h { [it, "0" * 40] }
+    held.names.select { it.start_with?("#{prefix}release") }.to_h { [it, "0" * 40] }
   end
 
   def own_commits(head)

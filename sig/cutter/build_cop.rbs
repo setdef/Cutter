@@ -1113,11 +1113,13 @@ module Cutter
       private def clone: () -> _Judge
     end
 
-    # The branches the build cop guards, as the `branches` input names them.
+    # The branches the build cop guards, by patterns of their names.
     class Guarded
-      # Returns the patterns of a project that lists none, separated by a
-      # space: the name of its mainline branch in `names`, and `release/*`.
-      def self.default: (BranchNames names) -> String
+      # Returns the patterns of the branches that Cutter releases from,
+      # separated by spaces: the name of the mainline branch in `settings`,
+      # `release/*`, and `release/*` after the tag prefix of each of its
+      # packages.
+      def self.default: (_Settings settings) -> String
 
       # Reads `patterns`, separated by spaces, in which `*` matches any
       # characters but `/`.
@@ -4763,8 +4765,9 @@ module Cutter
       # runner as the RunnerWait of `now` says.
       def initialize: (Guarded guarded, Time now) -> void
 
-      # How the name of a release branch starts.
-      LINE: String
+      # Matches the end of a release branch's name, which a package's prefix
+      # comes before.
+      LINE: Regexp
 
       # Returns a Guard for each guarded branch that has runs of `pushed`, the
       # per-push workflow, or `batched`, the CI workflow, sorted by name.
@@ -4776,6 +4779,7 @@ module Cutter
       @wait: RunnerWait
 
       private def kept: (Array[String] names, _GitHub github) -> Array[String]
+      private def there: (Array[String] lines, _GitHub github) -> Array[String]
     end
 
     # A workflow the build cop follows, and its runs.

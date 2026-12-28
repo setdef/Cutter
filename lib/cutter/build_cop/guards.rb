@@ -6,8 +6,8 @@ require_relative "runner_wait"
 module Cutter
   module BuildCop
     class Guards
-      # How the name of a release branch starts.
-      LINE = "release/"
+      # The end of a release branch's name, after a package's prefix.
+      LINE = %r{release/[^/]*\z}
 
       def initialize(guarded, now)
         @guarded = guarded
@@ -25,9 +25,13 @@ module Cutter
       def kept(names, github)
         # GitHub goes on listing the runs of a release branch that somebody
         # deleted, and a step for it would fail the run or make it again.
-        lines, others = names.select { @guarded.include?(it) }.partition { it.start_with?(LINE) }
-        lines &= github.line_tips("").keys if lines.any?
-        (lines + others).sort
+        lines, others = names.select { @guarded.include?(it) }.partition { LINE.match?(it) }
+        (there(lines, github) + others).sort
+      end
+
+      def there(lines, github)
+        prefixes = lines.map { it.sub(LINE, "") }.uniq
+        lines & prefixes.flat_map { github.line_tips(it).keys }
       end
     end
   end

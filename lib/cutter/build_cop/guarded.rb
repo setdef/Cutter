@@ -3,7 +3,12 @@
 module Cutter
   module BuildCop
     class Guarded
-      def self.default(names) = "#{names.trunk} release/*"
+      def self.default(settings)
+        # `release/*` stands in a repository of packages too, for the branches
+        # it had before it had packages.
+        prefixes = ["", *settings.packages.to_a.map(&:line_prefix)].uniq
+        [settings.branches.trunk, *prefixes.map { "#{it}release/*" }].join(" ")
+      end
 
       def initialize(patterns)
         @patterns = patterns.split

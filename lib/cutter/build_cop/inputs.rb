@@ -47,7 +47,7 @@ module Cutter
 
       def since = @now - (DAYS * DAY)
 
-      def guarded = Guarded.new(Guarded.default(@settings.branches))
+      def guarded = Guarded.new(Guarded.default(@settings))
 
       def quiet
         "No run of #{Verbatim.new(workflows.to_s)} on #{Verbatim.new(guarded.to_s)} began in the last #{DAYS} days."
