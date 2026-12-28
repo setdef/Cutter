@@ -45,7 +45,7 @@ module Cutter
       @tally.take(hold)
     end
 
-    def out(tag) = @tally.gone(ReleaseConcerns.key(tag))
+    def out(tag, branch) = [ReleaseConcerns.key(tag), ReleaseConcerns.unpassed_key(branch)].each { @tally.gone(it) }
 
     def left(tag, message)
       @step.note(message, message)

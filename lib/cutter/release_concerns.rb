@@ -7,9 +7,32 @@ module Cutter
   module ReleaseConcerns
     REFERENCE = "https://github.com/setdef/Cutter/blob/trunk/docs/reference"
 
+    # What a person does about a version that is stuck, with its tag at `%1$s`.
+    FINISH = "Put right what they say. When %1$s is among your tags, run the `release` job of the run named below " \
+             "again: it skips what is done. When it isn't, the build cop takes Cutter's commit back, and your " \
+             "next push releases the changes, if no run has by then. When GitHub refused the tag because of a " \
+             "workflow file, [a GitHub App](#{REFERENCE}/github-app.md) gets past that. When you pushed the tag " \
+             "yourself, delete it, put its commit right, and push it again. Cutter closes this issue once %1$s is " \
+             "out.".freeze
+
     def self.key(tag) = "release #{tag}"
 
     def self.branch_key(branch) = "release branch #{branch}"
+
+    def self.unpassed_key(branch) = "release jobs #{branch}"
+
+    def self.unpassed(name, message)
+      shown = Issues::Literal.new(name).span
+      Issues::Concern.new(
+        key: unpassed_key(name), title: "A job keeps Cutter from releasing from #{shown}", happened: [message],
+        tried: "Cutter releases a version once every other job of its run has passed, as [What a run does]" \
+               "(#{REFERENCE}/release.md#what-a-run-does) says. GitHub skipped a job, or one still ran, so Cutter " \
+               "released nothing. The build cop takes Cutter's commit back, and the changes wait for the next push.",
+        todo: "When the job was skipped, look at its `if:`, and have it run and pass in every run that releases. " \
+              "When it still ran, list it in the `needs:` of the `release` job. Then push. Cutter closes this issue " \
+              "with the next release from #{shown}."
+      )
+    end
 
     def self.branch(name, message)
       shown = Issues::Literal.new(name).span
@@ -30,10 +53,7 @@ module Cutter
         key: key(tag), title: "Cutter can't finish the release of #{shown}", happened: [message],
         tried: "Cutter tried to tag and publish #{shown}, as [What a run does]" \
                "(#{REFERENCE}/release.md#what-a-run-does) says, and got as far as the lines under What happened say.",
-        todo: "Put right what they say, then run the `release` job of the run named below again. It skips what is " \
-              "done. When GitHub refused the tag because of a workflow file, [a GitHub App]" \
-              "(#{REFERENCE}/github-app.md) gets past that. When you pushed the tag yourself, delete it, put its " \
-              "commit right, and push it again. Cutter closes this issue once #{shown} is out."
+        todo: format(FINISH, shown)
       )
     end
   end

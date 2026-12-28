@@ -137,7 +137,7 @@ Once the run that made Cutter's commit has ended without tagging it, the [build 
 | - | - |
 | A job failed | The build cop runs the failed jobs again. If they pass, the version comes out. If not, the commit is taken back. |
 | You canceled it | The commit is taken back |
-| GitHub skipped a job, such as for its `if:` | The commit is taken back. |
+| GitHub skipped a job, such as for its `if:` | The commit is taken back. Cutter files an issue that says which job it was. |
 | A job that isn't in the `needs:` of `release` still ran | The same |
 | GitHub refused the tag | The commit is taken back. Cutter files an issue that says why. |
 

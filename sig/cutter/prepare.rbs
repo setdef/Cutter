@@ -131,7 +131,10 @@ module Cutter
     # Writes what RunCommit does, and a line of the summary.
     def tell: (Step step) ?{ () -> void } -> void
 
-    # Writes the commit and its tags to the file at `path`, for the release job,
+    # Returns the commit and its tags, for the release job.
+    def note: () -> PreparedNote
+
+    # Writes the note to the file at `path`,
     # and returns the path.
     def keep: (String path) -> String
 
@@ -260,8 +263,8 @@ module Cutter
 
   # What the prepare job of a run leaves for its release job.
   class PreparedNote
-    # Returns the note in the file at `path`, or an empty one for no file.
-    def self.read: (String path) -> PreparedNote
+    # Returns the note in the file at `path`, or nil for no file.
+    def self.read: (String path) -> PreparedNote?
 
     # Holds the note's values: `commit`, `tags`, and `red`.
     def initialize: (Hash[Symbol, untyped] values) -> void
@@ -295,6 +298,10 @@ module Cutter
     # Returns what keeps `plans` back, or nil.
     def hold: (Array[PlannedRelease] plans) -> Hold?
 
+    # Returns the issue about jobs of the run that neither passed nor failed, as
+    # `message` says.
+    def unpassed: (String message) -> Issues::Concern
+
     # Returns whether Cutter looks for what waits on the branch afterward.
     def goes_on?: () -> bool
   end
@@ -316,13 +323,18 @@ module Cutter
     # Returns why the commit isn't to be tagged, such as its revert, or nil.
     def hold: (Array[PlannedRelease] _plans) -> Hold?
 
+    # Returns the issue of the branch.
+    def unpassed: (String message) -> Issues::Concern
+
     # Returns true after a release, and once the run shows a red branch green.
     def goes_on?: () -> bool
 
     @env: StepEnv
     @github: _GitHub
+    @branch: BranchStory
     @note: PreparedNote
 
+    private def remade: () -> PreparedNote
     private def passed?: () -> bool
   end
 
@@ -484,6 +496,10 @@ module Cutter
     # `tip`, or nil.
     def hold: (String tip) -> (Prepared | Hold)?
 
+    # Returns the commit that an earlier job of this run made, as the branch has
+    # it, or nil.
+    def made: () -> Prepared?
+
     # Returns why Cutter's commit `commit` isn't to be tagged: somebody reverted
     # it, or the branch is gone. Returns nil otherwise.
     def taken_back: (String commit) -> Hold?
@@ -504,11 +520,13 @@ module Cutter
     # `tip`, or nil.
     def at: (String tip) -> (Prepared | Hold | RedBranch)?
 
+    # Returns the commit among `versions` that the run made before, or nil.
+    def again: (BranchVersions versions) -> Prepared?
+
     @story: BranchStory
     @github: _GitHub
 
     private def branch: () -> String
-    private def again: (BranchVersions versions) -> Prepared?
     private def undone: (Array[String] taken) -> Hold?
     private def pending: (Array[String] waiting) -> Hold?
     private def red: () -> RedBranch?
@@ -706,7 +724,7 @@ module Cutter
 
     private def telling: (Array[PlannedRelease] planned) { () -> void } -> void
     private def make: (_Story story, Array[PlannedRelease] planned) -> void
-    private def unpassed: (Array[String] names) -> Hold?
+    private def unpassed: (_Story story) -> Hold?
     private def faulty: (Array[PlannedRelease] planned) -> nil
     private def release: (PlannedRelease plan) -> void
   end
@@ -727,6 +745,9 @@ module Cutter
 
     # Returns why the tag can't be released, with an issue, or nil.
     def hold: (Array[PlannedRelease] plans) -> Hold?
+
+    # Returns the issue of the tag's release.
+    def unpassed: (String message) -> Issues::Concern
 
     # Returns false: the branch goes on by itself.
     def goes_on?: () -> bool
@@ -861,8 +882,9 @@ module Cutter
     # Says what `hold` does, and keeps its issues.
     def held: (Hold hold) -> void
 
-    # Notes that the release of `tag` is out, so that its issue closes.
-    def out: (Tag tag) -> void
+    # Notes that the release of `tag` is out, in a run for `branch`, so that its
+    # issue closes, and the one about the jobs of the branch's runs.
+    def out: (Tag tag, String branch) -> void
 
     # Says what is left of the release of `tag`, with an issue.
     def left: (Tag | String tag, String message) -> void

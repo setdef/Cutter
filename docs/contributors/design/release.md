@@ -15,6 +15,7 @@ Each script reads its inputs from environment variables that GitHub sets from th
 The first job of a run makes the commit, and the last one tags it. What the second has to know of the first is in a note, `PreparedNote`, which travels as the artifact `cutter-prepared`: the commit and its tags, or that the branch was red.
 
 - **An artifact, not an input.** The caller would have to pass an input from one job to the other, and Cutter couldn't tell a caller who left the line out from a run with nothing to release.
+- **A missing note proves nothing.** The download may have failed, and the job would pass as if there were nothing to release. So a failed download fails the job, and without a note the job looks for the run's commit on the branch.
 - **The commit is read again before the tag,** since the branch moves while the tests run. `BranchVersions` answers for `prepare`, the release, and the build cop what Cutter did on the branch, so they can't disagree.
 - **A job run again finds its commit by the address of its run,** which is in the commit's message. Whoever rewrites that message has the job make a second commit.
 
@@ -42,7 +43,7 @@ Every other tag that a person pushes is left alone. To release it would be a sec
 
 Three things can keep a commit from its tag, and each ends the job in the way that the build cop needs:
 
-- **Another job didn't pass, or somebody reverted the commit.** The job succeeds and says why, and [the build cop](build-cop.md#cutters-commit-first) takes the commit back.
+- **Another job didn't pass, or somebody reverted the commit.** The job succeeds and says why, and [the build cop](build-cop.md#cutters-commit-first) takes the commit back. Failing for a skipped job lost: the build cop would run the release job again for nothing. So a job that neither passed nor failed gets an issue, since nobody opens a green run.
 - **The run built no files, or files that can't be published.** The job fails, since a later run of the same commit would build the same. The build cop then takes Cutter's commit back.
 - **GitHub failed.** The job fails, and the build cop runs it again, as [When a job fails](#when-a-job-fails) says.
 

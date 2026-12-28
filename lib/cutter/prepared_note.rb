@@ -7,7 +7,7 @@ module Cutter
   class PreparedNote
     def self.read(path)
       # The prepare job leaves none in a run with nothing to release.
-      new(File.file?(path) ? JSON.parse(File.read(path), symbolize_names: true) : {})
+      new(JSON.parse(File.read(path), symbolize_names: true)) if File.file?(path)
     end
 
     def initialize(values)

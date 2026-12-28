@@ -27,6 +27,8 @@ module Cutter
       plans.reject(&:published?).filter_map { refused(it.news) }.first
     end
 
+    def unpassed(message) = ReleaseConcerns.release(names.first.to_s, message)
+
     def goes_on?
       # The branch goes on by itself.
       false

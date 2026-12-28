@@ -7,7 +7,8 @@ Each issue says what happened, what Cutter tried, and what to do. A later run up
 | Title | What to do |
 | - | - |
 | ``Cutter can't release from `main` `` | It says which file, setting, command, or GitHub rule is in the way. Put it right, and push. |
-| ``Cutter can't finish the release of `v0.4.0` `` | GitHub failed for a day, or refused something. Put right what it says, and run the `release` job again. For a tag that you pushed, it says what is wrong with the tag's commit. |
+| ``A job keeps Cutter from releasing from `main` `` | It says which job didn't pass, though none failed. Have that job run whenever Cutter releases, list it in the `needs:` of the `release` job, and push: [When a version doesn't come out](release.md#when-a-version-doesnt-come-out) |
+| ``Cutter can't finish the release of `v0.4.0` `` | GitHub failed for a day, or refused something. Put right what it says. If the tag is there, run the `release` job again. If it isn't, push. For a tag that you pushed, it says what is wrong with the tag's commit. |
 | ``The build cop can't put `main` right`` | [What to do when trunk is red](../how-to/build-cop.md) |
 | `The build cop can't run` | It says which setting or permission stops every run of the build cop |
 | `The build cop can't follow its runs` | It says what GitHub refused. The build cop still works, and takes its next steps on its schedule. |

@@ -37,6 +37,12 @@ module Cutter
 
     def hold(tip) = BranchHold.new(self).at(tip)
 
+    def made
+      # What an earlier job of this run made, as the branch has it.
+      tip = @github.branch(branch).commit
+      BranchHold.new(self).again(versions(tip)) if tip
+    end
+
     def taken_back(commit)
       tip = @github.branch(branch).commit.to_s
       return Hold.summary("#{branch} is gone, so this run releases nothing.") if tip.empty?

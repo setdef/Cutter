@@ -25,7 +25,9 @@ module Cutter
       step.summarize("#{@commit[0, 7]} is the commit that this run releases as #{Series.new(names)}.")
     end
 
-    def keep(path) = PreparedNote.new({ commit: @commit, tags: names }).write(path)
+    def note = PreparedNote.new({ commit: @commit, tags: names })
+
+    def keep(path) = note.write(path)
 
     def settle(desk) = desk.settle([], [ReleaseConcerns.branch_key(@branch)], 0)
 

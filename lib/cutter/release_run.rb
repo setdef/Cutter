@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require_relative "caller_repository"
-require_relative "hold"
 require_relative "passed_jobs"
 require_relative "release_plans"
 
@@ -35,14 +34,11 @@ module Cutter
     end
 
     def make(story, planned)
-      hold = story.hold(planned) || unpassed(story.names) || faulty(planned)
+      hold = story.hold(planned) || unpassed(story) || faulty(planned)
       hold ? @report.held(hold) : planned.reject(&:published?).each { release(it) }
     end
 
-    def unpassed(names)
-      problem = PassedJobs.of(@env, @github, names).problem
-      Hold.summary(problem) if problem
-    end
+    def unpassed(story) = PassedJobs.of(@env, @github, story.names).hold { story.unpassed(it) }
 
     def faulty(planned)
       # The job fails, so that the build cop runs it again, and takes Cutter's
@@ -54,7 +50,7 @@ module Cutter
     def release(plan)
       tag = plan.tag
       refusal = plan.make(CallerRepository.title(@env), @report.log)
-      refusal ? @report.left(tag, refusal) : @report.out(tag)
+      refusal ? @report.left(tag, refusal) : @report.out(tag, @env.fetch("GITHUB_REF_NAME"))
     end
   end
 end

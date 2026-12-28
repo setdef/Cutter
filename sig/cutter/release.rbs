@@ -515,14 +515,20 @@ module Cutter
     def initialize: (_GitHub github, Integer own_job_id, _ToS tag, ?Array[String] conclusions) -> void
 
     # Returns a message that lists each job that didn't pass, or nil when
-    # every other job passed. Asks GitHub for the jobs each time.
+    # every other job passed. Asks GitHub for the jobs once.
     def problem: () -> String?
+
+    # Returns why the release waits, as #problem does, or nil. When none of the
+    # jobs failed or was canceled, the hold has the issue that the block returns
+    # for the message.
+    def hold: () { (String problem) -> Issues::Concern } -> Hold?
 
     @github: _GitHub
     @own_job_id: Integer
     @tag: _ToS
 
     @conclusions: Array[String]
+    @unpassed: Array[Job]?
 
     private def unpassed: () -> Array[Job]
   end

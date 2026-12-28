@@ -41,7 +41,7 @@ The run's summary says why:
 
 - **The changelog lists nothing new.** Add the entry, and push.
 - **A job failed.** Cutter's [build cop](build-cop.md) takes Cutter's commit back, and then the commit that broke trunk. If yours broke it, fix it and push it again.
-- **A job was skipped,** or you canceled the run. Cutter's commit is taken back, and your next push releases the change. See [When a version doesn't come out](../reference/release.md#when-a-version-doesnt-come-out).
+- **A job was skipped,** or you canceled the run. Cutter's commit is taken back, and your next push releases the change. For a skipped job, Cutter files an issue that says which: [When a version doesn't come out](../reference/release.md#when-a-version-doesnt-come-out).
 - **Trunk was red already.** Cutter releases your change once trunk is green.
 - **Another version was on its way.** Yours comes right after it.
 - **Cutter needs you.** It filed an issue in your repository that says what to do.

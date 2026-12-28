@@ -22,14 +22,14 @@ module Cutter
       again(versions) || undone(versions.undone) || pending(versions.waiting) || red
     end
 
-    private
-
-    def branch = @story.branch
-
     def again(versions)
       made = versions.made
       Prepared.again(made, @story) if made
     end
+
+    private
+
+    def branch = @story.branch
 
     def undone(taken)
       return if taken.empty?

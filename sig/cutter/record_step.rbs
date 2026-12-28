@@ -1032,11 +1032,23 @@ module Cutter
     # The address of Cutter's reference, which an issue links.
     REFERENCE: String
 
+    # What a person does about a release that Cutter can't finish, with its tag in
+    # place of %1$s.
+    FINISH: String
+
     # Returns the key of the problem of the release of `tag`.
     def self.key: (Tag | String tag) -> String
 
     # Returns the key of the problem of a branch that Cutter can't release from.
     def self.branch_key: (String branch) -> String
+
+    # Returns the key of the problem of jobs that keep versions of the branch named
+    # `branch` back.
+    def self.unpassed_key: (String branch) -> String
+
+    # Returns the concern of a job that neither passed nor failed, in a run for the
+    # branch named `name`, with `message` as what happened.
+    def self.unpassed: (String name, String message) -> Issues::Concern
 
     # Returns the concern of the branch named `name`, with `message` as what
     # happened.
