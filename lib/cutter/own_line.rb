@@ -24,9 +24,11 @@ module Cutter
 
     def branch = @env.fetch("GITHUB_REF_NAME")
 
-    # A run that released from the line tested Cutter's commit, which it
-    # pushed there, and not the commit that started it.
-    def tip(project) = released(project) || @env.fetch("GITHUB_SHA")
+    def tip(project)
+      # A run that released from the line tested Cutter's commit, which it
+      # pushed there, and not the commit that started it.
+      released(project) || @env.fetch("GITHUB_SHA")
+    end
 
     def released(project)
       return unless @env.fetch("CUTTER_PUBLISHED") == "true"
