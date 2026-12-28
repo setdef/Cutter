@@ -149,6 +149,13 @@ A refused tag doesn't use a version up, since GitHub refuses the reference and k
 
 The jobs check leaves out exactly one job, the one whose ID is the release job's `job.check_run_id`. A rule by name fails, since GitHub names a called job `release / release` and a caller's job may carry that name. A job that runs beside the release job is still in progress, so the jobs check stops the release; that is why the reference says every other job goes in the release job's `needs:`.
 
+A job that GitHub skipped hasn't passed, in every project ([setdef/Cutter#347](https://github.com/setdef/Cutter/issues/347)). In a run where no job failed or was canceled, GitHub skips one only for an `if:`, its own or that of a job it needs, and its API gives the conclusion `skipped` and nothing of why. An `if:` that is right leaves the same record as one that turned the tests off by mistake. So a project says that a job had nothing to do by letting it run with its steps skipped, for which GitHub's API gives `success`. That takes a runner for a moment. A mistake in a step's `if:` still passes, but no job drops out for the `if:` of another. The ways that lost:
+
+- **Taking a skip for a pass.** After one mistake in the `if:` of the tests, every version would come out untested, from runs that are green.
+- **Reading the workflow file for the reason.** The file has the condition, and nothing of whether it is right.
+- **Going by how the job ended when it last ran.** Tests that a mistake turned off passed when they last ran, too, and on another commit.
+- **A setting with the names of the jobs that may be skipped** ([setdef/Cutter#157](https://github.com/setdef/Cutter/issues/157)). A job is on that list because a project means to skip it at times, and a wrong skip of it looks like a right one there as well.
+
 That rule is exact only while a run has one release job, and while `release.yml` has one job. So a repository of several packages calls the release workflow once, and everything that Cutter does after a release is a step.
 
 One commit is for every package that has something new, and gets a tag for each ([setdef/Cutter#116](https://github.com/setdef/Cutter/issues/116)). Commits apart would need a run each, one after another. The price is that a build that fails for one package stops them all, as a broken trunk does.
