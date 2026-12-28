@@ -1036,6 +1036,10 @@ module Cutter
     # place of %1$s.
     FINISH: String
 
+    # What a person does about a job that neither passed nor failed, with the
+    # branch in place of %1$s.
+    PASS: String
+
     # Returns the key of the problem of the release of `tag`.
     def self.key: (Tag | String tag) -> String
 

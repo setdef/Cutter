@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The issue about a skipped job that kept a version from coming out says how to leave the job's work out and still release: put the `if:` on the job's steps. It links the guide, [Leave out work that a change doesn't need](docs/how-to/leave-out-work.md).
+
 ## [3.0.0] - 2026-12-28
 
 ### Changed

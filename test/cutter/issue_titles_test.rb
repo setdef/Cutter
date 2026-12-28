@@ -18,6 +18,7 @@ class IssueTitlesTest < Minitest::Test
 
   ALL = [
     Cutter::ReleaseConcerns.branch("main", "x"), Cutter::ReleaseConcerns.release("v0.4.0", "x"),
+    Cutter::ReleaseConcerns.unpassed("main", "x"),
     Cutter::BuildCop::Concerns.branch("main", ["x"]), Cutter::BuildCop::Concerns.refused("x"),
     Cutter::BuildCop::Concerns.stopped("x"), Cutter::MainlineConcern.of("x"),
     Cutter::StableConcerns.behind("stable", "x"), Cutter::LateReport.concern("## [0.4.0] in `CHANGELOG.md`", []),

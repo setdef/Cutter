@@ -15,6 +15,15 @@ module Cutter
              "yourself, delete it, put its commit right, and push it again. Cutter closes this issue once %1$s is " \
              "out.".freeze
 
+    # What a person does about a job that was skipped or still ran, with the
+    # branch at `%1$s`.
+    PASS = "When the job was skipped, look at its `if:`, and at those of the jobs it needs. If the job should have " \
+           "done its work, correct the condition. If it had nothing to do, put the `if:` on the job's steps instead. " \
+           "The job then runs, skips its steps, and passes: [Skip the steps, not the job]" \
+           "(https://github.com/setdef/Cutter/blob/trunk/docs/how-to/leave-out-work.md#skip-the-steps-not-the-job). " \
+           "When the job still ran, list it in the `needs:` of the `release` job. Then push. Cutter closes this " \
+           "issue with the next release from %1$s."
+
     def self.key(tag) = "release #{tag}"
 
     def self.branch_key(branch) = "release branch #{branch}"
@@ -27,10 +36,9 @@ module Cutter
         key: unpassed_key(name), title: "A job keeps Cutter from releasing from #{shown}", happened: [message],
         tried: "Cutter releases a version once every other job of its run has passed, as [What a run does]" \
                "(#{REFERENCE}/release.md#what-a-run-does) says. GitHub skipped a job, or one still ran, so Cutter " \
-               "released nothing. The build cop takes Cutter's commit back, and the changes wait for the next push.",
-        todo: "When the job was skipped, look at its `if:`, and have it run and pass in every run that releases. " \
-              "When it still ran, list it in the `needs:` of the `release` job. Then push. Cutter closes this issue " \
-              "with the next release from #{shown}."
+               "released nothing. The build cop takes Cutter's commit back, and the changes wait for a run in which " \
+               "every job passes.",
+        todo: format(PASS, shown)
       )
     end
 
