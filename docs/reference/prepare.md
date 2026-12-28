@@ -79,7 +79,7 @@ When someone else pushes first, Cutter starts again from the branch's newest com
 | - | - |
 | `commit` | The full SHA to check out: the commit that Cutter made, or, when it made none, the run's commit. Never empty. |
 | `version` | The version number that this run will release, such as `0.4.0`. Empty when it will release nothing, and when it will release two or more packages. |
-| `versions` | A JSON object with the version number of each package that this run will release, by its prefix, such as `{"invoice/":"0.4.0"}`. `{}` when it will release nothing. With one project, the key is empty. |
+| `versions` | A JSON object with the version number of each package that this run will release, by its prefix, such as `{"invoice/":"0.4.0"}`. `{}` when it will release nothing. With one project, the key is empty. A build can read here [which packages to build](../how-to/release-packages.md#build-what-the-run-releases). |
 
 A beta's number has the form `2.0.0-beta.1`, whatever your version files need: [How a beta is spelled](version-files.md#how-a-beta-is-spelled).
 

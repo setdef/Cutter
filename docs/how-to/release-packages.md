@@ -25,7 +25,7 @@ packages:
 
 `prefix` is what each of the package's tags starts with. Cutter finds each package's version files below its changelog's folder.
 
-## Build every package in one workflow
+## Build what the run releases
 
 Use one workflow, with one `prepare` job and one `release` job for all packages. Two things differ from a repository with one project. The first is the triggers:
 
@@ -63,19 +63,37 @@ SPDX-SnippetCopyrightText: 2026 setdef
         with:
           ruby-version: "4.0"
       - name: Build the gems
+        env:
+          VERSIONS: ${{ needs.prepare.outputs.versions }}
         run: |
-          for gem in invoice receipt; do
-            mkdir -p "release/$gem"
-            (cd "gems/$gem" && gem build "$gem.gemspec" && mv "$gem"-*.gem "../../release/$gem/")
+          packages="invoice/ receipt/"
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            packages=$(jq -r 'keys[]' <<< "$VERSIONS")
+          fi
+          for package in $packages; do
+            gem=${package%/}
+            mkdir -p "release/$package"
+            (cd "gems/$gem" && gem build "$gem.gemspec" && mv "$gem"-*.gem "../../release/$package")
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release
           path: release/
+          if-no-files-found: ignore
 ```
 <!-- SPDX-SnippetEnd -->
 
-Build all of them in every run. Cutter publishes only those that have something new.
+Cutter needs the files of each package that the run releases, and no others. The `versions` output of `prepare` lists those packages by their prefix, such as `{"invoice/":"0.4.0"}`, and the script builds them. If one of them has no file in the artifact, the job `release` fails, and nothing is released.
+
+When a push releases nothing, `versions` is `{}`. The script then builds nothing, there is no artifact, and the run passes. GitHub shows an error of the download step in `release`, `Unable to download artifact(s)`, which you can ignore there.
+
+A run that isn't for a push builds every package. The build cop starts such runs to find the commit that broke a build.
+
+### If you'd rather build every package in each run
+
+A change to one package can break the build of another. With the example, that shows only in the run that would release the other one, and if an earlier push broke it, the build cop leaves it to you. When each run builds every package, trunk turns red at once, and the build cop reverts the commit. You pay for it with a build of each package on every push, and on each platform that you build for.
+
+To do that, take out the three lines from `if` to `fi`. Cutter doesn't publish the files of a package that the run doesn't release.
 
 ## Release
 

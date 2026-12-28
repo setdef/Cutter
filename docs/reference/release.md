@@ -37,7 +37,7 @@ In a run of an [event](prepare.md#what-your-workflows-triggers-need) that releas
 In a run for trunk or a release branch, when `prepare` made a commit:
 
 1. It checks that every other job of the run passed. A skipped job didn't.
-2. It checks that the artifact is there, with at least one file, if you gave its name.
+2. It checks that the artifact is there, with at least one file, if you gave its name. In a repository of several packages, each one that the run releases needs a file.
 3. It checks that nobody has reverted Cutter's commit since, or a commit that the release has.
 4. It tags the commit, such as `v0.4.0`, with an annotated tag.
 5. It creates the GitHub release as a draft, uploads the files and `SHA256SUMS`, and publishes it.
@@ -116,7 +116,12 @@ Cutter publishes every file in the artifact under its file name, from any folder
 - a file named `SHA256SUMS`, which Cutter writes;
 - a symbolic link, or a name with a newline or a backslash.
 
-In a repository of several packages, a file belongs to the package whose prefix its path starts with, such as `invoice/invoice-0.4.0.gem`. A file under no package's prefix stops every package's release.
+In a repository of several packages, a file belongs to the package whose prefix its path starts with, such as `invoice/invoice-0.4.0.gem`. These stop the release of every package in the run:
+
+- a package that the run releases and that has no file in the artifact;
+- a file under no package's prefix.
+
+A package that the run doesn't release can do without files there. If it has some, Cutter leaves them out: [Build what the run releases](../how-to/release-packages.md#build-what-the-run-releases).
 
 GitHub may rename a file with special characters in its name. `SHA256SUMS` has the names that people download.
 
