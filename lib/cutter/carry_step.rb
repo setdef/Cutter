@@ -27,7 +27,7 @@ module Cutter
     def carry(settings, github, clones)
       case settings
       when UnusableSettings then quiet(settings.problem)
-      else settle(@inputs.scope(settings, github, clones).outcomes)
+      else settle(@inputs.scopes(settings, github, clones).flat_map(&:outcomes))
       end
     end
 

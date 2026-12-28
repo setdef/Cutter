@@ -20,6 +20,9 @@ module Cutter
                "(#{ReleaseConcerns::REFERENCE}/README.md#let-cutter-push-to-trunk). #{AFTER}",
       unread: "Give the `release` job the [permissions](#{ReleaseConcerns::REFERENCE}/release.md#permissions) that " \
               "it needs. #{AFTER}",
+      skipped: "Cherry-pick each of those fixes onto %<shown>s yourself, with `git cherry-pick -x`, as #{GUIDE} " \
+               "shows. If there is no %<shown>s yet, make it at that version's newest tag. Cutter closes this issue " \
+               "once a run there finds no fix that it has to skip.",
       app: "Give Cutter [a GitHub App](#{ReleaseConcerns::REFERENCE}/github-app.md), or #{BY_HAND}. If there is no " \
            "%<shown>s yet, make it at that version's newest tag, and Cutter goes on from there."
     }.freeze
@@ -35,6 +38,8 @@ module Cutter
     def self.unread(line, summary) = build(:unread, line, summary)
 
     def self.app(line, summary) = build(:app, line, summary)
+
+    def self.skipped(line, summary) = build(:skipped, line, summary)
 
     def self.build(kind, line, summary)
       shown = shown(line)

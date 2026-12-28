@@ -13,7 +13,7 @@ Each issue says what happened, what Cutter tried, and what to do. A later run up
 | `The build cop can't run` | It says which setting or permission stops every run of the build cop |
 | `The build cop can't follow its runs` | It says what GitHub refused. The build cop still works, and takes its next steps on its schedule. |
 | ``Cutter can't start the per-push workflow on `main` `` | Give that workflow `workflow_dispatch`, or correct its name: [The per-push workflow](build-cop.md#the-per-push-workflow) |
-| ``Fixes wait for `release/1.0` `` | It says whether the branch is red, a cherry-pick conflicts, or GitHub refuses the push: [Release a fix for an older version](../how-to/patch-release.md) |
+| ``Fixes wait for `release/1.0` `` | It says whether the branch is red, which fixes Cutter skipped and why, or that GitHub refuses the push: [Release a fix for an older version](../how-to/patch-release.md) |
 | `Cutter can't find your main branch` | Give its name as [`trunk`](settings.md#trunk) |
 | ``Cutter can't move `stable` `` | GitHub refuses the push: [A GitHub App](github-app.md) |
 | ``An entry is under ## [0.4.0] in `CHANGELOG.md`, and that release doesn't have it`` | Move the entry to `## [Unreleased]`, if it is a change that waits for a release: [An entry in the wrong place](../explanation/versions.md#an-entry-in-the-wrong-place). Then close the issue yourself. |

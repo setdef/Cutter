@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "json"
 require_relative "line_of_run"
 require_relative "release_line"
 
@@ -23,8 +24,18 @@ module Cutter
 
     def branch = @env.fetch("GITHUB_REF_NAME")
 
+    # A run that released from the line tested Cutter's commit, which it
+    # pushed there, and not the commit that started it.
+    def tip(project) = released(project) || @env.fetch("GITHUB_SHA")
+
+    def released(project)
+      return unless @env.fetch("CUTTER_PUBLISHED") == "true"
+
+      JSON.parse(@env.fetch("CUTTER_RELEASES")).dig(project.line_prefix, "commit")
+    end
+
     def onto(project, version)
-      line = ReleaseLine.new(branch, @env.fetch("GITHUB_SHA"), version, [])
+      line = ReleaseLine.new(branch, tip(project), version, [])
       LineOfRun.new(@carriers.call(project), project, line).outcomes(@judge, Integer(@env.fetch("CUTTER_CHECK_RUN_ID")))
     end
   end

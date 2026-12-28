@@ -156,7 +156,7 @@ module Cutter
 
     # Cherry-picks `fix` onto the commit checked out, as CherryPick#problem
     # does, and returns why it wasn't carried, or nil when it was.
-    def carry: (Fix fix) -> String?
+    def carry: (Fix fix) -> (String | HadAlready)?
 
     # Pushes the commit checked out to the line, never forcing, with the
     # remote's credentials, and returns git's answer.
@@ -228,13 +228,13 @@ module Cutter
     # cherry-pick conflicts in lib/total.rb` when the cherry-pick conflicts
     # in any file but the changelog, or what CarriedCommit#problem returns.
     # Raises GitFailure when the cherry-pick fails with no conflict.
-    def problem: (Fix fix) -> String?
+    def problem: (Fix fix) -> (String | HadAlready)?
 
     @git: Git
     @commit: CarriedCommit
     @changelog: String
 
-    private def judged: (Fix fix) -> String?
+    private def judged: (Fix fix) -> (String | HadAlready)?
     private def conflicts: (Fix fix) -> Array[String]
   end
 
@@ -248,18 +248,18 @@ module Cutter
     # Gives the changelog the line's text, with the fix's entries written in
     # as CarriedChangelog writes them, in place of trunk's, which the line
     # doesn't share, and commits as PickMessage does. Returns nil when it
-    # committed. Returns why it didn't: `release/1.0 has its change already`
+    # committed. Returns why it didn't: a HadAlready
     # when the fix changes no file but the changelog there, and when the
     # line's changelog isn't a file, isn't UTF-8, or has no
     # `## [Unreleased]` heading, a sentence that says so.
-    def problem: (Fix fix) -> String?
+    def problem: (Fix fix) -> (String | HadAlready)?
 
     @git: Git
     @checkout: Checkout
     @changelog: String
 
     private def branch: () -> String
-    private def carry_into: (String text, Fix fix) -> String?
+    private def carry_into: (String text, Fix fix) -> (String | HadAlready)?
     private def commit: (Fix fix, CarriedChangelog carried) -> nil
   end
 
@@ -637,6 +637,10 @@ module Cutter
     # tells.
     def self.app: (ReleaseLine line, String summary) -> Issues::Concern
 
+    # Returns the issue for a line that lacks a fix Cutter skipped, which
+    # `summary` tells.
+    def self.skipped: (ReleaseLine line, String summary) -> Issues::Concern
+
     # Returns the name of `line` as Markdown code.
     def self.shown: (ReleaseLine line) -> String
 
@@ -702,7 +706,7 @@ module Cutter
     # line `(cherry picked from commit SHA)`, oldest first, and pushing
     # those carried, as RunTokenPush does. Returns a line of the summary that
     # says it lacks no fix otherwise, and a notice when every fix was
-    # skipped. Clones the line only when it lacks commits.
+    # skipped, each as TriedFixes#pushed returns it. Clones the line only when it lacks commits.
     def outcome: () -> _LineOutcome
 
     @line: ReleaseLine
@@ -802,7 +806,7 @@ module Cutter
   class TriedFixes
     # Holds `problems`: for each fix, why it wasn't carried onto `line`, or
     # nil when it was.
-    def initialize: (ReleaseLine line, Hash[Fix, String?] problems) -> void
+    def initialize: (ReleaseLine line, Hash[Fix, (String | HadAlready)?] problems) -> void
 
     # Returns true when no fix was tried.
     def empty?: () -> bool
@@ -811,7 +815,10 @@ module Cutter
     def carried: () -> Array[Fix]
 
     # Returns a notice that lists the fixes skipped when none was carried,
-    # and otherwise what the block returns.
+    # and otherwise what the block returns. When a skipped fix is one that
+    # the line lacks still, as every one is but a fix whose change the line
+    # has, returns a LeftOutLine of that, which gives a sentence that lists
+    # those fixes and why.
     def pushed: () { () -> _LineOutcome } -> _LineOutcome
 
     # Returns a sentence that lists each fix skipped and why, with a space
@@ -823,7 +830,44 @@ module Cutter
     def to_s: () -> String
 
     @line: ReleaseLine
-    @problems: Hash[Fix, String?]
+    @problems: Hash[Fix, (String | HadAlready)?]
+
+    private def told: (_LineOutcome outcome) -> _LineOutcome
+    private def skips: (Hash[Fix, String | HadAlready] problems) -> String?
+  end
+
+  # Why a fix isn't carried onto a branch that holds its change. The branch
+  # doesn't lack that fix, unlike after any other such reason.
+  class HadAlready
+    # Holds `branch`, the branch's name.
+    def initialize: (String branch) -> void
+
+    # Returns a phrase that says the branch has the change already.
+    def to_s: () -> String
+
+    @branch: String
+  end
+
+  # A line that lacks a fix Cutter skipped, which a person has to hear of,
+  # beside what else came of the line.
+  class LeftOutLine
+    # `outcome` is what came of the line `line`, and `lacked` a sentence that
+    # lists the fixes the line lacks still, and why.
+    def initialize: (ReleaseLine line, String lacked, _LineOutcome outcome) -> void
+
+    # Writes what the outcome writes.
+    def write: (Step step) -> void
+
+    # Returns the outcome's concerns, with LineConcerns.skipped's added when
+    # none of them is the line's issue.
+    def concerns: () -> Array[Issues::Concern]
+
+    # Returns what the outcome clears, but for the line's issue.
+    def cleared: () -> Array[String]
+
+    @line: ReleaseLine
+    @lacked: String
+    @outcome: _LineOutcome
   end
 
   # A push of the fixes carried onto a line. A subclass gives git's answer,
@@ -985,16 +1029,17 @@ module Cutter
     # Returns the settings, as Settings.read gives them through `github`.
     def settings: (_Lines github) -> (_Settings | UnusableSettings)
 
-    # Returns a PublishedRelease when the release step published a release
-    # in this run, as `CUTTER_PUBLISHED` says, and an OwnLine otherwise, of
-    # the packages of `settings`, each asking `github` and cloning with
+    # Returns a PublishedReleases and an OwnLine when the release step
+    # published a release in this run, as `CUTTER_PUBLISHED` says, and an
+    # OwnLine otherwise, each of the packages of `settings`, each asking `github` and cloning with
     # `clones`, and judging the lines by the backport policy of `settings`
     # at the time of the run.
-    def scope: (_Settings settings, _Lines github, _LineClones clones) -> _CarryScope
+    def scopes: (_Settings settings, _Lines github, _LineClones clones) -> Array[_CarryScope]
 
     @env: _Env
     @now: Time
 
+    private def kinds: () -> Array[singleton(PublishedReleases) | singleton(OwnLine)]
     private def carriers: (_Settings settings, _Lines github, _LineClones clones) -> ^(Project project) -> Carrier
   end
 
@@ -1050,7 +1095,9 @@ module Cutter
   # A run of a line's own CI, which carries onto that line what it lacks of
   # trunk's newest release.
   class OwnLine
-    # Reads the run's branch and commit from `env`, finds the project whose
+    # Reads the run's branch and commit from `env`, taking the commit that
+    # `CUTTER_RELEASES` gives when the run released from the branch, since
+    # Cutter pushed that one there. Finds the project whose
     # line the branch is in `packages`, judges the line with `judge`, and
     # makes its carrier with `carriers`.
     def initialize: (_Env env, _Packages packages, LineJudge judge, ^(Project project) -> Carrier carriers) -> void
@@ -1071,6 +1118,8 @@ module Cutter
     @carriers: ^(Project project) -> Carrier
 
     private def branch: () -> String
+    private def tip: (Project project) -> String
+    private def released: (Project project) -> String?
     private def onto: (Project project, Version version) -> Array[_LineOutcome]
   end
 

@@ -68,6 +68,7 @@ A release branch releases fixes alone. If its changelog lists more than fixes, s
 | What happened | What Cutter does |
 | - | - |
 | The cherry-pick conflicts, in more than the changelog | Leaves the fix out, goes on with the others, and files an issue |
+| The branch's changelog can't take the fix's entry | The same |
 | The tests fail with the fix | The [build cop](build-cop.md) reverts it, and Cutter doesn't bring it back |
 | The branch was red already | Waits, and files an issue. The next green run there takes every fix it lacks. |
 | GitHub refuses the push, for a workflow file | Files an issue: [A GitHub App](github-app.md) |

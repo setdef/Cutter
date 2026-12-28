@@ -57,7 +57,7 @@ backports:
 
 ## If a fix doesn't fit the older version
 
-**When the cherry-pick conflicts,** Cutter leaves the fix out and files an issue. Bring it over yourself, with `-x`, so that Cutter finds the fix there:
+**When the cherry-pick conflicts,** Cutter leaves the fix out and files an issue. Bring it over yourself, with `-x`, so that Cutter finds the fix there. If there is no `release/1.0` yet, make it at that version's newest tag, such as with `git switch -c release/1.0 v1.0.2` in place of the second command:
 
 <!--
 SPDX-SnippetBegin

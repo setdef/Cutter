@@ -17,14 +17,20 @@ module Cutter
 
     def settings(github) = Settings.read(@env, github)
 
-    def scope(settings, github, clones)
-      # A run that published a release from trunk carries it onto every line;
-      # a passing run of a line carries what the line lacks.
-      kind = @env.fetch("CUTTER_PUBLISHED") == "true" ? PublishedReleases : OwnLine
-      kind.new(@env, settings.packages, LineJudge.new(settings.backports, @now), carriers(settings, github, clones))
+    def scopes(settings, github, clones)
+      judge = LineJudge.new(settings.backports, @now)
+      carriers = carriers(settings, github, clones)
+      kinds.map { it.new(@env, settings.packages, judge, carriers) }
     end
 
     private
+
+    def kinds
+      # A run that published a release from trunk carries it onto every line.
+      # A passing run of a line carries what the line lacks, also once it has
+      # released from the line.
+      @env.fetch("CUTTER_PUBLISHED") == "true" ? [PublishedReleases, OwnLine] : [OwnLine]
+    end
 
     def carriers(settings, github, clones)
       workflows = CallerWorkflows.of(StepEnv.new(@env, settings), github)

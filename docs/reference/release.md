@@ -42,7 +42,7 @@ In a run for trunk or a release branch, when `prepare` made a commit:
 4. It tags the commit, such as `v0.4.0`, with an annotated tag.
 5. It creates the GitHub release as a draft, uploads the files and `SHA256SUMS`, and publishes it.
 6. It moves [`stable`](#stable), from 1.0.0 on.
-7. It [backports](backports.md) the fixes in the release. For a release from a release branch, it adds the dated section to trunk's changelog instead.
+7. It [backports](backports.md) the fixes in the release. For a release from a release branch, it adds the dated section to trunk's changelog, and backports the fixes that the branch still lacks.
 8. If something else waits to be released, it starts your workflow on the branch.
 
 If step 1 or 3 stops it, nothing is tagged or published, the job succeeds, and the summary says why. If step 2 does, or a file that Cutter [can't publish](#files), the job fails, since the build is at fault. Either way, the version [doesn't come out](#when-a-version-doesnt-come-out).

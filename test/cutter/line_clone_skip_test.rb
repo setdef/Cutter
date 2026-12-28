@@ -17,7 +17,7 @@ class LineCloneSkipTest < LineCarryTestCase
     server.push_onto("release/1.0", { "lib/total.rb" => "round = :even\n" }, "fix: round half to even")
     push_fix
 
-    assert_equal ["release/1.0 has its change already"], picked
+    assert_equal ["release/1.0 has its change already"], picked.map(&:to_s)
   end
 
   def test_stops_on_a_cherry_pick_that_fails_with_no_conflict

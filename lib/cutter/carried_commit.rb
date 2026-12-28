@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "carried_changelog"
+require_relative "had_already"
 require_relative "pick_message"
 
 module Cutter
@@ -15,7 +16,7 @@ module Cutter
       # The line's changelog, with the fix's entries in it, takes the place
       # of trunk's, which the line doesn't share.
       return "#{@changelog} is not a file on #{branch}" unless @git.try(["checkout", "HEAD", "--", @changelog])[1]
-      return "#{branch} has its change already" if @git.try(%w[diff --cached --quiet])[1]
+      return HadAlready.new(branch) if @git.try(%w[diff --cached --quiet])[1]
 
       carry_into(@checkout.read(@changelog).to_s, fix)
     end
