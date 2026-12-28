@@ -7,6 +7,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** Cutter releases every project in one way. The first job of your workflow commits the next version number and its dated changelog heading to the branch, your tests run on that commit, and the last job tags it. To upgrade from version 2 ([Upgrade from version 2](docs/how-to/upgrade-from-2.md)):
+  1. If `stable` is your default branch, make trunk the default until a release that you make with version 3 has moved `stable`. GitHub runs the build cop from the default branch, and version 2's, which `stable` still has, could revert your upgrade.
+  2. Take out of `.config/cutter.yml` each setting that version 3 doesn't have. `cutter lint` says which.
+  3. Delete the workflow that calls the build cop, and run `cutter init`. It writes that workflow again, and shows the jobs `prepare` and `release` for the workflow that runs your tests.
+  4. Put those two in place of the jobs that call `version.yml`, `cut.yml`, `proven.yml`, and `release.yml`. Have each of your other jobs check out the commit that `prepare` gives, and run `cutter lint` again: [Set up a project](docs/how-to/cutter-init.md).
+- **Breaking:** The commits that Cutter makes for a release have another title. If your hooks, checks, or changelog tools go by the title, change them. The commit that a release tags is `chore: release v0.4.0`, or `chore: release invoice/v0.4.0, receipt/v1.3.0` for several packages. It has both the version number and the dated heading, and takes the place of two:
+  - `chore: write v0.4.0 into the version files`, which Cutter no longer makes;
+  - `chore: record v0.4.0 in the changelog`, which Cutter now makes only to copy the section of an older version, such as 1.0.1, from its release branch to trunk.
+- **Breaking:** The build cop reverts, and follows the runs that it started, with no setting. Its inputs `revert` and `watch` are gone.
+- **Breaking:** The build cop guards your trunk and every release branch, those of packages included, and looks back three days. The inputs `branches` and `days`, and the settings file's `build-cop` key, are gone.
+- **Breaking:** The build cop's input `ci-workflow` is now `workflow`, with the default `release.yml`. `per-push-workflow` is a key of its own in the settings file, and no input.
+- **Breaking:** The `homebrew` and `scoop` workflows push with your GitHub App, given as `app-id`, `app-environment`, and `app-private-key`, in place of a deploy key: [A GitHub App](docs/reference/github-app.md). Install the App on your tap and your bucket. Then delete the two deploy keys there, and the secrets that hold them.
+- **Breaking:** From 1.0.0 on, Cutter moves the branch `stable`, or the one you name, whatever is on it. If you use a branch of that name for something else, give Cutter another: [`stable`](docs/reference/settings.md#stable).
+- **Breaking:** Versions below 1.0.0 don't take fixes unless you ask. The newest one took security fixes before.
+- **Breaking:** With `breaking: pre-release`, Cutter releases the major version once you take the setting out. It waited for you to push the tag.
+- **Breaking:** `cutter connect rubygems`, `npm`, `pypi`, and `winget` refuse a job without an environment, and limit the environment to your trunk, your release branches, and your version tags. A gem that you connected before without an environment keeps a trusted publisher that accepts any branch. Run the command again, and then delete the older publisher on the gem's page on RubyGems.org.
+- **Breaking:** For a package that npm lacks, `cutter connect npm` publishes the files that your newest release's run built, where it published a placeholder. So release a version first.
+- **Breaking:** The JSON that `cutter init` writes has the keys `written`, `kept`, `workflow`, and `jobs`.
+- **Breaking:** `cutter lint` no longer says how many places each `paths` entry covers, and its JSON has no `entries`. `--places` lists each place.
+- **Breaking:** The `release` job fails when GitHub does, and the build cop runs it again for up to a day. It succeeded with a warning, and left the release to your next push.
+- Homebrew's check of your formula runs in a job without a key, since Homebrew runs a formula's code to read it.
+
+### Added
+
+- The workflow `prepare.yml`, the first job of your workflow. It makes the commit that a run releases, and gives its SHA as `commit`, for each of your other jobs to check out: [Prepare](docs/reference/prepare.md). Someone who checks out a tag now finds the release's changes under a dated heading, and what your `record-command` changed.
+- `cutter init` writes the build cop's workflow too, and shows the two jobs with the names of yours. `--workflow FILE` says which workflow runs your tests.
+- `cutter lint` checks your workflows: a job that doesn't check out Cutter's commit, a job that `release` doesn't wait for, and pins of Cutter that differ.
+- `before-1.0: true`, under `backports`, has versions below 1.0.0 take fixes: [Backports](docs/reference/backports.md).
+- When a passing branch shows that the version number itself broke your tests, the build cop files an issue, and doesn't blame any of your commits.
+- When GitHub skips a job of a run that was to release, Cutter files an issue that says which: [When a version doesn't come out](docs/reference/release.md#when-a-version-doesnt-come-out).
+
+### Removed
+
+- The workflows `version.yml`, `cut.yml`, and `proven.yml`. `prepare.yml` does what they were for.
+- The release workflow's inputs `title`, `changelog`, `record-command`, `packages`, and `release-without-tag`. Give `changelog`, `packages`, and `record-command` in the settings file. A release has your repository's name in its title.
+- The release workflow's output `record`.
+- The settings `title`, `release-without-tag`, `tag-tested-commits-only`, and `tags-without-v`. Every passing run releases what the changelog lists, and each tag has its `v`.
+- Releases of tags that you push, but for 1.0.0.
+- The option `--force` of `cutter init`. A file that is there stays as it is.
+
+### Fixed
+
+- The build cop judges a branch by its runs for pushes and `workflow_dispatch` alone. GitHub lists a pull request from a fork's `main` among the runs of your `main`, so a stranger's failing pull request could turn your trunk red for Cutter, and a passing one could hide that it was broken. A scheduled run could do the same.
+- Cutter's jobs pass in a run of any other event, such as `schedule` or `merge_group`, and release nothing there. They failed.
+- When two runs push to a branch at the same moment, Cutter tries again. It filed an issue that said to let Cutter push.
+- When a fix conflicts on the branch of an older version, Cutter files an issue, as its documentation says. Only a line in the run said so.
+- What you push while 1.0.0 waits for its tag comes out once 1.0.0 is out. It waited for your next push.
+
 ## [2.9.2] - 2026-12-27
 
 ### Fixed
