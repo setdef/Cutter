@@ -112,13 +112,33 @@ module Cutter
     private def port: () -> Integer?
   end
 
+  # How git says that another push came first.
+  module LostRace
+    # Matches git's reason for a push that it didn't send, since the branch
+    # has commits the push lacks.
+    BEHIND: Regexp
+
+    # Matches the server's reason for a push whose branch changed while it
+    # ran.
+    MOVED: Regexp
+
+    # Matches such a reason when the server gives it as its failure to lock
+    # the ref, as GitHub does.
+    LOCK: Regexp
+
+    # Matches git's line, with --porcelain, for a push that another one beat
+    # to the branch.
+    LINE: Regexp
+
+    # Returns whether `out`, what git wrote on standard output for a push,
+    # says that another push beat it.
+    def self.in?: (String out) -> bool
+  end
+
   # git's answer to a push, with --porcelain.
   class PushAnswer
     # What #problem returns when another push came first.
     RACED: Symbol
-
-    # Matches git's line for a branch that has commits the push lacks.
-    LOST: Regexp
 
     # What #problem returns when git failed to push and GitHub gave no
     # refusal, with RecordAgain's advice.
@@ -143,8 +163,8 @@ module Cutter
     # what #unpushed returns for `raced` and `failed`.
     def unpushed_or_denied: [T, F] (T raced, F failed) -> (T | F | String | nil)
 
-    # Returns nil when git pushed; RACED when it didn't because the branch
-    # has commits the push lacks, so another push came first; when git gave
+    # Returns nil when git pushed; RACED when it didn't because another push
+    # came first; when git gave
     # no refusal, `git push failed` and RecordAgain's advice; and otherwise
     # `GitHub refused the push to`, the branch, and git's reason, such as
     # `GitHub refused the push to trunk: [remote rejected] (protected branch
@@ -156,8 +176,8 @@ module Cutter
     # the push landed, another push came first, or git failed otherwise.
     def refused?: () -> bool
 
-    # Returns nil when git pushed; `raced` when it didn't because the branch
-    # has commits the push lacks, so another push came first; `GitHub
+    # Returns nil when git pushed; `raced` when it didn't because another
+    # push came first; `GitHub
     # refused the push to`, the branch, and git's reason, when git gave one;
     # and otherwise `failed`. #problem is this with RACED and RecordAgain's
     # advice.
