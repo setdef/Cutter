@@ -14,7 +14,7 @@ class SettingsCheckTest < Minitest::Test
 
   def test_reads_a_mapping_of_the_settings
     assert_nil problem({ "changelog" => "CHANGELOG.md", "packages" => [], "record-command" => "",
-                         "per-push-workflow" => "fast.yml", "breaking" => "pre-release" })
+                         "title" => "Invoice", "release-without-tag" => false })
   end
 
   def test_refuses_a_file_that_is_no_mapping
@@ -46,8 +46,8 @@ class SettingsCheckTest < Minitest::Test
   end
 
   def test_names_each_setting_of_the_wrong_type
-    { "changelog" => "is not a string", "record-command" => "is not a string", "per-push-workflow" => "is not a string",
-      "packages" => "is not a list" }.each do |key, words|
+    { "changelog" => "is not a string", "record-command" => "is not a string", "title" => "is not a string",
+      "release-without-tag" => "is not true or false", "packages" => "is not a list" }.each do |key, words|
       assert_equal "#{key} #{words}", problem({ key => {} }), key
     end
   end

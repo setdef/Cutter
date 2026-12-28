@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Cutter's settings",
-  "description": "A project's settings for Cutter, in .config/cutter.yml at the repository's root. Cutter also refuses a file in which two packages have one tag prefix or one package on WinGet, or in which trunk and stable are one branch, or one of them a folder of the other or of a package's release branches, which this schema can't express.",
+  "description": "A project's settings for Cutter's workflows, in .config/cutter.yml at the repository's root. When the file holds changelog, packages, record-command, title, or release-without-tag, the release and version workflows take those five settings from it alone and ignore their inputs of the same names; a file with none of them leaves those workflows on their inputs. The build cop does the same for a build-cop key. Cutter also refuses a file in which two packages have one tag prefix or one package on WinGet, or in which trunk and stable are one branch, or one of them a folder of the other or of a package's release branches, which this schema can't express.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -48,17 +48,45 @@
       }
     },
     "record-command": {
-      "description": "A shell command that updates files of yours for a release, when Cutter can't do it by writing the version number. Cutter runs it after it has written the version number and dated the changelog, and commits what it changes with them, before your tests run. Empty runs no command.",
+      "description": "A shell command that the release workflow's record step runs after it dates the changelog, to raise the version in your version files. Empty runs no command.",
       "type": "string",
       "default": ""
     },
-    "per-push-workflow": {
-      "description": "The file name, in .github/workflows/, of a second workflow with your fastest checks, which gives each push a run of its own and so tells the build cop sooner which commit broke trunk. Empty means none.",
+    "title": {
+      "description": "The start of each release's title, as TITLE 0.4.0. Empty titles a release with your repository's name. A package's release is titled with its tag prefix instead.",
       "type": "string",
       "default": ""
+    },
+    "build-cop": {
+      "description": "The settings of the build cop workflow, in place of the inputs of the same names. Cutter reads the file at the newest commit of your default branch, where GitHub runs the build cop from, and takes these settings from it alone.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "branches": {
+          "description": "The branches the build cop guards, as a list of branch names and patterns with no space in any. A * matches any characters but /. Without this key, it guards the branch that trunk names, and release/*.",
+          "type": "array",
+          "default": ["trunk", "release/*"],
+          "items": {
+            "type": "string",
+            "pattern": "^[^ \\t\\n\\v\\f\\r]+$"
+          }
+        },
+        "per-push-workflow": {
+          "description": "The file name, in .github/workflows/, of a workflow that gives each push a run of its own, whose red run the build cop judges by the run of its commit's parent, before the CI workflow's. The release workflow starts it too, beside the CI workflow, after each commit it pushes with the run's token. Empty means none.",
+          "type": "string",
+          "default": ""
+        },
+        "days": {
+          "description": "How many days back the build cop reads CI runs, from above 0 to 400.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 400,
+          "default": 3
+        }
+      }
     },
     "backports": {
-      "description": "Which older versions take fixes. By default, from 1.0.0 on, a fix goes to the newest minor version below trunk's, and a security fix to the newest minor version of each of the two newest major versions.",
+      "description": "Which release lines take carried fixes: for each kind of fix, rules that each name living lines, and an end-of-life date that caps both kinds. A kind the mapping leaves out takes its default rules: newest-minors 1 for fixed and newest-majors 2 for security, each among the lines from 1.0.0 on, and for security also the newest line, whichever version it is of. A kind given an empty list is carried nowhere. Without this setting Cutter follows the default policy.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -69,11 +97,6 @@
         "security": {
           "description": "The rules that name the lines a fix that adds entries under ### Security goes to. A line lives for the kind when any rule names it. Left out, takes the default rules; an empty list carries the kind nowhere.",
           "$ref": "#/$defs/rules"
-        },
-        "before-1.0": {
-          "description": "Whether versions below 1.0.0 take fixes too, by the same rules.",
-          "type": "boolean",
-          "default": false
         },
         "end-of-life": {
           "description": "The last day, in UTC, on which each line takes a fix of either kind, written YYYY-MM-DD in quotes, by the line's branch, such as release/1.0 or invoice/release/1.0.",
@@ -89,18 +112,32 @@
         }
       }
     },
+    "release-without-tag": {
+      "description": "Whether a run for the mainline branch or a release branch releases the commit it is for, with no tag pushed. Once the branch's newest commit has false, no run for the branch releases its commit, whatever that commit has.",
+      "type": "boolean",
+      "default": true
+    },
+    "tag-tested-commits-only": {
+      "description": "Whether Cutter tags only a commit that a run of your CI has tested. With true, Cutter writes each version in a commit on the branch, and the run of that commit releases it, so that each version costs one more run. With false, the release job of a run that passes makes a commit on the tested one, with nothing but the version written, and releases that, when the releases have no artifact and a job calls the version workflow. Give false only when no job builds or publishes anything from the run's own files, which state the version before. Without the key, a run releases a commit that Cutter made in it only when a job calls the cut workflow. No input gives this setting, so Cutter reads it whichever of the file and the inputs gives the others.",
+      "type": "boolean"
+    },
     "breaking": {
-      "description": "What a breaking entry does from 1.0.0 on. auto-release releases the next major version, such as 2.0.0. pre-release releases the next pre-release of it instead, such as 2.0.0-beta.1. Taking the setting out releases the major version. Before 1.0.0 both raise the minor number.",
+      "description": "What a breaking entry does from 1.0.0 on. auto-release releases the next major version, such as 2.0.0. pre-release releases the next pre-release of it instead, such as 2.0.0-beta.1, and a person releases the major version by pushing its tag. Before 1.0.0 both raise the minor number. No input gives this setting, so Cutter reads it whichever of the file and the inputs gives the others.",
       "enum": ["auto-release", "pre-release"],
       "default": "auto-release"
     },
+    "tags-without-v": {
+      "description": "Whether the project's tags, and each package's after its tag prefix, are the version alone, such as 0.4.0 or invoice/0.4.0, in place of v and the version. Cutter reads and makes tags of that form alone. No input gives this setting, so Cutter reads it whichever of the file and the inputs gives the others.",
+      "type": "boolean",
+      "default": false
+    },
     "trunk": {
-      "description": "The name of your mainline branch, such as main, which Cutter releases from and the build cop guards.",
+      "description": "The name of your mainline branch, such as main, which Cutter releases from and the build cop guards. No input gives this setting, so Cutter reads it whichever of the file and the inputs gives the others.",
       "$ref": "#/$defs/branchName",
       "default": "trunk"
     },
     "stable": {
-      "description": "The name of the branch that Cutter creates at 1.0.0 and moves, by force, to each newest stable release, such as production.",
+      "description": "The name of the branch that Cutter creates at 1.0.0 and moves, by force, to each newest stable release, such as production. Cutter leaves a branch of the name alone while it is at a commit that no tag of the project is on. No input gives this setting, so Cutter reads it whichever of the file and the inputs gives the others.",
       "$ref": "#/$defs/branchName",
       "default": "stable"
     },

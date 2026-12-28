@@ -14,7 +14,7 @@ class ConnectRubyGemsUnplannedTest < RubyGemsConnectTestCase
   def test_says_where_the_steps_for_a_private_repository_are
     site.on(ConnectedSite::REPOSITORY, {}, 404)
 
-    assert_match(/GitHub shows nobody a repository ACME.invoice, .*rubygems.md#trusted-publisher/,
+    assert_match(/GitHub shows nobody a repository ACME.invoice, .*push-gems.md#set-up-a-gem-on-the-website/,
                  connect.end)
   end
 

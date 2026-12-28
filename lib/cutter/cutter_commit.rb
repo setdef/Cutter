@@ -7,20 +7,16 @@ module Cutter
     VERSION_TEXT = /\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?/
     # The subject of the commit with which Cutter's release workflow records
     # a release in the changelog: of a project's tag, or of a package's,
-    # whose tag prefix comes before the `v`.
-    RECORD = %r{\Achore: record (?<tag>[\w.@/-]*v(?<version>#{VERSION_TEXT})) in the changelog\z}
-    # A tag: a package's has its tag prefix before the `v`.
-    TAG = %r{[\w.@/-]*v#{VERSION_TEXT}}
+    # whose tag prefix comes before the version and its `v`, if any. The
+    # prefix is matched lazily, so that it takes no digit of the version.
+    RECORD = %r{\Achore: record (?<tag>[\w.@/-]*?v?(?<version>#{VERSION_TEXT})) in the changelog\z}
+    # A tag: a package's has its tag prefix before the version and its `v`,
+    # if any.
+    TAG = %r{[\w.@/-]*?v?#{VERSION_TEXT}}
     # The subject of the commit with which Cutter's release workflow writes
     # the versions it releases into a project's version files: one tag, or
     # the tags of several packages, each after a comma and a space.
     VERSION = /\Achore: write (?<tags>#{TAG}(?:, #{TAG})*) into the version files\z/
-
-    # The subject of the commit that Cutter releases: the tag of each project
-    # that it is for.
-    RELEASE = /\Achore: release (?<tags>#{TAG}(?:, #{TAG})*)\z/
-
-    def self.release(tags) = new("chore: release #{tags.join(', ')}")
 
     def self.record(tag) = new("chore: record #{tag} in the changelog")
 
@@ -34,7 +30,6 @@ module Cutter
 
     def refusal
       case @subject
-      when RELEASE then "it is the commit that Cutter released"
       when RECORD then "it is the commit that records a release in the changelog"
       when VERSION
         "it is the commit that writes a version into the version files, and a person puts the cause " \
@@ -42,7 +37,7 @@ module Cutter
       end
     end
 
-    def released_tags = RELEASE.match(@subject)&.[](:tags)&.split(", ")
+    def written_by_cutter? = RECORD.match?(@subject) || VERSION.match?(@subject)
 
     def recorded_version = RECORD.match(@subject)&.[](:version)
 

@@ -46,7 +46,7 @@ class HomebrewTapRefusedTest < TapTestCase
   end
 
   def test_files_an_issue_when_git_cant_push_with_the_key
-    assert_equal [Cutter::Recipes::AppKey::REFUSED], refused(key: Refused)
+    assert_equal [Cutter::Recipes::DeployKey::REFUSED], refused(key: Refused)
   end
 
   private

@@ -17,10 +17,10 @@ module Cutter
         @tap = tap
       end
 
-      def sound?(formula) = faults(formula.name, ALL).empty?
+      def sound?(name) = faults(name, ALL).empty?
 
-      def faults_apart(formula)
-        COMPUTERS.flat_map { |computer| faults(formula.name, computer).map { "#{it}, for #{computer.join(' on ')}" } }
+      def faults_apart(name)
+        COMPUTERS.flat_map { |computer| faults(name, computer).map { "#{it}, for #{computer.join(' on ')}" } }
       end
 
       private

@@ -5,7 +5,7 @@ require "yaml"
 
 class WorkflowRubyTest < Minitest::Test
   FOLDER = File.expand_path("../../.github/workflows", __dir__)
-  JOBS = %w[build-cop prepare release rubygems].flat_map do |name|
+  JOBS = %w[build-cop proven release rubygems version].flat_map do |name|
     YAML.safe_load_file(File.join(FOLDER, "#{name}.yml")).fetch("jobs").values
   end.freeze
 

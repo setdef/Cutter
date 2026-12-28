@@ -9,7 +9,7 @@ class BuildCopCommandIssuesRejectedTest < BuildCopIssuesTestCase
   SAME = "#{MESSAGE}; a later run gets the same answer until you put your setup right".freeze
 
   def test_files_an_issue_for_a_refusal_every_run_gets_and_succeeds
-    assert_equal [0, ["The build cop can't run"]],
+    assert_equal [0, ["The build cop's setup stops every run"]],
                  [command(ISSUES), filed.map(&:title)]
   end
 
@@ -17,6 +17,10 @@ class BuildCopCommandIssuesRejectedTest < BuildCopIssuesTestCase
     command(ISSUES)
 
     assert_includes body, "```text\n#{SAME}\n```"
+  end
+
+  def test_fails_as_before_with_revert_false
+    assert_equal [1, []], [command(ISSUES.merge("CUTTER_REVERT" => "false")), tracker.changes]
   end
 
   private

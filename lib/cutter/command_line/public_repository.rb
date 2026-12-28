@@ -8,7 +8,7 @@ require_relative "refusal"
 module Cutter
   module CommandLine
     class PublicRepository
-      GUIDE = "https://github.com/setdef/Cutter/blob/trunk/docs/reference/rubygems.md#trusted-publisher"
+      GUIDE = "https://github.com/setdef/Cutter/blob/trunk/docs/how-to/push-gems.md#set-up-a-gem-on-the-website"
 
       def initialize(url, project)
         @connection = GitHub::Connection.new(url, "", project.console.err)

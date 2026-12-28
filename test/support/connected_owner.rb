@@ -8,6 +8,13 @@ require "support/github_stand_in"
 require "support/recipe_server"
 
 class ConnectedOwner
+  # What gh is asked of the deploy keys and the job's secret.
+  KEYS = "repos/acme/homebrew-tap/keys"
+  LIST = "api --method GET #{KEYS}?per_page=100".freeze
+  ADD = "api --method POST #{KEYS} --input -".freeze
+  SET = "secret set HOMEBREW_TAP_KEY --repo acme/invoice --env homebrew"
+  HELD = "secret list --repo acme/invoice --env homebrew --json name"
+
   attr_reader :github, :hub
 
   def initialize(repository)
@@ -28,6 +35,7 @@ class ConnectedOwner
     @server.push(files)
     ConnectedOwner.answers.each { |repository, said| github.on("GET /repos/acme/#{repository}", said) }
     release("invoice-x86_64-linux.tar.gz")
+    hub.say(LIST, "[]")
   end
 
   def release(*names)

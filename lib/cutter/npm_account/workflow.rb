@@ -7,18 +7,18 @@ module Cutter
         @repository = repository
         @name = job.workflow
         @environment = job.environment
-        @artifact = job.given("with", "artifact")
       end
 
-      # @dynamic repository, name, artifact
-      attr_reader :repository, :name, :artifact
+      # @dynamic repository, name
+      attr_reader :repository, :name
 
       def to_s = "#{@repository} and its workflow #{@name}"
 
       def to_a = [@repository, @name, @environment]
 
       def options
-        ["--repository", @repository, "--file", @name, "--environment", @environment]
+        words = ["--repository", @repository, "--file", @name]
+        @environment.empty? ? words : [*words, "--environment", @environment]
       end
     end
   end

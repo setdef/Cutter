@@ -24,12 +24,6 @@ module Cutter
         pages(path).flat_map { it.fetch("commits") }.map { HistoryBetween.commit(it) }
       end
 
-      def recent(head)
-        # One page: what a run looks for is among the newest commits.
-        query = URI.encode_www_form(sha: head, per_page: 100)
-        @connection.request("GET", "#{@repository}/commits?#{query}").json.map { HistoryBetween.commit(it) }
-      end
-
       def changed_files(commit)
         files = pages("#{@repository}/commits/#{commit}?per_page=100").flat_map { it.fetch("files") }
         # A file renamed out of a folder changes the folder too.

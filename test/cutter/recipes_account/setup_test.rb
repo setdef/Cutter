@@ -1,16 +1,22 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "json"
 require "support/connect_recipes_test_case"
-require "support/invoice_formula"
 
 class RecipesSetupTest < ConnectRecipesTestCase
+  ENVIRONMENT = "repos/acme/invoice/environments/homebrew"
   WRITE = "api --method PUT repos/acme/homebrew-tap/contents/Formula/invoice.rb --input -"
-  ASKED = ["auth status --hostname github.com",
-           "repo create acme/homebrew-tap --public --add-readme --description What Homebrew installs", WRITE].freeze
-  NEXT = "Next, install your GitHub App on acme/homebrew-tap, with Contents read and write, if it isn't there: %s\n" \
-         "Then commit the job, and push it. Your next release goes to Homebrew, and nobody does anything for one.\n"
-  ORGANIZATION = { **RecipeServer::SAID, "owner" => { "login" => "acme", "type" => "Organization" } }.freeze
+  ASKED = ["auth status --hostname github.com", "api --method GET orgs/acme",
+           "repo create acme/homebrew-tap --public --add-readme --description What Homebrew installs",
+           "api --method GET #{ENVIRONMENT}", "api --method PUT #{ENVIRONMENT} --input -",
+           *(["api --method POST #{ENVIRONMENT}/deployment-branch-policies --input -"] * 3),
+           ConnectedOwner::LIST, ConnectedOwner::ADD, ConnectedOwner::SET, WRITE].freeze
+
+  def setup
+    super
+    hub.fail("api --method GET #{ENVIRONMENT}", "gh: Not Found (HTTP 404)")
+  end
 
   def test_makes_everything_after_one_yes
     github.on("GET /repos/acme/homebrew-tap", {}, 404)
@@ -19,33 +25,26 @@ class RecipesSetupTest < ConnectRecipesTestCase
     assert_equal [0, ASKED], [status, hub.asked]
   end
 
-  def test_says_what_is_there_and_shows_the_page_that_installs_the_app
+  def test_gives_github_the_public_half_of_a_key_that_may_write
     connect
+    added = JSON.parse(hub.given(ConnectedOwner::ADD))
 
-    assert_includes out, "Formula/invoice.rb: it installs 1.2.0\n\n"
-    assert_operator out, :end_with?, format(NEXT, "https://github.com/settings/installations")
+    assert_equal ["Cutter, for the Homebrew releases of acme/invoice", false], added.values_at("title", "read_only")
+    assert_match(/\Assh-ed25519 /, added.fetch("key"))
   end
 
-  def test_shows_the_page_of_an_organization
-    github.on("GET /repos/acme/invoice", ORGANIZATION)
+  def test_gives_the_project_the_private_half_and_shows_it_to_nobody
     connect
 
-    assert_includes out, format(NEXT, "https://github.com/organizations/acme/settings/installations")
+    assert_match(/\A-----BEGIN OPENSSH PRIVATE KEY-----/, hub.given(ConnectedOwner::SET))
+    refute_includes out + err + hub.asked.join, "PRIVATE KEY"
   end
 
-  def test_shows_the_page_when_everything_else_is_there
-    owner.fill({ InvoiceFormula::PATH => InvoiceFormula::TEXT })
+  def test_says_what_is_there_and_what_comes_next
     connect
 
-    assert_equal [0, []], [status, hub.asked]
-    assert_includes out, "install your GitHub App on acme/homebrew-tap"
-  end
-
-  def test_says_to_run_it_again_after_a_step_that_failed
-    hub.fail(WRITE, "gh: Oops (HTTP 500)")
-    connect
-
-    assert_equal 1, status
-    assert_includes out, "Formula/invoice.rb: gh: Oops (HTTP 500)\n\nPut right what stopped it, then run this again."
+    assert_includes out, "HOMEBREW_TAP_KEY: it holds a key that may write to acme/homebrew-tap\n" \
+                         "Formula/invoice.rb: it installs 1.2.0\n\nCommit the job, and push it. Your next release " \
+                         "goes to Homebrew, and nobody does anything for one.\n"
   end
 end

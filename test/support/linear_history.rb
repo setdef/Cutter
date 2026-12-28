@@ -14,12 +14,6 @@ class LinearHistory
 
   def before?(commit, descendant) = @shas.take(@shas.index(descendant) || 0).include?(commit)
 
-  def upto(head, messages)
-    @shas.take(@shas.index(head) + 1).then { [nil, *it] }.each_cons(2).map do |parent, sha|
-      Cutter::BuildCop::Commit.new(sha:, message: messages.fetch(sha, ""), parents: [parent].compact)
-    end
-  end
-
   def between(base, head, messages = {})
     first, last = [base, head].map { @shas.index(it) }
     @shas[first..last].each_cons(2).map do |parent, sha|

@@ -9,7 +9,7 @@ module Cutter
       # under.
       OPTIONS = {
         directory: ["-C", "--directory DIR", "Run as if cutter started in DIR"],
-        config: ["--config FILE", "Check FILE, or - for standard input"],
+        config: ["--config FILE", "Use FILE as the settings file; lint reads - as standard input"],
         # No list of values here: OptionParser completes a prefix of one, as
         # `js` to `json`, even with require_exact.
         format: ["--format FORMAT"],
@@ -19,18 +19,18 @@ module Cutter
         help: ["-h", "--help", "Show this help, or the help of the command"],
         version: ["--version", "Show cutter's version"],
         debug: ["--debug", "Show each git command, and an unexpected error's trace"],
-        dry_run: ["-n", "--dry-run", "Show what it would do, and do nothing"],
-        workflow: ["--workflow FILE", "The workflow that runs your tests, as test.yml"],
+        force: ["--force", "Write over a settings file that exists"],
+        dry_run: ["-n", "--dry-run", "Show the file it would write, and write nothing"],
         changelog: ["--changelog PATH", "Release one project, with the changelog at PATH"],
         package: ["--package PREFIX=CHANGELOG", "Release a package apart; give one for each"],
         no_input: ["--no-input", "Ask nothing, and fail when an answer is needed"],
-        places: ["--places", "List each line with your version number"]
+        places: ["--places", "List every place Cutter keeps your version in"]
       }.freeze
 
       ANY_FORMAT = "Write the answer in a format; a command's help lists its own"
 
       # The key of each option every command takes.
-      GLOBAL = %i[directory format json quiet color help version debug].freeze
+      GLOBAL = %i[directory config format json quiet color help version debug].freeze
 
       # The key of each option that chooses the format of a document, which
       # a command that writes none doesn't take.

@@ -7,9 +7,10 @@ require_relative "summary"
 module Cutter
   module BuildCop
     class Outcome
-      def initialize(turns, hands)
+      def initialize(turns, hands, revert:)
         @turns = turns
         @hands = hands
+        @revert = revert
       end
 
       def take(step, desk)
@@ -28,7 +29,7 @@ module Cutter
       end
 
       def stopped(step, decisions)
-        stops = decisions.select(&:stops?)
+        stops = decisions.select { @revert && it.stops? }
         stops.each { step.error(it.summary) }.empty? ? 0 : 1
       end
     end

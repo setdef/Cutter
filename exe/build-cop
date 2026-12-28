@@ -33,7 +33,7 @@ connection = Cutter::GitHub::Connection.new(api, token, $stderr)
 github = Cutter::GitHub::BuildCopClient.new(connection, repository, app_token)
 issues = Cutter::GitHub::IssueTracker.new(connection, repository)
 now = Time.now
-jobs = Cutter::WinGet::Jobs.new(connection, repository, ENV.fetch("CUTTER_WORKFLOW"), now)
+jobs = Cutter::WinGet::Jobs.new(connection, repository, ENV.fetch("CUTTER_CI_WORKFLOW"), now)
 hearing = Cutter::WinGetHearing.new(ENV, Cutter::WinGet::Community.new(connection),
                                     Cutter::WinGet::Releases.new(connection, repository), jobs)
 command = Cutter::BuildCop::Command.new(ENV, $stdout, now, issues)

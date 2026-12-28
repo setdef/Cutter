@@ -7,41 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Cutter releases every project in one way. The first job of your workflow commits the next version number and its dated changelog heading to the branch, your tests run on that commit, and the last job tags it. To upgrade, set the project up again: [Set up a project](docs/how-to/cutter-init.md).
-
-### Added
-
-- The workflow `prepare.yml`, the first job of your workflow. It makes the commit that a run releases, and gives its SHA as `commit`, for each of your other jobs to check out: [Prepare](docs/reference/prepare.md). Someone who checks out a tag now finds the release's changes under a dated heading, and what your `record-command` changed.
-- `cutter init` writes the build cop's workflow too, and shows the two jobs with the names of yours. `--workflow FILE` says which workflow runs your tests.
-- `cutter lint` checks your workflows: a job that doesn't check out Cutter's commit, a job that `release` doesn't wait for, and pins of Cutter that differ.
-- `before-1.0: true`, under `backports`, has versions below 1.0.0 take fixes: [Backports](docs/reference/backports.md).
-- When a passing branch shows that the version number itself broke your tests, the build cop files an issue, and blames no commit of yours.
-
-### Changed
-
-- **Breaking:** The build cop reverts, and follows the runs that it started, with no setting. Its inputs `revert` and `watch` are gone.
-- **Breaking:** The build cop guards your trunk and every release branch, and looks back three days. The inputs `branches` and `days`, and the settings file's `build-cop` key, are gone.
-- **Breaking:** The build cop's input `ci-workflow` is now `workflow`, with the default `release.yml`. `per-push-workflow` is a key of its own in the settings file, and no input.
-- **Breaking:** The `homebrew` and `scoop` workflows push with your GitHub App, given as `app-id`, `app-environment`, and `app-private-key`, in place of a deploy key: [A GitHub App](docs/reference/github-app.md). Install the App on your tap and your bucket. Then delete the two deploy keys there, and the secrets that hold them.
-- **Breaking:** From 1.0.0 on, Cutter moves the branch `stable`, or the one you name, whatever is on it. If you use a branch of that name for something else, give Cutter another: [`stable`](docs/reference/settings.md#stable).
-- **Breaking:** Versions below 1.0.0 take no fixes unless you ask. The newest one took security fixes before.
-- **Breaking:** With `breaking: pre-release`, Cutter releases the major version once you take the setting out. It waited for you to push the tag.
-- **Breaking:** `cutter connect rubygems`, `npm`, `pypi`, and `winget` refuse a job that names no environment, and limit the environment to your trunk, your release branches, and your version tags. A gem that you connected before without an environment keeps a trusted publisher that accepts any branch. Run the command again, and then delete the older publisher on the gem's page on RubyGems.org.
-- **Breaking:** For a package that npm lacks, `cutter connect npm` publishes the files that your newest release's run built, where it published a placeholder. So release a version first.
-- **Breaking:** The JSON that `cutter init` writes has the keys `written`, `kept`, `workflow`, and `jobs`.
-- **Breaking:** `cutter lint` no longer says how many places each `paths` entry covers, and its JSON has no `entries`. `--places` lists each place.
-- **Breaking:** The `release` job fails when GitHub does, and the build cop runs it again for up to a day. It succeeded with a warning, and left the release to your next push.
-- Homebrew's check of your formula runs in a job without a key, since Homebrew runs a formula's code to read it.
-
-### Removed
-
-- The workflows `version.yml`, `cut.yml`, and `proven.yml`. `prepare.yml` does what they were for.
-- The release workflow's inputs `title`, `changelog`, `record-command`, `packages`, and `release-without-tag`. Give `changelog`, `packages`, and `record-command` in the settings file. A release has your repository's name in its title.
-- The release workflow's output `record`.
-- The settings `title`, `release-without-tag`, `tag-tested-commits-only`, and `tags-without-v`. Every passing run releases what the changelog lists, and each tag has its `v`.
-- Releases of tags that you push, but for 1.0.0.
-- The option `--force` of `cutter init`. A file that is there stays as it is.
-
 ## [2.9.2] - 2026-12-27
 
 ### Fixed

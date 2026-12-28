@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "github/error"
+require_relative "hold"
 
 module Cutter
   class RequestsLeft
@@ -19,17 +19,15 @@ module Cutter
       @needed = files + RELEASE + RECORD
     end
 
-    def check
-      # A tag whose release can't follow it would use the version number up, so
-      # the job stops before it, and the build cop runs it again.
-      raise GitHub::Limited, said unless @allowance.covers?(@needed + SPARE)
-    end
+    def hold = (Hold.notice(said) unless @allowance.covers?(@needed + SPARE))
+
+    def take = @allowance.keep(RECORD)
 
     private
 
     def said
       "GitHub allows this repository's runs #{@allowance}, too few to release #{@tagged.tag} from #{@tagged.short} " \
-        "beside this run's other releases and your other workflows"
+        "and record it beside this run's other releases and your other workflows, so Cutter leaves it to a later run"
     end
   end
 end

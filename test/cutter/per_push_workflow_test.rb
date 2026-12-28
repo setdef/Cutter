@@ -8,7 +8,7 @@ require "support/per_push_workflow_test_case"
 class PerPushWorkflowTest < PerPushWorkflowTestCase
   RUN = { "CUTTER_WORKFLOW_REF" => "acme/invoice/.github/workflows/ci.yml@refs/heads/trunk" }.freeze
 
-  def test_starts_the_workflow_that_the_settings_name
+  def test_starts_the_workflow_under_the_build_cops_key
     named("per-push.yml").start("trunk")
 
     assert_equal [STARTED], github.requests
@@ -24,7 +24,7 @@ class PerPushWorkflowTest < PerPushWorkflowTestCase
 
   private
 
-  def named(file) = of("per-push-workflow" => file)
+  def named(file) = of("build-cop" => { "per-push-workflow" => file })
 
   def of(settings) = Cutter::PerPushWorkflow.of(Cutter::StepEnv.new(RUN, Cutter::FileSettings.new(settings)), github)
 end

@@ -14,6 +14,4 @@ class ScoopRun < HomebrewRun
   def self.trunk = ScoopTrunk
 
   def self.exe = EXE
-
-  def self.ended_of(input, variables) = SummarizedRun.of(exe, input, variables)
 end

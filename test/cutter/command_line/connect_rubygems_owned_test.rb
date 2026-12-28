@@ -7,7 +7,7 @@ class ConnectRubyGemsOwnedTest < RubyGemsConnectTestCase
   # What RubyGems.org lists once it trusts Cutter's workflow in acme/invoice.
   TRUSTED = [{ "id" => 1, "trusted_publisher" => {
     "repository_owner" => "acme", "repository_name" => "invoice", "workflow_filename" => "rubygems.yml",
-    "workflow_repository_owner" => "setdef", "workflow_repository_name" => "Cutter", "environment" => "rubygems"
+    "workflow_repository_owner" => "setdef", "workflow_repository_name" => "Cutter", "environment" => nil
   } }].freeze
 
   def setup
@@ -18,7 +18,7 @@ class ConnectRubyGemsOwnedTest < RubyGemsConnectTestCase
   def test_publishes_only_the_files_that_rubygems_lacks
     site.release("invoice-0.1.0.gem" => "gem bytes", "invoice-0.1.0-java.gem" => "java bytes")
 
-    assert_includes connect.out, "  invoice               publish invoice-0.1.0-java.gem, and have"
+    assert_includes connect.out, "  invoice  publish invoice-0.1.0-java.gem, and have"
     assert_equal ["java bytes"], site.bodies(ConnectedSite::PUSH)
   end
 

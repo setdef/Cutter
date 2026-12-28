@@ -10,14 +10,10 @@ class BuildCopWorkflowTest < Minitest::Test
   WATCH = JOBS.fetch("watch")
   # The step that runs the build cop.
   STEP = JOBS.fetch("build-cop").fetch("steps").find { it["id"] == "build-cop" }
+  WATCHES = "${{ !cancelled() && inputs.revert && inputs.watch }}"
 
-  def test_takes_the_workflow_and_the_app_and_no_other_input
-    assert_equal({ "workflow" => "release.yml", "app-id" => "", "app-environment" => "" },
-                 WORKFLOW.fetch(true).fetch("workflow_call").fetch("inputs").transform_values { it.fetch("default") })
-  end
-
-  def test_gives_the_watch_no_right_to_push
-    assert_equal({ "contents" => "read", "actions" => "write", "issues" => "write" }, WATCH.fetch("permissions"))
+  def test_no_job_asks_for_permissions_because_a_caller_that_grants_less_cannot_start_it
+    assert_empty JOBS.select { |_name, job| job.key?("permissions") }.keys
   end
 
   def test_takes_the_name_of_the_environment_that_holds_an_apps_key_as_an_input_a_caller_may_leave_out
@@ -48,8 +44,8 @@ class BuildCopWorkflowTest < Minitest::Test
                  STEP.fetch("run")
   end
 
-  def test_the_watch_job_follows_the_build_cop_job_in_every_run
-    assert_equal ["build-cop", "${{ !cancelled() }}"], WATCH.values_at("needs", "if")
+  def test_the_watch_job_follows_the_build_cop_job_for_a_reverting_watching_caller
+    assert_equal ["build-cop", WATCHES], WATCH.values_at("needs", "if")
   end
 
   def test_a_newer_watch_replaces_the_one_waiting_outside_the_build_cops_group

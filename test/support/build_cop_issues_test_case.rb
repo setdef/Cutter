@@ -3,7 +3,7 @@
 require "support/build_cop_command_test_case"
 
 class BuildCopIssuesTestCase < BuildCopCommandTestCase
-  ISSUES = { "CUTTER_ISSUES" => "true" }.freeze
+  ISSUES = { "CUTTER_REVERT" => "true", "CUTTER_ISSUES" => "true" }.freeze
 
   def self.open_issue(number, key) = FakeTracker.issue(number, "#{Cutter::Issues::Marker.new(key).line}\n\nText")
 

@@ -43,8 +43,12 @@ module Cutter
     # `ferro-url/`.
     def tag_of: (_ToS version) -> Tag
 
-    # Returns whether the project has pre-releases of a major version.
-    def prereleases?: () -> bool
+    # Returns what the project's changelog lists at `commit`, a full SHA,
+    # through `github`, since its releases. For a form that reads
+    # pre-releases, as TagForm#prereleases? says, and no `tag` or a tag of a
+    # pre-release, returns PrereleaseNews; otherwise, as for a person's tag
+    # `v2.0.0`, the news since the releases without a prerelease part.
+    def news_at: (_GitHub github, String commit, ?Tag? tag) -> NewChanges
 
     # Returns the name each release's title starts with in place of the
     # `title` input, or nil, as for a project, which takes its title from
@@ -163,7 +167,10 @@ module Cutter
   # What a run releases or previews: the packages the `packages` input
   # names, or, without one, the repository's one project.
   interface _Packages
-    # Returns each package, in the settings' order, or the one project.
+    # Returns why the input can't be read, or nil when it can.
+    def problem: () -> String?
+
+    # Returns each package, in the input's order, or the one project.
     def to_a: () -> Array[Project]
 
     # Returns the package or project the tag named `name` is of.
@@ -173,35 +180,141 @@ module Cutter
     # is no package's.
     def of_branch: (String name) -> Array[Project]
 
+    # Returns what each package's release branch looks like, such as
+    # `ferro-url/release/X.Y`.
+    def release_branches: () -> Array[String]
   end
 
-  # A project's settings, which Cutter's steps read.
+  # A project's settings, which Cutter's steps read: what the release and
+  # version workflows' `changelog`, `packages`, `record-command`, `title`,
+  # and `release-without-tag` inputs give, and the backport policy, which
+  # only the settings file gives.
   interface _Settings
-    # Returns the packages, or the repository's one project with its changelog.
+    # Returns the packages, or the repository's one project with its
+    # changelog.
     def packages: () -> _Packages
 
-    # Returns the backport policy, which is the default one when the settings
-    # file has none.
+    # Returns the backport policy, which is the default policy when the
+    # settings file has none.
     def backports: () -> Backports
 
-    # Returns the names of the project's branches.
+    # Returns the names of the project's branches, which only the settings
+    # file gives.
     def branches: () -> BranchNames
 
-    # Returns the file name of the per-push workflow, or an empty string.
+    # Returns the file name of the build cop's per-push workflow that the
+    # settings file gives, or an empty string when it gives none.
     def per_push_workflow: () -> String
 
-    # Returns the project's record-command, or an empty string.
+    # Returns the start of the title of a project's releases, or an empty
+    # string for the repository's name.
+    def title: () -> String
+
+    # Returns the shell command the record step runs, or an empty string
+    # for none.
     def record_command: () -> String
+
+    # Returns true when a run for trunk or a release branch releases the
+    # commit it is for.
+    def release_without_tag?: () -> bool
+
+    # Returns true when Cutter tags only a commit that a run of the project's
+    # CI has tested, which only the settings file gives.
+    def tag_tested_commits_only?: () -> bool
+
+    # Returns true when the project lets the release job tag a commit that
+    # the job made itself, which only the settings file gives.
+    def tag_untested_commits?: () -> bool
+
+    # Returns true when the settings come from the step's inputs and the
+    # caller gave any of them a value other than its default.
+    def inputs_given?: () -> bool
+
+    # Returns the changelog and the packages, as the version workflow keeps
+    # them in its record, under the keys `changelog` and `packages`, so that
+    # the release job can tell whether both read the same.
+    def recorded: () -> Hash[Symbol, String]
+  end
+
+  # A project's settings as the step's inputs give them, in the variables
+  # `CUTTER_CHANGELOG`, `CUTTER_PACKAGES`, `CUTTER_TITLE`,
+  # `CUTTER_RECORD_COMMAND`, and `CUTTER_RELEASE_WITHOUT_TAG`. Each step's
+  # environment holds only the inputs it reads, so each variable is read
+  # only when its setting is asked for.
+  class InputSettings
+    include OnlyInFile
+
+    # What #problem returns for version files of one project beside a
+    # `packages` input that lists packages.
+    BESIDE_PACKAGES: String
+
+    # Reads the inputs from `env`, beside `file_only`, the settings that only
+    # a settings file gives, of a file that holds none of the inputs'
+    # settings, by default their defaults.
+    def initialize: (_Env env, ?FileOnlySettings file_only) -> void
+
+    # The settings that only the settings file gives.
+    attr_reader file_only: FileOnlySettings
+
+    # Returns the packages input's problem, as Packages#problem gives it,
+    # or BESIDE_PACKAGES for version files beside a packages input that
+    # lists packages, which Settings.inputs gives as UnusableSettings.
+    def problem: () -> String?
+
+    # Returns the packages input, with the changelog input and the version
+    # files, as Packages.read reads them.
+    def packages: () -> _Packages
+
+    # Returns the title input.
+    def title: () -> String
+
+    # Returns the record-command input.
+    def record_command: () -> String
+
+    # Returns true when the release-without-tag input is `true`.
+    def release_without_tag?: () -> bool
+
+    # Returns true when an input holds a value other than its default: a
+    # value Cutter can't tell from the default, which GitHub gives a called
+    # workflow when the caller gives none, reads as not given.
+    def inputs_given?: () -> bool
+
+    # Returns the changelog and packages inputs, as given.
+    def recorded: () -> Hash[Symbol, String]
+
+    # What each input's variable holds when the caller gave the input no
+    # value, which reads as not given.
+    DEFAULTS: Hash[String, String]
+
+    @env: _Env
+    @file_only: FileOnlySettings
+    @packages: _Packages?
+
+    private def changelog: () -> String
+    private def packages_text: () -> String
+    private def version_files: () -> _VersionFiles
   end
 
   # The `packages` input of a repository of several packages: one line for
   # each, its tag prefix, spaces, and the path of its changelog, from the
   # repository's root, such as `ferro-url/ gems/url/CHANGELOG.md`.
   class Packages
+    # Reads `text`, the input, beside `file_only`, the settings only a
+    # settings file gives, by default their defaults. Blank lines and the
+    # spaces around a line don't count. With no line left, returns the
+    # SoleProject whose changelog is at `changelog`, with the version files
+    # and the tag form of `file_only`, and otherwise the packages of the
+    # lines, which declare no version files, with that tag form.
+    def self.read: (String text, String changelog, ?FileOnlySettings file_only) -> _Packages
 
     # Holds the packages of `lines`, in a repository whose `changelog` input
     # names `changelog`.
     def initialize: (Array[PackageLine] lines, String changelog) -> void
+
+    # Returns why the input can't be read: a line has no changelog after its
+    # prefix, a prefix is given twice, or a prefix has a character or a part
+    # it may not. Returns nil when it can be read.
+    def problem: () -> String?
 
     # Returns each package, in the input's order.
     def to_a: () -> Array[Package]
@@ -215,6 +328,10 @@ module Cutter
     # `ferro-url/release/1.0`, or none when `name` is no package's release
     # branch.
     def of_branch: (String name) -> Array[Package]
+
+    # Returns each package's release branch as a pattern, in the input's
+    # order, such as `ferro-url/release/X.Y`.
+    def release_branches: () -> Array[String]
 
     @lines: Array[PackageLine]
     @changelog: String
@@ -242,24 +359,48 @@ module Cutter
     # Returns none: a project's release branches have no prefix.
     def of_branch: (String _name) -> Array[Project]
 
+    # Returns no pattern: a project's release branch is `release/X.Y`.
+    def release_branches: () -> Array[String]
+
     @project: Project
   end
 
-  # A package as the settings list it.
+  # One line of the `packages` input: a package's tag prefix, spaces, and
+  # the path of its changelog.
   class PackageLine
-    # Holds the package whose tag prefix is `prefix`, whose changelog is at
-    # `changelog`, whose version files are `version_files`, by default those of a
-    # package that declares none, and whose tags have `form` after the prefix, by
-    # default `v` and three numbers.
-    def initialize: (String prefix, String changelog, ?_VersionFiles version_files, ?TagForm form) -> void
+    # Reads `text`, the line without the spaces around it, which holds
+    # something: its first word is the prefix, and the rest, after the
+    # spaces that follow the word, the changelog's path. The package's tags
+    # have `form` after the prefix, by default `v` and three numbers.
+    def self.read: (String text, ?TagForm form) -> PackageLine
 
-    # The package's tag prefix.
+    # Reads `entry`, an entry of a settings file's `packages` that
+    # SettingsCheck finds no problem in: its `prefix` and its `changelog`,
+    # beside `version_files`, the package's. The package's tags have `form`
+    # after the prefix.
+    def self.entry: (Hash[String, untyped] entry, _VersionFiles version_files, TagForm form) -> PackageLine
+
+    # Holds the package whose tag prefix is `prefix`, whose changelog is at
+    # `changelog`, or that has no changelog when `changelog` is nil, and
+    # whose version files are `version_files`, by default those of a package
+    # that declares none, and whose tags have `form` after the prefix, by
+    # default `v` and three numbers.
+    def initialize: (String prefix, String? changelog, ?_VersionFiles version_files, ?TagForm form) -> void
+
+    # The package's tag prefix, the line's first word.
     attr_reader prefix: String
 
-    # Returns the package.
+    # Returns why the line can't be read, given `prefixes`, the prefix of
+    # every line of the input: it has no changelog after its prefix, its
+    # prefix is in `prefixes` twice, or its prefix has a TagPrefix#problem.
+    # Returns nil when it can be read.
+    def problem: (Array[String] prefixes) -> String?
+
+    # Returns the package the line gives.
     def package: () -> Package
 
-    @changelog: String
+    @prefix: String
+    @changelog: String?
     @version_files: _VersionFiles
     @form: TagForm
   end

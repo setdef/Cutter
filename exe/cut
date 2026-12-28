@@ -1,0 +1,23 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "tmpdir"
+require_relative "../lib/cutter/caller_repository"
+require_relative "../lib/cutter/checkouts"
+require_relative "../lib/cutter/credentials"
+require_relative "../lib/cutter/cut_command"
+require_relative "../lib/cutter/github/client"
+
+# The token arrives on standard input, and never in the environment, which
+# every process this one starts would inherit.
+token = $stdin.read.to_s.strip
+connection = Cutter::GitHub::Connection.new(ENV.fetch("GITHUB_API_URL"), token, $stderr)
+github = Cutter::GitHub::Client.new(connection, ENV.fetch("GITHUB_REPOSITORY"), ENV.fetch("GITHUB_RUN_ID"))
+credentials = Cutter::Credentials.new(token, ENV.fetch("GITHUB_SERVER_URL"))
+# git runs only to tell whether a later commit reverts another, in a folder of
+# its own, and runs none of the caller's code.
+exit(Dir.mktmpdir("cutter-cut") do |folder|
+  checkouts = Cutter::Checkouts.new(url: "#{Cutter::CallerRepository.url(ENV)}.git", folder:, credentials:,
+                                    log: $stderr)
+  Cutter::CutCommand.new(ENV, $stdout, checkouts).run(github)
+end)

@@ -40,6 +40,24 @@ class StableBranchTest < Minitest::Test
     refute_predicate StableRepository.stable(github, "invoice/v1.1.0", package), :due?
   end
 
+  def test_lags_when_stable_points_at_another_commit
+    assert_predicate stable(stable: RELEASED), :lags?
+  end
+
+  def test_lags_when_there_is_no_stable
+    assert_predicate stable, :lags?
+  end
+
+  def test_does_not_lag_when_stable_points_at_the_commit
+    refute_predicate stable(stable: TAGGED), :lags?
+  end
+
+  def test_asks_where_stable_points_only_when_it_is_due
+    stable("v0.4.0", tags: { "v0.4.0" => TAGGED }).lags?
+
+    assert_empty @github.requests
+  end
+
   private
 
   def stable(name = "v1.1.0", **held)

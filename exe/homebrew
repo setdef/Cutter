@@ -1,20 +1,18 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-require "tmpdir"
+require_relative "../lib/cutter/homebrew/brew"
 require_relative "../lib/cutter/homebrew/channel"
 require_relative "../lib/cutter/homebrew/taps"
-require_relative "../lib/cutter/recipes/checked"
 require_relative "../lib/cutter/recipes/job"
 
-# The run's token arrives on the first line of standard input, and the GitHub
-# App's key on the lines after it: never in the environment, which every process
-# this one starts would inherit. Homebrew isn't one of them, since it runs the
-# Ruby of a formula: exe/homebrew-check had it check them, in a job without the
-# key.
+# The run's token arrives on the first line of standard input, and the deploy
+# key on the lines after it: never in the environment, which every process
+# this one starts would inherit.
 job = Cutter::Recipes::Job.new(Cutter::Homebrew::CHANNEL, ENV, $stdin.read.to_s, [$stdout, $stderr])
 taps = lambda do |repositories, &publish|
-  checked = Cutter::Recipes::Checked.read(ENV.fetch("CUTTER_CHECKED"))
-  Dir.mktmpdir { publish.call(Cutter::Homebrew::Taps.new(repositories, ->(_tap) { checked }, it)) }
+  Cutter::Homebrew::Brew.with(ENV.fetch("CUTTER_BREW").lines(chomp: true), $stderr) do |brew|
+    publish.call(Cutter::Homebrew::Taps.new(repositories, brew, ENV.fetch("CUTTER_TAPS")))
+  end
 end
 exit(job.status(ENV.fetch("CUTTER_TAP"), "homebrew-tap", taps))

@@ -6,10 +6,12 @@ require "cutter/npm/lookout"
 require "support/slow_registry"
 
 class NpmLookoutTest < Minitest::Test
-  Package = Data.define(:name, :version) do
-    def to_s = "#{name} #{version}"
+  Package = Data.define(:name) do
+    def found(registry) = registry.find(name, "0.4.0")
+
+    def to_s = "#{name} 0.4.0"
   end
-  INVOICE = Package.new("invoice", "0.4.0")
+  INVOICE = Package.new("invoice")
 
   def initialize(name)
     super

@@ -8,13 +8,13 @@ class BuildCopPerPushRedTest < PerPushCommandTestCase
     reported_per_push_run
     hold_stranded(Cutter::BuildCop::RedJob.new("test", :stranded))
 
-    assert_equal [1, 2], [command, out.string.scan(/^::error::\*\*trunk\*\*/).size]
+    assert_equal [1, 2], [command(REVERTING), out.string.scan(/^::error::\*\*trunk\*\*/).size]
   end
 
   def test_leaves_a_branch_red_when_the_other_step_waits
     reported_per_push_run
     hold(runs: [PerPushTestCase.ci_run(13, BROKE, "success")])
 
-    assert_equal [1, 1], [command, out.string.scan(/^::error::\*\*trunk\*\*/).size]
+    assert_equal [1, 1], [command(REVERTING), out.string.scan(/^::error::\*\*trunk\*\*/).size]
   end
 end

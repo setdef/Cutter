@@ -48,20 +48,9 @@ module Cutter
       # login that never was.
       def close: () -> void
 
-      # Returns what to do next, such as by when the first release has to come.
-      def closing: () -> Closing
-    end
-
-    # What a person does after `cutter connect`.
-    class Closing < Data
-      # The lines for when every task succeeded.
-      attr_reader done: Array[String]
-
-      # The lines for when one had a problem.
-      attr_reader again: Array[String]
-
-      # Holds the lines `done` and `again`.
-      def self.new: (Array[String] done, Array[String] again) -> Closing
+      # Returns the lines that say what to do next, such as by when the first
+      # release has to come, given whether every task succeeded.
+      def nexts: (bool whole) -> Array[String]
     end
 
     # What `cutter connect` does for one package.
@@ -236,6 +225,10 @@ module Cutter
       # Returns which of them are on WinGet. Raises Refusal as #packages does.
       def winget: () -> WinGet::Enrollment
 
+      # Returns whether a job calls Cutter's build cop with `revert: true`.
+      # Raises Refusal as ConnectingJobs#to_a does.
+      def reverts?: () -> bool
+
       # Returns the jobs that call Cutter's `workflow`. Raises Refusal as
       # ConnectingJobs#to_a does.
       def jobs: (String workflow) -> Array[ConnectedJob]
@@ -268,18 +261,19 @@ module Cutter
       def initialize: (String root) -> void
 
       # Returns the project of each package, or the one project of a
-      # repository without packages. Raises
+      # repository without packages. Reads the inputs of the jobs that call
+      # Cutter when the file holds none of the settings they give. Raises
       # Refusal for a file that Cutter can't use.
       def to_a: () -> Array[Project]
 
       # Returns which of them are on WinGet. Raises Refusal as #to_a does.
       def winget: () -> WinGet::Enrollment
 
-      # Returns the settings. Raises Refusal as #to_a does.
-      def settings: () -> FileSettings
-
+      @root: String
       @source: _SettingsSource
 
+      private def settings: () -> FileSettings
+      private def given: (FileSettings file) -> FileSettings
     end
 
     # The address of a clone's remote.

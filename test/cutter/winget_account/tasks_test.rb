@@ -6,7 +6,7 @@ require "cutter/winget_account/tasks"
 
 class WinGetAccountTasksTest < Minitest::Test
   SETUP = Cutter::WinGetAccount::Setup.new(project: "acme/invoice", workflow: "ci.yml", environment: "winget",
-                                           secret: "WINGET_TOKEN", account: "acme-bot")
+                                           secret: "WINGET_TOKEN", account: "acme-bot", heard: true)
   # An account with no fork, which keeps that it made one.
   Account = Struct.new(:made) do
     def fork? = false

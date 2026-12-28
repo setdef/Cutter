@@ -9,33 +9,38 @@ module Cutter
   module CommandLine
     class Lint < Command
       ABOUT = <<~TEXT
-        cutter lint checks a project by the rules that Cutter's workflows
-        apply, before you push. It checks:
+        cutter lint checks .config/cutter.yml at the root of the git repository,
+        and each changelog it lists, by the rules Cutter's workflows apply to
+        them, so that a file it passes is one the workflows can use. Given FILE,
+        or --config FILE, it checks that settings file in its place. With no
+        settings file, it checks CHANGELOG.md, as the workflows do with their
+        inputs' defaults.
 
-          .config/cutter.yml, or each FILE in its place
-          each changelog's ## [Unreleased] section
-          each file and line that version-files lists
-          the workflow with Cutter's jobs, for a checkout step that lacks
-          Cutter's commit, a job that the release doesn't wait for, and
-          pins of Cutter that differ
+        For a settings file with version-files, it checks that each file and
+        line they list is there, states a version Cutter reads, and says how
+        many places each entry with paths covers, by the tags of your clone. With --places, it lists
+        every place Cutter keeps in step, those it finds by itself included.
 
-        It writes a line for each problem, as FILE:LINE:COLUMN: message, and
-        exits with 1 when it finds one. With --places, it also lists each line
-        where Cutter will write the next version number, those that it finds
-        by itself included.
+        It writes each problem on a line of standard output, as
+        FILE:LINE:COLUMN: message, or FILE: message when it has no place,
+        then a line that counts them, and exits with 1. With no problem, it
+        writes a line that names the files it checked. With --format json, it
+        writes one JSON document of the files and the problems instead, and
+        with --format github, each problem as an error annotation of a GitHub
+        Actions job.
       TEXT
 
       EXAMPLES = {
-        "cutter lint" => "Check this project",
+        "cutter lint" => "Check this project's settings file and changelog",
         "cutter lint -C path/to/project" => "Check a project in another folder",
-        "cutter lint --places" => "List each line with your version number",
+        "cutter lint --places" => "List each place Cutter writes a version in",
         "cutter lint --format github" => "Annotate each problem in GitHub Actions",
         "cutter lint --config - < cutter.yml" => "Check settings from standard input"
       }.freeze
 
       def initialize
-        super("lint [FILE...]", Guide.new("Check a project before you push", ABOUT, EXAMPLES),
-              LintRun.method(:new), Takes.new(%i[places config]))
+        super("lint [FILE...]", Guide.new("Check .config/cutter.yml and each changelog it lists", ABOUT, EXAMPLES),
+              LintRun.method(:new), Takes.new(%i[places]))
       end
     end
   end

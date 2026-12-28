@@ -13,8 +13,9 @@ module Cutter
       KEPT = "You are logged in to npm already, and stay so."
       LOGIN = "You aren't logged in to npm. This logs you in, and out again at the end."
 
-      def initialize(shell, err)
+      def initialize(shell, home, err)
         @shell = shell
+        @home = home
         @now = Time.now
         recent
         @login = (Login.new(shell, err) unless Login.there?(shell))
@@ -32,12 +33,10 @@ module Cutter
       def finish
         @login&.give_back
       ensure
-        home.remove
+        @home.remove
       end
 
       private
-
-      def home = @shell.home
 
       def recent
         version = @shell.version

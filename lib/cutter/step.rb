@@ -1,10 +1,14 @@
 # frozen_string_literal: true
 
+require_relative "published_outputs"
+
 module Cutter
   class Step
     # GitHub reads a workflow command's message up to the end of its line, and
     # decodes these escapes in it.
     ESCAPES = { "%" => "%25", "\r" => "%0D", "\n" => "%0A" }.freeze
+    # The outputs of a run that names no release.
+    UNNAMED = { commit: "", version: "", tag: "" }.freeze
 
     def initialize(env, out)
       @env = env
@@ -14,6 +18,21 @@ module Cutter
     def output(values) = append("GITHUB_OUTPUT", values.map { |name, value| "#{name}=#{value}\n" }.join)
 
     def summarize(text) = append("GITHUB_STEP_SUMMARY", "#{text}\n")
+
+    def publish(tagged)
+      told = PublishedOutputs.new(tagged)
+      output(told.to_h)
+      summarize(told.said)
+    end
+
+    def stop(message) = conclude("error", message)
+
+    def pass(message) = conclude("notice", message)
+
+    def preview(summary, problem: nil, **found)
+      output({ **UNNAMED, **found })
+      note(summary, problem)
+    end
 
     def note(summary, problem = nil)
       warning(problem) if problem
@@ -38,6 +57,12 @@ module Cutter
     def warning(message) = command("warning", message)
 
     private
+
+    def conclude(level, message)
+      command(level, message)
+      output(published: false, record: false)
+      summarize(message)
+    end
 
     def command(name, message) = @out.puts("::#{name}::#{message.gsub(/[%\r\n]/, ESCAPES)}")
 

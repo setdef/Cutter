@@ -10,7 +10,8 @@ require "support/step_environment"
 class BuildCopCommandTestCase < BuildCopTestCase
   # Seven past three on the afternoon of 2026-11-28 in UTC.
   NOW = Time.utc(2026, 11, 28, 15, 7, 0)
-  INPUTS = { "CUTTER_WORKFLOW" => "ci.yml" }.freeze
+  INPUTS = { "CUTTER_CI_WORKFLOW" => "ci.yml", "CUTTER_BRANCHES" => "trunk release/*", "CUTTER_REVERT" => "false",
+             "CUTTER_DAYS" => "3", "CUTTER_PER_PUSH_WORKFLOW" => "" }.freeze
 
   def initialize(name)
     super

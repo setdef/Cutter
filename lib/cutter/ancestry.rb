@@ -8,8 +8,9 @@ module Cutter
       @places = {}
     end
 
-    # @dynamic commit
-    attr_reader :commit
+    def at?(other) = other == @commit
+
+    def after?(other) = !at?(other) && @github.ancestor?(@commit, other)
 
     def holds?(other) = @github.in_history?(other, @commit)
 
@@ -19,9 +20,9 @@ module Cutter
       !at?(other) && place(other) == :before
     end
 
-    private
+    def over?(other) = place(other) == :over
 
-    def at?(other) = other == @commit
+    private
 
     def place(other) = @places.fetch(other) { @places[other] = @github.place(other, @commit) }
   end

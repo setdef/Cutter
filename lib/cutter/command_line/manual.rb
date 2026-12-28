@@ -8,15 +8,17 @@ module Cutter
   module CommandLine
     class Manual
       ABOUT = <<~TEXT
-        cutter sets a project up for Cutter, checks it before you push, and has
-        package registries and package managers take your releases.
+        cutter writes a project's settings file for Cutter's workflows, and
+        checks a project's files by the rules those workflows apply to them,
+        on your machine or in your CI, before a push. It also sets up package
+        registries to take your releases from those workflows.
       TEXT
 
       # The first two are the examples of the concise help.
       EXAMPLES = {
-        "cutter lint" => "Check a project before you push",
-        "cutter init --dry-run" => "Show what it would write",
-        "cutter init" => "Set a project up",
+        "cutter lint" => "Check a project's settings and changelog",
+        "cutter init --dry-run" => "Show the settings it would write",
+        "cutter init" => "Write the settings file",
         "cutter lint -C path/to/project" => "Check a project in another folder",
         "cutter lint --format github" => "Annotate each problem in GitHub Actions",
         "cutter lint --config - < cutter.yml" => "Check settings from standard input"
@@ -24,12 +26,13 @@ module Cutter
 
       STATUSES = <<~TEXT
         Exit status:
-          0    Everything is right, or done
-          1    cutter lint found a problem, or cutter connect couldn't set up
-               a package
-          2    cutter couldn't do what you asked: a mistyped command or
-               option, no git repository, a file it can't read or write, or a
-               question it couldn't ask
+          0    No problem
+          1    A problem in a file cutter checked, or a file cutter init
+               would write exists, or would hold nothing, or a package
+               that cutter connect couldn't set up
+          2    cutter couldn't answer: a mistyped command or option, no git
+               repository, a file it can't read or write, or a question it
+               couldn't ask
           130  Interrupted
           141  The reader of standard output stopped reading, as head does
       TEXT

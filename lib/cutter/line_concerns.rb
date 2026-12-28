@@ -2,33 +2,50 @@
 
 require_relative "issues/concern"
 require_relative "issues/literal"
-require_relative "release_concerns"
 
 module Cutter
   module LineConcerns
-    GUIDE = "[Release a fix for an older version]" \
-            "(https://github.com/setdef/Cutter/blob/trunk/docs/how-to/patch-release.md)"
-    BY_HAND = "cherry-pick each fix onto %<shown>s yourself, with `git cherry-pick -x`, as #{GUIDE} shows".freeze
-    AFTER = "The next green run there takes every fix it lacks, and closes this issue."
+    PUT_RIGHT = "Once a CI run on its tip passes, Cutter carries every fix it lacks, in order."
+    REVERT = "The revert keeps the fix's `(cherry picked from commit SHA)` line on the branch, so Cutter doesn't " \
+             "carry that fix there again."
+    APP = "Give the release workflow a GitHub App, with the `app-id` input and the `app-private-key` secret, " \
+          "since GitHub refused the run's token this push. Without one, use an account that may push changes to " \
+          "workflow files. If %<shown>s doesn't exist, cut it from the newest tag of its minor version: the line's " \
+          "next passing run, or the next release from outside the release branches, carries the fixes. If it exists, " \
+          "cherry-pick the fix that changes a workflow file onto it with `git cherry-pick -x`."
 
-    # What to do, by what keeps the fixes away, with the branch's name as code
-    # at each %<shown>s.
-    TODOS = {
-      red: "Put %<shown>s right with a commit of your own. #{AFTER} If nobody uses that version any more, give it a " \
-           "last day under `end-of-life`, as [Backports](#{ReleaseConcerns::REFERENCE}/backports.md) shows.",
-      refused: "When a fix conflicts, #{BY_HAND}. When GitHub refused the push, [let Cutter push]" \
-               "(#{ReleaseConcerns::REFERENCE}/README.md#let-cutter-push-to-trunk). #{AFTER}",
-      unread: "Give the `release` job the [permissions](#{ReleaseConcerns::REFERENCE}/release.md#permissions) that " \
-              "it needs. #{AFTER}",
-      app: "Give Cutter [a GitHub App](#{ReleaseConcerns::REFERENCE}/github-app.md), or #{BY_HAND}. If there is no " \
-           "%<shown>s yet, make it at that version's newest tag, and Cutter goes on from there."
+    # Each issue's words after the line's name, what Cutter tried, and what to
+    # do, with the line's name as code at each %<shown>s.
+    TEXTS = {
+      red: ["is red, and fixes wait for it",
+            "Cutter carried no fix onto %<shown>s, and started no CI run there.",
+            "Put %<shown>s right with a commit of your own. #{PUT_RIGHT} If nobody uses that version any more, " \
+            "give its line an end-of-life date in the `backports` setting of `.config/cutter.yml`, which " \
+            "retires it."],
+      waiting: ["waits for a revert of a fix",
+                "Cutter carried no other fix onto %<shown>s.",
+                "Have the build cop guard %<shown>s with `revert: true`, which reverts the fix there, or revert " \
+                "it with `git revert`. #{REVERT}"],
+      refused: ["can't take carried fixes, and they wait for you",
+                "Cutter carried fixes onto %<shown>s, and GitHub refused them.",
+                "Look at what GitHub answered above. Every run's push is refused when a rule on the branch stops " \
+                "`github-actions[bot]`, when the token may not push, and when the GitHub App isn't installed on " \
+                "the repository. Put that right, or cherry-pick each fix onto %<shown>s yourself with " \
+                "`git cherry-pick -x`. #{PUT_RIGHT}"],
+      unread: ["can't be read, and fixes wait for you",
+               "Cutter carried no fix onto %<shown>s, since GitHub refused its fetch of the release's commits.",
+               "Look at what GitHub answered above. GitHub refuses the fetch every run when the token may not " \
+               "read the repository, as when the job that calls the release workflow grants no `contents` " \
+               "permission. Put that right, or cherry-pick each fix onto %<shown>s yourself with " \
+               "`git cherry-pick -x`. #{PUT_RIGHT}"],
+      app: ["needs a GitHub App, and fixes wait for it", "Cutter carried no fix onto %<shown>s.", APP]
     }.freeze
 
     def self.key(line) = "carry #{line}"
 
-    def self.shown(line) = Issues::Literal.new(line.to_s).span
-
     def self.red(line, summary) = build(:red, line, summary)
+
+    def self.waiting(line, summary) = build(:waiting, line, summary)
 
     def self.refused(line, summary) = build(:refused, line, summary)
 
@@ -36,14 +53,13 @@ module Cutter
 
     def self.app(line, summary) = build(:app, line, summary)
 
+    def self.shown(line) = Issues::Literal.new(line.to_s).span
+
     def self.build(kind, line, summary)
       shown = shown(line)
-      Issues::Concern.new(
-        key: key(line), title: "Fixes wait for #{shown}", happened: [summary],
-        tried: "Cutter tried to bring the fixes that trunk released to #{shown}, as [What Cutter does]" \
-               "(#{ReleaseConcerns::REFERENCE}/backports.md#what-cutter-does) says.",
-        todo: format(TODOS.fetch(kind), shown:)
-      )
+      words = TEXTS.fetch(kind)
+      Issues::Concern.new(key: key(line), title: "#{shown} #{words.fetch(0)}", happened: [summary],
+                          tried: format(words.fetch(1), shown:), todo: format(words.fetch(2), shown:))
     end
     private_class_method :build
   end

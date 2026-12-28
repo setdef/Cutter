@@ -15,19 +15,17 @@ class ScoopSetupTest < ConnectRecipesTestCase
         uses: setdef/Cutter/.github/workflows/scoop.yml@v2.6.0
         with:
           releases: x
-          app-id: ${{ vars.CUTTER_APP_ID }}
-          app-environment: cutter
+          environment: scoop
         secrets:
-          app-private-key: ${{ secrets.CUTTER_APP_PRIVATE_KEY }}
+          bucket-key: ${{ secrets.SCOOP_BUCKET_KEY }}
   YAML
 
-  def test_plans_the_bucket_and_the_first_manifest
-    github.on("GET /repos/acme/scoop-bucket", {}, 404)
+  def test_plans_the_bucket_its_key_and_the_first_manifest
     release("invoice-x64-mingw-ucrt.zip")
     connect("--dry-run")
 
     assert_equal 0, status
-    assert_match(%r{acme/scoop-bucket    make the public repository\n  bucket/invoice\.json  write it for 1\.2\.0}, out)
+    assert_match(%r{environment scoop.*SCOOP_BUCKET_KEY.*bucket/invoice\.json  write it for 1\.2\.0}m, out)
   end
 
   private

@@ -26,8 +26,8 @@ class HistoryTakenTest < Minitest::Test
     assert history(@project).taken?(@project.tag("v1.0.0"))
   end
 
-  def test_takes_a_version_tagged_on_the_commit_itself
-    assert history(@project).taken?(@project.tag("v1.0.2"))
+  def test_leaves_a_version_tagged_on_the_commit_itself
+    refute history(@project).taken?(@project.tag("v1.0.2"))
   end
 
   def test_leaves_a_version_nobody_tagged

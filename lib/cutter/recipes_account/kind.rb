@@ -19,6 +19,10 @@ module Cutter
       def job = channel.job
 
       def workflow = "#{job}.yml"
+
+      def key = "#{place}-key"
+
+      def secret = "#{job}_#{place}_key".upcase
     end
   end
 end

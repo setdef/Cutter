@@ -9,7 +9,7 @@ class CarrierAppRefusedTest < CarrierTestCase
   def test_files_the_lines_issue_when_github_refuses_the_apps_token
     hold_app(Cutter::GitHub::Error.answered(TOKENS, 404))
 
-    assert_equal ["Fixes wait for `release/1.0`"], outcome.concerns.map(&:title)
+    assert_equal ["`release/1.0` can't take carried fixes, and they wait for you"], outcome.concerns.map(&:title)
   end
 
   def test_warns_alone_when_github_fails_the_apps_token

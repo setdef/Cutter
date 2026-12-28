@@ -7,8 +7,8 @@ require_relative "../lib/cutter/scoop/buckets"
 require_relative "../lib/cutter/scoop/channel"
 require_relative "../lib/cutter/scoop/validator"
 
-# The run's token arrives on the first line of standard input, and the GitHub
-# App's key on the lines after it: never in the environment, which every process
+# The run's token arrives on the first line of standard input, and the deploy
+# key on the lines after it: never in the environment, which every process
 # this one starts would inherit.
 job = Cutter::Recipes::Job.new(Cutter::Scoop::CHANNEL, ENV, $stdin.read.to_s, [$stdout, $stderr])
 buckets = lambda do |repositories, &publish|

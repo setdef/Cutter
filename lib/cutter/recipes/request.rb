@@ -15,9 +15,6 @@ module Cutter
         @step = Step.new(env, out)
       end
 
-      # @dynamic step
-      attr_reader :step
-
       def told(remote) = ToldReleases.new(remote.desk(@step), @step, @channel)
 
       def releases = RecipesStep.new(@env.fetch("CUTTER_RELEASES"), @channel.job, @step)

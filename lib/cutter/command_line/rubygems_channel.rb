@@ -7,15 +7,14 @@ require_relative "rubygems_site"
 module Cutter
   module CommandLine
     class RubyGemsChannel
-      def initialize(github: "https://api.github.com", rubygems: "https://rubygems.org", program: "gh")
+      def initialize(github: "https://api.github.com", rubygems: "https://rubygems.org")
         @github = github
         @rubygems = rubygems
-        @program = program
       end
 
       def plan(packages, project)
         site = RubyGemsSite.new(@rubygems, project.console)
-        Relayed.refusing { RubyGemsProject.new(project, @github, @program).plan(packages, site) }
+        Relayed.refusing { RubyGemsProject.new(project, @github).plan(packages, site) }
       end
     end
   end

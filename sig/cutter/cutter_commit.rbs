@@ -31,13 +31,6 @@ module Cutter
     # stand between `write` and `into`, as `tags`.
     VERSION: Regexp
 
-    # Matches the subject of the commit that Cutter releases, such as `chore:
-    # release v0.4.0`. Captures its tags as `tags`.
-    RELEASE: Regexp
-
-    # Returns the commit of a release that gets `tags`.
-    def self.release: (Array[_ToS] tags) -> CutterCommit
-
     # Returns the commit that records the release of `tag`, such as `v0.4.0`
     # or `ferro-url/v0.3.0`, in the changelog.
     def self.record: (String tag) -> CutterCommit
@@ -54,15 +47,15 @@ module Cutter
     def to_s: () -> String
 
     # Returns why the build cop never reverts the commit, or nil when
-    # Cutter didn't write it: it is the commit of a
-    # release, the commit that records one in the changelog, or the commit that writes a version into the version
+    # Cutter didn't write it: it is the commit that records a release in
+    # the changelog, or the commit that writes a version into the version
     # files, which a person puts right by fixing the cause, since a revert
     # of it comes back with the next passing run.
     def refusal: () -> String?
 
-    # Returns the names of the tags that a release's commit is to get, or nil
-    # for any other commit.
-    def released_tags: () -> Array[String]?
+    # Returns true when Cutter's release workflow writes commits of the
+    # subject: it is the subject of a record commit or of a version commit.
+    def written_by_cutter?: () -> bool
 
     # Returns the version of the release the commit records, such as
     # `0.4.0`, or nil when it isn't a record commit.

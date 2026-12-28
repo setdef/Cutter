@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "cutter/build_cop/idle"
 require "support/build_cop_test_case"
 require "support/live_hands"
 require "support/trial_starts"

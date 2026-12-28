@@ -23,7 +23,6 @@ module Cutter
     # numbers have no leading zero, as a tag's don't.
     RELEASE_BRANCH = %r{\Arelease/(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\z}
 
-    LOWEST = new(0, 0, 0).freeze
     FIRST = new(0, 1, 0).freeze
     STABLE = new(1, 0, 0).freeze
 

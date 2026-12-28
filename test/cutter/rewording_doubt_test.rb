@@ -20,7 +20,14 @@ class RewordingDoubtTest < Minitest::Test
                  @doubt.counted
   end
 
+  def test_says_it_took_one_entry_out_and_when_to_add_it_again
+    assert_equal ["Cutter took \"`invoice void` keeps the invoice's number:\" in CHANGELOG.md at 4f2a9c1 out of " \
+                  "## [Unreleased] with v0.3.2's entries, since only commits that change documentation alone " \
+                  "reworded it; add it again if it states a change that v0.3.2 doesn't have"],
+                 @doubt.taken
+  end
+
   def test_says_nothing_of_no_entries
-    assert_empty NONE.counted
+    assert_equal [[], []], [NONE.counted, NONE.taken]
   end
 end

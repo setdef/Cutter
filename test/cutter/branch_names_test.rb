@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require "cutter/file_settings"
+require "cutter/file_only_settings"
 
 class BranchNamesTest < Minitest::Test
   def test_reads_each_name_from_its_key
@@ -14,11 +14,10 @@ class BranchNamesTest < Minitest::Test
   end
 
   def test_hands_the_names_to_the_projects_tags
-    assert_equal "main",
-                 Cutter::FileSettings.new({ "trunk" => "main" }).packages.to_a.first.tag("v1.0.0").branches.trunk
+    assert_equal "main", Cutter::FileOnlySettings.new({ "trunk" => "main" }).tag_form.branches.trunk
   end
 
   private
 
-  def names(values = {}) = Cutter::FileSettings.new(values).branches.then { [it.trunk, it.stable] }
+  def names(values = {}) = Cutter::FileOnlySettings.new(values).branches.then { [it.trunk, it.stable] }
 end

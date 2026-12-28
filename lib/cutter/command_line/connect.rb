@@ -10,8 +10,8 @@ module Cutter
     class Connect < Command
       ABOUT = <<~TEXT
         cutter connect sets up CHANNEL, a package registry or a package
-        manager, to take this project's releases from its workflow, so that no
-        version needs a person. It is the one command of cutter that uses
+        manager, to take this project's releases from its CI workflow, so that
+        no version needs a person. It is the one command of cutter that uses
         the network.
 
         It shows first what it will do, and for which packages. It asks for no
@@ -31,7 +31,7 @@ module Cutter
 
       EXAMPLES = {
         "cutter connect homebrew --dry-run" => "Show what it would make for Homebrew, and make nothing",
-        "cutter connect homebrew" => "Make your tap, and your first formula",
+        "cutter connect homebrew" => "Set up your tap, its key, and your first formula",
         "cutter connect npm --dry-run" => "Show what it would do on npm, and do nothing",
         "cutter connect npm" => "Set up the packages of your project",
         "cutter connect pypi" => "Show where to set up your projects on PyPI",
@@ -39,7 +39,7 @@ module Cutter
         "cutter connect rubygems" => "Set up the gems of your newest releases",
         "cutter connect rubygems invoice" => "Set up the gem invoice alone",
         "cutter connect scoop --dry-run" => "Show what it would make for Scoop, and make nothing",
-        "cutter connect scoop" => "Make your bucket, and your first manifest",
+        "cutter connect scoop" => "Set up your bucket, its key, and your first manifest",
         "cutter connect winget" => "Keep a token for WinGet, and make the fork it uses"
       }.freeze
 

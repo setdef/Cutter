@@ -1,14 +1,14 @@
 # The design of Cutter's issues
 
-This page is for the people who change how Cutter files issues. When a run of the build cop or the release workflow leaves work that no later run does by itself, Cutter files an issue in the calling repository, so that a person hears of it without opening the run ([setdef/Cutter#60](https://github.com/setdef/Cutter/issues/60)). Which runs file which issues is in [the build cop's design](build-cop.md#failing-or-filing-an-issue) and [the release workflow's](release.md#when-a-job-fails).
+This page is for the people who change how Cutter files issues. When a run of the build cop or the release workflow leaves work that no later run does by itself, Cutter files an issue in the calling repository, so that a person hears of it without opening the run ([setdef/Cutter#60](https://github.com/setdef/Cutter/issues/60)). Which runs file which issues is in [the build cop's design](build-cop.md#failing-or-filing-an-issue) and [the release workflow's](release.md#issues-for-a-person).
 
 ## One desk for both workflows
 
-Each workflow turns what its run left undone into concerns, and hands them, with the keys of the problems it found gone, to one desk. The desk is the only code that finds, writes, and closes issues, and it reaches GitHub through `Issues::_Tracker`, a port apart from either workflow's. So the two workflows file the same way, and neither workflow's GitHub port grows the methods of the other's. A run with issues off gets `Issues::NOBODY`, which behaves as if issues didn't exist.
+Each workflow turns what its run left undone into concerns, and hands them, with the keys of the problems it found gone, to one desk. The desk is the only code that finds, writes, and closes issues, and it reaches GitHub through `Issues::_Tracker`, a port apart from either workflow's. So the two workflows file the same way, and neither workflow's GitHub port grows the methods of the other's. A run with issues off gets `Issues::NOBODY`, which behaves as if issues didn't exist; the build cop also gets it whenever it doesn't revert.
 
 The desk returns the run's exit status instead of telling the workflow whether it reached a person. Each workflow computes the status it would have without issues and hands it over, so turning issues off changes one object and no workflow tests a flag. A boolean lost because both workflows would then hold the same choice of status.
 
-A run that files an issue for each problem succeeds, and one that can't file fails, apart from [a job in the caller's workflow](release.md#when-a-job-fails). Failing as well lost: a red run reaches nobody who doesn't open it, and a person who does would hear of the problem twice.
+A run that files an issue for each problem succeeds, and one that can't file fails, apart from [a run of the caller's CI for a branch](release.md#a-failure-in-a-run-for-a-branch). Failing as well lost: a red run reaches nobody who doesn't open it, and a person who does would hear of the problem twice.
 
 ## Finding an issue with no state
 
@@ -33,8 +33,8 @@ The issue about an entry under a dated section stays open until a person closes 
 
 - **A person can hide an issue from Cutter** by removing the label `cutter` or editing the first line. Cutter then files another for the same problem.
 - **A secondary rate limit can read as a refusal.** GitHub may answer one with a 403 that carries neither `retry-after` nor an `x-ratelimit-remaining` of 0, and Cutter can't tell it from a refusal of the caller's setup. The build cop then files its `build-cop setup` issue, which a later run closes. Filing creates content, which GitHub limits more tightly than reading, so the desk can meet such a 403 too, and then it advises granting `issues: write`, a setting that is already right.
-- **Two runs at once can file two issues for one problem.** A run lists the open issues and then files, and nothing stops another run between the two. The runs of the build cop's `build-cop` job share one queued group, and so do those of the release job. The `prepare` jobs of two pushes don't, so both can file the issue of their branch. A later run updates the first issue it finds and closes every issue of a problem it finds gone.
-- **`release stable` after a person moves `stable`.** The issue stays open until a release looks at the branch again.
+- **Two runs at once can file two issues for one problem.** A run lists the open issues and then files, and nothing stops another run between the two. Only the release workflow's runs can. The build cop's runs that file share one queued group, and its watch files only the watch's issue. The release workflow's runs that may release share the group `cutter-release`, but when a caller sets the input `release-without-tag` to `false`, each run for `trunk` or a release branch has a group to itself, and such a run still finishes an earlier release, so it can file a release's issue while the run for its tag files it too. A later run updates the first issue it finds and closes every issue of a problem it finds gone.
+- **`release stable` after a person moves `stable`.** The issue stays open until a release's record step looks at `stable` again; a run for a branch with nothing to record doesn't.
 - **What the tests can't show.** The stand-in for GitHub's API answers what each test tells it to. These rest on GitHub alone: that GitHub creates the label `cutter` when the run's token files the first issue with it; that it answers an empty list for a label that doesn't exist yet; that it gives `github-actions[bot]` as the author of an issue the run's token files; that it notifies nobody of an edited body; and that it links nothing inside code in a body or a title.
 
 ## What it doesn't do

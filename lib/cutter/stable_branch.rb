@@ -18,6 +18,15 @@ module Cutter
       !@tags.released_above?(version)
     end
 
+    def lags? = due? && branch.commit != commit
+
+    def released?
+      # Cutter leaves the branch at a release's tag and nowhere else, so at
+      # any other commit it is somebody else's.
+      at = branch.commit
+      !at || @tags.highest_first.any? { it.commit == at }
+    end
+
     def branch = @branch ||= @github.branch(name)
 
     def name = @tagged.tag.branches.stable

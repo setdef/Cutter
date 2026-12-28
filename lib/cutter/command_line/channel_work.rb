@@ -27,8 +27,7 @@ module Cutter
       end
 
       def finish(view)
-        closing = @plan.closing
-        finished(view, whole? ? closing.done : closing.again)
+        finished(view, @plan.nexts(whole?))
         whole? ? 0 : 1
       end
 

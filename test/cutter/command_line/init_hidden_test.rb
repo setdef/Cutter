@@ -2,16 +2,33 @@
 
 require "test_helper"
 require "stringio"
-require "support/init_test_case"
+require "support/init_workflows_test_case"
 require "cutter/command_line/console"
 require "cutter/command_line/question"
 require "cutter/command_line/survey"
 
-class InitHiddenTest < InitTestCase
-  # A changelog's path that would move a terminal's cursor, and start a
-  # line that GitHub's runner reads as a workflow command, and the path quoted.
+class InitHiddenTest < InitWorkflowsTestCase
+  # A job's name that would move a terminal's cursor, and start a line that
+  # GitHub's runner reads as a workflow command, quoted as YAML and Ruby
+  # both escape it.
+  JOB = '"x\e[2J\n::error::y"'
+
+  # A changelog's path that holds the same, and the path quoted.
   CHANGELOG = "x\e[2J\n::error::y/CHANGELOG.md"
   QUOTED = '"x\e[2J\n::error::y/CHANGELOG.md"'
+
+  def test_quotes_a_job_whose_name_holds_a_control_character
+    workflow("ci.yml", BUILD_COP.sub("build-cop:\n", "#{JOB}:\n"))
+
+    assert_includes init[1], "  .github/workflows/ci.yml, job #{JOB}: branches, days\n"
+  end
+
+  def test_quotes_a_job_whose_name_holds_a_control_character_in_a_refusal
+    workflow("ci.yml", BUILD_COP.sub("build-cop:\n", "#{JOB}:\n"))
+    workflow("other.yml", BUILD_COP.sub("days: 0.5", "days: 2"))
+
+    assert_includes init[2], "the #{JOB} job in .github/workflows/ci.yml gives days 0.5"
+  end
 
   def test_quotes_a_changelog_whose_path_holds_a_control_character_in_the_question
     err = StringIO.new

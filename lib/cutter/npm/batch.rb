@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "standing"
-
 module Cutter
   module Npm
     class Batch
@@ -27,10 +25,16 @@ module Cutter
 
       def waves_of(chosen) = waves.map { it & chosen }.reject(&:empty?)
 
+      def mains = @packages.reject { needed?(it) }
+
       def lacking(registry)
         built = @packages.map(&:name)
-        ordered.flat_map { Standing.new(it, registry).lacking(built) }
+        ordered.flat_map { it.lacking(it.needs - built, registry) }
       end
+
+      private
+
+      def needed?(package) = @packages.any? { it.needs.include?(package.name) }
     end
   end
 end

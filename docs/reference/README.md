@@ -1,55 +1,59 @@
 # Reference
 
-What each part of Cutter does, takes, and gives. The parts run in this order:
+Cutter has ten reusable workflows and an action. A job in your repository calls each workflow with `uses:`, or has the action as a step, pinned at a release of Cutter. Each page gives its inputs, secrets, outputs, and permissions, what a run does, and every reason a run stops.
 
-| Part | What it does |
-| - | - |
-| [Prepare](prepare.md) | The first job of your workflow. Makes the commit that a run will release. |
-| [Release](release.md) | The last job. Tags that commit once every other job has passed, and publishes the release. |
-| [Build cop](build-cop.md) | A workflow of its own. Takes back a commit that breaks trunk. |
-| [RubyGems.org](rubygems.md), [npm](npm.md), [PyPI](pypi.md), [Homebrew](homebrew.md), [Scoop](scoop.md), [WinGet](winget.md) | Jobs after `release`, one for each place you publish to. |
+- [The release workflow](release.md): `release.yml`, called by the job of your CI workflow that runs after every job that builds or tests, which shows on trunk the version each passing commit would release as, and releases what a tag's CI run built. On trunk it releases each passing commit whose changelog lists something new, with no tag pushed.
+- [The cut workflow](cut.md): `cut.yml`, a job after your tests that makes the commit this run releases, with the version in its files, for your build jobs to check out.
+- [The version workflow](version.md): `version.yml`, for a project whose build stamps the version in, or whose releases have no files: a job early in your CI workflow, in place of the cut workflow's, that outputs the version your build should use.
+- [The proven-commit workflow](proven.md): `proven.yml`, a job early in your CI workflow that outputs whether the run's commit is one Cutter wrote that proves nothing new, and which run proved it, so that your jobs skip their work.
+- [The build cop](build-cop.md): `build-cop.yml`, which runs failed CI jobs again, finds the commit that turned a branch red, and reverts it.
+- [The RubyGems.org workflow](rubygems.md): `rubygems.yml`, a job after the `release` job, which pushes the gems of each release to RubyGems.org, with trusted publishing.
+- [The npm workflow](npm.md): `npm.yml`, a job after the `release` job, which publishes the npm packages of each release to npm, with trusted publishing.
+- [The PyPI action](pypi.md): `setdef/Cutter/pypi`, the one step of a job after the `release` job, which uploads the wheels of each release to PyPI, with trusted publishing.
+- [The Homebrew workflow](homebrew.md): `homebrew.yml`, a job after the `release` job, which puts each release in your project's Homebrew formula, in a repository of yours.
+- [The Scoop workflow](scoop.md): `scoop.yml`, a job after the `release` job, which puts each release in your project's Scoop manifest, in a repository of yours.
+- [The WinGet workflow](winget.md): `winget.yml`, a job after the `release` job, which proposes each release to Microsoft, whose repository WinGet installs from.
 
-They share these:
+Cutter also has a command line, `cutter`, which you run on your computer or in your CI, and which the workflows don't need:
 
-| Page | What it covers |
-| - | - |
-| [Settings](settings.md) | Every key of `.config/cutter.yml` |
-| [Version files](version-files.md) | Where Cutter writes the version number |
-| [Backports](backports.md) | Which older versions take fixes, and what Cutter does with each fix |
-| [Issues](issues.md) | What Cutter files an issue for, and when it closes one |
-| [A GitHub App](github-app.md) | The few pushes that GitHub refuses Cutter, and how to allow them |
-| [The command line](cli.md) | `cutter init`, `cutter lint`, and `cutter connect` |
+- [The command line](cli.md): `cutter lint`, which checks `.config/cutter.yml` and each changelog it lists by the rules the workflows apply to them, `cutter connect`, which sets up a package registry, Homebrew, Scoop, or WinGet to take your releases, and `cutter init`, which writes `.config/cutter.yml` for a project that has none; their options, exit statuses, and JSON.
 
-## Words
+## What they need
 
-| Word | What it means here |
-| - | - |
-| Trunk | The branch that everyone commits to, whatever yours is called |
-| Version | A release that people can install, such as 0.4.0 |
-| Version number | The text in a file that says which version it is |
-| Version file | A file of your project that has the version number, such as `version.rb` |
-| Release branch | A branch for fixes to one older version, such as `release/1.0` |
+- **A trunk,** the one branch that everyone commits to, and a `release/X.Y` branch for each older version you still fix. Cutter takes the branch called `trunk`, unless [the settings file](release.md#trunk-and-stable) holds another name, such as `trunk: main`.
+- **A CI workflow** that runs on every push to those branches and of a `v*` tag, or of each package's tags in a repository of several packages, can be started with `workflow_dispatch`, and has no `cancel-in-progress: true` for runs on those branches, so GitHub never cancels a run in progress there. With a `concurrency:` group, GitHub may cancel a run still waiting when a newer push starts another, so one run can test several commits. The release workflow runs in the `release` job, which needs every other job that builds or tests, and the build cop reads its runs on the branches to find a red one. Its build jobs need a job that calls the cut workflow, and check out its `commit` output, or one that calls the version workflow, and build with its `version` output. [Getting started](../getting-started.md) shows one.
+- **A changelog** in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form, for the release workflow: [How Cutter picks a version](../explanation/versions.md).
 
-## Where it runs
+## Trunk and `stable` on these pages
 
-Cutter runs on GitHub Actions on github.com. Its jobs run on GitHub's `ubuntu-24.04` runners, and the WinGet job on `windows-2025`. Your jobs may run anywhere.
-
-## Pinning Cutter
-
-Each line that calls Cutter ends in a release's tag, such as `prepare.yml@v3.0.0`. Use the same release in all of them. The examples in these pages pin the release that the pages came with.
-
-Every release of Cutter from v0.10.0 on is [immutable](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases): nobody can move its tag, so the code you run changes only when you change the line. Don't pin a branch.
-
-To upgrade, read [the changelog](https://github.com/setdef/Cutter/blob/trunk/CHANGELOG.md), then change every pin. A breaking change to a workflow's inputs, outputs, or permissions, or to the settings, raises the first number.
+Trunk is the branch you name in the `trunk` setting, and `stable` is the one you name in the `stable` setting: [`trunk` and `stable`](release.md#trunk-and-stable). The messages, summaries, and issues of a run have the names of your branches. The examples of them on the reference pages are of a project with the default names, `trunk` and `stable`.
 
 ## Let Cutter push to trunk
 
-Cutter pushes as `github-actions[bot]`, to trunk and to your release branches. If a rule on one of them asks for a pull request, a passing check, or a signed commit, GitHub refuses the push.
+Cutter pushes as `github-actions[bot]`, with the token GitHub gives each run. The release workflow pushes the record commit to the branch a tag is on and, for a tag on a `release/X.Y` branch, to trunk too. It also pushes each fix it carries onto a release branch, which creates the branch when it doesn't exist yet, and from 1.0.0 on, moves `stable`. A run for trunk or a release branch that releases its commit creates the commit's tag, such as `v0.4.0`, as `github-actions[bot]`, or with your GitHub App's token where GitHub refuses the run's token the tag for the commit's workflow files. The build cop pushes each revert to the branch it puts right.
 
-- **In a ruleset,** add the GitHub Actions app to the **Bypass list**, with **Always allow**.
-- **In a tag ruleset** that covers your version tags, add the same app, unless the ruleset covers `v1.0.0` alone.
-- **In a branch protection rule,** you can add the app to those who may push, but GitHub still holds it to the other requirements. Use a ruleset instead.
+**A branch rule or ruleset can make GitHub refuse Cutter's push.** A rule that requires a pull request, passing status checks, or signed commits on trunk or a `release/X.Y` branch makes GitHub refuse a direct push by an actor that may not bypass it, and the record commit and a revert are new commits with no check and no signature. The release stays published without its record commit, and each later run of the release job warns that GitHub refused the push (`GitHub refused the push to trunk: ...`: [Why a run stops](release.md#why-a-run-stops)). The build cop's run fails: [When a run fails](build-cop.md#when-a-run-fails). To let the push through:
 
-## Permissions
+- **In a ruleset,** open the ruleset's **Bypass list**, choose **Add bypass**, and add the GitHub Actions app. GitHub lists roles, teams, and GitHub Apps there, and the run's token is the token of the GitHub App that GitHub installs on your repository when you enable Actions. Leave the mode at **Always allow**: with **For pull requests only**, the actor has to open a pull request, and a direct push is still refused. Add it to the ruleset of each branch Cutter pushes to. [Creating rulesets for a repository](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository) and [GITHUB_TOKEN](https://docs.github.com/en/actions/concepts/security/github_token) say how.
+- **In a tag ruleset** that restricts creations of the tags Cutter makes, add the same app to the bypass list, and your GitHub App if you give the release workflow one. The ruleset of [Release 1.0.0](../how-to/release-1.0.md) targets `v1.0.0` alone, which Cutter never makes, so it needs no bypass for Cutter.
+- **In a branch protection rule** that restricts who can push, add the same app to the list of those who may push. Adding the app to that list lifts only the push restriction. GitHub says an app that may push still needs a pull request where the rule requires one, is still stopped by required status checks that fail, and, under a rule that requires signed commits, can push only signed commits, which the record commit and a revert aren't. For a rule with any of those, use a ruleset with the app on its bypass list. [About protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) describes the settings.
 
-Give each job that calls Cutter the permissions in its example, and no others. GitHub then ignores your repository's default for that job. A job that grants less than the example can't start.
+### Default workflow permissions
+
+A default for the permissions of `GITHUB_TOKEN` is set for your repository, and for the organization or enterprise it belongs to. Under the restricted default, the token can read `contents` and `packages`, and under the permissive default, it can read and write everything. A restricted default chosen by an organization or enterprise is selected in your repository's settings too, and the permissive option is disabled there. [Managing GitHub Actions settings for a repository](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#setting-the-permissions-of-the-github_token-for-your-repository) and [Managing GitHub Actions settings for your organization](https://docs.github.com/en/organizations/managing-organization-settings/disabling-or-limiting-github-actions-for-your-organization#setting-the-permissions-of-the-github_token-for-your-organization) describe the settings.
+
+The default matters to a job only when neither the workflow nor the job has a `permissions:` key. GitHub starts from the default, adjusts it by the workflow's `permissions:`, and then by the job's. When a `permissions:` key lists any permission, every permission it doesn't list is `none`, so a job that lists `contents: write` and `actions: write` gets exactly those two, under either default. A job that calls Cutter, with the `permissions:` the examples give, therefore needs no change to the repository's or organization's setting. Under the restricted default, a call to Cutter's release workflow from a job with no `permissions:` key, in a workflow with none, stops at its first step that needs `write`. [`permissions`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions) and [How permissions are calculated for a workflow job](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#how-permissions-are-calculated-for-a-workflow-job) state the rules. A called workflow can only keep or reduce its caller's permissions, and when the calling job has no `permissions:` key, the called workflow gets the default: [Supported keywords for jobs that call a reusable workflow](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#supported-keywords-for-jobs-that-call-a-reusable-workflow).
+
+## Pinning Cutter
+
+Pin each `uses:` line that calls Cutter, or that has its action, at the tag of a release, as `setdef/Cutter/.github/workflows/build-cop.yml@v2.12.3` does, and pin them all at the same release. In the pages at a release's tag, every example pins that release.
+
+**The tag is safe to pin because GitHub lets nobody move it.** Every release of Cutter from v0.10.0 on is immutable: nobody, with push access to Cutter or without, can move its tag to another commit, delete the tag while the release exists, or use the tag's name again after that ([Immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)). GitHub shows **Immutable** on the page of such a release. Don't pin a branch, such as `trunk`, since its code changes with each push.
+
+**To pin v0.9.3 or an earlier release,** use the full 40-character SHA of its commit, and write its tag after it in a comment, as `setdef/Cutter/.github/workflows/build-cop.yml@722bc85807fa248115a93fe5329187a0811bab37 # v0.9.3` does. Those releases aren't immutable, so anyone with push access to Cutter can move their tags. Nobody can move a commit, so its full SHA is as safe to pin as the tag of an immutable release, for any release of Cutter.
+
+To find the commit of a release, run `git rev-parse 'v0.9.3^{commit}'` in a clone of Cutter, or open the release's page on GitHub, which links the commit its tag is on. Cutter's tags are annotated, so `git rev-parse v0.9.3` prints the SHA of the tag itself, which isn't the commit's.
+
+To upgrade, change the pin to a newer release's, and read [CHANGELOG.md](https://github.com/setdef/Cutter/blob/trunk/CHANGELOG.md) on trunk for what changed: at a release's tag, the file still lists that release's changes under `## [Unreleased]`. Before 1.0.0, any release may change an input, an output, or a permission. From 1.0.0 on, a breaking change to any of them raises the major version.
+
+A run of a Cutter workflow checks out Cutter at the commit your pin points at, so the workflow and the code it runs always come from one commit. For the action, GitHub downloads Cutter at that commit.

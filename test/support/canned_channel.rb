@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "cutter/command_line/closing"
-
 class CannedChannel
   # A task of the channel, whose `outcome` is nil, a problem, or an exception
   # it raises.
@@ -18,13 +16,13 @@ class CannedChannel
     end
   end
 
-  CLOSING = Cutter::CommandLine::Closing.new(["Release a version by Monday."], ["Run it again."])
-
   attr_reader :log, :asked
 
   def initialize(outcomes)
     @outcomes = outcomes
     @log = []
+    # What the channel says to do next, by whether every task succeeded.
+    @nexts = { true => ["Release a version by Monday."], false => ["Run it again."] }
   end
 
   def plan(packages, project)
@@ -42,5 +40,5 @@ class CannedChannel
 
   def close = @log << "close"
 
-  def closing = CLOSING
+  def nexts(whole) = @nexts.fetch(whole)
 end

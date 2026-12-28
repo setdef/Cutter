@@ -18,7 +18,7 @@ module Cutter
       def prefixes
         # The tag prefix of each package that has a published release.
         found = @files.tags.select { ReleaseTag.find(it) }
-        found.map { it.sub(/v#{ReleaseTag::VERSION}\z/o, "") }.uniq
+        found.map { it.sub(/v?#{ReleaseTag::VERSION}\z/o, "") }.uniq
       end
 
       def older(tag) = tag.earlier(@files.tags).map { Release.new(@project, it, []) }

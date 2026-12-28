@@ -6,7 +6,6 @@ require_relative "../unpublishable"
 require_relative "../version_spelling"
 require_relative "batch"
 require_relative "connecting"
-require_relative "standing"
 
 module Cutter
   module Npm
@@ -28,26 +27,24 @@ module Cutter
 
       private
 
-      def standing(package) = Standing.new(package, @registry)
-
       def lines(batch)
         ordered = batch.ordered
         [*ordered.map { it.closed || line(it) }, *batch.lacking(@registry), *unknown(ordered)]
       end
 
       def line(package)
-        return "npm has #{package} already." if standing(package).there?
+        return "npm has #{package} already." if package.found(@registry).there?
 
         version = VersionSpelling::SEMVER.read(package.version)
         version ? would(package, version) : "Cutter wouldn't publish #{package}, a version it never releases."
       end
 
       def would(package, version)
-        "Cutter would publish #{package} to npm, with the tag #{standing(package).dist_tag(version)}."
+        "Cutter would publish #{package} to npm, with the tag #{package.dist_tag(version, @registry)}."
       end
 
       def unknown(packages)
-        names = packages.reject { it.closed || standing(it).known? }.map(&:name)
+        names = packages.reject { it.closed || it.known?(@registry) }.map(&:name)
         return [] if names.empty?
 
         ["npm doesn't have #{names.join(', ')} yet. Within the 2 days before the release, run " \

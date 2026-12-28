@@ -1,5 +1,11 @@
 # yaml-language-server: $schema=../schema/cutter.schema.json
 
+# A release's title starts with the repository's name without this. It is here
+# so that the file always holds a setting of the release workflow's. Without
+# one, the proven-commit workflow can't tell that Cutter has no record-command,
+# and proves none of Cutter's record commits.
+title: Cutter
+
 # Each release of Cutter's pages has to show that release. These entries cover
 # every page under docs/ and the README, so an example added later needs no
 # entry: a line that ends in a call of a workflow, and under docs/ also one that

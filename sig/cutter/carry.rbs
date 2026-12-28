@@ -606,17 +606,18 @@ module Cutter
   # right, which each name the line as code, where GitHub links no mention
   # or reference.
   module LineConcerns
-    # The link to the steps for a person.
-    GUIDE: String
+    # What the issue of a red line says to wait for.
+    PUT_RIGHT: String
 
-    # What to do for a fix that Cutter can't bring.
-    BY_HAND: String
+    # What the issue of a fix that waits for a revert says of the revert.
+    REVERT: String
 
-    # What Cutter does once that is done.
-    AFTER: String
+    # What the issue of a line that needs a GitHub App says to do.
+    APP: String
 
-    # What to do, by what keeps the fixes away.
-    TODOS: Hash[Symbol, String]
+    # The words of each kind of issue: what follows the line's name in its
+    # title, what Cutter tried, and what to do.
+    TEXTS: Hash[Symbol, Array[String]]
 
     # Returns the key of the issue for `line`, such as `carry release/1.0`.
     def self.key: (ReleaseLine line) -> String
@@ -624,6 +625,10 @@ module Cutter
     # Returns the issue for a line whose tip's CI run failed for a cause of
     # its own, which `summary` tells.
     def self.red: (ReleaseLine line, String summary) -> Issues::Concern
+
+    # Returns the issue for a line whose tip is a fix Cutter carried that
+    # failed, which `summary` tells.
+    def self.waiting: (ReleaseLine line, String summary) -> Issues::Concern
 
     # Returns the issue for a line that GitHub refused a push of carried
     # fixes to, which `summary` tells.
@@ -640,7 +645,7 @@ module Cutter
     # Returns the name of `line` as Markdown code.
     def self.shown: (ReleaseLine line) -> String
 
-    # Returns the issue of the kind `kind`, a key of TODOS, for `line`, with
+    # Returns the issue of the kind `kind`, a key of TEXTS, for `line`, with
     # `summary`.
     def self.build: (Symbol kind, ReleaseLine line, String summary) -> Issues::Concern
   end
@@ -785,17 +790,27 @@ module Cutter
     # for.
     def initialize: (ReleaseLine line, Tagged released, Carrier carrier) -> void
 
-    # Returns a notice while a fix that Cutter brought there is left for the
-    # build cop to revert, and otherwise a warning with a concern. Brings
+    # Returns a warning, with a concern titled `release/1.0 waits for a
+    # revert of a fix`, when the line's tip is a fix that names a commit in
+    # a line `(cherry picked from commit SHA)`; a notice with no concern
+    # when the tip reverts such a commit of the line, and a commit that the
+    # build cop can still revert is left above the line's last passing run,
+    # which it asks `carrier` for, commit by commit from the tip, until one
+    # passed, or the line's own commits end; and otherwise a warning with a
+    # concern titled `release/1.0 is red, and fixes wait for it`. Carries
     # nothing, and starts nothing.
     def outcome: () -> _LineOutcome
 
     @line: ReleaseLine
-    @fixes: RevertableFixes
+    @commits: Array[BuildCop::Commit]
+    @revertable: RevertableFixes
 
+    private def reverts_carried?: (BuildCop::Commit tip) -> bool
     private def failed: () -> String
-    private def waiting: () -> _LineOutcome
-    private def broken: () -> _LineOutcome
+    private def reverted: () -> _LineOutcome
+    private def waiting: (BuildCop::Commit tip) -> _LineOutcome
+    private def exhausted: () -> _LineOutcome
+    private def broken: (?String? why) -> _LineOutcome
   end
 
   # The fixes tried on a line, each with why it wasn't carried, or nil.
@@ -1311,6 +1326,16 @@ module Cutter
       @days: Integer
     end
 
+    # A rule that passes over the lines below 1.0.0.
+    class FromStable
+      include _Rule
+
+      # Names what `rule` names of the lines from 1.0 on.
+      def initialize: (_Rule rule) -> void
+
+      @rule: _Rule
+    end
+
     # The rules of each kind a mapping leaves out, by the kind's key: from
     # 1.0.0 on, fixes go to the newest line, and security fixes to the newest
     # line of each of the two newest major versions. Below 1.0.0, security
@@ -1342,8 +1367,8 @@ module Cutter
     def self.read: (Hash[String, untyped] values) -> Backports
 
     # Holds `kinds`, the rules of each kind of fix, and `ends`, the
-    # end-of-life dates. Versions below `from`, by default 1.0.0, take no fix.
-    def initialize: (Array[KindRules] kinds, EndsOfLife ends, ?from: Version) -> void
+    # end-of-life dates.
+    def initialize: (Array[KindRules] kinds, EndsOfLife ends) -> void
 
     # The policy of a project with none, the default: BackportRules::DEFAULTS
     # for each kind, and no end-of-life date.
@@ -1357,10 +1382,8 @@ module Cutter
 
     @kinds: Array[KindRules]
     @ends: EndsOfLife
-    @from: Version
 
-    private def living_line: (TaggedLine line, Hash[Fix::kind, Array[TaggedLine]] chosen, Time now) -> [TaggedLine, Array[Fix::kind]]?
-    private def mature: (TaggedLines tagged) -> Array[TaggedLine]
+    private def living_line: (TaggedLine line, Hash[Fix::kind, Array[TaggedLine]] named, Time now) -> [TaggedLine, Array[Fix::kind]]?
   end
 
   # The rules of a backport policy for one kind of fix.

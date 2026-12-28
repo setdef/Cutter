@@ -1,0 +1,108 @@
+name: Version
+
+on:
+  workflow_call:
+    inputs:
+      changelog:
+        description: >-
+          The path of your changelog, from the repository's root, as the release workflow's changelog input gives it.
+          Give both workflows the same path: a release job whose input differs publishes nothing. With the packages
+          input set, each package's changelog is the one its line gives, and this input isn't read. When the repository
+          has .config/cutter.yml at the run's commit, and the file holds at least one of title, changelog,
+          record-command, packages, and release-without-tag, Cutter reads this setting from that file, or takes its
+          default when the file leaves it out, and doesn't read this input.
+          Deprecated: give this setting in .config/cutter.yml instead, and a later major version of Cutter
+          will remove this input.
+        required: false
+        type: string
+        default: CHANGELOG.md
+      packages:
+        description: >-
+          The packages of a repository that holds several, one line for each, as the release workflow's packages input
+          gives them. Give both workflows the same lines: a release job whose input differs publishes nothing. Empty,
+          the default, means the repository is one project. When the repository has .config/cutter.yml at the run's
+          commit, and the file holds at least one of title, changelog, record-command, packages, and
+          release-without-tag, Cutter reads this setting from that file, or takes its default when the file leaves it
+          out, and doesn't read this input.
+          Deprecated: give this setting in .config/cutter.yml instead, and a later major version of Cutter
+          will remove this input.
+        required: false
+        type: string
+        default: ""
+    outputs:
+      commit:
+        description: >-
+          The full SHA of the commit the run is for, when the version output names a version, and empty
+          otherwise.
+        value: ${{ jobs.version.outputs.commit }}
+      version:
+        description: >-
+          The version to build the commit with, such as 0.4.0. In a run for a tag, the tag's version. In a run
+          for your mainline branch or a release branch, the version the commit would release as, when its changelog lists
+          something new and a tag of that version can be released from the commit. Empty otherwise: when the
+          changelog lists nothing new or can't be read, for a branch Cutter previews nothing on, when GitHub
+          fails, and for a run of a repository whose packages input names two or more packages, unless it is
+          one package's release branch. Build with the version your project has when it is empty.
+        value: ${{ jobs.version.outputs.version }}
+      tag:
+        description: >-
+          The tag that version is released as, v plus the version, or a package's tag prefix, v, and the version.
+          Empty when the version output is.
+        value: ${{ jobs.version.outputs.tag }}
+      versions:
+        description: >-
+          A JSON object that maps the tag prefix of each package the run names a version for to that version,
+          such as {"invoice/":"0.4.0","receipt/":"1.3.0"}, so that the build of each package of several reads its
+          own, as fromJSON(needs.version.outputs.versions)['invoice/']. A package the run names no version for has
+          no key, which that expression reads as an empty string: build it with the version it has. In a run for a
+          package's tag or release branch, it holds that package alone. In a repository of one project, the key is
+          the empty string, and the version output holds the same version. {} when the run names no version.
+        value: ${{ jobs.version.outputs.versions }}
+
+permissions: {}
+
+jobs:
+  version:
+    name: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      commit: ${{ steps.version.outputs.commit }}
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      versions: ${{ steps.version.outputs.versions }}
+    steps:
+      - name: Check out Cutter at the commit the caller pinned
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: cutter
+          persist-credentials: false
+      - name: Install Ruby
+        run: cutter/exe/install-ruby
+      - name: Version
+        id: version
+        env:
+          CUTTER_GITHUB_TOKEN: ${{ github.token }}
+          CUTTER_CHANGELOG: ${{ inputs.changelog }}
+          CUTTER_PACKAGES: ${{ inputs.packages }}
+          CUTTER_WORKFLOW_SHA: ${{ job.workflow_sha }}
+          # A run for a release line reads the names of the two branches there.
+          CUTTER_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          CUTTER_VERSION_RECORD: ${{ runner.temp }}/cutter-version/version.json
+        # The token goes in on standard input, and `env -u` leaves it out of
+        # the environment of the Ruby process, which passes none to a child.
+        run: printf '%s' "$CUTTER_GITHUB_TOKEN" | env -u CUTTER_GITHUB_TOKEN ruby cutter/exe/version
+      # The release job reads the record, so that it publishes only files
+      # that this run built with the version it releases.
+      - name: Keep the version for the release job
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cutter-version
+          path: ${{ runner.temp }}/cutter-version/version.json
+          if-no-files-found: error
+          overwrite: true

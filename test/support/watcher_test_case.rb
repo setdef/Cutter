@@ -11,7 +11,8 @@ require "support/step_environment"
 class WatcherTestCase < Minitest::Test
   NOW = Time.utc(2026, 12, 2, 7, 0, 0)
   CALLER = "acme/invoice/.github/workflows/build-cop.yml@refs/heads/trunk"
-  INPUTS = { "CUTTER_WORKFLOW" => "ci.yml", "CUTTER_CALLER_WORKFLOW" => CALLER, "CUTTER_CALLER_REF" => "trunk" }.freeze
+  INPUTS = { "CUTTER_CI_WORKFLOW" => "ci.yml", "CUTTER_PER_PUSH_WORKFLOW" => "", "CUTTER_BRANCHES" => "trunk release/*",
+             "CUTTER_DAYS" => "3", "CUTTER_CALLER_WORKFLOW" => CALLER, "CUTTER_CALLER_REF" => "trunk" }.freeze
   AGAIN = [FakeWatch::Started.new("build-cop.yml", "trunk")].freeze
 
   def initialize(name)

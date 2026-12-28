@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "entry_count"
+
 module Cutter
   module CommandLine
     class KeptLint
@@ -11,6 +13,11 @@ module Cutter
 
       def problems = [*lacking, *uncovered, *left_out]
 
+      def counts
+        entries = @kept.flat_map(&:entries).uniq(&:key)
+        entries.map { |entry| EntryCount.new(entry, @kept.flat_map { it.of(entry) }) }
+      end
+
       def places = @kept.flat_map(&:places)
 
       private
@@ -20,17 +27,8 @@ module Cutter
       def uncovered
         # An entry that already said why it covers nothing says no more.
         named = lacking.map(&:last)
-        idle.reject { named.include?(it.steps) }.map do |entry|
-          ["#{entry} covers no place that states a version Cutter changes: #{entry.sought}", entry.steps]
-        end
+        counts.flat_map(&:lacking).reject { named.include?(it.last) }
       end
-
-      def idle
-        # An entry that every package shares may cover places of one alone.
-        @kept.flat_map(&:entries).uniq(&:key).select { files_of(it).all? { |file| file.places.empty? } }
-      end
-
-      def files_of(entry) = @kept.flat_map { it.of(entry) }
 
       def steps(at) = @projects.fetch(at).version_files_steps(at)
 

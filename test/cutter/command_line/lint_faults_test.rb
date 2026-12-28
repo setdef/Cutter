@@ -7,7 +7,7 @@ class LintFaultsTest < LintEntriesTestCase
   VERSION = "lib/invoice/version.rb"
 
   def test_reports_no_problem_in_a_file_the_project_never_declared
-    hold(".config/cutter.yml" => "trunk: Invoice\n", VERSION => %(VERSION = "0.3.2"\n))
+    hold(".config/cutter.yml" => "title: Invoice\n", VERSION => %(VERSION = "0.3.2"\n))
     @tags = ["v0.3.2"]
 
     status, = lint("--places") { |root| File.write(File.join(root, VERSION), %(VERSION = "1.02.0"\n)) }

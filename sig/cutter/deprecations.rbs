@@ -1,0 +1,33 @@
+module Cutter
+  # What a release step says of the settings it reads that a later major
+  # version of Cutter will remove: the inputs that `.config/cutter.yml`
+  # replaces, and `record-command`, which `version-files` replaces.
+  class Deprecations
+    # The address of the release workflow's reference.
+    REFERENCE: String
+
+    # What a run says when the caller gave a setting's input a value other
+    # than its default: the inputs are deprecated, and `cutter init` moves
+    # them into the settings file.
+    INPUTS: String
+
+    # What a run says when `record-command` is set, from an input or from
+    # the settings file: it is deprecated, and `version-files` replaces it.
+    RECORD_COMMAND: String
+
+    # Reads `settings`, the settings Settings.read gave.
+    def initialize: (_Settings settings) -> void
+
+    # Writes to `step`, as one notice each, INPUTS when `settings` come
+    # from inputs the caller gave a value other than their default, and
+    # RECORD_COMMAND when `settings` give a record command that isn't empty.
+    # Cutter can't tell an input the caller gave from its default, so a
+    # default says nothing. Writes nothing otherwise, and changes nothing
+    # else of the run.
+    def announce: (Step step) -> void
+
+    @settings: _Settings
+
+    private def notices: () -> Array[String]
+  end
+end

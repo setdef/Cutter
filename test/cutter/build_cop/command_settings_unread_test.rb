@@ -5,7 +5,7 @@ require "support/build_cop_settings_test_case"
 
 class BuildCopCommandSettingsUnreadTest < BuildCopSettingsTestCase
   def test_asks_for_the_file_only_with_a_token
-    @github = TokenlessCI.new(**held, settings: "trunk: trunk\n")
+    @github = TokenlessCI.new(**held, settings: "build-cop: {days: 1}\n")
     command
 
     assert_empty github.read

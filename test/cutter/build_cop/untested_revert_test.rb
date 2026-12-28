@@ -3,6 +3,7 @@
 require "test_helper"
 require "support/build_cop_test_case"
 require "cutter/build_cop/live"
+require "cutter/build_cop/idle"
 require "cutter/build_cop/workflows"
 
 class BuildCopUntestedRevertTest < BuildCopTestCase
@@ -29,6 +30,10 @@ class BuildCopUntestedRevertTest < BuildCopTestCase
     hold(runs: [ci_run(3, REVERT, nil), *RUNS])
 
     assert_equal [nil, []], [take(live), github.changes]
+  end
+
+  def test_starts_nothing_without_revert
+    assert_equal [nil, []], [take(Cutter::BuildCop::Idle.new), github.changes]
   end
 
   private

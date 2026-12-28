@@ -17,7 +17,7 @@ class CommandLineHelpExamplesTest < CutterTestCase
   end
 
   def test_says_what_each_example_does
-    assert_match(/^  cutter lint +Check a project before you push\n/, cutter.last)
+    assert_match(/^  cutter lint +Check a project's settings and changelog\n/, cutter.last)
   end
 
   def test_gives_every_example_in_its_full_help

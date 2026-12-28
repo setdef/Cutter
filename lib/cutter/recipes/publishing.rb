@@ -22,35 +22,27 @@ module Cutter
 
       def to_s = @tag.to_s
 
-      def problems(supply, moot)
-        return prerelease(supply) if @tag.version.prerelease?
+      def problems(releases, place, moot)
+        return prerelease(place) if @tag.version.prerelease?
 
-        found = supply.put(@tag, @step)
-        moot.concat(older(supply)) if found.empty?
+        found = place.take(releases.find(@tag), @step)
+        moot.concat(older(releases, place)) if found.empty?
         found
       rescue GitHub::Error, GitFailure, Unpublishable
         [$ERROR_INFO.to_s]
       end
 
-      def verdicts(supply, stopped)
-        # A pre-release goes in no recipe, so there is none to check.
-        @tag.version.prerelease? ? {} : supply.verdicts(@tag)
-      rescue GitHub::Error, GitFailure, Unpublishable
-        stopped << $ERROR_INFO.to_s
-        {}
-      end
-
       private
 
-      def older(supply)
-        supply.past(@tag).map { "#{@job} #{it.tag}" }
+      def older(releases, place)
+        place.past(releases.older(@tag)).map { "#{@job} #{it.tag}" }
       rescue GitHub::Error, GitFailure, Unpublishable
         # The next release closes them.
         []
       end
 
-      def prerelease(supply)
-        @step.notice("#{@tag} #{PRERELEASE} #{supply}")
+      def prerelease(place)
+        @step.notice("#{@tag} #{PRERELEASE} #{place}")
         []
       end
     end

@@ -5,8 +5,9 @@ require_relative "../command_line/refusal"
 module Cutter
   module NpmAccount
     class Account
-      def initialize(shell, confirmation)
+      def initialize(shell, home, confirmation)
         @shell = shell
+        @home = home
         @confirmation = confirmation
       end
 
@@ -15,15 +16,13 @@ module Cutter
         reply.code == "EOTP" ? confirmed(reply, words) : reply
       ensure
         # npm takes a code once, and refuses a request that repeats it.
-        home.forget
+        @home.forget
       end
 
       private
 
-      def home = @shell.home
-
       def confirmed(reply, words)
-        home.confirm(@confirmation.code(reply))
+        @home.confirm(@confirmation.code(reply))
         @shell.run(words)
       end
     end

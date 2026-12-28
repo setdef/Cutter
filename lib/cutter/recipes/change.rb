@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "checked"
 require_relative "fitting"
 require_relative "installed"
 require_relative "newcomers"
@@ -25,20 +24,14 @@ module Cutter
 
       def kept_out = (@newcomers.kept_out if found.empty?)
 
-      def faults = fittings.flat_map { |_, fitting| fitting.faults }
-
-      def verdicts = fittings.to_h { |recipe, fitting| [Checked.digest(recipe), fitting.found] }
+      def faults
+        there = found.group_by(&:path)
+        recipes.flat_map { |recipe| Fitting.new(@shelf, recipe, there.fetch(recipe.path, [])).faults }
+      end
 
       def commit(checkout)
         checkout.stage
         checkout.commit(recipes.map { "#{it.name} #{@release.version}" }.join(", "))
-      end
-
-      private
-
-      def fittings
-        there = found.group_by(&:path)
-        recipes.map { |recipe| [recipe, Fitting.new(@shelf, recipe, there.fetch(recipe.path, []))] }
       end
     end
   end

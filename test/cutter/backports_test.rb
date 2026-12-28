@@ -43,12 +43,12 @@ class BackportsTest < BackportsTestCase
   end
 
   def test_names_every_line_for_more_newest_minors_than_a_machine_word_holds
-    assert_equal %w[release/3.0 release/2.2 release/2.1 release/2.0 release/1.1 release/1.0],
+    assert_equal %w[release/3.0 release/2.2 release/2.1 release/2.0 release/1.1 release/1.0 release/0.9],
                  living({ "fixed" => [{ "newest-minors" => 2**64 }] }).map(&:first)
   end
 
   def test_names_every_majors_newest_line_for_more_newest_majors_than_a_machine_word_holds
-    assert_equal %w[release/3.0 release/2.2 release/1.1],
+    assert_equal %w[release/3.0 release/2.2 release/1.1 release/0.9],
                  living({ "fixed" => [{ "newest-majors" => 2**64 }] }).map(&:first)
   end
 

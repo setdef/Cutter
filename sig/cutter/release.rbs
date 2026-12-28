@@ -7,7 +7,9 @@ module Cutter
 
   # What Cutter asks of GitHub to release a tag from a CI run, or a commit
   # from a CI run for a branch. A Cutter::GitHub::RecordClient answers for a
-  # repository and a run on GitHub, with the caller's GitHub App or none.
+  # repository and a run on GitHub, with the caller's GitHub App or none. The
+  # version step asks only what a preview asks, and a Cutter::GitHub::Client
+  # answers that.
   interface _GitHub
     # Returns why GitHub can't be asked anything, such as a missing token, or
     # nil when it can. Asks GitHub nothing.
@@ -39,13 +41,17 @@ module Cutter
     # at, keyed by the tag's name.
     def tags: () -> Hash[String, String]
 
+    # Returns true when the commit `commit` comes before `descendant`, a
+    # commit, in its history, and is not the same commit.
+    def ancestor?: (String commit, String descendant) -> bool
+
     # Returns where the commit `commit` stands beside `other`, a commit, or
     # nil when it is neither before nor over it.
     def place: (String commit, String other) -> place?
 
     # Returns true when the commit `commit` is `descendant`, a commit or a
     # branch, or in its history. A version commit that no branch holds stands
-    # before the commits after its parent, as #place says, and is in the
+    # before the commits after its parent, as #ancestor? says, and is in the
     # history of none.
     def in_history?: (String commit, String descendant) -> bool
 
@@ -53,6 +59,11 @@ module Cutter
     # its tip, or before it in its history. Returns false when the
     # repository has no such branch.
     def on_branch?: (String commit, String branch) -> bool
+
+    # Returns true when the commit `commit` is `head`, a commit, or comes
+    # before it in its history, and false when it isn't or the repository has
+    # no such commit.
+    def contains?: (String head, String commit) -> bool
 
     # Returns the text of the file at `path`, from the repository's root, at
     # the commit `commit`, or nil when there is no such file there.
@@ -70,6 +81,11 @@ module Cutter
     # parents.
     def commit: (String sha) -> CommitObject
 
+    # Makes a commit that no branch holds, with the subject `message`, on the
+    # commit `parent`, with `files`, the mode and the bytes of each file by its
+    # path, in place of the parent's. Returns its full SHA.
+    def create_commit: (String parent, String message, Hash[String, [String, String]] files) -> String
+
     # Returns each entry of the tree of the commit `commit`, by its path,
     # or nil when GitHub cuts the listing short.
     def entries: (String commit) -> Hash[String, TreeEntry]?
@@ -77,14 +93,6 @@ module Cutter
     # Returns the commits in the history of `head`, a commit or a branch,
     # that aren't in the history of the commit `base`, oldest first.
     def commits: (String base, String head) -> Array[BuildCop::Commit]
-
-    # Returns the newest commits in the history of `commit`, itself first.
-    def recent_commits: (String commit) -> Array[BuildCop::Commit]
-
-    # Returns how the newest run that ended of the workflow whose file is named
-    # `workflow` went on the branch named `branch`: `:passed`, `:failed`, or nil
-    # when none has a verdict.
-    def verdict_on: (String workflow, String branch) -> Symbol?
 
     # Returns the files the commit `commit` adds, changes, or deletes,
     # compared with its first parent.
@@ -149,16 +157,6 @@ module Cutter
     # content. Raises Cutter::GitHub::Error when a request fails, with the
     # release's fate at the end of its message.
     def publish_release: (tag: String, page: Page, assets: Hash[String, String]) { (Hash[String, String] stored) -> Hash[String, String] } -> void
-
-    # Returns the branch named `name`, which the App's token moves, having
-    # minted the token. Raises Cutter::GitHub::Error when GitHub refuses to
-    # mint it.
-    def branch_with_app: (String name) -> _Branch
-
-    # Returns when GitHub published the release of the tag named `tag`, or
-    # nil when the tag has no published release.
-    def published_at: (String tag) -> Time?
-
   end
 
   # One branch of the repository, as GitHub has it.
@@ -196,6 +194,16 @@ module Cutter
     # `stable`, and otherwise for the tags and for a release of each higher
     # one.
     def due?: () -> bool
+
+    # Returns true when the release is #due? and the branch doesn't point at
+    # its commit, or doesn't exist. Asks GitHub where it points only when
+    # the release is due.
+    def lags?: () -> bool
+
+    # Returns true when the branch is where Cutter leaves it, at the commit of
+    # a tag of the project, or doesn't exist. At any other commit it is
+    # somebody else's. Asks GitHub where it points, unless it has asked.
+    def released?: () -> bool
 
     # Returns the tag of the release.
     def tag: () -> Tag
@@ -242,6 +250,12 @@ module Cutter
 
     @tag: Tag
     @latest: bool
+  end
+
+  # One reason a tag may not be released.
+  interface _Check
+    # Returns the message that stops the run, or nil when the tag passes.
+    def problem: () -> String?
   end
 
   # A tag, by its name, which a release takes its version from.
@@ -321,6 +335,10 @@ module Cutter
     # mark, such as `v`.
     private def lead: () -> String
 
+    # Returns what the name should be before `such as`: `a version` for a
+    # name that is the version alone, and otherwise the start of the name and
+    # `plus a version`.
+    private def described: () -> String
   end
 
   # The names of the two branches of a repository that Cutter works with
@@ -358,27 +376,35 @@ module Cutter
     # as `0.4.0`, anchored at neither end.
     NUMBERS: Regexp
 
-    # Makes the form whose tags have the versions `versions` matches, by
-    # default NUMBERS, three numbers alone. WITH_PRERELEASE takes a prerelease part too, such as
+    # Matches what NUMBERS matches, and optionally a hyphen and a
+    # prerelease part that Prerelease::FORM matches, such as
+    # `1.2.0-alpha.1`, anchored at neither end.
+    WITH_PRERELEASE: Regexp
+
+    # Makes the form whose tags have `mark` before the version, by default
+    # `v`, and the versions `versions` matches, by default NUMBERS, three
+    # numbers alone. WITH_PRERELEASE takes a prerelease part too, such as
     # `v1.2.0-alpha.1`. The project's branches have the names `branches`, by
     # default BranchNames' defaults.
-    def initialize: (?versions: Regexp, ?branches: BranchNames) -> void
+    def initialize: (?mark: String, ?versions: Regexp, ?branches: BranchNames) -> void
 
     # The names of the project's branches.
     attr_reader branches: BranchNames
 
     # Returns the version that the tag named `name` gives after `prefix`
-    # and the `v`, or nil when the rest of the name is no version the form
+    # and the mark, or nil when the rest of the name is no version the form
     # takes.
     def version: (String name, String prefix) -> Version?
 
     # Returns what each tag's name starts with before its version: `prefix`
-    # and `v`, such as `v` or `invoice/v`.
+    # and the mark, such as `v`, `invoice/v`, `invoice/`, or the empty
+    # string.
     def lead: (String prefix) -> String
 
     # Returns false: the form reads no tag of a pre-release.
     def prereleases?: () -> bool
 
+    @mark: String
     @versions: Regexp
     @branches: BranchNames
 
@@ -393,9 +419,9 @@ module Cutter
     # each with no leading zero, anchored at neither end.
     VERSIONS: Regexp
 
-    # Makes the form for a project whose branches have the names `branches`,
-    # by default BranchNames' defaults.
-    def initialize: (?branches: BranchNames) -> void
+    # Makes the form whose tags have `mark` before the version, by default
+    # `v`.
+    def initialize: (?mark: String, ?branches: BranchNames) -> void
 
     # Returns true: the form reads the tags of the pre-releases Cutter
     # makes.
@@ -523,7 +549,7 @@ module Cutter
     # whose ID is `own_job_id`: the job that checks, which is still running.
     # A job of any other ID counts, whatever its name. `conclusions` are
     # those of a job that counts as passed.
-    def initialize: (_GitHub github, Integer own_job_id, _ToS tag, ?Array[String] conclusions) -> void
+    def initialize: (_GitHub github, Integer own_job_id, Tag tag, ?Array[String] conclusions) -> void
 
     # Returns a message that lists each job that didn't pass, or nil when
     # every other job passed. Asks GitHub for the jobs each time.
@@ -531,11 +557,123 @@ module Cutter
 
     @github: _GitHub
     @own_job_id: Integer
-    @tag: _ToS
+    @tag: Tag
 
     @conclusions: Array[String]
 
     private def unpassed: () -> Array[Job]
+  end
+
+  # The check that no release of the tag is published and recorded with
+  # nothing left to do: that GitHub has none, that trunk's changelog has no
+  # heading for it yet, or that `stable` lags behind it.
+  class RecordedTag < TagCheck
+    # Checks `tag` in the repository `github` answers for against `trunk`,
+    # the changelog at trunk's tip, and `stable`, the branch the release may
+    # move.
+    def initialize: (_GitHub github, Tag tag, ChangelogFile trunk, StableBranch stable) -> void
+
+    # Returns the check of the tag of `tagged`, a release of `project`,
+    # against the changelog at the tip of the project's mainline branch and
+    # the branch that the release may move.
+    def self.of: (_GitHub github, Tagged tagged, Project project) -> RecordedTag
+
+    # Returns true when Cutter can't read trunk's changelog.
+    def unread?: () -> bool
+
+    # Returns true when GitHub has a published release of the tag. Asks
+    # GitHub the first time.
+    def published?: () -> bool
+
+    # Returns true when trunk's changelog has a `## [X.Y.Z]` heading for the
+    # tag's version, or the tag's version has a prerelease part, which no
+    # record commit records, and StableBranch#lags? is false. Asks GitHub nothing of
+    # the release itself, for trunk's changelog the first time, and about
+    # `stable` only when trunk records the release. Asks each question once.
+    def finished?: () -> bool
+
+    # Returns what a run for the tag says when it finds the release
+    # published and #finished?, which is no failure: `GitHub has a release
+    # v0.4.0 already, and its record is finished, so this run has nothing
+    # left to do`.
+    def done: () -> String
+
+    # Returns why a run that found the release published goes on to the
+    # record step, when it isn't #finished?: `trunk's changelog has no
+    # ## [0.4.0] heading yet, so Cutter records the release`, or, when trunk
+    # records it, `trunk's changelog records it, but stable doesn't point at
+    # it, so Cutter moves stable`, each branch by the project's name for it.
+    def unfinished: () -> String
+
+    @trunk: ChangelogFile
+    @stable: StableBranch
+    @answers: Hash[Symbol, bool]
+
+    private def recorded?: () -> bool
+    private def lagging: (String stable) -> String
+  end
+
+  # A release published before this run, whose routine work the run's
+  # record step finishes: its record, or the move of `stable`.
+  class Unfinished
+    # The release of `tagged`, and `why` the run goes on to the record
+    # step, as RecordedTag#unfinished says it, such as `trunk's changelog
+    # has no ## [0.4.0] heading yet, so Cutter records the release`.
+    def initialize: (Tagged tagged, String why) -> void
+
+    # For a run for the release's tag: sets the `commit`, `version`, and
+    # `tag` outputs to the release's, `published` to `false`, and `record`
+    # to `true`, and says in the summary that the release is published,
+    # and why the run goes on to the record step.
+    def go_on: (Step step) -> void
+
+    # For a run for a branch: sets the `record-tag` and `record-commit`
+    # outputs, which hand the release to the record step, `published` to
+    # `false`, and `record` to `true`, and no other, and says in the summary
+    # what #go_on says.
+    def report: (Step step) -> void
+
+    # Returns the release's tag.
+    def tag: () -> Tag
+
+    # Returns the full SHA of the release's commit.
+    def commit: () -> String
+
+    # Returns what the summary says of the release, such as `GitHub has
+    # published v0.4.0 of 4f2a9c1..., and trunk's changelog has no ## [0.4.0]
+    # heading yet, so Cutter records the release.`
+    def said: () -> String
+
+    @tagged: Tagged
+    @why: String
+
+    private def finish: (Step step, Hash[Symbol, untyped] outputs) -> String
+  end
+
+  # The newest release of a project that GitHub has published before a
+  # commit, which a run for that commit's branch finishes.
+  class LatestRelease
+    # The release before the commit of `news`, of `project`, in the
+    # repository `github` answers for.
+    def initialize: (_GitHub github, Project project, NewChanges news) -> void
+
+    # Returns the release, with why the run goes on to the record step, when
+    # trunk's changelog has no `## [X.Y.Z]` heading for it, or StableBranch
+    # lags? behind it. Returns nil when GitHub has published no release
+    # before the commit, when its work is finished, and when trunk's
+    # changelog can't be read. Asks GitHub for trunk's changelog, and about
+    # `stable` only for a release that moves it.
+    def unfinished: () -> Unfinished?
+
+    @github: _GitHub
+    @project: Project
+    @news: NewChanges
+  end
+
+  # The check of the tree that a release tags.
+  interface _CheckedTree
+    # Returns why the tree that a release tags can't be released, or nil.
+    def problem: () -> String?
   end
 
   # The files a release publishes.
@@ -788,5 +926,126 @@ module Cutter
     @found: Array[String?]?
 
     private def off_branch: () -> String?
+  end
+
+  # How a tag's files get to GitHub: published and recorded already, or
+  # still to publish from the CI run's artifact.
+  class Publication
+    # Makes the publication that `recorded` checks, that `artifact` holds
+    # the files of, and whose tagged tree `tree` checks.
+    def initialize: (RecordedTag recorded, _Files artifact, _CheckedTree tree) -> void
+
+    # Returns why the tagged tree, then the artifact, can't be published,
+    # unless GitHub has published the release already, which needs neither.
+    # Returns nil when the tag can be released or recorded.
+    def problem: () -> String?
+
+    # Returns true when GitHub has a published release of the tag, which a
+    # run goes on to record, and not to publish again. Asks GitHub the first
+    # time it is called, by this method or #problem.
+    def published?: () -> bool
+
+    # Returns true when GitHub has published the release, trunk's changelog
+    # records it, and `stable` doesn't lag behind it, as RecordedTag#finished?
+    # says. Returns false for a release that isn't published, whatever
+    # trunk's changelog says.
+    def finished?: () -> bool
+
+    # Returns RecordedTag#done.
+    def done: () -> String
+
+    # Returns why a run goes on to record a published release, as
+    # RecordedTag#unfinished says.
+    def unfinished: () -> String
+
+    # Returns each file's path, keyed by the name it is published under.
+    def assets: () -> Hash[String, String]
+
+    @recorded: RecordedTag
+    @artifact: _Files
+    @tree: _CheckedTree
+  end
+
+  # The checks that stand between a CI run for a tag and the release of that
+  # tag.
+  class ReleaseChecks
+    # Makes the checks of the release of `tagged`, the tag the run is for and
+    # the commit the run built, with `news`, the entries its changelog lists
+    # that the release before it didn't, and `publication`.
+    def initialize: (Tagged tagged, NewChanges news, Publication publication) -> void
+
+    # Checks that `github` can be asked, and that the tag is `v` plus a
+    # version. Then, unless GitHub has published the tag's release and its
+    # record is finished, checks in order that the tag is annotated, that it
+    # still points at its commit, that the commit is on trunk, or, for a patch,
+    # on the release branch of its major and minor numbers,
+    # that every job of the run but the one whose ID is `own_job_id` passed,
+    # that the changelog at the commit lists something new and calls for the
+    # tag's version, and that the publication has no problem. Returns the
+    # message of the first check that fails, having asked GitHub nothing after
+    # it, or nil when every check passes. Returns nil for a finished release
+    # whatever the run's other jobs did, since nothing is left for the run to
+    # do.
+    def problem: (_GitHub github, Integer own_job_id) -> String?
+
+    @tagged: Tagged
+    @news: NewChanges
+    @publication: Publication
+
+    private def unfinished: (_GitHub github, Integer own_job_id) -> String?
+  end
+
+  # The release of one tag, from the artifact of the CI run for that tag.
+  class Release
+    # Makes the release of `tagged`, the tag the run is for and the commit
+    # the run built, titled `title` and the tag's version, with `news`, the
+    # entries its changelog lists that the release before it didn't, and
+    # `publication`, which holds the files to publish.
+    def initialize: (tagged: Tagged, title: String, news: NewChanges, publication: Publication) -> void
+
+    # Checks the release, as ReleaseChecks#problem says.
+    def problem: (_GitHub github, Integer own_job_id) -> String?
+
+    # The tag the run is for, and the commit the run built.
+    attr_reader tagged: Tagged
+
+    # How the tag's files get to GitHub.
+    attr_reader publication: Publication
+
+    # Returns true when GitHub has a published release of the tag, which a
+    # run goes on to record, and not to publish again, once #problem has
+    # returned nil.
+    def published?: () -> bool
+
+    # Sets the outputs of a release that #published? found published, which
+    # send the run on to the record step, and says in `step`'s summary why,
+    # as RecordedTag#unfinished says. Call it once #problem has returned nil.
+    def go_on: (Step step) -> void
+
+    # Returns the requests that the release takes, held against `allowance`.
+    def requests: (GitHub::Allowance allowance) -> RequestsLeft
+
+    # Sets the outputs of the published release, and says in `step`'s
+    # summary that it is published, as Step#publish does. Then writes, as
+    # a warning and, with a period, in the summary, what NewChanges#doubt
+    # says of entries the release counts as the release before's though
+    # they were reworded since.
+    def announce: (Step step) -> void
+
+    # Deletes each draft that an earlier run left for the tag, and says on
+    # `err`, for each, that it did and its ID. Then publishes the release
+    # through `github`, with the artifact's files and, after them, a
+    # `SHA256SUMS` file that lists each under the name GitHub stored it by.
+    # A release of no files has no `SHA256SUMS`.
+    # Checks nothing: call it only once #problem has returned nil and
+    # #published? false.
+    def publish: (_GitHub github, IO | StringIO err) -> void
+
+    @tagged: Tagged
+    @title: String
+    @news: NewChanges
+    @publication: Publication
+
+    private def discard_drafts: (_GitHub github, IO | StringIO err) -> void
   end
 end

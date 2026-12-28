@@ -1,8 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "../settings_file"
-require_relative "../settings_text"
-require_relative "refusal"
 require_relative "yaml_lines"
 
 module Cutter
@@ -14,14 +11,6 @@ module Cutter
       end
 
       def text = [*@first, *body].map { "#{it}\n" }.join
-
-      def usable
-        # The workflows' own check, so that init never writes a file that they
-        # would stop on.
-        written = text
-        problem = SettingsText.new(written).problem
-        problem ? raise(Refusal, "can't write #{SettingsFile::PATH}: #{problem}") : written
-      end
 
       private
 

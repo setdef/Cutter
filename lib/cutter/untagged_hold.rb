@@ -1,0 +1,35 @@
+# frozen_string_literal: true
+
+require_relative "hold"
+require_relative "later_tag"
+require_relative "passed_jobs"
+
+module Cutter
+  class UntaggedHold
+    def initialize(env, github, tagging)
+      @env = env
+      @github = github
+      @tagging = tagging
+    end
+
+    def problem(publication)
+      # What the run built, and what else is tagged, matter only to a release
+      # it would still make.
+      return finished(publication) if publication.published?
+
+      LaterTag.new(@tagging.news, @tagging.tagged).problem(@github) || yield || unpassed(publication)
+    end
+
+    private
+
+    def unpassed(publication)
+      problem = PassedJobs.new(@github, Integer(@env.fetch("CUTTER_CHECK_RUN_ID")), @tagging.tagged.tag).problem ||
+                publication.problem
+      Hold.warning(problem) if problem
+    end
+
+    def finished(publication)
+      Hold.summary("GitHub has published #{@tagging.tagged.tag}, and its record is finished.") if publication.finished?
+    end
+  end
+end

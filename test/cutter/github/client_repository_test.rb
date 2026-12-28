@@ -17,19 +17,19 @@ class GitHubClientRepositoryTest < ClientTestCase
   def test_finds_a_commit_before_another_in_its_history
     compare(RELEASED, TAGGED, "ahead")
 
-    assert_equal :before, client.place(RELEASED, TAGGED)
+    assert client.ancestor?(RELEASED, TAGGED)
   end
 
   def test_finds_a_commit_is_no_ancestor_of_itself
     compare(TAGGED, TAGGED, "identical")
 
-    assert_nil client.place(TAGGED, TAGGED)
+    refute client.ancestor?(TAGGED, TAGGED)
   end
 
   def test_finds_a_commit_is_no_ancestor_of_one_on_another_line
     compare(RELEASED, TAGGED, "diverged")
 
-    assert_nil client.place(RELEASED, TAGGED)
+    refute client.ancestor?(RELEASED, TAGGED)
   end
 
   def test_finds_a_commit_before_a_branchs_tip

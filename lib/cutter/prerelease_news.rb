@@ -5,8 +5,8 @@ require_relative "version"
 
 module Cutter
   class PrereleaseNews < NewChanges
-    def initialize(full, tags)
-      super(full.changelog, full.history.among(tags))
+    def initialize(changelog, history, full, tags)
+      super(changelog, history)
       @full = full
       @tags = tags
     end

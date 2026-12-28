@@ -34,7 +34,7 @@ class LintListedChangelogsTest < LintTestCase
   end
 
   def test_checks_the_default_changelog_for_settings_of_the_build_cop_alone
-    add(SETTINGS => "per-push-workflow: x.yml\n")
+    add(SETTINGS => "build-cop:\n  days: 3\n")
     remove("CHANGELOG.md")
 
     assert_equal "CHANGELOG.md: does not exist\n1 problem in 1 file.\n", lint[1]

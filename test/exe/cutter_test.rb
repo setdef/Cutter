@@ -15,10 +15,10 @@ class CutterExecutableTest < Minitest::Test
   end
 
   def test_lints_a_project_with_the_standard_library_alone
-    files = { ".config/cutter.yml" => "trunk: 3\n", "CHANGELOG.md" => "## [Unreleased]\n" }
+    files = { ".config/cutter.yml" => "title: 3\n", "CHANGELOG.md" => "## [Unreleased]\n" }
     out, err, status = ScratchRepository.open(files) { ChildRuby.capture({}, EXE, "lint", "-C", it, stdin_data: "") }
 
-    assert_equal [".config/cutter.yml:1:1: trunk is not a string\n1 problem in 1 file.\n", "", 1],
+    assert_equal [".config/cutter.yml:1:1: title is not a string\n1 problem in 1 file.\n", "", 1],
                  [out, err, status.exitstatus]
   end
 

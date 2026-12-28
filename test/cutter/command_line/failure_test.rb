@@ -11,7 +11,7 @@ class CommandLineFailureTest < CutterTestCase
   end
 
   def test_names_an_unexpected_error_in_one_line_and_says_to_run_with_debug
-    answering { raise "the settings say trunk: Invoice" }
+    answering { raise "the settings say title: Invoice" }
 
     assert_equal [2, "", "cutter: an unexpected RuntimeError stopped it; run it again with --debug\n"], cutter("boom")
   end

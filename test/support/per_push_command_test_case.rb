@@ -4,14 +4,15 @@ require "support/build_cop_command_test_case"
 require "support/per_push_test_case"
 
 class PerPushCommandTestCase < BuildCopCommandTestCase
+  PER_PUSH = { "CUTTER_PER_PUSH_WORKFLOW" => "per-push.yml" }.freeze
+  REVERTING = PER_PUSH.merge("CUTTER_REVERT" => "true").freeze
   Attempt = Cutter::BuildCop::Attempt
   # The per-push workflow failed twice on BROKE, after it passed on PASSED.
   RED = [PerPushTestCase.again(12, BROKE, "failure"), PerPushTestCase.ci_run(11, PASSED, "success")].freeze
 
   def initialize(name)
     super
-    hold(jobs: { 2 => [TEST], 11 => [], 12 => [TEST] }, pushes: { "per-push.yml" => { "trunk" => RED, **TRIED } },
-         settings: "per-push-workflow: per-push.yml\n")
+    hold(jobs: { 2 => [TEST], 11 => [], 12 => [TEST] }, pushes: { "per-push.yml" => { "trunk" => RED, **TRIED } })
   end
 
   private

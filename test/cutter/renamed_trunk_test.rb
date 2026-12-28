@@ -14,6 +14,15 @@ class RenamedTrunkTest < Minitest::Test
     assert_equal([true, true, false], %w[main release/1.0 trunk].map { RenamedProject.previewed.include?(it) })
   end
 
+  def test_lists_the_named_branch_among_those_it_previews
+    assert_equal "main or a release/X.Y branch", RenamedProject.previewed.to_s
+  end
+
+  def test_lists_the_named_branch_beside_the_packages_release_branches
+    assert_equal "main, a release/X.Y branch, or invoice/release/X.Y",
+                 RenamedProject.previewed("invoice/ CHANGELOG.md").to_s
+  end
+
   def test_releases_a_tag_on_the_named_branch
     assert_equal "main", RenamedProject.branch(PROJECT.tag("v0.4.0"), "main").name
   end

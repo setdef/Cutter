@@ -7,28 +7,28 @@ require "support/canned_build_cop"
 require "support/canned_issues"
 require "support/refused_push"
 
-# A kind of run of exe/build-cop: the token on standard
+# A kind of run of exe/build-cop: whether it reverts, the token on standard
 # input, whether it has a GitHub App, the file GitHub says the commit that
 # broke trunk changes, and more of its environment.
-BuildCopKind = Data.define(:token, :app, :file, :more)
+BuildCopKind = Data.define(:revert, :token, :app, :file, :more)
 
 class BuildCopKind
   CODE = "lib/invoice.rb"
   WORKFLOW = ".github/workflows/ci.yml"
   TOKEN = "secret-token"
 
-  def self.plain(token) = new(token, false, CODE)
+  def self.plain(revert, token) = new(revert, token, false, CODE)
 
-  def self.with_app(file) = new(TOKEN, true, file)
+  def self.with_app(revert, file) = new(revert, TOKEN, true, file)
 
-  def self.of_workflow_change = new(TOKEN, false, WORKFLOW)
+  def self.of_workflow_change(revert) = new(revert, TOKEN, false, WORKFLOW)
 
   def self.filing
     # A run that reports a workflow change, with issues on.
-    new(TOKEN, false, WORKFLOW, { "CUTTER_ISSUES" => "true" })
+    new(true, TOKEN, false, WORKFLOW, { "CUTTER_ISSUES" => "true" })
   end
 
-  def initialize(token:, app:, file:, more: {}) = super
+  def initialize(revert:, token:, app:, file:, more: {}) = super
 
   def self.run(kind, stand_in)
     # Gives what BuildCopRun holds of the run.

@@ -9,10 +9,10 @@ class NpmAccountShellTest < NpmShellTestCase
     assert_equal "Cutter: npm trust list invoice, to #{URL}\n", log.string
   end
 
-  def test_shows_the_name_of_a_file_and_not_its_folder
-    with_npm { it.run(["publish", File.expand_path("invoice-0.4.0.tgz")]) }
+  def test_shows_no_folder_of_a_placeholder
+    with_npm { it.run(["publish", File.expand_path("x")]) }
 
-    assert_equal "Cutter: npm publish invoice-0.4.0.tgz, to #{URL}\n", log.string
+    assert_equal "Cutter: npm publish PLACEHOLDER, to #{URL}\n", log.string
   end
 
   def test_reads_what_npm_answers

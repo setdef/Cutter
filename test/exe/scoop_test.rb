@@ -16,11 +16,11 @@ class ScoopScriptTest < Minitest::Test
   end
 
   def test_gives_pwsh_no_variable_of_the_jobs
-    refute_match(/GITHUB|CUTTER_|TOKEN|PRIVATE KEY/, ScoopRun.run.brewed.gsub(/^\S*-NoProfile.*$/, ""))
+    refute_match(/GITHUB|CUTTER_|TOKEN|private-half/, ScoopRun.run.brewed.gsub(/^\S*-NoProfile.*$/, ""))
   end
 
   def test_never_writes_the_token_or_the_key
-    refute_match(/run-token|PRIVATE KEY/, ScoopRun.run.output)
+    refute_match(/run-token|private-half/, ScoopRun.run.output)
   end
 
   def test_files_an_issue_for_a_bucket_that_github_doesnt_show

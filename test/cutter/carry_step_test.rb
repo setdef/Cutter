@@ -27,7 +27,7 @@ class CarryStepTest < CarryStepTestCase
 
     published
 
-    assert_equal [["Fixes wait for `release/1.0`"], []], desk.settled
+    assert_equal [["`release/1.0` is red, and fixes wait for it"], []], desk.settled
   end
 
   def test_warns_and_succeeds_when_github_fails
@@ -38,9 +38,9 @@ class CarryStepTest < CarryStepTestCase
   end
 
   def test_carries_nothing_and_warns_when_cutter_cant_use_the_settings_file
-    hold(settings: "changelog: 1\n")
+    hold(settings: "title: 1\n")
 
-    assert_equal [0, "Cutter can't use .config/cutter.yml at 4f2a9c1: changelog is not a string\n"], published
+    assert_equal [0, "Cutter can't use .config/cutter.yml at 4f2a9c1: title is not a string\n"], published
   end
 
   def test_carries_onto_each_line_of_the_packages_the_settings_file_gives

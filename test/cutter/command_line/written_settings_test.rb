@@ -20,9 +20,15 @@ class WrittenSettingsTest < Minitest::Test
     { "changelog" => "my docs/CHANGELOG.md" },
     { "packages" => [{ "prefix" => "invoice/", "changelog" => "gems/invoice/CHANGELOG.md" },
                      { "prefix" => "@acme/receipt@", "changelog" => "CHANGELOG.md" }] },
-    { "record-command" => "bundle exec rake version\nbundle install\n", "trunk" => "main" },
-    { "backports" => { "before-1.0" => true, "fixed" => [{ "newest-minors" => 2 }], "security" => [] } },
-    *STRINGS.map { { "record-command" => it, "per-push-workflow" => it } }
+    { "record-command" => "bundle exec rake version\nbundle install\n", "release-without-tag" => false },
+    { "title" => "Invoice", "build-cop" => { "branches" => ["trunk", "release/*"], "per-push-workflow" => "p.yml",
+                                             "days" => 0.5 } },
+    { "build-cop" => { "branches" => [], "days" => 400 } },
+    { "build-cop" => { "days" => 100.0 } },
+    { "build-cop" => {} },
+    { "build-cop" => { "days" => 1.0e-05 } },
+    *STRINGS.map { { "title" => it } },
+    *STRINGS.map { { "record-command" => it, "build-cop" => { "per-push-workflow" => it } } }
   ].freeze
 
   def initialize(name)
@@ -36,7 +42,7 @@ class WrittenSettingsTest < Minitest::Test
   end
 
   def test_writes_random_strings_that_read_back
-    200.times { assert_reads_back({ "record-command" => random_text }) }
+    200.times { assert_reads_back({ "title" => random_text }) }
   end
 
   def test_starts_with_the_line_it_is_given

@@ -13,6 +13,9 @@ module Cutter
       @declaration = declaration
     end
 
+    # @dynamic pattern
+    attr_reader :pattern
+
     def key = @place.to_s
 
     def steps = @place.steps

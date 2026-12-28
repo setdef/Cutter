@@ -14,6 +14,10 @@ class TreeEntryTest < Minitest::Test
     assert_equal %w[100644 blob], FILE.kind
   end
 
+  def test_is_a_folder_only_as_a_tree
+    assert_equal [false, true], [FILE.folder?, Cutter::TreeEntry.new("040000", "tree", "a" * 40).folder?]
+  end
+
   def test_is_a_file_only_as_a_blob
     assert_equal [true, false], [FILE.blob?, Cutter::TreeEntry.new("160000", "commit", "a" * 40).blob?]
   end

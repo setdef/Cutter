@@ -10,8 +10,9 @@ class PrereleaseNewsTest < Minitest::Test
     assert_equal %w[Added Changed], PrereleaseScenario.news(PrereleaseScenario.three).changes.map(&:heading)
   end
 
-  def test_finds_what_is_new_since_the_last_pre_release
-    assert_nil PrereleaseScenario.problem(PrereleaseScenario.three)
+  def test_counts_what_is_new_since_the_last_pre_release
+    assert_equal "1 new entry under Unreleased, under Added",
+                 PrereleaseScenario.news(PrereleaseScenario.three).described
   end
 
   def test_lists_nothing_new_since_the_last_pre_release

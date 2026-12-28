@@ -4,11 +4,12 @@ require_relative "bisection"
 require_relative "ci_run"
 require_relative "failed_jobs"
 require_relative "failure"
-require_relative "green_branch"
 require_relative "judgment"
+require_relative "leftovers"
 require_relative "quiet"
 require_relative "reach"
 require_relative "run_list"
+require_relative "tidied"
 require_relative "unbased"
 require_relative "untested"
 
@@ -38,8 +39,6 @@ module Cutter
         step
       end
 
-      def quiet = self.class::QUIET.new(@name)
-
       def claim(github) = @trials.claim(self, github)
 
       def judge(failure) = (failed_jobs(failure) || Unbased.new(failure)).decision
@@ -57,14 +56,15 @@ module Cutter
         # replaced, neither passed nor failed, so its commits belong to the
         # next run that did.
         run = @runs.newest { settle(it, github) }
-        return quiet.unread unless run
-
-        return GreenBranch.new(self, run, github).decision unless run.failed?
-
-        Judgment.of_newest(Failure.new(self, run, github, clones), github).decision
+        run&.failed? ? Judgment.new(Failure.new(self, run, github, clones)).decision : undisturbed(run, github)
       end
 
       def failed_jobs(failure) = @runs.pass_before(failure.run)&.then { FailedJobs.new(failure, failure.settle(it)) }
+
+      def undisturbed(run, github)
+        quiet = self.class::QUIET.new(@name)
+        run ? Tidied.of(quiet.green(run), Leftovers.new(self, github).trials) : quiet.unread
+      end
     end
   end
 end

@@ -9,7 +9,8 @@ module BuildCopChild
   # The token goes in on standard input, and a GitHub App's key after it; the
   # token and the key in the environment are different ones, which the run
   # must not read.
-  INPUTS = { "CUTTER_WORKFLOW" => "ci.yml", "CUTTER_GITHUB_TOKEN" => "from-environment",
+  INPUTS = { "CUTTER_CI_WORKFLOW" => "ci.yml", "CUTTER_BRANCHES" => "trunk", "CUTTER_DAYS" => "3",
+             "CUTTER_PER_PUSH_WORKFLOW" => "", "CUTTER_GITHUB_TOKEN" => "from-environment",
              "CUTTER_APP_PRIVATE_KEY" => "key-from-environment" }.freeze
   # The files a run writes: its outputs, its summary, and each command git
   # ran, with its arguments, which git writes to the file GIT_TRACE2 names.
@@ -25,7 +26,7 @@ module BuildCopChild
 
   def self.environment(api_url, server_url, key)
     INPUTS.merge("GITHUB_API_URL" => api_url, "GITHUB_SERVER_URL" => server_url,
-                 "CUTTER_APP_ID" => key.app ? "1234" : "", **key.more)
+                 "CUTTER_REVERT" => key.revert.to_s, "CUTTER_APP_ID" => key.app ? "1234" : "", **key.more)
   end
 
   def self.traced(env)

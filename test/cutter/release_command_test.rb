@@ -1,80 +1,35 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require "support/release_command_test_case"
+require "support/releases_output"
+require "support/command_test_case"
 
-class ReleaseCommandTest < ReleaseCommandTestCase
-  def test_tags_the_commit_that_prepare_made_and_publishes_its_release
-    assert_equal 0, release
-    assert_equal [[["v0.4.0", PREPARED]], [["v0.4.0", "invoice 0.4.0"]]],
-                 [created, github.published.map { [it.tag, it.title] }]
+class ReleaseCommandTest < CommandTestCase
+  def test_succeeds_when_it_publishes
+    assert_equal 0, run_with
   end
 
-  def test_takes_the_notes_from_the_dated_section
-    release
+  def test_sets_the_outputs_of_what_it_published
+    run_with
 
-    assert_equal InvoiceChangelog::RECORDED.lines.drop(4).join, github.published.fetch(0).page.notes
+    assert_equal ReleasesOutput.published("v0.4.0"), outputs
   end
 
-  def test_publishes_the_files_that_the_run_built
-    release
+  def test_says_in_the_summary_what_it_published
+    run_with
 
-    assert_equal %w[SHA256SUMS invoice-0.4.0.gem], github.published.fetch(0).assets.keys.sort
+    assert_equal "Published the release v0.4.0 of #{SHA}.\n", summary
   end
 
-  def test_tells_later_jobs_what_it_released
-    release
+  def test_titles_the_release_with_its_title
+    run_with
 
-    assert_equal ["true", PREPARED, "0.4.0", "v0.4.0",
-                  JSON.generate({ "" => { tag: "v0.4.0", version: "0.4.0", commit: PREPARED } })],
-                 outputs.values_at("published", "commit", "version", "tag", "releases")
+    assert_equal ["Invoice 0.4.0"], github.published.map(&:title)
   end
 
-  def test_releases_nothing_when_prepare_made_no_commit
-    assert_equal 0, release({}, note: nil)
-    assert_nothing_out("Nothing to release")
-  end
+  def test_titles_the_release_with_the_repositorys_name_when_no_title_is_given
+    run_with("CUTTER_TITLE" => "")
 
-  def test_releases_nothing_when_another_job_failed
-    held(jobs: [Cutter::Job.new(1, "test", "failure"), PASSED.last])
-
-    assert_equal 0, release
-    assert_nothing_out("test did not pass in this run, so v0.4.0 is not released")
-  end
-
-  def test_releases_nothing_once_somebody_reverts_cutters_commit
-    held(trunk: [RELEASED, PREPARED, LATER], messages: { LATER => "revert: x\n\nThis reverts commit #{PREPARED}." })
-
-    assert_equal 0, release
-    assert_nothing_out("d00d1e5 reverts Cutter's commit")
-  end
-
-  def test_fails_when_the_run_built_no_files
-    # A build that makes nothing is the commit's fault, which the build cop
-    # settles.
-    assert_equal 1, release({ "CUTTER_ARTIFACT_PATH" => "/nowhere" })
-    assert_nothing_out("this run uploaded no artifact named release")
-  end
-
-  def test_goes_on_from_the_tag_that_an_earlier_try_made
-    held(tags: { "v0.3.2" => RELEASED, "v0.4.0" => PREPARED })
-    release
-
-    assert_equal [[], ["v0.4.0"]], [created, github.published.map(&:tag)]
-  end
-
-  def test_deletes_the_draft_that_an_earlier_try_left
-    held(drafts: { "v0.4.0" => [41] })
-    release
-    requests = github.requests
-
-    assert_operator requests.index(:discard_drafts), :<, requests.index(github.published.first)
-  end
-
-  def test_publishes_nothing_twice
-    held(tags: { "v0.3.2" => RELEASED, "v0.4.0" => PREPARED }, releases: %w[v0.3.2 v0.4.0])
-    release
-
-    assert_equal [[], [], "true"], [created, github.published, outputs.fetch("published")]
+    assert_equal ["invoice 0.4.0"], github.published.map(&:title)
   end
 end

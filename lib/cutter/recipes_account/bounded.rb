@@ -3,9 +3,6 @@
 module Cutter
   module RecipesAccount
     class Bounded
-      # How many seconds the last words of a program that was ended get.
-      GRACE = 1
-
       # @dynamic ended_after
       attr_reader :ended_after
 
@@ -25,8 +22,6 @@ module Cutter
         # it is 0.
         false
       end
-
-      def grace = @ended_after && GRACE
     end
   end
 end

@@ -36,7 +36,7 @@ module Cutter
       private
 
       def called(name)
-        jobs = WorkflowFile.new(@root, name, "connect").jobs.values
+        jobs = WorkflowFile.new(@root, name, "connect").jobs.values.grep(Hash)
         jobs.select { @sought.in?(it) }
             .map { ConnectedJob.new(name, environment(name, it), it) }
       end

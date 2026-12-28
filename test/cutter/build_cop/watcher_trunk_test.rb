@@ -25,6 +25,6 @@ class BuildCopWatcherTrunkTest < WatcherTestCase
   def test_asks_again_for_the_mainline_branch_after_a_5xx_answer
     github = Unsteady.following("main", "trunk: main\n")
 
-    assert_equal [0, AGAIN, ["main"]], [watch(github), github.starts, github.looked]
+    assert_equal [0, AGAIN, ["main"]], [watch(github, "CUTTER_BRANCHES" => ""), github.starts, github.looked]
   end
 end

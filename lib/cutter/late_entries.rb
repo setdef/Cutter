@@ -22,6 +22,8 @@ module Cutter
       stated.select { it.gained?(earlier, @changelog) }.map(&:entry)
     end
 
+    def counted = stated.map { it.counted(@changelog) }
+
     def doubted = split.last
 
     private

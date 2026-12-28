@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: proposed
 date: 2026-12-27
 deciders: "The maintainer decided this, and the decision cannot be overridden without them."
 ---
@@ -72,15 +72,7 @@ Confidence: a person can release this way with one GitHub Actions run. For Ratat
 
 ### Confirmation
 
-These tests fail when the code departs from the decision:
-
-* [`test/cutter/prepare_command_test.rb`](../../../test/cutter/prepare_command_test.rb), when Cutter's commit isn't on the branch's newest one, or lacks the version number or the dated heading, and [`test/cutter/prepare_command_trouble_test.rb`](../../../test/cutter/prepare_command_trouble_test.rb), when it lacks what the `record-command` changes, or is made though the command failed.
-* [`test/cutter/prepare_command_hold_test.rb`](../../../test/cutter/prepare_command_hold_test.rb), when Cutter starts a version while the branch is red, or while the previous version is neither tagged nor undone.
-* `test_leaves_the_changelog_of_a_beta_as_it_is`, in [`test/cutter/prepare_command_kinds_test.rb`](../../../test/cutter/prepare_command_kinds_test.rb), when a pre-release gets a heading.
-* [`test/cutter/release_command_test.rb`](../../../test/cutter/release_command_test.rb), when a commit is tagged before every other job of its run passed, or once somebody has reverted it.
-* [`test/cutter/build_cop/taken_back_test.rb`](../../../test/cutter/build_cop/taken_back_test.rb) and [`test/cutter/build_cop/clone_own_commit_test.rb`](../../../test/cutter/build_cop/clone_own_commit_test.rb), when the build cop reverts another commit before Cutter's, or can't undo Cutter's beside an entry that somebody added since.
-* `test_copies_the_dated_section_of_an_older_version_to_trunk` and `test_moves_stable_from_1_0_0_on_whatever_is_on_it`, in [`test/cutter/release_command_after_test.rb`](../../../test/cutter/release_command_after_test.rb), when trunk doesn't get a backport's section, or `stable` doesn't follow the highest release.
-* [`test/exe/prepare_test.rb`](../../../test/exe/prepare_test.rb), when the script, with git and a server for it, doesn't push that one commit.
+No test checks this decision yet. Cutter still works as [ADR 0026](0026-a-run-releases-a-commit-of-cutters-made-on-the-one-it-tested-with-nothing-but-the-version-written-only-where-the-project-asks-for-it.md) describes, and today's tests fail when it doesn't.
 
 ## More Information
 

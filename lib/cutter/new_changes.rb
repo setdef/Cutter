@@ -11,14 +11,16 @@ module Cutter
   class NewChanges
     include ReleasesBefore
 
+    def self.at(github, project, commit) = project.news_at(github, commit)
+
     def initialize(changelog, history)
       @changelog = changelog
       @history = history
       @since = nil
     end
 
-    # @dynamic changelog, history
-    attr_reader :changelog, :history
+    # @dynamic history
+    attr_reader :history
 
     def problem = unreadable || since.nothing_new
 
@@ -33,7 +35,11 @@ module Cutter
       tag.equal?(released) ? changes : since_release(tag).fresh
     end
 
+    def doubt = since.doubt
+
     def doubted = since.doubted
+
+    def described = since.described
 
     def commit = @history.commit
 

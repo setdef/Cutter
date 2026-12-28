@@ -7,50 +7,55 @@ class ReleaseWorkflowTest < Minitest::Test
   WORKFLOW = YAML.safe_load_file(File.expand_path("../../.github/workflows/release.yml", __dir__)).freeze
   CALL = WORKFLOW.fetch(true).fetch("workflow_call")
   JOB = WORKFLOW.fetch("jobs").fetch("release")
-  STEPS = JOB.fetch("steps").to_h { [it["name"], it] }.freeze
-  # The steps that run Cutter's Ruby with a token.
-  OWN = STEPS.values_at("Release", "Backport fixes").freeze
+  # The steps that run Cutter's Ruby, by their names.
+  STEPS = JOB.fetch("steps").to_h { [it["name"], it] }
 
-  def test_takes_the_artifact_and_the_app_and_no_other_input
-    assert_equal({ "artifact" => [false, ""], "app-id" => [false, ""], "app-environment" => [false, ""] },
-                 CALL.fetch("inputs").transform_values { it.values_at("required", "default") })
+  def test_takes_the_build_cops_app_inputs_which_a_caller_may_leave_out
+    inputs = CALL.fetch("inputs").values_at("app-id", "app-environment")
+                 .map { it.values_at("required", "type", "default") }
+
+    assert_equal [[false, "string", ""]] * 2, inputs
   end
 
-  def test_hands_the_token_and_the_key_to_ruby_on_standard_input_and_out_of_its_environment
-    scripts = %w[release carry].map do |name|
-      "printf '%s\\n%s' \"$CUTTER_GITHUB_TOKEN\" \"$CUTTER_APP_PRIVATE_KEY\" | " \
-        "env -u CUTTER_GITHUB_TOKEN -u CUTTER_APP_PRIVATE_KEY ruby cutter/exe/#{name}"
-    end
-
-    assert_equal(scripts, OWN.map { it.fetch("run") })
+  def test_takes_an_apps_private_key_as_a_secret_a_caller_may_leave_out
+    assert_equal({ "required" => false }, CALL.fetch("secrets").fetch("app-private-key").except("description"))
   end
 
-  def test_gives_each_step_the_default_branchs_name_the_app_and_leave_to_file_issues
-    given = ["${{ github.event.repository.default_branch }}", "${{ inputs.app-id }}", "true"]
+  def test_the_release_job_names_that_environment_and_creates_no_deployment_for_it
+    # An environment's branch rules refuse a pull request's run, which needs no key.
+    name = "${{ github.event_name != 'pull_request' && inputs.app-environment || '' }}"
 
-    assert_equal([given] * 2,
-                 OWN.map { it.fetch("env").values_at("CUTTER_DEFAULT_BRANCH", "CUTTER_APP_ID", "CUTTER_ISSUES") })
+    assert_equal({ "name" => name, "deployment" => false }, JOB.fetch("environment"))
   end
 
-  def test_keeps_every_run_that_may_release_in_one_group_and_cancels_none
-    group = JOB.fetch("concurrency")
-
-    assert_match(/\|\| 'cutter-release' \}\}\z/, group.fetch("group"))
-    assert_equal [false, "max"], group.values_at("cancel-in-progress", "queue")
+  def test_hands_the_token_and_the_key_to_the_record_step_on_standard_input_and_out_of_its_environment
+    assert_equal "printf '%s\\n%s' \"$CUTTER_GITHUB_TOKEN\" \"$CUTTER_APP_PRIVATE_KEY\" | " \
+                 "env -u CUTTER_GITHUB_TOKEN -u CUTTER_APP_PRIVATE_KEY ruby cutter/exe/record",
+                 STEPS.fetch("Record the release").fetch("run")
   end
 
-  def test_downloads_the_files_only_when_the_caller_gave_an_artifact
-    # With neither a name nor a pattern, the action takes every artifact.
-    assert_match(/ && inputs\.artifact != ''\z/, STEPS.fetch("Download the files for the release").fetch("if"))
+  def test_hands_the_record_step_the_release_that_the_release_step_found_unfinished
+    env = STEPS.fetch("Record the release").fetch("env")
+
+    assert_equal ["${{ steps.release.outputs.record-tag }}", "${{ steps.release.outputs.record-commit }}"],
+                 env.values_at("CUTTER_RECORD_TAG", "CUTTER_RECORD_COMMIT")
   end
 
-  def test_tells_its_caller_that_it_published_nothing_when_the_release_step_didnt_run
-    assert_equal ["${{ steps.release.outputs.published || 'false' }}", "${{ steps.release.outputs.releases || '{}' }}"],
-                 JOB.fetch("outputs").values_at("published", "releases")
+  def test_hands_the_token_and_the_key_to_the_release_step_on_standard_input_and_out_of_its_environment
+    assert_equal "printf '%s\\n%s' \"$CUTTER_GITHUB_TOKEN\" \"$CUTTER_APP_PRIVATE_KEY\" | " \
+                 "env -u CUTTER_GITHUB_TOKEN -u CUTTER_APP_PRIVATE_KEY ruby cutter/exe/release",
+                 STEPS.fetch("Release").fetch("run")
   end
 
-  def test_backports_after_a_release_and_in_a_run_of_a_release_branch
-    assert_equal "steps.release.outputs.published == 'true' || github.event_name != 'pull_request' && " \
-                 "github.ref_type == 'branch' && contains(github.ref_name, 'release/')", OWN.last.fetch("if")
+  def test_gives_both_steps_the_app_and_its_key
+    keys = STEPS.values_at("Release", "Record the release")
+                .map { it.fetch("env").values_at("CUTTER_APP_ID", "CUTTER_APP_PRIVATE_KEY") }
+
+    assert_equal [["${{ inputs.app-id }}", "${{ secrets.app-private-key }}"]] * 2, keys
+  end
+
+  def test_gives_its_caller_the_releases_and_an_empty_object_when_it_published_none
+    assert_equal ["${{ jobs.release.outputs.releases }}", "${{ steps.release.outputs.releases || '{}' }}"],
+                 [CALL.fetch("outputs").fetch("releases").fetch("value"), JOB.fetch("outputs").fetch("releases")]
   end
 end

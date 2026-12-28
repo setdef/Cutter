@@ -2,6 +2,7 @@
 
 require "test_helper"
 require "support/workflow_revert_test_case"
+require "cutter/build_cop/idle"
 
 class BuildCopAppRevertTakeTest < WorkflowRevertTestCase
   def initialize(name)
@@ -38,5 +39,9 @@ class BuildCopAppRevertTakeTest < WorkflowRevertTestCase
     refuse
 
     assert_equal [["revert", FakeClones::WORKFLOWS], [:push]], [taken, pushes]
+  end
+
+  def test_pushes_nothing_without_revert
+    assert_equal [nil, []], [decision.take(Cutter::BuildCop::Idle.new), pushes]
   end
 end

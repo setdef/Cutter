@@ -19,7 +19,7 @@ module Cutter
         # What the clone lacks shows before anything asks the network.
         raise Contract.settings(project.name) if account.empty?
 
-        new(account, job(project))
+        new(account, job(project), project.reverts?)
       end
 
       def self.job(project)
@@ -28,16 +28,17 @@ module Cutter
         raise Contract.job($ERROR_INFO), cause: nil
       end
 
-      def initialize(account, job)
+      def initialize(account, job, heard)
         @account = account
         @job = job
+        @heard = heard
         @secret = CommandLine::NamedSecret.new(job, "account-token", "WINGET_TOKEN").name
         raise CommandLine::Refusal, format(OPEN, job.place) if job.environment.empty?
       end
 
       def setup(project)
         Setup.new(project:, workflow: @job.workflow, environment: @job.environment, secret: @secret,
-                  account: @account)
+                  account: @account, heard: @heard)
       end
     end
   end

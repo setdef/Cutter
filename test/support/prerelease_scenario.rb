@@ -4,7 +4,6 @@ require "support/fake_github"
 require "support/invoice_repository"
 require "cutter/changelog_calls"
 require "cutter/project"
-require "cutter/project_news"
 require "cutter/tag_form"
 
 module PrereleaseScenario
@@ -41,7 +40,7 @@ module PrereleaseScenario
                                               files: InvoiceRepository::HELD.fetch(:files).merge(THREE, files))
   end
 
-  def self.news(github, tag = nil) = Cutter::ProjectNews.new(github, PROJECT).at(InvoiceRepository::TAGGED, tag)
+  def self.news(github, tag = nil) = PROJECT.news_at(github, InvoiceRepository::TAGGED, tag)
 
   def self.called(github) = Cutter::ChangelogCalls.of(news(github)).version.to_s
 

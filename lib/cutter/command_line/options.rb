@@ -27,11 +27,11 @@ module Cutter
 
       def places? = @chosen.key?(:places)
 
+      def force? = @chosen.key?(:force)
+
       def dry_run? = @chosen.key?(:dry_run)
 
-      def answers
-        Answers.new(@chosen[:changelog], Array(@chosen[:package]), @chosen[:workflow], @chosen.key?(:no_input))
-      end
+      def answers = Answers.new(@chosen[:changelog], Array(@chosen[:package]), @chosen.key?(:no_input))
 
       def beyond(keys) = @chosen.keys - keys
     end

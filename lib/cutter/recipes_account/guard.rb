@@ -18,8 +18,8 @@ module Cutter
 
       def task(rules)
         shown = rules.map { it.fetch(:name) }.join(", ")
-        todo = "make it, for runs of #{shown} alone"
-        Task.new("environment #{@environment.name}", todo, "only those runs may use it") { set(rules) }
+        todo = "make or limit it for runs of #{shown} alone, unless it has branch rules"
+        Task.new("environment #{@environment.name}", todo, "it has branch rules") { set(rules) }
       end
 
       def set(rules)

@@ -13,11 +13,14 @@ module Cutter
       @file = BranchFile.new(checkout, path)
       @record = record
       @log = log
+      @doubt = []
     end
 
-    def source = "the changelog"
+    # @dynamic doubt
+    attr_reader :doubt
 
     def write
+      @doubt = []
       text = @file.read
       text ? write_text(text) : "#{@file} is not a file"
     end
@@ -44,6 +47,7 @@ module Cutter
       return "#{@file} #{problem}" if problem
 
       @file.write(recorded.to_s)
+      @doubt = recorded.doubt(@file.to_s)
       nil
     end
   end

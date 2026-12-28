@@ -6,8 +6,8 @@ module Cutter
   class ProjectEntries
     # The most files the entries of one settings file match together. Each
     # costs a request, and a version is released by two runs that read them
-    # all, within an hour in which GitHub allows a repository's runs 1,000
-    # requests together.
+    # all, or three with the proven-commit workflow, within an hour in which
+    # GitHub allows a repository's runs 1,000 requests together.
     MOST = 200
 
     def initialize(entries = [], all = entries)

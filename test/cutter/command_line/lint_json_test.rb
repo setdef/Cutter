@@ -5,19 +5,19 @@ require "json"
 require "support/lint_test_case"
 
 class LintJsonTest < LintTestCase
-  EMPTY = { "files" => ["CHANGELOG.md"], "problems" => [], "places" => nil }.freeze
+  EMPTY = { "files" => ["CHANGELOG.md"], "problems" => [], "entries" => [], "places" => nil }.freeze
 
   def test_writes_one_json_document_of_the_files_and_the_problems
     add(SETTINGS => "changelog: docs/CHANGES.md\n")
 
     assert_equal({ "files" => [".config/cutter.yml", "docs/CHANGES.md"],
                    "problems" => [{ "file" => "docs/CHANGES.md", "line" => nil, "column" => nil,
-                                    "message" => "does not exist" }], "places" => nil },
+                                    "message" => "does not exist" }], "entries" => [], "places" => nil },
                  JSON.parse(lint("--format", "json")[1]))
   end
 
   def test_exits_as_the_text_does
-    add(SETTINGS => "trunk: 3\n")
+    add(SETTINGS => "title: 3\n")
 
     assert_equal [1, ""], lint("--json").values_at(0, 2)
   end

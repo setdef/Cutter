@@ -13,7 +13,6 @@ class FakeCI
   Created = Data.define(:branch, :commit)
   AppCreated = Data.define(:branch, :commit)
   Deleted = Data.define(:branch)
-  Branch = Data.define(:commit)
 
   attr_reader :requests
 
@@ -29,16 +28,9 @@ class FakeCI
 
   def problem = nil
 
-  def file(_path, _commit) = @held.settings
-
-  def branch(name)
-    # A test of a renamed branch gives the names of those that are there.
-    Branch.new((name if held.names.include?(name)))
-  end
+  def file(_path, _commit) = nil
 
   def app? = @held.app
-
-  def tags = @held.tags
 
   def runs(workflow, since)
     @requests << Listed.new(workflow, since)
@@ -53,7 +45,10 @@ class FakeCI
 
   def commits(base, head)
     @requests << :commits
-    @held.between(base, head)
+    after = after(base)
+    # A head that isn't after the base has no commits the base lacks.
+    tip = tips.fetch(head, head)
+    after.take((after.index { it.sha == tip } || -1) + 1)
   end
 
   def changed_files(commit)
@@ -70,4 +65,8 @@ class FakeCI
   private
 
   attr_reader :held
+
+  def after(base) = @held.trunk.drop_while { it.sha != base }.drop(1)
+
+  def tips = { "trunk" => @held.trunk.last.sha }
 end

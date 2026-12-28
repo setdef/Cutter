@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "cutter/anonymous"
-require "cutter/homebrew/audit"
 require "cutter/homebrew/channel"
 require "cutter/homebrew/taps"
 require "support/fake_brew"
@@ -19,9 +18,7 @@ class TapTestCase < RecipeTestCase
   def self.place(server, given)
     faults, key = given.values_at(:faults, :key)
     folder = File.join(File.dirname(server.url), "checkouts")
-    taps = Cutter::Homebrew::Taps.new(server, given.fetch(:audits) { TapTestCase.audits(folder, faults) }, folder)
+    taps = Cutter::Homebrew::Taps.new(server, FakeBrew.new(folder, &faults), folder)
     Cutter::Recipes::Place.new(Cutter::Homebrew::CHANNEL, RecipesRun::REPOSITORY, taps, key)
   end
-
-  def self.audits(folder, faults) = ->(tap) { Cutter::Homebrew::Audit.new(FakeBrew.new(folder, &faults), tap) }
 end

@@ -10,12 +10,11 @@ BuildCopWatchRun = Data.define(:status, :out, :requests)
 
 class BuildCopWatchRun
   EXE = File.expand_path("../../exe/build-cop-watch", __dir__)
-  # The commit of the run that the build cop started.
-  STARTED = ("7" * 40).freeze
   DISPATCH = "POST #{CannedRelease::REPO}/actions/workflows/build-cop.yml/dispatches".freeze
   # The token goes in on standard input; the one in the environment is a
   # different one, which the run must not read.
-  INPUTS = { "CUTTER_WORKFLOW" => "ci.yml", "CUTTER_CALLER_REF" => "trunk", "CUTTER_GITHUB_TOKEN" => "from-environment",
+  INPUTS = { "CUTTER_CI_WORKFLOW" => "ci.yml", "CUTTER_PER_PUSH_WORKFLOW" => "", "CUTTER_BRANCHES" => "trunk",
+             "CUTTER_DAYS" => "3", "CUTTER_CALLER_REF" => "trunk", "CUTTER_GITHUB_TOKEN" => "from-environment",
              "CUTTER_CALLER_WORKFLOW" => "acme/invoice/.github/workflows/build-cop.yml@refs/heads/trunk" }.freeze
   # A run gives the same result each time, so each kind of run happens once
   # for all the tests that read it.
@@ -34,9 +33,8 @@ class BuildCopWatchRun
   def self.answer(stand_in)
     # One run that the run's token started is in progress, and has ended at
     # the first look.
-    started = CannedBuildCop.ci_run(7, STARTED, status: "in_progress", actor: { login: "github-actions[bot]" })
+    started = CannedBuildCop.ci_run(7, "7" * 40, status: "in_progress", actor: { login: "github-actions[bot]" })
     stand_in.on("GET #{CannedRelease::REPO}/actions/workflows/ci.yml/runs?", { workflow_runs: [started] })
-    stand_in.on("GET #{CannedRelease::REPO}/git/ref/heads/trunk", { object: { sha: STARTED } })
     stand_in.on("GET #{CannedRelease::REPO}/actions/runs/7", { id: 7, status: "completed" })
     stand_in.on(DISPATCH, {}, 204)
   end

@@ -24,6 +24,8 @@ module Cutter
 
     def left(message) = waiting(StableConcerns.behind(@name, message), message)
 
+    def foreign(message) = waiting(StableConcerns.foreign(@name, message), message)
+
     private
 
     def waiting(concern, message)

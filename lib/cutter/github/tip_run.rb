@@ -5,8 +5,7 @@ module Cutter
     class TipRun
       # What the conclusion of a tip's newest run that ended says of the tip.
       # Any other, as for a run GitHub canceled, says nothing of it.
-      VERDICTS = { "success" => :passed, "failure" => :failed, "timed_out" => :failed,
-                   "startup_failure" => :failed }.freeze
+      VERDICTS = { "success" => :passed, "failure" => :failed, "timed_out" => :failed }.freeze
 
       def initialize(run)
         @run = run

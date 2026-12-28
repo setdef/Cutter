@@ -16,15 +16,13 @@ class RunSettingsTestCase < Minitest::Test
   end
 
   SHA = StepEnvironment::SHA
-  RUN = { "GITHUB_SHA" => SHA, "GITHUB_REF_TYPE" => "branch", "CUTTER_DEFAULT_BRANCH" => "production" }.freeze
+  RUN = Cutter::InputSettings::DEFAULTS.merge("GITHUB_SHA" => SHA, "GITHUB_REF_TYPE" => "branch",
+                                              "CUTTER_DEFAULT_BRANCH" => "production").freeze
   NAMED = "trunk: main\nstable: production\n"
 
   def initialize(name)
     super
-    @github = Held.new(
-      { SHA => "record-command: rake pages\n",
-        "production" => "record-command: rake other\n#{NAMED}" }, "release/1.0", []
-    )
+    @github = Held.new({ SHA => "title: Invoice\n", "production" => "title: Receipt\n#{NAMED}" }, "release/1.0", [])
   end
 
   private

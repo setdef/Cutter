@@ -10,9 +10,17 @@ module ShownBranch
   NAME = "release/_x_<b>"
   SHOWN = "release/\\_x\\_\\<b\\>"
 
+  class OnBranch < FakeCIAttempts
+    # The branch's CI as FakeCIAttempts has it, with the commits of NAME.
+
+    private
+
+    def tips = { NAME => held.trunk.last.sha }
+  end
+
   private
 
-  def github = @github ||= FakeCIAttempts.new(**world, branch: NAME, runs: { NAME => @held.fetch(:runs) })
+  def github = @github ||= OnBranch.new(**world, runs: { NAME => @held.fetch(:runs) })
 
   def decision
     @decision ||= Cutter::BuildCop::Branch.new(NAME, @held.fetch(:runs), trials, BuildCopClock::WAIT)

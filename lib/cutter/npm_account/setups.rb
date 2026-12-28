@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-require_relative "first_versions"
+require_relative "candidate"
+require_relative "placeholders"
 require_relative "publishers"
 require_relative "setup"
 require_relative "trust_list"
@@ -8,23 +9,20 @@ require_relative "trust_list"
 module Cutter
   module NpmAccount
     class Setups
-      def initialize(registry, account, builds)
+      def initialize(registry, account)
         @registry = registry
         @account = account
-        @builds = builds
       end
 
       def of(names, workflow)
+        placeholders = Placeholders.new(@account, @registry, workflow.repository)
         publishers = Publishers.new(@account, workflow, TrustList.new(@account, workflow.to_a, @registry))
-        chosen = names.empty? ? @builds.names : names
-        chosen.map { Setup.new(it, workflow, first(it), publishers) }
+        candidates(names).map { Setup.new(it, workflow, placeholders, publishers) }
       end
 
       private
 
-      def first(name)
-        FirstVersions.new(@account, @registry, @builds) unless @registry.find(name, "latest").there?
-      end
+      def candidates(names) = names.map { Candidate.new(it, @registry.find(it, "latest").there?) }
     end
   end
 end
