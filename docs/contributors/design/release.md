@@ -18,6 +18,10 @@ The first job of a run makes the commit, and the last one tags it. What the seco
 - **The commit is read again before the tag,** since the branch moves while the tests run. `BranchStory` answers for both jobs what Cutter did on the branch, so the two can't disagree.
 - **A job run again finds its commit by the address of its run,** which is in the commit's message. Whoever rewrites that message has the job make a second commit.
 
+## Which events release
+
+`Trigger` lists the events that Cutter releases for, `push` and `workflow_dispatch`, and passes a run of any other before a job asks GitHub anything. `release.yml` repeats the list in each condition that keeps a secret, an environment, or the releases' concurrency group from such a run, since a workflow can't ask Ruby there, and a test holds the two together. Listing the events to pass instead lost: GitHub has dozens, and each one missing from the list turned a run red, which could cost a commit ([setdef/Cutter#331](https://github.com/setdef/Cutter/issues/331)).
+
 ## Making the commit
 
 `prepare` works in a checkout, with git, where everything else before a release goes through GitHub's API: the `record-command` needs a working tree. Each try starts from the branch's newest commit, not the run's, so that what others pushed meanwhile is in the release and is tested with it. After three lost races, the next run does it.
@@ -183,7 +187,7 @@ The download step doesn't run for an empty input. `actions/download-artifact` do
 
 ## One release at a time
 
-Every release job waits in one concurrency group, `cutter-release`, but for a pull request's and those on the build cop's `bisect/` branches. Without it, two branches' releases could move `stable`, or write to trunk's changelog, at once. `prepare` isn't in the group: a push would then wait for a release before its tests start, and git already refuses the second of two pushes.
+Every release job waits in one concurrency group, `cutter-release`, but for those of runs that [release nothing by their event](#which-events-release) and those on the build cop's `bisect/` branches. Without it, two branches' releases could move `stable`, or write to trunk's changelog, at once. `prepare` isn't in the group: a push would then wait for a release before its tests start, and git already refuses the second of two pushes.
 
 GitHub works out a job's group before any of its steps runs, so the group can't depend on [the name of the mainline branch](#the-names-of-the-two-branches), which only the settings file gives. A feature branch's release job therefore may wait for a release that is going on. With `queue: max`, GitHub doesn't cancel it for that, and a waiting job doesn't take a runner. The ways that lost:
 

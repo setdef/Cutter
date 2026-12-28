@@ -305,19 +305,19 @@ module Cutter
       def call: (String message) -> T
     end
 
-    # The events whose runs Cutter looks at: `push` and `workflow_dispatch`.
+    # The events whose runs Cutter releases for: `push` and
+    # `workflow_dispatch`.
     EVENTS: Array[String]
 
     # Reads the run's event and ref from `env`.
     def initialize: (_Env env) -> void
 
-    # Calls `passed` with what Cutter tells of a run for a pull request, in
-    # which it does nothing, and `stopped` with why it stops a run for any
-    # other event than `push` and `workflow_dispatch`, or for a tag by any
-    # other event than `push`, whatever branch it is for. Yields for any
-    # other run. Returns what the call or the block returns. Needs nothing but
-    # the run, so that Cutter asks GitHub nothing, the settings file
-    # included, for a run it doesn't admit.
+    # Calls `passed` for a run of any event but those in EVENTS, with a
+    # message that it releases nothing, and `stopped` with why it stops a run
+    # of `workflow_dispatch` for a tag. Yields for any other run. Returns what
+    # the call or the block returns. Needs nothing but the run, so that Cutter
+    # asks GitHub nothing, the settings file included, for a run it doesn't
+    # admit.
     def admit: [T] (passed: _Told[T], stopped: _Told[T]) { () -> T } -> T
 
     @env: _Env
@@ -326,7 +326,6 @@ module Cutter
     private def name: () -> String
     private def tag?: () -> bool
     private def tag_refusal: () -> String?
-    private def refusal: () -> String?
   end
 
   # The branches a run for a branch previews: trunk, a release branch such

@@ -32,6 +32,8 @@ A workflow has one job that calls this one, also in a repository of several pack
 
 ## What a run does
 
+In a run of an [event](prepare.md#what-your-workflows-triggers-need) that releases nothing, such as `schedule` or `merge_group`, the job passes, and says so in the summary. `published` is `false`.
+
 In a run for trunk or a release branch, when `prepare` made a commit:
 
 1. It checks that every other job of the run passed. A skipped job didn't.

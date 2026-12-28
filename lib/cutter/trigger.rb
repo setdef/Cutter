@@ -2,7 +2,7 @@
 
 module Cutter
   class Trigger
-    # The events whose runs Cutter looks at.
+    # The events whose runs Cutter releases for.
     EVENTS = %w[push workflow_dispatch].freeze
 
     def initialize(env)
@@ -10,19 +10,13 @@ module Cutter
     end
 
     def admit(passed:, stopped:)
-      return passed.call("Cutter does nothing in a run for a pull request.") if event == "pull_request"
+      return passed.call("This run releases nothing, since its event is #{event}.") unless EVENTS.include?(event)
 
-      reason = refusal
-      reason ? stopped.call(reason) : yield
+      refusal = tag_refusal if tag?
+      refusal ? stopped.call(refusal) : yield
     end
 
     private
-
-    def refusal
-      return "this workflow runs for a branch or a tag, not for #{event}" unless EVENTS.include?(event)
-
-      tag_refusal if tag?
-    end
 
     def event = @env.fetch("GITHUB_EVENT_NAME")
 

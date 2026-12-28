@@ -16,14 +16,17 @@ class TriggerTest < Minitest::Test
     assert_equal :admitted, TriggerTest.outcome
   end
 
-  def test_passes_a_run_for_a_pull_request
-    assert_equal [:passed, "Cutter does nothing in a run for a pull request."],
-                 TriggerTest.outcome("GITHUB_EVENT_NAME" => "pull_request")
+  def test_passes_a_run_of_any_other_event_and_says_that_it_releases_nothing
+    events = %w[pull_request pull_request_target merge_group schedule repository_dispatch]
+
+    assert_equal(events.map { [:passed, "This run releases nothing, since its event is #{it}."] },
+                 events.map { TriggerTest.outcome("GITHUB_EVENT_NAME" => it) })
   end
 
-  def test_stops_any_other_event
-    assert_equal [:stopped, "this workflow runs for a branch or a tag, not for schedule"],
-                 TriggerTest.outcome("GITHUB_EVENT_NAME" => "schedule")
+  def test_passes_a_run_of_another_event_for_a_tag
+    assert_equal [:passed, "This run releases nothing, since its event is release."],
+                 TriggerTest.outcome("GITHUB_EVENT_NAME" => "release", "GITHUB_REF_NAME" => "v0.4.0",
+                                     "GITHUB_REF_TYPE" => "tag")
   end
 
   def test_stops_a_tag_by_any_event_but_push

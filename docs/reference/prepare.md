@@ -46,7 +46,15 @@ The workflow has no inputs. It reads [the settings](settings.md).
 | `push` of the tag `v1.0.0` | [Release 1.0.0](../how-to/release-1.0.md). For packages, `"*/v1.0.0"`. |
 | `workflow_dispatch` | Cutter starts your workflow with it, after a push of its own |
 
-Others are fine. In a run for a pull request, Cutter's jobs pass and do nothing.
+Your workflow may have other triggers. What Cutter's jobs do in a run goes by its event:
+
+| Event | What Cutter does |
+| - | - |
+| `push` | What this page and [Release](release.md#what-a-run-does) say |
+| `workflow_dispatch` | The same for a branch. For a tag, `prepare` and `release` fail: push the tag, or rerun the run that its push started. |
+| Any other, such as `schedule`, `pull_request`, `pull_request_target`, `merge_group`, or `release` | Releases nothing |
+
+In a run that releases nothing, `prepare` and `release` pass, and each says so in its summary. `commit` is the run's commit, so a scheduled run tests the newest commit of your default branch. Cutter tags, publishes, pushes, and files nothing, and `release` neither names your `app-environment` nor reads the `app-private-key` secret.
 
 ## The commit it makes
 
@@ -76,6 +84,7 @@ A beta's number has the form `2.0.0-beta.1`, whatever your version files need: [
 | The same, when you run the job again | Gives the commit that it made before, unless somebody has reverted it |
 | The tag `v1.0.0` | Gives the tagged commit |
 | Any other branch | Gives the run's commit |
+| Any [event](#what-your-workflows-triggers-need) but `push` and `workflow_dispatch` | Gives the run's commit |
 
 ## What holds it back
 

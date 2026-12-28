@@ -118,12 +118,12 @@ SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```yaml
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}${{ (github.event_name == 'workflow_dispatch' || github.run_attempt != '1') && format('-{0}-{1}', github.run_id, github.run_attempt) || '' }}
+  group: ${{ github.workflow }}-${{ github.ref }}${{ (github.event_name != 'push' || github.run_attempt != '1') && format('-{0}-{1}', github.run_id, github.run_attempt) || '' }}
   cancel-in-progress: false
 ```
 <!-- SPDX-SnippetEnd -->
 
-You save runners, and the build cop has more commits to search when one is red. The end of the group's name keeps a newer push from replacing a run that Cutter started, or one that runs again.
+You save runners, and the build cop has more commits to search when one is red. The end of the group's name keeps a newer push from replacing a run that Cutter started, or one that runs again, and keeps a run of another event, such as a scheduled one, from replacing the run of a push.
 
 ## The per-push workflow
 
