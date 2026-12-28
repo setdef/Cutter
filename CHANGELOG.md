@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-28
+
 ### Changed
 
 - **Breaking:** Cutter releases every project in one way. The first job of your workflow commits the next version number and its dated changelog heading to the branch, your tests run on that commit, and the last job tags it. To upgrade from version 2 ([Upgrade from version 2](docs/how-to/upgrade-from-2.md)):
@@ -973,7 +975,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v2.12.3...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v3.0.0...HEAD
+[3.0.0]: https://github.com/setdef/Cutter/releases/tag/v3.0.0
 [2.9.2]: https://github.com/setdef/Cutter/releases/tag/v2.9.2
 [2.11.3]: https://github.com/setdef/Cutter/releases/tag/v2.11.3
 [2.12.3]: https://github.com/setdef/Cutter/releases/tag/v2.12.3
