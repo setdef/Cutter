@@ -25,7 +25,7 @@ module Cutter
       end
 
       def named?
-        # Each package needs a prefix of its own, which the packages input
+        # Each package needs a prefix of its own, which the packages setting
         # would take.
         @pairs.any? && prefix_counts.all? { |prefix, count| count == 1 && !TagPrefix.new(prefix).problem }
       end

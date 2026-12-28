@@ -644,7 +644,7 @@ module Cutter
       PREFIXED: Regexp
 
       # Reads `files`, the paths git tracks, for each `CHANGELOG.md`, and
-      # `tags`, the names of tags, for each prefix the packages input would
+      # `tags`, the names of tags, for each prefix the packages setting would
       # take.
       def initialize: (Array[String] files, Array[String] tags) -> void
 
@@ -715,7 +715,7 @@ module Cutter
       def initialize: (Array[[String, String]] pairs) -> void
 
       # Returns whether there is a package, and each has a tag prefix of
-      # its own that the packages input would take.
+      # its own that the packages setting would take.
       def named?: () -> bool
 
       @pairs: Array[[String, String]]
