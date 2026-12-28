@@ -17,7 +17,7 @@ module Cutter
     def work(checkouts)
       idle = @story.idle
       status = idle ? pass(idle) : release(checkouts)
-      @aftermath.go_on(@story.commit) if @story.goes_on?
+      @aftermath.go_on(@story.commit, @story.branch) if @story.goes_on?(@run.released)
       status
     end
 

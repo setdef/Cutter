@@ -21,7 +21,25 @@ module Cutter
     # Returns true in a run for a tag.
     def tag?: () -> bool
 
+    # Returns the environment as a run for the branch `branch` has it, with
+    # the same settings.
+    def on: (String branch) -> StepEnv
+
     @env: _Env
+  end
+
+  # The variables of a run, read as those of a run for one branch.
+  class OnBranch
+    # Holds `env`, and the name of the branch.
+    def initialize: (_Env env, String branch) -> void
+
+    # Returns the branch's name and type for `GITHUB_REF_NAME` and
+    # `GITHUB_REF_TYPE`, and the value in `env` for any other name. Raises
+    # KeyError as `env` does.
+    def fetch: (String name) -> String
+
+    @env: _Env
+    @named: Hash[String, String]
   end
 
   # The GitHub Actions step Cutter runs in: its outputs, its summary, and

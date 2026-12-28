@@ -18,6 +18,6 @@ module Cutter
       @sections.of(released, checkouts)
     end
 
-    def go_on(commit) = @next.after(commit)
+    def go_on(commit, branch) = @next.after(commit, branch)
   end
 end

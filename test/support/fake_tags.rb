@@ -16,5 +16,11 @@ module FakeTags
     @requests << Created.new(tag, commit, :app)
   end
 
+  def release?(tag)
+    @requests << :release?
+    # GitHub has the release of a tag once the run publishes it, too.
+    @held.releases.include?(tag) || published.map(&:tag).include?(tag)
+  end
+
   def created = @requests.grep(Created)
 end

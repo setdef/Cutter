@@ -302,8 +302,12 @@ module Cutter
     # `message` says.
     def unpassed: (String message) -> Issues::Concern
 
-    # Returns whether Cutter looks for what waits on the branch afterward.
-    def goes_on?: () -> bool
+    # Returns the branch that what waits for this release is on.
+    def branch: () -> String
+
+    # Returns whether Cutter looks for what waits on the branch afterward,
+    # given `released`, the releases that are out.
+    def goes_on?: (Array[PlannedRelease] released) -> bool
   end
 
   # What a run for a branch is to release: the commit that `prepare` made.
@@ -326,8 +330,11 @@ module Cutter
     # Returns the issue of the branch.
     def unpassed: (String message) -> Issues::Concern
 
+    # Returns the run's branch.
+    def branch: () -> String
+
     # Returns true after a release, and once the run shows a red branch green.
-    def goes_on?: () -> bool
+    def goes_on?: (Array[PlannedRelease] released) -> bool
 
     @env: StepEnv
     @github: _GitHub
@@ -793,13 +800,18 @@ module Cutter
     # Returns the issue of the tag's release.
     def unpassed: (String message) -> Issues::Concern
 
-    # Returns false: the branch goes on by itself.
-    def goes_on?: () -> bool
+    # Returns the mainline branch, which the tag of 1.0.0 is released from.
+    def branch: () -> String
+
+    # Returns true once 1.0.0 is out, so that what waited for it goes on.
+    def goes_on?: (Array[PlannedRelease] released) -> bool
 
     @env: StepEnv
     @github: _GitHub
 
     private def refused: (DatedNews news) -> Hold?
+    private def name: () -> String
+    private def tag: () -> Tag
   end
 
   # The checks that a tag which a person pushed has to pass.
@@ -834,8 +846,9 @@ module Cutter
     # from a release branch, as CopiedSections#of does.
     def of: (Array[PlannedRelease] released, _Checkouts checkouts) -> void
 
-    # Starts a run for what waits after `commit`, as NextRun#after does.
-    def go_on: (String commit) -> void
+    # Starts a run for what waits on `branch` after `commit`, as
+    # NextRun#after does.
+    def go_on: (String commit, String branch) -> void
 
     @github: _GitHub
     @report: ReleaseReport
@@ -866,16 +879,15 @@ module Cutter
     # Reads the run that ends from `env`, and tells `report`.
     def initialize: (StepEnv env, _GitHub github, ReleaseReport report) -> void
 
-    # Starts a run when something waits on the branch, unless its newest commit
+    # Starts a run when something waits on `branch`, unless its newest commit
     # is still `commit`, or a version there is neither out nor taken back.
-    def after: (String commit) -> void
+    def after: (String commit, String branch) -> void
 
     @env: StepEnv
     @github: _GitHub
     @report: ReleaseReport
 
-    private def branch: () -> String
-    private def start: () -> void
+    private def start: (StepEnv env, String branch) -> void
   end
 
   # The work of the release job in one run.

@@ -12,13 +12,12 @@ module Cutter
       @github = github
     end
 
-    def names = [@env.fetch("GITHUB_REF_NAME")]
+    def names = [name]
 
     def commit = @env.fetch("GITHUB_SHA")
 
     def idle
-      name = names.first.to_s
-      return if @env.settings.packages.of_tag(name).tag(name).version == Version::STABLE
+      return if tag.version == Version::STABLE
 
       "Cutter doesn't release #{name}, since the only tag that a person pushes for it is 1.0.0's."
     end
@@ -27,14 +26,20 @@ module Cutter
       plans.reject(&:published?).filter_map { refused(it.news) }.first
     end
 
-    def unpassed(message) = ReleaseConcerns.release(names.first.to_s, message)
+    def unpassed(message) = ReleaseConcerns.release(name, message)
 
-    def goes_on?
-      # The branch goes on by itself.
-      false
+    def branch = tag.branches.trunk
+
+    def goes_on?(released)
+      # What waited for 1.0.0 goes on once it is out, with no other push.
+      released.any? { it.tag.to_s == name }
     end
 
     private
+
+    def name = @env.fetch("GITHUB_REF_NAME")
+
+    def tag = @env.settings.packages.of_tag(name).tag(name)
 
     def refused(news)
       tag = news.tagged.tag

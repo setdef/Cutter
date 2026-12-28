@@ -56,11 +56,6 @@ class FakeGitHub
     @held.jobs
   end
 
-  def release?(tag)
-    @requests << :release?
-    @held.releases.include?(tag)
-  end
-
   def annotated_tag?(tag)
     @requests << :annotated_tag?
     !@held.lightweight_tags.include?(tag)

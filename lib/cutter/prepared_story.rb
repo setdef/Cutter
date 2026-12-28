@@ -27,7 +27,9 @@ module Cutter
 
     def unpassed(message) = ReleaseConcerns.unpassed(@branch.branch, message)
 
-    def goes_on?
+    def branch = @branch.branch
+
+    def goes_on?(_released)
       # What waits on a branch that was red when the run began goes on once
       # this run shows it green.
       names.any? || (@note.red? && passed?)

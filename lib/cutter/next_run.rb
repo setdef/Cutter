@@ -12,23 +12,22 @@ module Cutter
       @report = report
     end
 
-    def after(commit)
+    def after(commit, branch)
       # Whoever pushed meanwhile got a run that waited for this one.
       tip = @github.branch(branch).commit.to_s
       return if ["", commit].include?(tip)
 
-      story = BranchStory.new(@env, @github)
+      env = @env.on(branch)
+      story = BranchStory.new(env, @github)
       # Once a version that isn't out is taken back, the build cop starts the run.
-      start if story.versions(tip).waiting.empty? && story.previews(tip).any?(&:releasable)
+      start(env, branch) if story.versions(tip).waiting.empty? && story.previews(tip).any?(&:releasable)
     end
 
     private
 
-    def branch = @env.fetch("GITHUB_REF_NAME")
-
-    def start
-      @github.start_workflow(CallerWorkflow.file(@env), branch)
-      @report.started(PerPushWorkflow.of(@env, @github).start(branch))
+    def start(env, branch)
+      @github.start_workflow(CallerWorkflow.file(env), branch)
+      @report.started(PerPushWorkflow.of(env, @github).start(branch))
       @report.said("Started a run for what waits on #{branch}.")
     end
   end
