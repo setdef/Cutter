@@ -5,7 +5,7 @@ require "support/settings_ci"
 require "support/tokenless_ci"
 
 class BuildCopSettingsTestCase < BuildCopIssuesTestCase
-  TITLE = "The build cop's setup stops every run"
+  TITLE = "The build cop can't run"
   FILE = ".config/cutter.yml"
   # A day before the run, which began at seven past three on the afternoon of
   # 2026-11-28 in UTC.

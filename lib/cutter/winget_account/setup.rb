@@ -5,10 +5,10 @@ module Cutter
     # What to set up: the project's repository and the workflow with the job,
     # the environment that keeps the secret, the secret's name, and the account
     # that proposes.
-    Setup = Data.define(:project, :workflow, :environment, :secret, :account, :heard)
+    Setup = Data.define(:project, :workflow, :environment, :secret, :account)
 
     class Setup
-      # @dynamic project, workflow, environment, secret, account, heard
+      # @dynamic project, workflow, environment, secret, account
 
       NEEDED = <<~TEXT.chomp
         Before you start, have a GitHub account %<account>s that can't write to %<project>s. Only a person can make one,
@@ -21,14 +21,10 @@ module Cutter
         doesn't end, but GitHub removes one that nobody used for a year. To take it back, delete it at
         https://github.com/settings/tokens, signed in as %<account>s.
       TEXT
-      UNHEARD = <<~TEXT.chomp
-        No workflow here calls Cutter's build cop with revert: true, so nothing tells you what Microsoft answers. The
-        job's summary links each request: look there.
-      TEXT
 
       def to_s = "#{project} and its workflow #{workflow}"
 
-      def notes = [format(NEEDED, account:, project:), format(REACH, account:), (UNHEARD unless heard)].compact
+      def notes = [format(NEEDED, account:, project:), format(REACH, account:)]
     end
   end
 end

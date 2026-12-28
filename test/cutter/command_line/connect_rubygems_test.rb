@@ -6,7 +6,8 @@ require "support/rubygems_connect_test_case"
 class ConnectRubyGemsTest < RubyGemsConnectTestCase
   PLAN = <<~TEXT
     cutter connect rubygems will, for acme/invoice and its workflow ci.yml:
-      invoice  create it with invoice-0.1.0.gem, and have RubyGems.org trust Cutter's rubygems.yml in this repository
+      environment rubygems  make it, for runs of trunk, release/*, v* alone
+      invoice               create it with invoice-0.1.0.gem, and have RubyGems.org trust Cutter's rubygems.yml in this repository
   TEXT
 
   def test_creates_the_gem_then_trusts_the_workflow

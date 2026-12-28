@@ -1,12 +1,9 @@
 # frozen_string_literal: true
 
-require_relative "changelog_file"
-require_relative "full_tags"
-require_relative "history"
-require_relative "prerelease_news"
 require_relative "project_files"
 require_relative "tag"
 require_relative "tag_form"
+require_relative "version"
 
 module Cutter
   class Project
@@ -35,17 +32,7 @@ module Cutter
 
     def tag_of(version) = tag("#{@form.lead(prefix)}#{version}")
 
-    def news_at(github, commit, tag = nil)
-      changelog = ChangelogFile.new(github, @changelog, commit)
-      full = NewChanges.new(changelog, History.new(github, commit, FullTags.new(github, self)))
-      # A person's tag of a version without a prerelease part, such as
-      # v2.0.0, is released against the releases without one alone, as
-      # without the setting, whatever pre-release came before it.
-      return full if !@form.prereleases? || (tag && !tag.prerelease?)
-
-      tags = ProjectTags.new(github, self)
-      PrereleaseNews.new(changelog, History.new(github, commit, tags), full, tags)
-    end
+    def prereleases? = @form.prereleases?
 
     def name = nil
 

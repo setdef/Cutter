@@ -12,18 +12,18 @@ class BuildCopCommandSharedBranchTest < BuildCopCommandTestCase
   SECOND = BisectTestCase::SECOND
   THIRD = BisectTestCase::THIRD
   SHARED = "bisect/#{SECOND.sha}".freeze
-  INPUTS = { "CUTTER_PER_PUSH_WORKFLOW" => "per-push.yml", "CUTTER_REVERT" => "true" }.freeze
 
   def initialize(name)
     super
     @tried = {}
     hold(trunk: [PASSED, FIRST, SECOND, THIRD, BROKE], pushes: { "per-push.yml" => per_push },
-         attempts: { [13, 1] => Cutter::BuildCop::Attempt.new(1, "failure") })
+         attempts: { [13, 1] => Cutter::BuildCop::Attempt.new(1, "failure") },
+         settings: "per-push-workflow: per-push.yml\n")
   end
 
   def test_makes_a_branch_again_that_the_other_workflows_step_deleted
     hold(branches: [SHARED])
-    command(INPUTS)
+    command
 
     assert_equal [FakeCI::Deleted.new(SHARED), FakeCI::Created.new(SHARED, SECOND.sha),
                   FakeCI::Started.new("ci.yml", SHARED)], github.changes

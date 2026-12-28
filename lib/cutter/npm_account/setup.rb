@@ -5,32 +5,30 @@ require_relative "../command_line/relayed"
 module Cutter
   module NpmAccount
     class Setup
-      def initialize(candidate, workflow, placeholders, publishers)
-        @candidate = candidate
+      def initialize(package, workflow, firsts, publishers)
+        @package = package
         @workflow = workflow
-        @placeholders = placeholders
+        # What publishes the first version, for a package that npm lacks.
+        @firsts = firsts
         @publishers = publishers
       end
 
-      def package = @candidate.name
+      # @dynamic package
+      attr_reader :package
 
-      def todo = known? ? "have #{trust}" : "put a placeholder on npm, and have #{trust}"
+      def todo
+        trust = "have npm trust #{@workflow.name} to publish"
+        firsts = @firsts
+        firsts ? "publish #{firsts.version(package)}, and #{trust} the next ones" : "#{trust} it"
+      end
 
       def run
-        CommandLine::Relayed.told do
-          return (@placeholders.put(package) unless known?) || @publishers.settle(package)
-        end
+        CommandLine::Relayed.told { return @firsts&.put(package) || @publishers.settle(package) }
       end
 
       def renewed? = @publishers.renewed?(package)
 
       def done = "npm trusts #{@workflow.name} to publish it"
-
-      private
-
-      def known? = @candidate.known?
-
-      def trust = "npm trust #{@workflow.name} to publish it"
     end
   end
 end

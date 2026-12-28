@@ -7,16 +7,10 @@ class FakeCIAttempts < FakeCI
   # attempt's number, and records each question about one, and each
   # question and change about the branches that start with `bisect/`.
   JobRerun = Data.define(:job)
-  Branch = Data.define(:commit)
 
   def initialize(attempts: {}, **held)
     super(**held)
     @attempts = attempts
-  end
-
-  def branch(name)
-    # A test of a renamed branch gives the names of those that are there.
-    Branch.new((name if held.names.include?(name)))
   end
 
   def runs(workflow, since)

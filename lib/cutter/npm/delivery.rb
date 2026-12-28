@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "standing"
+
 module Cutter
   module Npm
     class Delivery
@@ -11,9 +13,10 @@ module Cutter
       end
 
       def publish(package, version)
-        problem = @program.publish(package, package.dist_tag(version, @registry))
+        standing = Standing.new(package, @registry)
+        problem = @program.publish(package, standing.dist_tag(version))
         # npm may have taken a package whose answer never came.
-        return problem if problem && !package.found(@registry).holds?(package)
+        return problem if problem && !standing.taken?
 
         @step.summarize("Published #{package} to npm.")
         nil

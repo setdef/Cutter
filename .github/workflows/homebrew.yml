@@ -28,41 +28,102 @@ on:
         required: false
         type: string
         default: ""
-      environment:
+      app-id:
         description: >-
-          The name of an environment of the calling repository that the job references, with deployment: false, so
-          that GitHub creates no deployment. The environment may hold the tap-key secret, and its rules for branches
-          and tags then decide which runs can read the key. GitHub creates an environment that doesn't exist yet.
-          With a required reviewer or a wait timer, each run of the job waits. Empty, the default, means none.
-        required: false
+          The ID, or client ID, of your GitHub App, which is installed on the tap with the Contents permission, read and
+          write. GitHub lets a run push to its own repository alone, so Cutter pushes there with the App's token.
+        required: true
         type: string
-        default: ""
-    secrets:
-      tap-key:
+      app-environment:
         description: >-
-          The private key, as ssh-keygen writes it, of a deploy key of the tap's repository that may write there,
-          as cutter connect homebrew makes it. Whoever has it can change every file of that repository, and so what
-          everyone who installs from it gets, until the deploy key is deleted there. Pass it by name, even when the
-          secret exists only in the environment.
+          The environment of your repository that has the app-private-key secret, so that no other branch can read it.
+          The job that pushes references it with deployment: false, so GitHub records no deployment.
+        required: true
+        type: string
+    secrets:
+      app-private-key:
+        description: >-
+          The private key, in PEM form, of the GitHub App. Whoever has it can push to each repository that the App is
+          installed on, and so change what everyone who installs from the tap gets.
         required: true
 
 permissions: {}
 
 jobs:
-  homebrew:
-    name: homebrew
+  # Homebrew reads a formula by running it, as Ruby, so whoever may push to the
+  # tap can run code in this job. So it has no key, and no right to write.
+  check:
+    name: check
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    # Homebrew runs the Ruby of whoever may push to the tap, which mustn't
-    # leave anything in the project's caches for a later run.
+    # Nothing of the tap's code may stay in the project's caches for a later
+    # run.
     cache-mode: none
+    permissions:
+      contents: read
+    outputs:
+      checked: ${{ steps.check.outputs.checked }}
+    steps:
+      # A download that fails is no commit's fault, and the build cop reverts
+      # one for a job that fails twice on a branch. The next job files the
+      # issue.
+      - name: Check out Cutter at the commit the caller pinned
+        id: cutter
+        continue-on-error: ${{ github.ref_type == 'branch' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: cutter
+          persist-credentials: false
+      - name: Install Ruby
+        id: ruby
+        if: steps.cutter.outcome == 'success'
+        continue-on-error: ${{ github.ref_type == 'branch' }}
+        run: cutter/exe/install-ruby
+      - name: Download the archives for the preview
+        if: steps.ruby.outcome == 'success' && inputs.artifact != '' && inputs.releases == '{}'
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.artifact }}
+          path: ${{ runner.temp }}/cutter-homebrew
+      - name: Have Homebrew check the formulas
+        id: check
+        if: steps.ruby.outcome == 'success'
+        continue-on-error: ${{ github.ref_type == 'branch' }}
+        env:
+          CUTTER_GITHUB_TOKEN: ${{ github.token }}
+          CUTTER_RELEASES: ${{ inputs.releases }}
+          CUTTER_TAP: ${{ inputs.tap }}
+          CUTTER_ARTIFACT: ${{ inputs.artifact }}
+          CUTTER_ARTIFACT_PATH: ${{ runner.temp }}/cutter-homebrew
+          # Homebrew is on GitHub's runner, and not on its PATH.
+          CUTTER_BREW: /home/linuxbrew/.linuxbrew/bin/brew
+          CUTTER_TAPS: /home/linuxbrew/.linuxbrew/Homebrew/Library/Taps
+        # The token goes in on standard input, and `env -u` leaves it out of the
+        # environment of the Ruby process, which doesn't give it to Homebrew.
+        # With `exec`, that process takes the shell's place, so that no shell
+        # waits with the token in its environment, where a formula's Ruby could
+        # read it.
+        run: >-
+          exec env -u CUTTER_GITHUB_TOKEN ruby cutter/exe/homebrew-check < <(printf '%s' "$CUTTER_GITHUB_TOKEN")
+
+  # This job works each formula out again itself, runs none, and pushes only what
+  # the check passed, by its digest.
+  push:
+    name: push
+    needs: check
+    if: ${{ !cancelled() && inputs.releases != '{}' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     # issues: write lets the job file, update, and close the issue of a
     # release it can't publish.
     permissions:
       contents: read
       issues: write
     environment:
-      name: ${{ inputs.environment }}
+      name: ${{ inputs.app-environment }}
       deployment: false
     steps:
       - name: Check out Cutter at the commit the caller pinned
@@ -85,31 +146,21 @@ jobs:
           message="Cutter or its Ruby could not be downloaded, so Cutter changed no formula; run the homebrew job of this run again"
           echo "::warning::$message"
           echo "$message" >> "$GITHUB_STEP_SUMMARY"
-      - name: Download the archives for the preview
-        if: steps.ruby.outcome == 'success' && inputs.artifact != '' && inputs.releases == '{}'
-        continue-on-error: true
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: ${{ inputs.artifact }}
-          path: ${{ runner.temp }}/cutter-homebrew
       - name: Publish to Homebrew
         if: steps.ruby.outcome == 'success'
         env:
           CUTTER_GITHUB_TOKEN: ${{ github.token }}
-          CUTTER_TAP_KEY: ${{ secrets.tap-key }}
+          CUTTER_APP_ID: ${{ inputs.app-id }}
+          CUTTER_APP_PRIVATE_KEY: ${{ secrets.app-private-key }}
           CUTTER_RELEASES: ${{ inputs.releases }}
           CUTTER_TAP: ${{ inputs.tap }}
-          CUTTER_ARTIFACT: ${{ inputs.artifact }}
-          CUTTER_ARTIFACT_PATH: ${{ runner.temp }}/cutter-homebrew
-          # Homebrew is on GitHub's runner, and not on its PATH.
-          CUTTER_BREW: /home/linuxbrew/.linuxbrew/bin/brew
-          CUTTER_TAPS: /home/linuxbrew/.linuxbrew/Homebrew/Library/Taps
+          CUTTER_CHECKED: ${{ needs.check.outputs.checked }}
+          CUTTER_ARTIFACT: ""
           CUTTER_ISSUES: "true"
-        # The run's token goes in on standard input, and the deploy key on the
+        # The run's token goes in on standard input, and the App's key on the
         # lines after it; `env -u` leaves both out of the environment of the
-        # Ruby process, which gives neither to Homebrew. With `exec`, that
-        # process takes the shell's place, so that no shell waits with both in
-        # its environment, where a formula's Ruby could read them.
+        # Ruby process. With `exec`, that process takes the shell's place, so
+        # that no shell waits with both in its environment.
         run: >-
-          exec env -u CUTTER_GITHUB_TOKEN -u CUTTER_TAP_KEY ruby cutter/exe/homebrew
-          < <(printf '%s\n%s' "$CUTTER_GITHUB_TOKEN" "$CUTTER_TAP_KEY")
+          exec env -u CUTTER_GITHUB_TOKEN -u CUTTER_APP_PRIVATE_KEY ruby cutter/exe/homebrew
+          < <(printf '%s\n%s' "$CUTTER_GITHUB_TOKEN" "$CUTTER_APP_PRIVATE_KEY")

@@ -11,11 +11,6 @@ module Cutter
 
     def there = "#{name} points at #{@stable}, already."
 
-    def foreign
-      "#{name} is at #{short}, which no tag of the project is on, so Cutter leaves it alone: give another name as " \
-        "stable in #{SettingsFile::PATH}, or, if #{name} is Cutter's to move, move it to #{@stable.tag} or delete it"
-    end
-
     def moved(how) = "#{@from ? "Moved #{name} from #{short} to" : "Created #{name} at"} #{@stable}#{how}."
 
     def stays

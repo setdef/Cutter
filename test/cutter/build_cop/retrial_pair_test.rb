@@ -2,7 +2,6 @@
 
 require "test_helper"
 require "support/retrial_test_case"
-require "cutter/build_cop/idle"
 
 class BuildCopRetrialPairTest < RetrialTestCase
   def initialize(name)
@@ -21,10 +20,6 @@ class BuildCopRetrialPairTest < RetrialTestCase
                   "same time, to tell whether the failure began outside the repository, it tries the commit before, " \
                   "#{PASSED.short}: it pushes `#{BRANCH}` and starts the workflow there."],
                  [outputs, decision.summary]
-  end
-
-  def test_changes_nothing_without_revert
-    assert_equal [nil, []], [decision.take(Cutter::BuildCop::Idle.new), github.changes]
   end
 
   def test_tries_nothing_for_jobs_that_never_failed

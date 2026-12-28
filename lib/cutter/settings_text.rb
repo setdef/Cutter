@@ -12,14 +12,18 @@ module Cutter
     end
 
     def settings
-      problem = @yaml.problem
-      problem ? UnusableSettings.new(problem, nil, @yaml.line, @yaml.column) : checked(@yaml.document)
+      unusable || FileSettings.new(@yaml.document)
     end
+
+    def problem = unusable&.problem
 
     private
 
-    def checked(document)
-      SettingsCheck.problem(document)&.then { UnusableSettings.new(it.to_s, it.path) } || FileSettings.new(document)
+    def unusable
+      problem = @yaml.problem
+      return UnusableSettings.new(problem, nil, @yaml.line, @yaml.column) if problem
+
+      SettingsCheck.problem(@yaml.document)&.then { UnusableSettings.new(it.to_s, it.path) }
     end
   end
 end

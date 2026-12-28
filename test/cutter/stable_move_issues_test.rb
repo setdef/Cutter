@@ -30,7 +30,7 @@ class StableMoveIssuesTest < Minitest::Test
     def branch(_name) = raise(@error)
   end
 
-  STAYS = ["Cutter can't move `stable` to the highest release"].freeze
+  STAYS = ["Cutter can't move `stable`"].freeze
 
   def self.move(github, tally)
     StepEnvironment.open do |env|

@@ -5,10 +5,12 @@ require "support/homebrew_run"
 
 class HomebrewScriptTest < Minitest::Test
   def test_puts_the_release_in_the_owners_tap
-    ran = HomebrewRun.run
+    assert_includes HomebrewRun.run.formula,
+                    "/v1.3.0/invoice-arm64-darwin.tar.gz\"\n  sha256 \"#{'e' * 64}\"\n"
+  end
 
-    assert_equal [0, "Published invoice 1.3.0 to Homebrew, in acme/homebrew-tap.\n"], ran.ended
-    assert_includes ran.formula, "/v1.3.0/invoice-arm64-darwin.tar.gz\"\n  sha256 \"#{'e' * 64}\"\n"
+  def test_says_what_it_published
+    assert_equal [0, "Published invoice 1.3.0 to Homebrew, in acme/homebrew-tap.\n"], HomebrewRun.run.ended
   end
 
   def test_has_homebrew_check_the_formula_before_it_is_pushed
@@ -17,11 +19,18 @@ class HomebrewScriptTest < Minitest::Test
   end
 
   def test_gives_homebrew_no_variable_of_the_jobs
-    refute_match(/GITHUB|CUTTER|TOKEN|private-half/, HomebrewRun.run.brewed)
+    refute_match(/GITHUB|CUTTER|TOKEN|PRIVATE KEY/, HomebrewRun.run.brewed)
+  end
+
+  def test_pushes_nothing_that_homebrew_didnt_check
+    ran = HomebrewRun.run({ "CUTTER_CHECKED" => "" })
+
+    assert_includes ran.out, "the check of Formula/invoice.rb didn't run on what is there now"
+    assert_equal InvoiceFormula::TEXT, ran.formula
   end
 
   def test_never_writes_the_token_or_the_key
-    refute_match(/run-token|private-half/, HomebrewRun.run.output)
+    refute_match(/run-token|PRIVATE KEY/, HomebrewRun.run.output)
   end
 
   def test_files_an_issue_for_a_job_with_no_key
@@ -29,7 +38,9 @@ class HomebrewScriptTest < Minitest::Test
       stand_in.on("GET /repos/acme/invoice/issues?creator=app&labels=cutter&state=open&per_page=100", [])
     end
 
-    assert_includes run.out, "Cutter can't publish v1.3.0 to Homebrew: the secret with the deploy key is empty"
+    assert_includes run.out,
+                    "Cutter can't publish v1.3.0 to Homebrew: the app-id input is set, but the homebrew " \
+                    "job got no app-private-key secret"
     assert_equal InvoiceFormula::TEXT, run.formula
   end
 

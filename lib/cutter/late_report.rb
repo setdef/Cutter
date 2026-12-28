@@ -12,10 +12,10 @@ module Cutter
     TODO = "If the entry states a change that no release has, move it to `## [Unreleased]`, and the next release " \
            "lists it. That happens when git rebases or merges a commit over the commit that dated the section. If " \
            "you meant to add it to the section, leave it there, and close this issue after the project's next " \
-           "release: until then, each run files another while the entry is there. [An entry added under a dated " \
-           "section](#{ReleaseConcerns::REFERENCE.sub('reference/release', 'explanation/versions')}" \
-           "#an-entry-added-under-a-dated-section) has the details. Close this issue yourself once you have done " \
-           "either.".freeze
+           "release: until then, each run files another while the entry is there. [An entry in the wrong " \
+           "place](https://github.com/setdef/Cutter/blob/trunk/docs/explanation/versions.md" \
+           "#an-entry-in-the-wrong-place) has the details. Close this issue yourself once you have done " \
+           "either."
 
     def self.of(previews) = new(previews.flat_map { LateDoubt.of(it) })
 
@@ -28,7 +28,8 @@ module Cutter
     def concerns = @doubts.group_by(&:section).map { |section, doubts| LateReport.concern(section, doubts) }
 
     def self.concern(section, doubts)
-      Issues::StandingConcern.new(key: "dated #{section}", title: "No release lists an entry under #{section}",
+      title = "An entry is under #{section}, and that release doesn't have it"
+      Issues::StandingConcern.new(key: "dated #{section}", title:,
                                   happened: doubts.map(&:to_s), tried: TRIED, todo: TODO)
     end
   end

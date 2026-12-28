@@ -12,19 +12,19 @@ class SettingsFileTest < Minitest::Test
   end
 
   def test_gives_the_settings_of_a_file_cutter_can_use
-    read("title: Invoice\n")
+    read("changelog: a.md\n")
 
-    assert_equal [Cutter::FileSettings, "Invoice"], [settings.class, settings.title]
+    assert_equal [Cutter::FileSettings, ["a.md"]], [settings.class, settings.packages.to_a.map(&:changelog)]
   end
 
   def test_says_why_cutter_cant_use_a_file_and_names_it_at_the_commit
-    read("title: 1\n")
+    read("changelog: 1\n")
 
-    assert_equal "Cutter can't use .config/cutter.yml at 4f2a9c1: title is not a string", settings.problem
+    assert_equal "Cutter can't use .config/cutter.yml at 4f2a9c1: changelog is not a string", settings.problem
   end
 
   def test_gives_no_setting_for_a_file_cutter_cant_use
-    read("title: 1\n")
+    read("changelog: 1\n")
 
     given = settings.class
 
@@ -39,7 +39,7 @@ class SettingsFileTest < Minitest::Test
   end
 
   def test_keeps_the_line_and_column_of_a_syntax_error
-    read("title: x\n b: 2\n")
+    read("trunk: x\n b: 2\n")
 
     assert_equal [2, 3], [settings.line, settings.column]
   end

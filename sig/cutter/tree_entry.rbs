@@ -20,9 +20,6 @@ module Cutter
     # Returns true when the entry is a file, and false for a symbolic link.
     def file?: () -> bool
 
-    # Returns true when the entry is a folder, which git stores as a tree.
-    def folder?: () -> bool
-
     # Returns the mode and the type, which are the same for an entry whose
     # contents alone changed between two commits.
     def kind: () -> [String, String]

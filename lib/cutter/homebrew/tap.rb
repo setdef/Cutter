@@ -31,9 +31,9 @@ module Cutter
 
       def following(found, _release) = found
 
-      def sound?(formula) = @audit.sound?(formula.name)
+      def sound?(formula) = @audit.sound?(formula)
 
-      def faults(formula) = @audit.faults_apart(formula.name)
+      def faults(formula) = @audit.faults_apart(formula)
 
       private
 

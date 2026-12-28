@@ -5,17 +5,13 @@ require "yaml"
 
 class ChannelWorkflowsTest < Minitest::Test
   FOLDER = File.expand_path("../../.github/workflows", __dir__)
-  WORKFLOWS = %w[homebrew npm rubygems].to_h { [it, YAML.safe_load_file(File.join(FOLDER, "#{it}.yml"))] }.freeze
+  WORKFLOWS = %w[npm rubygems].to_h { [it, YAML.safe_load_file(File.join(FOLDER, "#{it}.yml"))] }.freeze
   PERMISSIONS = { "contents" => "read", "id-token" => "write", "issues" => "write" }.freeze
-
-  # The channels that take a deploy key in place of the job's ID token.
-  KEYED = %w[homebrew].freeze
 
   def test_ask_for_the_id_token_and_no_more_than_they_need
     asked = WORKFLOWS.to_h { |name, workflow| [name, workflow.dig("jobs", name, "permissions")] }
 
-    assert_equal [PERMISSIONS], asked.except(*KEYED).values.uniq
-    assert_equal [PERMISSIONS.except("id-token")], asked.slice(*KEYED).values.uniq
+    assert_equal [PERMISSIONS], asked.values.uniq
   end
 
   def test_give_no_permission_outside_the_job

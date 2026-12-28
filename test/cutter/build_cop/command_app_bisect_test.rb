@@ -16,6 +16,6 @@ class BuildCopCommandAppBisectTest < BuildCopCommandTestCase
     forbid(:create_branch)
 
     assert_equal [0, [FakeCI::AppCreated.new(BRANCH, SHA), FakeCI::Started.new("ci.yml", BRANCH)]],
-                 [command({ "CUTTER_REVERT" => "true" }), github.changes]
+                 [command, github.changes]
   end
 end

@@ -15,7 +15,7 @@ class CarrierRunTokenTest < CarrierTestCase
     hold(apps: [:app])
     clone_with(fixes: [ROUNDS], push: :refused)
 
-    assert_equal ["`release/1.0` can't take carried fixes, and they wait for you"], outcome.concerns.map(&:title)
+    assert_equal ["Fixes wait for `release/1.0`"], outcome.concerns.map(&:title)
     assert_equal [:run], clones.clone.pushes
   end
 end

@@ -48,8 +48,8 @@ class InitFlagsTest < InitTestCase
   end
 
   def test_refuses_an_option_of_init_for_lint
-    assert_equal [2, "", "cutter: lint takes no --force; run cutter help lint to see its options\n"],
-                 cutter("lint", "--force")
+    assert_equal [2, "", "cutter: lint takes no --workflow; run cutter help lint to see its options\n"],
+                 cutter("lint", "--workflow", "x.yml")
   end
 
   def test_shows_the_options_of_init_in_its_help
@@ -57,7 +57,7 @@ class InitFlagsTest < InitTestCase
   end
 
   def test_leaves_the_options_of_init_out_of_the_help_of_lint
-    refute_includes cutter("lint", "--help")[1], "--force"
+    refute_includes cutter("lint", "--help")[1], "--no-input"
   end
 
   def test_lists_only_the_formats_init_writes_in_its_help

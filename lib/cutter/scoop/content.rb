@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../release_tag"
+require_relative "../version_spelling"
 require_relative "section"
 
 module Cutter
@@ -12,7 +12,7 @@ module Cutter
 
       def sources_of(release) = sections.flat_map { it.sources_of(release) }
 
-      def stated = [ReleaseTag.find(version&.text.to_s)].compact
+      def stated = [VersionSpelling::SEMVER.read(version&.text.to_s)].compact
 
       def edits(release)
         found = sources_of(release)

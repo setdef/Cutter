@@ -23,7 +23,7 @@ class ClaimedTryTestCase < BuildCopCommandTestCase
 
   def changes(inputs = {})
     # What a run of the build cop changes on GitHub.
-    command({ "CUTTER_REVERT" => "true", **inputs })
+    command(inputs)
     github.changes
   end
 end

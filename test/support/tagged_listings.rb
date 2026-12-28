@@ -15,7 +15,7 @@ TaggedListings = Data.define(:listed, :at_commit, :releases) do
 
   def counted_tag
     faked = github
-    news = Cutter::Project.new("CHANGELOG.md").news_at(faked, StepEnvironment::SHA)
+    news = Cutter::ProjectNews.new(faked, Cutter::Project.new("CHANGELOG.md")).at(StepEnvironment::SHA)
     changelog = Cutter::ChangelogFile.new(faked, "CHANGELOG.md", StepEnvironment::SHA)
     Cutter::CountedTag.new(changelog, news.history).find&.tag&.to_s
   end

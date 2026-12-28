@@ -9,6 +9,10 @@ require_relative "../job"
 module Cutter
   module GitHub
     class JobAnswer
+      # The step of Cutter's release job that says GitHub failed it, in
+      # release.yml.
+      LEFT = "Leave the rest to the build cop"
+
       def initialize(json)
         @json = json
         @conclusion = json["conclusion"]
@@ -32,9 +36,12 @@ module Cutter
 
       def id = @json.fetch("id")
 
+      def left? = @json["steps"].to_a.any? { it["name"] == LEFT && it["conclusion"] == "failure" }
+
       def time(field) = @json[field]&.then { Time.iso8601(it) }
 
       def ending
+        return :stranded if left?
         return :failed if BuildCop::Attempt::FAILED.include?(@conclusion)
 
         # GitHub cancels a job that no runner took, which has no steps and no

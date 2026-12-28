@@ -31,12 +31,12 @@ class NpmPublishersTestCase < Minitest::Test
   def list(*publishers) = publishers.map { JSON.pretty_generate(it) }.join("\n\n")
 
   def settled(lists, used: [], **answers)
-    shell = FakeShell.new({ "trust list" => lists, **answers })
+    shell = FakeShell.new({ "trust list" => lists, **answers }).at("https://npm", Home.new)
     [publishers(shell, used).settle("invoice"), shell.asked]
   end
 
   def publishers(shell, used)
-    account = Cutter::NpmAccount::Account.new(shell, Home.new, nil)
+    account = Cutter::NpmAccount::Account.new(shell, nil)
     list = Cutter::NpmAccount::TrustList.new(account, WORKFLOW.to_a, Registry.new(used), patience:)
     Cutter::NpmAccount::Publishers.new(account, WORKFLOW, list)
   end

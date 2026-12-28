@@ -24,7 +24,7 @@ class BuildCopPerPushRefusedTest < PerPushCommandTestCase
   end
 
   def test_doesnt_say_that_the_branch_stays_red_when_the_ci_step_acts
-    assert_equal 0, command(REVERTING)
+    assert_equal 0, command
     refute_includes summary, "stays red"
   end
 
@@ -37,13 +37,13 @@ class BuildCopPerPushRefusedTest < PerPushCommandTestCase
   def test_reports_alone_when_the_ci_workflow_has_no_run
     runs_on({})
 
-    assert_equal [1, "action=report\ncommit=#{BROKE.sha}\nrun=12\n"], [command(REVERTING), outputs]
+    assert_equal [1, "action=report\ncommit=#{BROKE.sha}\nrun=12\n"], [command, outputs]
   end
 
   private
 
   def assert_reverts(commit, run, pushes)
-    command(REVERTING)
+    command
 
     assert_equal ["action=revert\ncommit=#{commit.sha}\nrun=#{run}\n", pushes], [outputs, clones.events.grep(Symbol)]
   end

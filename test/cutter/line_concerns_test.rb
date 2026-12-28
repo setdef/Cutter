@@ -11,15 +11,15 @@ class LineConcernsTest < Minitest::Test
   SHOWN = "`@acme/invoice/release/1.0`"
 
   def test_shows_the_line_as_code_in_the_title_of_each_issue
-    titles = [Cutter::LineConcerns.red(LINE, "red"), Cutter::LineConcerns.waiting(LINE, "waits"),
+    titles = [Cutter::LineConcerns.red(LINE, "red"), Cutter::LineConcerns.refused(LINE, "refused"),
               Cutter::LineConcerns.app(LINE, "app")].map(&:title)
 
-    assert_equal([true] * 3, titles.map { it.start_with?("#{SHOWN} ") })
+    assert_equal ["Fixes wait for #{SHOWN}"], titles.uniq
   end
 
   def test_shows_the_line_as_code_in_what_cutter_tried
     concern = Cutter::LineConcerns.app(LINE, "app")
 
-    assert_includes concern.body("run"), "Cutter carried no fix onto #{SHOWN}."
+    assert_includes concern.body("run"), "Cutter tried to bring the fixes that trunk released to #{SHOWN}"
   end
 end

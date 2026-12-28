@@ -6,6 +6,7 @@ require_relative "../newest_releases"
 require_relative "../recipes/project"
 require_relative "../recipes/published_tag"
 require_relative "../recipes/release"
+require_relative "owner"
 
 module Cutter
   module RecipesAccount
@@ -25,6 +26,8 @@ module Cutter
       end
 
       def name = said.fetch("full_name")
+
+      def installations = Owner.new(said["owner"].to_h).installations
 
       def project = Recipes::Project.new(said)
 

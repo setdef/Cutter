@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
+require_relative "place"
 require_relative "remote"
 require_relative "request"
+require_relative "supply"
 
 module Cutter
   module Recipes
@@ -26,13 +28,14 @@ module Cutter
       private
 
       def place(shelves, given, usual)
-        @remote.place(@channel, @remote.recipes_repository(given, usual), shelves)
+        repository = @remote.recipes_repository(given, usual)
+        Place.new(@channel, repository, shelves, @remote.key(@channel.job, @request.step).of(repository))
       end
 
       def publish(releases, place, told)
         published = @remote.releases
         @request.preview(releases, place, published)
-        releases.run(published, place, told)
+        releases.run(Supply.new(published, place), told)
       end
     end
   end

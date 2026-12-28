@@ -9,13 +9,7 @@ module Cutter
       @github = github
     end
 
-    def report(step)
-      # A changelog with nothing to release, or one Cutter can't read, is
-      # worth saying whatever the run waits for.
-      return super if news.problem || !awaited
-
-      step.notice(waiting)
-    end
+    def idle = news.problem || !awaited ? super : waiting
 
     def releasable = (super unless awaited)
 
@@ -27,12 +21,11 @@ module Cutter
       # another version. Only the latest tag before the commit counts, so one
       # from before a project used Cutter, with later tags after it, holds
       # nothing.
-      (@awaited ||= [[news.previous].compact.find { it.unpublished_stable?(@github) }&.tag]).first
+      (@awaited ||= [news.previous&.then { it.tag if it.unpublished_stable?(@github) }]).first
     end
 
     def waiting
-      "#{awaited} has no published release, so Cutter releases nothing from #{short} until GitHub publishes " \
-        "one: if the run for #{awaited} stopped, run its release job again"
+      "#{awaited} isn't out yet, so this run releases nothing. Cutter starts a run for what waits once it is out."
     end
   end
 end

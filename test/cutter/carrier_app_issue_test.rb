@@ -4,7 +4,7 @@ require "test_helper"
 require "support/carrier_test_case"
 
 class CarrierAppIssueTest < CarrierTestCase
-  TITLE = "`release/1.0` needs a GitHub App, and fixes wait for it"
+  TITLE = "Fixes wait for `release/1.0`"
 
   def test_leaves_an_issue_for_a_line_it_can_push_to_only_with_an_app
     hold(differing: true)

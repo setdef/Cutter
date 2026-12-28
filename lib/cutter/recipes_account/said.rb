@@ -18,7 +18,7 @@ module Cutter
       def self.of(texts, program)
         # First, since a stream ends only when the program that writes it does.
         done = program.succeeded?
-        out, err = texts.map { it.value.to_s }
+        out, err = texts.map { it.within(program.grace) }
         new(out.to_s, err.to_s, done, program.ended_after)
       end
 

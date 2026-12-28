@@ -46,26 +46,6 @@ class InitTrunkTest < InitTestCase
     assert_equal "#{SCHEMA}trunk: \"main\"\n", renamed
   end
 
-  def test_writes_the_key_beside_the_inputs_that_move
-    add(".github/workflows/ci.yml" => <<~YAML)
-      jobs:
-        release:
-          uses: setdef/Cutter/.github/workflows/release.yml@v2.2.0
-          with:
-            title: Invoice
-    YAML
-    origin("main", default: "main")
-
-    assert_includes written, "trunk: \"main\"\ntitle: \"Invoice\"\n"
-  end
-
-  def test_keeps_both_keys_of_the_file_it_writes_over
-    add(SETTINGS => "stable: production\ntrunk: develop\n")
-    origin("main", default: "main")
-
-    assert_includes written("--force"), "trunk: \"develop\"\nstable: \"production\"\n"
-  end
-
   private
 
   def origin(*heads, default: nil) = @origin = { heads:, default: }

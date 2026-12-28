@@ -2,7 +2,6 @@
 
 require_relative "backports_setting"
 require_relative "branch_names_rule"
-require_relative "build_cop/settings_rules"
 require_relative "key_path"
 require_relative "mapping_rule"
 require_relative "package_name"
@@ -14,18 +13,13 @@ require_relative "winget_setting"
 
 module Cutter
   module SettingsCheck
-    # Each setting, with the rule its value follows: the rule of the input
-    # it replaces.
+    # Each setting, with the rule its value follows.
     SETTINGS = MappingRule.new({ "changelog" => SettingRules.method(:path), "packages" => PackagesRule,
                                  "record-command" => SettingRules.method(:string),
-                                 "title" => SettingRules.method(:string),
-                                 "release-without-tag" => SettingRules.method(:boolean),
-                                 "tags-without-v" => SettingRules.method(:boolean),
-                                 "tag-tested-commits-only" => SettingRules.method(:boolean),
                                  "breaking" => SettingRules.method(:breaking),
                                  "trunk" => SettingRules.method(:branch),
                                  "stable" => SettingRules.method(:branch),
-                                 "build-cop" => BuildCop::SettingsRules::BUILD_COP,
+                                 "per-push-workflow" => SettingRules.method(:string),
                                  "backports" => BackportsSetting::BACKPORTS,
                                  "version-files" => VersionFilesSetting::VERSION_FILES,
                                  "winget" => WinGetSetting::PROJECT },

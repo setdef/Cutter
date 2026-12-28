@@ -38,20 +38,8 @@ module Cutter
       def names(lines, now) = lines.select { it.released_since?(now - (@days * DAY)) }
     end
 
-    class FromStable
-      def initialize(rule)
-        @rule = rule
-      end
-
-      def names(lines, now) = @rule.names(lines.select(&:stable?), now)
-    end
-
-    # The rules of each kind that a policy leaves out, by the kind's key. A
-    # line below 1.0.0 gets security fixes alone, while it is the newest:
-    # nobody chose to have its branch cut, and each patch of it costs CI runs.
-    DEFAULTS = { "fixed" => [FromStable.new(NewestMinors.new(1))],
-                 "security" => [NewestMinors.new(1), FromStable.new(NewestMajors.new(2))] }.freeze
-
+    # The rules of each kind that a policy leaves out, by the kind's key.
+    DEFAULTS = { "fixed" => [NewestMinors.new(1)], "security" => [NewestMajors.new(2)] }.freeze
     # Each rule by the key that gives it in the settings file.
     BY_KEY = { "newest-minors" => NewestMinors, "newest-majors" => NewestMajors,
                "released-within-days" => ReleasedWithinDays }.freeze

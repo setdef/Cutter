@@ -10,12 +10,6 @@ class BuildCopWatcherStopTest < WatcherTestCase
                  [watch(TokenlessWatch.new), out.string]
   end
 
-  def test_stops_on_a_days_input_that_is_no_number
-    github = FakeWatch.new({ "ci.yml" => [FakeWatch.run(7)] })
-
-    assert_equal [1, []], [watch(github, "CUTTER_DAYS" => "many"), github.starts]
-  end
-
   def test_warns_and_succeeds_when_github_refuses_to_start_the_build_cop
     github = FakeWatch.new({ "ci.yml" => [FakeWatch.run(7)] }, ends: { 7 => 1 })
     github.define_singleton_method(:start_workflow) { |*| raise Cutter::GitHub::Error, "GitHub answered 422 to POST x" }

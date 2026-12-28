@@ -4,6 +4,7 @@ require "json"
 require "stringio"
 require "cutter/recipes/place"
 require "cutter/recipes/releases"
+require "cutter/recipes/supply"
 require "cutter/recipes_step"
 require "cutter/step"
 require "cutter/told_releases"
@@ -24,10 +25,13 @@ class RecipesRun
     desk = RecordingDesk.new
     wrote = stepping do |step|
       Cutter::RecipesStep.new(output(published(files)), channel.job, step)
-                         .run(Cutter::Recipes::Releases.new("acme/invoice", FakeReleaseFiles.new(files)), place,
-                              Cutter::ToldReleases.new(desk, step, channel))
+                         .run(supply(files, place), Cutter::ToldReleases.new(desk, step, channel))
     end
     new(*wrote, desk)
+  end
+
+  def self.supply(files, place)
+    Cutter::Recipes::Supply.new(Cutter::Recipes::Releases.new("acme/invoice", FakeReleaseFiles.new(files)), place)
   end
 
   def self.published(files) = files.reject { |tag, found| tag.empty? || found == {} }.keys

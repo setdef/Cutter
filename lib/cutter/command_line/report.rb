@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "kept_report"
 require_relative "printable"
 
 module Cutter
@@ -8,22 +7,20 @@ module Cutter
     class Report
       def self.count(number, noun) = "#{number} #{noun}#{'s' unless number == 1}"
 
-      def initialize(findings, files, kept = KeptReport.new)
+      def initialize(findings, files, places = nil)
         @findings = findings
         @files = files
-        @kept = kept
+        @places = places
       end
 
-      def places = @kept.places
-
-      def counts = @kept.counts
+      def places = @places.to_a.map(&:to_s)
 
       # @dynamic findings
       attr_reader :findings
 
       def status = @findings.empty? ? 0 : 1
 
-      def to_h = { files: @files, problems: @findings.map(&:to_h), **@kept.to_h }
+      def to_h = { files: @files, problems: @findings.map(&:to_h), places: @places&.map(&:to_h) }
 
       def summary
         return "No problems in #{@files.map { Printable.name(it) }.join(', ')}." if @findings.empty?

@@ -1,62 +1,25 @@
 module Cutter
-  # Where a preview says what a commit would release as: a Step, or a
-  # PreviewLines that takes the summary's line alone.
-  interface _PreviewStep
-    # Writes `summary` in the summary, `problem` as a warning when given,
-    # and the outputs `found` gives, as Step#preview does.
-    def preview: (String summary, ?problem: String?, **(String | Version | Tag) found) -> void
 
-    # Writes `message` as a notice annotation and in the summary, as
-    # Step#notice does.
-    def notice: (String message) -> void
-  end
-
-  # What a run for a branch says: one Preview, or the Previews of several
-  # packages.
-  interface _Report
-    # Writes what each commit would release as to `step`.
-    def report: (Step step) -> void
-  end
-
-  # A commit that a tag of a version may be pushed on: the version has no
-  # tag on another commit, and the commit is on a branch Cutter releases
-  # the tag from. A tag run asks the same of its tag with ReleaseBranch, and
-  # GitHub refuses a push of a tag that exists.
+  # A commit that a run is to release, on a branch.
   class TaggableCommit
-    # The commit's full SHA.
+    # The full SHA of the commit that Cutter commits on.
     attr_reader sha: String
 
     # Asks `github` about the commit whose full SHA is `sha`, for a run for
     # the branch of `line`.
     def initialize: (_GitHub github, String sha, RunLine line) -> void
 
-    # Returns what `project` releases the commit as: the highest tag of the
-    # project on the commit, as History#on_commit gives them, that is of
-    # 1.0.0 or that GitHub has a published release of, a pre-release Cutter
-    # made or a tag a person pushed, and otherwise the tag of the version
-    # that `news`, the changelog's new entries at the commit, calls for, on
-    # the commit that has it already, or on this one. A tag of 1.0.0 counts
-    # before GitHub has its release, since the run for it makes one. Asks
-    # GitHub whether it has a release of each other tag on the commit,
-    # highest first, until one has, which costs nothing when no tag is on the
-    # commit.
+    # Returns the release of `project` that `news`, the changelog's new entries,
+    # calls for.
     def release: (NewChanges news, Project project) -> Tagged
 
-    # Returns why the run can't release the commit as `tag`, such as `the tag
-    # v1.0.1 exists already`, `it is on no branch Cutter releases from`, or
-    # what RunLine#problem says, or nil when it can. A tag that
-    # #release finds on the commit passes RunLine#problem. Asks `news` whether
-    # another commit has a tag of that version, which asks GitHub nothing more
-    # than `news` has asked already, and only when none does, asks GitHub which
-    # branch the commit is on: one request for a tag of trunk, and two for a
-    # patch that trunk lacks.
+    # Returns why the run can't release `tag`, such as `the tag v1.0.1 exists
+    # already`, `it is on no branch Cutter releases from`, or what
+    # RunLine#problem says, or nil when it can.
     def problem: (Tag tag, NewChanges news) -> String?
 
     @github: _GitHub
     @line: RunLine
-
-    private def called: (NewChanges news, Tag tag) -> Tagged
-    private def named: (NewChanges news) -> Tagged?
   end
 
   # The release line that a run for a branch is for, when the branch is one
@@ -80,63 +43,37 @@ module Cutter
     private def line: () -> Version?
   end
 
-  # What a commit on trunk or a release branch would release as, said in a
-  # run's summary and outputs.
+  # What a run would release of one project.
   class Preview
-    # Asks `news`, the changelog's new entries at `commit`, what `project`
-    # would release it as, and whether a tag of that version can be pushed on
-    # `commit`. The summary names the project's changelog by its path, and
-    # the release by the project's tag.
+    # Asks `news`, the changelog's new entries, what `project` would release, and
+    # whether `commit` can have it.
     def initialize: (NewChanges news, Project project, TaggableCommit commit) -> void
 
-    # The changelog's new entries at the commit.
+    # The changelog's new entries.
     attr_reader news: NewChanges
 
     # The project the preview is of.
     attr_reader project: Project
 
-    # The version and tag are those TaggableCommit#release gives, so a
-    # tag on the commit that GitHub has published is the one the preview
-    # names, whatever the changelog calls for.
-    #
-    # Writes to `step`, which publishes nothing, one of four things. For a
-    # changelog that lists something new, and a version that a tag on the
-    # commit can release, the version the commit would release as, such as
-    # `4f2a9c1 would release as v0.4.0: CHANGELOG.md lists 2 new entries
-    # under Unreleased, one of them under Added and one under Changed.`,
-    # with the commit, version, and tag as outputs. For a version that a tag
-    # on the commit can't release, that it can't, and why, such as
-    # `4f2a9c1 can't release as v1.1.0: it is on no branch Cutter releases
-    # from.`, with empty outputs. For a changelog that lists nothing new,
-    # that there is nothing to release, with empty outputs. For one that
-    # can't be read, a warning and that Cutter can't tell, with empty
-    # outputs.
-    def report: (_PreviewStep step) -> void
-
-    # Returns what a release of the commit would be, as
-    # TaggableCommit#release gives it, whether or not it can be made.
+    # Returns the release that the changelog calls for, whether or not it can be
+    # made.
     def tagged: () -> Tagged
 
-    # Returns the tag that a release of the commit would have, with the
-    # commit it is or will be on, when the
-    # changelog lists something new and a tag of that version can be pushed
-    # on the commit, and nil otherwise. Asks GitHub nothing that #report has
-    # asked already.
+    # Returns the release when the changelog lists something new and the release
+    # can be made, and nil otherwise.
     def releasable: () -> Tagged?
 
-    @news: NewChanges
+    # Returns why the run releases nothing, for a line of the summary.
+    def idle: () -> String
+
     @commit: TaggableCommit
-    @project: Project
     @barred: Array[String?]?
     @tagged: Tagged?
 
     private def barred: () -> String?
-
-    private def release_line: () -> String
+    private def undecided: (String problem) -> String
     private def short: () -> String
     private def tag: () -> Tag
-    private def hold: (_PreviewStep step, String problem) -> void
-    private def undecided: (String problem) -> String
   end
 
   # A Preview that releases nothing while the latest tag before its commit is
@@ -146,11 +83,6 @@ module Cutter
     # it does only when the tag is of 1.0.0.
     def initialize: (NewChanges news, Project project, TaggableCommit commit, _GitHub github) -> void
 
-    # While 1.0.0 is awaited, and the changelog lists something new, writes to
-    # `step` a notice that names its tag and says that Cutter releases nothing
-    # from the commit, and no output. Otherwise writes what Preview does.
-    def report: (_PreviewStep step) -> void
-
     # Returns nil while 1.0.0 is awaited, and otherwise what Preview does.
     def releasable: () -> Tagged?
 
@@ -159,62 +91,5 @@ module Cutter
 
     private def awaited: () -> Tag?
     private def waiting: () -> String
-  end
-
-  # What a commit would release as for each of several packages, said in a
-  # run's summary.
-  class Previews
-    # Returns the one preview of `previews` when it holds one, and otherwise
-    # the Previews of them all.
-    def self.of: (Array[Preview] previews) -> _Report
-
-    # Holds `previews`, one for each package.
-    def initialize: (Array[Preview] previews) -> void
-
-    # Writes each preview's line to `step`'s summary, in order, with each
-    # warning, and sets the `commit`, `version`, and `tag` outputs to empty,
-    # since one output can't hold the release of each package, and
-    # `published` and `record` to `false`.
-    def report: (Step step) -> void
-
-    @previews: Array[Preview]
-  end
-
-  # A Step that a Preview writes its line of the summary to, and no outputs.
-  class PreviewLines
-    # Writes to `step`.
-    def initialize: (Step step) -> void
-
-    # Writes `summary` in the summary, and `problem` as a warning when given,
-    # as Step#note does. Sets no output.
-    def preview: (String summary, ?problem: String?, **(String | Version | Tag) found) -> void
-
-    # Writes `message` as a notice annotation and in the summary, as
-    # Step#notice does.
-    def notice: (String message) -> void
-
-    @step: Step
-  end
-
-  # How many entries a changelog lists under `## [Unreleased]`, and how
-  # many under each heading.
-  class EntryCount
-    # What to say of a total when every entry is under one heading, where
-    # `nil` says nothing.
-    ALL: Hash[Integer, String?]
-
-    # Counts the entries of `changes`.
-    def initialize: (Changes changes) -> void
-
-    # Returns the count in words, such as `3 new entries under Unreleased, one
-    # of them under Added, one under Changed, and one under Fixed`, or `1 new
-    # entry under Unreleased, under Added`, or `no new entry under Unreleased`.
-    def to_s: () -> String
-
-    @counts: Hash[String, Integer]
-
-    private def total: () -> Integer
-    private def where: () -> String
-    private def shares: () -> Array[String]
   end
 end

@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "entries_since"
 require_relative "record_command"
 
 module Cutter
@@ -20,9 +19,7 @@ module Cutter
 
     def with_missing(_changelog) = [self]
 
-    def match(unreleased, commit)
-      moves_unreleased? ? @news.matched(unreleased, commit) : EntriesSince.nothing(unreleased)
-    end
+    def match(unreleased, commit) = @news.matched(unreleased, commit)
 
     def moves_unreleased? = true
 
@@ -33,8 +30,6 @@ module Cutter
     def command(caller) = RecordCommand.of(caller, @tag.version, @news.previous&.version)
 
     def on_line(earlier) = LineRecord.new(earlier, tag: @tag, date: @date, news: @news, repository_url: @url)
-
-    def copy = CopiedRecord.new(tag: @tag, date: @date, news: @news, repository_url: @url)
   end
 
   class LineRecord < ReleaseRecord

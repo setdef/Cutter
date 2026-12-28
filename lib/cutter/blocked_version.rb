@@ -20,15 +20,5 @@ module Cutter
       # lowers it.
       @stand.unwritable(commit[0, 7].to_s) || (Hold.notice(@stand.ahead_said(commit)) if @stand.ahead?)
     end
-
-    def misplaced(paths)
-      fault = paths.problem(behind) or return
-
-      message = "#{@stand}, and #{fault}, so Cutter can't write #{@tag.version} into them in a commit that no branch " \
-                "holds, and releases nothing: put the version-files setting right"
-      Hold.new(message, :warning, concerns: [ReleaseConcerns.release(@tag, message)])
-    end
-
-    def behind = @stated.other_than(Version.parse(@tag.version.to_s)).filter_map(&:path).uniq
   end
 end

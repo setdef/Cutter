@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require "support/release_test_case"
+require "support/news_test_case"
 
-class NewChangesTest < ReleaseTestCase
+class NewChangesTest < NewsTestCase
   # The cases are those that docs/explanation/versions.md's "The release before
   # it" tells apart.
   RELEASED = InvoiceRepository::RELEASED

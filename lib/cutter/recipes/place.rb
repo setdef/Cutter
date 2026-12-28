@@ -2,6 +2,7 @@
 
 require_relative "../commit_tries"
 require_relative "../fetch_answer"
+require_relative "change"
 require_relative "installed"
 require_relative "rehearsal"
 require_relative "report"
@@ -27,6 +28,8 @@ module Cutter
         problems = CommitTries.new(Update.new(shelf, @key, release, Report.new(step, self, release))).result
         problems.is_a?(Symbol) ? ["#{@repository} moved under every try to push to it"] : problems
       end
+
+      def verdicts(release) = Change.new(fetched(release.repository), release).verdicts
 
       def past(releases)
         releases.group_by(&:repository).flat_map { |project, older| gone(project, older) }

@@ -1,64 +1,62 @@
 # frozen_string_literal: true
 
-require_relative "build_cop/file_settings"
-require_relative "file_only_settings"
-require_relative "only_in_file"
+require_relative "backports"
+require_relative "branch_names"
+require_relative "declared_files"
+require_relative "key_path"
 require_relative "package_line"
 require_relative "packages"
+require_relative "project_files"
+require_relative "read_once"
+require_relative "sole_project"
+require_relative "tag_form"
+require_relative "version_entries"
+require_relative "winget/enrollment"
 
 module Cutter
   class FileSettings
-    include OnlyInFile
-
-    # A key the file leaves out takes the documented default of the input it
-    # replaces, not the input's value, which Cutter can't tell from that
-    # default. With no packages, the repository is one project.
-    DEFAULTS = { "changelog" => "CHANGELOG.md", "record-command" => "", "title" => "", "release-without-tag" => true }
-               .freeze
-
-    # The keys of the release and version workflows' settings.
-    RELEASE_KEYS = [*DEFAULTS.keys, "packages"].freeze
+    # What a key that the file leaves out stands for. With no packages, the
+    # repository is one project.
+    DEFAULTS = { "changelog" => "CHANGELOG.md", "record-command" => "", "per-push-workflow" => "" }.freeze
 
     def initialize(values)
       @given = values
       @values = DEFAULTS.merge(values)
-      @file_only = FileOnlySettings.new(values)
+      @entries = VersionEntries.new(values)
+      @reads = ReadOnce.new
     end
 
-    # @dynamic file_only
-    attr_reader :file_only
-
-    def inputs_given? = false
-
-    def with(values) = FileSettings.new(@given.merge(values))
-
-    def beyond(keys) = @given.except(*keys)
-
-    def release? = @given.keys.intersect?(RELEASE_KEYS)
+    def named(branches) = FileSettings.new(@given.merge(branches.to_h))
 
     def packages
-      lines = entries.each_with_index.map do |entry, at|
-        PackageLine.entry(entry, @file_only.package_files(entry, at), @file_only.tag_form)
-      end
-      lines.empty? ? @file_only.sole(changelog) : Packages.new(lines, changelog)
-    end
+      return SoleProject.new(changelog, files_of(@values, KeyPath.new, @entries.sole), tag_form) if listed.empty?
 
-    def title = @values.fetch("title")
+      Packages.new(listed.each_with_index.map { |entry, at| line(entry, at) }, changelog)
+    end
 
     def record_command = @values.fetch("record-command")
 
-    def release_without_tag? = @values.fetch("release-without-tag")
+    def per_push_workflow = @values.fetch("per-push-workflow")
 
-    def build_cop = (BuildCop::FileSettings.new(@values["build-cop"].to_h, branches) if @values.key?("build-cop"))
+    def branches = BranchNames.read(@values)
 
-    def recorded = { changelog:, packages: pairs.map { it.join(" ") }.join("\n") }
+    def backports = Backports.read(@values["backports"].to_h)
+
+    def winget = WinGet::Enrollment.read(@values)
 
     private
 
     def changelog = @values.fetch("changelog")
 
-    def entries = @values["packages"].to_a
+    def listed = @values["packages"].to_a
 
-    def pairs = entries.map { [it.fetch("prefix"), it.fetch("changelog")] }
+    def line(entry, at)
+      files = files_of(entry, KeyPath.new.key("packages").index(at), @entries.package(at))
+      PackageLine.new(entry.fetch("prefix"), entry.fetch("changelog"), files, tag_form)
+    end
+
+    def tag_form = (@values["breaking"] == "pre-release" ? PrereleaseForm : TagForm).new(branches:)
+
+    def files_of(mapping, place, entries) = ProjectFiles.new(DeclaredFiles.of(mapping, place), entries, @reads)
   end
 end

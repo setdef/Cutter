@@ -337,9 +337,6 @@ module Cutter
       # Returns whether the command line gives `--places`.
       def places?: () -> bool
 
-      # Returns whether the command line gives `--force`.
-      def force?: () -> bool
-
       # Returns whether the command line gives `-n` or `--dry-run`.
       def dry_run?: () -> bool
 
@@ -369,11 +366,6 @@ module Cutter
       # exists`, with `name` as Printable.name gives it.
       def self.unwritable: (String name, untyped error) -> Refusal
 
-      # Returns the refusal for the file named `name`, which `cutter init`
-      # would write over, that Cutter can't use for `problem`, in Cutter's
-      # words for it, and which says to fix the file or delete it.
-      def self.replaced: (String name, String problem) -> Refusal
-
       # Returns the exit status `cutter` ends with after it writes the
       # message: 2, for a command line it couldn't answer.
       def status: () -> Integer
@@ -381,14 +373,6 @@ module Cutter
       # Writes the message on `err`, a line that starts with `prefix`, and
       # returns #status.
       def tell: (IO | StringIO err, String prefix) -> Integer
-    end
-
-    # What stops `cutter init` from writing a file for a reason in the
-    # repository, not in the command line, such as a settings file that
-    # exists already.
-    class Unwritten < Refusal
-      # Returns 1, as for a problem `cutter lint` finds in a file.
-      def status: () -> Integer
     end
 
     # A command line `cutter` can't answer as given.
@@ -719,7 +703,7 @@ module Cutter
       @out: IO | StringIO
       @quiet: bool
 
-      private def log: (Array[String] lines) -> void
+      private def log: (String line) -> void
     end
 
     # How `cutter lint` writes a Report as text.
@@ -733,15 +717,13 @@ module Cutter
       def initialize: (IO | StringIO out, bool quiet, Palette palette) -> void
 
       # Writes each of `report`'s findings on a line, as Finding#line gives
-      # it, each line of Report#places, and then, unless quiet, those of
-      # Report#counts and Report#summary, in the style of SUMMARY.
+      # it, each line of Report#places, and then, unless quiet, Report#summary,
+      # in the style of SUMMARY.
       def write: (Report report) -> void
 
       @out: IO | StringIO
       @quiet: bool
       @palette: Palette
-
-      private def summarize: (Report report) -> void
     end
 
     # The tree of a tag in the repository.
@@ -942,29 +924,6 @@ module Cutter
       @package: String?
     end
 
-    # How many places an entry covers.
-    class EntryCount
-      # Counts the places in `files`, those that `entry` covers in every
-      # project.
-      def initialize: (EntryName entry, Array[stated] files) -> void
-
-      # Returns what is wrong with an entry that covers none, with the keys to
-      # it in the settings, or nothing.
-      def lacking: () -> Array[[String, Array[String | Integer]]]
-
-      # Returns the count for a JSON document: `entry`, its place in the
-      # settings, `pattern`, its `paths` or `path`, and how many `places` it
-      # covers in how many `files`.
-      def to_h: () -> Hash[Symbol, String | Integer]
-
-      # Returns the count as a sentence.
-      def to_s: () -> String
-
-      @entry: EntryName
-      @places: Integer
-      @files: Integer
-    end
-
     # The check of what the projects of a settings file keep in step.
     class KeptLint
       # Checks `projects` in `checkout`.
@@ -975,9 +934,6 @@ module Cutter
       # that covers no place in any project, and each lockfile left out.
       def problems: () -> Array[[String, Array[String | Integer]]]
 
-      # Returns the count of each entry.
-      def counts: () -> Array[EntryCount]
-
       # Returns each place Cutter writes, by project.
       def places: () -> Array[KeptPlace]
 
@@ -987,26 +943,10 @@ module Cutter
 
       private def lacking: () -> Array[[String, Array[String | Integer]]]
       private def uncovered: () -> Array[[String, Array[String | Integer]]]
+      private def idle: () -> Array[EntryName]
+      private def files_of: (EntryName entry) -> Array[stated]
       private def steps: (Integer at) -> Array[String | Integer]
       private def left_out: () -> Array[[String, Array[String | Integer]]]
-    end
-
-    # What a Report says of what the settings keep in step.
-    class KeptReport
-      # Holds `counts`, and `places`, or nil when nobody asked for them.
-      def initialize: (?Array[EntryCount] counts, ?Array[KeptPlace]? places) -> void
-
-      # Returns them for a JSON document, under `entries` and `places`.
-      def to_h: () -> { entries: Array[untyped], places: Array[untyped]? }
-
-      # Returns a line for each place, or none when nobody asked for them.
-      def places: () -> Array[String]
-
-      # Returns a line for each count.
-      def counts: () -> Array[String]
-
-      @counts: Array[EntryCount]
-      @places: Array[KeptPlace]?
     end
 
     # The branches of a project, as a clone of it knows them.
@@ -1239,9 +1179,12 @@ module Cutter
       @checkout: LocalCheckout
       @sources: Array[_SettingsSource]
       @linted: Array[SettingsLint]?
+      @workflows: Array[WorkflowLint]?
 
       private def linted: () -> Array[SettingsLint]
-      private def kept: () -> KeptReport
+      private def places: () -> Array[KeptPlace]?
+      private def workflows: () -> Array[WorkflowLint]
+      private def workflow_findings: () -> Array[Finding]
     end
 
     # The problems `cutter lint` finds in one settings file, and the
@@ -1460,14 +1403,11 @@ module Cutter
       def self.count: (Integer number, String noun) -> String
 
       # Holds `findings`, each problem found, `files`, each file read, and
-      # `kept`, what the settings keep in step.
-      def initialize: (Array[Finding] findings, Array[String] files, ?KeptReport kept) -> void
+      # `places`, where Cutter writes a version, or nil when nobody asked.
+      def initialize: (Array[Finding] findings, Array[String] files, ?Array[KeptPlace]? places) -> void
 
-      # Returns KeptReport#places.
+      # Returns a line for each place, or none when nobody asked for them.
       def places: () -> Array[String]
-
-      # Returns KeptReport#counts.
-      def counts: () -> Array[String]
 
       # Each problem found, in order.
       attr_reader findings: Array[Finding]
@@ -1476,8 +1416,8 @@ module Cutter
       def status: () -> Integer
 
       # Returns the report for a JSON document: `files`, the name of each
-      # file read, `problems`, each as Finding#to_h gives it, and what
-      # KeptReport#to_h does.
+      # file read, `problems`, each as Finding#to_h gives it, and
+      # `places`.
       def to_h: () -> Hash[Symbol, Array[untyped]?]
 
       # Returns the line that sums up the answer: with no problem, the name
@@ -1487,7 +1427,7 @@ module Cutter
       def summary: () -> String
 
       @files: Array[String]
-      @kept: KeptReport
+      @places: Array[KeptPlace]?
     end
   end
 end

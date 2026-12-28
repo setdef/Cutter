@@ -1,49 +1,59 @@
 # frozen_string_literal: true
 
-require_relative "branch_guard"
-require_relative "branch_run"
+require "English"
+require_relative "git"
+require_relative "github/error"
 require_relative "issues"
+require_relative "issues/tally"
 require_relative "logged_step"
-require_relative "tag_run"
+require_relative "release_job"
+require_relative "release_report"
+require_relative "release_run"
+require_relative "settings"
+require_relative "step_env"
 require_relative "trigger"
+require_relative "unusable_settings"
 
 module Cutter
   class ReleaseCommand
     def initialize(env, out, err, tracker)
       @env = env
-      @err = err
-      @step = LoggedStep.new(env, out)
-      @desk = Issues.ci_desk(env, tracker, @step)
+      step = LoggedStep.new(env, out)
+      @report = ReleaseReport.new(step, Issues::Tally.new(Issues.ci_desk(env, tracker, step)), err)
     end
 
     def run(github, checkouts)
-      # Nothing is asked of GitHub until the run is one Cutter looks at.
-      Trigger.new(@env).admit(passed: method(:pass), stopped: method(:stop)) { proceed(github, checkouts) }
+      Trigger.new(@env).admit(passed: method(:idle), stopped: method(:stop)) { read(github, checkouts) }
+    rescue ReleaseRun::Faulty
+      fail_for("commit", $ERROR_INFO.to_s)
+    rescue GitHub::Error, GitFailure
+      fail_for("github", "#{$ERROR_INFO}; the build cop runs this job again")
     end
 
     private
 
-    def proceed(github, checkouts)
-      # Only a run for a branch writes a version commit.
-      return released(github) if @env.fetch("GITHUB_REF_TYPE") == "tag"
-
-      BranchGuard.new(@env, @step, @desk).run(github) do
-        BranchRun.new(@env, @step, @desk, @err).release(github, checkouts)
-      end
-    end
-
-    def released(github)
+    def read(github, checkouts)
       problem = github.problem
-      problem ? stop(problem) : TagRun.new(@env, @step, @desk, @err).release(github)
+      return fail_for("github", problem) if problem
+
+      settings = Settings.read(@env, github)
+      return stop(settings.problem) if settings.is_a?(UnusableSettings)
+
+      ReleaseJob.new(StepEnv.new(@env, settings), github, @report).work(checkouts)
     end
 
-    def pass(message)
-      @step.pass(message)
+    def idle(message)
+      @report.nothing(message)
       0
     end
 
     def stop(message)
-      @step.stop(message)
+      @report.stopped(message)
+      1
+    end
+
+    def fail_for(cause, message)
+      @report.failed(cause, message)
       1
     end
   end

@@ -7,7 +7,7 @@ class RunSettingsTest < RunSettingsTestCase
   def test_takes_a_release_lines_names_from_the_default_branch_and_the_rest_from_its_own_file
     settings = read("release/1.0")
 
-    assert_equal %w[Invoice main production], [settings.title, *names(settings)]
+    assert_equal ["rake pages", "main", "production"], [settings.record_command, *names(settings)]
   end
 
   def test_takes_the_names_of_a_packages_release_line_from_there_too
@@ -40,15 +40,16 @@ class RunSettingsTest < RunSettingsTestCase
   end
 
   def test_says_which_file_it_cant_use_on_the_default_branch
-    hold("production" => "title: 3\n")
+    hold("production" => "changelog: 3\n")
 
-    assert_equal "Cutter can't use .config/cutter.yml on production, the default branch: title is not a string",
+    assert_equal "Cutter can't use .config/cutter.yml on production, the default branch: changelog is not a string",
                  read("release/1.0").problem
   end
 
   def test_says_first_that_it_cant_use_the_runs_own_file
-    hold(SHA => "title: 3\n")
+    hold(SHA => "changelog: 3\n")
 
-    assert_equal "Cutter can't use .config/cutter.yml at 4f2a9c1: title is not a string", read("release/1.0").problem
+    assert_equal "Cutter can't use .config/cutter.yml at 4f2a9c1: changelog is not a string",
+                 read("release/1.0").problem
   end
 end

@@ -6,10 +6,8 @@ require_relative "unusable_settings"
 
 module Cutter
   class RunSettings
-    # The end of a release line's branch, and of a patch's tag, which may be
-    # released from one.
+    # The end of a release branch's name.
     LINE = %r{release/(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\z}
-    PATCH = /(?<![\d.])\d+\.\d+\.[1-9]\d*\z/
 
     def initialize(env, github)
       @env = env
@@ -21,25 +19,15 @@ module Cutter
 
       # A line cut from an old tag has the names of that day, or none, and no
       # run changes its settings file.
-      given = file || FileSettings.new({})
-      line?(given) ? renamed(given) : file
+      LINE.match?(@env.fetch("GITHUB_REF_NAME")) ? renamed(file) : file
     end
 
     private
 
-    def line?(file)
-      name = @env.fetch("GITHUB_REF_NAME")
-      return LINE.match?(name) unless @env.fetch("GITHUB_REF_TYPE") == "tag"
-
-      # A patch may be on the mainline branch instead, whose files have the
-      # names already.
-      PATCH.match?(name) && !@github.on_branch?(@env.fetch("GITHUB_SHA"), file.branches.trunk)
-    end
-
     def renamed(file)
       default = @env.fetch("CUTTER_DEFAULT_BRANCH")
       settings = default.empty? ? file : of(default)
-      settings.is_a?(UnusableSettings) ? settings : file.with(settings.file_only.for_lines)
+      settings.is_a?(UnusableSettings) ? settings : file.named(settings.branches)
     end
 
     def of(branch)

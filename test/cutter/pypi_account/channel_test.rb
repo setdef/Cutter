@@ -6,10 +6,11 @@ require "support/pypi_connect_test_case"
 class PyPIAccountChannelTest < PyPIConnectTestCase
   VALUES = <<~TEXT
     Under GitHub, give these values, and click Add:
-      Project Name     acme-invoice
-      Owner            acme
-      Repository name  invoice
-      Workflow name    ci.yml
+      Project Name      acme-invoice
+      Owner             acme
+      Repository name   invoice
+      Workflow name     ci.yml
+      Environment name  pypi
   TEXT
 
   def test_gives_the_page_and_each_value_for_a_project_that_pypi_doesnt_have
@@ -24,13 +25,16 @@ class PyPIAccountChannelTest < PyPIConnectTestCase
     pypi_has("acme-invoice")
 
     assert_includes connect.err, "Open #{url}/manage/project/acme-invoice/settings/publishing/" \
-                                 "?provider=github&owner=acme&repository=invoice&workflow_filename=ci.yml\n"
+                                 "?provider=github&owner=acme&repository=invoice&" \
+                                 "workflow_filename=ci.yml&environment=pypi\n"
   end
 
-  def test_gives_the_jobs_environment
-    cloned(".github/workflows/ci.yml" => "#{JOB}    environment:\n      name: pypi\n")
+  def test_reads_an_environment_that_the_job_gives_beside_other_settings
+    cloned(".github/workflows/ci.yml" => JOB.sub("environment: pypi", "environment: {name: wheels, deployment: false}"))
+    run = connect
 
-    assert_includes connect.err, "  Environment name  pypi\n"
+    assert_includes run.err, "  Environment name  wheels\n"
+    assert_includes run.out, "environment wheels: only those runs may use it\n"
   end
 
   def test_takes_a_persons_no
@@ -44,7 +48,7 @@ class PyPIAccountChannelTest < PyPIConnectTestCase
     run = connect("--dry-run", input: Keyboard.typing)
 
     assert_equal 0, run.status
-    assert_includes run.out, "acme-invoice  wait while you open your account's page on PyPI, paste 4 values, and " \
+    assert_includes run.out, "acme-invoice      wait while you open your account's page on PyPI, paste 5 values, and " \
                              "click Add\n#{Cutter::PyPIAccount::Plan::UNSEEN}\n"
     refute_includes run.err, "Press Enter"
   end

@@ -8,7 +8,8 @@ require "support/fake_shell"
 
 class NpmAccountOldNpmTest < Minitest::Test
   STAY = lambda do |version|
-    Cutter::NpmAccount::Stay.new(FakeShell.new({}, version:), Cutter::NpmAccount::Home.new, StringIO.new)
+    shell = FakeShell.new({}, version:).at("https://npm", Cutter::NpmAccount::Home.new)
+    Cutter::NpmAccount::Stay.new(shell, StringIO.new)
   end
 
   def test_refuses_an_npm_without_npm_trust

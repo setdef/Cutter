@@ -18,8 +18,6 @@ module Cutter
 
     def file? = blob? && @mode != LINK
 
-    def folder? = @type == "tree"
-
     def kind = [@mode, @type]
 
     def key = [@mode, @type, @sha]

@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "recipes/checked"
 require_relative "recipes/publishing"
 require_relative "releases_output"
 
@@ -14,10 +15,16 @@ module Cutter
 
     def none? = @releases.empty?
 
-    def run(releases, place, told)
+    def checked(supply)
+      # @type var stopped: Array[String]
+      stopped = []
+      Recipes::Checked.new(@releases.map { it.verdicts(supply, stopped) }.reduce({}, :merge), stopped)
+    end
+
+    def run(supply, told)
       # An issue for a release closes once the recipes are past it. settle
       # reads the list after it has published every release.
-      told.settle(@releases, @moot) { it.problems(releases, place, @moot) }
+      told.settle(@releases, @moot) { it.problems(supply, @moot) }
     end
   end
 end

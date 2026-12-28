@@ -3,6 +3,7 @@
 require_relative "../command_line/relayed"
 require_relative "../command_line/repository_name"
 require_relative "../pypi/index"
+require_relative "../recipes_account/gate"
 require_relative "pages"
 require_relative "person"
 require_relative "plan"
@@ -16,9 +17,10 @@ module Cutter
       # Cutter's action that publishes to PyPI.
       CALLED = "pypi"
 
-      def initialize(github: "https://api.github.com", pypi: "https://pypi.org")
+      def initialize(github: "https://api.github.com", pypi: "https://pypi.org", program: "gh")
         @github = github
         @pypi = pypi
+        @program = program
       end
 
       def plan(words, project)
@@ -30,12 +32,14 @@ module Cutter
       private
 
       def visiting(names, job, project)
+        gate = RecipesAccount::Gate.new(project, job, "pypi", program: @program)
         publisher = Publisher.new(CommandLine::RepositoryName.new(@github, project, "PyPI").to_s, job)
-        console = project.console
-        person = Person.new(console)
-        index = PyPI::Index.new(@pypi, console.err)
-        Plan.new(publisher, Visits.new(index, Pages.new(@pypi, publisher), person).of(names), person)
+        person = Person.new(project.console)
+        visits = Visits.new(index(project), Pages.new(@pypi, publisher), person).of(names)
+        Plan.new(publisher, [gate.task(publisher.repository), *visits], person, gate)
       end
+
+      def index(project) = PyPI::Index.new(@pypi, project.console.err)
     end
   end
 end

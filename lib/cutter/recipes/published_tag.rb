@@ -6,7 +6,7 @@ module Cutter
   module Recipes
     class PublishedTag
       # A tag after its package's prefix.
-      UNPREFIXED = /\Av?#{ReleaseTag::VERSION}\z/
+      UNPREFIXED = /\Av#{ReleaseTag::VERSION}\z/
 
       def initialize(prefix, name)
         @prefix = prefix

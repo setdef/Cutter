@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "dist_tag"
 require_relative "tarball"
 
 module Cutter
@@ -27,29 +26,20 @@ module Cutter
 
       def to_s = "#{name} #{version}"
 
-      def found(registry) = registry.find(name, version)
-
-      def latest(registry) = registry.find(name, "latest")
-
-      def known?(registry) = latest(registry).there?
-
-      def dist_tag(version, registry) = DistTag.of(version, latest(registry))
-
-      def lacking(names, registry)
-        names.reject { registry.find(it, version).there? }.map do |other|
-          "#{self} needs #{other} #{version}, which neither the artifact nor npm has: build it in the same run"
-        end
-      end
-
       def held(missing)
         absent = needs & missing
         "Cutter held back #{self}, since npm doesn't have #{absent.join(', ')}, which it needs" unless absent.empty?
       end
 
       def fault(version, repository)
+        return "#{self} is no package of #{version}" unless self.version == version
+
+        unfit(repository)
+      end
+
+      def unfit(repository)
         # npm signs where a package was built, and refuses one that states
         # another repository, or spells its name in another case.
-        return "#{self} is no package of #{version}" unless self.version == version
         return closed if closed
         return if @manifest.repository == repository
 

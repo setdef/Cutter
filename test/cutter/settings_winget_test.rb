@@ -19,7 +19,7 @@ class SettingsWinGetTest < Minitest::Test
   end
 
   def test_reads_none_without_the_setting
-    assert_predicate READ.call("title: Invoice\n").winget, :none?
+    assert_predicate READ.call("trunk: main\n").winget, :none?
   end
 
   def test_says_where_to_give_the_account_once

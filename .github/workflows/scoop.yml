@@ -28,23 +28,23 @@ on:
         required: false
         type: string
         default: ""
-      environment:
+      app-id:
         description: >-
-          The name of an environment of the calling repository that the job references, with deployment: false, so
-          that GitHub creates no deployment. The environment may hold the bucket-key secret, and its rules for
-          branches and tags then decide which runs can read the key. GitHub creates an environment that doesn't
-          exist yet. With a required reviewer or a wait timer, each run of the job waits. Empty, the default, means
-          none.
-        required: false
+          The ID, or client ID, of your GitHub App, which is installed on the bucket with the Contents permission, read and
+          write. GitHub lets a run push to its own repository alone, so Cutter pushes there with the App's token.
+        required: true
         type: string
-        default: ""
-    secrets:
-      bucket-key:
+      app-environment:
         description: >-
-          The private key, as ssh-keygen writes it, of a deploy key of the bucket's repository that may write there,
-          as cutter connect scoop makes it. Whoever has it can change every file of that repository, and so what
-          everyone who installs from it gets, until the deploy key is deleted there. Pass it by name, even when the
-          secret exists only in the environment.
+          The environment of your repository that has the app-private-key secret, so that no other branch can read it.
+          The job that pushes references it with deployment: false, so GitHub records no deployment.
+        required: true
+        type: string
+    secrets:
+      app-private-key:
+        description: >-
+          The private key, in PEM form, of the GitHub App. Whoever has it can push to each repository that the App is
+          installed on, and so change what everyone who installs from the bucket gets.
         required: true
 
 permissions: {}
@@ -60,7 +60,7 @@ jobs:
       contents: read
       issues: write
     environment:
-      name: ${{ inputs.environment }}
+      name: ${{ inputs.app-environment }}
       deployment: false
     steps:
       - name: Check out Cutter at the commit the caller pinned
@@ -99,7 +99,8 @@ jobs:
         if: steps.scoop.outcome == 'success'
         env:
           CUTTER_GITHUB_TOKEN: ${{ github.token }}
-          CUTTER_BUCKET_KEY: ${{ secrets.bucket-key }}
+          CUTTER_APP_ID: ${{ inputs.app-id }}
+          CUTTER_APP_PRIVATE_KEY: ${{ secrets.app-private-key }}
           CUTTER_RELEASES: ${{ inputs.releases }}
           CUTTER_BUCKET: ${{ inputs.bucket }}
           CUTTER_ARTIFACT: ${{ inputs.artifact }}
@@ -108,10 +109,10 @@ jobs:
           CUTTER_PWSH: /usr/bin/pwsh
           CUTTER_SCOOP: ${{ runner.temp }}/cutter-scoop
           CUTTER_ISSUES: "true"
-        # The run's token goes in on standard input, and the deploy key on the
+        # The run's token goes in on standard input, and the App's key on the
         # lines after it; `env -u` leaves both out of the environment of the
         # Ruby process. With `exec`, that process takes the shell's place, so
         # that no shell waits with both in its environment.
         run: >-
-          exec env -u CUTTER_GITHUB_TOKEN -u CUTTER_BUCKET_KEY ruby cutter/exe/scoop
-          < <(printf '%s\n%s' "$CUTTER_GITHUB_TOKEN" "$CUTTER_BUCKET_KEY")
+          exec env -u CUTTER_GITHUB_TOKEN -u CUTTER_APP_PRIVATE_KEY ruby cutter/exe/scoop
+          < <(printf '%s\n%s' "$CUTTER_GITHUB_TOKEN" "$CUTTER_APP_PRIVATE_KEY")

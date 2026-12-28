@@ -263,6 +263,15 @@ module Cutter
       @issues: Array[OpenIssue]
     end
 
+    # What found something for a person: a Hold, or a PerPushStart.
+    interface _Found
+      # Returns the concerns to file.
+      def concerns: () -> Array[Concern]
+
+      # Returns the keys of the concerns that are gone.
+      def cleared: () -> Array[String]
+    end
+
     # What a run hands a desk, kept as it goes.
     class Tally
       # Keeps what a run hands `desk`.
@@ -275,7 +284,7 @@ module Cutter
       def gone: (String key) -> Array[String]
 
       # Keeps the concerns of `found` to file, and its keys as found gone.
-      def take: (PerPushStart found) -> void
+      def take: (_Found found) -> void
 
       # Hands the desk what it kept, with `status`, and returns what the desk
       # settles on.

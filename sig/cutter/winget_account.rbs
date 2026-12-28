@@ -64,16 +64,14 @@ module Cutter
       # Returns the project's job, or raises Contract.job.
       def self.job: (CommandLine::ConnectProject project) -> CommandLine::ConnectedJob
 
-      # Holds the `account` that proposes, the `job`, and whether the project is
-      # `heard`: a build cop reads what Microsoft answers.
-      def initialize: (String account, CommandLine::ConnectedJob job, bool heard) -> void
+      # Holds the `account` that proposes, and the `job`.
+      def initialize: (String account, CommandLine::ConnectedJob job) -> void
 
       # Returns the setup of `project`, an owner and name.
       def setup: (String project) -> Setup
 
       @account: String
       @job: CommandLine::ConnectedJob
-      @heard: bool
       @secret: String
     end
 
@@ -84,9 +82,6 @@ module Cutter
 
       # What the token reaches, and until when.
       REACH: String
-
-      # What a person hears whose project has no such build cop.
-      UNHEARD: String
 
       # The project's repository.
       attr_reader project: String
@@ -103,11 +98,8 @@ module Cutter
       # The account that proposes.
       attr_reader account: String
 
-      # Whether a build cop reads what Microsoft answers.
-      attr_reader heard: bool
-
-      # Holds these six.
-      def self.new: (project: String, workflow: String, environment: String, secret: String, account: String, heard: bool) -> Setup
+      # Holds these five.
+      def self.new: (project: String, workflow: String, environment: String, secret: String, account: String) -> Setup
 
       # Returns the project and its workflow, in words.
       def to_s: () -> String
@@ -239,8 +231,8 @@ module Cutter
       # What comes next once everything is set up.
       FIRST: String
 
-      # What comes next, by whether everything is set up.
-      NEXTS: Hash[bool, String]
+      # What to do after a step that failed.
+      AGAIN: String
 
       # Holds the `tasks` of `setup`, once `person` agrees and gives a token,
       # which `given` holds.
@@ -261,8 +253,8 @@ module Cutter
       # Forgets the token.
       def close: () -> void
 
-      # Returns what comes next, by whether everything is set up.
-      def nexts: (bool whole) -> Array[String]
+      # Returns FIRST for the account, and AGAIN.
+      def closing: () -> CommandLine::Closing
 
       @setup: Setup
       @person: Person

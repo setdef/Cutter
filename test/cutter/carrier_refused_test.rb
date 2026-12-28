@@ -4,7 +4,7 @@ require "test_helper"
 require "support/carrier_test_case"
 
 class CarrierRefusedTest < CarrierTestCase
-  TITLE = "`release/1.0` can't take carried fixes, and they wait for you"
+  TITLE = "Fixes wait for `release/1.0`"
 
   def test_files_the_lines_issue_when_a_rule_of_github_refuses_the_push
     clone_with(fixes: [ROUNDS], push: :refused)

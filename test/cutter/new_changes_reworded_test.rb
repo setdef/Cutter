@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require "support/release_test_case"
+require "support/news_test_case"
 
-class NewChangesRewordedTest < ReleaseTestCase
+class NewChangesRewordedTest < NewsTestCase
   def test_counts_an_entry_reworded_with_documentation_before_the_record_commit_as_the_releases
     # As v0.8.0 of Cutter was released for a commit that reworded one of
     # v0.7.0's entries before v0.7.0's record commit moved it.

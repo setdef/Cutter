@@ -6,8 +6,9 @@ module Cutter
       # The name of Cutter's action that publishes to PyPI.
       CALLED: String
 
-      # Asks GitHub's API at `github` and PyPI at `pypi`.
-      def initialize: (?github: String, ?pypi: String) -> void
+      # Asks GitHub's API at `github` and PyPI at `pypi`, and limits an
+      # environment through the gh that `program` names.
+      def initialize: (?github: String, ?pypi: String, ?program: String) -> void
 
       # Returns the plan for the projects that Selection chooses by `words`.
       # Raises CommandLine::Refusal as Selection#names and `project` do, and
@@ -16,8 +17,10 @@ module Cutter
 
       @github: String
       @pypi: String
+      @program: String
 
       private def visiting: (Array[String] names, CommandLine::ConnectedJob job, CommandLine::ConnectProject project) -> Plan
+      private def index: (CommandLine::ConnectProject project) -> PyPI::Index
     end
 
     # The projects to set up.
@@ -86,6 +89,9 @@ module Cutter
       # publishes.
       def initialize: (String repository, CommandLine::ConnectedJob job) -> void
 
+      # The repository's owner and name.
+      attr_reader repository: String
+
       # Returns the repository and the workflow, for a message.
       def to_s: () -> String
 
@@ -101,7 +107,6 @@ module Cutter
       # Returns the value of each field that has one, by its label.
       def labeled: () -> Hash[String, String]
 
-      @repository: String
       @job: CommandLine::ConnectedJob
 
       private def fields: () -> Hash[String, String]
@@ -238,18 +243,18 @@ module Cutter
       # Why the person's word is all there is.
       UNSEEN: String
 
-      # What comes next, by whether every project is set up.
-      NEXTS: Hash[bool, Array[String]]
+      # What comes next.
+      CLOSING: CommandLine::Closing
 
       # Holds the `publisher` and what the command does for it, `tasks`, with
-      # the `person`.
-      def initialize: (Publisher publisher, Array[Visit | Wait] tasks, Person person) -> void
+      # the `person`, and the `gate` that limits which runs may publish.
+      def initialize: (Publisher publisher, Array[RecipesAccount::Task | Visit | Wait] tasks, Person person, RecipesAccount::Gate gate) -> void
 
       # Returns what the command connects.
       def project: () -> String
 
       # What the command does for each project.
-      attr_reader tasks: Array[Visit | Wait]
+      attr_reader tasks: Array[RecipesAccount::Task | Visit | Wait]
 
       # Returns what the person reads below the plan.
       def notes: () -> Array[String]
@@ -260,12 +265,12 @@ module Cutter
       # Does nothing.
       def close: () -> void
 
-      # Returns what the person does next, by whether every project is set up.
-      def nexts: (bool whole) -> Array[String]
+      # Returns CLOSING.
+      def closing: () -> CommandLine::Closing
 
       @publisher: Publisher
       @person: Person
-      @nexts: Hash[bool, Array[String]]
+      @gate: RecipesAccount::Gate
     end
   end
 end

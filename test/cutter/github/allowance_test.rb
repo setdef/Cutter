@@ -16,13 +16,6 @@ class GitHubAllowanceTest < ClientTestCase
     assert_equal [true, false], covered(41, 42)
   end
 
-  def test_covers_less_once_some_of_it_is_kept
-    answer({ "X-RateLimit-Remaining" => "41" })
-    client.allowance.keep(10)
-
-    assert_equal [true, false], covered(31, 32)
-  end
-
   def test_covers_nothing_once_github_refused_a_request_for_a_limit
     answer({ "X-RateLimit-Remaining" => "41" })
     answer({ "Retry-After" => "60" }, 403)

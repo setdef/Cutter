@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "previewed_branches"
-
 module Cutter
   class Trigger
     # The events whose runs Cutter looks at.
@@ -16,13 +14,6 @@ module Cutter
 
       reason = refusal
       reason ? stopped.call(reason) : yield
-    end
-
-    def notice(settings)
-      previewed = PreviewedBranches.new(settings)
-      return if tag? || previewed.include?(name)
-
-      "Cutter previews nothing for the branch #{name}, since it previews only #{previewed}."
     end
 
     private

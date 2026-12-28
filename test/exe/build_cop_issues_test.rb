@@ -20,7 +20,7 @@ class BuildCopIssuesExecutableTest < Minitest::Test
   end
 
   def test_files_nothing_with_issues_off
-    assert_empty(BuildCopRun.of_workflow_change(true).requests.select { it.line == CannedIssues::FILED })
+    assert_empty(BuildCopRun.of_workflow_change.requests.select { it.line == CannedIssues::FILED })
   end
 
   private

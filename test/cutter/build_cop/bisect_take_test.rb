@@ -18,8 +18,4 @@ class BuildCopBisectTakeTest < BisectTestCase
 
     assert_equal [FakeCI::Started.new("ci.yml", branch)], github.changes
   end
-
-  def test_pushes_nothing_without_revert
-    assert_equal [nil, []], [decision.take(Cutter::BuildCop::Idle.new), github.changes]
-  end
 end

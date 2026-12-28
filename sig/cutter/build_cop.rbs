@@ -122,6 +122,11 @@ module Cutter
       # Returns true when the caller named a GitHub App, whose token may push
       # a change to a workflow file. Asks GitHub nothing.
       def app?: () -> bool
+
+      # Returns the full SHA of the commit each tag of the repository points at,
+      # keyed by the tag's name.
+      def tags: () -> Hash[String, String]
+
     end
 
     # How the jobs of one attempt of a CI run ended.
@@ -1037,6 +1042,10 @@ module Cutter
       # and whichever commit the line names. It asks git nothing.
       def refusal: () -> String?
 
+      # Returns the names of the tags that Cutter made the commit for, or nil for
+      # a commit that isn't one of Cutter's for a release.
+      def released_tags: () -> Array[String]?
+
       @parents: Array[String]
     end
 
@@ -1141,6 +1150,9 @@ module Cutter
       # that leaves the branch to a later run.
       def decision: (_GitHub github, _Clones clones) -> _Decision
 
+      # Returns what says that there is nothing to do for the branch.
+      def quiet: () -> Quiet
+
       # Claims the tries that the branch's red run asked for, so that no step for
       # another branch ends them. Asks `github` which ones once such a step would.
       def claim: (_GitHub github) -> void
@@ -1166,7 +1178,23 @@ module Cutter
 
       private def step: (_GitHub github, _Clones clones) -> _Decision
       private def failed_jobs: (Failure failure) -> FailedJobs?
-      private def undisturbed: (SettledRun? run, _GitHub github) -> _Decision
+    end
+
+    # A branch whose newest run that counts passed.
+    class GreenBranch
+      # Holds `run`, the newest of `guarded` that counts, and asks `github`.
+      def initialize: (Branch guarded, SettledRun run, _GitHub github) -> void
+
+      # Returns a NumberAtFault when the run is green only without Cutter's
+      # commit, and otherwise a Clear, which ends the tries that are left.
+      def decision: () -> _Decision
+
+      @guarded: Branch
+      @run: SettledRun
+      @github: _GitHub
+
+      private def fault: () -> NumberAtFault?
+      private def commits_since: (CIRun red) -> BranchCommits
     end
 
     # A branch's runs of one workflow, newest first.
@@ -1302,10 +1330,72 @@ module Cutter
       attr_writer red_jobs: RedJobs?
     end
 
+    # Cutter's commit for a release that a failed run tested.
+    class OwnCommit
+      # Looks for the commit of the run of `failure`, through `github`.
+      def initialize: (Failure failure, _GitHub github) -> void
+
+      # Returns the step that takes the commit back, or what stands in its way,
+      # or nil when there is no such commit, or its version is out.
+      def decision: () -> _Decision?
+
+      @failure: Failure
+      @github: _GitHub
+
+      private def taken_back: (Commit commit, Array[String] tags) -> _Decision?
+    end
+
+    # The step that reverts Cutter's commit for a release.
+    class TakeBack < Decision
+      # Reverts `commit`, made for `version`, in `clone`, for `failure`.
+      def initialize: (Failure failure, Commit commit, String version, _Clone clone) -> void
+
+      # Returns `revert`.
+      def action: () -> String
+
+      # Returns the full SHA of the commit.
+      def commit: () -> String
+
+      # Returns the message of the revert.
+      def message: () -> String
+
+      # Returns what the summary says.
+      def summary: () -> String
+
+      # Reverts the commit in the clone, and returns the paths that conflict.
+      def conflicts: () -> Array[String]
+
+      # Returns what to say when the revert conflicts in `paths`.
+      def conflicting: (Array[String] paths) -> String
+
+      # Pushes the revert.
+      def take: (_Hands hands) -> untyped
+
+      @made: Commit
+      @version: String
+      @clone: _Clone
+    end
+
+    # A branch that passes its tests only without Cutter's commit.
+    class NumberAtFault < Clear
+      # Reports `branch`, for the commit that was to get `tags`.
+      def initialize: (String branch, CIRun red, Array[String] tags) -> void
+
+      # Returns `report`.
+      def action: () -> String
+
+      # Returns true, since a person has to act.
+      def stops?: () -> true
+    end
+
     # What the build cop does about the failure of a run.
     class Judgment
-      # Judges `failure`.
-      def initialize: (Failure failure) -> void
+      # Judges `failure`, of a branch's newest run, in which Cutter's own commit
+      # goes first. Asks `github`.
+      def self.of_newest: (Failure failure, _GitHub github) -> Judgment
+
+      # Judges `failure`, once `own` has nothing to take back.
+      def initialize: (Failure failure, ?OwnCommit? own) -> void
 
       # Returns the next step: what Reruns#decision decides, and what the branch's
       # judge does, as Branch#judge says, for the jobs that failed twice, once that
@@ -1314,6 +1404,7 @@ module Cutter
       def decision: () -> _Decision
 
       @failure: Failure
+      @own: OwnCommit?
 
       private def judged: (Reruns reruns) -> _Decision
       private def repeated: (Reruns reruns) -> Failure
@@ -3885,40 +3976,6 @@ module Cutter
       private def decline: (String workflow, String branch) -> Declined?
     end
 
-    # Hands that take no step, for `revert: false`.
-    class Idle
-      # Says that the build cop changed nothing, and that each step is what
-      # it would take.
-      def summary: () -> String
-
-      # Does nothing, and returns nil, whatever `_run` is.
-      def rerun: (SettledRun _run) -> nil
-
-      # Does nothing, and returns nil, whatever `_job` is.
-      def rerun_job: (PassedJob _job) -> nil
-
-      # Does nothing, and returns nil, whatever `_clone` is.
-      def revert: (_Clone _clone) -> nil
-
-      # Does nothing, and returns nil, whatever `_clone` is.
-      def revert_with_app: (_Clone _clone) -> nil
-
-      # Does nothing, and returns nil, whatever `_trial` is.
-      def bisect: (Trial _trial) ?{ (GitHub::Error error) -> Instead? } -> nil
-
-      # Does nothing, and returns nil, without calling the block.
-      def try: (Trial _trial) ?{ () -> void } -> nil
-
-      # Does nothing, and returns nil.
-      def finish: (Array[Trial] _trials) -> nil
-
-      # Does nothing, and returns nil, whatever `_branch` is.
-      def start_ci: (String _branch) -> nil
-
-      # Does nothing, and returns nil, whatever `_branch` is.
-      def start_per_push: (String _branch) -> nil
-    end
-
     # A start of a workflow that GitHub refused, and so what a step says of
     # it.
     class Declined
@@ -4315,217 +4372,60 @@ module Cutter
       private def landed: (PushAnswer answer) -> problem?
     end
 
-    # The rules of the build cop's settings in the settings file, which are
-    # the rules of the inputs they replace.
-    module SettingsRules
-      # Matches a character at which the `branches` input splits its text into
-      # patterns.
-      SPACE: Regexp
-
-      # The rule of the `build-cop` setting: `branches`, `per-push-workflow`,
-      # and `days`.
-      BUILD_COP: MappingRule
-
-      # Returns why `value`, at `path`, isn't one pattern of the `branches`
-      # input: it isn't a string, it is empty, or it has a space, a tab, or a
-      # line break. Returns nil when it is.
-      def self.pattern: (untyped value, KeyPath path) -> KeyProblem?
-
-      # Returns why `value`, at `path`, isn't a number of days the `days` input
-      # reads: a number above 0 and at most Days::MOST. Returns nil when it is.
-      def self.days: (untyped value, KeyPath path) -> KeyProblem?
-    end
-
-    # How many days back the build cop reads CI runs, whether the `days` input
-    # or the settings file gives the number.
-    module Days
-      # The most days it may be.
-      MOST: Integer
-
-      # Returns true when `number`, a finite number, is above 0 and at most
-      # MOST.
-      def self.usable?: (Numeric number) -> bool
-    end
-
-    # What the build cop's settings are: the `branches`, `per-push-workflow`,
-    # and `days` of a run.
-    interface _Settings
-      # The name of the mainline branch, when the project lists no branches, so
-      # that the build cop guards that one by default, and otherwise nil.
-      def trunk: () -> String?
-
-      # Returns the patterns of the branches the build cop guards, separated
-      # by spaces.
-      def branches: () -> String
-
-      # Returns the file name of the per-push workflow, or an empty string
-      # when there is none.
-      def per_push_workflow: () -> String
-
-      # Returns the days as the text of the number that is shown to the
-      # caller.
-      def days_text: () -> String
-
-      # Returns the days as a number, or nil when the `days` input is no
-      # number the build cop reads.
-      def days: () -> (Integer | Float)?
-    end
-
-    # The build cop's settings as the workflow's inputs give them.
-    class InputSettings
-      # Matches a `days` input that Float reads without overflow or underflow:
-      # up to 20 digits on each side of the point, and an exponent of up to 2
-      # digits. Any other is no number the build cop can use, so it stops.
-      READABLE: Regexp
-
-      # Returns the inputs in `env`, or UnusableSettings with #problem when
-      # it has one, so that a caller asks which it got before it asks for a
-      # setting.
-      def self.read: (_Env env, BranchNames names) -> (InputSettings | UnusableSettings)
-
-      # Reads the inputs from `env`, for a project whose branches have
-      # `names`, by default BranchNames' defaults.
-      def initialize: (_Env env, ?BranchNames names) -> void
-
-      # Returns why the inputs can't be used, which is a `days` input that is
-      # no finite number above 0 and at most Days::MOST, or nil.
-      def problem: () -> String?
-
-      # The name of the mainline branch, when the project lists no branches, so
-      # that the build cop guards that one by default, and otherwise nil.
-      def trunk: () -> String?
-
-      # Returns the `branches` input, or, when it is empty, Guarded.default.
-      def branches: () -> String
-
-      # Returns the `per-push-workflow` input.
-      def per_push_workflow: () -> String
-
-      # Returns the `days` input as it was given.
-      def days_text: () -> String
-
-      # Returns the `days` input as a number, or nil when READABLE doesn't
-      # match it.
-      def days: () -> Float?
-
-      @env: _Env
-      @names: BranchNames
-
-      private def given: () -> String
-    end
-
-    # The build cop's settings as the `build-cop` mapping of the settings file
-    # gives them.
-    class FileSettings
-      # The value of each setting when the file leaves its key out: the
-      # documented default of the input it replaces.
-      DEFAULTS: Hash[String, untyped]
-
-      # Holds `values`, the `build-cop` mapping of a file that SettingsCheck
-      # finds no problem in, with the DEFAULTS for the keys it lacks, and for
-      # `branches`, Guarded.default of `names`, the project's branches.
-      def initialize: (Hash[String, untyped] values, BranchNames names) -> void
-
-      # The name of the mainline branch, when the project lists no branches, so
-      # that the build cop guards that one by default, and otherwise nil.
-      attr_reader trunk: String?
-
-      # Returns the `branches` list, its patterns separated by spaces.
-      def branches: () -> String
-
-      # Returns the `per-push-workflow` the file gives.
-      def per_push_workflow: () -> String
-
-      # Returns the `days` the file gives, as text.
-      def days_text: () -> String
-
-      # Returns the `days` the file gives.
-      def days: () -> (Integer | Float)
-
-      @trunk: String?
-      @values: Hash[String, untyped]
-    end
-
     # What GivenSettings asks of GitHub.
     interface _Guarding
       include _Contents
       include _Branches
     end
 
-    # Where the build cop's settings come from.
-    module GivenSettings
-      # Returns the settings of the `build-cop` mapping of the settings file
-      # at the commit the run is for, `GITHUB_SHA` in `env`, read through
-      # `github`, or, when the commit has no such mapping, those of the inputs
-      # in `env`. Either guards by default the branches that the file names.
-      # Returns UnusableSettings, which answers only why, when Cutter can't
-      # use the file or the inputs, or, for a project that lists no branches,
-      # when GitHub has no mainline branch of the name the file gives, as
-      # NamedTrunk#missing says. Raises Cutter::GitHub::Error when GitHub
-      # fails.
-      def self.read: (_Env env, _Guarding github) -> (FileSettings | InputSettings | UnusableSettings)
-
-      # Returns `settings`, or why the build cop can't guard the mainline branch
-      # they name.
-      def self.guarding: ((FileSettings | InputSettings | UnusableSettings) settings, _Branches github) -> (FileSettings | InputSettings | UnusableSettings)
-    end
-
     # The build cop's inputs, as the workflow's step has them.
     class Inputs
+      # The days back that the build cop reads runs.
+      DAYS: Integer
+
       # Seconds in a day.
       DAY: Integer
 
-      # Reads `revert` and the CI workflow from `env`, counts days back from
-      # `now`, and takes the rest from `settings`, which are the settings the
-      # inputs give unless a caller says otherwise.
-      def initialize: (_Env env, Time now, ?_Settings settings) -> void
+      # Reads the workflow's file name from `env`, counts days back from `now`,
+      # and takes the rest from `settings`.
+      def initialize: (_Env env, Time now, ?Cutter::FileSettings settings) -> void
 
-      # Returns these inputs with the settings of the settings file at the
-      # commit the run is for, `GITHUB_SHA`, read through `github`, when the
-      # commit has one with a `build-cop` mapping, and with the settings
-      # of the inputs otherwise. When Cutter can't use the file, or the
-      # `days` input is no finite number above 0 and at most Days::MOST,
-      # returns UnusableSettings, which answers only why, so a caller asks
-      # which it got before it asks for a setting. Raises
+      # Returns these inputs with the settings at the commit the run is for,
+      # read through `github`, or UnusableSettings, which answers only why, when
+      # Cutter can't use them or GitHub has no branch of trunk's name. Raises
       # Cutter::GitHub::Error when GitHub fails.
       def reading: (_Guarding github) -> (Inputs | UnusableSettings)
 
-      # Returns the desk that Issues.desk gives for `tracker` and `step` with
-      # `revert: true`, and Issues::NOBODY otherwise, since a run with
-      # `revert: false` changes nothing.
+      # Returns the desk that Issues.desk gives for `tracker` and `step`.
       def desk: (Issues::_Tracker tracker, Step step) -> Issues::_Desk
 
-      # Returns the workflows the build cop follows: the CI workflow that
-      # the `ci-workflow` input names, and the per-push workflow that the
+      # Returns the workflows the build cop follows: the one that
+      # the `workflow` input names, and the per-push workflow that the
       # settings name, when it isn't empty.
       def workflows: () -> Workflows
 
-      # Returns true when the `revert` input is `true`.
-      def revert?: () -> bool
-
-      # Returns Live hands with `github` when the build cop reverts, and Idle
-      # ones otherwise.
+      # Returns what takes the steps, with `github` and the token of `app`.
       def hands: (_GitHub github, _Credentials app) -> _Hands
 
       # Returns each guarded branch that has runs of either workflow created
-      # in the last `days` days, with those runs, asking `github`, by name.
+      # in the last DAYS days, with those runs, asking `github`, by name.
       def branches: (_GitHub github) -> Array[Guard]
 
-      # Returns the time `days` days before now, from which the build cop
+      # Returns the time DAYS days before now, from which the build cop
       # reads runs.
       def since: () -> Time
 
       # Returns the branches that the settings name.
       def guarded: () -> Guarded
 
-      # Returns the summary's sentence for a run that found no CI run on a
+      # Returns the summary's sentence for a run that found no run on a
       # guarded branch, with the workflows, the branches it guards, and the
       # days shown as the text they are.
       def quiet: () -> String
 
       @env: _Env
       @now: Time
-      @settings: _Settings
+      @settings: Cutter::FileSettings
     end
 
     # One branch the build cop guards, with its runs of the workflow that
@@ -4703,9 +4603,8 @@ module Cutter
 
     # What one run decided for each branch, and the steps it takes for them.
     class Outcome
-      # Holds `turns`, one for each branch, whose steps `hands` take, for a
-      # run whose `revert` input is `revert`.
-      def initialize: (Array[Turn] turns, _Hands hands, revert: bool) -> void
+      # Holds `turns`, one for each branch, whose steps `hands` take.
+      def initialize: (Array[Turn] turns, _Hands hands) -> void
 
       # Takes each turn's steps, and of each step taken, writes to `step` the outputs that
       # Outputs#to_h gives; a summary that says whether the steps were taken, with each
@@ -4713,7 +4612,7 @@ module Cutter
       # Markdown list, each reason with its names as the text they are; a
       # warning annotation for each reason that is a Later, which a later run
       # decides again; and each reason the run fails as an error annotation:
-      # each other reason, and, with `revert: true`, each decision that leaves
+      # each other reason, and, each decision that leaves
       # a branch red. Then hands `desk` what Left finds of each branch, and
       # returns what `desk` settles on: without issues, 1 when there is such
       # a reason, and 0 otherwise.
@@ -4721,7 +4620,6 @@ module Cutter
 
       @turns: Array[Turn]
       @hands: _Hands
-      @revert: bool
 
       private def write: (Step step, Array[_Decision] decisions, Array[problem] problems) -> Integer
       private def stopped: (Step step, Array[_Decision] decisions) -> Integer
@@ -5180,9 +5078,8 @@ module Cutter
       # The address of the build cop's reference, which an issue links.
       REFERENCE: String
 
-      # The link, and the words before it, with which an issue says that
-      # the reference lists what stops a run.
-      LISTED: String
+      # The link to what a person does about a red branch.
+      GUIDE: String
 
       # Returns the key of the problem of the branch named `branch`.
       def self.key: (String branch) -> String
@@ -5192,17 +5089,12 @@ module Cutter
       # as what happened.
       def self.branch: (String name, Array[String] lines) -> Issues::Concern
 
-      # Returns what a person does about a red branch, whose name `shown` gives
-      # in Markdown.
-      def self.put_right: (String shown) -> String
-
       # Returns the concern of a request that GitHub refuses every run,
       # through its API or through git, with `message` as what happened.
       def self.refused: (String message) -> Issues::Concern
 
       # Returns the concern of a stop in the caller's setup that every run
-      # gets until a person changes it, such as an App with no key or a
-      # `days` input that is no number, with `message` as what happened. It
+      # gets until a person changes it, such as an App with no key, with `message` as what happened. It
       # has the key and the title of .refused's, so that one issue stands for
       # the stops and the refusals alike.
       def self.stopped: (String message) -> Issues::Concern

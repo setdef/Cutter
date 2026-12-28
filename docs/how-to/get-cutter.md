@@ -1,6 +1,6 @@
-# Get the command line
+# How to get the command line
 
-In this guide, you download `cutter`, Cutter's command line, from a release of Cutter, check the download, and run it. `cutter lint` checks your `.config/cutter.yml` and your changelog by the rules Cutter's workflows apply to them, before you push, `cutter init` writes `.config/cutter.yml` for you, and `cutter connect` sets up a package registry, Homebrew, Scoop, or WinGet to take your releases: [The command line](../reference/cli.md). Cutter's workflows don't need it.
+This guide shows you how to download `cutter`, check the download, and run it. `cutter` sets a project up, checks your settings and your changelog before you push, and connects your project to package registries: [The command line](../reference/cli.md).
 
 You don't need Ruby. Each archive holds `cutter`, the Ruby it runs on, and Cutter's code, in one folder.
 
@@ -13,13 +13,11 @@ You don't need Ruby. Each archive holds `cutter`, the Ruby it runs on, and Cutte
 | macOS 26 or later, on Apple silicon | `cutter-arm64-darwin.tar.gz` |
 | Windows on x64 | `cutter-x64-mingw-ucrt.zip` |
 
-Of these, a release of Cutter tries the archive for Linux on x86-64 alone before it publishes them. The other three have the same code of Cutter in them, and the Ruby that [Fledge](https://github.com/setdef/Fledge) builds for the system in the table. If `cutter --version` doesn't print the version on your computer, [open an issue](https://github.com/setdef/Cutter/issues/new).
-
 Other computers, such as an Intel Mac, or Linux with musl, as Alpine has, have no archive.
 
 A release that publishes `cutter` lists the four archives under **Assets**, beside `SHA256SUMS`, which holds each file's SHA-256 checksum. Earlier releases have no archive of `cutter`.
 
-Use the `cutter` of the release your workflows pin. `cutter lint` checks by the rules of the release it came from, so a newer one can pass a setting that the workflows you pin refuse, and `cutter init` pins the jobs it shows at the tag of the release it came from. The commands in this guide download the newest release; for another, replace `latest/download` in each address with `download/` and the release's tag.
+Use the `cutter` of the release that your workflows pin, since each release checks by its own rules. The commands in this guide download the newest one. For another, replace `latest/download` in each address with `download/` and the release's tag, such as `download/v3.0.0`.
 
 ## On Linux or macOS
 
@@ -148,8 +146,8 @@ In PowerShell, `$env:Path = "$PWD\cutter-x64-mingw-ucrt;$env:Path"` does the sam
 
 ## Upgrade or remove it
 
-To upgrade, download the newer release's archive, check it, unpack it, and put its folder where the old one was. To remove `cutter`, delete its folder, and take it off your `PATH`. `cutter` keeps nothing outside its folder but the settings file that `cutter init` writes in your repository.
+To upgrade, download the newer release's archive, check it, unpack it, and put its folder where the old one was. To remove `cutter`, delete its folder, and take it off your `PATH`. `cutter` keeps nothing outside its folder but the files that `cutter init` writes in your repository.
 
 ## Next
 
-[Set up a project with `cutter init`](cutter-init.md) writes `.config/cutter.yml` for a project. [Push your gem to RubyGems.org](push-gems.md), [Publish your packages to npm](publish-to-npm.md), [Publish your wheels to PyPI](publish-to-pypi.md), [Publish your program through Homebrew](publish-to-homebrew.md), [Publish your program through Scoop](publish-to-scoop.md), and [Publish your app to WinGet](publish-to-winget.md) use `cutter connect`. [The command line](../reference/cli.md) lists every command, option, and exit status.
+[Set up a project](cutter-init.md) with it.

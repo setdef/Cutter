@@ -32,11 +32,11 @@ class FakeGitHub
   # FakeCommits reads.
   Held = Data.define(:jobs, :releases, :lightweight_tags, :artifacts, :tag_commits, :renames, :trunk, :branches, :tags,
                      :files, :changed, :error, :drafts, :stable, :differing, :app,
-                     :runs, :messages, :beside, :commits, :entries)
+                     :runs, :messages, :beside, :commits, :entries, :verdicts)
   # What GitHub holds unless a test says otherwise, besides the jobs.
   EMPTY = { releases: [], lightweight_tags: [], artifacts: [], tag_commits: {}, renames: {}, trunk: [], branches: {},
             tags: {}, files: {}, changed: {}, error: nil, drafts: {}, stable: nil, differing: false, app: nil,
-            runs: {}, messages: {}, beside: {}, commits: {}, entries: {} }.freeze
+            runs: {}, messages: {}, beside: {}, commits: {}, entries: {}, verdicts: {} }.freeze
   # The commit every tag points at, unless a test says otherwise: the one the
   # run built.
   COMMIT = StepEnvironment::SHA
@@ -88,6 +88,11 @@ class FakeGitHub
   def runs_of(_workflow, commit)
     @requests << :runs_of
     @held.runs.fetch(commit, [])
+  end
+
+  def verdict_on(_workflow, branch)
+    @requests << :verdict_on
+    @held.verdicts[branch]
   end
 
   def start_workflow(workflow, branch)

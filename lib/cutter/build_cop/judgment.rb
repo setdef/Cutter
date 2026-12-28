@@ -1,20 +1,25 @@
 # frozen_string_literal: true
 
+require_relative "own_commit"
 require_relative "rerun"
 require_relative "reruns"
 
 module Cutter
   module BuildCop
     class Judgment
-      def initialize(failure)
+      def self.of_newest(failure, github) = new(failure, OwnCommit.new(failure, github))
+
+      def initialize(failure, own = nil)
         @failure = failure
+        # Cutter's commit for a release, which goes first.
+        @own = own
       end
 
       def decision
         # A flaky job passes when it runs again, so nothing else runs until a job
         # has failed twice.
         reruns = Reruns.new(@failure)
-        reruns.decision || judged(reruns)
+        reruns.decision || @own&.decision || judged(reruns)
       end
 
       private

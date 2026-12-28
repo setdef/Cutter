@@ -3,75 +3,24 @@ name: Build cop
 on:
   workflow_call:
     inputs:
-      ci-workflow:
+      workflow:
         description: >-
-          The file name, in .github/workflows/, of the CI workflow the build cop follows.
+          The file name, in .github/workflows/, of the workflow that has Cutter's prepare and release jobs.
         required: false
         type: string
-        default: ci.yml
-      per-push-workflow:
-        description: >-
-          The file name, in .github/workflows/, of a workflow that gives each push a run of its own, whose red run
-          the build cop judges by the run of its commit's parent, before the CI workflow's. Empty, the default, means
-          none. When the commit the run is for has .config/cutter.yml, the build cop reads this setting from the
-          build-cop mapping's key of the same name there, and ignores this input. The release workflow reads the name
-          only from that file, and starts the workflow after each commit it pushes with the run's token.
-        required: false
-        type: string
-        default: ""
-      branches:
-        description: >-
-          The branches the build cop guards, separated by spaces. A * matches any characters but /. Empty, the
-          default, guards your mainline branch, by the name that trunk in .config/cutter.yml gives it or else trunk,
-          and release/*. When the commit the run is for has .config/cutter.yml with a build-cop mapping, the build
-          cop reads this setting from the mapping's key of the same name there, as a list, and ignores this input.
-        required: false
-        type: string
-        default: ""
-      revert:
-        description: >-
-          Whether the build cop runs failed jobs again, pushes reverts and bisect/ branches, and starts CI. With
-          true, a run that leaves a branch red for a person, or that GitHub refuses a request every run makes,
-          files an issue in the repository, labeled cutter, updates it while the problem lasts, closes it once a
-          later run finds the problem gone, and succeeds; this needs issues: write, and a run that can't file the
-          issue fails. With false, every run writes in its summary what it would do, and changes and files nothing.
-        required: false
-        type: boolean
-        default: false
-      watch:
-        description: >-
-          Whether, with revert true, the build cop watches the CI runs that the run's token started and that haven't
-          ended, and starts the calling workflow again with workflow_dispatch once one ends, so that it takes its
-          next step within minutes. The calling workflow needs the workflow_dispatch trigger. A later run's watch
-          replaces an earlier one's, which then ends canceled.
-        required: false
-        type: boolean
-        default: false
-      days:
-        description: >-
-          How many days back the build cop reads CI runs, from above 0 to 400. Any other value stops the run. When the commit the run is for has .config/cutter.yml, the build cop reads this setting from the
-          build-cop mapping's key of the same name there, and ignores this input.
-        required: false
-        type: number
-        default: 3
+        default: release.yml
       app-id:
         description: >-
-          The ID, or client ID, of a GitHub App installed on the repository with the Contents and Workflows
-          permissions, read and write, whose token the build cop uses only once GitHub has refused the run's token
-          a revert that changes a workflow file, or a bisect/ branch at a commit before such a change. It needs
-          the app-private-key secret. Empty, the default, means none, and the build cop reports the commit or
-          batch that GitHub refused.
+          The ID, or client ID, of your GitHub App, which has the Contents and Workflows permissions, read and write.
+          The build cop uses its token only for a revert, or a bisect/ branch, that GitHub refused the run's token
+          because of a workflow file. It needs the app-private-key secret. Empty, the default, means none.
         required: false
         type: string
         default: ""
       app-environment:
         description: >-
-          The name of the environment of the calling repository that holds the app-private-key secret, so that
-          only the build cop's job can read the key, as a secret of that environment. The calling workflow still
-          passes the secret by name, as the app-private-key secret, even when the secret exists only in that
-          environment. GitHub creates an environment that doesn't exist yet, with no secrets. The build cop's job
-          references it with deployment: false, so GitHub creates no deployment, and the environment's protection
-          rules, such as required reviewers and wait timers, still apply to that job. Empty, the default, means
+          The environment of your repository that has the app-private-key secret, so that no other branch can read it.
+          The job references it with deployment: false, so GitHub records no deployment. Empty, the default, means
           none.
         required: false
         type: string
@@ -79,37 +28,36 @@ on:
     secrets:
       app-private-key:
         description: >-
-          The private key, in PEM form, of the GitHub App that the app-id input names. Anyone who obtains it can
-          push to the repository and change its workflows.
+          The private key, in PEM form, of the GitHub App. Whoever has it can push to each repository that the App is
+          installed on, and change its workflows.
         required: false
     outputs:
       action:
         description: >-
-          What the run's first step that acts on GitHub did, or with revert false would do: none, rerun, bisect,
-          revert, or report. A run takes a step for each branch it guards, and two for a branch whose per-push
-          workflow's step acts on nothing. A step acts on GitHub when it runs failed jobs again, pushes a revert or
-          a bisect/ branch, or deletes bisect/ branches once it has judged a commit. With revert false, a step that would act
-          counts as acting. When no step acts, the first step whose action isn't none gives the outputs. When every
-          step is none, the action is none, and the commit and run are empty.
+          What the first step that did something did: rerun, bisect, revert, report, or none.
         value: ${{ jobs.build-cop.outputs.action }}
       commit:
         description: >-
-          The full SHA of the commit that step reverted or reported, or empty.
+          The full SHA of the commit that it reverted or reported, or empty.
         value: ${{ jobs.build-cop.outputs.commit }}
       run:
         description: >-
-          The ID of the failed CI run that step acted on, or empty.
+          The ID of the failed run, or empty.
         value: ${{ jobs.build-cop.outputs.run }}
 
-# No permissions here: GitHub lets a called workflow only keep or reduce its
-# caller's, so the job takes what the calling job grants, contents: read
-# for revert false and contents: write for revert true.
+permissions: {}
 
 jobs:
   build-cop:
     name: build cop
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # contents: write pushes reverts and bisect/ branches, actions: write runs
+    # jobs again and starts and stops runs, and issues: write files issues.
+    permissions:
+      contents: write
+      actions: write
+      issues: write
     # The only job that references an environment, so a key kept in that
     # environment is out of the watch job's reach. With deployment: false,
     # GitHub creates no deployment object.
@@ -140,11 +88,7 @@ jobs:
         id: build-cop
         env:
           CUTTER_GITHUB_TOKEN: ${{ github.token }}
-          CUTTER_CI_WORKFLOW: ${{ inputs.ci-workflow }}
-          CUTTER_PER_PUSH_WORKFLOW: ${{ inputs.per-push-workflow }}
-          CUTTER_BRANCHES: ${{ inputs.branches }}
-          CUTTER_REVERT: ${{ inputs.revert }}
-          CUTTER_DAYS: ${{ inputs.days }}
+          CUTTER_WORKFLOW: ${{ inputs.workflow }}
           CUTTER_APP_ID: ${{ inputs.app-id }}
           CUTTER_APP_PRIVATE_KEY: ${{ secrets.app-private-key }}
           CUTTER_ISSUES: "true"
@@ -162,9 +106,13 @@ jobs:
   watch:
     name: watch
     needs: build-cop
-    if: ${{ !cancelled() && inputs.revert && inputs.watch }}
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: write
+      issues: write
     concurrency:
       group: cutter-build-cop-watch
       cancel-in-progress: true
@@ -181,10 +129,7 @@ jobs:
       - name: Watch the runs the build cop started
         env:
           CUTTER_GITHUB_TOKEN: ${{ github.token }}
-          CUTTER_CI_WORKFLOW: ${{ inputs.ci-workflow }}
-          CUTTER_PER_PUSH_WORKFLOW: ${{ inputs.per-push-workflow }}
-          CUTTER_BRANCHES: ${{ inputs.branches }}
-          CUTTER_DAYS: ${{ inputs.days }}
+          CUTTER_WORKFLOW: ${{ inputs.workflow }}
           # In a called workflow, github is the caller's context.
           CUTTER_CALLER_WORKFLOW: ${{ github.workflow_ref }}
           CUTTER_CALLER_REF: ${{ github.ref_name }}
