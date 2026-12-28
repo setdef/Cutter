@@ -30,12 +30,9 @@ class BranchCommitsTest < Minitest::Test
     assert_equal([MADE, nil], [RUN, "/runs/8 "].map { BranchCommitsTest.of(LATER, MADE).made_by(it) })
   end
 
-  def test_gives_the_tags_that_wait
-    assert_equal([["v0.4.0"], []], [{}, { "v0.4.0" => MADE.sha }].map { BranchCommitsTest.of(LATER, MADE).waiting(it) })
-  end
-
-  def test_gives_the_tags_taken_back_only_while_the_revert_is_the_newest_commit
-    assert_equal([["v0.4.0"], [], []],
-                 [[REVERT, MADE], [LATER, REVERT, MADE], []].map { BranchCommitsTest.of(*it).taken_back })
+  def test_gives_cutters_commit_only_when_the_newest_takes_it_back_right_after_it
+    assert_equal([MADE, nil, nil, nil],
+                 [[REVERT, MADE], [LATER, REVERT, MADE], [REVERT, LATER, MADE], []]
+                   .map { BranchCommitsTest.of(*it).undone })
   end
 end

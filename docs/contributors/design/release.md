@@ -15,7 +15,7 @@ Each script reads its inputs from environment variables that GitHub sets from th
 The first job of a run makes the commit, and the last one tags it. What the second has to know of the first is in a note, `PreparedNote`, which travels as the artifact `cutter-prepared`: the commit and its tags, or that the branch was red.
 
 - **An artifact, not an input.** The caller would have to pass an input from one job to the other, and Cutter couldn't tell a caller who left the line out from a run with nothing to release.
-- **The commit is read again before the tag,** since the branch moves while the tests run. `BranchStory` answers for both jobs what Cutter did on the branch, so the two can't disagree.
+- **The commit is read again before the tag,** since the branch moves while the tests run. `BranchVersions` answers for `prepare`, the release, and the build cop what Cutter did on the branch, so they can't disagree.
 - **A job run again finds its commit by the address of its run,** which is in the commit's message. Whoever rewrites that message has the job make a second commit.
 
 ## Which events release
@@ -28,7 +28,8 @@ The first job of a run makes the commit, and the last one tags it. What the seco
 
 - **Nothing is made while the branch is red,** by the newest run that ended there. The tests would fail for both commits, and the build cop would have one more to take back.
 - **Nothing is made while an earlier version is neither tagged nor taken back.** Two untagged versions on one branch would leave the build cop to take back the older one from under the newer.
-- **Nothing is made on top of a commit that takes Cutter's back.** The branch stands as it did when the version failed, and the same version would fail again. Once anybody pushes, there is a reason to try.
+- **Nothing is made on top of a commit that takes Cutter's back.** The branch stands as it did when the version failed, and the same version would fail again. A push that came between the two is a reason to try, and so is any after them: waiting for another push in either case would leave the changes of the version to a person.
+- **Cutter's commits are found by their author.** GitHub gives the newest 100 commits of a branch in one request, and somebody may push more than that before a version is taken back. `prepare` would then make a version on top of one that never came out.
 - **A run is started for what waits,** by the release job, once the version before is out or a red branch is green. Without it, a change pushed during a release would wait for the next push.
 - **The `record-command` runs with the token out of its environment, and beside a process that has it.** It is code of the project's trunk, which whoever may push there can change anyway. A job without the token would have to hand its files to the one that pushes, in an artifact that any job of the caller's can upload too.
 - **The late entries of the changelog are reported once the commit is made,** in `LateDesk`, so one issue desk settles both.
@@ -41,7 +42,7 @@ Every other tag that a person pushes is left alone. To release it would be a sec
 
 Three things can keep a commit from its tag, and each ends the job in the way that the build cop needs:
 
-- **Another job failed, or somebody reverted the commit.** The job succeeds and says why. The failed job's red run is what the build cop acts on.
+- **Another job didn't pass, or somebody reverted the commit.** The job succeeds and says why, and [the build cop](build-cop.md#cutters-commit-first) takes the commit back.
 - **The run built no files, or files that can't be published.** The job fails, since a later run of the same commit would build the same. The build cop then takes Cutter's commit back.
 - **GitHub failed.** The job fails, and the build cop runs it again, as [When a job fails](#when-a-job-fails) says.
 

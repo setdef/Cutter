@@ -326,6 +326,88 @@ module Cutter
     private def passed?: () -> bool
   end
 
+  # Cutter's own commits for releases, the newest first, and which of them are out.
+  class OwnCommits
+    # Looks at the history of `head`, a commit or a branch, through `github`.
+    def initialize: (_CutterCommits github, String head) -> void
+
+    # Returns the tags of `commit` that the repository doesn't have.
+    def missing: (BuildCop::Commit commit) -> Array[String]
+
+    # Returns true when the repository has every tag of `commit`.
+    def out?: (BuildCop::Commit commit) -> bool
+
+    # Returns the newest when every tag that it was to get is there, or nil.
+    def newest_out: () -> BuildCop::Commit?
+
+    # Returns the first of `later` that takes one of them back, or nil.
+    def revert_among: (Array[BuildCop::Commit] later) -> BuildCop::Commit?
+
+    # Returns everybody's commits since the last version that is out, or since the
+    # one that the run at the address `run` made. The oldest is one of Cutter's.
+    def since: (String run) -> BranchCommits
+
+    @github: _CutterCommits
+    @head: String
+    @commits: BranchCommits?
+    @tags: Hash[String, String]?
+
+    private def oldest: (String run) -> Array[BuildCop::Commit]
+    private def commits: () -> BranchCommits
+    private def tags: () -> Hash[String, String]
+  end
+
+  # What became of the versions that Cutter made on a branch.
+  class BranchVersions
+    # Looks at the history of `head`, a commit or a branch, through `github`.
+    # `run` is the address of the run that asks, if it may have made a commit.
+    def initialize: (_CutterCommits github, String head, ?String run) -> void
+
+    # Cutter's commits there.
+    attr_reader own: OwnCommits
+
+    # Returns what #unfinished does, or what OwnCommits#newest_out does.
+    def newest: () -> BuildCop::Commit?
+
+    # Returns the commit that the run made, unless somebody took it back, or nil.
+    def made: () -> BuildCop::Commit?
+
+    # Returns the commit that has a tag still to get and that nobody took back, or
+    # nil.
+    def unfinished: () -> BuildCop::Commit?
+
+    # Returns what #unfinished does, or nil when `commit` came after it.
+    def unfinished_over: (BuildCop::Commit commit) -> BuildCop::Commit?
+
+    # Returns the tags that #unfinished has still to get.
+    def waiting: () -> Array[String]
+
+    # Returns the tags of a commit that the branch's newest one took back, when
+    # nothing came between the two.
+    def undone: () -> Array[String]
+
+    @own: OwnCommits
+    @run: String
+    @commits: BranchCommits?
+
+    private def commits: () -> BranchCommits
+    private def tags_of: (BuildCop::Commit? commit) -> Array[String]
+  end
+
+  # What OwnCommits asks of GitHub.
+  interface _CutterCommits
+    # Returns Cutter's newest commits in the history of `head`, a commit or a
+    # branch, newest first, by their author.
+    def own_commits: (String head) -> Array[BuildCop::Commit]
+
+    # Returns the commits in the history of `head` that aren't in that of `base`,
+    # oldest first.
+    def commits: (String base, String head) -> Array[BuildCop::Commit]
+
+    # Returns the commit each tag points at, by the tag's name.
+    def tags: () -> Hash[String, String]
+  end
+
   # Commits of a branch, the newest first.
   class BranchCommits
     include Enumerable[BuildCop::Commit]
@@ -339,20 +421,23 @@ module Cutter
     # Returns those that no later one takes back.
     def standing: () -> BranchCommits
 
-    # Returns the commit that Cutter made for a release in `run`, by the run's
-    # address or the end of it, or nil.
+    # Returns the commit that Cutter made for a release in the run whose address is
+    # `run`, or nil.
     def made_by: (String run) -> BuildCop::Commit?
+
+    # Returns the first of `later` that takes one of these back, or nil.
+    def revert_in: (Array[BuildCop::Commit] later) -> BuildCop::Commit?
+
+    # Returns true when the newest is the commit `sha`.
+    def newest?: (String sha) -> bool
 
     # Returns the first whose message says that it reverts the commit `sha`, or
     # nil.
     def revert_of: (String sha) -> BuildCop::Commit?
 
-    # Returns the tags that Cutter made commits for and that aren't among `out`,
-    # the repository's.
-    def waiting: (Hash[String, String] out) -> Array[String]
-
-    # Returns the tags of Cutter's commit that the newest one takes back.
-    def taken_back: () -> Array[String]
+    # Returns Cutter's commit for a release that the newest one takes back, when it
+    # is the one right before it, or nil.
+    def undone: () -> BuildCop::Commit?
 
     @commits: Array[BuildCop::Commit]
   end
@@ -402,6 +487,9 @@ module Cutter
     # Returns why Cutter's commit `commit` isn't to be tagged: somebody reverted
     # it, or the branch is gone. Returns nil otherwise.
     def taken_back: (String commit) -> Hold?
+
+    # Returns what Cutter committed for releases up to the commit `tip`.
+    def versions: (String tip) -> BranchVersions
   end
 
   # What keeps a run from making a commit on its branch.
@@ -420,9 +508,9 @@ module Cutter
     @github: _GitHub
 
     private def branch: () -> String
-    private def again: (BranchCommits commits) -> Prepared?
-    private def undone: (BranchCommits commits) -> Hold?
-    private def pending: (BranchCommits commits) -> Hold?
+    private def again: (BranchVersions versions) -> Prepared?
+    private def undone: (Array[String] taken) -> Hold?
+    private def pending: (Array[String] waiting) -> Hold?
     private def red: () -> RedBranch?
   end
 
@@ -714,7 +802,7 @@ module Cutter
     def initialize: (StepEnv env, _GitHub github, ReleaseReport report) -> void
 
     # Starts a run when something waits on the branch, unless its newest commit
-    # is still `commit`.
+    # is still `commit`, or a version there is neither out nor taken back.
     def after: (String commit) -> void
 
     @env: StepEnv

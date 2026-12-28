@@ -14,10 +14,12 @@ module Cutter
 
     def after(commit)
       # Whoever pushed meanwhile got a run that waited for this one.
-      tip = @github.branch(branch).commit
-      return if [nil, commit].include?(tip)
+      tip = @github.branch(branch).commit.to_s
+      return if ["", commit].include?(tip)
 
-      start if BranchStory.new(@env, @github).previews(tip.to_s).any?(&:releasable)
+      story = BranchStory.new(@env, @github)
+      # Once a version that isn't out is taken back, the build cop starts the run.
+      start if story.versions(tip).waiting.empty? && story.previews(tip).any?(&:releasable)
     end
 
     private

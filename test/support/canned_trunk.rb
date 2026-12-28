@@ -27,7 +27,8 @@ module CannedTrunk
   def self.answers(tip)
     { "compare/#{tip}...trunk?per_page=1" => { status: "identical" },
       "releases/tags/v0.3.2" => { id: 4 },
-      "commits?sha=#{tip}&per_page=100" => [{ sha: tip, commit: { message: "feat: x" }, parents: [] }],
+      # Cutter has made no commit there yet.
+      "commits?" => [],
       "actions/workflows/release.yml/runs?branch=trunk&per_page=30" => { workflow_runs: [] },
       "issues?state=open&labels=cutter&per_page=100" => [] }
   end

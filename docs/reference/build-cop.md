@@ -52,10 +52,12 @@ A run looks at trunk and at each release branch, and takes one next step for eac
 For a branch whose newest run failed:
 
 1. **It runs the failed jobs again.** If they pass, it's done.
-2. **It takes Cutter's commit back,** if the run tested one that isn't tagged, and starts your workflow on the branch. If that run is green, the version number broke the tests: the build cop files an issue, and Cutter releases nothing until somebody pushes again.
+2. **It takes Cutter's commit back,** if the run was to release a version, or if a version that isn't tagged yet has the commit at fault in it. It then starts your workflow on the branch. If that run is green, the version number broke the tests: the build cop files an issue, and Cutter releases nothing until somebody pushes again.
 3. **It tries the commit before,** on a branch named `bisect/` and its SHA. If the same jobs fail there too, the cause is outside your repository, or older, and the build cop reverts nothing.
 4. **It finds the commit,** if several were pushed since the branch was last green, by trying the one in the middle, then the middle of the half that is left, and so on.
 5. **It reverts that commit,** pushes the revert, and starts your workflow on the branch.
+
+On a green branch too, it takes back a commit of Cutter's whose run has ended without a release: [When a version doesn't come out](release.md#when-a-version-doesnt-come-out).
 
 A second job of each run waits for a run that the build cop started, and takes the next step as soon as it ends. It waits 50 minutes at most, and then leaves the rest to another run.
 
@@ -82,7 +84,7 @@ A job that the run before didn't have counts as passed there, so a commit that a
 | Fails at the commit before too | Looks again for 24 hours, less and less often. Once it passes there, the build cop judges the commit again. |
 | Is Cutter's `release` job, stopped by a failure of GitHub's | Runs it again, for up to 24 hours |
 
-Then it files an issue.
+Then it files an issue. If the run was to release a version, the build cop takes Cutter's commit back, too.
 
 ## What it never reverts
 
@@ -159,7 +161,7 @@ jobs:
 1. Give its file name in [the settings](settings.md#per-push-workflow), as `per-push-workflow: per-push.yml`.
 2. Add its name in `build-cop.yml`: `workflows: [Test and release, Per push]`.
 
-Leave Cutter's jobs and a `concurrency` group out of it, since each push needs its own run. The build cop judges a red run of it by the run of the commit before, and reverts a commit for it as for your other workflow.
+Leave Cutter's jobs and a `concurrency` group out of it, since each push needs its own run. The build cop judges a red run of it by the run of the commit before, and reverts a commit for it as for your other workflow. If a version with that commit in it is still being tested, Cutter's commit goes first.
 
 ## Inputs
 

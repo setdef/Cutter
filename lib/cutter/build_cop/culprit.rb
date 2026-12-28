@@ -16,11 +16,15 @@ module Cutter
       end
 
       def decision
-        refusal = @commit.refusal
-        refusal ? refused(refusal) : by_files
+        @failure.guarded.own.before(@failure, @blame) || alone
       end
 
       private
+
+      def alone
+        refusal = @commit.refusal
+        refusal ? refused(refusal) : by_files
+      end
 
       def by_files
         change = @failure.workflow_files.changed(@commit)
@@ -43,7 +47,7 @@ module Cutter
 
       def revert
         clone = @failure.clone
-        conflicts = clone.revert(@commit.sha, RevertMessage.new(@blame, @failure).to_s)
+        conflicts = clone.revert(@commit.sha, RevertMessage.blaming(@blame, @failure).to_s)
         return yield(clone) if conflicts.empty?
 
         refused("its revert doesn't apply cleanly to #{@failure.shown_branch} as it stands: it conflicts in " \

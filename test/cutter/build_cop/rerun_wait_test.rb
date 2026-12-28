@@ -22,10 +22,10 @@ class BuildCopRerunWaitTest < BuildCopAttemptTestCase
     assert_equal [false, false], [decision.stops?, clones.made.any?]
   end
 
-  def test_asks_for_no_commit
+  def test_asks_for_no_commit_but_cutters
     decision
 
-    assert_empty github.requests - [:attempt]
+    assert_empty github.requests - %i[attempt own_commits]
   end
 
   def test_waits_for_the_third_attempt_after_a_second_that_failed

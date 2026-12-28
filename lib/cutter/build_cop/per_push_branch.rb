@@ -12,6 +12,7 @@ module Cutter
       LABEL = "per-push run"
       QUIET = Quiet::PerPush
       UNTESTED = Untested::PerPush
+      OWN = OwnCommit::PerPush
 
       def judge(failure)
         pushed = pushed(failure)

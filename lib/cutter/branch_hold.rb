@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
-require_relative "branch_commits"
 require_relative "caller_workflow"
 require_relative "hold"
 require_relative "prepared"
 require_relative "red_branch"
+require_relative "series"
 
 module Cutter
   class BranchHold
@@ -18,32 +18,28 @@ module Cutter
     end
 
     def at(tip)
-      recent = BranchCommits.new(@github.recent_commits(tip))
-      commits = recent.standing
-      again(commits) || undone(recent) || pending(commits) || red
+      versions = @story.versions(tip)
+      again(versions) || undone(versions.undone) || pending(versions.waiting) || red
     end
 
     private
 
     def branch = @story.branch
 
-    def again(commits)
-      made = commits.made_by(@story.run)
+    def again(versions)
+      made = versions.made
       Prepared.again(made, @story) if made
     end
 
-    def undone(commits)
-      taken = commits.taken_back
-      # A version that is out stays out, whatever becomes of its commit.
-      return if (taken - @github.tags.keys).empty?
+    def undone(taken)
+      return if taken.empty?
 
-      Hold.summary("Cutter took #{taken.join(', ')} back, and nobody has pushed since, so this run releases nothing. " \
-                   "The next push to #{branch} starts it again.")
+      Hold.summary("Cutter took #{Series.new(taken)} back, and nobody has pushed since, so this run releases " \
+                   "nothing. The next push to #{branch} starts it again.")
     end
 
-    def pending(commits)
-      waiting = commits.waiting(@github.tags)
-      Hold.summary(format(PENDING, waiting.join(", "))) if waiting.any?
+    def pending(waiting)
+      Hold.summary(format(PENDING, Series.new(waiting))) if waiting.any?
     end
 
     def red

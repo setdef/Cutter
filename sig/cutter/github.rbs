@@ -220,10 +220,32 @@ module Cutter
       # had before. One request for each page of 100 files.
       def changed_files: (String commit) -> BuildCop::ChangedFiles
 
-      # Returns the newest commits in the history of `head`, itself first.
-      def recent_commits: (String head) -> Array[BuildCop::Commit]
+      # Returns the newest commits in the history of `head`, a commit or a branch,
+      # that Cutter wrote, by their author's email address, newest first.
+      def own_commits: (String head) -> Array[BuildCop::Commit]
 
       private def history: () -> HistoryBetween
+    end
+
+    # The requests about CI runs that the build cop makes.
+    module RunReads : Repository
+      # Returns the runs of the workflow whose file is named `workflow` that
+      # GitHub created at or after `since`, keyed by the branch each is for,
+      # newest first, following GitHub's pages of 100 runs. One request for
+      # each page.
+      def runs: (String workflow, Time since) -> Hash[String, Array[BuildCop::CIRun]]
+
+      # Returns the run whose ID is `id`, or nil when the repository has none. One
+      # request.
+      def run: (Integer id) -> BuildCop::CIRun?
+
+      # Returns the attempt numbered `number` of the run `run`, with how it
+      # ended, from GitHub's endpoint for one attempt of a run. One request.
+      def attempt: (Integer run, Integer number) -> BuildCop::Attempt
+
+      # Returns the jobs of the attempt numbered `attempt` of the run `run`.
+      # One request for each page of 30 jobs, when first needed.
+      def attempt_jobs: (Integer run, Integer attempt) -> AttemptJobs
     end
 
     # A commit that no branch or tag holds.
@@ -501,6 +523,7 @@ module Cutter
     # build cop's _GitHub, over a Connection.
     class BuildCopClient < Repository
       include HistoryReads
+      include RunReads
 
       # Why the build cop can't ask GitHub anything without a token.
       TOKENLESS: String
@@ -523,19 +546,11 @@ module Cutter
 
       @app: AppToken
 
-      # Returns the runs of the workflow whose file is named `workflow` that
-      # GitHub created at or after `since`, keyed by the branch each is for,
-      # newest first, following GitHub's pages of 100 runs. One request for
-      # each page.
-      def runs: (String workflow, Time since) -> Hash[String, Array[BuildCop::CIRun]]
+      # Returns the commit each tag points at, by the tag's name, asking GitHub
+      # the first time.
+      def tags: () -> Hash[String, String]
 
-      # Returns the attempt numbered `number` of the run `run`, with how it
-      # ended, from GitHub's endpoint for one attempt of a run. One request.
-      def attempt: (Integer run, Integer number) -> BuildCop::Attempt
-
-      # Returns the jobs of the attempt numbered `attempt` of the run `run`.
-      # One request for each page of 30 jobs, when first needed.
-      def attempt_jobs: (Integer run, Integer attempt) -> AttemptJobs
+      @tags: Hash[String, String]?
 
       # Runs the failed jobs of the run `run` again, with GitHub's endpoint
       # for that. Raises Error unless GitHub answers 2xx, and Denied, a kind
@@ -952,9 +967,9 @@ module Cutter
       # files.
       def changed_files: (String commit) -> BuildCop::ChangedFiles
 
-      # Returns the newest commits in the history of `head`, itself first. One
-      # request, for 100 commits at most.
-      def recent: (String head) -> Array[BuildCop::Commit]
+      # Returns the newest commits in the history of `head` whose author is the
+      # run's token, newest first. One request, for 100 commits at most.
+      def own: (String head) -> Array[BuildCop::Commit]
 
       @connection: Connection
       @repository: String

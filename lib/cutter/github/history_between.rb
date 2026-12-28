@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "new_tag"
 require_relative "repository_path"
 require_relative "../build_cop/changed_files"
 require_relative "../build_cop/commit"
@@ -24,9 +25,10 @@ module Cutter
         pages(path).flat_map { it.fetch("commits") }.map { HistoryBetween.commit(it) }
       end
 
-      def recent(head)
-        # One page: what a run looks for is among the newest commits.
-        query = URI.encode_www_form(sha: head, per_page: 100)
+      def own(head)
+        # By their author, Cutter's commits are found however many others came
+        # since. One page: what a run looks for is among the newest.
+        query = URI.encode_www_form(sha: head, author: NewTag::TAGGER.fetch(:email), per_page: 100)
         @connection.request("GET", "#{@repository}/commits?#{query}").json.map { HistoryBetween.commit(it) }
       end
 

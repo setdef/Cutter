@@ -34,11 +34,4 @@ class TakenBackTest < BuildCopTestCase
 
     refute_equal out, decision.commit
   end
-
-  def test_leaves_the_commit_that_another_run_made_and_still_tests
-    other = commit("other", "chore: release v0.4.0\n\n#{PAGE}/9 made this commit.\n")
-    hold(trunk: [PASSED, BROKE, other])
-
-    refute_equal other.sha, decision.commit
-  end
 end

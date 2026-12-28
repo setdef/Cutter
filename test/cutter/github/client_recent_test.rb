@@ -7,12 +7,13 @@ class ClientRecentTest < ClientTestCase
   TIP = "c0ffee0".ljust(40, "0").freeze
   RUNS = "GET #{REPO}/actions/workflows/release.yml/runs?branch=release%2F1.0&per_page=30".freeze
 
-  def test_gives_the_newest_commits_of_a_branch_newest_first
-    stand_in.on("GET #{REPO}/commits?sha=#{TIP}&per_page=100",
-                [listed(TIP, "revert: x", "3e1d2c4"), listed("3e1d2c4", "fix: y", "4f2a9c1")])
+  def test_gives_cutters_newest_commits_of_a_branch_by_their_author
+    author = "41898282%2Bgithub-actions%5Bbot%5D%40users.noreply.github.com"
+    stand_in.on("GET #{REPO}/commits?sha=#{TIP}&author=#{author}&per_page=100",
+                [listed(TIP, "revert: x", "3e1d2c4"), listed("3e1d2c4", "chore: release v0.4.0", "4f2a9c1")])
 
-    assert_equal([[TIP, "revert: x"], ["3e1d2c4", "fix: y"]],
-                 client.recent_commits(TIP).map { [it.sha, it.message] })
+    assert_equal([[TIP, "revert: x"], ["3e1d2c4", "chore: release v0.4.0"]],
+                 client.own_commits(TIP).map { [it.sha, it.message] })
   end
 
   def test_takes_the_verdict_of_the_newest_run_that_ended_with_one

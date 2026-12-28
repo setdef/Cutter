@@ -9,6 +9,10 @@ module Cutter
 
       def newest = @runs.lazy.map { yield it }.find { it.attempt.counted? }
 
+      def of(id) = @runs.find { it.id == id }
+
+      def first = @runs.first
+
       def newest_red = @runs.find(&:red?)
 
       def red_since(run)
@@ -16,7 +20,7 @@ module Cutter
         [run, *older(run).take_while { !it.passed? }.select(&:red?)].fetch(-1).created
       end
 
-      def tested?(commit) = @runs.any? { it.commit == commit.sha }
+      def tested?(commit) = @runs.map(&:commit).include?(commit.sha)
 
       def pass_before(run) = older(run).find(&:passed?)
 

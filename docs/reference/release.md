@@ -45,7 +45,7 @@ In a run for trunk or a release branch, when `prepare` made a commit:
 7. It [backports](backports.md) the fixes in the release. For a release from a release branch, it adds the dated section to trunk's changelog instead.
 8. If something else waits to be released, it starts your workflow on the branch.
 
-If step 1 or 3 stops it, nothing is tagged or published, the job succeeds, and the summary says why. If step 2 does, or a file that Cutter [can't publish](#files), the job fails, since the build is at fault. Either way, the [build cop](build-cop.md) takes Cutter's commit back when a job failed, and the version number stays free.
+If step 1 or 3 stops it, nothing is tagged or published, the job succeeds, and the summary says why. If step 2 does, or a file that Cutter [can't publish](#files), the job fails, since the build is at fault. Either way, the version [doesn't come out](#when-a-version-doesnt-come-out).
 
 In a run for the tag `v1.0.0`, which you push yourself, it checks that the tag is annotated, that its commit is on trunk, that the changelog there has a dated heading for the version, and that every version file states it. Then it goes on from step 1, with your tag in place of step 4. A tag that fails a check releases nothing, and Cutter files an issue.
 
@@ -129,12 +129,28 @@ From 1.0.0 on, Cutter keeps the branch `stable` at your highest release. It crea
 
 In a repository of several packages, there is no such branch.
 
+## When a version doesn't come out
+
+Once the run that made Cutter's commit has ended without tagging it, the [build cop](build-cop.md) takes the commit back, whatever anyone has pushed since. The version number stays free, and the changelog entries are back under `## [Unreleased]`.
+
+| What became of the run | What happens |
+| - | - |
+| A job failed | The build cop runs the failed jobs again. If they pass, the version comes out. If not, the commit is taken back. |
+| You canceled it | The commit is taken back |
+| GitHub skipped a job, such as for its `if:` | The commit is taken back. |
+| A job that isn't in the `needs:` of `release` still ran | The same |
+| GitHub refused the tag | The commit is taken back. Cutter files an issue that says why. |
+
+While the run goes on, or you run its jobs again, the build cop leaves the commit alone. It takes the commit back sooner only when it has found that a commit in the release broke the branch.
+
+When somebody pushed after Cutter's commit, the run that tests the branch without it releases what waits. When nobody did, the same version would end the same way, so its changes wait for your next push.
+
 ## When a run is interrupted
 
 | What stopped | What happens |
 | - | - |
-| A request to GitHub, before the tag | The build cop runs the job again, for up to 24 hours. Then it files an issue. |
-| A request to GitHub, between the tag and the published release | The same. The job goes on from the tag. |
+| A request to GitHub, before the tag | The build cop runs the job again, for up to 24 hours. Then it takes Cutter's commit back, and files an issue. |
+| A request to GitHub, between the tag and the published release | The build cop runs the job again, for up to 24 hours, and the job goes on from the tag. Then the build cop files an issue. |
 | Moving `stable`, or a backport | The next run of the job on that branch does it |
 | Too few of the hour's requests to GitHub are left for the whole release | Cutter stops before it makes the tag, the job fails, and the build cop runs it again |
 

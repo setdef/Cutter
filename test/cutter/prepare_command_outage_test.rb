@@ -29,6 +29,6 @@ class PrepareCommandOutageTest < PrepareTestCase
 
   def outage
     error = Cutter::GitHub::Error.answered("GET /repos/acme/invoice/commits", 502)
-    scene.github.define_singleton_method(:recent_commits) { |_tip| raise error }
+    scene.github.define_singleton_method(:own_commits) { |_tip| raise error }
   end
 end

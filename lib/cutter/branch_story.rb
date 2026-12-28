@@ -2,6 +2,7 @@
 
 require_relative "branch_commits"
 require_relative "branch_hold"
+require_relative "branch_versions"
 require_relative "caller_repository"
 require_relative "hold"
 require_relative "preview_inputs"
@@ -43,5 +44,7 @@ module Cutter
       revert = BranchCommits.new(@github.commits(commit, tip).reverse).standing.revert_of(commit)
       Hold.summary("#{revert.short} reverts Cutter's commit #{commit[0, 7]}, so this run releases nothing.") if revert
     end
+
+    def versions(tip) = BranchVersions.new(@github, tip, run)
   end
 end

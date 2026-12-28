@@ -7,7 +7,7 @@ module Cutter
     module HistoryReads
       def commits(base, head) = history.commits(base, head)
 
-      def recent_commits(head) = history.recent(head)
+      def own_commits(head) = history.own(head)
 
       def changed_files(commit) = history.changed_files(commit)
 

@@ -70,8 +70,8 @@ module Cutter
     # that aren't in the history of the commit `base`, oldest first.
     def commits: (String base, String head) -> Array[BuildCop::Commit]
 
-    # Returns the newest commits in the history of `commit`, itself first.
-    def recent_commits: (String commit) -> Array[BuildCop::Commit]
+    # Returns Cutter's newest commits in the history of `head`, newest first.
+    def own_commits: (String head) -> Array[BuildCop::Commit]
 
     # Returns how the newest run that ended of the workflow whose file is named
     # `workflow` went on the branch named `branch`: `:passed`, `:failed`, or nil

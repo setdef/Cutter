@@ -62,6 +62,8 @@ class CannedBuildCop
   def commits
     @stand_in.on("GET #{REPO}/compare/#{@passed}...#{@broke}?per_page=100",
                  { commits: [{ sha: @broke, commit: { message: "feat: writes CSV" }, parents: [{ sha: @passed }] }] })
+    # Cutter has made none of trunk's.
+    @stand_in.on("GET #{REPO}/commits?", [])
     @stand_in.on("GET #{REPO}/compare/#{@broke}...trunk?per_page=100", { commits: [] })
     @stand_in.on("GET #{REPO}/commits/#{@broke}?per_page=100", { files: [{ filename: @file }] })
   end

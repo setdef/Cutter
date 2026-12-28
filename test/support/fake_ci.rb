@@ -2,9 +2,12 @@
 
 require "cutter/build_cop/changed_files"
 require "cutter/build_cop/commit"
+require "support/fake_own_commits"
 require "support/held_ci"
 
 class FakeCI
+  include FakeOwnCommits
+
   # GitHub as the build cop asks it, in memory, records each request: a
   # question by its name, and a change by what it asked for.
   Rerun = Data.define(:run)

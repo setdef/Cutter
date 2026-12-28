@@ -26,20 +26,20 @@ class BuildCopBranchTest < BuildCopTestCase
                  [decision.action, decision.summary]
   end
 
-  def test_asks_github_nothing_when_the_two_newest_runs_passed
+  def test_asks_for_cutters_commits_alone_when_the_two_newest_runs_passed
     hold(runs: [ci_run(4, LATER, "success"), ci_run(3, LATER, "success"), *RUNS])
     @tried = {}
     decision
 
-    assert_empty github.requests
+    assert_equal [:own_commits], github.requests
   end
 
-  def test_asks_only_for_the_commits_since_a_red_run_when_the_one_after_it_passed
+  def test_asks_for_the_commits_since_a_red_run_when_the_one_after_it_passed
     # Cutter's version number may be what broke the red one.
     hold(runs: [ci_run(3, LATER, "success"), *RUNS])
     @tried = {}
     decision
 
-    assert_equal [:commits], github.requests
+    assert_equal %i[own_commits commits], github.requests
   end
 end

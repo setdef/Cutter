@@ -95,6 +95,7 @@ In each of these cases, the job succeeds, makes no commit, and says why in the s
 | The changelog lists nothing new | Your next push with an entry |
 | The branch is red | A run that Cutter starts once the branch is green |
 | An earlier version is still being tested | A run that Cutter starts once that version is out, or taken back |
+| Cutter took a version back, and nobody has pushed since the version was made | Your next push |
 | A person's 1.0.0 waits for its tag | A run that Cutter starts once 1.0.0 is out |
 | A version file is missing, or has no version number where your settings say it is | The next run, once you put it right. Cutter files an issue. |
 | Your `record-command` failed | The next run, once you fix the command. Cutter files an issue. |

@@ -65,6 +65,14 @@ module Cutter
       # it does for a file that is no workflow of the repository.
       def runs: (String workflow, Time since) -> Hash[String, Array[CIRun]]
 
+      # Returns the CI run whose ID is `id`, or nil when the repository has none.
+      # Asks GitHub once.
+      def run: (Integer id) -> CIRun?
+
+      # Returns Cutter's newest commits in the history of `head`, a commit or a
+      # branch, newest first, by their author.
+      def own_commits: (String head) -> Array[Commit]
+
       # Returns the attempt numbered `number`, the first being 1, of the CI
       # run `run`, with how it ended. Asks GitHub once.
       def attempt: (Integer run, Integer number) -> Attempt
@@ -1042,6 +1050,17 @@ module Cutter
       # and whichever commit the line names. It asks git nothing.
       def refusal: () -> String?
 
+      # Matches the line of Cutter's commit for a release that says which run made
+      # it, and captures the run's address.
+      MAKER: Regexp
+
+      # Returns the address of the run that made the commit, for one of Cutter's
+      # for a release, or an empty string.
+      def maker: () -> String
+
+      # Returns the ID of that run, or 0.
+      def maker_id: () -> Integer
+
       # Returns the names of the tags that Cutter made the commit for, or nil for
       # a commit that isn't one of Cutter's for a release.
       def released_tags: () -> Array[String]?
@@ -1121,8 +1140,14 @@ module Cutter
       # The step for a branch whose tip none of its runs tests: Untested.
       UNTESTED: singleton(Untested)
 
+      # What judges Cutter's commits on the branch: OwnCommit.
+      OWN: singleton(OwnCommit)
+
       # The branch's name.
       attr_reader name: String
+
+      # Cutter's commits on the branch, once #decision has asked for them.
+      attr_reader own: OwnCommit
 
       # The branch's runs, newest first.
       attr_reader runs: RunList
@@ -1147,7 +1172,8 @@ module Cutter
       # is nothing to do but to stop the tries that a red run before it left,
       # and when no run did either, nothing at all; when it failed,
       # Judgment#decision decides. Claims the tries, as #claim does, for a step
-      # that leaves the branch to a later run.
+      # that leaves the branch to a later run. A version that is neither out nor
+      # going to be comes before all of it, as OwnCommit#decision says.
       def decision: (_GitHub github, _Clones clones) -> _Decision
 
       # Returns what says that there is nothing to do for the branch.
@@ -1175,6 +1201,7 @@ module Cutter
       @runs: RunList
       @trials: Trials
       @runner_wait: RunnerWait
+      @own: OwnCommit
 
       private def step: (_GitHub github, _Clones clones) -> _Decision
       private def failed_jobs: (Failure failure) -> FailedJobs?
@@ -1182,8 +1209,9 @@ module Cutter
 
     # A branch whose newest run that counts passed.
     class GreenBranch
-      # Holds `run`, the newest of `guarded` that counts, and asks `github`.
-      def initialize: (Branch guarded, SettledRun run, _GitHub github) -> void
+      # Holds `run`, the newest of `guarded` that counts, and asks `github`, with
+      # `clones` for a failure's.
+      def initialize: (Branch guarded, SettledRun run, _GitHub github, _Clones clones) -> void
 
       # Returns a NumberAtFault when the run is green only without Cutter's
       # commit, and otherwise a Clear, which ends the tries that are left.
@@ -1192,8 +1220,10 @@ module Cutter
       @guarded: Branch
       @run: SettledRun
       @github: _GitHub
+      @clones: _Clones
 
       private def fault: () -> NumberAtFault?
+      private def broke?: (Commit commit, CIRun red) -> bool
       private def commits_since: (CIRun red) -> BranchCommits
     end
 
@@ -1205,6 +1235,12 @@ module Cutter
       # Returns the newest run that passed or failed, as the block judges it, or
       # nil.
       def newest: () { (CIRun run) -> SettledRun } -> SettledRun?
+
+      # Returns the run whose ID is `id`, or nil.
+      def of: (Integer id) -> CIRun?
+
+      # Returns the newest run, which a branch always has.
+      def first: () -> CIRun
 
       # Returns the newest run that failed at least once, as CIRun#red? says,
       # or nil.
@@ -1330,38 +1366,253 @@ module Cutter
       attr_writer red_jobs: RedJobs?
     end
 
-    # Cutter's commit for a release that a failed run tested.
-    class OwnCommit
-      # Looks for the commit of the run of `failure`, through `github`.
-      def initialize: (Failure failure, _GitHub github) -> void
+    # What becomes of a version whose commit is on a branch.
+    interface _Version
+      # Returns the step that comes before any other of the branch, or nil.
+      def decision: (_GitHub github) -> _Decision?
 
-      # Returns the step that takes the commit back, or what stands in its way,
-      # or nil when there is no such commit, or its version is out.
-      def decision: () -> _Decision?
+      # Returns what a person has to do about the version, or nil.
+      def report: (_GitHub github) -> _Decision?
 
-      @failure: Failure
-      @github: _GitHub
-
-      private def taken_back: (Commit commit, Array[String] tags) -> _Decision?
+      # Returns the step that takes the commit back for `cause`, or nil when the
+      # commit stays.
+      def taken_back: (TakeBackCause cause) -> _Decision?
     end
 
-    # The step that reverts Cutter's commit for a release, and blames nobody.
-    class TakeBack < Revert
-      # Reverts `commit`, made for `version`, in `clone`, for `failure`.
-      def initialize: (Failure failure, Commit commit, String version, _Clone clone) -> void
+    # Cutter's commits for releases on a branch, which come before any other.
+    class OwnCommit
+      # Looks at the branch `guarded` through `github`, and reverts in a clone from
+      # `clones`.
+      def initialize: (Branch guarded, _GitHub github, _Clones clones) -> void
 
-      # Returns the message of the revert.
-      def message: () -> String
+      # Returns the step for a version whose run is over: its failed jobs run again,
+      # or its commit goes. With none, returns the block's, or what a person has to
+      # do about a version when the block's neither acts nor waits.
+      def first: () { () -> _Decision } -> _Decision
+
+      # Returns the step for `failure` when its run tested Cutter's commit and the
+      # branch has it no more, or nil.
+      def held: (Failure failure) -> _Decision?
+
+      # Returns the step that takes Cutter's commit back when the version has the
+      # commit of `blame`, which broke the branch as `failure` shows, or nil.
+      def before: (Failure failure, Blame blame) -> _Decision?
+
+      @guarded: Branch
+      @github: _GitHub
+      @clones: _Clones
+      # Cutter's commits, for the per-push workflow, whose runs don't make or
+      # release any.
+      class PerPush < OwnCommit
+        # Returns the block's step.
+        def first: () { () -> _Decision } -> _Decision
+
+        # Returns nil.
+        def held: (Failure _failure) -> nil
+      end
+
+      @versions: BranchVersions
+      @version: _Version?
+
+      private def last: (_Decision step) -> _Decision
+      private def version: () -> _Version?
+      private def of: (Commit commit, Array[String] missing) -> _Version
+    end
+
+    # A version that Cutter made in this repository, none of whose tags is there.
+    class UntaggedVersion
+      # Decides about `commit`, which the run of `maker` made.
+      def initialize: (Commit commit, Maker maker) -> void
+
+      # Returns the step for a version whose run has ended, or nil.
+      def decision: (_GitHub github) -> _Decision?
+
+      # Returns nil.
+      def report: (_GitHub _github) -> nil
+
+      # Returns a TakeBack, or a StandingVersion when the revert conflicts.
+      def taken_back: (TakeBackCause cause) -> _Decision
+
+      @commit: Commit
+      @maker: Maker
+
+      private def conflicting: (Array[String] paths, TakeBackCause cause) -> StandingVersion
+    end
+
+    # A version whose commit stays: one of its tags is there, or another
+    # repository made it.
+    class KeptVersion
+      # Decides about `commit`, which the run of `maker` made, and which has yet to
+      # get the tags `missing`.
+      def initialize: (Commit commit, Maker maker, Array[String] missing) -> void
+
+      # Returns the step that runs the failed jobs of its run again, or nil.
+      def decision: (_GitHub github) -> _Decision?
+
+      # Returns a StandingVersion for a version that its run didn't finish, or that
+      # no run of the repository made, or nil.
+      def report: (_GitHub github) -> _Decision?
+
+      # Returns nil.
+      def taken_back: (TakeBackCause _cause) -> nil
+
+      @commit: Commit
+      @maker: Maker
+      @missing: Array[String]
+
+      private def outcome: (_GitHub github) -> RunOutcome?
+      private def stuck: (_GitHub github) -> String?
+      private def named: () -> String
+      private def unmade: () -> String
+      private def unfinished: () -> String
+    end
+
+    # The run that made Cutter's commit for a release, and its branch.
+    class Maker
+      # Finds the run that made `commit` on `guarded`. Clones come from `clones`.
+      def initialize: (Branch guarded, Commit commit, _Clones clones) -> void
+
+      # Returns the branch's name.
+      def branch: () -> String
+
+      # Returns a new clone of the branch.
+      def clone: () -> _Clone
+
+      # Returns whether a run of this repository made the commit.
+      def here?: () -> bool
+
+      # Returns the run when it is one of those that the build cop read, or nil.
+      def listed: () -> CIRun?
+
+      # Returns the run, asking `github` for one that isn't listed, or nil when the
+      # repository has none.
+      def run: (_GitHub github) -> CIRun?
+
+      # Returns whether the run goes on.
+      def going?: (_GitHub github) -> bool
+
+      # Returns how `run`, which has ended, went.
+      def outcome: (CIRun run, _GitHub github) -> RunOutcome
+
+      @guarded: Branch
+      @commit: Commit
+      @clones: _Clones
+
+      private def runs: () -> RunList
+    end
+
+    # How the run that made Cutter's commit for a release went, once it has ended.
+    class RunOutcome
+      # Judges the run of `failure`, which may have passed.
+      def initialize: (Failure failure) -> void
+
+      # Returns the step that runs its failed jobs again, or nil.
+      def rerun: () -> _Decision?
+
+      # Returns what #rerun does, or what the block returns for why the commit goes.
+      def step: () { (TakeBackCause cause) -> _Decision } -> _Decision
+
+      # Returns whether a job failed twice.
+      def failed_twice?: () -> bool
+
+      # Returns whether the build cop has run its jobs again as often as it does.
+      def spent?: () -> bool
+
+      @failure: Failure
+      @again: _Decision?
+
+      private def cause: () -> TakeBackCause
+    end
+
+    # Why Cutter's commit goes.
+    class TakeBackCause < Data
+      # What the summary says of a branch that is red.
+      FIRST: String
+
+      # The ID of the failed run, or an empty string.
+      attr_reader run: String
+
+      # What the summary says.
+      attr_reader why: String
+
+      # What the message of the revert says.
+      attr_reader note: String
+
+      # Whether a person hears of it.
+      attr_reader stops: bool
+
+      # Holds the cause.
+      def self.new: (String run, String why, String note, bool stops) -> TakeBackCause
+
+      # Returns the cause of a run whose jobs failed twice.
+      def self.failed: (Failure failure) -> TakeBackCause
+
+      # Returns the cause of a run that failed for the commit of `blame`.
+      def self.blamed: (Failure failure, Blame blame) -> TakeBackCause
+
+      # Returns the cause of a run whose jobs the build cop doesn't run again.
+      def self.spent: (Failure failure) -> TakeBackCause
+
+      # Returns the cause of a run that ended, and didn't fail.
+      def self.ended: (SettledRun run) -> TakeBackCause
+
+      # Returns the cause of a run that GitHub doesn't have, which made `commit`.
+      def self.gone: (Commit commit) -> TakeBackCause
+
+      private def self.red: (Failure failure, String why) -> TakeBackCause
+      private def self.green: (String why, String note) -> TakeBackCause
+    end
+
+    # The step that reverts Cutter's commit for a release.
+    class TakeBack < Clear
+      # Reverts `commit` in `clone`, a clone of `branch`.
+      def initialize: (String branch, Commit commit, TakeBackCause cause, _Clone clone) -> void
+
+      # Returns `revert`.
+      def action: () -> String
+
+      # Returns the full SHA of the commit.
+      def commit: () -> String
+
+      # Returns the ID of the failed run, or an empty string.
+      def run: () -> String
+
+      # Returns true.
+      def acts?: () -> bool
+
+      # Returns true when a person hears of it.
+      def stops?: () -> bool
 
       # Reverts the commit in the clone, and returns the paths that conflict.
       def conflicts: () -> Array[String]
 
-      # Returns what to say when the revert conflicts in `paths`.
-      def conflicting: (Array[String] paths) -> String
+      # Pushes the revert.
+      def take: (_Hands hands) -> untyped
 
-      @version: String
+      @made: Commit
+      @cause: TakeBackCause
+      @clone: _Clone
+    end
 
-      private def made: () -> String
+    # Cutter's commit for a release that a person has to settle.
+    class StandingVersion < Clear
+      # Returns what a person reads for `commit`.
+      def self.named: (Commit commit) -> String
+
+      # The full SHA of the commit.
+      attr_reader commit: String
+
+      # The ID of the failed run, or an empty string.
+      attr_reader run: String
+
+      # Reports `commit` on `branch`. `why` says what is wrong and what to do.
+      def initialize: (String branch, Commit commit, String run, String why) -> void
+
+      # Returns `report`.
+      def action: () -> String
+
+      # Returns true.
+      def stops?: () -> bool
     end
 
     # A branch that passes its tests only without Cutter's commit.
@@ -1378,21 +1629,17 @@ module Cutter
 
     # What the build cop does about the failure of a run.
     class Judgment
-      # Judges `failure`, of a branch's newest run, in which Cutter's own commit
-      # goes first. Asks `github`.
-      def self.of_newest: (Failure failure, _GitHub github) -> Judgment
+      # Judges `failure`.
+      def initialize: (Failure failure) -> void
 
-      # Judges `failure`, once `own` has nothing to take back.
-      def initialize: (Failure failure, ?OwnCommit? own) -> void
-
-      # Returns the next step: what Reruns#decision decides, and what the branch's
+      # Returns the next step: what Reruns#decision decides, what OwnCommit#held does
+      # when Cutter's commit was taken back since, and what the branch's
       # judge does, as Branch#judge says, for the jobs that failed twice, once that
       # decides nothing. When that leaves the branch to a person, and another job
       # has failed only once, returns a Rerun.
       def decision: () -> _Decision
 
       @failure: Failure
-      @own: OwnCommit?
 
       private def judged: (Reruns reruns) -> _Decision
       private def repeated: (Reruns reruns) -> Failure
@@ -2111,12 +2358,15 @@ module Cutter
       # commit that changes or may change a workflow file. In that one's
       # place, once GitHub refuses the run's token, comes a Revert::WithApp,
       # or a Report when the build cop has no GitHub App.
+      # Before any of these, returns OwnCommit#before when Cutter's commit for a
+      # release that has the commit is on the branch.
       def decision: () -> _Decision
 
       @failure: Failure
       @blame: Blame
       @commit: Commit
 
+      private def alone: () -> _Decision
       private def by_files: () -> _Decision
       private def by_change: (_WorkflowChange change) -> _Decision
       private def past_refusal: (_Clone clone, _WorkflowChange change, String refusal) -> _Decision
@@ -2178,16 +2428,19 @@ module Cutter
     # The message of the build cop's revert of a commit.
     class RevertMessage
       # Makes the message of the revert of the commit `blame` names, which
-      # broke the branch of `failure`.
-      def initialize: (Blame blame, Failure failure) -> void
+      # broke the branch of `failure`: its note is the blame's, and the failed
+      # run's red jobs, one to a line, after its page's URL.
+      def self.blaming: (Blame blame, Failure failure) -> RevertMessage
+
+      # Makes the message of the revert of `commit`, which ends with `note`.
+      def initialize: (Commit commit, String note) -> void
 
       # Returns `revert:` and the commit's subject, then a blank line, the
-      # line `This reverts commit SHA.`, the blame's note, and the failed run's
-      # red jobs, one to a line, after its page's URL.
+      # line `This reverts commit SHA.`, and the note.
       def to_s: () -> String
 
-      @blame: Blame
-      @failure: Failure
+      @commit: Commit
+      @note: String
     end
 
     # Nothing to do for a branch.
@@ -4430,6 +4683,9 @@ module Cutter
       # The step for a branch whose tip no per-push run tests:
       # Untested::PerPush.
       UNTESTED: singleton(Untested)
+
+      # What judges Cutter's commits there: OwnCommit::PerPush.
+      OWN: singleton(OwnCommit)
 
       # Returns the next step for `failure`, the newest counted run, which
       # failed, after its reruns: what Pushed#decision decides with the

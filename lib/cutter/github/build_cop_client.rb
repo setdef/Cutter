@@ -1,16 +1,16 @@
 # frozen_string_literal: true
 
-require_relative "attempt_jobs"
 require_relative "bisect_branches"
 require_relative "history_reads"
 require_relative "job_reruns"
 require_relative "repository"
-require_relative "workflow_runs"
+require_relative "run_reads"
 
 module Cutter
   module GitHub
     class BuildCopClient < Repository
       include HistoryReads
+      include RunReads
 
       TOKENLESS = "the build cop got no GitHub token on standard input"
 
@@ -23,11 +23,10 @@ module Cutter
 
       def app? = @app.given?
 
-      def runs(workflow, since) = WorkflowRuns.new(connection, repository, workflow).since(since)
-
-      def attempt(run, number) = WorkflowRuns.attempt(get("actions/runs/#{run}/attempts/#{number}").json)
-
-      def attempt_jobs(run, attempt) = AttemptJobs.new(connection, repository, run, attempt)
+      def tags
+        # Each branch asks, after the runs are listed.
+        @tags ||= super
+      end
 
       def rerun_failed_jobs(run) = reruns.failed(run)
 

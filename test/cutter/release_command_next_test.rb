@@ -21,6 +21,15 @@ class ReleaseCommandNextTest < ReleaseCommandTestCase
     assert_empty started
   end
 
+  def test_leaves_what_waits_to_the_build_cop_when_the_version_didnt_come_out
+    # A run would find Cutter's commit in the way until it is taken back.
+    held(jobs: [Cutter::Job.new(1, "test", "failure"), PASSED.last], trunk: [RELEASED, PREPARED, LATER],
+         messages: { PREPARED => "chore: release v0.4.0" }, files: { ["CHANGELOG.md", LATER] => WAITING })
+    release
+
+    assert_empty started
+  end
+
   def test_starts_a_run_once_a_red_branch_is_green
     held(trunk: [RELEASED, LATER], files: { ["CHANGELOG.md", LATER] => InvoiceChangelog::TAGGED })
     release({ "GITHUB_SHA" => LATER }, note: { red: true })

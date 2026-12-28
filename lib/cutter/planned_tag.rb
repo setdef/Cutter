@@ -31,8 +31,8 @@ module Cutter
     end
 
     def untagged
-      "GitHub refused the run's token the tag #{name} at #{@tagged.short}, since a workflow file changed meanwhile: " \
-        "give Cutter a GitHub App, or push the tag yourself"
+      "GitHub refused the run's token the tag #{name} at #{@tagged.short}, since a workflow file changed meanwhile. " \
+        "Cutter takes its commit back and makes the version again, which it needn't with a GitHub App"
     end
   end
 end

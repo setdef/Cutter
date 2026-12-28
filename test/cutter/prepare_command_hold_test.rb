@@ -15,21 +15,6 @@ class PrepareCommandHoldTest < PrepareTestCase
     assert_equal({ "red" => true }, ran.note)
   end
 
-  def test_waits_for_an_earlier_version_that_is_neither_tagged_nor_taken_back
-    held(trunk: [RELEASED, PREPARED, TIP], messages: { PREPARED => "chore: release v0.4.0" })
-    prepare
-
-    assert_left_alone("v0.4.0 isn't out yet")
-  end
-
-  def test_goes_on_once_the_earlier_version_is_taken_back_and_something_came_after
-    held(trunk: [RELEASED, PREPARED, UNDONE, TIP],
-         messages: { PREPARED => "chore: release v0.4.0", UNDONE => "revert: x\n\nThis reverts commit #{PREPARED}." })
-    prepare
-
-    assert_equal "0.4.0", outputs.fetch("version")
-  end
-
   def test_waits_for_a_push_when_taking_the_version_back_was_the_last_that_happened
     held(trunk: [RELEASED, PREPARED, TIP],
          messages: { PREPARED => "chore: release v0.4.0", TIP => "revert: x\n\nThis reverts commit #{PREPARED}." })

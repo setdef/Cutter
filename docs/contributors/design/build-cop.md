@@ -112,12 +112,18 @@ The judgment errs one way. A revert it misses makes the build cop try the culpri
 
 ## Cutter's commit first
 
-A run that tests a release has Cutter's commit on top of everybody else's ([ADR 0027](../decisions/0027-cutter-commits-a-version-number-and-its-dated-changelog-heading-to-the-branch-immediately-and-tags-that-commit-after-test-automation-passes.md)). `OwnCommit` takes it back before any commit is blamed, for two reasons: its changes to the changelog would make the revert of another commit conflict, and a suspect judged with the version number in the tree could be blamed for what the number broke.
+A run that tests a release has Cutter's commit on top of everybody else's ([ADR 0027](../decisions/0027-cutter-commits-a-version-number-and-its-dated-changelog-heading-to-the-branch-immediately-and-tags-that-commit-after-test-automation-passes.md)). The build cop takes it back before it reverts any commit that the version has, for two reasons: its changes to the changelog would make the revert of another commit conflict, or leave its heading with nothing below, and a suspect judged with the version number in the tree could be blamed for what the number broke.
 
-- **The address of the run in the commit's message finds it,** and not its title alone. A later run may test a commit that an earlier run made, and only the run that made it can still tag it.
-- **A commit whose tag is there stays.** People may have the version already.
-- **The revert goes through [the same `Reversal`](#reverting-beside-later-lines) as any other,** since an entry that somebody added meanwhile stands beside the lines that go.
-- **A green run right after the revert reports the version number,** in `NumberAtFault`. The sign needs no state: the newest commit takes Cutter's back, and the run before was red. The commit below it isn't to blame, since its tests pass.
+`OwnCommit` also takes it back once the run that made it can't release it any more ([setdef/Cutter#329](https://github.com/setdef/Cutter/issues/329)). `UntaggedVersion` decides that, and `KeptVersion` decides about a commit that has to stay. No version starts while one is neither out nor taken back, so a commit left behind would stop the project's releases for good. The build cop looks for one on each branch before it looks at the branch's newest run, since a push that came meanwhile may have made the branch green or red by itself.
+
+- **The address of the run in the commit's message finds the run,** and the tag shows whether the version is out. Judging by the branch's newest run lost: it says nothing of a commit that an earlier run made.
+- **A run that goes on may still release it,** and so may one whose failed jobs run again. The build cop runs them again by [the rule for every run](#reruns-and-runs-with-no-verdict), though a newer run has ended. Taking the commit back at the first failure lost: a flaky test would cost each version that somebody pushes after.
+- **A commit at fault that the version has ends the wait.** `Culprit` asks `OwnCommit` before it makes any revert, for the per-push workflow too, which finds such a commit while the version is still being tested ([setdef/Cutter#330](https://github.com/setdef/Cutter/issues/330)). A commit that came after Cutter's is reverted right away.
+- **A commit whose tag is there stays.** People may have the version already. In a repository of several packages, one tag is enough, and a person hears of the packages without one. The branch's other steps go on beside that, since only a person ends such a wait.
+- **A commit that no run of this repository made is left to a person.** A fork has the commits of the repository that it comes from, and may lack its tags.
+- **The revert goes through [the same `Reversal`](#reverting-beside-later-lines) as any other,** since an entry that somebody added meanwhile stands beside the lines that go, and one that somebody reverted is gone from among them.
+- **A green run right after the revert reports the version number,** in `NumberAtFault`. The sign needs no state: the newest commit takes Cutter's back, and in the run before, which made it, a job failed twice. The commit below it isn't to blame, since its tests pass. A version that ended another way says nothing of its number.
+- **`prepare` taking it back lost.** It runs only when somebody pushes.
 
 `CutterCommit` defines the title of each commit that Cutter writes, those of earlier Cutters included, since a project's branch still has them. `BuildCop::Commit#refusal` asks it which ones the build cop leaves alone.
 

@@ -20,16 +20,19 @@ module Cutter
       BranchCommits.new(kept)
     end
 
-    def made_by(run) = find { it.released_tags && it.message.include?(run) }
+    def made_by(run) = find { it.released_tags && it.maker == run }
+
+    def revert_in(later) = later.find { |commit| any? { commit.names?(it) } }
+
+    def newest?(sha) = @commits.first&.sha == sha
 
     def revert_of(sha) = find { it.named.include?(sha) }
 
-    def waiting(out) = flat_map { it.released_tags.to_a }.reject { out.key?(it) }
-
-    def taken_back
-      # The tags of Cutter's commit that the newest one reverts.
-      newest = @commits.first
-      select { newest.names?(it) }.filter_map(&:released_tags).first.to_a
+    def undone
+      # Cutter's commit that the newest one reverts. What came between the two
+      # is a reason to make the version again.
+      before = @commits[1]
+      before if before&.released_tags && @commits.first.names?(before)
     end
   end
 end

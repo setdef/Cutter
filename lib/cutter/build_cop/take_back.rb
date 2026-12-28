@@ -1,37 +1,37 @@
 # frozen_string_literal: true
 
 require_relative "../series"
-require_relative "blame"
-require_relative "revert"
+require_relative "clear"
 require_relative "revert_message"
-require_relative "verbatim"
 
 module Cutter
   module BuildCop
-    class TakeBack < Revert
-      def initialize(failure, commit, version, clone)
-        super(failure, Blame.new(commit, ""), clone)
-        @version = version
+    class TakeBack < Clear
+      def initialize(branch, commit, cause, clone)
+        version = Series.new(commit.released_tags.to_a)
+        super(branch, "Cutter takes back its commit for #{version}, and tests the branch without it. " \
+                      "#{cause.why} The version number stays free.")
+        @made = commit
+        @cause = cause
+        @clone = clone
       end
 
-      def message = RevertMessage.new(blame, failure).to_s
+      def action = "revert"
 
-      def summary
-        said("#{failure.red_jobs.again}, so Cutter takes back #{made}, and tests the branch without it before it " \
-             "blames any other commit. The version number stays free.")
+      def commit = @made.sha
+
+      def run = @cause.run
+
+      def acts? = true
+
+      def stops?
+        # Without a push, the version isn't tried again, so a person hears of it.
+        @cause.stops
       end
 
-      def conflicts = clone.revert(commit, message)
+      def conflicts = @clone.revert(commit, RevertMessage.new(@made, @cause.note).to_s)
 
-      def conflicting(paths)
-        shown = Series.new(paths.map { Verbatim.new(it).to_s })
-        "Cutter's commit #{blame.commit.short} for #{@version} has to go, and its revert conflicts in #{shown}: " \
-          "revert it yourself."
-      end
-
-      private
-
-      def made = "its commit for #{@version}"
+      def take(hands) = hands.revert(@clone)
     end
   end
 end
