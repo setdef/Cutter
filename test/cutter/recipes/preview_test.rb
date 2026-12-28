@@ -13,7 +13,7 @@ class RecipesPreviewTest < Minitest::Test
     files = FakeReleaseFiles.new({ "" => Cutter::GitHub::Error.new("GitHub answered 502") })
     published = Cutter::Recipes::Releases.new("acme/invoice", files)
 
-    summary = RecipesRun.stepping do |step|
+    summary = WrittenStep.of do |step|
       Cutter::Recipes::Preview.new("Homebrew", step).show(Cutter::Folder.new("nowhere"), published)
     end.last
 

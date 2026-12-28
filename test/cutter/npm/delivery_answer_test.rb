@@ -20,13 +20,10 @@ class NpmDeliveryAnswerTest < Minitest::Test
   Said = Struct.new(:text) do
     def summarize(line) = self.text = line
   end
-  Package = Data.define(:name, :integrity) do
-    def found(registry) = registry.find(name, "0.4.0")
-
-    def dist_tag(_version, _registry) = "latest"
-
-    def to_s = "#{name} 0.4.0"
+  Package = Data.define(:name, :version, :integrity) do
+    def to_s = "#{name} #{version}"
   end
+  INVOICE = Package.new("invoice", "0.4.0", "sha512-a")
 
   def initialize(name)
     super
@@ -45,7 +42,7 @@ class NpmDeliveryAnswerTest < Minitest::Test
 
   def published(held)
     npm = Silent.new(held)
-    [Cutter::Npm::Delivery.new(npm, npm, @said, nil).publish(Package.new("invoice", "sha512-a"), Cutter::Version.parse("0.4.0")),
-     @said.text]
+    problem = Cutter::Npm::Delivery.new(npm, npm, @said, nil).publish(INVOICE, Cutter::Version.parse("0.4.0"))
+    [problem, @said.text]
   end
 end

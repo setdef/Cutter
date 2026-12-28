@@ -23,13 +23,6 @@ class GitHubClientTreeTest < ClientTestCase
     assert_equal ["Cargo.toml", "crates/cli/Cargo.toml"], client.tree(TAGGED)
   end
 
-  def test_gives_each_entry_of_the_commits_tree_by_its_path
-    tree(ENTRIES)
-
-    assert_equal(ENTRIES.to_h { [it[:path], it.values_at(:mode, :type, :sha)] },
-                 tree_listing.entries(TAGGED).to_h.transform_values(&:key))
-  end
-
   def test_asks_for_the_whole_tree_in_one_request
     tree([])
     client.tree(TAGGED)
@@ -44,8 +37,6 @@ class GitHubClientTreeTest < ClientTestCase
   end
 
   private
-
-  def tree_listing = Cutter::GitHub::TreeListing.new(connection, "repos/acme/invoice")
 
   def tree(entries, listing = {})
     stand_in.on("GET #{REPO}/git/trees/#{TAGGED}?recursive=1",

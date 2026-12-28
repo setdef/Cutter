@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "closing"
 require_relative "relayed"
 
 module Cutter
@@ -10,18 +11,16 @@ module Cutter
         "have one. cutter asks for them once, sends them to rubygems.org alone, and keeps neither them nor the key.",
         "The key expires in 10 minutes. You can delete it sooner at https://rubygems.org/profile/api_keys."
       ].freeze
-      # What comes next, by whether every gem is set up.
-      NEXTS = {
-        true => ["Cutter publishes every later release to RubyGems.org, and nobody does anything for one."],
-        false => ["Put right what stopped a gem, then run cutter connect rubygems again. It does only what is " \
-                  "missing."]
-      }.freeze
+      CLOSING = Closing.new(
+        ["Cutter publishes every later release to RubyGems.org, and nobody does anything for one."],
+        ["Put right what stopped a gem, then run cutter connect rubygems again. It does only what is missing."]
+      )
 
-      def initialize(project, tasks, session)
+      def initialize(project, tasks, session, gate)
         @project = project
         @tasks = tasks
         @session = session
-        @nexts = NEXTS
+        @gate = gate
       end
 
       # @dynamic project, tasks
@@ -29,11 +28,15 @@ module Cutter
 
       def notes = NOTES
 
-      def open = Relayed.refusing { @session.open }
+      def open
+        # The login that asks nothing comes first.
+        @gate.open
+        Relayed.refusing { @session.open }
+      end
 
       def close = @session.close
 
-      def nexts(whole) = @nexts.fetch(whole)
+      def closing = CLOSING
     end
   end
 end

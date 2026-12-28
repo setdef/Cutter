@@ -13,16 +13,19 @@ module Cutter
       @file = BranchFile.new(checkout, path)
       @record = record
       @log = log
-      @doubt = []
     end
 
-    # @dynamic doubt
-    attr_reader :doubt
+    def source = "the changelog"
 
     def write
-      @doubt = []
       text = @file.read
       text ? write_text(text) : "#{@file} is not a file"
+    end
+
+    def problem
+      # RECORDED, the one Symbol, says that the heading is there already.
+      wrote = write
+      wrote unless wrote.is_a?(Symbol)
     end
 
     private
@@ -47,7 +50,6 @@ module Cutter
       return "#{@file} #{problem}" if problem
 
       @file.write(recorded.to_s)
-      @doubt = recorded.doubt(@file.to_s)
       nil
     end
   end

@@ -1,5 +1,6 @@
 module Cutter
-  # A commit that Cutter's release workflow writes, known by its subject.
+  # A commit that Cutter writes, or an earlier Cutter wrote, known by its
+  # subject.
   # Cutter defines each subject here, once, for the code that writes it and
   # for the code that recognizes it, such as the build cop.
   class CutterCommit
@@ -8,36 +9,36 @@ module Cutter
     # such as `0.4.0` or `2.0.0-beta.1`, anchored at neither end.
     VERSION_TEXT: Regexp
 
-    # Matches the subject of the commit with which Cutter's release
-    # workflow records a release in the changelog, such as `chore: record
-    # v0.4.0 in the changelog`, or, for a package of several, with its tag
-    # prefix before the `v`, such as `chore: record ferro-url/v0.3.0 in the
-    # changelog`. The version may have a hyphen and more after its three
-    # numbers, as VERSION_TEXT matches, such as `chore: record v2.0.0-beta.1 in
-    # the changelog`. Captures the release's tag, such as
-    # `ferro-url/v0.3.0`, as `tag`, and its version, such as `0.3.0`, as
-    # `version`.
-    RECORD: Regexp
-
     # Matches the form of a tag, such as `v0.4.0`, or, for a package of
     # several, `ferro-url/v0.3.0`, with a version VERSION_TEXT matches.
     TAG: Regexp
 
-    # Matches the subject of the commit with which Cutter's release
-    # workflow writes versions into a project's version files, such as
+    # Matches the subject of the commit with which Cutter copies a release's
+    # section to trunk's changelog, such as `chore: record v0.4.0 in the
+    # changelog`, or, for a package of several, with its tag prefix before the
+    # `v`, such as `chore: record ferro-url/v0.3.0 in the changelog`. Cutter 2
+    # dated the section of every release in such a commit. Captures the
+    # release's tag as `tag`.
+    RECORD: Regexp
+
+    # Matches the subject of the commit with which Cutter 2 wrote versions
+    # into a project's version files, such as
     # `chore: write v0.4.0 into the version files`, or, for packages, with
     # each tag after a comma and a space, such as `chore: write invoice/v0.4.0,
     # receipt/v1.3.0 into the version files`. Captures the tags, as they
     # stand between `write` and `into`, as `tags`.
     VERSION: Regexp
 
-    # Returns the commit that records the release of `tag`, such as `v0.4.0`
-    # or `ferro-url/v0.3.0`, in the changelog.
-    def self.record: (String tag) -> CutterCommit
+    # Matches the subject of the commit that Cutter releases, such as `chore:
+    # release v0.4.0`. Captures its tags as `tags`.
+    RELEASE: Regexp
 
-    # Returns the commit that writes the versions of `tags`, the tags of
-    # one project or of several packages, into the version files.
-    def self.version: (Array[_ToS] tags) -> CutterCommit
+    # Returns the commit of a release that gets `tags`.
+    def self.release: (Array[_ToS] tags) -> CutterCommit
+
+    # Returns the commit that copies the section of the release of `tag`, such
+    # as `v0.4.0` or `ferro-url/v0.3.0`, to trunk's changelog.
+    def self.record: (String tag) -> CutterCommit
 
     # Reads the commit whose subject is `subject`, whether Cutter wrote it
     # or not.
@@ -47,32 +48,20 @@ module Cutter
     def to_s: () -> String
 
     # Returns why the build cop never reverts the commit, or nil when
-    # Cutter didn't write it: it is the commit that records a release in
-    # the changelog, or the commit that writes a version into the version
+    # Cutter didn't write it: it is the commit of a
+    # release, the commit that records one in the changelog, or the commit that writes a version into the version
     # files, which a person puts right by fixing the cause, since a revert
     # of it comes back with the next passing run.
     def refusal: () -> String?
 
-    # Returns true when Cutter's release workflow writes commits of the
-    # subject: it is the subject of a record commit or of a version commit.
-    def written_by_cutter?: () -> bool
+    # Returns the names of the tags that a release's commit is to get, or nil
+    # for any other commit.
+    def released_tags: () -> Array[String]?
 
-    # Returns the version of the release the commit records, such as
-    # `0.4.0`, or nil when it isn't a record commit.
-    def recorded_version: () -> String?
-
-    # Returns the tag of the release the commit records, such as `v0.4.0`
-    # or `ferro-url/v0.3.0`, or nil when it isn't a record commit.
-    def recorded_tag: () -> String?
-
-    # Returns the names of the tags in the subject, of a version commit or a
-    # record commit, or none for any other.
-    def tags: () -> Array[String]
-
-    # Returns the tags whose versions the commit writes into the version
-    # files, such as `["invoice/v0.4.0", "receipt/v1.3.0"]`, in the
-    # subject's order, or nil when it isn't the commit that writes them.
-    def written_tags: () -> Array[String]?
+    # Returns the tag of each release whose section of the changelog the commit
+    # dates: those of a release's commit, the one of a commit that records a
+    # release, or none for any other.
+    def dated_tags: () -> Array[String]
 
     @subject: String
   end

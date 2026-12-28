@@ -18,9 +18,10 @@ class ConnectRecipesTestCase < Minitest::Test
         uses: setdef/Cutter/.github/workflows/homebrew.yml@v2.6.0
         with:
           releases: x
-          environment: homebrew
+          app-id: ${{ vars.CUTTER_APP_ID }}
+          app-environment: cutter
         secrets:
-          tap-key: ${{ secrets.HOMEBREW_TAP_KEY }}
+          app-private-key: ${{ secrets.CUTTER_APP_PRIVATE_KEY }}
   YAML
 
   CHANNEL = "homebrew"

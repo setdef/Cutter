@@ -25,6 +25,10 @@ class SettingsCheckBackportsTest < Minitest::Test
     assert_equal "backports is not a mapping", @check.problem({ "backports" => [] })&.to_s
   end
 
+  def test_refuses_a_policy_for_versions_below_one_that_is_neither_true_nor_false
+    assert_equal 'backports["before-1.0"] is not true or false', problem({ "before-1.0" => "always" })
+  end
+
   def test_names_a_key_that_is_no_setting_of_the_policy
     assert_equal "backports.feature is not a setting of the backport policy's", problem({ "feature" => [] })
   end

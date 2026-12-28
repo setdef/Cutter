@@ -17,6 +17,9 @@ module Cutter
         @job = job
       end
 
+      # @dynamic repository
+      attr_reader :repository
+
       def to_s = "#{@repository} and its workflow #{workflow}"
 
       def workflow = @job.workflow

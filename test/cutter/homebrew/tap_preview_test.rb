@@ -60,7 +60,7 @@ class HomebrewTapPreviewTest < TapTestCase
   def show(built, place, published)
     ArtifactFolder.open(built) do |path|
       folder = Cutter::Folder.new(path)
-      RecipesRun.stepping { Cutter::Recipes::Preview.new(place, it).show(folder, published) }.last
+      WrittenStep.of { Cutter::Recipes::Preview.new(place, it).show(folder, published) }.last
     end
   end
 end

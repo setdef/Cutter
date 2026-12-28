@@ -5,6 +5,10 @@ require_relative "series"
 
 module Cutter
   class PassedJobs
+    def self.of(env, github, names = [])
+      new(github, Integer(env.fetch("CUTTER_CHECK_RUN_ID")), Series.new(names))
+    end
+
     def initialize(github, own_job_id, tag, conclusions = Job::PASSED)
       @github = github
       @own_job_id = own_job_id

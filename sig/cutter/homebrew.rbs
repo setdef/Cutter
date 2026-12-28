@@ -317,11 +317,11 @@ module Cutter
 
     # The check of the formulas of a tap: Audit, or Recipes::Unchecked.
     interface _Audit
-      # Returns whether the check finds nothing in the formula `name`.
-      def sound?: (String name) -> bool
+      # Returns whether the check finds nothing in `formula`.
+      def sound?: (Recipes::_Recipe formula) -> bool
 
-      # Returns what the check finds in the formula `name`.
-      def faults_apart: (String name) -> Array[String]
+      # Returns what the check finds in `formula`.
+      def faults_apart: (Recipes::_Recipe formula) -> Array[String]
     end
 
     # Homebrew's check of the formulas of a tap.
@@ -336,13 +336,13 @@ module Cutter
       # Checks the formulas of `tap`, as Taps.name gives it, with `brew`.
       def initialize: (_Brew brew, String tap) -> void
 
-      # Returns whether the check finds nothing in the formula `name`, for any
+      # Returns whether the check finds nothing in `formula`, for any
       # computer.
-      def sound?: (String name) -> bool
+      def sound?: (Recipes::_Recipe formula) -> bool
 
-      # Returns what the check finds in the formula `name`, for each kind of
+      # Returns what the check finds in `formula`, for each kind of
       # computer.
-      def faults_apart: (String name) -> Array[String]
+      def faults_apart: (Recipes::_Recipe formula) -> Array[String]
 
       @brew: _Brew
       @tap: String
@@ -419,9 +419,9 @@ module Cutter
       # Returns the name that Homebrew gives the tap in `repository`.
       def self.name: (String repository) -> String
 
-      # Checks taps out of `repositories` in `folder`, whose formulas `brew`
-      # checks.
-      def initialize: (Recipes::_Repositories repositories, _Brew brew, String folder) -> void
+      # Checks taps out of `repositories` in `folder`, and has each checked by
+      # what `audits` gives for its name.
+      def initialize: (Recipes::_Repositories repositories, ^(String) -> _Audit audits, String folder) -> void
 
       # Returns the tap in `repository`, for the project `project`, where
       # Homebrew looks for it. Raises Unpublishable as Recipes::Repositories
@@ -429,7 +429,7 @@ module Cutter
       def shelf: (String repository, String project) -> Tap
 
       @repositories: Recipes::_Repositories
-      @brew: _Brew
+      @audits: ^(String) -> _Audit
       @folder: String
     end
 

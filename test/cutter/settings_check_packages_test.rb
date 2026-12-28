@@ -30,11 +30,25 @@ class SettingsCheckPackagesTest < Minitest::Test
                  problem({ "prefix" => "a/", "changelog" => "a.md", "title" => "A" })
   end
 
-  def test_holds_a_prefix_to_the_rules_of_the_packages_input_and_names_it_by_its_key_alone
-    found = ["../", "-/", 1].map { problem({ "prefix" => it, "changelog" => "a.md" }) }
+  def test_stops_a_prefix_that_is_no_start_of_a_tags_name_and_names_it_by_its_key_alone
+    ["ferro?url/", "ferró/", "../", "a//b/", "/a/", ".a/"].each do |prefix|
+      assert_equal "packages[0].prefix #{FORM}", problem({ "prefix" => prefix, "changelog" => "a.md" }), prefix
+    end
+  end
 
-    assert_equal ["packages[0].prefix #{FORM}", "packages[0].prefix has no letter or digit to title its releases with",
-                  "packages[0].prefix is not a string"], found
+  def test_stops_a_prefix_with_no_letter_or_digit
+    ["-/", "_/", "@/", "--/", "-/_/", "@-"].each do |prefix|
+      assert_equal "packages[0].prefix has no letter or digit to title its releases with",
+                   problem({ "prefix" => prefix, "changelog" => "a.md" }), prefix
+    end
+  end
+
+  def test_reads_a_prefix_with_a_letter_or_digit_among_other_characters
+    assert_nil problem(*%w[-a/ _9-/ @acme/invoice@].map { { "prefix" => it, "changelog" => "a.md" } })
+  end
+
+  def test_stops_a_prefix_that_is_no_string
+    assert_equal "packages[0].prefix is not a string", problem({ "prefix" => 1, "changelog" => "a.md" })
   end
 
   def test_holds_a_packages_changelog_to_the_rule_of_a_path

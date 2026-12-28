@@ -14,15 +14,6 @@ class NewChangesLateTest < LateEntriesTestCase
                  [changes.version_after(news.previous.version).to_s, changes.notes]
   end
 
-  def test_says_which_entry_it_counts_as_new_and_why
-    recorded
-    code([], REBASED)
-
-    assert_equal "no new entry under Unreleased. Cutter counts \"#{SENDS}\" under ## [0.4.0] in CHANGELOG.md at 2 as " \
-                 "new, since v0.4.0 didn't list it and a commit that changed more than documentation added it",
-                 news.described
-  end
-
   def test_counts_it_beside_the_new_entries_under_unreleased
     recorded
     code(["Export."], REBASED)

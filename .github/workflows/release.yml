@@ -5,182 +5,58 @@ on:
     inputs:
       artifact:
         description: >-
-          The name of the artifact that the calling run uploads with the files a release publishes. Cutter publishes
-          every file in it under its file name, from any folder, with a SHA256SUMS file it writes for them. A run for
-          your mainline branch that releases two or more packages publishes, in each one's release, the files whose
-          path in the artifact starts with that package's tag prefix, such as invoice/invoice-0.4.0.gem. A run for a
-          tag stops when this run uploaded no artifact of that name, when the artifact holds no file, when two of its
-          files have one name, or when it holds a file named SHA256SUMS. Empty, the default, publishes no files: the
-          release has its notes alone and no SHA256SUMS, as for a project that people install from its git tag. With
-          tag-tested-commits-only set to false in .config/cutter.yml, and a job that calls version.yml, this workflow
-          then writes the version into your version files itself, in the commit that it tags, so no job may build or
-          publish anything from the run's own files.
+          The name of the artifact that the run uploaded with the files for the release. Cutter publishes every file in
+          it under its file name, from any folder, and a SHA256SUMS file. In a repository of several packages, a file
+          belongs to the package whose prefix its path starts with, such as invoice/invoice-0.4.0.gem. Empty, the
+          default, publishes the notes alone.
         required: false
         type: string
         default: ""
-      title:
-        description: >-
-          The start of each release's title: the release of v0.4.0 is titled "TITLE 0.4.0". Empty, the default, titles
-          it with your repository's name. A release of a package that the packages input names is titled with its tag
-          prefix instead, without the characters at its end that aren't letters or digits, as "invoice 0.4.0" for
-          invoice/v0.4.0. When the repository has .config/cutter.yml at the run's commit, and the file holds at least
-          one of title, changelog, record-command, packages, and release-without-tag, Cutter reads this setting from
-          that file, or takes its default when the file leaves it out, and doesn't read this input.
-          Deprecated: give this setting in .config/cutter.yml instead, and a later major version of Cutter
-          will remove this input.
-        required: false
-        type: string
-        default: ""
-      changelog:
-        description: >-
-          The path of your changelog, from the repository's root. Cutter reads it at the tagged commit, through GitHub's
-          API, and releases a tag only when its version is the one the changelog's Unreleased section calls for. With
-          the packages input set, each package's changelog is the one its line gives, and this input isn't read. When
-          the repository has .config/cutter.yml at the run's commit, and the file holds at least one of title,
-          changelog, record-command, packages, and release-without-tag, Cutter reads this setting from that file, or
-          takes its default when the file leaves it out, and doesn't read this input.
-          Deprecated: give this setting in .config/cutter.yml instead, and a later major version of Cutter
-          will remove this input.
-        required: false
-        type: string
-        default: CHANGELOG.md
-      record-command:
-        description: >-
-          A shell command that the record step runs after it dates the changelog on the branch the tag is on, to raise
-          the version in your version files. It runs with bash, as a step with shell: bash does, at the root of a
-          checkout of that branch's tip, and never on your mainline branch for a tag on a release branch. It can rely
-          on these variables: CUTTER_VERSION, the released version; CUTTER_PREVIOUS_VERSION, the version of the release
-          before it, or empty for the first; CUTTER_CHANGELOG, the path of the changelog the release is recorded in;
-          and, for a package that the packages input lists, CUTTER_TAG_PREFIX, its tag prefix. For a package, the
-          versions and the changelog are the package's. Any other variable whose name starts with CUTTER_ is Cutter's
-          own, and may change in any release. The run's token isn't in the command's environment. Whatever files it
-          changes go into the record commit, except under .github/workflows/, which stops the record. A command that
-          fails stops the record, and the release stays published: the record step warns and succeeds, and a later run
-          of the release job tries the record again. Empty, the default, runs no command. When the repository has
-          .config/cutter.yml at the run's commit, and the file holds at least one of title, changelog, record-command,
-          packages, and release-without-tag, Cutter reads this setting from that file, or takes its default when the
-          file leaves it out, and doesn't read this input.
-          Deprecated: version-files in .config/cutter.yml keeps your version files in step before the tag, and a later
-          major version of Cutter will remove this input.
-        required: false
-        type: string
-        default: ""
-      packages:
-        description: >-
-          The packages of a repository that holds several, each released apart from the others: one line for each, its
-          tag prefix, spaces, and the path of its changelog from the repository's root, such as "invoice/
-          gems/invoice/CHANGELOG.md". A tag is then a package's tag prefix, v, and a version, such as invoice/v0.4.0,
-          and Cutter releases it as that package alone, from your mainline branch, or for a patch from the package's
-          release branch, its tag prefix and then release/ and two numbers, such as invoice/release/1.0: its changelog, its last release, its version, its title, its record, and the outputs. A tag that starts with
-          no package's tag prefix stops the run. A run for a branch shows the version each package would release as,
-          and a run for a package's release branch shows that package's alone. A prefix holds letters, digits, and . _
-          - @, in parts between slashes that don't start with a period, and has at least one letter or digit. Empty,
-          the default, releases the repository as one project, whose tags are v plus a version. When the repository has
-          .config/cutter.yml at the run's commit, and the file holds at least one of title, changelog, record-command,
-          packages, and release-without-tag, Cutter reads this setting from that file, or takes its default when the
-          file leaves it out, and doesn't read this input.
-          Deprecated: give this setting in .config/cutter.yml instead, and a later major version of Cutter will remove
-          this input.
-        required: false
-        type: string
-        default: ""
-      release-without-tag:
-        description: >-
-          true, the default, has a run for your mainline branch, or a release branch, release its own commit once every
-          other job of the run passed, when its changelog lists something new for a version that a tag on the commit
-          could release: the run tags the commit, publishes the files it built, and records the release, as a run for a
-          pushed tag does. The run needs a job that calls the cut workflow, cut.yml, whose commit output it
-          builds, or the version workflow, version.yml, whose version output it builds with, at the same commit of
-          Cutter and with the same changelog and packages; without either, the run releases nothing and says so in a
-          notice. false keeps releases to the runs for tags you push. A tag you
-          push, v1.0.0 above all, releases through its run either way. When the repository has .config/cutter.yml at
-          the run's commit, and the file holds at least one of title, changelog, record-command, packages, and
-          release-without-tag, Cutter reads this setting from that file, or takes its default when the file leaves it
-          out, and doesn't read this input.
-          Deprecated: give this setting in .config/cutter.yml instead, and a later major version of Cutter will remove
-          this input.
-        required: false
-        type: boolean
-        default: true
       app-id:
         description: >-
-          The ID, or client ID, of a GitHub App installed on the repository with the Contents and Workflows
-          permissions, read and write, the one the build cop's app-id input names. Cutter uses its token only once
-          GitHub has refused the run's token a step at a commit whose workflow files differ from those on the
-          default branch, as it can when no branch's tip has one of those files: the release step's tag or version
-          commit, the record step's move of the stable branch, and the carry step's push of fixes onto a release
-          branch, or the push that creates one. It needs the app-private-key secret. Empty, the default, means
-          none: a later commit's run releases such a commit's changes, stable stays where it is, and no fix is
-          carried onto the release branch, each with a notice or warning that says why.
+          The ID, or client ID, of your GitHub App, which has the Contents and Workflows permissions, read and write.
+          Cutter uses its token only for a tag, the branch for your highest release, or a release branch that GitHub
+          refused the run's token because of a workflow file. It needs the app-private-key secret. Empty, the default,
+          means none.
         required: false
         type: string
         default: ""
       app-environment:
         description: >-
-          The name of the environment of the calling repository that holds the app-private-key secret, so that
-          only the jobs that reference it can read the key, as a secret of that environment. The calling workflow
-          still passes the secret by name, as the app-private-key secret, even when the secret exists only in that
-          environment. GitHub creates an environment that doesn't exist yet, with no secrets. The release job
-          references it with deployment: false, on every run but a pull request's, so
-          GitHub creates no deployment, and the environment's protection rules, such as required reviewers and wait
-          timers, still apply to that job.
-          Empty, the default, means none.
+          The environment of your repository that has the app-private-key secret, so that no other branch can read it.
+          The job references it with deployment: false, so GitHub records no deployment. Empty, the default, means
+          none.
         required: false
         type: string
         default: ""
     secrets:
       app-private-key:
         description: >-
-          The private key, in PEM form, of the GitHub App that the app-id input names. The release, record, and
-          carry steps read it, and each mints a token from it only once GitHub has refused the run's token a step
-          for the workflow files, as the app-id input says. Anyone who obtains it can push to the repository and
-          change its workflows.
+          The private key, in PEM form, of the GitHub App. Whoever has it can push to each repository that the App is
+          installed on, and change its workflows.
         required: false
     outputs:
+      published:
+        description: >-
+          true when this run published a release, and false otherwise.
+        value: ${{ jobs.release.outputs.published }}
       commit:
         description: >-
-          The full SHA of the commit the run released, or, for a branch, would release. Empty when a branch's
-          changelog lists nothing new, can't be read, or calls for a version that a tag on the commit can't
-          release, when a check stopped the run, for a branch Cutter previews nothing on, and for a branch of a
-          repository whose packages input names two or more packages, unless it is one package's release branch.
+          The full SHA of the released commit. Empty when the run published nothing, or two or more packages.
         value: ${{ jobs.release.outputs.commit }}
       version:
         description: >-
-          The version the run released, such as 0.4.0, or, for a branch, would release. Empty when a branch's
-          changelog lists nothing new, can't be read, or calls for a version that a tag on the commit can't
-          release, when a check stopped the run, for a branch Cutter previews nothing on, and for a branch of a
-          repository whose packages input names two or more packages, unless it is one package's release branch.
+          The version number of the release, such as 0.4.0. Empty when commit is.
         value: ${{ jobs.release.outputs.version }}
       tag:
         description: >-
-          The tag the run released, v plus the version, or a package's tag prefix, v, and the version, or, for a
-          branch, would release. Empty when a branch's changelog lists nothing new, can't be read, or calls for a
-          version that a tag on the commit can't release, when a check stopped the run, for a branch Cutter
-          previews nothing on, and for a branch of a repository whose packages input names two or more packages,
-          unless it is one package's release branch.
+          The tag of the release, such as v0.4.0. Empty when commit is.
         value: ${{ jobs.release.outputs.tag }}
-      published:
-        description: >-
-          true when this run published a release, and false otherwise: for a branch, when a check stopped the
-          release or Cutter previews nothing on the branch, and for a run that only records a release published
-          before it.
-        value: ${{ jobs.release.outputs.published }}
-      record:
-        description: >-
-          true when the run goes on to the record step: to record a release on its branch and on your mainline branch,
-          whether it published the release or found it published and not recorded, or, from 1.0.0 on, to move stable to
-          a release that is recorded and the highest so far when stable doesn't point at it; and false otherwise. A run
-          for your mainline branch or a release branch goes on to the record step for the newest release published
-          before its commit, when the mainline branch's changelog has no heading for it or stable lags behind it, and
-          the commit, version, and tag outputs still hold what the commit would release as.
-        value: ${{ jobs.release.outputs.record }}
       releases:
         description: >-
-          A JSON object that maps the tag prefix of each release this run published to an object of its tag,
-          version, and commit, such as {"invoice/":{"tag":"invoice/v0.4.0","version":"0.4.0","commit":"4f2a9c1..."}},
-          so that a later job reads a package's release as fromJSON(needs.release.outputs.releases)['invoice/'].version.
-          A package with no release in the run has no key, which that expression reads as an empty string. In a
-          repository of one project, the key is the empty string. {} when the run published nothing.
+          A JSON object that maps the prefix of each package that the run released to the tag, version, and commit of
+          its release, such as {"invoice/":{"tag":"invoice/v0.4.0","version":"0.4.0","commit":"4f2a9c1..."}}. With one
+          project, the key is the empty string. {} when the run published nothing.
         value: ${{ jobs.release.outputs.releases }}
 
 permissions: {}
@@ -190,51 +66,34 @@ jobs:
     name: release
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # issues: write lets the job file, update, and close the issues that say
-    # what a run left for a person.
+    # actions: write lets the job read the run's jobs and artifacts, and start
+    # the workflow for what waits. issues: write lets it file what a person has
+    # to put right.
     permissions:
       contents: write
       actions: write
       issues: write
-    # A key kept in this environment reaches this job, and its three steps
-    # that run Cutter read it. With deployment: false, GitHub creates no
-    # deployment object. A pull request's run does nothing, and names none, so
-    # that the environment's branch rules can't turn it red.
+    # A pull request's run does nothing, and names no environment, so that the
+    # environment's branch rules can't turn it red.
     environment:
       name: ${{ github.event_name != 'pull_request' && inputs.app-environment || '' }}
       deployment: false
-    # One release at a time in a repository. A run for a second tag waits for
-    # the first, and neither cancels the other, and so does a run for a
-    # branch that may release its commit. GitHub works out the group before
-    # any step can read the settings file, which names the branch that Cutter
-    # releases from, so a run for any branch waits here, but for a pull
-    # request's and the build cop's bisect/ branches, which release nothing.
-    # A waiting job holds no runner, so a feature branch's costs it a wait
-    # and nothing more. Without queue: max, GitHub cancels a run that waits
-    # in a group when a newer run queues there, so a third tag would cancel
-    # the second; max lets up to 100 wait.
+    # One release at a time in a repository. Without queue: max, GitHub cancels
+    # a run that waits in a group when a newer one queues there.
     concurrency:
       group: >-
-        ${{ (github.ref_type == 'tag' || inputs.release-without-tag && github.event_name != 'pull_request' &&
-        !startsWith(github.ref_name, 'bisect/')) && 'cutter-release' || format('cutter-branch-{0}', github.run_id) }}
+        ${{ (github.event_name == 'pull_request' || startsWith(github.ref_name, 'bisect/')) &&
+        format('cutter-idle-{0}', github.run_id) || 'cutter-release' }}
       cancel-in-progress: false
       queue: max
     outputs:
+      published: ${{ steps.release.outputs.published || 'false' }}
       commit: ${{ steps.release.outputs.commit }}
       version: ${{ steps.release.outputs.version }}
       tag: ${{ steps.release.outputs.tag }}
-      # A run whose steps before the release step failed released nothing.
-      published: ${{ steps.release.outputs.published || 'false' }}
-      record: ${{ steps.release.outputs.record || 'false' }}
-      # The release step sets this output only for a run that publishes.
       releases: ${{ steps.release.outputs.releases || '{}' }}
     steps:
-      # A download that fails is no commit's fault, and the build cop reverts
-      # one for a job that fails twice on a branch, so in a run for a branch it
-      # leaves the release to a later run. No later run releases a tag.
       - name: Check out Cutter at the commit the caller pinned
-        id: cutter
-        continue-on-error: ${{ github.ref_type == 'branch' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ job.workflow_repository }}
@@ -242,75 +101,35 @@ jobs:
           path: cutter
           persist-credentials: false
       - name: Install Ruby
-        id: ruby
-        if: steps.cutter.outcome == 'success'
-        continue-on-error: ${{ github.ref_type == 'branch' }}
         run: cutter/exe/install-ruby
-      - name: Leave the release to a later run
-        if: steps.ruby.outcome != 'success'
-        run: |
-          message="Cutter or its Ruby could not be downloaded; a later run of the release job releases what this one left"
-          echo "::warning::$message"
-          echo "$message" >> "$GITHUB_STEP_SUMMARY"
-      # The release step says that an artifact is missing, in the order of its
-      # checks and only in a run that would release, so this step passes
-      # without one. For a name that the run has no artifact of, the action
-      # fails, with an error on the run's page; for a pattern that matches
-      # none, it passes. A name with a character that means something else in
-      # a pattern goes in as a name too, and the action then ignores the
-      # pattern. With neither, the action downloads every artifact of the run,
-      # so an empty input skips the step, and nothing reads its folder then.
-      - name: Download the artifact
-        if: >-
-          (github.ref_type == 'tag' || inputs.release-without-tag && github.event_name != 'pull_request' &&
-          !startsWith(github.ref_name, 'bisect/')) && inputs.artifact != ''
+      # The prepare job leaves no artifact in a run with nothing to release.
+      - name: Download what the prepare job made
+        if: github.event_name != 'pull_request' && github.ref_type == 'branch' && !startsWith(github.ref_name, 'bisect/')
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: >-
-            ${{ (contains(inputs.artifact, '*') || contains(inputs.artifact, '?') ||
-            contains(inputs.artifact, '[') || contains(inputs.artifact, '{') ||
-            contains(inputs.artifact, '(') || contains(inputs.artifact, '\') ||
-            startsWith(inputs.artifact, '!') || startsWith(inputs.artifact, '#')) && inputs.artifact || '' }}
-          pattern: ${{ inputs.artifact }}
+          pattern: cutter-prepared
+          path: ${{ runner.temp }}/cutter-prepared
+          merge-multiple: true
+      # The release step says that an artifact is missing. With neither a name
+      # nor a pattern, the action would download every artifact of the run.
+      - name: Download the files for the release
+        if: github.event_name != 'pull_request' && !startsWith(github.ref_name, 'bisect/') && inputs.artifact != ''
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.artifact }}
           path: ${{ runner.temp }}/cutter-artifact
-      # The record of what the run's build was given, which the cut workflow or
-      # the version workflow left; a run without one releases nothing of its
-      # branch.
-      - name: Download the record of the run's build
-        if: >-
-          github.ref_type == 'branch' && inputs.release-without-tag && github.event_name != 'pull_request' &&
-          !startsWith(github.ref_name, 'bisect/')
-        continue-on-error: true
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: cutter-version
-          path: ${{ runner.temp }}/cutter-version
       - name: Release
         id: release
-        if: steps.ruby.outcome == 'success'
-        # The caller's inputs reach the script through env: GitHub pastes
-        # the value of a ${{ }} expression into a run: script before the
-        # shell parses it, so a value in the script's text could run as
-        # shell code.
         env:
           CUTTER_GITHUB_TOKEN: ${{ github.token }}
           CUTTER_ARTIFACT: ${{ inputs.artifact }}
           CUTTER_ARTIFACT_PATH: ${{ runner.temp }}/cutter-artifact
-          CUTTER_TITLE: ${{ inputs.title }}
-          CUTTER_CHANGELOG: ${{ inputs.changelog }}
-          CUTTER_PACKAGES: ${{ inputs.packages }}
-          CUTTER_RECORD_COMMAND: ${{ inputs.record-command }}
+          CUTTER_PREPARED: ${{ runner.temp }}/cutter-prepared/prepared.json
           CUTTER_CHECK_RUN_ID: ${{ job.check_run_id }}
-          CUTTER_RELEASE_WITHOUT_TAG: ${{ inputs.release-without-tag }}
-          # The push and workflow_dispatch payloads, the only events a run
-          # for a branch runs for, hold repository.default_branch, and a
-          # called workflow's github context is the caller's, so this costs
-          # no request.
           CUTTER_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           CUTTER_WORKFLOW_REF: ${{ github.workflow_ref }}
-          CUTTER_VERSION_RECORD: ${{ runner.temp }}/cutter-version/version.json
-          CUTTER_WORKFLOW_SHA: ${{ job.workflow_sha }}
           CUTTER_APP_ID: ${{ inputs.app-id }}
           CUTTER_APP_PRIVATE_KEY: ${{ secrets.app-private-key }}
           CUTTER_ISSUES: "true"
@@ -320,57 +139,31 @@ jobs:
         run: >-
           printf '%s\n%s' "$CUTTER_GITHUB_TOKEN" "$CUTTER_APP_PRIVATE_KEY" |
           env -u CUTTER_GITHUB_TOKEN -u CUTTER_APP_PRIVATE_KEY ruby cutter/exe/release
-      # The record is a step of this job, not a job of its own, so that the
-      # release step's check of the run's jobs leaves out only its own job.
-      - name: Record the release
-        if: steps.release.outputs.record == 'true'
-        env:
-          CUTTER_GITHUB_TOKEN: ${{ github.token }}
-          CUTTER_CHANGELOG: ${{ inputs.changelog }}
-          CUTTER_PACKAGES: ${{ inputs.packages }}
-          CUTTER_RECORD_COMMAND: ${{ inputs.record-command }}
-          CUTTER_WORKFLOW_REF: ${{ github.workflow_ref }}
-          CUTTER_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-          # A run for a branch records the release that the release step
-          # found published and unfinished; a run for a tag, its own tag.
-          CUTTER_RECORD_TAG: ${{ steps.release.outputs.record-tag }}
-          CUTTER_RECORD_COMMIT: ${{ steps.release.outputs.record-commit }}
-          CUTTER_ISSUES: "true"
-          CUTTER_APP_ID: ${{ inputs.app-id }}
-          CUTTER_APP_PRIVATE_KEY: ${{ secrets.app-private-key }}
-        # As in the release step, the token goes in on standard input, and the
-        # App's key on the lines after it; `env -u` leaves both out of the
-        # environment of the Ruby process. git gets the token from a file
-        # that is deleted once each fetch or push is done.
-        run: >-
-          printf '%s\n%s' "$CUTTER_GITHUB_TOKEN" "$CUTTER_APP_PRIVATE_KEY" |
-          env -u CUTTER_GITHUB_TOKEN -u CUTTER_APP_PRIVATE_KEY ruby cutter/exe/record
-      # A run that published a release from trunk carries each fix in it onto
-      # every release line that the backport policy keeps living, and cuts the
-      # branch of a line that has none; a passing run of a line carries onto
-      # that line every fix it lacks. Any other run has nothing to carry.
-      - name: Carry fixes to the release lines
+      # A run that published a release from trunk takes each fix in it to the
+      # older versions that still get fixes, and a green run of a release
+      # branch takes there every fix that the branch lacks.
+      - name: Backport fixes
         if: >-
-          steps.release.outputs.published == 'true' || steps.ruby.outcome == 'success' &&
-          github.event_name != 'pull_request' && github.ref_type == 'branch' &&
-          contains(github.ref_name, 'release/')
+          steps.release.outputs.published == 'true' || github.event_name != 'pull_request' &&
+          github.ref_type == 'branch' && contains(github.ref_name, 'release/')
         env:
           CUTTER_GITHUB_TOKEN: ${{ github.token }}
-          CUTTER_CHANGELOG: ${{ inputs.changelog }}
-          CUTTER_PACKAGES: ${{ inputs.packages }}
           CUTTER_WORKFLOW_REF: ${{ github.workflow_ref }}
           CUTTER_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           CUTTER_CHECK_RUN_ID: ${{ job.check_run_id }}
           CUTTER_PUBLISHED: ${{ steps.release.outputs.published }}
-          # Every release the step published, one for each package of
-          # several that a run for trunk released.
           CUTTER_RELEASES: ${{ steps.release.outputs.releases }}
           CUTTER_APP_ID: ${{ inputs.app-id }}
           CUTTER_APP_PRIVATE_KEY: ${{ secrets.app-private-key }}
           CUTTER_ISSUES: "true"
-        # As in the release step, the token goes in on standard input, and the
-        # App's key on the lines after it; `env -u` leaves both out of the
-        # environment of the Ruby process and of git.
+        # As in the release step.
         run: >-
           printf '%s\n%s' "$CUTTER_GITHUB_TOKEN" "$CUTTER_APP_PRIVATE_KEY" |
           env -u CUTTER_GITHUB_TOKEN -u CUTTER_APP_PRIVATE_KEY ruby cutter/exe/carry
+      # The build cop reads this step's name. It runs the job again for a day,
+      # as for one that got no runner, and never blames a commit for it.
+      - name: Leave the rest to the build cop
+        if: ${{ failure() && steps.release.outputs.failure != 'commit' }}
+        run: |
+          echo "::error::GitHub failed, so the build cop runs this job again"
+          exit 1

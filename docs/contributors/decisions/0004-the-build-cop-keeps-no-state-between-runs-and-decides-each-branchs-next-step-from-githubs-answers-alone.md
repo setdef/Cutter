@@ -51,7 +51,7 @@ Cutter's issues, which carry the label `cutter`, are no store the build cop deci
 
 ## More Information
 
-What a run does for a calling project is in [the build cop's reference](../../reference/build-cop.md#what-a-run-does), and why a bisection takes several runs is in [Finding the commit in a batch](../../explanation/build-cop.md#finding-the-commit-in-a-batch).
+What a run does for a calling project is in [the build cop's reference](../../reference/build-cop.md#what-a-run-does), and why a bisection takes several runs is in [Finding one of many](../../explanation/build-cop.md#finding-one-of-many).
 
 ### Later research (2026-12-02)
 

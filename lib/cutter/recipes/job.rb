@@ -1,24 +1,17 @@
 # frozen_string_literal: true
 
-require_relative "remote"
-require_relative "request"
+require_relative "channel_job"
+require_relative "place"
 
 module Cutter
   module Recipes
-    class Job
-      def initialize(channel, env, input, streams)
-        out, log = streams
-        @channel = channel
-        @remote = Remote.new(env, input, log)
-        @request = Request.new(env, channel, out)
-      end
-
+    class Job < ChannelJob
       def status(given, usual, opening)
-        told = @request.told(@remote)
+        told = request.told(remote)
         told.read do
-          releases = @request.releases
-          opening.call(@remote.repositories) do |shelves|
-            publish(releases, place(shelves, given, usual), told)
+          releases = request.releases
+          opening.call(remote.repositories) do |shelves|
+            releases.run(supply(releases, place(shelves, given, usual)), told)
           end
         end
       end
@@ -26,13 +19,8 @@ module Cutter
       private
 
       def place(shelves, given, usual)
-        @remote.place(@channel, @remote.recipes_repository(given, usual), shelves)
-      end
-
-      def publish(releases, place, told)
-        published = @remote.releases
-        @request.preview(releases, place, published)
-        releases.run(published, place, told)
+        repository = remote.recipes_repository(given, usual)
+        Place.new(channel, repository, shelves, remote.key(channel.job, request.step).of(repository))
       end
     end
   end

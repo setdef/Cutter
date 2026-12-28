@@ -75,6 +75,9 @@ module Cutter
     # and minor numbers, such as `release/1.0`.
     RELEASE_BRANCH: Regexp
 
+    # A version that none is below.
+    LOWEST: Version
+
     # The version of a project's first release.
     FIRST: Version
 
@@ -610,10 +613,6 @@ module Cutter
     # Returns the section's heading without its date, such as `## [0.4.0]`.
     def place: () -> String
 
-    # Returns one sentence without its period: that Cutter counts the entry,
-    # in the changelog named `changelog`, as new, and why.
-    def counted: (_ToS changelog) -> String
-
     # Returns one sentence without its period: that the changelog at `path`
     # lists the entry, and why Cutter releases nothing for it.
     def unlisted: (String path) -> String
@@ -643,10 +642,6 @@ module Cutter
     # the commit of `release`, or all of them when it is nil. Asks GitHub for
     # the changelog there too when #fresh has any.
     def since: (Tagged? release) -> Array[Entry]
-
-    # Returns a sentence without its period for each entry of #fresh, which
-    # says that Cutter counts it as new.
-    def counted: () -> Array[String]
 
     # Returns the others, for which Cutter releases nothing.
     def doubted: () -> Array[LateEntry]
@@ -969,12 +964,6 @@ module Cutter
     # Why the entries count as the release's.
     REWORDED: String
 
-    # The words for one entry.
-    ONE: Hash[Symbol, String]
-
-    # The words for several entries.
-    SEVERAL: Hash[Symbol, String]
-
     # Speaks of `entries`, in the changelog named `changelog`, such as
     # `CHANGELOG.md at 4f2a9c1`, which are entries of the release of `tag`
     # reworded.
@@ -985,17 +974,10 @@ module Cutter
     # entries.
     def counted: () -> Array[String]
 
-    # Returns, for any entries, one sentence without its period: that
-    # Cutter took them out of `## [Unreleased]` with the release's entries,
-    # why, and when to add one again. Returns none for no entries.
-    def taken: () -> Array[String]
-
     @entries: Array[Entry]
     @tag: _ToS
     @changelog: _ToS
     @words: Hash[Symbol, String]
-
-    private def said: () { (String named, String them) -> String } -> Array[String]
   end
 
   # The lines of a changelog's section that a reader sees: all of them
@@ -1279,12 +1261,6 @@ module Cutter
     # plus a version.
     def version: () -> Version?
 
-    # Returns true: the tag exists.
-    def made?: () -> bool
-
-    # Returns the tag as a run that built `_commit` releases it: where it is.
-    def built_as: (String _commit) -> Tagged
-
     # Returns true when the tag's version could have `changes`: they call for
     # no higher version after that of `before`, the tag before this one.
     def could_have?: (Changes changes, Tagged before) -> bool
@@ -1299,21 +1275,6 @@ module Cutter
     # Returns the tag's prefix, and an object of the tag, the version, and
     # the commit, as the `releases` output gives them.
     def entry: () -> [String, { tag: String, version: String, commit: String }]
-
-    # Returns the tag and the commit as the `record-tag` and `record-commit`
-    # outputs of a run for a branch give them, which hand the release to the
-    # record step.
-    def handed: () -> { :"record-tag" => Tag, :"record-commit" => String }
-
-    # Returns true when the release goes on to the record step: for a tag
-    # whose version has no prerelease part. A pre-release has no record, so
-    # its entries stay under Unreleased for its major version's release.
-    def recorded?: () -> bool
-
-    # Returns true when the tag is a release or may still become one: false
-    # for a tag of a pre-release that `github` has no published release of,
-    # which no run releases. Asks `github` only for a tag of a pre-release.
-    def standing?: (_GitHub github) -> bool
 
     # Returns true when `github` has a published release of the tag. Asks
     # `github` each time.
@@ -1333,27 +1294,24 @@ module Cutter
     def unpublished_stable?: (_GitHub github) -> bool
   end
 
-  # What a run tells of a release that it published.
+  # What a run tells of the releases that it published.
   class PublishedOutputs
-    # Returns the `releases` output of a run that published each release of
-    # `published`: a JSON object that maps each tag's prefix to an object of
-    # its tag, version, and commit, such as
+    # The outputs of a run with no one release.
+    NOTHING: Hash[Symbol, String]
+
+    # Tells of the releases `published`.
+    def initialize: (Array[Tagged] published) -> void
+
+    # Returns what the summary says of each release, such as
+    # `Published the release v0.4.0 of 4f2a9c1e0b7d3a5c8f6e2d1b9a0c7e5f3d2b1a09.`
+    def said: () -> Array[String]
+
+    # Returns the run's outputs. `releases` is a JSON object that maps each
+    # tag's prefix to an object of its tag, version, and commit, such as
     # `{"invoice/":{"tag":"invoice/v0.4.0","version":"0.4.0","commit":"4f2a9c1..."}}`.
-    def self.releases: (Array[Tagged] published) -> String
-
-    # Tells of the release of `tagged`.
-    def initialize: (Tagged tagged) -> void
-
-    # Returns the outputs of a run that published the release: the commit,
-    # the version, and the tag, `published` true, `record` as
-    # Tagged#recorded? says, and `releases`, for this release alone.
     def to_h: () -> Hash[Symbol, untyped]
 
-    # Returns what the summary says of the release, such as
-    # `Published the release v0.4.0 of 4f2a9c1e0b7d3a5c8f6e2d1b9a0c7e5f3d2b1a09.`
-    def said: () -> String
-
-    @tagged: Tagged
+    @published: Array[Tagged]
   end
 
   # Which commits come before one commit in its history, and which after.
@@ -1361,32 +1319,31 @@ module Cutter
     # Asks `github` about the commit whose full SHA is `commit`.
     def initialize: (_GitHub github, String commit) -> void
 
-    # Returns true when `other` is the full SHA of this commit. Asks GitHub
-    # nothing.
-    def at?: (String other) -> bool
-
-    # Returns true when the commit `other` comes after this one in its
-    # history. A commit doesn't come after itself. Asks GitHub each time.
-    def after?: (String other) -> bool
+    # The full SHA of the commit.
+    attr_reader commit: String
 
     # Returns true when the commit `other` comes before this one in its
     # history. A commit doesn't come before itself. Asks GitHub once for each
-    # commit, for this method and #over? together.
+    # commit.
     def before?: (String other) -> bool
-
-    # Returns true when the commit `other` is a version commit of Cutter's
-    # whose one parent is this commit. Asks GitHub as #before? does.
-    def over?: (String other) -> bool
 
     # Returns true when this commit's history holds `other`, and false for a
     # version commit that no branch holds. Asks GitHub each time.
     def holds?: (String other) -> bool
 
     @github: _GitHub
-    @commit: String
     @places: Hash[String, place?]
 
     private def place: (String other) -> place?
+    private def at?: (String other) -> bool
+  end
+
+  # What comes before a commit that Cutter is about to make on another one.
+  class NextAncestry < Ancestry
+    # Returns true when the commit `other` is the one that Cutter commits on,
+    # comes before it, or is a version commit that an earlier Cutter made on it,
+    # beside the branch. Asks GitHub as Ancestry#before? does.
+    def before?: (String other) -> bool
   end
 
   # The tags of a project before a commit, the highest version first.
@@ -1413,8 +1370,9 @@ module Cutter
   # before it in no history.
   class History
     # Looks through `github` for the releases of `tags`, a project's, before
-    # the commit whose full SHA is `commit`.
-    def initialize: (_GitHub github, String commit, ProjectTags tags) -> void
+    # the commit whose full SHA is `commit`, as `ancestry`, by default that
+    # commit's, says.
+    def initialize: (_GitHub github, String commit, ProjectTags tags, ?Ancestry ancestry) -> void
 
     # The full SHA of the commit.
     attr_reader commit: String
@@ -1424,6 +1382,9 @@ module Cutter
 
     # Returns the history of `commit`, a full SHA, among the same tags.
     def at: (String commit) -> History
+
+    # Returns the history of the same commit among `tags`.
+    def among: (ProjectTags tags) -> History
 
     # Returns each tag of the project whose version `versions` holds, the
     # highest version first, whether or not it is before the commit.
@@ -1444,60 +1405,15 @@ module Cutter
     def latest_released: () -> Tagged?
 
     # Returns true when the repository has a tag of the version of `tag`,
-    # for this project, on another commit than those #on_commit counts,
-    # whether or not that commit is in its history. Asks GitHub for the tags
+    # for this project, on any commit. Asks GitHub for the tags
     # the first time this method or #latest is called, and not again.
     def taken?: (Tag tag) -> bool
-
-    # Returns each tag of the project on the commit itself, or on a version
-    # commit of Cutter's whose parent it is, highest version first, but a tag
-    # of a pre-release that GitHub has no published release of. Asks GitHub
-    # what #latest asks, and whether it has a release of each tag of a
-    # pre-release that it finds.
-    def on_commit: () -> Array[Tagged]
-
-    # Returns the highest tag of the project on a commit that comes after
-    # this one in its history, or nil when there is none, passing over those
-    # of #on_commit, and a tag of a pre-release that GitHub has no published release of. Asks GitHub
-    # only about the tags of a version above #latest's, all of them when
-    # there is no tag before the commit, one request for each, and one more
-    # for whether GitHub has a release of each such tag of a pre-release,
-    # until one comes after.
-    def later: () -> Tagged?
 
     @github: _GitHub
     @commit: String
     @tags: ProjectTags
     @ancestry: Ancestry
     @latest_released: Array[Tagged?]?
-    @own: OwnTags?
-
-    private def own: () -> OwnTags
-  end
-
-  # The tags of a project that are a commit's own: on the commit, or on a
-  # version commit of Cutter's whose parent it is.
-  class OwnTags
-    # Looks among `tags` for those of the commit of `ancestry`. `latest` is
-    # the project's release before that commit, or nil when it has none.
-    def initialize: (ProjectTags tags, Ancestry ancestry, Tagged? latest) -> void
-
-    # Returns true when `tagged`, one of the project's tags, is the commit's.
-    # Asks GitHub as Ancestry#over? does, and only about a tag of a version
-    # above the release before.
-    def include?: (Tagged tagged) -> bool
-
-    # Returns each of the commit's tags, the highest version first.
-    def to_a: () -> Array[Tagged]
-
-    # Returns the highest tag on a commit that comes after this one, leaving
-    # out the commit's own, that the block returns true for, or nil. Asks
-    # GitHub about one only as it is reached.
-    def later: () { (Tagged tagged) -> boolish } -> Tagged?
-
-    @tags: ProjectTags
-    @ancestry: Ancestry
-    @above: Array[Tagged]
   end
 
   # What ProjectTags reads a repository's tags through.
@@ -1660,14 +1576,12 @@ module Cutter
   class NewChanges
     include ReleasesBefore
 
-    # Returns the new entries of the changelog of `project` at the commit
-    # `commit`, a full SHA, through `github`, since the releases of
-    # `project`, as Project#news_at gives them.
-    def self.at: (_GitHub github, Project project, String commit) -> NewChanges
-
     # Compares `changelog`, at the tagged commit, with the changelog at the
     # latest release `history` finds.
     def initialize: (ChangelogFile changelog, History history) -> void
+
+    # The changelog at the commit.
+    attr_reader changelog: ChangelogFile
 
     # The tags and releases around the commit.
     attr_reader history: History
@@ -1695,18 +1609,9 @@ module Cutter
     # then as #changes does of that tag.
     def changes_since_tag: () -> Changes
 
-    # Returns the doubt of the entries it counts as the release's before the
-    # commit though they were reworded since, which says nothing when there are none.
-    # Asks GitHub as #changes does.
-    def doubt: () -> RewordingDoubt
-
     # Returns the entries added under dated sections since the newest release
     # for which Cutter releases nothing, as LateEntries#doubted does.
     def doubted: () -> Array[LateEntry]
-
-    # Returns what Preview says the changelog lists, as
-    # SinceRelease#described says it.
-    def described: () -> String
 
     # Returns the full SHA of the commit whose changelog this is.
     def commit: () -> String
@@ -1739,22 +1644,13 @@ module Cutter
     # LateEntries#since gives.
     def fresh: () -> Changes
 
-    # Returns the doubt of the entries it counts as the release's though
-    # they were reworded since.
-    def doubt: () -> RewordingDoubt
-
     # Returns the entries added under dated sections for which Cutter
     # releases nothing, as LateEntries#doubted does.
     def doubted: () -> Array[LateEntry]
 
-    # Returns how many new entries are under `## [Unreleased]`, and under
-    # which headings, as EntryCount says, and then, each after a period, what
-    # LateEntries#counted and #doubt say.
-    def described: () -> String
-
     # Returns that the changelog lists nothing new since the release, and
-    # what #doubt counts, after a semicolon, or that it lists nothing at all
-    # when there is no release. Returns nil when there is something new.
+    # what EntriesSince#doubt counts, after a semicolon, or that it lists
+    # nothing at all when there is no release. Returns nil when there is something new.
     def nothing_new: () -> String?
 
     @changelog: ChangelogFile
@@ -1792,22 +1688,6 @@ module Cutter
     private def listed_by: (Tagged tag, Tagged counted) -> Changes
   end
 
-  # The check that the tag's version is the one its project's news calls
-  # for, as ChangelogCall says. On the branch of its release line, a tag is
-  # checked against what is new since the tag CountedTag finds.
-  class CalledVersion
-    # Checks `tag`, whose commit is on `branch`, against `news`.
-    def initialize: (Tag tag, NewChanges news, ReleaseBranch branch) -> void
-
-    # Returns why `news` calls for another version than the tag's, or nil
-    # when the tag passes.
-    def problem: () -> String?
-
-    @tag: Tag
-    @news: NewChanges
-    @branch: ReleaseBranch
-  end
-
   # The rule each kind of news calls for a version by.
   module ChangelogCalls
     # Where a commit is: on a release line, or elsewhere.
@@ -1838,11 +1718,6 @@ module Cutter
     # Returns the version the changelog calls for.
     def version: () -> Version
 
-    # Returns the version the changelog calls for and the version of `tag`,
-    # as Tag#uncalled says them, when `tag` doesn't name the version, or nil
-    # when it does. 1.0.0 passes after a 0.X.Y version too.
-    def refusal: (Tag tag) -> String?
-
     @news: NewChanges
     @changes: Changes
 
@@ -1851,8 +1726,6 @@ module Cutter
     # Returns the version after the release before, by the largest change
     # among the entries it counts, as Changes#version_after gives it.
     private def called: () -> Version
-
-    private def allowed: () -> Array[Version]
   end
 
   # The version a changelog calls for in a project with `breaking:
@@ -1883,10 +1756,9 @@ module Cutter
   # release before and the notes since the newest release without a
   # prerelease part, which decide the version and the release's notes.
   class PrereleaseNews < NewChanges
-    # Holds `changelog` and `history`, over every tag of the project; `full`,
-    # the same news over its tags without the pre-releases'; and `tags`,
-    # every tag of the project.
-    def initialize: (ChangelogFile changelog, History history, NewChanges full, ProjectTags tags) -> void
+    # Holds `full`, the news over the project's tags without the pre-releases',
+    # and `tags`, every tag of the project.
+    def initialize: (NewChanges full, ProjectTags tags) -> void
 
     # Returns the newest release before the commit without a prerelease
     # part, or nil when there is none.
@@ -1911,5 +1783,27 @@ module Cutter
 
     @full: NewChanges
     @tags: ProjectTags
+  end
+
+  # What a project's changelog lists since its releases.
+  class ProjectNews
+    # Reads the changelog and the tags of `project` through `github`.
+    def initialize: (_GitHub github, Project project) -> void
+
+    # Returns the news at `commit`, a full SHA. For a project with pre-releases,
+    # and no `tag` or a tag of a pre-release, returns PrereleaseNews; otherwise,
+    # as for a person's tag `v2.0.0`, the news since the releases without a
+    # prerelease part.
+    def at: (String commit, ?Tag? tag) -> NewChanges
+
+    # Returns the news for a commit that Cutter is about to make on `commit`, a
+    # full SHA, whose own tags count as earlier ones.
+    def after: (String commit) -> NewChanges
+
+    @github: _GitHub
+    @project: Project
+
+    private def full: (Ancestry ancestry) -> NewChanges
+    private def every: (NewChanges full) -> NewChanges
   end
 end

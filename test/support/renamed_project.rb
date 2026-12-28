@@ -20,8 +20,8 @@ module RenamedProject
   # What a run asks of its settings to tell which branches it previews.
   Settings = Data.define(:packages, :branches)
 
-  def self.previewed(packages = "")
-    Cutter::PreviewedBranches.new(Settings.new(Cutter::Packages.read(packages, "CHANGELOG.md"), NAMES))
+  def self.previewed
+    Cutter::PreviewedBranches.new(Settings.new(Cutter::Packages.new([], "CHANGELOG.md"), NAMES))
   end
 
   def self.branch(tag, name)

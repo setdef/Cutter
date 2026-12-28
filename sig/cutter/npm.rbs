@@ -203,25 +203,9 @@ module Cutter
       # Returns what Manifest#closed does.
       def closed: () -> String?
 
-      # Returns what `registry` has of the package at its version.
-      def found: (_Registry registry) -> Listed
-
-      # Returns what `registry` has as the package's `latest`.
-      def latest: (_Registry registry) -> Listed
-
-      # Returns whether `registry` has the package at any version.
-      def known?: (_Registry registry) -> bool
-
-      # Returns the dist-tag that DistTag.of gives for `version`.
-      def dist_tag: (Version version, _Registry registry) -> String
-
       # Returns the message that holds the package back for those of
       # `missing`, names of packages, that it needs, or nil.
       def held: (Array[String] missing) -> String?
-
-      # Returns a message for each of `names`, packages that this one needs
-      # at its version, that `registry` doesn't have.
-      def lacking: (Array[String] names, _Registry registry) -> Array[String]
 
       # Returns the path of the package's file.
       def path: () -> String
@@ -236,9 +220,42 @@ module Cutter
       # `repository`, or nil when it can.
       def fault: (String version, String repository) -> String?
 
+      # Returns why npm wouldn't take the package from `repository`, or nil.
+      def unfit: (String repository) -> String?
+
       @tarball: Tarball
       @manifest: Manifest
       @integrity: String?
+    end
+
+    # How a package stands at npm. Asks the registry each time.
+    class Standing
+      # Asks `registry` about `package`.
+      def initialize: (Package package, _Registry registry) -> void
+
+      # Returns what npm has of the package at its version.
+      def listed: () -> Listed
+
+      # Returns whether npm has the package at its version.
+      def there?: () -> bool
+
+      # Returns whether npm has that version from this very file.
+      def taken?: () -> bool
+
+      # Returns whether npm has the package at any version.
+      def known?: () -> bool
+
+      # Returns the dist-tag that DistTag.of gives for `version`.
+      def dist_tag: (Version version) -> String
+
+      # Returns a message for each package that this one needs at its version, and
+      # that is neither among `built`, names of packages, nor at npm.
+      def lacking: (Array[String] built) -> Array[String]
+
+      @package: Package
+      @registry: _Registry
+
+      private def latest: () -> Listed
     end
 
     # The artifact that holds a run's npm packages.
@@ -277,17 +294,12 @@ module Cutter
       # without the waves that have none of them.
       def waves_of: (Array[Package] chosen) -> Array[Array[Package]]
 
-      # Returns the packages that no other one needs.
-      def mains: () -> Array[Package]
-
       # Returns a message for each package that one of these needs, and that
       # neither they nor `registry` have.
       def lacking: (_Registry registry) -> Array[String]
 
       @packages: Array[Package]
       @waves: Array[Array[Package]]?
-
-      private def needed?: (Package package) -> bool
     end
 
     # What npm has of a release's packages.
@@ -675,6 +687,7 @@ module Cutter
       private def line: (Package package) -> String
       private def would: (Package package, Version version) -> String
       private def unknown: (Array[Package] packages) -> Array[String]
+      private def standing: (Package package) -> Standing
     end
 
     # The workflow that calls Cutter's, which npm compares with the one it
@@ -723,29 +736,6 @@ module Cutter
       def initialize: (Array[String] names, Caller caller) -> void
 
       @command: String
-    end
-
-    # A version that holds a package's place on npm until its first release.
-    class Placeholder
-      # The placeholder's version, below every release.
-      VERSION: String
-
-      # The version of itself that the placeholder needs and never gets, so
-      # that no package manager installs it.
-      NEVER: String
-
-      # The placeholder of the package `name`, of the repository
-      # `repository`, such as `acme/invoice`.
-      def initialize: (String name, String repository) -> void
-
-      # Writes its files into `folder`.
-      def write: (String folder) -> void
-
-      @name: String
-      @address: String
-
-      private def manifest: () -> Hash[Symbol, untyped]
-      private def description: () -> String
     end
 
     # A trusted publisher of a package, as `npm trust list` writes it.

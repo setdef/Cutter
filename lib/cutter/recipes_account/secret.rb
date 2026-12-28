@@ -4,10 +4,7 @@ module Cutter
   module RecipesAccount
     class Secret
       def self.of(hub, setup)
-        place = ["--repo", setup.project]
-        environment = setup.environment
-        place += ["--env", environment] unless environment.empty?
-        new(hub, setup.secret, place)
+        new(hub, setup.secret, ["--repo", setup.project, "--env", setup.environment])
       end
 
       def initialize(hub, name, place)

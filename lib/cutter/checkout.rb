@@ -35,15 +35,6 @@ module Cutter
       @git.run(%w[clean -q -ffdx])
     end
 
-    def continue_from(commit)
-      # With its parent, which a clone of one commit cuts off.
-      FetchAnswer.guarding(branch) { @remote.fetch(@git, commit, depth: 2) }
-      return unless @git.run(["rev-parse", "#{commit}^"]).strip == tip
-
-      @git.run(["reset", "-q", "--soft", commit])
-      commit
-    end
-
     def branch = @remote.branch
 
     def tip = @git.run(%w[rev-parse HEAD]).strip

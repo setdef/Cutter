@@ -9,8 +9,7 @@ require "support/fake_lines"
 
 class SettingsBackportsTest < Minitest::Test
   RUN = { "GITHUB_REF_TYPE" => "branch", "GITHUB_REF_NAME" => "trunk",
-          "GITHUB_SHA" => "4f2a9c1#{'0' * 33}", "CUTTER_CHANGELOG" => "CHANGELOG.md", "CUTTER_PACKAGES" => "",
-          "CUTTER_TITLE" => "Invoice", "CUTTER_RECORD_COMMAND" => "", "CUTTER_RELEASE_WITHOUT_TAG" => "true" }.freeze
+          "GITHUB_SHA" => "4f2a9c1#{'0' * 33}" }.freeze
   TAGS = { "v1.0.0" => "1" * 40, "v1.1.0" => "2" * 40, "v1.2.0" => "3" * 40 }.freeze
   POLICY = "backports:\n  fixed: []\n  security:\n    - newest-minors: 1\n"
 
@@ -21,19 +20,15 @@ class SettingsBackportsTest < Minitest::Test
   end
 
   def test_follows_the_default_policy_without_a_file
-    assert_equal [Cutter::InputSettings, [["release/1.1", %i[fixed security]]]], read(nil)
+    assert_equal [["release/1.1", %i[fixed security]]], read(nil)
   end
 
-  def test_takes_the_policy_from_the_file_beside_the_release_settings
-    assert_equal [Cutter::FileSettings, [["release/1.1", [:security]]]], read("title: Invoice\n#{POLICY}")
-  end
-
-  def test_takes_the_policy_from_a_file_that_leaves_the_release_settings_to_the_inputs
-    assert_equal [Cutter::InputSettings, [["release/1.1", [:security]]]], read(POLICY)
+  def test_takes_the_policy_from_the_file
+    assert_equal [["release/1.1", [:security]]], read("trunk: trunk\n#{POLICY}")
   end
 
   def test_follows_the_default_policy_for_a_file_with_no_policy
-    assert_equal [Cutter::FileSettings, [["release/1.1", %i[fixed security]]]], read("title: Invoice\n")
+    assert_equal [["release/1.1", %i[fixed security]]], read("trunk: trunk\n")
   end
 
   private
@@ -41,7 +36,7 @@ class SettingsBackportsTest < Minitest::Test
   def read(text)
     @github = FakeLines.new(settings: text, tags: TAGS)
     settings = Cutter::Settings.read(RUN, @github)
-    [settings.class, named(settings.backports)]
+    named(settings.backports)
   end
 
   def named(policy)

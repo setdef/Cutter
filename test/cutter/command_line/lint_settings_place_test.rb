@@ -5,9 +5,9 @@ require "support/lint_test_case"
 
 class LintSettingsPlaceTest < LintTestCase
   def test_gives_the_key_of_a_value_that_is_wrong
-    add(SETTINGS => "# Invoice\ntitle: 3\n")
+    add(SETTINGS => "# Invoice\ntrunk: 3\n")
 
-    assert_equal ".config/cutter.yml:2:1: title is not a string", lint[1].lines.first.chomp
+    assert_equal ".config/cutter.yml:2:1: trunk is not a string", lint[1].lines.first.chomp
   end
 
   def test_gives_the_key_inside_an_item_of_a_list
@@ -23,7 +23,7 @@ class LintSettingsPlaceTest < LintTestCase
   end
 
   def test_gives_the_place_of_a_syntax_error_that_psych_gives
-    add(SETTINGS => "title: x\n b: 2\n")
+    add(SETTINGS => "trunk: x\n b: 2\n")
 
     assert_match(%r{\A\.config/cutter\.yml:2:3: it is not YAML: .* at line 2 column 3\n}, lint[1])
   end
@@ -35,8 +35,8 @@ class LintSettingsPlaceTest < LintTestCase
   end
 
   def test_gives_the_place_of_settings_from_standard_input
-    pipe("title: 3\n")
+    pipe("trunk: 3\n")
 
-    assert_equal "(standard input):1:1: title is not a string", lint("--config", "-")[1].lines.first.chomp
+    assert_equal "(standard input):1:1: trunk is not a string", lint("--config", "-")[1].lines.first.chomp
   end
 end

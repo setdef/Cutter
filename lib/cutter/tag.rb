@@ -18,7 +18,7 @@ module Cutter
     def version = @form.version(@name, prefix)
 
     def problem
-      "#{@name} is not #{described} such as #{lead}0.4.0" unless version
+      "#{@name} is not #{lead} plus a version such as #{lead}0.4.0" unless version
     end
 
     def branches = @form.branches
@@ -37,8 +37,6 @@ module Cutter
 
     def off_branch = "on no branch Cutter releases from"
 
-    def uncalled(news, called) = "#{news} calls for #{called}, not #{version}"
-
     def to_s = @name
 
     # @dynamic prefix
@@ -47,7 +45,5 @@ module Cutter
     private
 
     def lead = @form.lead(prefix)
-
-    def described = lead.empty? ? "a version" : "#{lead} plus a version"
   end
 end

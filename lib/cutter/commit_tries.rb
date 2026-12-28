@@ -8,14 +8,10 @@ module Cutter
 
     def initialize(commit)
       @commit = commit
-      @last = nil
     end
 
-    # @dynamic last
-    attr_reader :last
-
     def result
-      @last = TRIES.times.lazy.map { @commit.result }.find { !PushAnswer::RACED.equal?(it) } || PushAnswer::RACED
+      TRIES.times.lazy.map { @commit.result }.find { !PushAnswer::RACED.equal?(it) } || PushAnswer::RACED
     end
   end
 end

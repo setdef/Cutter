@@ -1,0 +1,806 @@
+# The `prepare` job, which makes the commit that a run releases.
+module Cutter
+  # What a run for `prepare` ended with, and what it says of it.
+  interface _Prepared
+    # Writes to `step` what the other jobs read, or yields for the run's commit
+    # as it is.
+    def tell: (Step step) { () -> void } -> void
+
+    # Writes what the release job needs to the file at `path`, and returns the
+    # path, or returns nil when it needs nothing.
+    def keep: (String path) -> String?
+
+    # Hands `desk` the issues to file and close, and returns its status.
+    def settle: (Issues::_Desk desk) -> Integer
+  end
+
+  # `exe/prepare`: admits a run to the prepare job, and says how it ended.
+  class PrepareCommand
+    # What to say when no token arrives.
+    TOKENLESS: String
+
+    # Reads the run from `env`, writes to `out`, files issues through `tracker`,
+    # and dates the changelog with `date`.
+    def initialize: (_Env env, IO | StringIO out, Issues::_Tracker tracker, Time date) -> void
+
+    # Makes the commit in a checkout of the branch that `checkouts` gives, and
+    # runs the record-command that `commands` makes. Writes the commit for the
+    # other jobs to check out. Returns 1 for settings that Cutter can't use, and
+    # otherwise 0.
+    def run: (_GitHub github, _Checkouts checkouts, ^(String) -> _Command commands) -> Integer
+
+    @env: _Env
+    @step: LoggedStep
+    @desk: Issues::_Desk
+    @date: Time
+
+    private def read: (_GitHub github, _Checkouts checkouts, ^(String) -> _Command commands) -> Integer
+    private def told: (LateReport late) -> void
+    private def settle: (_Prepared result) -> Integer
+    private def pass: (String message) -> Integer
+    private def stop: (String message) -> Integer
+    private def as_it_is: () -> void
+  end
+
+  # The work of the prepare job in one run.
+  class PrepareJob
+    # Reads the run from `env`, asks `github`, and dates the changelog with
+    # `date`.
+    def initialize: (StepEnv env, _GitHub github, Time date) -> void
+
+    # Makes the commit that the run releases, in a checkout of the branch that
+    # `checkouts` gives, with the record-command that `commands` makes, or finds
+    # why there is none to make. Yields what to say of entries under dated
+    # sections. Returns what the run ended with.
+    def result: (_Checkouts checkouts, ^(String) -> _Command commands) { (LateReport late) -> void } -> _Prepared
+
+    @env: StepEnv
+    @github: _GitHub
+    @date: Time
+    @settings: _Settings
+
+    private def branch: () -> String
+    private def unreleased: () -> RunCommit?
+    private def made: (Workplace workplace) { (LateReport late) -> void } -> _Prepared
+  end
+
+  # What a run says of a commit that it couldn't push.
+  class UnmadeCommit
+    # Holds what CommitTries#result returned for the branch named `branch`.
+    def initialize: (String branch, untyped result) -> void
+
+    # Returns the hold: one that a later run gets past, one with an issue for a
+    # person, or the one that the commit's change gave.
+    def hold: () -> _Prepared
+
+    @branch: String
+    @result: untyped
+
+    private def stuck: (String message) -> Hold
+  end
+
+  # Where Cutter makes a commit.
+  class Workplace < Data
+    # The checkout of the branch.
+    attr_reader checkout: _Checkout
+
+    # The project's record-command.
+    attr_reader command: _Command
+
+    # The day that the commit is made on.
+    attr_reader date: Time
+
+    # Holds `checkout`, `command`, and `date`.
+    def self.new: (_Checkout checkout, _Command command, Time date) -> Workplace
+  end
+
+  # The commit that a run is of, which releases nothing, or a person's tags.
+  class RunCommit
+    # Returns the commit that the run of `env` is of, with no tag.
+    def self.of_run: (_Env env) -> RunCommit
+
+    # Returns the same in a run for a tag, with that tag when it has a version.
+    def self.of_tag: (StepEnv env) -> RunCommit
+
+    # Holds the full SHA of the commit, and the tags of it that the run is for.
+    def initialize: (String commit, ?Array[Tag] tags) -> void
+
+    # Writes the outputs `commit`, `version`, and `versions`.
+    def tell: (Step step) ?{ () -> void } -> void
+
+    # Returns nil: the release job needs to know nothing of it.
+    def keep: (String _path) -> String?
+
+    # Returns 0, and touches no issue.
+    def settle: (Issues::_Desk _desk) -> Integer
+
+    @commit: String
+    @tags: Array[Tag]
+  end
+
+  # A commit that Cutter made for a run to release.
+  class Prepared
+    # Returns `commit`, which the run that `story` tells of made in an earlier
+    # try.
+    def self.again: (BuildCop::Commit commit, BranchStory story) -> Prepared
+
+    # Holds the full SHA of the commit, the tags it is to get, and the branch
+    # that it is on.
+    def initialize: (String commit, Array[Tag] tags, String branch) -> void
+
+    # Writes what RunCommit does, and a line of the summary.
+    def tell: (Step step) ?{ () -> void } -> void
+
+    # Writes the commit and its tags to the file at `path`, for the release job,
+    # and returns the path.
+    def keep: (String path) -> String
+
+    # Closes the branch's issue through `desk`, and returns its status.
+    def settle: (Issues::_Desk desk) -> Integer
+
+    @commit: String
+    @tags: Array[Tag]
+    @branch: String
+
+    private def names: () -> Array[String]
+  end
+
+  # What Cutter's commit changes, on the branch's newest commit.
+  class PreparedChange
+    # Goes by `story`, and works in `workplace`.
+    def initialize: (BranchStory story, Workplace workplace) -> void
+
+    # Returns what to say of entries under dated sections.
+    def late: () -> LateReport
+
+    # Writes the files. Returns nil, or what keeps the commit from being made.
+    def write: () -> untyped
+
+    # Commits it to the branch, and pushes, with another try after a lost race.
+    # Returns what BranchCommit#result does.
+    def push: () -> untyped
+
+    # Returns the commit that was pushed.
+    def prepared: () -> Prepared
+
+    # Returns the tags that the commit is to get.
+    def tags: () -> Array[Tag]
+
+    # Returns what changed a file that Cutter may not push, for a message.
+    def source: () -> String
+
+    # Returns the commit's message.
+    def to_s: () -> String
+
+    @story: BranchStory
+    @workplace: Workplace
+    @called: CalledReleases
+
+    private def called: (CalledReleases releases, _Checkout checkout) -> (Hold | String)?
+    private def projects: () -> Array[PreparedProject]
+  end
+
+  # What a branch's newest commit calls for, of each project.
+  class CalledReleases
+    # Holds `previews`, one for each project.
+    def initialize: (Array[Preview] previews) -> void
+
+    # Returns what to say of entries under dated sections.
+    def late: () -> LateReport
+
+    # Returns why nothing is released: a 1.0.0 in `checkout` waits for its tag, or
+    # no project has anything new. Returns nil otherwise.
+    def hold: (_Checkout checkout) -> Hold?
+
+    # Returns the previews of the projects to release.
+    def to_a: () -> Array[Preview]
+
+    @previews: Array[Preview]
+
+    private def nothing: () -> Hold?
+  end
+
+  # What Cutter's commit changes for one project.
+  class PreparedProject
+    # Writes what `preview` calls for in `workplace`, as `story` tells of the
+    # branch.
+    def initialize: (BranchStory story, Preview preview, Workplace workplace) -> void
+
+    # Returns the tag of the release.
+    def tag: () -> Tag
+
+    # Writes the version number, the dated heading, and what the record-command
+    # changes. Returns nil, or what is wrong.
+    def write: () -> (Hold | String)?
+
+    @story: BranchStory
+    @preview: Preview
+    @workplace: Workplace
+    @release: ProjectRelease
+
+    private def numbers: () -> Hold?
+    private def dated: (ReleaseRecord record) -> String?
+    private def ran: (RecordCommand command) -> String?
+    private def project: () -> Project
+    private def checkout: () -> _Checkout
+  end
+
+  # The wait for the tag of a 1.0.0 that a person wrote.
+  class AwaitedStable
+    # Reads the project and its news from `preview`.
+    def initialize: (Preview preview) -> void
+
+    # Returns what to say while `checkout` has the heading of 1.0.0 and nobody
+    # has pushed its tag, or nil.
+    def hold: (_Checkout checkout) -> Hold?
+
+    @project: Project
+    @news: NewChanges
+
+    private def started?: () -> boolish
+    private def written?: (_Checkout checkout) -> bool
+  end
+
+  # What a release's commit writes in the changelog of its branch.
+  class BranchRecord
+    # Reads the branch from `story`, and dates each heading with `date`.
+    def initialize: (BranchStory story, Time date) -> void
+
+    # Returns the record of `release`. On a release branch, it has the headings
+    # of the releases before that the branch lacks, too.
+    def of: (ProjectRelease release) -> ReleaseRecord
+
+    @github: _GitHub
+    @branch: String
+    @url: String
+    @date: Time
+
+    private def from_trunk?: (Tag tag) -> bool
+  end
+
+  # What the prepare job of a run leaves for its release job.
+  class PreparedNote
+    # Returns the note in the file at `path`, or an empty one for no file.
+    def self.read: (String path) -> PreparedNote
+
+    # Holds the note's values: `commit`, `tags`, and `red`.
+    def initialize: (Hash[Symbol, untyped] values) -> void
+
+    # Writes the note to the file at `path`, and returns the path.
+    def write: (String path) -> String
+
+    # Returns the full SHA of the commit to tag, or an empty string.
+    def commit: () -> String
+
+    # Returns the names of its tags, empty when there is nothing to release.
+    def tags: () -> Array[String]
+
+    # Returns whether the branch was red when the run began.
+    def red?: () -> bool
+
+    @values: Hash[Symbol, untyped]
+  end
+
+  # What a run of the release job is to release: a PreparedStory or a TagStory.
+  interface _Story
+    # Returns the names of the tags to release.
+    def names: () -> Array[String]
+
+    # Returns the full SHA of the commit to release, empty for none.
+    def commit: () -> String
+
+    # Returns why there is nothing to release, or nil.
+    def idle: () -> String?
+
+    # Returns what keeps `plans` back, or nil.
+    def hold: (Array[PlannedRelease] plans) -> Hold?
+
+    # Returns whether Cutter looks for what waits on the branch afterward.
+    def goes_on?: () -> bool
+  end
+
+  # What a run for a branch is to release: the commit that `prepare` made.
+  class PreparedStory
+    # Reads the run from `env`, and asks `github`.
+    def initialize: (StepEnv env, _GitHub github) -> void
+
+    # Returns the names of the commit's tags.
+    def names: () -> Array[String]
+
+    # Returns the full SHA of the commit.
+    def commit: () -> String
+
+    # Returns what to say when `prepare` made no commit, or nil.
+    def idle: () -> String?
+
+    # Returns why the commit isn't to be tagged, such as its revert, or nil.
+    def hold: (Array[PlannedRelease] _plans) -> Hold?
+
+    # Returns true after a release, and once the run shows a red branch green.
+    def goes_on?: () -> bool
+
+    @env: StepEnv
+    @github: _GitHub
+    @note: PreparedNote
+
+    private def passed?: () -> bool
+  end
+
+  # Commits of a branch, the newest first.
+  class BranchCommits
+    include Enumerable[BuildCop::Commit]
+
+    # Holds `commits`.
+    def initialize: (Array[BuildCop::Commit] commits) -> void
+
+    # Yields each.
+    def each: () { (BuildCop::Commit commit) -> void } -> void
+
+    # Returns those that no later one takes back.
+    def standing: () -> BranchCommits
+
+    # Returns the commit that Cutter made for a release in `run`, by the run's
+    # address or the end of it, or nil.
+    def made_by: (String run) -> BuildCop::Commit?
+
+    # Returns the first whose message says that it reverts the commit `sha`, or
+    # nil.
+    def revert_of: (String sha) -> BuildCop::Commit?
+
+    # Returns the tags that Cutter made commits for and that aren't among `out`,
+    # the repository's.
+    def waiting: (Hash[String, String] out) -> Array[String]
+
+    # Returns the tags of Cutter's commit that the newest one takes back.
+    def taken_back: () -> Array[String]
+
+    @commits: Array[BuildCop::Commit]
+  end
+
+  # What Cutter did on a branch before, and what the branch calls for now.
+  class BranchStory
+    # A step's environment, for another commit than the run's.
+    class At < Data
+      # The environment.
+      attr_reader env: StepEnv
+
+      # The commit's full SHA.
+      attr_reader commit: String
+
+      # Holds the step's environment `env` for `commit`.
+      def self.new: (StepEnv env, String commit) -> At
+
+      # Returns the variable `name`, with the commit for `GITHUB_SHA`.
+      def fetch: (String name) -> String
+
+      # Returns the project's settings.
+      def settings: () -> _Settings
+    end
+
+    # Reads the run from `env`, and asks `github`.
+    def initialize: (StepEnv env, _GitHub github) -> void
+
+    # The step's environment.
+    attr_reader env: StepEnv
+
+    # What answers for GitHub.
+    attr_reader github: _GitHub
+
+    # Returns the address of the run.
+    def run: () -> String
+
+    # Returns the branch that the run is for.
+    def branch: () -> String
+
+    # Returns what the commit `tip` calls for, of each project.
+    def previews: (String tip) -> Array[Preview]
+
+    # Returns the commit that the run made before, a reason to release nothing at
+    # `tip`, or nil.
+    def hold: (String tip) -> (Prepared | Hold)?
+
+    # Returns why Cutter's commit `commit` isn't to be tagged: somebody reverted
+    # it, or the branch is gone. Returns nil otherwise.
+    def taken_back: (String commit) -> Hold?
+  end
+
+  # What keeps a run from making a commit on its branch.
+  class BranchHold
+    # Why a branch waits for a version that isn't out, with it in place of %s.
+    PENDING: String
+
+    # Reads the branch and the run from `story`.
+    def initialize: (BranchStory story) -> void
+
+    # Returns the commit that the run made before, a reason to release nothing at
+    # `tip`, or nil.
+    def at: (String tip) -> (Prepared | Hold | RedBranch)?
+
+    @story: BranchStory
+    @github: _GitHub
+
+    private def branch: () -> String
+    private def again: (BranchCommits commits) -> Prepared?
+    private def undone: (BranchCommits commits) -> Hold?
+    private def pending: (BranchCommits commits) -> Hold?
+    private def red: () -> RedBranch?
+  end
+
+  # The hold of a run for a branch that was red when it began.
+  class RedBranch < Hold
+    # What the release job is told.
+    NOTE: PreparedNote
+
+    # Holds a run for the branch named `branch`.
+    def initialize: (String branch) -> void
+
+    # Writes to the file at `path` that the branch was red, for the release job,
+    # and returns the path.
+    def keep: (String path) -> String
+
+    @note: PreparedNote
+  end
+
+  # What a release's commit says of it.
+  class DatedNews
+    # Reads the changelog of `project` at the commit of `tagged`, through
+    # `github`.
+    def initialize: (_GitHub github, Project project, Tagged tagged) -> void
+
+    # The project.
+    attr_reader project: Project
+
+    # The release's tag and commit.
+    attr_reader tagged: Tagged
+
+    # Returns the release's section, for the changelog of another branch of the
+    # repository whose page is at `repository_url`, or nil for a section without
+    # a date.
+    def record: (String repository_url) -> CopiedRecord?
+
+    # Returns why the changelog keeps the release back, or nil.
+    def problem: () -> String?
+
+    # Returns the release's changes.
+    def changes: () -> Changes
+
+    # Returns the release before.
+    def previous: () -> Tagged?
+
+    # Returns that every one of `later` is new, since a release that has its
+    # section lists nothing under `## [Unreleased]`.
+    def matched: (Changes later, String _commit) -> EntriesSince
+
+    @github: _GitHub
+    @trail: NoTrail
+    @news: NewChanges?
+    @section: ReleaseSection?
+
+    private def tag: () -> Tag
+    private def news: () -> NewChanges
+    private def section: () -> ReleaseSection
+  end
+
+  # The dated section that a changelog has for one version.
+  class ReleaseSection
+    # A release's heading, with its version and its date.
+    HEADING: Regexp
+
+    # Looks in `text`, a changelog, for the section of `version`.
+    def initialize: (String text, _ToS version) -> void
+
+    # Returns whether the changelog has a heading for the version.
+    def there?: () -> bool
+
+    # Returns the changes that the section lists.
+    def changes: () -> Changes
+
+    # Returns the date in the heading, or nil for a heading without one.
+    def date: () -> Time?
+
+    @text: String
+    @version: String
+    @changelog: Changelog
+  end
+
+  # A release that a run is to make.
+  class PlannedRelease
+    # Plans the release that `news` tells of, with the files of `artifact`.
+    def initialize: (_GitHub github, DatedNews news, _Files artifact) -> void
+
+    # What the commit says of the release.
+    attr_reader news: DatedNews
+
+    # Returns the tag and its commit.
+    def tagged: () -> Tagged
+
+    # Returns the tag.
+    def tag: () -> Tag
+
+    # Returns whether the release is out.
+    def published?: () -> bool
+
+    # Returns why the release can't be made, for which the build is at fault, or
+    # nil.
+    def problem: () -> String?
+
+    # Returns the branch at the highest release.
+    def stable: () -> StableBranch
+
+    # Tags the commit unless it is tagged, and publishes the release, titled
+    # with the project's name, or `repository` for a project with none. Says on
+    # `log` which drafts it deleted. Returns nil, or what GitHub refused. Raises
+    # GitHub::Error for what a later try may get past.
+    def make: (String repository, IO | StringIO log) -> String?
+
+    @github: _GitHub
+    @artifact: _Files
+    @published: bool
+
+    private def publish: (String repository, IO | StringIO log) -> nil
+  end
+
+  # The putting of one release on GitHub.
+  class Publication
+    # Puts out the release that `news` tells of, with the files of `artifact`.
+    def initialize: (_GitHub github, DatedNews news, _Files artifact) -> void
+
+    # Deletes the drafts that an earlier run left, says so on `log`, and
+    # publishes the release, titled with the project's name, or `repository` for
+    # a project with none.
+    def put: (String repository, IO | StringIO log) -> void
+
+    @github: _GitHub
+    @news: DatedNews
+    @tag: Tag
+    @artifact: _Files
+
+    private def discard_drafts: (IO | StringIO log) -> void
+    private def page: (String repository) -> Page
+  end
+
+  # The releases that a run plans.
+  class ReleasePlans
+    # Reads the project's settings and the run's artifact from `env`.
+    def initialize: (StepEnv env, _GitHub github) -> void
+
+    # Returns the release of each tag that `story` has.
+    def of: (_Story story) -> Array[PlannedRelease]
+
+    @packages: _Packages
+    @github: _GitHub
+    @artifact: RunArtifact
+
+    private def plan: (String name, String commit) -> PlannedRelease
+  end
+
+  # The tag of a release that a run is to make.
+  class PlannedTag
+    # Makes the tag of `tagged` through `github`.
+    def initialize: (_GitHub github, Tagged tagged) -> void
+
+    # Tags the commit unless the tag is there, with the App's token once GitHub
+    # refused the run's. Returns nil, or what GitHub refused. Raises GitHub::Error
+    # for what a later try may get past.
+    def make: () -> String?
+
+    @github: _GitHub
+    @tagged: Tagged
+
+    private def name: () -> String
+    private def commit: () -> String
+    private def there?: () -> bool
+    private def made?: () -> bool
+    private def made_with_app?: () -> bool
+    private def untagged: () -> String
+  end
+
+  # The releases of one run.
+  class ReleaseRun
+    # Why the release job fails for its commit.
+    class Faulty < StandardError
+    end
+
+    # Reads the run from `env`, and tells `report`.
+    def initialize: (StepEnv env, _GitHub github, ReleaseReport report) -> void
+
+    # The releases that are out.
+    attr_reader released: Array[PlannedRelease]
+
+    # Makes the releases of `story`, unless it, or another job of the run, holds
+    # them back. Raises Faulty when the build is at fault, and GitHub::Error for
+    # an outage.
+    def of: (_Story story) -> void
+
+    @env: StepEnv
+    @github: _GitHub
+    @report: ReleaseReport
+
+    private def telling: (Array[PlannedRelease] planned) { () -> void } -> void
+    private def make: (_Story story, Array[PlannedRelease] planned) -> void
+    private def unpassed: (Array[String] names) -> Hold?
+    private def faulty: (Array[PlannedRelease] planned) -> nil
+    private def release: (PlannedRelease plan) -> void
+  end
+
+  # What a run for a tag that a person pushed is to release.
+  class TagStory
+    # Reads the run from `env`, and asks `github`.
+    def initialize: (StepEnv env, _GitHub github) -> void
+
+    # Returns the tag's name.
+    def names: () -> Array[String]
+
+    # Returns the full SHA of the run's commit.
+    def commit: () -> String
+
+    # Returns what to say of a tag that isn't 1.0.0's, or nil.
+    def idle: () -> String?
+
+    # Returns why the tag can't be released, with an issue, or nil.
+    def hold: (Array[PlannedRelease] plans) -> Hold?
+
+    # Returns false: the branch goes on by itself.
+    def goes_on?: () -> bool
+
+    @env: StepEnv
+    @github: _GitHub
+
+    private def refused: (DatedNews news) -> Hold?
+  end
+
+  # The checks that a tag which a person pushed has to pass.
+  class PushedTag
+    # Checks the release that `news` tells of.
+    def initialize: (_GitHub github, DatedNews news) -> void
+
+    # Returns the first problem, or nil.
+    def problem: () -> String?
+
+    @github: _GitHub
+    @news: DatedNews
+    @tag: Tag
+    @commit: String
+
+    private def checks: () -> Array[_Check]
+    private def files: () -> TaggedFiles
+  end
+
+  # A check of a tag before its release.
+  interface _Check
+    # Returns what is wrong, or nil.
+    def problem: () -> String?
+  end
+
+  # What is left to do once a run's releases are out.
+  class Aftermath
+    # Reads the run from `env`, and tells `report`.
+    def initialize: (StepEnv env, _GitHub github, ReleaseReport report) -> void
+
+    # Moves `stable` for each of `released`, and copies the sections of those
+    # from a release branch, as CopiedSections#of does.
+    def of: (Array[PlannedRelease] released, _Checkouts checkouts) -> void
+
+    # Starts a run for what waits after `commit`, as NextRun#after does.
+    def go_on: (String commit) -> void
+
+    @github: _GitHub
+    @report: ReleaseReport
+    @sections: CopiedSections
+    @next: NextRun
+  end
+
+  # The dated sections that trunk gets from a run for a release branch.
+  class CopiedSections
+    # Reads the run from `env`, and tells `report`.
+    def initialize: (StepEnv env, ReleaseReport report) -> void
+
+    # Copies the section of each of `released` to trunk's changelog, in a
+    # checkout that `checkouts` gives, unless the run is for trunk or the
+    # release is a first stable one.
+    def of: (Array[PlannedRelease] released, _Checkouts checkouts) -> void
+
+    @url: String
+    @trunk: String
+    @from_trunk: bool
+    @report: ReleaseReport
+
+    private def copy: (DatedNews news, _Checkout checkout) -> void
+  end
+
+  # The run that Cutter starts for what waits on a branch.
+  class NextRun
+    # Reads the run that ends from `env`, and tells `report`.
+    def initialize: (StepEnv env, _GitHub github, ReleaseReport report) -> void
+
+    # Starts a run when something waits on the branch, unless its newest commit
+    # is still `commit`.
+    def after: (String commit) -> void
+
+    @env: StepEnv
+    @github: _GitHub
+    @report: ReleaseReport
+
+    private def branch: () -> String
+    private def start: () -> void
+  end
+
+  # The work of the release job in one run.
+  class ReleaseJob
+    # Reads the run from `env`, asks `github`, and tells `report`.
+    def initialize: (StepEnv env, _GitHub github, ReleaseReport report) -> void
+
+    # Makes the run's releases, and does what is left after them, in checkouts
+    # that `checkouts` gives. Returns the exit status. Raises as ReleaseRun#of
+    # does.
+    def work: (_Checkouts checkouts) -> Integer
+
+    @story: _Story
+    @run: ReleaseRun
+    @aftermath: Aftermath
+    @report: ReleaseReport
+
+    private def pass: (String message) -> Integer
+    private def release: (_Checkouts checkouts) -> Integer
+  end
+
+  # What the release job says, in the run's outputs, summary, log, and issues.
+  class ReleaseReport
+    # Writes to `step` and `log`, and keeps issues in `tally`.
+    def initialize: (LoggedStep step, Issues::Tally tally, IO | StringIO log) -> void
+
+    # The job's log.
+    attr_reader log: IO | StringIO
+
+    # Writes `text` in the summary.
+    def said: (String text) -> void
+
+    # Says which workflows `starts` started.
+    def started: (Array[PerPushStart] starts) -> void
+
+    # Writes the outputs for the releases `released`, and a line for each.
+    def published: (Array[Tagged] released) -> void
+
+    # Says why the run releases nothing.
+    def nothing: (String message) -> void
+
+    # Says why the job fails, and whether `commit` or `github` is the `cause`.
+    def failed: (String cause, String message) -> void
+
+    # Says, as an error, why the run releases nothing.
+    def stopped: (String message) -> void
+
+    # Says what `hold` does, and keeps its issues.
+    def held: (Hold hold) -> void
+
+    # Notes that the release of `tag` is out, so that its issue closes.
+    def out: (Tag tag) -> void
+
+    # Says what is left of the release of `tag`, with an issue.
+    def left: (Tag | String tag, String message) -> void
+
+    # Returns the report of the move of the branch `name`.
+    def of_stable: (String name) -> StableReport
+
+    # Files and closes the issues, and returns the exit status.
+    def settle: () -> Integer
+
+    @step: LoggedStep
+    @tally: Issues::Tally
+  end
+
+  # The artifact with a run's files for its releases.
+  class RunArtifact
+    # Reads which one from `env`, and asks `github` whether the run uploaded it.
+    def initialize: (StepEnv env, _GitHub github) -> void
+
+    # Returns the files for the release of `project`: every file for a
+    # repository's one project, and a package's for a package.
+    def of: (Project project) -> _Files
+
+    @name: String
+    @folder: Folder
+    @packages: _Packages
+    @github: _GitHub
+  end
+end

@@ -6,10 +6,10 @@ require "support/build_cop_command_test_case"
 class BuildCopCommandBranchesTest < BuildCopCommandTestCase
   GREEN = [ci_run(5, PASSED, "success")].freeze
 
-  def test_reads_the_runs_of_the_ci_workflow_since_the_days_input
-    command("CUTTER_CI_WORKFLOW" => "test.yml", "CUTTER_DAYS" => "1.5")
+  def test_reads_the_runs_of_the_ci_workflow_of_the_last_three_days
+    command("CUTTER_WORKFLOW" => "test.yml")
 
-    assert_equal FakeCI::Listed.new("test.yml", Time.utc(2026, 11, 27, 3, 7, 0)), github.requests.first
+    assert_equal FakeCI::Listed.new("test.yml", Time.utc(2026, 11, 25, 15, 7, 0)), github.requests.first
   end
 
   def test_decides_for_each_guarded_branch_by_name
@@ -35,8 +35,8 @@ class BuildCopCommandBranchesTest < BuildCopCommandTestCase
   def test_says_so_when_no_guarded_branch_has_a_run
     runs_on("v0.4.0" => GREEN)
 
-    assert_equal [0, "action=none\ncommit=\nrun=\n", "No CI run of ci.yml on a branch the build cop guards, trunk " \
-                                                     "release/\\*, began in the last 3 days.\n"],
+    assert_equal [0, "action=none\ncommit=\nrun=\n",
+                  "No run of ci.yml on trunk release/\\* began in the last 3 days.\n"],
                  [command, outputs, summary]
   end
 end

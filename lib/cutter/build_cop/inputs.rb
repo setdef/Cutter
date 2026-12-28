@@ -1,56 +1,56 @@
 # frozen_string_literal: true
 
-require_relative "days"
-require_relative "given_settings"
+require_relative "../file_settings"
+require_relative "../issues"
+require_relative "../named_trunk"
+require_relative "../settings"
+require_relative "../unusable_settings"
 require_relative "guarded"
 require_relative "guards"
-require_relative "../issues"
-require_relative "../unusable_settings"
-require_relative "workflows"
-require_relative "idle"
-require_relative "input_settings"
 require_relative "live"
 require_relative "verbatim"
+require_relative "workflows"
 
 module Cutter
   module BuildCop
     class Inputs
+      # How many days back the build cop reads runs.
+      DAYS = 3
       DAY = 86_400
 
-      def initialize(env, now, settings = InputSettings.new(env))
+      def initialize(env, now, settings = FileSettings.new({}))
         @env = env
         @now = now
         @settings = settings
       end
 
       def reading(github)
-        settings = GivenSettings.read(@env, github)
-        settings.is_a?(UnusableSettings) ? settings : Inputs.new(@env, @now, settings)
-      end
+        settings = Settings.file(@env, github)
+        return settings if settings.is_a?(UnusableSettings)
 
-      def revert? = @env.fetch("CUTTER_REVERT") == "true"
+        # A branch that was renamed still has its red runs, and a revert would
+        # push it back into being.
+        missing = NamedTrunk.new(github, settings.branches.trunk).missing("the build cop reverts nothing")
+        missing ? UnusableSettings.new(missing) : Inputs.new(@env, @now, settings)
+      end
 
       def workflows
         per_push = @settings.per_push_workflow
-        Workflows.new(@env.fetch("CUTTER_CI_WORKFLOW"), (per_push unless per_push.empty?))
+        Workflows.new(@env.fetch("CUTTER_WORKFLOW"), (per_push unless per_push.empty?))
       end
 
-      def hands(github, app) = revert? ? Live.new(github, workflows, app) : Idle.new
+      def hands(github, app) = Live.new(github, workflows, app)
 
-      def desk(tracker, step)
-        # With `revert: false`, a run changes nothing, and files no issue.
-        revert? ? Issues.desk(@env, tracker, step) : Issues::NOBODY
-      end
+      def desk(tracker, step) = Issues.desk(@env, tracker, step)
 
       def branches(github) = workflows.guards(github, since, Guards.new(guarded, @now))
 
-      def since = @now - (@settings.days.to_f * DAY)
+      def since = @now - (DAYS * DAY)
 
-      def guarded = Guarded.new(@settings.branches)
+      def guarded = Guarded.new(Guarded.default(@settings.branches))
 
       def quiet
-        "No CI run of #{Verbatim.new(workflows.to_s)} on a branch the build cop guards, " \
-          "#{Verbatim.new(@settings.branches)}, began in the last #{Verbatim.new(@settings.days_text)} days."
+        "No run of #{Verbatim.new(workflows.to_s)} on #{Verbatim.new(guarded.to_s)} began in the last #{DAYS} days."
       end
     end
   end

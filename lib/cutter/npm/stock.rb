@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
+require_relative "standing"
+
 module Cutter
   module Npm
     class Stock
       def initialize(packages, registry)
-        @found = packages.to_h { [it, it.found(registry)] }
+        @found = packages.to_h { [it, Standing.new(it, registry).listed] }
       end
 
       def waiting = @found.reject { |_, listed| listed.there? }.keys

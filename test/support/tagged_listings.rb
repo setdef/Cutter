@@ -2,8 +2,9 @@
 
 require "cutter/changelog_file"
 require "cutter/counted_tag"
-require "cutter/new_changes"
+require "cutter/history"
 require "cutter/project"
+require "cutter/project_tags"
 require "support/fake_github"
 require "support/step_environment"
 
@@ -14,15 +15,15 @@ TaggedListings = Data.define(:listed, :at_commit, :releases) do
   def initialize(listed:, at_commit: "", releases: ["v1.0.0"]) = super
 
   def counted_tag
-    faked = github
-    news = Cutter::Project.new("CHANGELOG.md").news_at(faked, StepEnvironment::SHA)
-    changelog = Cutter::ChangelogFile.new(faked, "CHANGELOG.md", StepEnvironment::SHA)
-    Cutter::CountedTag.new(changelog, news.history).find&.tag&.to_s
+    github = held
+    changelog = Cutter::ChangelogFile.new(github, "CHANGELOG.md", StepEnvironment::SHA)
+    tags = Cutter::ProjectTags.new(github, Cutter::Project.new("CHANGELOG.md"))
+    Cutter::CountedTag.new(changelog, Cutter::History.new(github, StepEnvironment::SHA, tags)).find&.tag&.to_s
   end
 
   private
 
-  def github
+  def held
     tags = versions.map { "v#{it}" }.zip(commits).to_h
     FakeGitHub.new(trunk: all, tags:, releases:, files:, changed: all.to_h { [it, ["CHANGELOG.md", "lib/invoice.rb"]] })
   end

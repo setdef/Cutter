@@ -10,9 +10,10 @@ class BuildCopCommandClaimedLaterTest < ClaimedTryTestCase
     # CI workflow's red run there to a later run.
     hold(jobs: { 2 => [TEST], 12 => [TEST] },
          pushes: { "per-push.yml" => { "release/1.0" => [ci_run(12, BROKE, "failure")] } })
+    hold(settings: "per-push-workflow: per-push.yml\n")
     release(again(2, BROKE, "failure"))
 
-    assert_equal [FakeCI::Rerun.new(12)], changes("CUTTER_PER_PUSH_WORKFLOW" => "per-push.yml")
+    assert_equal [FakeCI::Rerun.new(12)], changes
   end
 
   def test_leaves_it_alone_when_github_fails_to_say_which_tries_the_other_branch_waits_for

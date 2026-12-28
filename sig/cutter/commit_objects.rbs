@@ -1,0 +1,27 @@
+module Cutter
+
+  # A run of a workflow, as GitHub lists it.
+  class SeenRun
+    # The run whose ID is `id`, of the event named `event`, whose status is
+    # `status`, and whose page is at `url`.
+    def initialize: (id: Integer, event: String, status: String, url: String) -> void
+
+    # The run's ID.
+    attr_reader id: Integer
+
+    # Returns true when the run tested the commit it is for, as a run of
+    # one of Trigger::EVENTS does.
+    def of_commit?: () -> bool
+
+    # Returns true until GitHub says the run is completed.
+    def going?: () -> bool
+
+    # Returns `run [ID](URL)`, for the summary.
+    def to_s: () -> String
+
+    @id: Integer
+    @event: String
+    @status: String
+    @url: String
+  end
+end

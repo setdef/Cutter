@@ -25,23 +25,16 @@ module PlainValueDocuments
 
   # Each file, with whether a project can use it.
   FILES = {
-    **rows(true, "title" => :string, "release-without-tag" => :boolean),
-    **rows(false, "title" => :other, "release-without-tag" => :string),
-    **rows(false, "title" => :boolean),
+    **rows(true, "record-command" => :string),
+    **rows(false, "record-command" => :other),
+    **rows(false, "record-command" => :boolean),
     "changelog: 0o17\nrecord-command: 1e3\n" => true,
     "packages: [{prefix: 1e3, changelog: 0o17}]\n" => true,
-    "%YAML 1.1\n---\nrelease-without-tag: yes\n" => true,
-    "build-cop: {days: 0x10}\n" => true,
-    "build-cop: {days: 0b101}\n" => true,
-    "build-cop: {branches: [1e3, 0o17], per-push-workflow: 0O17}\n" => true,
+    "%YAML 1.1\n---\nbackports: {before-1.0: yes}\n" => true,
     "changelog: 017\n" => false,
     "packages: [{prefix: 1_000, changelog: CHANGELOG.md}]\n" => false,
     "yes: x\n" => false,
-    "on: [push]\n" => false,
-    "build-cop: {days: 1e2}\n" => false,
-    "build-cop: {days: 1:30}\n" => false,
-    "build-cop: {days: yes}\n" => false,
-    "build-cop: {branches: [yes, on], per-push-workflow: no}\n" => false
+    "on: [push]\n" => false
   }.freeze
 
   USABLE = FILES.select { |_, usable| usable }.keys.freeze

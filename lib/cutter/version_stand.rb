@@ -15,16 +15,11 @@ module Cutter
       @stated = stated
     end
 
-    def needed? = !other.empty?
-
-    def versions = @stated.versions
-
     def files = @stated.files
 
     def ahead? = !ahead.empty?
 
-    def ahead_said(commit)
-      short = commit[0, 7]
+    def ahead_said(short)
       "#{StatedFiles.said(ahead)}, higher than #{version}, which this run previews as #{@tag}, so Cutter writes " \
         "nothing into the version files at #{short} and releases nothing from #{short} as #{@tag}: it never lowers " \
         "a version"

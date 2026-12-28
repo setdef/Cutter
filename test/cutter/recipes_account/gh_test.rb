@@ -2,6 +2,8 @@
 
 require "test_helper"
 require "stringio"
+require "timeout"
+require "tmpdir"
 require "cutter/recipes_account/gh"
 
 class RecipesGhTest < Minitest::Test
@@ -24,18 +26,20 @@ class RecipesGhTest < Minitest::Test
                  problem(answer("sleep", "", limit: 0.2))
   end
 
+  def test_waits_no_longer_for_what_a_wrapper_around_gh_started
+    said = Timeout.timeout(10) do
+      answer('spawn(Gem.ruby, "--disable-gems", "-e", "sleep 20"); sleep 20', "", limit: 0.2)
+    end
+
+    refute_predicate said, :done?
+  end
+
   def test_goes_on_when_gh_ends_without_reading
     assert_equal "no; again", problem(answer('warn "no\n\nagain"; exit 1', "x" * 1_000_000))
   end
 
   def test_refuses_an_answer_that_is_no_json
     assert_equal "gh gave an answer that is no JSON", problem(answer("print 1, 2, :a"))
-  end
-
-  def test_says_where_to_get_gh
-    hub = Cutter::RecipesAccount::Gh.new(@log, program: "/nowhere/gh")
-
-    assert_match(/\Afound no gh; .* https/, assert_raises(Cutter::CommandLine::Refusal) { hub.run(["x"]) }.message)
   end
 
   private

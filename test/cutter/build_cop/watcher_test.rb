@@ -19,8 +19,9 @@ class BuildCopWatcherTest < WatcherTestCase
   end
 
   def test_watches_the_runs_of_both_workflows
-    github = FakeWatch.new({ "per-push.yml" => [FakeWatch.run(8)] }, ends: { 8 => 1 })
-    watch(github, "CUTTER_PER_PUSH_WORKFLOW" => "per-push.yml")
+    github = FakeWatch.new({ "per-push.yml" => [FakeWatch.run(8)] }, ends: { 8 => 1 },
+                                                                     settings: "per-push-workflow: per-push.yml\n")
+    watch(github)
 
     assert_equal [[8], AGAIN], [github.looks, github.starts]
   end

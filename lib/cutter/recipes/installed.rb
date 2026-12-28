@@ -16,6 +16,8 @@ module Cutter
         @shelf.following(found, @release).select { it.standing(@release).behind?(@release.version) }
       end
 
+      def at(path) = found.select { it.path == path }
+
       def past? = !found.empty? && behind.empty?
     end
   end

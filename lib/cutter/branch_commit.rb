@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
-require "English"
 require_relative "fetch_answer"
-require_relative "git"
 require_relative "push_answer"
 
 module Cutter
@@ -31,14 +29,7 @@ module Cutter
 
     private
 
-    def fetch
-      FetchAnswer.guarding(@checkout.branch) { @checkout.fetch }
-    rescue FetchDenied
-      # GitHub refuses the fetch in every run.
-      raise
-    rescue GitFailure
-      raise Unfetched, $ERROR_INFO.to_s
-    end
+    def fetch = FetchAnswer.guarding(@checkout.branch) { @checkout.fetch }
 
     def commit_and_push
       staged = @checkout.stage

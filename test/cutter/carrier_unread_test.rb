@@ -7,7 +7,7 @@ class CarrierUnreadTest < CarrierTestCase
   def test_files_the_lines_issue_when_github_refuses_the_fetch_of_the_fixes
     clone_with(denied: "GitHub answered 403 to the fetch of release/1.0")
 
-    assert_equal [["`release/1.0` can't be read, and fixes wait for you"], []],
+    assert_equal [["Fixes wait for `release/1.0`"], []],
                  [outcome.concerns.map(&:title), outcome.cleared]
   end
 

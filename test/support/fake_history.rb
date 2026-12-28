@@ -12,14 +12,14 @@ module FakeHistory
     histories.fetch(branch, LinearHistory.new([])).hold?(standing(commit))
   end
 
-  def contains?(head, commit)
-    @requests << :contains?
-    head == commit || histories.values.any? { it.before?(commit, head) }
-  end
-
   def commits(base, head)
     @requests << :commits
     histories.values.find { it.hold?(head) }.between(base, head, @held.messages)
+  end
+
+  def recent_commits(head)
+    @requests << :recent_commits
+    histories.values.find { it.hold?(head) }.upto(head, @held.messages).reverse
   end
 
   def changed_files(commit)

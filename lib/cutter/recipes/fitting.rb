@@ -9,13 +9,15 @@ module Cutter
         @replaced = replaced
       end
 
-      def faults
+      def faults = found.map { "#{@recipe.path}: #{it}" }
+
+      def found
         put
         return [] if @shelf.sound?(@recipe)
 
         # A fault that the recipe there has too keeps nobody from the release,
         # whether it was there before or the check has a new rule.
-        (@shelf.faults(@recipe) - faults_before).map { "#{@recipe.path}: #{it}" }
+        @shelf.faults(@recipe) - faults_before
       ensure
         put
       end

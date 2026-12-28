@@ -12,9 +12,20 @@ class NpmAccountPlanTest < NpmChannelTestCase
 
   def test_says_what_it_will_do_with_each_package
     npm_has("invoice" => nil, "receipt" => "1.0.0")
+    built({ name: "invoice" })
 
-    assert_equal ["put a placeholder on npm, and have npm trust ci.yml to publish it",
-                  "have npm trust ci.yml to publish it"], plan("invoice", "receipt").tasks.map(&:todo)
+    assert_equal([["environment npm", "make it, for runs of trunk, release/*, v* alone"],
+                  ["invoice", "publish 0.4.0, and have npm trust ci.yml to publish the next ones"],
+                  ["receipt", "have npm trust ci.yml to publish it"]],
+                 plan("invoice", "receipt").tasks.map { [it.package, it.todo] })
+  end
+
+  def test_says_no_version_of_a_package_that_the_run_didnt_build
+    npm_has("invoice" => nil)
+    built({ name: "receipt" })
+
+    assert_equal "publish its first version, and have npm trust ci.yml to publish the next ones",
+                 plan("invoice").tasks.last.todo
   end
 
   def test_takes_a_private_repositorys_name_from_the_clone_and_says_so

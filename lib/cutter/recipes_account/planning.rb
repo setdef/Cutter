@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require_relative "plan"
-require_relative "rival"
 require_relative "shelved"
 require_relative "tasks"
 
@@ -12,19 +11,14 @@ module Cutter
         @reach = reach
         @kind = kind
         @workflow = wanted.workflow
-        @setup = wanted.setup(survey.name)
+        @setup = wanted.setup(reach.survey)
       end
 
-      def plan(rules)
+      def plan
         shelved = Shelved.new(@reach, @kind, @setup.repository)
         setup = @setup.with(unwritten: shelved.firsts.filter_map(&:note))
-        tasks = Tasks.new(@reach.hub, setup, Rival.new(@kind, @reach, setup)).all(rules, shelved)
-        Plan.new(@workflow, setup, tasks, @reach.person)
+        Plan.new(@workflow, setup, Tasks.new(@reach.hub, setup).all(shelved), @reach.person)
       end
-
-      private
-
-      def survey = @reach.survey
     end
   end
 end

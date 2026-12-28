@@ -12,6 +12,7 @@ class PyPIConnectTestCase < Minitest::Test
     jobs:
       pypi:
         continue-on-error: true
+        environment: pypi
         steps:
           - uses: setdef/Cutter/pypi@v2.6.0
   YAML
@@ -48,12 +49,12 @@ class PyPIConnectTestCase < Minitest::Test
   def connect(*words, input: Keyboard.typing("", ""))
     TaggedRepository.open(@files, []) do |root|
       system("git", "-C", root, *ConnectRun::ORIGIN, exception: true)
-      ConnectRun.run(["connect", "pypi", "-C", root, *words], input, commands)
+      ConnectRun.with_gh { ConnectRun.run(["connect", "pypi", "-C", root, *words], input, commands(it)) }
     end
   end
 
-  def commands
-    channel = Cutter::PyPIAccount::Channel.new(github: url, pypi: url)
+  def commands(program)
+    channel = Cutter::PyPIAccount::Channel.new(github: url, pypi: url, program:)
     { "connect" => Cutter::CommandLine::Connect.new({ "pypi" => channel }) }
   end
 end

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "../command_line/closing"
+
 module Cutter
   module PyPIAccount
     class Plan
@@ -8,18 +10,17 @@ module Cutter
         at each project, sees no password and no token, and takes your word. Your next release shows whether it's
         right.
       TEXT
-      # What comes next, by whether every project is set up.
-      NEXTS = {
-        true => ["Next, release a version. PyPI makes a new project only then, and keeps its name for nobody until",
-                 "it does. If something is missing, the job files an issue that says what."],
-        false => ["Do what is left, then run cutter connect pypi again."]
-      }.freeze
+      CLOSING = CommandLine::Closing.new(
+        ["Next, release a version. PyPI makes a new project only then, and keeps its name for nobody until",
+         "it does. If something is missing, the job files an issue that says what."],
+        ["Do what is left, then run cutter connect pypi again."]
+      )
 
-      def initialize(publisher, tasks, person)
+      def initialize(publisher, tasks, person, gate)
         @publisher = publisher
         @tasks = tasks
         @person = person
-        @nexts = NEXTS
+        @gate = gate
       end
 
       # @dynamic tasks
@@ -29,13 +30,16 @@ module Cutter
 
       def notes = [UNSEEN, *@publisher.warnings]
 
-      def open = @person.check
+      def open
+        @person.check
+        @gate.open
+      end
 
       def close
         # The command never had a login or a key.
       end
 
-      def nexts(whole) = @nexts.fetch(whole)
+      def closing = CLOSING
     end
   end
 end

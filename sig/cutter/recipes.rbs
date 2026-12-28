@@ -63,12 +63,6 @@ module Cutter
       def checkout: (String name, String folder) -> Checkout
     end
 
-    # The keys of GitHub's git server: GitHub::HostKeys.
-    interface _Hosts
-      # Returns the lines that ssh takes as the hosts it knows.
-      def lines: () -> String
-    end
-
     # One change of a text: the bytes at a place give way to others.
     class Edit
       # Returns `text` with each of `edits` made, which mustn't overlap.
@@ -128,6 +122,97 @@ module Cutter
       private def file_of: (Release release) -> String
 
       private def spelled: (String other) -> String
+    end
+
+    # The GitHub App that pushes to the repositories of recipes.
+    class AppKey
+      include Concealed
+
+      # What a token of the App may do there.
+      PERMISSIONS: Hash[Symbol, String]
+
+      # What to say when the job got no App.
+      MISSING: String
+
+      # What to say of a push that failed with no reason of GitHub's.
+      REFUSED: String
+
+      # Reads the App's ID and GitHub's addresses from `env`, and takes its
+      # private key from `pem`, for the job called `job`. `streams` are the step,
+      # which hides a token in the log, and the log.
+      def initialize: (_Env env, String pem, String job, [Step, IO | StringIO] streams) -> void
+
+      # Returns the right to push to `repository` alone.
+      def of: (String repository) -> Grant
+
+      @env: _Env
+      @app: GitHub::App
+      @step: Step
+      @log: IO | StringIO
+
+      # The right to push to one repository.
+      class Grant < Data
+        include Concealed
+
+        # The App.
+        attr_reader app: GitHub::App
+
+        # Its token for the repository.
+        attr_reader token: GitHub::AppToken
+
+        # The repository's owner and name.
+        attr_reader repository: String
+
+        # Holds `token`, which `app` mints for `repository`.
+        def self.new: (GitHub::App app, GitHub::AppToken token, String repository) -> Grant
+
+        # Yields git's settings that make it push with a token. Raises
+        # Unpublishable when there is no App, or it isn't installed there.
+        def with: [T] () { (Array[String]) -> T } -> T
+
+        private def ready: () -> void
+      end
+    end
+
+    # What a job without the key found in each recipe that a release calls for,
+    # by the recipe's digest.
+    class Checked
+      # What to say of a recipe that nobody checked, with its path at `%<path>s`.
+      UNCHECKED: String
+
+      # Returns the digest of the text of `recipe`.
+      def self.digest: (_Recipe recipe) -> String
+
+      # Returns what #to_s wrote, and nothing checked for any other text.
+      def self.read: (String text) -> Checked
+
+      # Holds the faults of each recipe by its digest, and what kept the check
+      # from a release.
+      def initialize: (Hash[String, untyped] faults, Array[untyped] stopped) -> void
+
+      # Returns it as JSON on one line.
+      def to_s: () -> String
+
+      # Returns whether the check passed `recipe`. Raises Unpublishable when the
+      # check didn't see it as it is now.
+      def sound?: (_Recipe recipe) -> bool
+
+      # Returns the faults that the check found in `recipe`.
+      def faults_apart: (_Recipe recipe) -> Array[String]
+
+      @faults: Hash[String, untyped]
+      @stopped: Array[untyped]
+    end
+
+    # The job that has a package manager check the recipes, without the key.
+    class Checking < ChannelJob
+      # Checks the recipes in the repository `given`, or in `usual` of the
+      # project's owner, on the shelves that `opening` yields, and writes what it
+      # found as the output `checked`. Returns the exit status 0.
+      def status: (String given, String usual, untyped opening) -> Integer
+
+      private def check: (Place place) -> Integer
+      private def told: (Checked checked) -> Integer
     end
 
     # A string of a recipe, in its place, such as Homebrew::Token.
@@ -382,35 +467,6 @@ module Cutter
       private def page: () -> String
     end
 
-    # The right to push to one repository on GitHub, as credentials for git.
-    class DeployKey
-      include Concealed
-
-      # What Cutter tells ssh, beside where the files are.
-      SETTINGS: Hash[String, String]
-
-      # git's setting that has it push to GitHub through ssh.
-      SSH: String
-
-      # What Cutter says of a push that ssh or git refused.
-      REFUSED: String
-
-      # Holds `key`, a private key as ssh-keygen writes it, and the keys of
-      # GitHub's server.
-      def initialize: (String key, _Hosts hosts) -> void
-
-      # Yields git's settings for a push with the key, which is in a file for
-      # as long as the block runs. Raises Unpublishable when the key is empty.
-      def with: [T] () { (Array[String] settings) -> T } -> T
-
-      @key: String
-      @hosts: _Hosts
-
-      private def ssh: (String folder) -> Array[String]
-
-      private def written: (String folder, String name, String text) -> String
-    end
-
     # What GitHub has of a repository, through its API and git.
     class Repositories
       # Reaches GitHub's API through `connection`, and its git repositories at
@@ -440,32 +496,41 @@ module Cutter
       def call: (Repositories repositories) { (_Shelves shelves) -> Integer } -> Integer
     end
 
-    # One run of a package manager's job: what its script does with what
-    # GitHub gives it.
-    class Job
+    # What each job of a package manager's workflow starts from.
+    class ChannelJob
       # Holds the job of `channel`, whose variables are `env`, whose `input`
-      # has the run's token on its first line and the deploy key on the lines
-      # after it, and whose `streams` are its output and its log.
+      # has the run's token on its first line and any key on the lines after it,
+      # and whose `streams` are its output and its log.
       def initialize: (Channel channel, _Env env, String input, [IO | StringIO, IO | StringIO] streams) -> void
-
-      # Publishes each release that the run published in the recipes'
-      # repository, `given` or else `usual` of the project's owner, among those
-      # that `opening` gives, and returns the exit status.
-      def status: (String given, String usual, _Opening opening) -> Integer
 
       @channel: Channel
       @remote: Remote
       @request: Request
 
-      private def place: (_Shelves shelves, String given, String usual) -> Place
+      private attr_reader channel: Channel
+      private attr_reader remote: Remote
+      private attr_reader request: Request
 
-      private def publish: (RecipesStep releases, Place place, ToldReleases[Publishing, String] told) -> Integer
+      # Returns the project's published releases beside `place`, having shown a
+      # preview when `releases` has none and the caller asks for one.
+      private def supply: (RecipesStep releases, Place place) -> Supply
+    end
+
+    # One run of the job that pushes: what a package manager's script does with
+    # what GitHub gives it.
+    class Job < ChannelJob
+      # Publishes each release that the run published in the recipes'
+      # repository, `given` or else `usual` of the project's owner, among those
+      # that `opening` gives, and returns the exit status.
+      def status: (String given, String usual, _Opening opening) -> Integer
+
+      private def place: (_Shelves shelves, String given, String usual) -> Place
     end
 
     # What a run of a job reaches on GitHub, and with which secrets.
     class Remote
-      # Reaches it with the variables `env` and the token and deploy key of
-      # `input`, and writes what it does in `log`.
+      # Reaches it with the variables `env` and the token and the App's key
+      # of `input`, and writes what it does in `log`.
       def initialize: (_Env env, String input, IO | StringIO log) -> void
 
       # Returns the owner and name of the project's repository.
@@ -485,12 +550,12 @@ module Cutter
       # what it can't file.
       def desk: (Step step) -> Issues::_Desk
 
-      # Returns the recipes of `channel` in `repository`, one of `shelves`,
-      # with the deploy key.
-      def place: (Channel channel, String repository, _Shelves shelves) -> Place
+      # Returns the GitHub App that pushes for the job called `job`, whose token
+      # `step` hides in the log.
+      def key: (String job, Step step) -> AppKey
 
       @env: _Env
-      @key: String?
+      @pem: String?
       @log: IO | StringIO
       @connection: GitHub::Connection
     end
@@ -511,6 +576,9 @@ module Cutter
       # Says in the summary what a release of the project that `published` has
       # the releases of would change at `place`, when the run published none and the caller asks for that.
       def preview: (RecipesStep releases, Place place, Releases published) -> void
+
+      # The step that the job runs in.
+      attr_reader step: Step
 
       @env: _Env
       @channel: Channel
@@ -543,6 +611,10 @@ module Cutter
       # recipe can't have the release, and otherwise as #take does.
       def previewed: (Release release) -> Array[String]
 
+      # Returns what the check finds in the recipes that `release` calls for, by
+      # their digests. Raises as #take does.
+      def verdicts: (Release release) -> Hash[String, Array[String]]
+
       @channel: Channel
       @shelves: _Shelves
       @key: _Credentials
@@ -556,10 +628,10 @@ module Cutter
     # nothing in any recipe.
     module Unchecked
       # Returns true.
-      def self.sound?: (String _name) -> bool
+      def self.sound?: (_Recipe _recipe) -> bool
 
       # Returns no fault.
-      def self.faults_apart: (String _name) -> Array[String]
+      def self.faults_apart: (_Recipe _recipe) -> Array[String]
 
       # Returns no fault of a recipe's file.
       def self.faults: (String _file) -> Array[String]
@@ -575,6 +647,9 @@ module Cutter
       # it out of the repository: what the check finds in it, and doesn't find
       # in the one it takes the place of.
       def faults: () -> Array[String]
+
+      # Returns the same faults without the recipe's path.
+      def found: () -> Array[String]
 
       @shelf: _Shelf
       @recipe: _Recipe
@@ -613,12 +688,16 @@ module Cutter
       # Commits the recipes in `checkout`.
       def commit: (Checkout checkout) -> void
 
+      # Returns the faults that #faults would, by the digest of each recipe.
+      def verdicts: () -> Hash[String, Array[String]]
+
       @shelf: _Shelf
       @newcomers: Newcomers
       @release: Release
 
       @there: Installed
       @recipes: Array[_Recipe]
+      private def fittings: () -> Array[[_Recipe, Fitting]]
     end
 
     # The first recipes of a project.
@@ -751,6 +830,9 @@ module Cutter
       # Returns those that the release belongs in.
       def behind: () -> Array[_Recipe]
 
+      # Returns those at `path` in the repository.
+      def at: (String path) -> Array[_Recipe]
+
       # Returns whether there are some, and the release belongs in none.
       def past?: () -> bool
 
@@ -824,18 +906,45 @@ module Cutter
       # Returns the tag.
       def to_s: () -> String
 
-      # Puts the release, one of `releases`, in the recipes at `place`, and
-      # returns what kept it from that. With nothing to keep it, adds to `moot`
-      # the keys of the issues of earlier releases that need nothing done now.
-      def problems: (Releases releases, Place place, Array[String] moot) -> Array[String]
+      # Puts the release of `supply` in the recipes, and returns what kept it
+      # from that. With nothing to keep it, adds to `moot` the keys of the issues
+      # of earlier releases that need nothing done now.
+      def problems: (Supply supply, Array[String] moot) -> Array[String]
+
+      # Returns what the check finds in the recipes of the release of `supply`,
+      # and adds to `stopped` what kept it from that.
+      def verdicts: (Supply supply, Array[String] stopped) -> Hash[String, Array[String]]
 
       @tag: PublishedTag
       @job: String
       @step: Step
 
-      private def older: (Releases releases, Place place) -> Array[String]
+      private def older: (Supply supply) -> Array[String]
 
-      private def prerelease: (Place place) -> Array[String]
+      private def prerelease: (Supply supply) -> Array[String]
+    end
+
+    # A project's published releases, on their way to the recipes of a package
+    # manager.
+    class Supply
+      # Takes each release from `releases` to `place`.
+      def initialize: (Releases releases, Place place) -> void
+
+      # Returns the place, for a message.
+      def to_s: () -> String
+
+      # Puts the release of `tag` in its recipes, says so through `step`, and
+      # returns what kept it from that.
+      def put: (PublishedTag tag, Step step) -> Array[String]
+
+      # Returns what the check finds in the recipes of the release of `tag`.
+      def verdicts: (PublishedTag tag) -> Hash[String, Array[String]]
+
+      # Returns the releases before that of `tag` that no recipe waits for.
+      def past: (PublishedTag tag) -> Array[Release]
+
+      @releases: Releases
+      @place: Place
     end
 
   end
@@ -851,10 +960,12 @@ module Cutter
     # Returns whether the run published no release.
     def none?: () -> bool
 
-    # Publishes each release, with what `releases` has of it, at `place`, and
-    # tells a person through `told` of what kept it from any. Returns the
-    # status that ToldReleases#settle gives.
-    def run: (Recipes::Releases releases, Recipes::Place place, ToldReleases[Recipes::Publishing, String] told) -> Integer
+    # Publishes each release from `supply`, and tells a person through `told` of
+    # what kept it from any. Returns the status that ToldReleases#settle gives.
+    def run: (Recipes::Supply supply, ToldReleases[Recipes::Publishing, String] told) -> Integer
+
+    # Returns what the check finds in the recipes of each release of `supply`.
+    def checked: (Recipes::Supply supply) -> Recipes::Checked
 
     @releases: Array[Recipes::Publishing]
     @moot: Array[String]

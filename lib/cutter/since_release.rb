@@ -2,7 +2,6 @@
 
 require_relative "changes"
 require_relative "entries_since"
-require_relative "entry_count"
 
 module Cutter
   class SinceRelease
@@ -17,15 +16,13 @@ module Cutter
 
     def doubted = @late.doubted
 
-    def doubt = match.doubt(@release&.tag, @changelog)
-
-    def described = [EntryCount.new(match.fresh).to_s, *@late.counted, *doubt.counted].join(". ")
-
     def nothing_new
       return unless fresh.empty?
 
       before = @release
-      before ? [since(before), *doubt.counted].join("; ") : "#{@changelog} lists nothing under ## [Unreleased]"
+      return "#{@changelog} lists nothing under ## [Unreleased]" unless before
+
+      [since(before), *match.doubt(before.tag, @changelog).counted].join("; ")
     end
 
     private

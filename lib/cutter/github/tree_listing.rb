@@ -1,18 +1,17 @@
 # frozen_string_literal: true
 
-require_relative "../tree_entry"
-
 module Cutter
   module GitHub
     class TreeListing
+      # The mode git gives a symbolic link.
+      LINK = "120000"
+
       def initialize(connection, repository)
         @connection = connection
         @repository = repository
       end
 
-      def paths(commit) = entries(commit)&.filter_map { |path, entry| path if entry.file? }
-
-      def entries(commit)
+      def paths(commit)
         listing = @connection.request("GET", "#{@repository}/git/trees/#{commit}?recursive=1").json
         # GitHub's REST docs say a recursive listing holds at most 100,000
         # entries and 7 MB, and sets `truncated` past that (checked on
@@ -20,10 +19,10 @@ module Cutter
         # which, so none is taken.
         return if listing.fetch("truncated")
 
-        listing.fetch("tree").to_h { [it.fetch("path"), TreeListing.entry(it)] }
+        listing.fetch("tree").select { TreeListing.file?(it) }.map { it.fetch("path") }
       end
 
-      def self.entry(json) = TreeEntry.new(json.fetch("mode"), json.fetch("type"), json.fetch("sha"))
+      def self.file?(entry) = entry.fetch("type") == "blob" && entry.fetch("mode") != LINK
     end
   end
 end

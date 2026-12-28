@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "../command_line/closing"
 require_relative "stay"
 
 module Cutter
@@ -9,23 +10,25 @@ module Cutter
       KEPT = "npm trusted the workflow for each of them before, and a version came from it. Nothing is left to do."
       AGAIN = "Put right what npm says, and run this again. It goes on from here."
 
-      def initialize(project, note, tasks, stay)
+      def initialize(project, environment, setups, stay)
         @project = project
-        @note = note
-        @tasks = tasks
+        @environment = environment
+        @setups = setups
         @stay = stay
       end
 
-      # @dynamic project, tasks
-      attr_reader :project, :tasks
+      # @dynamic project
+      attr_reader :project
 
-      def notes = [@note, @stay.note, ASKS].compact
+      def tasks = [@environment, *@setups]
+
+      def notes = [@stay.note, ASKS]
 
       def open = @stay.start
 
       def close = @stay.finish
 
-      def nexts(whole) = [{ true => @tasks.any?(&:renewed?) ? release : KEPT, false => AGAIN }.fetch(whole)]
+      def closing = CommandLine::Closing.new([@setups.any?(&:renewed?) ? release : KEPT], [AGAIN])
 
       private
 

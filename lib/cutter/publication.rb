@@ -1,23 +1,37 @@
 # frozen_string_literal: true
 
+require_relative "checksums"
+require_relative "page"
+require_relative "project_tags"
+
 module Cutter
   class Publication
-    def initialize(recorded, artifact, tree)
-      @recorded = recorded
+    def initialize(github, news, artifact)
+      @github = github
+      @news = news
+      @tag = news.tagged.tag
       @artifact = artifact
-      @tree = tree
     end
 
-    def problem = (@tree.problem || @artifact.problem unless published?)
+    def put(repository, log)
+      discard_drafts(log)
+      @github.publish_release(tag: @tag.to_s, page: page(repository), assets: @artifact.assets) do |stored|
+        Checksums.new(stored).file
+      end
+    end
 
-    def published? = @recorded.published?
+    private
 
-    def finished? = published? && @recorded.finished?
+    def discard_drafts(log)
+      @github.discard_drafts(@tag.to_s).each do |id|
+        log.puts("Cutter: deleted the draft release #{id} of #{@tag}, which an earlier run left")
+      end
+    end
 
-    def done = @recorded.done
-
-    def unfinished = @recorded.unfinished
-
-    def assets = @artifact.assets
+    def page(repository)
+      project = @news.project
+      latest = @tag.latest?(ProjectTags.new(@github, project))
+      Page.new("#{project.name || repository} #{@tag.version}", @news.changes.notes, @tag, latest)
+    end
   end
 end

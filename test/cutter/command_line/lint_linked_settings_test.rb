@@ -34,7 +34,7 @@ class LintLinkedSettingsTest < LintTestCase
   def linked(links, *words)
     # Where a link may point: a file, a folder that holds the settings
     # file, and a folder that holds no file of that name.
-    add("elsewhere.yml" => "title: Invoice\n", "elsewhere/cutter.yml" => "title: Invoice\n")
+    add("elsewhere.yml" => "trunk: Invoice\n", "elsewhere/cutter.yml" => "trunk: Invoice\n")
     links.each { |name, target| link(name, target) }
     lint(*words)
   end

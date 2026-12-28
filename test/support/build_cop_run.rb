@@ -11,11 +11,11 @@ class BuildCopRun
   # for all the tests that read it.
   RUNS = Hash.new { |runs, kind| runs[kind] = new(*GitHubStandIn.open { BuildCopKind.run(kind, it) }) }
 
-  def self.with(revert, token = BuildCopKind::TOKEN) = RUNS[BuildCopKind.plain(revert, token)]
+  def self.with(token = BuildCopKind::TOKEN) = RUNS[BuildCopKind.plain(token)]
 
-  def self.with_app(revert, file = BuildCopKind::WORKFLOW) = RUNS[BuildCopKind.with_app(revert, file)]
+  def self.with_app(file = BuildCopKind::WORKFLOW) = RUNS[BuildCopKind.with_app(file)]
 
-  def self.of_workflow_change(revert) = RUNS[BuildCopKind.of_workflow_change(revert)]
+  def self.of_workflow_change = RUNS[BuildCopKind.of_workflow_change]
 
   def output = out + err
 

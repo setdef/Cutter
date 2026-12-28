@@ -19,38 +19,20 @@ module Cutter
     # asks for a setting. A run of a release line takes the names of the two
     # branches from the default branch instead, as RunSettings#in does. Raises
     # Cutter::GitHub::Error when GitHub fails.
-    def self.read: (_Env env, _Named github) -> (_Settings | UnusableSettings)
-
-    # Returns the settings that .read gives for `file`, what .file read at
-    # the commit the run is for, or nil when the commit has no settings
-    # file: `file` itself when Cutter can't use it, or when it holds at
-    # least one of the five settings, and otherwise the step's inputs in
-    # `env` beside it, as .beside reads them.
-    def self.from: (_Env env, (FileSettings | UnusableSettings)? file) -> (_Settings | UnusableSettings)
+    def self.read: (_Env env, _Named github) -> (FileSettings | UnusableSettings)
 
     # Returns the settings of the settings file at `commit`, by default the
     # commit the run is for, `GITHUB_SHA` in `env`, read through `github`'s
     # contents endpoint, as SettingsFile#settings gives them, or nil when the
     # commit has none.
     # Raises Cutter::GitHub::Error when GitHub fails.
-    def self.file: (_Env env, _Contents github, ?String commit) -> (FileSettings | UnusableSettings)?
-
-    # Returns the step's inputs in `env`, as .inputs reads them, beside the
-    # settings that only `file` gives, a settings file that holds none of
-    # the release and version workflows' settings, or beside their defaults
-    # when there is no file.
-    def self.beside: (_Env env, FileSettings? file) -> (InputSettings | UnusableSettings)
+    def self.file: (_Env env, _Contents github, ?String commit) -> (FileSettings | UnusableSettings)
 
     # Returns which packages the settings file at the commit the run is for
     # has on WinGet, none for a commit without one that Cutter can use. Raises
     # Cutter::GitHub::Error when GitHub fails.
     def self.winget: (_Env env, _Contents github) -> WinGet::Enrollment
 
-    # Returns the step's inputs in `env`, as InputSettings reads them, beside
-    # `file_only`, the settings only a settings file gives, by default their
-    # defaults, or UnusableSettings with InputSettings#problem when it has
-    # one.
-    def self.inputs: (_Env env, ?FileOnlySettings file_only) -> (InputSettings | UnusableSettings)
   end
 
   # What Settings.read asks of GitHub.
@@ -77,10 +59,6 @@ module Cutter
     # included.
     LINE: Regexp
 
-    # Matches the end of the name of a patch's tag, a package's included,
-    # with no prerelease part.
-    PATCH: Regexp
-
     # Reads the run from `env`, and asks `github` for the default branch's
     # file.
     def initialize: (_Env env, _Named github) -> void
@@ -91,14 +69,13 @@ module Cutter
     # `file` names. It gets what FileOnlySettings#for_lines gives of the settings
     # file on the default branch, `CUTTER_DEFAULT_BRANCH`, and UnusableSettings
     # when Cutter can't use that file. Any other run gets
-    # `file` as it is, nil included. Raises Cutter::GitHub::Error when GitHub
+    # `file` as it is. Raises Cutter::GitHub::Error when GitHub
     # fails.
-    def in: ((FileSettings | UnusableSettings)? file) -> (FileSettings | UnusableSettings)?
+    def in: (FileSettings | UnusableSettings file) -> (FileSettings | UnusableSettings)
 
     @env: _Env
     @github: _Named
 
-    private def line?: (FileSettings file) -> bool
     private def renamed: (FileSettings file) -> (FileSettings | UnusableSettings)
     private def of: (String branch) -> (FileSettings | UnusableSettings)
   end
@@ -168,173 +145,70 @@ module Cutter
     # names nothing in the text but a key's path.
     def settings: () -> (FileSettings | UnusableSettings)
 
+    # Returns why Cutter can't use the text, or nil.
+    def problem: () -> String?
+
     @yaml: SettingsYaml
 
-    private def checked: (untyped document) -> (FileSettings | UnusableSettings)
-  end
-
-  # The settings that only a settings file gives, which Cutter reads
-  # whichever of the file and the inputs gives the others: the backport
-  # policy, the version files of a repository of one project, and whether
-  # its tags have no `v`.
-  class FileOnlySettings
-    # Reads `values`, a mapping of settings that SettingsCheck finds no
-    # problem in, by default none, which gives each its default.
-    def initialize: (?Hash[String, untyped] values) -> void
-
-    # Returns the backport policy that `backports` gives, which is the
-    # default policy for each kind of fix it leaves out.
-    def backports: () -> Backports
-
-    # Returns the file name of the build cop's per-push workflow, which
-    # `per-push-workflow` under `build-cop` gives, or an empty string when
-    # there is none.
-    def per_push_workflow: () -> String
-
-    # Returns the version files of the repository's one project, as the
-    # file's `version-files` declares them. Every project of one settings
-    # file reads the repository through one ReadOnce.
-    def version_files: () -> ProjectFiles
-
-    # Returns the version files of the package whose entry of `packages`,
-    # the one at `at`, is `entry`, as its `version-files` declares them.
-    def package_files: (Hash[String, untyped] entry, Integer at) -> ProjectFiles
-
-    # Returns the names of the project's branches.
-    def branches: () -> BranchNames
-
-    # Returns what the default branch's file settles for each release line, by
-    # its keys: the names of the branches, and `tag-tested-commits-only` when
-    # it is true.
-    def for_lines: () -> Hash[String, untyped]
-
-    # Returns the value of `tag-tested-commits-only`, by default false.
-    def tag_tested_commits_only?: () -> bool
-
-    # Returns true when the file has `tag-tested-commits-only` with the value
-    # false, and false when it leaves the key out.
-    def tag_untested_commits?: () -> bool
-
-    # Returns which of the project's packages are on WinGet.
-    def winget: () -> WinGet::Enrollment
-
-    # Returns how the project's tags, and each package's after its prefix,
-    # are named: the version alone when `tags-without-v` is true, and
-    # otherwise `v` and the version, of three numbers, and with `breaking:
-    # pre-release` of a pre-release too, as PrereleaseForm reads them.
-    def tag_form: () -> TagForm
-
-    # Returns the repository's one project, whose changelog is at
-    # `changelog`, with these version files and this tag form.
-    def sole: (String changelog) -> SoleProject
-
-    @values: Hash[String, untyped]
-    @entries: VersionEntries
-    @reads: ReadOnce
-
-    private def files_of: (Hash[String, untyped] mapping, KeyPath place, ProjectEntries entries) -> ProjectFiles
-  end
-
-  # The settings that no input gives, as a step's settings answer them,
-  # whichever of the file and the inputs gives the others.
-  module OnlyInFile : _FromFile
-    # Returns the backport policy, which is the default policy for each kind
-    # of fix the file leaves out.
-    def backports: () -> Backports
-
-    # Returns the names of the project's branches.
-    def branches: () -> BranchNames
-
-    # Returns the file name of the build cop's per-push workflow, or an empty
-    # string when there is none.
-    def per_push_workflow: () -> String
-
-    # Returns the value of `tag-tested-commits-only`, false when the file
-    # leaves it out.
-    def tag_tested_commits_only?: () -> bool
-
-    # Returns true when the file has `tag-tested-commits-only` with the value
-    # false, and false when it leaves the key out.
-    def tag_untested_commits?: () -> bool
-
-    # Returns which of the project's packages are on WinGet.
-    def winget: () -> WinGet::Enrollment
-  end
-
-  # What OnlyInFile answers from.
-  interface _FromFile
-    # Returns the settings that only a settings file gives.
-    def file_only: () -> FileOnlySettings
+    private def unusable: () -> UnusableSettings?
   end
 
   # The settings a settings file gives, once Cutter finds it can use them.
   class FileSettings
-    include OnlyInFile
-
-    # Each setting's value when the file leaves its key out: the documented
-    # default of the input it replaces. A file with no `packages` key lists
-    # no package.
+    # Each setting's value when the file leaves its key out.
     DEFAULTS: Hash[String, untyped]
-
-    # The keys of the settings of the release and version workflows: those
-    # of DEFAULTS, and `packages`.
-    RELEASE_KEYS: Array[String]
 
     # Holds `values`, a mapping of settings that SettingsCheck finds no
     # problem in, with the DEFAULTS for the keys it lacks.
     def initialize: (Hash[String, untyped] values) -> void
 
-    # Returns the packages the file lists, each with its tag prefix,
-    # changelog, and version files, or, when it lists none, the
-    # repository's one project with the changelog and version files it
+    # Returns these settings with the names of the two branches that `branches`
     # gives.
+    def named: (BranchNames branches) -> FileSettings
+
+    # Returns the packages the file lists, or, when it lists none, the
+    # repository's one project.
     def packages: () -> _Packages
 
-    # The settings the file gives that no input gives, which Cutter reads
-    # whichever of the file and the inputs gives the others.
-    attr_reader file_only: FileOnlySettings
-
-    # Returns the title the file gives.
-    def title: () -> String
-
-    # Returns the record command the file gives.
+    # Returns the record-command, or an empty string.
     def record_command: () -> String
 
-    # Returns the value of `release-without-tag`.
-    def release_without_tag?: () -> bool
+    # Returns the file name of the per-push workflow, or an empty string.
+    def per_push_workflow: () -> String
 
-    # Returns false: the file gives the settings, and no input is read.
-    def inputs_given?: () -> bool
+    # Returns the names of trunk and `stable`.
+    def branches: () -> BranchNames
 
-    # Returns these settings with `values`, by their keys, in place of what the
-    # file gives.
-    def with: (Hash[String, untyped] values) -> FileSettings
+    # Returns which older versions take fixes.
+    def backports: () -> Backports
 
-    # Returns the settings the file gives under a key that is none of
-    # `keys`, each under its key.
-    def beyond: (Array[String] keys) -> Hash[String, untyped]
-
-    # Returns whether the file holds at least one of RELEASE_KEYS, so that the
-    # release and version workflows take their settings from it and not their
-    # inputs.
-    def release?: () -> bool
-
-    # Returns the build cop's settings the file gives, so that the build cop
-    # takes its settings from the file and not its inputs, or nil when the
-    # file has no `build-cop` mapping.
-    def build_cop: () -> BuildCop::FileSettings?
-
-    # Returns the changelog, and the packages as the `packages` input would
-    # give them, one line each, its tag prefix, a space, and its changelog.
-    def recorded: () -> Hash[Symbol, String]
+    # Returns which packages are on WinGet.
+    def winget: () -> WinGet::Enrollment
 
     @given: Hash[String, untyped]
     @values: Hash[String, untyped]
-    @file_only: FileOnlySettings
+    @projects: ListedProjects
+  end
+
+  # The projects that a settings file says its repository releases.
+  class ListedProjects
+    # Reads `values`, the settings with their defaults, for a repository whose
+    # branches are named `branches`.
+    def initialize: (Hash[String, untyped] values, BranchNames branches) -> void
+
+    # Returns the packages the file lists, or, when it lists none, the
+    # repository's one project.
+    def packages: () -> _Packages
+
+    @values: Hash[String, untyped]
+    @branches: BranchNames
+    @entries: VersionEntries
+    @reads: ReadOnce
 
     private def changelog: () -> String
-    private def entries: () -> Array[Hash[String, untyped]]
-    private def pairs: () -> Array[[String, String]]
+    private def line: (Hash[String, untyped] entry, Integer at) -> PackageLine
+    private def tag_form: () -> TagForm
+    private def files_of: (Hash[String, untyped] mapping, KeyPath place, untyped entries) -> ProjectFiles
   end
 
   # A settings file's YAML, read as Psych's `safe_load` reads it, with its

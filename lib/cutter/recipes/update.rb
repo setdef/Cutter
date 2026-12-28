@@ -2,8 +2,8 @@
 
 require_relative "../fetch_answer"
 require_relative "../push_answer"
+require_relative "app_key"
 require_relative "change"
-require_relative "deploy_key"
 
 module Cutter
   module Recipes
@@ -31,7 +31,7 @@ module Cutter
       def pushed(change)
         change.commit(@checkout)
         answer = @checkout.push_with(@key)
-        answer.raced? ? PushAnswer::RACED : told(change, answer.unpushed("", DeployKey::REFUSED))
+        answer.raced? ? PushAnswer::RACED : told(change, answer.unpushed_or_denied("", AppKey::REFUSED))
       end
 
       def told(change, refused) = refused ? [refused] : @report.published(change.recipes)

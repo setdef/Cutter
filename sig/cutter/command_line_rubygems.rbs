@@ -4,8 +4,9 @@ module Cutter
     # RubyGems.org, as a channel of `cutter connect`.
     class RubyGemsChannel
       # Reads releases at `github`, and sets gems up at `rubygems`, each the
-      # URL of an API.
-      def initialize: (?github: String, ?rubygems: String) -> void
+      # URL of an API, and limits an environment through the gh that `program`
+      # names.
+      def initialize: (?github: String, ?rubygems: String, ?program: String) -> void
 
       # Returns the plan for the gems of the newest releases of `project`,
       # or those of `packages`. Raises Refusal when no job calls rubygems.yml,
@@ -15,6 +16,7 @@ module Cutter
 
       @github: String
       @rubygems: String
+      @program: String
     end
 
     # RubyGems.org, as one run of the command uses it.
@@ -35,9 +37,9 @@ module Cutter
       WORKFLOW: String
 
       # Finds the job of `project` that calls WORKFLOW, and its repository at
-      # `github`, the URL of GitHub's API. Raises Refusal as
+      # `github`, the URL of GitHub's API, with the gh that `program` names. Raises Refusal as
       # ConnectProject#job and #name do.
-      def initialize: (ConnectProject project, String github) -> void
+      def initialize: (ConnectProject project, String github, String program) -> void
 
       # Returns the plan for `packages`, or for every gem without one, on
       # `site`. Raises as PublicRepository, ChosenGems, and
@@ -48,9 +50,11 @@ module Cutter
       def to_s: () -> String
 
       @job: ConnectedJob
+      @gate: RecipesAccount::Gate
       @repository: PublicRepository
 
       private def publisher: () -> RubyGems::Publisher
+      private def gems: (Array[String] packages) -> Array[ReleasedGem]
     end
 
     # A repository that anyone can read on GitHub.
@@ -104,18 +108,19 @@ module Cutter
       # What a person reads before they type a password.
       NOTES: Array[String]
 
-      # What comes next, by whether every gem is set up.
-      NEXTS: Hash[bool, Array[String]]
+      # What comes next.
+      CLOSING: Closing
 
       # Holds the words for the project, the `tasks`, and the `session` that
-      # they share.
-      def initialize: (String project, Array[RubyGemsTask] tasks, RubyGemsSession session) -> void
+      # they share, and the `gate` that limits which runs may publish.
+      def initialize: (String project, Array[RecipesAccount::Task | RubyGemsTask] tasks, RubyGemsSession session,
+                       RecipesAccount::Gate gate) -> void
 
       # The repository and its workflow, in words.
       attr_reader project: String
 
-      # A task for each gem.
-      attr_reader tasks: Array[RubyGemsTask]
+      # The task for the environment, and one for each gem.
+      attr_reader tasks: Array[RecipesAccount::Task | RubyGemsTask]
 
       # Returns NOTES.
       def notes: () -> Array[String]
@@ -126,11 +131,11 @@ module Cutter
       # Forgets the key.
       def close: () -> void
 
-      # Returns the lines of NEXTS for `whole`.
-      def nexts: (bool whole) -> Array[String]
+      # Returns CLOSING.
+      def closing: () -> Closing
 
       @session: RubyGemsSession
-      @nexts: Hash[bool, Array[String]]
+      @gate: RecipesAccount::Gate
     end
 
     # What `cutter connect rubygems` does for one gem.

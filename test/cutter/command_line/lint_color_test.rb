@@ -10,10 +10,10 @@ class LintColorTest < LintTestCase
   RESET = "\e[0m"
 
   def test_marks_each_file_with_a_problem_and_the_count_on_a_terminal
-    add(SETTINGS => "title: 3\n")
+    add(SETTINGS => "trunk: 3\n")
     on_terminal(:out, :err)
 
-    assert_equal "#{BOLD}.config/cutter.yml:1:1:#{RESET} title is not a string\n#{RED}1 problem in 1 file.#{RESET}\n",
+    assert_equal "#{BOLD}.config/cutter.yml:1:1:#{RESET} trunk is not a string\n#{RED}1 problem in 1 file.#{RESET}\n",
                  lint[1]
   end
 

@@ -12,12 +12,18 @@ class NpmAccountChannelTest < NpmChannelTestCase
                            "--allow-publish --yes"
   end
 
-  def test_trusts_no_workflow_for_a_package_whose_placeholder_npm_refused
+  def test_trusts_no_workflow_for_a_package_whose_first_version_npm_refused
     npm_has("invoice" => nil)
+    built({ name: "invoice" })
     npm_says("publish" => [{ "code" => "E403", "summary" => "403 Forbidden" }])
 
     assert_equal ["invoice: npm says: 403 Forbidden"], connect("invoice")
     assert_empty asked.grep(/\Atrust/)
+  end
+
+  def test_refuses_what_is_no_name_of_a_package
+    assert_equal '"Invoice" is no name of an npm package',
+                 assert_raises(Cutter::CommandLine::Refusal) { plan("Invoice") }.message
   end
 
   def test_goes_on_to_the_next_package_after_a_request_that_failed

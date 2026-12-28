@@ -14,12 +14,6 @@ module Cutter
       @branch = branch
     end
 
-    def guarding
-      yield
-    rescue GitHub::Error, GitFailure
-      caught
-    end
-
     def caught
       failure = $ERROR_INFO
       case failure

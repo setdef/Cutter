@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "../command_line/closing"
+
 module Cutter
   module WinGetAccount
     class Plan
@@ -9,9 +11,7 @@ module Cutter
         Microsoft's bot then asks %<account>s there to agree to its Contributor License Agreement. Read it, and answer as that
         account. That is once for all your projects, and Cutter never agrees for you.
       TEXT
-      # What comes next, by whether everything is set up.
-      NEXTS = { true => FIRST, false => "Put right what stopped it, then run this again. It does only what is " \
-                                        "missing." }.freeze
+      AGAIN = "Put right what stopped it, then run this again. It does only what is missing."
 
       def initialize(setup, tasks, person, given)
         @setup = setup
@@ -31,7 +31,7 @@ module Cutter
 
       def close = @given.forget
 
-      def nexts(whole) = [format(NEXTS.fetch(whole), account: @setup.account)]
+      def closing = CommandLine::Closing.new([format(FIRST, account: @setup.account)], [AGAIN])
     end
   end
 end

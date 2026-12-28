@@ -14,14 +14,15 @@ module Cutter
         @job = job
         @kind = kind
         # What the job lacks shows before anything asks the network.
-        @secret = CommandLine::NamedSecret.new(job, kind.key, kind.secret).name
+        CommandLine::NamedSecret.new(job, "app-private-key", "CUTTER_APP_PRIVATE_KEY").name
       end
 
       def workflow = @job.workflow
 
-      def setup(project)
+      def setup(survey)
+        project = survey.name
         Setup.new(channel: @kind.channel, project:, repository: repository(project.split("/").fetch(0)),
-                  environment: @job.environment, secret: @secret, unwritten: [])
+                  installations: survey.installations, unwritten: [])
       end
 
       private

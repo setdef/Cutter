@@ -1,41 +1,20 @@
 # frozen_string_literal: true
 
-require "json"
 require "test_helper"
-require "support/init_workflows_test_case"
+require "support/init_test_case"
 
-class InitDryRunTest < InitWorkflowsTestCase
-  SHOWN = "Would write .config/cutter.yml:\n\n  #{SCHEMA}  {}\n".freeze
-  AGAIN = "\nNext, run cutter init without --dry-run to write .config/cutter.yml.\n"
+class InitDryRunTest < InitTestCase
+  def test_says_what_to_do_next_when_both_files_are_there
+    add(SETTINGS => "trunk: trunk\n", ".github/workflows/build-cop.yml" => "on: push\n")
 
-  def test_shows_the_file_it_would_write_and_writes_nothing
-    assert_equal [0, "#{SHOWN}#{JOBS.sub(/\nNext.*\n/, '')}#{AGAIN}", "", nil], init("--dry-run")
+    assert_operator init("--dry-run")[1], :end_with?, NEXT
   end
 
-  def test_takes_n_for_dry_run
-    assert_nil init("-n").last
-  end
+  def test_writes_nothing_with_dry_run_and_shows_both_files
+    _, out, _, written = init("-n")
 
-  def test_says_the_file_would_hold_the_inputs_to_delete
-    workflow("build-cop.yml", BUILD_COP)
-
-    assert_includes init("-n")[1], "Delete these inputs from your workflows, which .config/cutter.yml would hold:\n"
-  end
-
-  def test_says_in_json_that_it_wrote_nothing
-    out, written = init("-n", "--json").values_at(1, 3)
-
-    assert_equal [false, nil], [JSON.parse(out)["written"], written]
-  end
-
-  def test_refuses_as_it_would_write_when_the_file_exists
-    add(SETTINGS => "title: Invoice\n")
-
-    assert_equal 1, init("-n").first
-  end
-
-  def test_points_at_dry_run_to_see_the_file_on_standard_output
-    assert_equal "cutter: init writes a file, not standard output; pass --dry-run to see what it would write\n",
-                 init("--config", "-")[2]
+    assert_equal [nil, nil], [written, cop]
+    assert_includes out, "Would write .config/cutter.yml:\n\n  # yaml-language-server"
+    assert_includes out, "Next, run cutter init without --dry-run to write them.\n"
   end
 end

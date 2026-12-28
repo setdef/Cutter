@@ -4,8 +4,6 @@ require "test_helper"
 require "support/connect_winget_test_case"
 
 class WinGetAccountPlanTest < ConnectWinGetTestCase
-  BUILD_COP = "jobs: {cop: {uses: setdef/Cutter/.github/workflows/build-cop.yml@v2.6.0, with: {revert: true}}}\n"
-
   def test_says_what_it_would_do_without_a_login
     owner.forked(404)
     connect("--dry-run")
@@ -27,17 +25,5 @@ class WinGetAccountPlanTest < ConnectWinGetTestCase
 
     assert_includes out, "Only a person can agree to Microsoft's\nContributor License Agreement as that account"
     assert_includes out, "cutter never agrees for you."
-  end
-
-  def test_says_that_nothing_hears_from_microsoft_without_a_build_cop
-    connect("--dry-run")
-
-    assert_includes out, Cutter::WinGetAccount::Setup::UNHEARD
-  end
-
-  def test_says_nothing_of_it_in_a_project_with_one
-    connect("--dry-run", files: { **FILES, ".github/workflows/cop.yml" => BUILD_COP })
-
-    refute_includes out, "No workflow here"
   end
 end

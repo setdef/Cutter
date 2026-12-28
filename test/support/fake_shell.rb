@@ -4,6 +4,7 @@ require "json"
 require "cutter/npm_account/reply"
 
 class FakeShell
+  Place = Data.define(:url, :home)
   ERROR = ->(error) { Cutter::NpmAccount::Reply.new(JSON.pretty_generate({ "error" => error }), "", false) }
 
   def initialize(answers = {}, version: "11.20.0")
@@ -14,9 +15,20 @@ class FakeShell
     @answers = { "view" => [{ "code" => "E404" }], **answers }
     @version = version
     @asked = []
+    @place = nil
   end
 
   attr_reader :version, :asked
+
+  def at(url, home)
+    # The registry that npm asks, and where it keeps its files.
+    @place = Place.new(url, home)
+    self
+  end
+
+  def url = @place.url
+
+  def home = @place.home
 
   def run(words)
     asked << words.join(" ")

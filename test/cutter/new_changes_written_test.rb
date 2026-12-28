@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require "support/release_test_case"
+require "support/news_test_case"
 
-class NewChangesWrittenTest < ReleaseTestCase
+class NewChangesWrittenTest < NewsTestCase
   RELEASED = InvoiceRepository::RELEASED
   TAGGED = InvoiceRepository::TAGGED
   # v0.3.3 is on a version commit on RELEASED that no branch holds.

@@ -4,6 +4,7 @@ require_relative "../github/error"
 require_relative "../patience"
 require_relative "../prose"
 require_relative "refusal"
+require_relative "standing"
 
 module Cutter
   module Npm
@@ -44,7 +45,7 @@ module Cutter
       def still(packages) = packages.reject { shown?(it) }
 
       def shown?(package)
-        package.found(@registry.unlogged).there?
+        Standing.new(package, @registry.unlogged).there?
       rescue GitHub::Error, Refusal
         # A request that fails says nothing of the package, and a later look
         # may get an answer.

@@ -1,27 +1,30 @@
-# The commit with which Cutter's release workflow records a release in the
-# changelog: the one commit that adds a dated section.
+# A commit in which Cutter dates the section of a release: the commit that the
+# release tags, or the one that copies the section to trunk's changelog. Only
+# such a commit adds a dated section.
 class RecordCommit
-  # The name that author of a record commit has.
+  # The name that the author of Cutter's commits has.
   AUTHOR: String
 
-  # The email that the committer of a record commit has, which GitHub gives
+  # The email that the committer of Cutter's commits has, which GitHub gives
   # the account `github-actions[bot]`.
   EMAIL: String
 
-  # Matches the subject of a record commit, of a project's tag or of a
-  # package's, and captures the release's version.
-  SUBJECT: Regexp
+  # Matches the version at the end of a tag.
+  VERSION: Regexp
 
   # Reads a commit by `author`, committed by the email `email`, with the
   # subject line `subject`.
   def initialize: (String author, String email, String subject) -> void
 
-  # Returns the version of the release the commit records, such as `0.4.6`,
-  # when its author is AUTHOR, its committer's email is EMAIL, and its
-  # subject matches SUBJECT, and nil for any other commit.
+  # Returns the version of the release whose section the commit dates, such as
+  # `0.4.6`, when its author is AUTHOR, its committer's email is EMAIL, and
+  # its subject has the title that Cutter gives such a commit, with one tag.
+  # Returns nil for any other commit.
   def version: () -> String?
 
   @author: String
   @email: String
   @subject: String
+
+  private def tags: () -> Array[String]
 end

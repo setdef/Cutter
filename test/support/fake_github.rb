@@ -2,7 +2,6 @@
 
 require "cutter/job"
 require "support/fake_allowance"
-require "support/fake_commits"
 require "support/fake_history"
 require "support/fake_repository"
 require "support/fake_stable"
@@ -12,7 +11,6 @@ require "support/step_environment"
 
 class FakeGitHub
   include FakeAllowance
-  include FakeCommits
   include FakeHistory
   include FakeRepository
   include FakeStable
@@ -24,19 +22,18 @@ class FakeGitHub
   # What GitHub holds, which a test sets and the fake only reads: besides the
   # run's jobs and artifacts, where each tag points, the commits of trunk,
   # oldest first, the commits of each other branch by its name, each tag's
-  # commit by its name, and each file's text by its path and commit, an
-  # error that the run's jobs raise, the paths each commit changes, by its
-  # SHA, the IDs of each tag's drafts, what FakeStable reads, and the
+  # commit by its name, and each file's text by its path and commit, why
+  # GitHub can't be asked anything, or nil, the paths each commit changes, by
+  # its SHA, the IDs of each tag's drafts, what FakeStable reads, and the
   # runs of each commit and the message of each, by its SHA, and the parent
-  # of each version commit that no branch holds, by its SHA, and what
-  # FakeCommits reads.
+  # of each version commit that no branch holds, by its SHA.
   Held = Data.define(:jobs, :releases, :lightweight_tags, :artifacts, :tag_commits, :renames, :trunk, :branches, :tags,
-                     :files, :changed, :error, :drafts, :stable, :differing, :app,
-                     :runs, :messages, :beside, :commits, :entries)
+                     :files, :changed, :problem, :drafts, :stable, :differing, :app,
+                     :runs, :messages, :beside, :verdicts)
   # What GitHub holds unless a test says otherwise, besides the jobs.
   EMPTY = { releases: [], lightweight_tags: [], artifacts: [], tag_commits: {}, renames: {}, trunk: [], branches: {},
-            tags: {}, files: {}, changed: {}, error: nil, drafts: {}, stable: nil, differing: false, app: nil,
-            runs: {}, messages: {}, beside: {}, commits: {}, entries: {} }.freeze
+            tags: {}, files: {}, changed: {}, problem: nil, drafts: {}, stable: nil, differing: false, app: nil,
+            runs: {}, messages: {}, beside: {}, verdicts: {} }.freeze
   # The commit every tag points at, unless a test says otherwise: the one the
   # run built.
   COMMIT = StepEnvironment::SHA
@@ -52,11 +49,10 @@ class FakeGitHub
 
   def published = @requests.grep(Published)
 
-  def problem = nil
+  def problem = @held.problem
 
   def jobs
     @requests << :jobs
-    @held.error&.then { raise it }
     @held.jobs
   end
 
@@ -90,13 +86,13 @@ class FakeGitHub
     @held.runs.fetch(commit, [])
   end
 
-  def start_workflow(workflow, branch)
-    @requests << Started.new(workflow, branch)
+  def verdict_on(_workflow, branch)
+    @requests << :verdict_on
+    @held.verdicts[branch]
   end
 
-  def app_credentials
-    # The App's token stands for itself, so a test can tell what used it.
-    :app
+  def start_workflow(workflow, branch)
+    @requests << Started.new(workflow, branch)
   end
 
   def publish_release(tag:, page:, assets:)

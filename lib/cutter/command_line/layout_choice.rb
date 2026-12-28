@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require_relative "packages_layout"
-require_relative "printable"
 require_relative "question"
 require_relative "refusal"
 require_relative "sole_layout"
@@ -19,15 +18,6 @@ module Cutter
       end
 
       def settings = layout.settings
-
-      def settings_left_to(answering)
-        return {} unless given
-
-        # The workflows' inputs say what the repository releases today, and
-        # init moves them; a flag that says otherwise would change it.
-        raise UsageError, "#{Printable.name(answering)} calls Cutter's release or version workflow, whose inputs " \
-                          "say what the repository releases; leave out --changelog and --package"
-      end
 
       private
 

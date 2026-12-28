@@ -27,7 +27,7 @@ module Cutter
       said = StableSaid.new(@stable, from)
       return @report.there(said.there) if from == @stable.commit
 
-      @stable.released? ? take(said) : @report.foreign(said.foreign)
+      take(said)
     end
 
     def take(said)

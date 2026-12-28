@@ -43,6 +43,8 @@ class CannedBuildCop
     # The query holds the time the run started, so any query gets the runs.
     @stand_in.on("GET #{REPO}/actions/workflows/ci.yml/runs?",
                  { workflow_runs: [tried, failed, CannedBuildCop.ci_run(1, @passed)] })
+    @stand_in.on("GET #{REPO}/git/ref/heads/trunk", { object: { sha: @broke } })
+    @stand_in.on("GET #{REPO}/tags?per_page=100", [])
     @stand_in.on("GET #{REPO}/git/matching-refs/heads/bisect/?per_page=100", [])
   end
 

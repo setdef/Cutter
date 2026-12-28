@@ -1,46 +1,49 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require "support/init_workflows_test_case"
+require "support/init_test_case"
+require "support/symbolic_links"
 
-class InitWorkflowReadingTest < InitWorkflowsTestCase
-  def test_reads_a_workflow_named_with_yaml
-    workflow("build-cop.yaml", BUILD_COP)
+class InitWorkflowReadingTest < InitTestCase
+  def test_passes_over_a_workflow_that_doesnt_run_on_pushes_to_trunk
+    { "a.yml" => "on: pull_request\n", "b.yml" => "on: {push: {tags: [v1]}}\n",
+      "c.yml" => "on: {push: {branches: [x]}}\n",
+      "d.yml" => "on: {push: {branches-ignore: [tr*]}}\n", "e.yml" => "[1]\n", "f.yml" => "jobs: [\n",
+      "test.yml" => "on: {push: {branches: [\"tr*\"]}}\n" }.each do |name, text|
+      workflow(name, text)
+    end
+    init
 
-    assert_includes init.last, "days: 0.5"
+    assert_includes cop, "workflows: [\".github/workflows/test.yml\"]\n"
   end
 
-  def test_reads_inputs_that_a_yaml_alias_gives
-    workflow("build-cop.yml", BUILD_COP.sub("days: 0.5", "days: &days 0.5\n    env:\n      DAYS: *days"))
+  def test_refuses_a_workflow_of_cutters_that_it_cant_read
+    workflow("ci.yml", "x: [\n  # setdef/Cutter/.github/workflows/prepare.yml\n")
 
-    assert_includes init.last, "days: 0.5"
+    assert_match(%r{\Acutter: can't read \.github/workflows/ci\.yml: it is not YAML}, init[2])
   end
 
-  def test_asks_nothing_of_a_repository_whose_workflows_call_cutter
-    add("gems/invoice/CHANGELOG.md" => "# Changelog\n")
-    tag("invoice/v0.1.0")
-    workflow("ci.yml", RELEASE.sub(/ +changelog: docs.*\n/, ""))
+  def test_reads_no_workflow_that_is_a_symbolic_link
+    add(".github/workflows/keep" => "", "elsewhere/ci.yml" => "on: push\n")
 
-    assert_equal [0, ""], init("--no-input").values_at(0, 2)
+    assert_equal [2, "", "cutter: .github/workflows/ci.yml is a symbolic link, or is in a folder that is one, and " \
+                         "cutter init reads no workflow through one\n"],
+                 linked(".github/workflows/ci.yml" => "elsewhere/ci.yml")
   end
 
-  def test_refuses_an_answer_the_workflows_give
-    workflow("ci.yml", RELEASE)
+  def test_writes_no_file_through_a_folder_that_is_a_symbolic_link
+    add("elsewhere/keep" => "")
 
-    assert_equal [2, "", "cutter: .github/workflows/ci.yml calls Cutter's release or version workflow, whose inputs " \
-                         "say what the repository releases; leave out --changelog and --package\n", nil],
-                 init("--changelog", "CHANGELOG.md")
+    assert_equal [2, "", "cutter: can't write .config/cutter.yml: .config is a symbolic link, or is in one\n"],
+                 linked(".config" => "elsewhere")
   end
 
-  def test_reads_no_job_that_calls_another_repositorys_workflow
-    workflow("ci.yml", RELEASE.gsub("setdef/Cutter/", "acme/Cutter/").gsub("uses: setdef", "uses: ./x"))
+  private
 
-    assert_equal "#{SCHEMA}{}\n", init.last
-  end
-
-  def test_reads_cutters_name_in_any_case
-    workflow("build-cop.yml", BUILD_COP.sub("setdef/Cutter", "SetDef/cutter"))
-
-    assert_includes init.last, "days: 0.5"
+  def linked(links)
+    open_repository do |root|
+      SymbolicLinks.make(root, links)
+      cutter("init", "-C", root)
+    end
   end
 end

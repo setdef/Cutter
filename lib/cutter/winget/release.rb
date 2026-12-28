@@ -9,7 +9,7 @@ module Cutter
       def self.read(listed, prefix)
         # A pre-release never goes to WinGet.
         tag = listed.fetch("tag_name")
-        version = tag[/\A#{Regexp.escape(prefix)}v?(\d+\.\d+\.\d+)\z/, 1]
+        version = tag[/\A#{Regexp.escape(prefix)}v(\d+\.\d+\.\d+)\z/, 1]
         new(tag, Version.parse(version), Time.iso8601(listed.fetch("published_at"))) if version
       end
 

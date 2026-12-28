@@ -4,7 +4,7 @@ require "test_helper"
 require "cutter/tag"
 
 class TagPrereleaseTest < Minitest::Test
-  BETA = Cutter::TagForm.new(versions: Cutter::TagForm::WITH_PRERELEASE)
+  BETA = Cutter::PrereleaseForm.new
 
   def test_is_a_prerelease_for_a_version_with_a_prerelease_part
     assert_predicate Cutter::Tag.new("v2.0.0-beta.1", "", BETA), :prerelease?

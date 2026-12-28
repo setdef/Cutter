@@ -10,11 +10,15 @@ module Cutter
       # takes for a line break.
       RAW = /[\u007f-\u009f\u2028\u2029\ufeff\ufffe\uffff]/
 
+      # A workflow's name or file that YAML reads as the string it is without
+      # quotes.
+      PLAIN = /\A[A-Z][A-Za-z]*(?: [A-Za-z]+)*\z|\A[\w-]+\.ya?ml\z/
+
       def self.mapping(values, indent) = values.flat_map { |key, value| entry("#{indent}#{key}:", value, indent) }
 
       def self.entry(head, value, indent)
         case value
-        when Hash then value.empty? ? ["#{head} {}"] : [head, *mapping(value, "#{indent}  ")]
+        when Hash then [head, *mapping(value, "#{indent}  ")]
         when Array then list(head, value, indent)
         else ["#{head} #{scalar(value)}"]
         end
@@ -32,6 +36,8 @@ module Cutter
       end
 
       def self.scalar(value) = value.is_a?(String) ? quoted(value) : value.to_s
+
+      def self.word(text) = PLAIN.match?(text) ? text : quoted(text)
 
       def self.quoted(text)
         # YAML 1.1 and 1.2 both read a JSON string as the same string.

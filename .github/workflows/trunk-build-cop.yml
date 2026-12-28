@@ -16,13 +16,9 @@ jobs:
   build-cop:
     name: Build cop
     uses: ./.github/workflows/build-cop.yml
-    # With revert: true the build cop pushes reverts and bisect/ branches
-    # (contents), runs failed jobs again and starts CI and this workflow
-    # (actions), and files issues (issues).
     permissions:
       contents: write
       actions: write
       issues: write
     with:
-      revert: true
-      watch: true
+      workflow: ci.yml

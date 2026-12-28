@@ -9,9 +9,10 @@ class NpmAccountNextsTest < NpmChannelTestCase
 
   def test_says_by_when_to_release_after_it_set_a_package_up
     npm_has("invoice" => nil)
+    built({ name: "invoice" })
     day = (Time.now + (2 * 24 * 60 * 60)).strftime("%Y-%m-%d")
 
-    assert_includes carried("invoice").nexts(true).first, "Next, release a version by #{day} "
+    assert_includes carried("invoice").closing.done.first, "Next, release a version by #{day} "
   end
 
   def test_gives_no_date_when_npm_trusted_the_workflow_before
@@ -19,13 +20,13 @@ class NpmAccountNextsTest < NpmChannelTestCase
     npm_says("trust list" => [LISTED])
     stand_in.on("GET /invoice?write=true", { "versions" => { "1.0.0" => FROM_OURS } })
 
-    assert_equal Cutter::NpmAccount::Plan::KEPT, carried("invoice").nexts(true).first
+    assert_equal Cutter::NpmAccount::Plan::KEPT, carried("invoice").closing.done.first
   end
 
   def test_says_to_run_it_again_after_a_package_that_npm_refused
     npm_has("invoice" => nil)
 
-    assert_equal [Cutter::NpmAccount::Plan::AGAIN], plan("invoice").nexts(false)
+    assert_equal [Cutter::NpmAccount::Plan::AGAIN], plan("invoice").closing.again
   end
 
   private

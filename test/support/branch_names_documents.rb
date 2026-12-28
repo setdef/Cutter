@@ -17,7 +17,7 @@ module BranchNamesDocuments
             "1.0.0", "invoice/v1.0.0", "v2.0.0-beta.1"].freeze
 
   USABLE = [*TAKEN_BY_GIT.flat_map { ["trunk: #{it.dump}\n", "stable: #{it.dump}\n"] },
-            "trunk: main\nstable: production\n", "title: Invoice\ntrunk: stable\nstable: trunk\n"].freeze
+            "trunk: main\nstable: production\n", "changelog: a.md\ntrunk: stable\nstable: trunk\n"].freeze
   UNUSABLE = [*(REFUSED_BY_GIT + NEEDED).flat_map { ["trunk: #{it.dump}\n", "stable: #{it.dump}\n"] },
               "trunk: 1.0\n", "trunk: null\n", "stable: [main]\n"].freeze
 end

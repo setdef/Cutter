@@ -220,6 +220,9 @@ module Cutter
       # had before. One request for each page of 100 files.
       def changed_files: (String commit) -> BuildCop::ChangedFiles
 
+      # Returns the newest commits in the history of `head`, itself first.
+      def recent_commits: (String head) -> Array[BuildCop::Commit]
+
       private def history: () -> HistoryBetween
     end
 
@@ -242,21 +245,6 @@ module Cutter
       private def entry: (String path, String mode, String bytes) -> Hash[Symbol, String]
       private def contents: (String bytes) -> Hash[Symbol, String]
       private def post: (String path, **untyped body) -> String
-    end
-
-    # The requests that read or make one commit of a repository.
-    module CommitReads : Repository
-      # Makes a commit on `parent`, as NewCommit#create does, and returns its
-      # full SHA.
-      def create_commit: (String parent, String message, Hash[String, [String, String]] files) -> String
-
-      # Returns the commit whose full SHA is `sha`, with its message and the
-      # SHA of each parent, from git's commit object. One request.
-      def commit: (String sha) -> CommitObject
-
-      # Returns each entry of the tree of the commit `commit`, as
-      # TreeListing#entries gives them. One request.
-      def entries: (String commit) -> Hash[String, TreeEntry]?
     end
 
     # A workflow's runs for one commit.
@@ -293,13 +281,18 @@ module Cutter
       # request for each page.
       def runs_of: (String workflow, String commit) -> Array[SeenRun]
 
+      # Returns how the newest run that ended of the workflow `workflow` went on
+      # the branch named `branch`: `:passed`, `:failed`, or nil.
+      def verdict_on: (String workflow, String branch) -> Symbol?
+
+      private def newest_runs: (String workflow, String branch) -> Array[Hash[String, untyped]]
+
       @run_id: String
     end
 
     # The repository and the CI run a release is for, on GitHub: Cutter's
     # _GitHub, over a Connection.
     class Client < Repository
-      include CommitReads
       include Comparisons
       include HistoryReads
       include RunQuestions
@@ -788,7 +781,24 @@ module Cutter
 
       private def id: () -> Integer
       private def time: (String field) -> Time?
-      private def ending: () -> BuildCop::RedJob::ending
+    end
+
+    # How a job that left its run red ended.
+    class JobEnding
+      # The name of the step that says GitHub failed Cutter's release job.
+      LEFT: String
+
+      # Reads `json`, GitHub's job object.
+      def initialize: (Hash[String, untyped] json) -> void
+
+      # Returns `:failed`, `:canceled`, or `:stranded` for a job that never got a
+      # runner, or that GitHub failed.
+      def kind: () -> BuildCop::RedJob::ending
+
+      @json: Hash[String, untyped]
+      @steps: Array[Hash[String, untyped]]
+
+      private def left?: () -> bool
     end
 
     # The jobs of one run, on its latest attempt.
@@ -869,11 +879,6 @@ module Cutter
     # The questions about where a commit stands that Cutter asks of GitHub's
     # compare endpoint.
     module Comparisons : Repository
-      # Returns true when the commit `commit` comes before the commit or
-      # branch `descendant` in its history, and is not the same commit, as
-      # Comparison#place says. One request.
-      def ancestor?: (String commit, String descendant) -> bool
-
       # Returns where the commit `commit` stands beside the commit `other`, as
       # Comparison#place says. One request.
       def place: (String commit, String other) -> place?
@@ -946,6 +951,10 @@ module Cutter
       # each file it renames had before. One request for each page of 100
       # files.
       def changed_files: (String commit) -> BuildCop::ChangedFiles
+
+      # Returns the newest commits in the history of `head`, itself first. One
+      # request, for 100 commits at most.
+      def recent: (String head) -> Array[BuildCop::Commit]
 
       @connection: Connection
       @repository: String
@@ -1186,6 +1195,9 @@ module Cutter
 
     # The files of a commit's tree, through GitHub's trees endpoint.
     class TreeListing
+      # The mode git gives a symbolic link.
+      LINK: String
+
       # Lists the trees of the repository whose API path is `repository`,
       # such as `repos/acme/invoice`, through `connection`.
       def initialize: (Connection connection, String repository) -> void
@@ -1197,16 +1209,9 @@ module Cutter
       # request fails. One request.
       def paths: (String commit) -> Array[String]?
 
-      # Returns each entry of the tree of the commit `commit`, a full SHA,
-      # at any depth, keyed by its path from the repository's root: every
-      # file, folder, symbolic link, and submodule. Returns nil when GitHub
-      # cuts the listing short, as `paths` does. Raises Error when the
-      # request fails. One request.
-      def entries: (String commit) -> Hash[String, TreeEntry]?
-
-      # Returns the entry that `json`, one item of a listing's `tree`,
-      # describes.
-      def self.entry: (Hash[String, untyped] json) -> TreeEntry
+      # Returns true when `entry`, one item of a listing's `tree`, is a file,
+      # and false for a folder, a symbolic link, or a submodule.
+      def self.file?: (Hash[String, untyped] entry) -> bool
 
       @connection: Connection
       @repository: String
@@ -1341,16 +1346,14 @@ module Cutter
     # A GitHub App's installation on the caller's repository, which mints the
     # token Cutter takes a step with where GitHub refuses the run's token.
     class Installation
-      # The permissions a token is asked for: Contents and Workflows, write.
-      PERMISSIONS: Hash[Symbol, String]
-
       # The installation of `app` on the repository `repository`, as
       # `acme/invoice`, through the API at `api_url`. Writes each request's
       # method and URL to `log`, never the key or a token.
-      def initialize: (App app, String api_url, String repository, IO | StringIO log) -> void
+      def initialize: (App app, String api_url, String repository, IO | StringIO log,
+                       ?permissions: Hash[Symbol, String]) -> void
 
       # Asks GitHub for the App's installation on the repository, and then for
-      # a token of it, for that repository alone, with PERMISSIONS, each with
+      # a token of it, for that repository alone, with `permissions`, each with
       # a JSON Web Token of the App, and returns the token. GitHub's
       # installation tokens expire one hour after they are made. Raises
       # Rejected, naming the request but nothing GitHub answered, when GitHub
@@ -1367,10 +1370,32 @@ module Cutter
 
       @app: App
       @api_url: String
-      @repository: String
+      @access: Access
       @log: IO | StringIO
 
       private def installation_id: (Connection signed) -> Integer
+    end
+
+    # The rights that a GitHub App's token is to have, on one repository.
+    class Access < Data
+      # What a token is asked for that pushes to a project: Contents and
+      # Workflows, write.
+      PUSHES: Hash[Symbol, String]
+
+      # The repository, as `acme/invoice`.
+      attr_reader repository: String
+
+      # Each permission, and `read` or `write`.
+      attr_reader permissions: Hash[Symbol, String]
+
+      # Holds the rights `permissions` on `repository`.
+      def self.new: (String repository, Hash[Symbol, String] permissions) -> Access
+
+      # Returns the path of the App's installation on the repository.
+      def path: () -> String
+
+      # Returns the request for such a token.
+      def body: () -> Hash[Symbol, untyped]
     end
 
     # A run's token of a GitHub App's installation, which Cutter takes a step
@@ -1581,9 +1606,6 @@ module Cutter
       # nothing new for a kind of requests that GitHub counts apart.
       def note: (RateLimit limit) -> void
 
-      # Keeps `requests` of what is left for later, and returns nil.
-      def keep: (Integer requests) -> nil
-
       # Returns true when `requests` are left beside those kept, or when GitHub
       # hasn't said how many are.
       def covers?: (Integer requests) -> bool
@@ -1743,18 +1765,6 @@ module Cutter
       private def status: () -> Integer
       private def success?: () -> bool
       private def missing?: () -> bool
-    end
-
-    # The keys by which GitHub's git server shows that it is GitHub's.
-    class HostKeys
-      # Asks for them through `connection`.
-      def initialize: (Connection connection) -> void
-
-      # Returns the lines that ssh takes as the hosts it knows. Raises Error
-      # when the request fails.
-      def lines: () -> String
-
-      @connection: Connection
     end
   end
 end

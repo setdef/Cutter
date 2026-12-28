@@ -17,8 +17,6 @@ module Cutter
     def repeats? = false
   end
 
-  class Unfetched < GitFailure; end
-
   class FetchDenied < GitFailure
     def repeats? = true
   end

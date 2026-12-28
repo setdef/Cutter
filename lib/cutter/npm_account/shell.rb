@@ -19,6 +19,9 @@ module Cutter
         @windows = windows
       end
 
+      # @dynamic url, home
+      attr_reader :url, :home
+
       def version
         out, = Open3.capture3(variables, "npm", "--version", chdir: @home.folder)
         out.strip
@@ -50,8 +53,8 @@ module Cutter
       end
 
       def say(words)
-        # The path of a placeholder's folder says nothing to a person.
-        shown = words.map { File.absolute_path?(it) ? "PLACEHOLDER" : it }
+        # Only the end of the path to a package says anything to a person.
+        shown = words.map { File.absolute_path?(it) ? File.basename(it) : it }
         @log.puts "Cutter: npm #{shown.join(' ')}, to #{@url}"
       end
     end

@@ -6,6 +6,7 @@ require_relative "../lib/cutter/checkout"
 class RecordCommit
   AUTHOR = "github-actions[bot]"
   EMAIL = Cutter::Checkout::IDENTITY.fetch("GIT_COMMITTER_EMAIL")
+  VERSION = /(?<=v)#{Cutter::CutterCommit::VERSION_TEXT}\z/
 
   def initialize(author, email, subject)
     @author = author
@@ -13,5 +14,9 @@ class RecordCommit
     @subject = subject
   end
 
-  def version = (Cutter::CutterCommit.new(@subject).recorded_version if @author == AUTHOR && @email == EMAIL)
+  def version = (tags.first.to_s[VERSION] if tags.one?)
+
+  private
+
+  def tags = @author == AUTHOR && @email == EMAIL ? Cutter::CutterCommit.new(@subject).dated_tags : []
 end

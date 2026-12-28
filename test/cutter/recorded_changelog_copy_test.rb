@@ -28,5 +28,9 @@ class RecordedChangelogCopyTest < RecordTestCase
 
   private
 
-  def recorded(markdown) = Cutter::RecordedChangelog.new(markdown, record.copy, ListedRelease::TIP)
+  def recorded(markdown)
+    copied = Cutter::CopiedRecord.new(tag: Cutter::Tag.new("v0.4.0"), date: Time.utc(2026, 11, 27), news: listed(""),
+                                      repository_url: "https://github.com/acme/invoice")
+    Cutter::RecordedChangelog.new(markdown, copied, ListedRelease::TIP)
+  end
 end

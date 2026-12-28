@@ -29,36 +29,14 @@ class CannedRelease
     @stand_in.on("GET #{REPO}/git/tags/#{'a' * 40}", { object: { type:, sha: } })
   end
 
-  def jobs(*jobs)
-    @stand_in.on(JOBS, { jobs: jobs.map { |id, name, conclusion| { id:, name:, conclusion: } } })
-  end
-
   def artifacts(name, count)
     artifacts = Array.new(count) { |index| { id: index + 1, name: } }
     @stand_in.on("GET #{REPO}/actions/runs/7/artifacts?#{URI.encode_www_form(name:)}",
                  { total_count: count, artifacts: })
   end
 
-  def release(tag_type) = release_of(tag_type, "invoice-0.4.0.gem", "SHA256SUMS")
-
-  def release_of(tag_type, *names)
-    # Publishes the files `names`, none for no names.
-    tag(tag_type)
-    tag_target("commit", InvoiceRepository::TAGGED)
-    jobs([1, "test", "success"], [9, "release / release", nil])
-    history
-    publishing(*names)
-  end
-
   def compare(base, head)
     @stand_in.on("GET #{REPO}/compare/#{base}...#{head}?per_page=1", { status: "ahead" })
-  end
-
-  def history
-    compare(InvoiceRepository::TAGGED, "trunk")
-    compare(InvoiceRepository::RELEASED, InvoiceRepository::TAGGED)
-    @stand_in.on("GET #{REPO}/releases/tags/v0.3.2", { id: 4 })
-    tags_and_changelogs
   end
 
   def tags_and_changelogs(held = InvoiceRepository::HELD)

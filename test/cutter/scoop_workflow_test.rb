@@ -10,7 +10,7 @@ class ScoopWorkflowTest < Minitest::Test
 
   NAME = "scoop"
   MANAGER = "Scoop"
-  KEY = "bucket-key"
+  PUSHES = "scoop"
   RECIPE = "manifest"
 
   def test_files_issues_and_checks_with_the_pwsh_of_githubs_runner

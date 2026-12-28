@@ -26,12 +26,6 @@ class BuildCopCommandIssuesTest < BuildCopIssuesTestCase
     assert_match(/^::error::\*\*trunk\*\*/, out.string)
   end
 
-  def test_files_nothing_and_reads_no_issues_with_revert_false
-    command(ISSUES.merge("CUTTER_REVERT" => "false"))
-
-    assert_equal [[], 0], [tracker.changes, tracker.lists]
-  end
-
   def test_fails_as_before_with_issues_off
     assert_equal [1, []], [command(ISSUES.merge("CUTTER_ISSUES" => "false")), tracker.changes]
   end

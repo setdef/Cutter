@@ -18,8 +18,6 @@ module Cutter
 
     def problem = @changelog.problem
 
-    def doubt(changelog) = @match.doubt(@records.fetch(0).tag, changelog).taken
-
     def to_s = @changelog.rewritten([unreleased, *@records.map(&:section)], footer)
 
     private

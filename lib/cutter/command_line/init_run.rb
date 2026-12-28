@@ -1,23 +1,23 @@
 # frozen_string_literal: true
 
-require_relative "draft"
-require_relative "init_answer"
-require_relative "layout_choice"
-require_relative "local_trunk"
-require_relative "named_choice"
-require_relative "outcomes"
+require_relative "cop_lines"
+require_relative "init_json"
+require_relative "init_settings"
+require_relative "init_text"
+require_relative "job_lines"
 require_relative "repository"
-require_relative "target_choice"
-require_relative "usable_text"
+require_relative "set_up"
+require_relative "shown_set_up"
+require_relative "test_workflow"
 require_relative "usage_error"
-require_relative "workflow_calls"
+require_relative "written_file"
 
 module Cutter
   module CommandLine
     class InitRun
       def self.for(build)
         lambda do |operands, options, console|
-          raise UsageError, "init takes no FILE; name the file to write with --config FILE" if operands.any?
+          raise UsageError, "init takes no FILE; name your workflow with --workflow FILE" if operands.any?
 
           new(options, console, build)
         end
@@ -26,30 +26,40 @@ module Cutter
       def initialize(options, console, build)
         @options = options
         @console = console
-        @build = build
-        @repository = Repository.new(options.directory, console.trace(options), "init")
+        trace = console.trace(options)
+        @repository = Repository.new(options.directory, trace, "init")
+        @pin = build.pin(trace)
       end
 
       def answer
-        target = TargetChoice.new(@options, @repository).target
-        draft = drafted
-        InitAnswer.new(draft, put(target, draft)).write(@console.out, @options)
+        # Every question and check comes before the first file.
+        made = set_up
+        made.put
+        made.tell(view)
         0
       end
 
       private
 
-      def put(target, draft)
-        Outcomes.of(@options, target.name, UsableText.new(draft, target).to_s).tap { it.put(target) }
+      def view
+        out = @console.out
+        @options.format == "json" ? InitJson.new(out) : InitText.new(out, @options.quiet?)
       end
 
-      def drafted
-        Draft.new(WorkflowCalls.new(@repository.root), choice, @build.pin(@console.trace(@options)))
+      def root = @repository.root
+
+      def set_up
+        # What the settings need of a person comes before what the workflow
+        # does.
+        answers = @options.answers
+        settings = InitSettings.new(answers, @repository, @pin.schema)
+        file = settings.file(@console)
+        with(file, TestWorkflow.new(root, settings.trunk, @console, answers).file)
       end
 
-      def choice
-        NamedChoice.new(LayoutChoice.new(@options.answers, @repository, @console),
-                        LocalTrunk.new(@repository.branches))
+      def with(settings, workflow)
+        build_cop = WrittenFile.new(root, CopLines::NAME, CopLines.new(@pin, workflow).text)
+        (@options.dry_run? ? ShownSetUp : SetUp).new([settings, build_cop], JobLines.new(@pin, workflow))
       end
     end
   end

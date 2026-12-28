@@ -9,9 +9,9 @@ class LintOutputTest < LintTestCase
   end
 
   def test_writes_each_problem_and_no_count_when_quiet
-    add(SETTINGS => "title: 3\n")
+    add(SETTINGS => "trunk: 3\n")
 
-    assert_equal [1, ".config/cutter.yml:1:1: title is not a string\n", ""], lint("--quiet")
+    assert_equal [1, ".config/cutter.yml:1:1: trunk is not a string\n", ""], lint("--quiet")
   end
 
   def test_counts_the_files_with_problems
@@ -22,9 +22,9 @@ class LintOutputTest < LintTestCase
   end
 
   def test_takes_its_options_before_the_command
-    add(SETTINGS => "title: 3\n")
+    add(SETTINGS => "trunk: 3\n")
 
-    assert_equal [1, ".config/cutter.yml:1:1: title is not a string\n", ""], options_first("-q")
+    assert_equal [1, ".config/cutter.yml:1:1: trunk is not a string\n", ""], options_first("-q")
   end
 
   def test_shows_the_git_command_it_runs_with_debug

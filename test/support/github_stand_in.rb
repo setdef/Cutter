@@ -60,8 +60,6 @@ class GitHubStandIn
 
   def limit(line, status, headers) = give(line, Answer.new(status, JSON.generate({}), headers))
 
-  def refuse(line, token) = @answers.refuse(line, token)
-
   def give(line, answer) = @answers[line] = answer
 
   def raw(line, bytes)

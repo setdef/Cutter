@@ -1,33 +1,27 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require "json"
-require "support/connect_recipes_test_case"
+require "support/guard_test_case"
 
-class RecipesGuardHalfTest < ConnectRecipesTestCase
-  ENVIRONMENT = "repos/acme/invoice/environments/homebrew"
-  POLICIES = "#{ENVIRONMENT}/deployment-branch-policies".freeze
-  RULE = "api --method POST #{POLICIES} --input -".freeze
-
+class RecipesGuardHalfTest < GuardTestCase
   def setup
     super
     # Every branch can use the environment, and GitHub refuses its last rule.
-    hub.say("api --method GET #{ENVIRONMENT}", '{"deployment_branch_policy":null}')
+    there
     hub.say(RULE, '{"id":5}')
     hub.refuse(RULE, '"tag"')
   end
 
   def test_takes_back_what_it_did_to_it
-    connect
+    problem
 
-    assert_equal ["api --method DELETE #{POLICIES}/5"] * 2, hub.asked.grep(/DELETE .*environments/)
-    assert_nil JSON.parse(hub.given("api --method PUT #{ENVIRONMENT} --input -")).fetch("deployment_branch_policy")
+    assert_equal ["api --method DELETE #{ENVIRONMENT}/deployment-branch-policies/5"] * 2, hub.asked.grep(/DELETE/)
+    assert_nil sent(PUT).fetch("deployment_branch_policy")
   end
 
-  def test_stores_nothing_there
-    connect
+  def test_takes_no_secret_there
+    problem
 
-    refute_includes hub.asked, ConnectedOwner::SET
-    assert_includes out, "HOMEBREW_TAP_KEY: not stored, since the environment homebrew isn't limited to some branches"
+    refute_predicate self, :stored?
   end
 end

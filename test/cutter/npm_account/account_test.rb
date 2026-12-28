@@ -41,8 +41,8 @@ class NpmAccountAccountTest < Minitest::Test
   private
 
   def asked(answers)
-    shell = FakeShell.new({ "publish" => answers })
-    reply = Cutter::NpmAccount::Account.new(shell, @home, Confirmation.new("123456")).ask("publish", "a")
+    shell = FakeShell.new({ "publish" => answers }).at("https://npm", @home)
+    reply = Cutter::NpmAccount::Account.new(shell, Confirmation.new("123456")).ask("publish", "a")
     [reply.done?, shell.asked, @home.done]
   end
 end

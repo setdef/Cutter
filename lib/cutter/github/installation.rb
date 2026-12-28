@@ -1,18 +1,16 @@
 # frozen_string_literal: true
 
+require_relative "access"
 require_relative "connection"
 require_relative "error"
 
 module Cutter
   module GitHub
     class Installation
-      # What Cutter pushes with the App's token, and no more.
-      PERMISSIONS = { contents: "write", workflows: "write" }.freeze
-
-      def initialize(app, api_url, repository, log)
+      def initialize(app, api_url, repository, log, permissions: Access::PUSHES)
         @app = app
         @api_url = api_url
-        @repository = repository
+        @access = Access.new(repository, permissions)
         @log = log
       end
 
@@ -21,18 +19,16 @@ module Cutter
       def mint
         signed = connection(@app.signed)
         id = installation_id(signed)
-        # Without `repositories`, GitHub gives a token for every repository
-        # the installation reaches.
-        body = { repositories: [@repository.split("/").last], permissions: PERMISSIONS }
         # GitHub refuses an App that isn't installed on the repository, or a
         # key it doesn't know, the same way in every run.
-        signed.request("POST", "app/installations/#{id}/access_tokens", body:).rejecting.json.fetch("token")
+        path = "app/installations/#{id}/access_tokens"
+        signed.request("POST", path, body: @access.body).rejecting.json.fetch("token")
       end
 
       private
 
       def installation_id(signed)
-        path = "repos/#{@repository}/installation"
+        path = @access.path
         answer = signed.request("GET", path).rejecting.json
         id = answer["id"] if answer.is_a?(Hash)
         return id if id.is_a?(Integer) && id.positive?

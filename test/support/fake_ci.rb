@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "cutter/build_cop/changed_files"
 require "cutter/build_cop/commit"
 require "support/held_ci"
 
@@ -13,6 +14,7 @@ class FakeCI
   Created = Data.define(:branch, :commit)
   AppCreated = Data.define(:branch, :commit)
   Deleted = Data.define(:branch)
+  Branch = Data.define(:commit)
 
   attr_reader :requests
 
@@ -28,9 +30,16 @@ class FakeCI
 
   def problem = nil
 
-  def file(_path, _commit) = nil
+  def file(_path, _commit) = @held.settings
+
+  def branch(name)
+    # A test of a renamed branch gives the names of those that are there.
+    Branch.new((name if held.names.include?(name)))
+  end
 
   def app? = @held.app
+
+  def tags = @held.tags
 
   def runs(workflow, since)
     @requests << Listed.new(workflow, since)
@@ -45,15 +54,12 @@ class FakeCI
 
   def commits(base, head)
     @requests << :commits
-    after = after(base)
-    # A head that isn't after the base has no commits the base lacks.
-    tip = tips.fetch(head, head)
-    after.take((after.index { it.sha == tip } || -1) + 1)
+    @held.between(base, head)
   end
 
   def changed_files(commit)
     @requests << :changed_files
-    @held.changed(commit)
+    Cutter::BuildCop::ChangedFiles.new(@held.files.fetch(commit, []))
   end
 
   def rerun_failed_jobs(run) = @requests << Rerun.new(run)
@@ -65,8 +71,4 @@ class FakeCI
   private
 
   attr_reader :held
-
-  def after(base) = @held.trunk.drop_while { it.sha != base }.drop(1)
-
-  def tips = { "trunk" => @held.trunk.last.sha }
 end

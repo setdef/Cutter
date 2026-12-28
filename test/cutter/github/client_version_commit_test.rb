@@ -21,7 +21,7 @@ class GitHubClientVersionCommitTest < ClientTestCase
   def test_finds_a_version_commit_before_the_commits_after_its_parent
     compare(LATER, "diverged")
 
-    assert client.ancestor?(WRITTEN, LATER)
+    assert_equal :before, client.place(WRITTEN, LATER)
   end
 
   def test_finds_a_version_commit_in_the_history_of_none_of_them
@@ -30,17 +30,17 @@ class GitHubClientVersionCommitTest < ClientTestCase
     refute client.in_history?(WRITTEN, LATER)
   end
 
-  def test_finds_a_version_commit_is_not_before_its_parent
+  def test_finds_a_version_commit_over_its_parent
     compare(PASSED, "behind")
 
-    refute client.ancestor?(WRITTEN, PASSED)
+    assert_equal :over, client.place(WRITTEN, PASSED)
   end
 
   def test_finds_a_version_commit_is_not_before_a_commit_of_a_history_without_its_parent
     @fork = "0" * 40
     compare(LATER, "diverged")
 
-    refute client.ancestor?(WRITTEN, LATER)
+    assert_nil client.place(WRITTEN, LATER)
   end
 
   def test_finds_a_version_commit_on_the_branch_that_went_on_from_its_parent

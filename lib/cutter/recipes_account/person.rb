@@ -2,8 +2,6 @@
 
 require_relative "../command_line/prompt"
 require_relative "../command_line/refusal"
-require_relative "../command_line/relayed"
-require_relative "allowing"
 require_relative "login"
 
 module Cutter
@@ -17,22 +15,10 @@ module Cutter
         @gh = hub
       end
 
-      def agree(owner)
+      def agree
         @prompt.check("your yes")
         Login.check(@gh)
-        CommandLine::Relayed.refusing { keyed(owner) }
         raise CommandLine::Refusal, NO unless @prompt.line(ASKED).strip.match?(/\Ay(?:es)?\z/i)
-      end
-
-      private
-
-      def keyed(owner)
-        # GitHub tells an organization's owners alone, and says nothing of a
-        # person's account, which allows deploy keys.
-        found = @gh.api("GET", "orgs/#{owner}").found
-        return unless found && found["deploy_keys_enabled_for_repositories"] == false
-
-        raise CommandLine::Refusal, "#{owner} doesn't allow deploy keys, so nothing changed; #{Allowing.at(owner)}"
       end
     end
   end

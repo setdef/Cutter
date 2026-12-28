@@ -7,40 +7,151 @@ module Cutter
       # The file name of Cutter's workflow that publishes to npm.
       CALLED: String
 
-      # Asks GitHub's API at `github` and the registry at `npm`, through the
-      # npm that `shell` runs.
-      def initialize: (?github: String, ?npm: String, ?shell: _Npm) -> void
+      # Raises CommandLine::Refusal for the first of `words` that names no package.
+      def self.check: (Array[String] words) -> void
 
-      # Returns the plan for the packages that Selection chooses by `words`.
-      # Raises CommandLine::Refusal as Selection#chosen, Stay#initialize, and
-      # `project` do, and for a request that failed.
+      # Asks GitHub's API at `github` and the registry at `npm`, through the
+      # npm that `shell` runs and the gh that `program` names.
+      def initialize: (?github: String, ?npm: String, ?shell: _Npm, ?program: String) -> void
+
+      # Returns the plan for the packages named by `words`, or for those of the
+      # newest release. Raises CommandLine::Refusal for a word that names no
+      # package, as RecipesAccount::Gate, Stay#initialize, and `project` do, and
+      # for a request that failed.
       def plan: (Array[String] words, CommandLine::ConnectProject project) -> Plan
 
       @github: String
       @npm: String
       @shell: _Npm
+      @program: String
 
       private def workflow: (CommandLine::ConnectProject project, CommandLine::ConnectedJob job) -> Workflow
+      private def opened: (CommandLine::ConnectProject project, CommandLine::ConnectedJob job) -> RecipesAccount::Gate
+      private def shell: (CommandLine::ConnectProject project) -> Shell
     end
 
     # One run's dealings with npm.
     class Visit
-      # Talks to the registry at `url`, to the person through `console`, and
-      # to the npm that `npm` makes a Shell for.
-      def initialize: (String url, CommandLine::Console console, _Npm npm) -> void
+      # Sets up packages of `project` through `shell`, the person's npm, and
+      # `gate`, which reaches GitHub.
+      def initialize: (CommandLine::ConnectProject project, Shell shell, RecipesAccount::Gate gate) -> void
 
       # Returns the plan that has npm trust `workflow` for the packages in
-      # `chosen`. Raises as Stay#initialize does, and for a request that
+      # `names`, or for each that the newest release's run built. Raises as
+      # Stay#initialize and BuiltRelease#packages do, and for a request that
       # failed.
-      def plan: (Chosen chosen, Workflow workflow) -> Plan
+      def plan: (Array[String] names, Workflow workflow) -> Plan
 
-      @url: String
-      @console: CommandLine::Console
-      @home: Home
+      @project: CommandLine::ConnectProject
       @shell: Shell
+      @gate: RecipesAccount::Gate
 
+      private def console: () -> CommandLine::Console
       private def err: () -> (IO | StringIO)
       private def account: () -> Account
+      private def builds: (Workflow workflow) -> FirstBuilds
+    end
+
+    # The packages that the runs of a project's newest releases built.
+    class BuiltRelease
+      # Gets the packages of `projects` from `runs`, and keeps them in `home`.
+      def initialize: (ReleaseRuns runs, Home home, Array[Project] projects) -> void
+
+      # Returns the packages of each project's newest release, those that another
+      # needs first. Raises as ReleaseRuns#newest and #download do.
+      def packages: () -> Array[Npm::Package]
+
+      @runs: ReleaseRuns
+      @home: Home
+      @projects: Array[Project]
+
+      private def built: (String tag) -> Npm::Artifact
+    end
+
+    # The runs that made a repository's releases.
+    class ReleaseRuns
+      # What to say before the first release, with the repository at `%s`.
+      NONE: String
+
+      # What Cutter's commit says of the run that made it.
+      RUN: Regexp
+
+      # What to say when GitHub no longer has the artifact.
+      GONE: String
+
+      # Reads GitHub through `hub`, for `repository`, whose runs upload
+      # `artifact`.
+      def initialize: (RecipesAccount::_Gh hub, String repository, String artifact) -> void
+
+      # The name of the artifact.
+      attr_reader artifact: String
+
+      # Returns each of `projects` that has a release, with the tag of its newest.
+      # Raises CommandLine::Refusal when none has.
+      def newest: (Array[Project] projects) -> Array[[Project, String]]
+
+      # Returns the ID of the run that released `tag`. Raises Unpublishable when
+      # GitHub shows none.
+      def of: (String tag) -> String
+
+      # Puts the artifact of that run in `folder`. Raises Unpublishable when GitHub
+      # doesn't have it.
+      def download: (String tag, String folder) -> void
+
+      @gh: RecipesAccount::_Gh
+      @repository: String
+      @runs: Hash[String, String]
+
+      private def tagged: (Array[Project] projects) -> Array[[Project, String]]
+      private def asked: (String path) -> untyped
+      private def stated: (String tag) -> String?
+      private def pushed: (String tag) -> String
+    end
+
+    # The packages of the newest release, which npm gets as first versions.
+    class FirstBuilds
+      # Holds the packages of `release`, which runs of `repository` built.
+      def initialize: (BuiltRelease release, String repository) -> void
+
+      # Returns the name of each package.
+      def names: () -> Array[String]
+
+      # Returns the package `name`, or nil when none was built.
+      def named: (String name) -> Npm::Package?
+
+      # Returns why npm can't get `package`, such as a package it needs that npm
+      # didn't take, or nil.
+      def fault: (Npm::Package package) -> String?
+
+      # Notes that npm didn't take the package `name`.
+      def missed: (String name) -> void
+
+      @release: BuiltRelease
+      @repository: String
+      @missing: Array[String]
+    end
+
+    # Publishes the first version of packages that npm doesn't have.
+    class FirstVersions
+      # What to say of a package that npm shows only to some accounts.
+      RESTRICTED: String
+
+      # Publishes through `account`, to `registry`, the packages of `builds`.
+      def initialize: (Account account, Npm::Registry registry, FirstBuilds builds) -> void
+
+      # Returns the version of the package `name`, or nil when none was built.
+      def version: (String name) -> String?
+
+      # Publishes the package `name`. Returns nil, or what is wrong.
+      def put: (String name) -> String?
+
+      @account: Account
+      @registry: Npm::Registry
+      @builds: FirstBuilds
+
+      private def tried: (String name) -> String?
+      private def published: (Npm::Package package) -> String?
+      private def asked: (String command, String name, *String words) -> Reply
     end
 
     # What makes a Shell: Shell itself.
@@ -61,18 +172,18 @@ module Cutter
       # What to do after a package that npm refused.
       AGAIN: String
 
-      # Holds `project`, what npm will take releases from; `note`, where the
-      # packages come from, if anywhere; `tasks`, one for each package; and
-      # `stay`, the person's login.
-      def initialize: (String project, String? note, Array[Setup] tasks, Stay stay) -> void
+      # Holds `project`, what npm will take releases from; `environment`, the
+      # task that limits which runs may publish; `setups`, one for each package;
+      # and `stay`, the person's login.
+      def initialize: (String project, RecipesAccount::Task environment, Array[Setup] setups, Stay stay) -> void
 
       # The repository and the workflow that npm compares.
       attr_reader project: String
 
-      # One task for each package.
-      attr_reader tasks: Array[Setup]
+      # Returns the environment's task, and one for each package.
+      def tasks: () -> Array[RecipesAccount::Task | Setup]
 
-      # Returns where the packages come from, and what npm will ask for.
+      # Returns what the plan says of the login, and what npm will ask for.
       def notes: () -> Array[String]
 
       # Logs a stranger in.
@@ -81,11 +192,12 @@ module Cutter
       # Logs them out again, and deletes what npm kept.
       def close: () -> void
 
-      # Returns by when to release when each package is set up, given by
-      # `whole`, KEPT when each was before, and otherwise AGAIN.
-      def nexts: (bool whole) -> Array[String]
+      # Returns by when to release, or KEPT when each package was set up before,
+      # and AGAIN.
+      def closing: () -> CommandLine::Closing
 
-      @note: String?
+      @environment: RecipesAccount::Task
+      @setups: Array[Setup]
       @stay: Stay
 
       private def release: () -> String
@@ -105,10 +217,9 @@ module Cutter
       # What it says to one who isn't.
       LOGIN: String
 
-      # Asks npm at `shell` who the person is, where npm keeps its files in
-      # `home`. Writes to `err`. Raises CommandLine::Refusal when
-      # npm is missing or too old, and as Login.there? does.
-      def initialize: (Shell shell, Home home, IO | StringIO err) -> void
+      # Asks npm at `shell` who the person is. Writes to `err`. Raises
+      # CommandLine::Refusal when npm is missing or too old, and as Login.there? does.
+      def initialize: (Shell shell, IO | StringIO err) -> void
 
       # Returns KEPT or LOGIN.
       def note: () -> String
@@ -123,111 +234,28 @@ module Cutter
       def finish: () -> void
 
       @shell: Shell
-      @home: Home
       @now: Time
       @login: Login?
 
+      private def home: () -> Home
       private def recent: () -> void
     end
 
     # Makes the tasks of a run.
     class Setups
-      # Asks `registry` which packages npm has, and changes them through
-      # `account`.
-      def initialize: (Npm::Registry registry, Account account) -> void
+      # Asks `registry` which packages npm has, changes them through `account`,
+      # and publishes the first version of others from `builds`.
+      def initialize: (Npm::Registry registry, Account account, FirstBuilds builds) -> void
 
-      # Returns the setup of each package in `names`, for `workflow`.
+      # Returns the setup of each package in `names`, or of each that was built
+      # when there are none, for `workflow`.
       def of: (Array[String] names, Workflow workflow) -> Array[Setup]
 
       @registry: Npm::Registry
       @account: Account
+      @builds: FirstBuilds
 
-      private def candidates: (Array[String] names) -> Array[Candidate]
-    end
-
-    # The packages to set up.
-    class Chosen
-      # Returns the packages that `package` needs, and itself. Raises
-      # CommandLine::Refusal for a package that is closed.
-      def self.of: (Npm::Package | Npm::Manifest package) -> Chosen
-
-      # Returns the packages of all of `chosen`.
-      def self.all: (Array[Chosen] chosen) -> Chosen
-
-      # Holds the `names` of the packages, and a `note` for the person.
-      def initialize: (Array[String] names, ?String? note) -> void
-
-      # The name of each package.
-      attr_reader names: Array[String]
-
-      # Where the packages come from, or nil when a person gave them.
-      attr_reader note: String?
-
-      # Returns the same packages with a note that they are those of `place`.
-      def from: (String place) -> Chosen
-    end
-
-    # How the command learns which packages to set up.
-    class Selection
-      # The manifest at a repository's root.
-      MANIFEST: String
-
-      # Takes `words`, names or files of packages, or, without one, what
-      # `project` has.
-      def initialize: (Array[String] words, CommandLine::ConnectProject project) -> void
-
-      # Returns the packages. Raises CommandLine::Refusal for a word that is
-      # neither, and when the project has none or can't tell.
-      def chosen: () -> Chosen
-
-      @words: Array[String]
-      @project: CommandLine::ConnectProject
-
-      private def named: (String word) -> Chosen
-      private def found: () -> Chosen
-      private def stated: () -> Npm::Manifest?
-    end
-
-    # The packages that a project's build left in its folder.
-    class Built
-      # The folder where `fledge build` writes.
-      FOLDER: String
-
-      # What to do without any package.
-      NONE: String
-
-      # What to do with a folder that can't tell.
-      AGAIN: String
-
-      # Reads the folder of `project`.
-      def initialize: (CommandLine::ConnectProject project) -> void
-
-      # Returns the main package of the newest build, and its platforms'.
-      # Raises CommandLine::Refusal when there is none, when the build has
-      # packages that no main one needs, or when the project's files no
-      # longer have its name.
-      def chosen: () -> Chosen
-
-      @project: CommandLine::ConnectProject
-      @mains: Array[Npm::Package]
-
-      private def sole: () -> Npm::Package
-      private def old: (Npm::Package package) -> String
-    end
-
-    # The packages of every build that a folder still has.
-    class Builds
-      # Reads `folder`.
-      def initialize: (String folder) -> void
-
-      # Returns the packages with the highest version, or all of them when
-      # Cutter releases none of their versions. Raises Npm::Unreadable for a
-      # file that is no package.
-      def newest: () -> Array[Npm::Package]
-
-      @folder: String
-
-      private def packages: () -> Array[Npm::Package]
+      private def first: (String name) -> FirstVersions?
     end
 
     # The workflow that npm has to trust.
@@ -241,11 +269,14 @@ module Cutter
       # Its file name, such as `ci.yml`.
       attr_reader name: String
 
+      # The name of the artifact with the packages that its runs build.
+      attr_reader artifact: String
+
       # Returns the repository and the file name, for a person.
       def to_s: () -> String
 
       # Returns what npm compares: the repository, the file name, and the
-      # environment, empty for none.
+      # environment.
       def to_a: () -> Array[String]
 
       # Returns the options of `npm trust github` for it.
@@ -254,29 +285,15 @@ module Cutter
       @environment: String
     end
 
-    # A package to set up.
-    class Candidate
-      # The package `name`, which is `known` to npm or not.
-      def initialize: (String name, bool known) -> void
-
-      # The package's name.
-      attr_reader name: String
-
-      # Returns whether npm has the package.
-      def known?: () -> bool
-
-      @known: bool
-    end
-
     # The task that sets one package up.
     class Setup
-      # Puts a placeholder of `candidate` through `placeholders`, unless npm
-      # has it, and has npm trust `workflow` through `publishers`.
-      def initialize: (Candidate candidate, Workflow workflow, Placeholders placeholders,
-                       Publishers publishers) -> void
+      # Publishes the first version of `package` through `firsts`, which is nil
+      # when npm has the package, and has npm trust `workflow` through
+      # `publishers`.
+      def initialize: (String package, Workflow workflow, FirstVersions? firsts, Publishers publishers) -> void
 
-      # Returns the package's name.
-      def package: () -> String
+      # The package's name.
+      attr_reader package: String
 
       # Returns what #run will do.
       def todo: () -> String
@@ -291,35 +308,9 @@ module Cutter
       # Returns what holds once #run returned nil.
       def done: () -> String
 
-      @candidate: Candidate
       @workflow: Workflow
-      @placeholders: Placeholders
+      @firsts: FirstVersions?
       @publishers: Publishers
-
-      private def known?: () -> bool
-      private def trust: () -> String
-    end
-
-    # Puts placeholders on npm.
-    class Placeholders
-      # The problem of a package that npm shows only to some accounts.
-      RESTRICTED: String
-
-      # Publishes through `account` to `registry`, for the packages of
-      # `repository`.
-      def initialize: (Account account, Npm::Registry registry, String repository) -> void
-
-      # Publishes a placeholder of the package `name`, which `registry` doesn't
-      # show. Returns nil, RESTRICTED when npm shows it to the person, or what
-      # npm says is wrong.
-      def put: (String name) -> String?
-
-      @account: Account
-      @registry: Npm::Registry
-      @repository: String
-
-      private def published: (String name) -> String?
-      private def asked: (String command, String name, *String words) -> Reply
     end
 
     # The trusted publishers of packages.
@@ -400,18 +391,18 @@ module Cutter
 
     # A person's account at npm, which wants a second factor.
     class Account
-      # Runs npm through `shell`, keeps a code in `home` while npm reads it,
-      # and gets it from the person through `confirmation`.
-      def initialize: (Shell shell, Home home, Confirmation confirmation) -> void
+      # Runs npm through `shell`, in whose home a code is while npm reads it, and
+      # gets it from the person through `confirmation`.
+      def initialize: (Shell shell, Confirmation confirmation) -> void
 
       # Runs npm with `words`, and again once the person has confirmed, when
       # npm asks for that. Returns npm's last reply.
       def ask: (*String words) -> Reply
 
       @shell: Shell
-      @home: Home
       @confirmation: Confirmation
 
+      private def home: () -> Home
       private def confirmed: (Reply reply, Array[String] words) -> Reply
     end
 
@@ -501,6 +492,12 @@ module Cutter
       # file.
       def initialize: (String url, Home home, IO | StringIO log, ?windows: bool) -> void
 
+      # The registry's address.
+      attr_reader url: String
+
+      # Where npm keeps its files.
+      attr_reader home: Home
+
       # Returns npm's version. Raises CommandLine::Refusal with MISSING.
       def version: () -> String
 
@@ -512,8 +509,6 @@ module Cutter
       # did. The login is in the Home alone, and each later run uses it.
       def log_in: () -> bool?
 
-      @url: String
-      @home: Home
       @log: IO | StringIO
       @windows: bool
 

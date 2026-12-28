@@ -22,7 +22,5 @@ module Cutter
       # package's older line below 1.0.0 leaves the mark where it is.
       version&.stable? || super
     end
-
-    def uncalled(news, called) = "#{news} calls for #{lead}#{called}, not #{self}"
   end
 end

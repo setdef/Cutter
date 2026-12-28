@@ -9,7 +9,7 @@ class BuildCopCommandFetchDeniedTest < BuildCopIssuesTestCase
   SAME = "#{MESSAGE}; a later run gets the same answer until you put your setup right".freeze
 
   def test_files_the_setup_issue_for_a_fetch_github_denied_and_succeeds
-    assert_equal [0, ["The build cop's setup stops every run"]], [command(ISSUES), filed.map(&:title)]
+    assert_equal [0, ["The build cop can't run"]], [command(ISSUES), filed.map(&:title)]
   end
 
   def test_writes_the_denial_in_the_issue
@@ -28,10 +28,6 @@ class BuildCopCommandFetchDeniedTest < BuildCopIssuesTestCase
     command(ISSUES)
 
     assert_equal "action=none\ncommit=\nrun=\n", outputs
-  end
-
-  def test_fails_as_before_with_revert_false
-    assert_equal [1, []], [command(ISSUES.merge("CUTTER_REVERT" => "false")), tracker.changes]
   end
 
   def test_updates_the_open_setup_issue_rather_than_filing_another

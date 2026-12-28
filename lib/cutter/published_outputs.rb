@@ -4,20 +4,20 @@ require "json"
 
 module Cutter
   class PublishedOutputs
-    def self.releases(published)
-      # A later job of a repository of several packages looks a package's
-      # release up by its tag prefix, as a build looks up its version.
-      JSON.generate(published.to_h(&:entry))
+    # The outputs of a run that published no release, or several.
+    NOTHING = { commit: "", version: "", tag: "" }.freeze
+
+    def initialize(published)
+      @published = published
     end
 
-    def initialize(tagged)
-      @tagged = tagged
-    end
+    def said = @published.map { "Published the release #{it.tag} of #{it.commit}." }
 
     def to_h
-      { **@tagged.outputs, published: true, record: @tagged.recorded?, releases: PublishedOutputs.releases([@tagged]) }
+      sole = @published.one? ? @published.fetch(0).outputs : NOTHING
+      # A later job of a repository of several packages looks a package's
+      # release up by its tag prefix, as a build looks up its version.
+      { **sole, published: @published.any?, releases: JSON.generate(@published.to_h(&:entry)) }
     end
-
-    def said = "Published the release #{@tagged.tag} of #{@tagged.commit}."
   end
 end

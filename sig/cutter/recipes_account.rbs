@@ -8,107 +8,93 @@ module Cutter
     # The manifests of Scoop.
     SCOOP: Kind
 
-    # A kind of recipe: its channel, the input that gives its repository, the
-    # name of the repository where the input gives none, and what makes the
-    # shelf of a checkout.
+    # A package manager whose recipes are in a repository of the project's
+    # owner.
     class Kind < Data
-      # Returns the kind of `channel`, whose `names` are its input and its
-      # usual repository, and whose recipes are a `shelf`.
-      def self.of: (Recipes::Channel channel, Array[String] names, untyped shelf) -> Kind
-
-      # Holds the parts.
-      def self.new: (channel: Recipes::Channel, place: String, repository: String, shelf: ^(Checkout, Recipes::Project) -> Recipes::_Shelf) -> Kind
-
-      # What Cutter says of the package manager.
+      # The package manager, as the job knows it.
       attr_reader channel: Recipes::Channel
 
-      # The input that gives the repository, such as `tap`.
+      # The job's input that gives the repository, such as `tap`.
       attr_reader place: String
 
-      # The repository's name where the input gives none.
+      # The name that the repository usually has, such as `homebrew-tap`.
       attr_reader repository: String
 
-      # Makes the shelf of a checkout, for a project.
+      # Makes the shelf of recipes of a checkout, for a project.
       attr_reader shelf: ^(Checkout, Recipes::Project) -> Recipes::_Shelf
+
+      # Returns the kind for `channel`, with the input and the usual name of the
+      # repository in `names`, whose recipes `shelf` finds.
+      def self.of: (Recipes::Channel channel, Array[String] names, untyped shelf) -> Kind
+
+      # Holds the kind for `channel`, whose job gives the repository as `place`,
+      # by default `repository` of the project's owner, and whose recipes `shelf`
+      # finds.
+      def self.new: (channel: Recipes::Channel, place: String, repository: String,
+                     shelf: ^(Checkout, Recipes::Project) -> Recipes::_Shelf) -> Kind
 
       # Returns the package manager's name.
       def to_s: () -> String
 
-      # Returns the name of the workflow's job, and of the channel in `cutter
-      # connect`.
+      # Returns the name of its job.
       def job: () -> String
 
-      # Returns the file name of Cutter's workflow.
+      # Returns the file name of Cutter's workflow for it.
       def workflow: () -> String
-
-      # Returns the name of the workflow's secret.
-      def key: () -> String
-
-      # Returns the name that the project's secret has in Cutter's pages.
-      def secret: () -> String
     end
 
-    # What to set up: the project's and the recipes' repositories, the
-    # environment that keeps the secret, if any, and the secret's name.
+    # What to set up.
     class Setup < Data
-      # Holds the parts.
-      def self.new: (channel: Recipes::Channel, project: String, repository: String, environment: String, secret: String,
-                     unwritten: Array[String]) -> Setup
+      # What the plan says of who acts on GitHub.
+      CONSENT: String
 
-      # Why each release that gets no first recipe gets none.
-      attr_reader unwritten: Array[String]
-
-      # What Cutter says of the package manager.
+      # The package manager.
       attr_reader channel: Recipes::Channel
 
-      # The owner and name of the project's repository.
+      # The project's repository.
       attr_reader project: String
 
-      # The owner and name of the recipes' repository.
+      # The recipes' repository.
       attr_reader repository: String
 
-      # The environment that keeps the secret, or an empty String.
-      attr_reader environment: String
+      # The page on which its owner installs a GitHub App.
+      attr_reader installations: String
 
-      # The name of the project's secret.
-      attr_reader secret: String
+      # Why a release gets no first recipe, one line for each.
+      attr_reader unwritten: Array[String]
 
-      # Returns the owner of the recipes' repository.
-      def owner: () -> String
+      # Holds what to set up of `channel` for `project` in `repository`, the page
+      # `installations`, and why a release is `unwritten`.
+      def self.new: (channel: Recipes::Channel, project: String, repository: String, installations: String,
+                     unwritten: Array[String]) -> Setup
 
-      # Returns what a person has to know before they agree: what the key
-      # reaches, how long, and who can read it.
+      # Returns what the plan says below its rows.
       def notes: () -> Array[String]
 
-      private def reach: () -> Array[String]
-
-      private def open_to_all: () -> Array[String]
-
-      private def consent: () -> Array[String]
+      # Returns what says where to install the App.
+      def install: () -> String
     end
 
-    # What the project's job asks for.
+    # What a project's job asks for.
     class Wanted
-      # Matches a repository's owner and name.
+      # A repository's owner and name.
       REPOSITORY: Regexp
 
-      # Reads `job`, which calls the workflow of `kind`. Raises
-      # CommandLine::Refusal when it passes no secret.
+      # Reads `job`, which publishes to `kind`. Raises CommandLine::Refusal when
+      # it passes no key of a GitHub App.
       def initialize: (CommandLine::ConnectedJob job, Kind kind) -> void
 
-      # Returns the file name of the job's workflow.
+      # Returns the file name of the project's workflow.
       def workflow: () -> String
 
-      # Returns what to set up for `project`, an owner and name. Raises
-      # CommandLine::Refusal when the job names no repository that can be.
-      def setup: (String project) -> Setup
+      # Returns what to set up for the project of `survey`. Raises
+      # CommandLine::Refusal when the job gives no repository's name.
+      def setup: (Survey survey) -> Setup
 
       @job: CommandLine::ConnectedJob
       @kind: Kind
-      @secret: String
 
       private def repository: (String owner) -> String
-
       private def unfit: (String given, String usual) -> String
     end
 
@@ -130,7 +116,7 @@ module Cutter
       def api: (String method, String path, ?untyped body) -> Said
 
       # Runs gh with `words`, and `input` on its standard input.
-      def run: (Array[String] words, ?String input) -> Said
+      def run: (Array[String] words, ?String input, ?limit: Numeric) -> Said
     end
 
     # GitHub's command line, logged in as the person who runs cutter.
@@ -141,14 +127,18 @@ module Cutter
       # The most seconds that gh may take.
       LIMIT: Integer
 
+      # The most seconds that a download may take.
+      DOWNLOAD: Integer
+
       # What a person hears without gh.
       MISSING: String
 
-      # Reads a stream to its end, beside gh.
-      READING: ^(IO stream) -> Thread
-
       # Writes `input` to `stdin`, and closes it, also when nobody reads it.
       def self.feed: (IO stdin, String input) -> void
+
+      # Runs `command`, for `limit` seconds at most, with `input` on its standard
+      # input, and returns what it said.
+      def self.said: (Array[String] command, String input, Numeric limit) -> Said
 
       # Runs `program`, for `limit` seconds at most, and writes each command in
       # `log`.
@@ -160,17 +150,18 @@ module Cutter
 
       # Runs gh with `words`, and `input` on its standard input, which the log
       # never shows. Raises CommandLine::Refusal without gh.
-      def run: (Array[String] words, ?String input) -> Said
+      def run: (Array[String] words, ?String input, ?limit: Numeric) -> Said
 
       @log: IO | StringIO
       @program: String
       @limit: Numeric
-
-      private def said: (Array[String] command, String input) -> Said
     end
 
     # A program that may run for only so long.
     class Bounded
+      # The seconds that the last words of a program that was ended get.
+      GRACE: Integer
+
       # The seconds that #succeeded? gave the process before it ended it, or
       # nil where it didn't end it.
       attr_reader ended_after: Numeric?
@@ -182,9 +173,24 @@ module Cutter
       # it succeeded, which one that it ended never did, whatever its status.
       def succeeded?: () -> bool
 
+      # Returns GRACE once the program was ended, or nil.
+      def grace: () -> Integer?
+
       @process: Process::Waiter
       @seconds: Numeric
       @ended_after: Numeric?
+    end
+
+    # What a program writes on a stream.
+    class StreamText
+      # Reads `stream` from now on.
+      def initialize: (IO stream) -> void
+
+      # Returns the whole of it, or an empty string when the stream is still open
+      # after `seconds`. Waits for its end when that is nil.
+      def within: (Numeric? seconds) -> String
+
+      @reading: Thread
     end
 
     # A first recipe that the command writes.
@@ -217,7 +223,7 @@ module Cutter
 
       # Waits for gh, which `program` bounds, and returns what it said, whose
       # standard output and standard error `texts` read.
-      def self.of: (Array[Thread] texts, Bounded program) -> Said
+      def self.of: (Array[StreamText] texts, Bounded program) -> Said
 
       # Holds what gh wrote on standard output and on standard error, whether
       # it succeeded, and the limit in seconds that it was ended at, or nil.
@@ -264,38 +270,6 @@ module Cutter
       def self.lines: (String text) -> Array[String]
     end
 
-    # A new pair of keys for ssh.
-    module KeyPair
-      # Yields the public and the private half of a new pair with the comment
-      # `title`, whose files are gone once the block returns. Raises
-      # Unpublishable when ssh-keygen is missing or fails.
-      def self.make: [T] (String title) { (String public_half, String private_half) -> T } -> T
-
-      # Makes the files of the pair at `path` and `path`.pub.
-      def self.generate: (String title, String path) -> void
-    end
-
-    # The deploy keys of a repository.
-    class DeployKeys
-      # Reaches those of `repository` through `hub`.
-      def initialize: (_Gh hub, String repository) -> void
-
-      # Returns what GitHub says of each key. Raises Unpublishable as
-      # Said#check does, as each method here does.
-      def all: () -> Array[Hash[String, untyped]]
-
-      # Adds `key`, a public half, which may write, and returns what GitHub
-      # says of it.
-      def add: (String title, String key) -> Hash[String, untyped]
-
-      # Deletes `key`, as #all and #add give it.
-      def delete: (Hash[String, untyped] key) -> void
-
-      @gh: _Gh
-      @path: String
-      @all: Array[Hash[String, untyped]]?
-    end
-
     # A secret of a project's repository, or of an environment of it.
     class Secret
       # Returns the secret of `setup`, reached through `hub`.
@@ -314,153 +288,6 @@ module Cutter
       @gh: _Gh
       @name: String
       @place: Array[String]
-    end
-
-    # The titles of the deploy keys that the command gives a project.
-    class Titles < Data
-      # Holds the parts.
-      def self.new: (String project, String channel, String rival) -> Titles
-
-      # The project's repository.
-      attr_reader project: String
-
-      # The package manager of the command.
-      attr_reader channel: String
-
-      # The other one.
-      attr_reader rival: String
-
-      # Returns the title of this channel's key.
-      def own: () -> String
-
-      # Returns the title of the other's.
-      def rivals: () -> String
-
-      # Returns the title that an earlier Cutter gave the key of either.
-      def earlier: () -> String
-
-      private def of: (String name) -> String
-    end
-
-    # The keys of a repository that concern one channel.
-    class Keyring
-      # Looks among `keys` for those with `titles`. `rival` says whether the
-      # other channel may push to the repository too, and is asked only for a
-      # key with the earlier title.
-      def initialize: (DeployKeys keys, Titles titles, ^() -> bool rival) -> void
-
-      # Returns whether a key that is surely this channel's may write.
-      def writable?: () -> bool
-
-      # Returns the keys that a new one replaces.
-      def outdated: () -> Array[Hash[String, untyped]]
-
-      # Returns the keys with the earlier title that stay, since the other
-      # channel may push with one.
-      def spared: () -> Array[Hash[String, untyped]]
-
-      # Adds `key`, a public half, with this channel's title.
-      def add: (String key) -> Hash[String, untyped]
-
-      # Deletes `key`.
-      def delete: (Hash[String, untyped] key) -> void
-
-      @keys: DeployKeys
-      @titles: Titles
-      @shared: Hash[Symbol, bool]
-
-      private def sure: () -> Array[Hash[String, untyped]]
-
-      private def spared?: () -> bool
-
-      private def shared?: () -> bool
-
-      private def titled: (String title) -> Array[Hash[String, untyped]]
-
-    end
-
-    # The right of a project's runs to push to the recipes' repository.
-    class Right
-      # Holds the right that a key of `keyring` gives, with the comment
-      # `title`, whose private half is `secret`.
-      def initialize: (Keyring keyring, (Secret | KeptSecret) secret, String title) -> void
-
-      # Makes the key and stores it, unless both are there. Takes away a key
-      # that it couldn't store, and those that the new one replaces. Returns
-      # Keyring#spared. Raises Unpublishable when GitHub or ssh-keygen refuses.
-      def grant: () -> Array[Hash[String, untyped]]
-
-      @keyring: Keyring
-      @secret: Secret | KeptSecret
-      @title: String
-
-      private def renew: (Array[Hash[String, untyped]] old) -> void
-
-      private def store: (String public_half, String private_half) -> void
-    end
-
-    # The task that grants the right to push, which says which keys stay.
-    class KeyGrant
-      # Grants it in the recipes' repository of `setup` through `hub`, where
-      # `rival` may push too.
-      def initialize: (_Gh hub, Setup setup, Rival rival) -> void
-
-      # Returns the task, whose key has its private half in `secret`.
-      def task: ((Secret | KeptSecret) secret) -> Task
-
-      @gh: _Gh
-      @setup: Setup
-      @rival: Rival
-
-      private def granted: ((Secret | KeptSecret) secret) -> Array[Hash[String, untyped]]
-
-      private def kept: (String title) -> String
-    end
-
-    # The recipes that a repository has of the project's releases.
-    class HeldRecipes
-      # Looks in `repository`, through `reach`, for those of `kind`.
-      def initialize: (Reach reach, String repository, Kind kind) -> void
-
-      # Returns whether one has the addresses of the project's releases. Raises
-      # GitHub::Error and GitFailure when GitHub doesn't answer.
-      def any?: () -> bool
-
-      @reach: Reach
-      @repository: String
-      @kind: Kind
-
-      private def installed?: (Recipes::_Shelf shelf, Array[Recipes::Release] releases) -> bool
-    end
-
-    # The other package manager whose recipes a repository may hold.
-    class Rival
-      # The other of each, by its job's name.
-      OF: Hash[String, Kind]
-
-      # Looks for the one beside `kind` in the recipes' repository of `setup`,
-      # through `reach`.
-      def initialize: (Kind kind, Reach reach, Setup setup) -> void
-
-      # What it is.
-      attr_reader kind: Kind
-
-      # Returns whether it may push there too: the repository has its usual
-      # name, one of its jobs names it, or it holds a recipe of its that has
-      # the project's addresses. Raises GitHub::Error and GitFailure when
-      # GitHub doesn't answer.
-      def shares?: () -> bool
-
-      @reach: Reach
-      @setup: Setup
-
-      private def repository: () -> String
-
-      private def usual?: () -> bool
-
-      private def named?: () -> bool
-
-      private def holds?: () -> bool
     end
 
     # What to take back when the rest doesn't happen.
@@ -523,6 +350,32 @@ module Cutter
       private def keep: (Hash[String, bool] policy, Array[Hash[Symbol, String]] rules) -> void
 
       private def state: () -> untyped
+    end
+
+    # The environment that a job names, whose rules decide which runs of a
+    # project may publish.
+    class Gate
+      # What to say of a job that names none.
+      OPEN: String
+
+      # Holds the environment of `job` in `project`, through the gh that
+      # `program` names. Raises CommandLine::Refusal when the job names none,
+      # and says to give it `usual`.
+      def initialize: (CommandLine::ConnectProject project, CommandLine::ConnectedJob job, String usual,
+                       ?program: String) -> void
+
+      # The person's gh.
+      attr_reader gh: Gh
+
+      # Raises CommandLine::Refusal when gh has no login.
+      def open: () -> void
+
+      # Returns the task that limits the environment in `repository` to runs of
+      # the project's branches and version tags.
+      def task: (String repository) -> Task
+
+      @project: CommandLine::ConnectProject
+      @environment: String
     end
 
     # An environment that takes runs of protected branches alone, which takes
@@ -657,27 +510,18 @@ module Cutter
 
     # The tasks that a setup may have.
     class Tasks
-      # Makes those of `setup`, done through `hub`, where `rival` may push to
-      # the recipes' repository too.
-      def initialize: (_Gh hub, Setup setup, Rival rival) -> void
+      # Makes those of `setup`, done through `hub`.
+      def initialize: (_Gh hub, Setup setup) -> void
 
-      # Returns the tasks of the setup, in the order in which each finds what
-      # it needs: the repository of `shelved` when it is missing, the
-      # environment with `rules`, the right to push, and each first recipe.
-      def all: (Array[Hash[Symbol, String]] rules, Shelved shelved) -> Array[Task]
+      # Returns the tasks, in the order in which each finds what it needs: the
+      # repository of `shelved` when it is missing, and each first recipe.
+      def all: (Shelved shelved) -> Array[Task]
 
       @gh: _Gh
       @setup: Setup
-      @guard: Guard
-      @rival: Rival
 
       private def shelf: () -> Task
-
-      private def right: () -> Task
-
       private def recipes: (Array[First] firsts) -> Array[Task]
-
-      private def secret: () -> (Secret | KeptSecret)
     end
 
     # The repository of the recipes, as GitHub has it, and what has to be
@@ -734,6 +578,9 @@ module Cutter
       # Returns the release that each of its packages is at.
       def newest: () -> Array[Recipes::Release]
 
+      # Returns the page on which the project's owner installs a GitHub App.
+      def installations: () -> String
+
       @connection: GitHub::Connection
       @project: CommandLine::ConnectProject
       @said: untyped
@@ -741,6 +588,20 @@ module Cutter
       private def releases: () -> Array[Hash[String, untyped]]
 
       private def release: (String prefix, Hash[String, untyped] found) -> Recipes::Release
+    end
+
+    # The owner of a repository.
+    class Owner
+      # The page on which a person's GitHub Apps are installed.
+      PAGE: String
+
+      # Holds what GitHub says of the owner, `given`.
+      def initialize: (Hash[String, untyped] given) -> void
+
+      # Returns the page on which the owner installs a GitHub App.
+      def installations: () -> String
+
+      @given: Hash[String, untyped]
     end
 
     # The recipes' repository, in a folder that is gone once it is read.
@@ -794,52 +655,38 @@ module Cutter
       @branch: String?
     end
 
-    # Works out what a project lacks.
+    # Works out the plan.
     class Planning
-      # Plans what the project's job, `wanted`, asks for at `kind`, reached
-      # through `reach`. Raises CommandLine::Refusal as Survey#name and
-      # Wanted#setup do.
+      # Looks through `reach`, for `kind`, at what `wanted` asks for.
       def initialize: (Reach reach, Kind kind, Wanted wanted) -> void
 
-      # Returns the plan, with `rules` for the environment. Its tasks are in
-      # the order in which each finds what it needs. Raises GitHub::Error and
-      # GitFailure when GitHub doesn't answer.
-      def plan: (Array[Hash[Symbol, String]] rules) -> Plan
+      # Returns the plan. Raises GitHub::Error and GitFailure when GitHub doesn't
+      # answer.
+      def plan: () -> Plan
 
       @reach: Reach
       @kind: Kind
       @workflow: String
       @setup: Setup
-
-      private def survey: () -> Survey
-    end
-
-    # Where an organization's owner allows deploy keys.
-    module Allowing
-      # Returns what to do, for the organization `owner`.
-      def self.at: (String owner) -> String
     end
 
     # The person who runs the command.
     class Person
-      # The question.
+      # The question before anything changes.
       ASKED: String
 
-      # What a person hears who doesn't say yes.
+      # What to say when they don't answer y.
       NO: String
 
-      # Asks on `console`, once `hub` can act.
+      # Asks at `console`, and checks the login of `hub`.
       def initialize: (CommandLine::Console console, _Gh hub) -> void
 
-      # Returns once the person has said yes. Raises CommandLine::Refusal when
-      # they don't, there is no terminal, gh has no login, or GitHub says that
-      # `owner` allows no deploy keys.
-      def agree: (String owner) -> void
+      # Raises CommandLine::Refusal unless gh has a login and the person says
+      # yes.
+      def agree: () -> void
 
       @prompt: CommandLine::Prompt
       @gh: _Gh
-
-      private def keyed: (String owner) -> void
     end
 
     # The login of a person's gh.
@@ -855,32 +702,35 @@ module Cutter
       def self.check: (_Gh hub) -> void
     end
 
-    # What the command will do, as CommandLine::_Plan.
+    # What the command will do.
     class Plan
-      # What comes next, by whether everything is set up.
-      NEXTS: Hash[bool, String]
+      # What comes next once everything is set up.
+      DONE: String
 
-      # Holds the `tasks` of `setup`, for the project whose job is in
-      # `workflow`, once `person` agrees.
+      # What to do after a step that failed.
+      AGAIN: String
+
+      # Holds the project's `workflow`, what to set up, the `tasks` that do, and
+      # the `person` who has to agree.
       def initialize: (String workflow, Setup setup, Array[Task] tasks, Person person) -> void
 
-      # What to set up.
+      # What the command will do.
       attr_reader tasks: Array[Task]
 
       # Returns the project and its workflow.
       def project: () -> String
 
-      # Returns what the person has to know before they agree.
+      # Returns what the plan says below its rows.
       def notes: () -> Array[String]
 
-      # Waits for the person's yes. Raises as Person#agree does.
+      # Has the person agree.
       def open: () -> void
 
-      # Does nothing, since the command keeps nothing.
+      # Does nothing: gh keeps its login.
       def close: () -> void
 
-      # Returns what to do next, by whether everything is set up.
-      def nexts: (bool whole) -> Array[String]
+      # Returns where to install the App and what comes then, and AGAIN.
+      def closing: () -> CommandLine::Closing
 
       @workflow: String
       @setup: Setup
