@@ -107,7 +107,8 @@ When somebody has already reverted the commit that broke the branch, the build c
 - **It runs on every push** to the branches, and has `workflow_dispatch`.
 - **Its runs aren't canceled while they go on.** Don't set `cancel-in-progress: true` for those branches.
 - **It doesn't run on pushes to `bisect/**`.** The build cop starts it there by itself.
-- **Its jobs keep their names,** and run on every branch. A job that runs only when some files change should also run for `workflow_dispatch`, so that the build cop can try it.
+- **Its jobs keep their names,** and run on every branch.
+- **Each job does all its work for `workflow_dispatch`.** The build cop tries a commit with such a run, and takes a job that passed for one that did its work. If the job [skipped its steps](../how-to/leave-out-work.md#plan-the-work-in-one-job) there, a broken commit looks good, and the build cop can revert another one in its place.
 - **A matrix has `fail-fast: false`.** Otherwise GitHub cancels the rest when one job fails, and the build cop learns less.
 - **A step that may hang has its own `timeout-minutes`,** below the job's. The step then fails, and the build cop can act on it.
 

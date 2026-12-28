@@ -36,6 +36,16 @@ The same goes for a version that ends any other way, as when you cancel its run,
 
 Your trunk then has two commits that cancel out. That is untidy, and it is the trade: a little noise after a broken push, for one test run in every release that works.
 
+## A skipped job holds a version back
+
+A job that GitHub skipped counts for Cutter as one that hasn't passed. That may surprise you, since GitHub [reports such a job as a success](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-jobs-with-conditions), and lets a pull request merge with one.
+
+Cutter can't tell whether you meant it. GitHub's answer says that a job was skipped, and nothing of why. An `if:` that rightly leaves the tests out for a change to a page looks the same there as one with a typo, which is false for every change. If Cutter took both for a pass, code that nobody tested would go out with each release, and nothing would turn red.
+
+A setting with the names of the jobs that may be skipped wouldn't tell the two apart either. The job with the typo is one that you mean to skip now and then, so its name would be on the list.
+
+So you say it in the workflow: the job runs, and its steps are skipped. Cutter takes that for a pass. GitHub can skip a job because of the `if:` of another one, which is easy to overlook, while a step has its condition right beside it. That isn't proof. A mistake in the condition of a step leaves the tests out just as quietly, so when in doubt, have the job do its work: [Leave out work that a change doesn't need](../how-to/leave-out-work.md).
+
 ## What others push meanwhile
 
 People don't stop pushing while a release is on its way. What they push before Cutter's commit is in the release, and is tested with it. What they push after it isn't, and waits for the next one. The run tests Cutter's commit by its name, not whatever is newest, so nobody else's change gets into a release by accident.
@@ -74,4 +84,5 @@ Your first contact with a registry is the exception, since each one has to learn
 - **One line in each job that checks out your code,** `ref: ${{ needs.prepare.outputs.commit }}`. A job without it tests or builds the commit before Cutter's, so `cutter lint` looks for it.
 - **A release for every change you write down.** To hold a change back, land it without its changelog entry, or behind a flag that is off, until it is ready.
 - **Test runs on each older version** that still takes fixes.
+- **A runner for each job, even one with nothing to do.** It takes seconds, which GitHub counts as a minute in a private repository.
 - **One release at a time.** The next change waits until the version before it is out, or taken back.

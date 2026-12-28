@@ -54,7 +54,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```
 <!-- SPDX-SnippetEnd -->
 
-The job builds in every run, so a change that breaks the build turns trunk red as a broken test does. Cutter publishes the files only when the run releases something. It adds a file `SHA256SUMS` with their checksums, so don't put one of that name in the artifact.
+The job builds in every run, so a change that breaks the build turns trunk red as a broken test does. Cutter publishes the files only when the run releases something. If the build takes long, you can [build only in a run that releases](leave-out-work.md#build-only-in-a-run-that-releases). Cutter adds a file `SHA256SUMS` with their checksums, so don't put one of that name in the artifact.
 
 ## If your source doesn't state the version number
 

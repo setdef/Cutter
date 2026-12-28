@@ -95,6 +95,8 @@ A change to one package can break the build of another. With the example, that s
 
 To do that, take out the three lines from `if` to `fi`. Cutter doesn't publish the files of a package that the run doesn't release.
 
+To leave out tests as well as builds, see [Leave out work that a change doesn't need](leave-out-work.md).
+
 ## Release
 
 Land a change with an entry in the changelog of each package that it changes. When a push has entries for both, Cutter makes one commit for both, and tags it twice:

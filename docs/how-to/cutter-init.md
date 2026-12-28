@@ -132,7 +132,8 @@ jobs:
 
 1. Under `on:`, use the triggers from the example, with your trunk's name in place of `main`. Your workflow may have others too, such as `pull_request`.
 2. In each of your jobs, add `needs: prepare`, and give the checkout step the line `ref: ${{ needs.prepare.outputs.commit }}`.
-3. When you add a job later, list it under the `needs:` of `release` too. `cutter lint` finds one that you forgot.
+3. If one of your jobs has an `if:` that is false for some pushes, put the condition on the job's steps instead, or move the job to another workflow. Cutter releases nothing from a run in which GitHub skipped a job: [Leave out work that a change doesn't need](leave-out-work.md).
+4. When you add a job later, list it under the `needs:` of `release` too. `cutter lint` finds one that you forgot.
 
 > [!WARNING]
 > **Every checkout step needs the `ref` line.** Cutter writes the version number in a commit of its own. A job without the line tests or builds the commit before it, and nothing fails to tell you so. `cutter lint` finds such a job.

@@ -25,6 +25,7 @@ Fit Cutter to your project:
 
 - [Publish files with your releases](how-to/publish-files.md)
 - [Release several packages from one repository](how-to/release-packages.md)
+- [Leave out work that a change doesn't need](how-to/leave-out-work.md), to save time and runner minutes
 - [Keep the version number in your pages up to date](how-to/version-numbers-in-other-files.md)
 - [Rename trunk or `stable`](how-to/rename-a-branch.md)
 - [Get the command line](how-to/get-cutter.md)

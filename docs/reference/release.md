@@ -26,7 +26,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 <!-- SPDX-SnippetEnd -->
 
 - **`needs:`** lists every other job that builds or tests. A job you leave out may still be running when this one looks, and nothing is released then.
-- **`if: ${{ !cancelled() }}`** starts the job when another failed, too, so that it can say in the summary why nothing was released.
+- **`if: ${{ !cancelled() }}`** starts the job when another failed or was skipped, too, so that it can say why nothing was released.
 
 A workflow has one job that calls this one, also in a repository of several packages.
 
@@ -36,7 +36,7 @@ In a run of an [event](prepare.md#what-your-workflows-triggers-need) that releas
 
 In a run for trunk or a release branch, when `prepare` made a commit:
 
-1. It checks that every other job of the run passed. A skipped job didn't.
+1. It checks that every other job of the run passed. A job that GitHub skipped didn't. A job that ran, and [whose steps GitHub skipped](../how-to/leave-out-work.md), did.
 2. It checks that the artifact is there, with at least one file, if you gave its name. In a repository of several packages, each one that the run releases needs a file.
 3. It checks that nobody has reverted Cutter's commit since, or a commit that the release has.
 4. It tags the commit, such as `v0.4.0`, with an annotated tag.
@@ -142,8 +142,8 @@ Once the run that made Cutter's commit has ended without tagging it, the [build 
 | - | - |
 | A job failed | The build cop runs the failed jobs again. If they pass, the version comes out. If not, the commit is taken back. |
 | You canceled it | The commit is taken back |
-| GitHub skipped a job, such as for its `if:` | The commit is taken back. Cutter files an issue that says which job it was. |
-| A job that isn't in the `needs:` of `release` still ran | The same |
+| GitHub skipped a job, for its `if:` or for that of a job it needs | The commit is taken back. Cutter files an issue that says which job it was. The next version ends the same way until that job runs: [Skip the steps, not the job](../how-to/leave-out-work.md#skip-the-steps-not-the-job). |
+| A job that isn't in the `needs:` of `release` still ran | The same, until you list the job there |
 | Somebody reverted a commit that the release has | The commit is taken back. The summary of the run says which revert it was. |
 | GitHub refused the tag | The commit is taken back. Cutter files an issue that says why. |
 
