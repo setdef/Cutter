@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-29
+
 ### Changed
 
 - The issue about a 1.0.0 that Cutter can't publish says that nothing else is released until it is settled, and links the steps for that: [If 1.0.0 doesn't come out](docs/how-to/release-1.0.md#if-100-doesnt-come-out).
@@ -985,7 +987,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v3.1.0...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v3.2.0...HEAD
+[3.2.0]: https://github.com/setdef/Cutter/releases/tag/v3.2.0
 [3.1.0]: https://github.com/setdef/Cutter/releases/tag/v3.1.0
 [3.0.0]: https://github.com/setdef/Cutter/releases/tag/v3.0.0
 [2.9.2]: https://github.com/setdef/Cutter/releases/tag/v2.9.2
