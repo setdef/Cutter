@@ -47,6 +47,10 @@ A run releases what `prepare` made, in `PreparedStory`, or a person's tag of 1.0
 
 Every other tag that a person pushes is left alone. To release it would be a second way to release ([ADR 0027](../decisions/0027-cutter-commits-a-version-number-and-its-dated-changelog-heading-to-the-branch-immediately-and-tags-that-commit-after-test-automation-passes.md)), from a commit that needn't state its version.
 
+A person pushes the tag of 1.0.0 together with its commit, before the tests, where Cutter tags its commits after them ([setdef/Cutter#350](https://github.com/setdef/Cutter/issues/350)). ADR 0027 rules a tag before the tests out for Cutter, since a failure would use the number up. For 1.0.0, the person who pushed the tag can delete it, and Cutter then counts the number as free, since it goes by the tags that are there. The price is a hold: a 1.0.0 that failed keeps every later version back until that person has deleted the tag and reverted the commit.
+
+Pushing the tag after a green run lost. Cutter's commit waits for its tests alone, and is tagged as soon as they pass. A person's would wait for the person to come back, which may take days. Meanwhile trunk would state a version that isn't out, and Cutter would have to hold every other one. `AwaitedStable` does that for a commit that somebody pushes without its tag.
+
 Three things can keep a commit from its tag, and each ends the job in the way that the build cop needs. A revert counts by its message alone, as `git revert` writes it. Asking git whether it undoes the whole change lost: a person who resolves a conflict in the changelog writes a revert that git can't confirm, and the change would go out. A version held back by mistake comes out a run later.
 
 - **Another job didn't pass, or somebody reverted the commit, or one that the version has.** The job succeeds and says why, and [the build cop](build-cop.md#cutters-commit-first) takes the commit back. Failing for a skipped job lost: the build cop would run the release job again for nothing, and then report the version number as what broke the tests. So a job that neither passed nor failed gets an issue, since nobody opens a green run.

@@ -46,7 +46,22 @@ In a repository of several packages, add a target for each package's tag, such a
 
 ## Write the release
 
-Begin when nothing else is on its way. In the **Actions** tab, wait until no run for trunk is queued or in progress, and the newest one is green. Then pull.
+You don't have to wait for a quiet moment. Others can go on pushing, and Cutter may be testing a version below yours, such as 0.9.4, which comes out by itself. Wait only for the build cop, when it has something to take back:
+
+- **Trunk is red.** The newest finished run for trunk, in the **Actions** tab, has failed. 1.0.0 would fail the same tests, so begin once the revert or a fix is on trunk.
+- **Cutter's last version didn't come out.** Pull, and look at the last commit about one:
+
+  <!--
+  SPDX-SnippetBegin
+  SPDX-License-Identifier: MIT-0
+  SPDX-SnippetCopyrightText: 2026 setdef
+  -->
+  ```sh
+  git log -1 --grep 'chore: release'
+  ```
+  <!-- SPDX-SnippetEnd -->
+
+  If it has a tag beside it, or is a revert, go ahead. Otherwise, open the run that its message links. While that run goes on, go ahead too. If it has ended, begin once the build cop has reverted the commit. With yours on top, the revert would conflict.
 
 Every other time, Cutter writes the version number and the dated heading. This time, you do, in one commit. The examples follow 0.9.3:
 
@@ -146,7 +161,7 @@ The one for trunk tests the same commit, and releases nothing. What others push 
 
 ### If GitHub refuses the push
 
-When somebody has pushed before you, GitHub has neither your commit nor your tag. Wait until the runs for trunk are done, and then put your commit on top of trunk again. That makes another commit of it, so delete the tag first:
+When somebody has pushed before you, GitHub has neither your commit nor your tag. Put your commit on top of what came. That makes another commit of it, so delete the tag first:
 
 <!--
 SPDX-SnippetBegin
@@ -159,7 +174,7 @@ git pull --rebase
 ```
 <!-- SPDX-SnippetEnd -->
 
-If git stops at a conflict, Cutter has released another version meanwhile. Keep that version's section, below the one for 1.0.0, and keep `1.0.0` as the version number. Run `cutter lint --places` once more, and then tag the commit and push both, as before.
+If git stops at a conflict, Cutter has begun another version, or somebody has added an entry. Keep the version's section, below the one for 1.0.0, move the entry into the one for 1.0.0, and keep `1.0.0` as the version number. Run `cutter lint --places` once more, and then tag the commit and push both, as before.
 
 When a rule of your repository is in the way, the message says which. A rule that asks for a pull request on trunk has to let you past it for this push.
 
@@ -195,7 +210,7 @@ Otherwise, take 1.0.0 back, and start again once you've put things right. As lon
    -->
    ```sh
    git pull
-   git log --oneline -5
+   git log --oneline --grep 'Release 1.0.0'
    git revert --no-edit 5b0c1d2
    git push
    ```
@@ -203,7 +218,28 @@ Otherwise, take 1.0.0 back, and start again once you've put things right. As lon
 
    If git stops at the changelog, somebody has added an entry since. Keep theirs under `## [Unreleased]`, take out the section of 1.0.0, and run `git add CHANGELOG.md` and `git revert --continue` before you push.
 3. Put right what failed, as you would any other change. Cutter releases 0.x versions again, and its next one has whatever waited.
-4. Once trunk is green, start again at [Write the release](#write-the-release). The tag has the same name as before.
+4. Start again at [Write the release](#write-the-release). The tag has the same name as before.
+
+## If the version below 1.0.0 doesn't come out
+
+This is rare: 1.0.0 is out, and the version that Cutter was testing below it isn't, as when somebody canceled its run. Cutter releases nothing after 1.0.0 until that is settled. The build cop files the issue ``The build cop can't put `main` right``, which says which commit and which run it is about.
+
+Run that version's run again. When it passes, the version comes out, and Cutter goes on. `stable` stays at 1.0.0.
+
+If it can't pass, leave the version out. Its changes went out with 1.0.0, so there is nothing to undo. Say so in an empty commit, with the SHA of Cutter's commit in place of `9c8b7a6`:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```sh
+git commit --allow-empty -m 'Revert "chore: release v0.9.4"' -m "This reverts commit $(git rev-parse 9c8b7a6)."
+git push
+```
+<!-- SPDX-SnippetEnd -->
+
+Cutter goes by the second line, and needs the full SHA there, which `git rev-parse` gives.
 
 ## Choose your default branch
 

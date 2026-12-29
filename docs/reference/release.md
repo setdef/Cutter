@@ -155,6 +155,8 @@ When somebody pushed after Cutter's commit, the run that tests the branch withou
 
 Cutter never deletes the tag that you pushed. While the tag is there and 1.0.0 isn't out, Cutter releases nothing else from trunk, or in a repository of several packages, nothing else of that package. The [build cop](build-cop.md) follows the runs of branches, so it doesn't run the jobs of the tag's run again. To run them again, or to take 1.0.0 back: [If 1.0.0 doesn't come out](../how-to/release-1.0.md#if-100-doesnt-come-out).
 
+You can push 1.0.0 on top of a version that Cutter is still testing. Each comes out once its run passes, in either order. If only 1.0.0 does, the build cop can't take the other version's commit back, because 1.0.0 changed the same lines. It files an issue, and Cutter releases nothing else from trunk until you settle it: [If the version below 1.0.0 doesn't come out](../how-to/release-1.0.md#if-the-version-below-100-doesnt-come-out).
+
 ## When a run is interrupted
 
 | What stopped | What happens |

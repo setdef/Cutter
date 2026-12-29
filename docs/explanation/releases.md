@@ -70,7 +70,7 @@ Every other version follows from what changed. 1.0.0 is a promise: from then on,
 
 You push its commit and its tag together. Every other version gets its tag only once its tests have passed, so you may wonder why you don't wait for them too. When the tests end, Cutter tags its commit at once. A person may have gone to lunch by then. Until they came back with the tag, trunk would state a version that isn't out, and nothing else could be released, for an hour or for a week. With both in one push, the run that tests 1.0.0 also publishes it, and nobody has to come back for it.
 
-The price is a tag that is there before anyone knows whether the tests pass. If they fail, nothing goes out, but you have to delete the tag and revert the commit before Cutter goes on. Begin from a green trunk, and that is rare: the only things that the tests haven't seen are the number and the heading.
+The price is a tag that is there before anyone knows whether the tests pass. If they fail, nothing goes out, but you have to delete the tag and revert the commit before Cutter goes on. That is rare on a trunk where every commit is fit to release, since 1.0.0 adds only the number and the heading. So nobody has to stop pushing for it, and you don't have to wait until trunk is quiet.
 
 ## Packages go out after the release
 
