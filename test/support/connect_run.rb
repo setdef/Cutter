@@ -23,11 +23,11 @@ class ConnectRun
   def self.of(url, input, words)
     TaggedRepository.open({ ".github/workflows/ci.yml" => WORKFLOW }, []) do |root|
       system("git", "-C", root, *ORIGIN, exception: true)
-      with_gh { run(["connect", "rubygems", "-C", root, *words], input, commands(url, it)) }
+      with_gh(url) { run(["connect", "rubygems", "-C", root, *words], input, commands(url, it)) }
     end
   end
 
-  def self.with_gh = Dir.mktmpdir { yield FakeGh.new(it).program }
+  def self.with_gh(url) = Dir.mktmpdir { yield FakeGh.new(it).reach(url).program }
 
   def self.run(words, input, commands)
     out = StringIO.new

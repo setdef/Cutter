@@ -10,7 +10,7 @@ class RecipesSaidTest < Minitest::Test
     said = SAID.new("", "gh: Not Found (HTTP 404)\n", false, 60)
 
     assert_equal "gh: Not Found (HTTP 404); gh didn't answer within 60 seconds, so cutter ended it; run this again",
-                 assert_raises(Cutter::Unpublishable) { said.found }.message
+                 assert_raises(Cutter::Unpublishable) { said.found_json }.message
   end
 
   def test_hides_each_secret_that_gh_printed

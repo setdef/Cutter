@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "../github/connection"
 require_relative "../github/published_files"
 require_relative "../newest_gems"
 require_relative "refusal"
@@ -10,13 +9,13 @@ module Cutter
     class PublicRepository
       GUIDE = "https://github.com/setdef/Cutter/blob/trunk/docs/reference/rubygems.md#trusted-publisher"
 
-      def initialize(url, project)
-        @connection = GitHub::Connection.new(url, "", project.console.err)
+      def initialize(connection, project)
+        @connection = connection
         @project = project
         @name = nil
       end
 
-      def name = @name ||= (found || raise(Refusal, hidden)).fetch("full_name")
+      def name = @name ||= (open_to_all || raise(Refusal, hidden)).fetch("full_name")
 
       def files = GitHub::PublishedFiles.new(@connection, name)
 
@@ -29,13 +28,17 @@ module Cutter
 
       private
 
-      def releases = @connection.request("GET", "repos/#{name}/releases?per_page=100").pages(@connection).flatten
+      def releases = @connection.list("repos/#{name}/releases?per_page=100")
 
-      def found = @connection.request("GET", "repos/#{@project.name}").found_json
+      def open_to_all
+        # The login of the person's gh may show them a private one.
+        found = @connection.request("GET", "repos/#{@project.name}").found_json
+        found unless found&.fetch("private", false)
+      end
 
       def hidden
-        "GitHub shows nobody a repository #{@project.name}, and cutter reads releases without a token, so it can't " \
-          "set up a private one; #{GUIDE} has the steps for that"
+        "GitHub has no public repository #{@project.name}, and cutter sets up no private one; #{GUIDE} has the steps " \
+          "for that"
       end
     end
   end

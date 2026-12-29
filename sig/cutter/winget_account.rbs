@@ -9,7 +9,7 @@ module Cutter
 
       # Returns what to do for the project. Raises CommandLine::UsageError when
       # there are `words`, and CommandLine::Refusal when the clone lacks what a
-      # setup needs, or GitHub shows nobody the project.
+      # setup needs, or GitHub shows no public repository of the project.
       def plan: (Array[String] words, CommandLine::ConnectProject project) -> Plan
 
       @github: String
@@ -22,7 +22,7 @@ module Cutter
       def initialize: (CommandLine::ConnectProject project, String github, String program) -> void
 
       # Returns the plan of what `wanted` says. Raises CommandLine::Refusal when
-      # GitHub shows nobody the project, and GitHub::Error when GitHub fails.
+      # GitHub shows no public repository of the project, and GitHub::Error when GitHub fails.
       def plan: (Wanted wanted) -> Plan
 
       @project: CommandLine::ConnectProject
@@ -110,15 +110,15 @@ module Cutter
 
     # The token that a person gives, for as long as the command runs.
     class Given
-      # Reaches GitHub through what `connecting` returns for a token, and with
-      # no token until there is one.
-      def initialize: (^(String token) -> GitHub::Connection connecting) -> void
+      # Reaches GitHub through what the block returns for a token, and through
+      # `before` until there is one.
+      def initialize: (GitHub::_Reader before) { (String token) -> GitHub::Connection } -> void
 
       # The token, or an empty string.
       attr_reader token: String
 
       # What reaches GitHub with it.
-      attr_reader connection: GitHub::Connection
+      attr_reader connection: GitHub::_Reader
 
       # Takes `token`. Raises CommandLine::Refusal when `setup` can't use it, as
       # Credential#problem says.
@@ -127,6 +127,7 @@ module Cutter
       # Forgets the token.
       def forget: () -> void
 
+      @before: GitHub::_Reader
       @connecting: ^(String token) -> GitHub::Connection
     end
 

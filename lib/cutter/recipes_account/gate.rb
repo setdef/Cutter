@@ -4,6 +4,7 @@ require_relative "../command_line/refusal"
 require_relative "gh"
 require_relative "guard"
 require_relative "login"
+require_relative "reading"
 require_relative "rules"
 
 module Cutter
@@ -19,13 +20,16 @@ module Cutter
 
         @project = project
         @environment = environment
-        @gh = Gh.new(project.console.err, program:)
+        @log = project.console.err
+        @gh = Gh.new(@log, program:)
       end
 
       # @dynamic gh
       attr_reader :gh
 
       def open = Login.check(@gh)
+
+      def reading(url) = Reading.of(@gh, url, @log)
 
       def task(repository)
         Guard.new(@gh, repository, @environment).task(Rules.new(@project.packages).to_a)

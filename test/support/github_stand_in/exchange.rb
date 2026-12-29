@@ -9,6 +9,11 @@ class GitHubStandIn
       new(request.request_method, request.unparsed_uri, request.header.transform_values(&:first), request.body)
     end
 
+    def self.credentials(requests, path)
+      # Who asked for what is below `path`, each once.
+      requests.select { it.path.start_with?(path) }.map { it.headers["authorization"] }.uniq
+    end
+
     def line = "#{verb} #{path}"
 
     def json = JSON.parse(body)

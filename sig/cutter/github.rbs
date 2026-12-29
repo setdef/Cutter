@@ -1186,11 +1186,35 @@ module Cutter
       @timeouts: Hash[Symbol, Numeric]
     end
 
+    # What GitHub answered.
+    interface _Answer
+      # Raises when GitHub refused the request, or failed.
+      def check: () -> void
+
+      # Returns the JSON of the answer. Raises as #check does.
+      def json: () -> untyped
+
+      # Returns the same, or nil when GitHub has no such thing.
+      def found_json: () -> untyped
+    end
+
+    # What reads GitHub: GhReader, or GitHub::Connection.
+    interface _Reader
+      # Asks GitHub's API for `target` by `method`, with `body` as JSON.
+      def request: (String method, String target, ?body: untyped) -> _Answer
+
+      # Returns each item of the list at `target`, which asks for 100 on a page.
+      def list: (String target) -> Array[untyped]
+
+      # Returns the bytes of the file at `target`, a URL of the API's.
+      def download: (String target) -> String
+    end
+
     # The files of a release that GitHub has published.
     class PublishedFiles
       # Asks for the releases of the repository `repository`, such as
       # `acme/invoice`, through `connection`.
-      def initialize: (Connection connection, String repository) -> void
+      def initialize: (_Reader connection, String repository) -> void
 
       # Returns the files of the published release of the tag `tag`, such as
       # `v1.2.0`, in GitHub's order, or nil when GitHub has no published
@@ -1205,7 +1229,7 @@ module Cutter
       # Returns the bytes of `file`, as Connection#download does.
       def bytes: (ReleaseFile file) -> String
 
-      @connection: Connection
+      @connection: GitHub::_Reader
       @repository: String
     end
 
@@ -1320,6 +1344,10 @@ module Cutter
       # Net::WriteTimeout), when the connection is refused, or on any other
       # system call error or failed host lookup.
       def request: (String method, String target, ?body: Hash[Symbol, untyped]?) -> Response
+
+      # Returns each item of the list at `target`, of all its pages. Raises as
+      # Response#json and #follow do.
+      def list: (String target) -> Array[untyped]
 
       # Sends a GET request to `link`, a URL from GitHub's `Link` header, as
       # #request does, only when its scheme, host, and port are the API's,

@@ -51,7 +51,7 @@ class NpmChannelTestCase < SiteTestCase
   end
 
   def channel(url)
-    Cutter::NpmAccount::Channel.new(github: url, npm: url, shell: Npm.new(shell), program: hub.program)
+    Cutter::NpmAccount::Channel.new(github: url, npm: url, shell: Npm.new(shell), program: hub.reach(url).program)
   end
 
   def connect(*, **)

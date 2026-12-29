@@ -56,6 +56,8 @@ The reasons for how PyPI fills it in ([setdef/Cutter#281](https://github.com/set
 The reasons for how Homebrew fills it in ([setdef/Cutter#282](https://github.com/setdef/Cutter/issues/282)), and Scoop the same way, with its manifests ([setdef/Cutter#283](https://github.com/setdef/Cutter/issues/283)):
 
 - **The person's `gh`, not a login of Cutter's.** An OAuth app of Cutter's would need every organization's approval, and would get more rights than the command uses.
+- **Every channel reads GitHub through `gh` too,** in `Reading`. Reading without a login lost, since GitHub counts those requests for the whole address, and other programs there use them up. Taking the token from `gh auth token` lost: `cutter` would hold a login that it tells people it never sees. Without a login of `gh`, it still reads alone, since a dry run needs none.
+- **A private repository is told by GitHub's word for it,** not by whether GitHub shows it, since the login of `gh` may see it.
 - **A question of the command's.** Nothing else asks the person before `gh` acts, where each registry does.
 - **The App is the person's to install.** Only they can, on GitHub's website, and `gh` can't tell whether it is there. So the command shows the page at the end.
 - **A first formula without Homebrew's check.** A person's Homebrew would have to take the tap in to check it, which changes their computer. The formula takes no one's place, and the tests hold the text of each shape that passed the check.

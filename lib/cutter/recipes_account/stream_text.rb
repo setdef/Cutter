@@ -5,7 +5,7 @@ module Cutter
     class StreamText
       def initialize(stream)
         # Read as the program writes it, or a full pipe would hold it up.
-        @reading = Thread.new { stream.read }
+        @reading = Thread.new { stream.binmode.read.force_encoding(Encoding::UTF_8) }
       end
 
       def within(seconds)

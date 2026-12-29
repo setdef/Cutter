@@ -119,8 +119,47 @@ module Cutter
       def run: (Array[String] words, ?String input, ?limit: Numeric) -> Said
     end
 
+    # Reads GitHub through a person's gh, which has the login.
+    class GhReader
+      # The header that has GitHub send a file, and not what it says of one.
+      BYTES: String
+
+      # How many items a full page has.
+      FULL: Integer
+
+      # Reads through `hub`.
+      def initialize: (Gh hub) -> void
+
+      # Asks as Gh#api does.
+      def request: (String method, String path, ?body: untyped) -> Said
+
+      # Returns each item of the list at `path`, from `page` on. Raises
+      # Unpublishable, with gh's reason, when a request fails.
+      def list: (String path, ?Integer page) -> Array[untyped]
+
+      # Returns the bytes of the file at `url`. Raises as #list does.
+      def download: (String url) -> String
+
+      @gh: Gh
+    end
+
+    # How the command reads GitHub.
+    module Reading
+      # What a person hears when nobody's login does it.
+      ALONE: String
+
+      # Returns what reads GitHub through `hub`, or, when gh has no login or
+      # isn't there, reads the API at `url` without one, and says so in `log`.
+      # Raises CommandLine::Refusal when gh can't tell.
+      def self.of: (Gh hub, String url, (IO | StringIO) log) -> GitHub::_Reader
+    end
+
     # GitHub's command line, logged in as the person who runs cutter.
     class Gh
+      # The refusal of a command that found no gh.
+      class Missing < CommandLine::Refusal
+      end
+
       # The variables that gh gets beside the person's.
       VARIABLES: Hash[String, String]
 
@@ -244,7 +283,11 @@ module Cutter
       def json: () -> untyped
 
       # Returns the same, or nil when GitHub has no such thing.
-      def found: () -> untyped
+      def found_json: () -> untyped
+
+      # Returns what gh wrote on standard output, as it is. Raises as #check
+      # does.
+      def bytes: () -> String
 
       # Raises Unpublishable, with gh's reason, unless gh succeeded.
       def check: () -> void
@@ -370,12 +413,16 @@ module Cutter
       # Raises CommandLine::Refusal when gh has no login.
       def open: () -> void
 
+      # Returns what reads GitHub, whose API is at `url`, as Reading does.
+      def reading: (String url) -> GitHub::_Reader
+
       # Returns the task that limits the environment in `repository` to runs of
       # the project's branches and version tags.
       def task: (String repository) -> Task
 
       @project: CommandLine::ConnectProject
       @environment: String
+      @log: IO | StringIO
     end
 
     # An environment that takes runs of protected branches alone, which takes
@@ -553,11 +600,11 @@ module Cutter
 
     # What GitHub shows everyone of the project.
     class Survey
-      # Asks through `connection`, which has no login, of `project`.
-      def initialize: (GitHub::Connection connection, CommandLine::ConnectProject project) -> void
+      # Asks through `connection` of `project`.
+      def initialize: (GitHub::_Reader connection, CommandLine::ConnectProject project) -> void
 
-      # Returns what GitHub says of `repository`, or nil when it shows nobody
-      # one.
+      # Returns what GitHub says of `repository`, or nil when it shows
+      # none.
       def about: (String repository) -> untyped
 
       # Returns what GitHub says of the project. Raises CommandLine::Refusal
@@ -581,9 +628,11 @@ module Cutter
       # Returns the page on which the project's owner installs a GitHub App.
       def installations: () -> String
 
-      @connection: GitHub::Connection
+      @connection: GitHub::_Reader
       @project: CommandLine::ConnectProject
       @said: untyped
+
+      private def open_to_all: () -> untyped
 
       private def releases: () -> Array[Hash[String, untyped]]
 
@@ -700,6 +749,12 @@ module Cutter
       # Raises CommandLine::Refusal unless `hub` has one, with why
       # `gh auth status` failed.
       def self.check: (_Gh hub) -> void
+
+      # Returns whether `hub` has one. Raises CommandLine::Refusal when
+      # `gh auth status` fails for another cause.
+      def self.there?: (_Gh hub) -> bool
+
+      private def self.status: (_Gh hub) -> Said
     end
 
     # What the command will do.

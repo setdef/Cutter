@@ -177,7 +177,9 @@ Add the channel's job to your workflow first, since the command reads the job fo
 
 Run it again after a problem: it does only what is missing. It asks in the terminal, so it doesn't run in GitHub Actions. However it ends, it keeps none of your passwords or logins.
 
-It acts on GitHub through [`gh`](https://cli.github.com), as the account that you're logged in with there. That account has to be allowed to change your project's settings.
+It reads GitHub and acts there through [`gh`](https://cli.github.com), as the account that you're logged in with, or the one whose token is in `GH_TOKEN`. `cutter` never sees the token. That account has to be allowed to change your project's settings.
+
+When `gh` has no login, `cutter` says so, and reads GitHub without one. That is enough for the plan of `--dry-run` for Homebrew, Scoop, and WinGet. GitHub allows 60 such requests an hour from one address, and then answers 403.
 
 **The environment.** For each channel but Homebrew and Scoop, it makes the environment that the job names, such as `rubygems`, and allows only your trunk, your release branches, and your version tags in it. Without that, anybody who can push a branch could publish from it, so the command stops for a job that names none. An environment with rules of yours stays as it is.
 

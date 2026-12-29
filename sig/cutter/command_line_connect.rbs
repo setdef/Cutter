@@ -304,19 +304,19 @@ module Cutter
       # channel's name in place of %s.
       UNSEEN: String
 
-      # Asks GitHub's API at `url` for the repository of `project`, for the
+      # Asks through `connection` for the repository of `project`, for the
       # channel named `channel`.
-      def initialize: (String url, ConnectProject project, String channel) -> void
+      def initialize: (GitHub::_Reader connection, ConnectProject project, String channel) -> void
 
-      # Returns the name GitHub gives, or, for a repository it shows nobody,
-      # the one of the clone's remote. Raises GitHub::Error when the request
+      # Returns the name GitHub gives, or, for a repository it doesn't
+      # show, the one of the clone's remote. Raises GitHub::Error when the request
       # fails.
       def to_s: () -> String
 
       @project: ConnectProject
       @channel: String
       @err: IO | StringIO
-      @connection: GitHub::Connection
+      @connection: GitHub::_Reader
     end
 
     # What of Cutter's a channel's job has.

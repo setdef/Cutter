@@ -15,7 +15,7 @@ class ConnectedOwner
     # and a repository for its recipes. A person's gh reaches it too.
     @folder = Dir.mktmpdir
     @github = GitHubStandIn.new.start
-    @hub = FakeGh.new(@folder)
+    @hub = FakeGh.new(@folder).reach(@github.url)
     @server = BareTrunk.new(File.join(@folder, "server"), repository)
   end
 

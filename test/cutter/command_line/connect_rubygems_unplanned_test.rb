@@ -12,10 +12,11 @@ class ConnectRubyGemsUnplannedTest < RubyGemsConnectTestCase
   end
 
   def test_says_where_the_steps_for_a_private_repository_are
-    site.on(ConnectedSite::REPOSITORY, {}, 404)
+    [[{}, 404], [{ "full_name" => "acme/invoice", "private" => true }, 200]].each do |answer|
+      site.on(ConnectedSite::REPOSITORY, *answer)
 
-    assert_match(/GitHub shows nobody a repository ACME.invoice, .*rubygems.md#trusted-publisher/,
-                 connect.end)
+      assert_match(/GitHub has no public repository ACME.invoice, .*rubygems.md#trusted-publisher/, connect.end)
+    end
   end
 
   def test_says_which_gems_there_are_for_one_that_isnt
@@ -25,7 +26,7 @@ class ConnectRubyGemsUnplannedTest < RubyGemsConnectTestCase
   def test_stops_when_github_fails
     site.on(ConnectedSite::REPOSITORY, {}, 502)
 
-    assert_unplanned "GitHub answered 502 to #{ConnectedSite::REPOSITORY}"
+    assert_unplanned "gh: Refused (HTTP 502)"
   end
 
   private

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `cutter connect` reads GitHub with your `gh` login, or the token in `GH_TOKEN`. It read your repository and its releases without a login, and stopped with a 403 once your address had used up the 60 requests an hour that GitHub allows for that.
+
 ## [3.1.0] - 2026-12-28
 
 ### Changed

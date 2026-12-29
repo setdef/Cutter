@@ -11,6 +11,8 @@ require_relative "stream_text"
 module Cutter
   module RecipesAccount
     class Gh
+      class Missing < CommandLine::Refusal; end
+
       # gh asks nothing in the terminal, looks for no newer gh, and goes to
       # github.com, whichever others the person has logged it in to.
       VARIABLES = { "GH_PROMPT_DISABLED" => "1", "GH_NO_UPDATE_NOTIFIER" => "1", "GH_HOST" => "github.com",
@@ -52,7 +54,7 @@ module Cutter
         @log.puts "Cutter: gh #{words.join(' ')}"
         Gh.said([@program, *words], input, limit)
       rescue Errno::ENOENT
-        raise CommandLine::Refusal, MISSING
+        raise Missing, MISSING
       rescue Errno::EACCES
         raise CommandLine::Refusal, "can't run gh: #{$ERROR_INFO}"
       end

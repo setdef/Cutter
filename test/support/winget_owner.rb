@@ -18,7 +18,7 @@ class WinGetOwner
     # whose token has the one scope that a request needs.
     @folder = Dir.mktmpdir
     @github = GitHubStandIn.new.start
-    @hub = FakeGh.new(@folder)
+    @hub = FakeGh.new(@folder).reach(@github.url)
     allows("push" => false)
     knows("acme-bot", "public_repo")
     forked(200)

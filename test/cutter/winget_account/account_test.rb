@@ -32,7 +32,7 @@ class WinGetAccountAccountTest < ClientTestCase
   private
 
   def account(wait)
-    given = Cutter::WinGetAccount::Given.new(->(_) { connection })
+    given = Cutter::WinGetAccount::Given.new(connection) { connection }
     Cutter::WinGetAccount::Account.new("acme-bot", given, patience: Cutter::Patience.new(2, 0, wait:))
   end
 end
