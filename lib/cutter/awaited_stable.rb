@@ -12,8 +12,8 @@ module Cutter
     end
 
     def hold(checkout)
-      # Only a person releases 1.0.0: they write its number and its heading, and
-      # push its tag once the tests pass.
+      # Only a person releases 1.0.0: they write its number and its heading in
+      # one commit, and push its tag together with it.
       return if started? || !written?(checkout)
 
       Hold.summary("1.0.0 waits for you to push the tag #{@project.tag_of(Version::STABLE)}. Until then, Cutter " \
