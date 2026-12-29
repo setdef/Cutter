@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-12-29
+
+### Fixed
+
+- `cutter connect` reads GitHub with your `gh` login, or the token in `GH_TOKEN`. It read your repository and its releases without a login, and stopped with a 403 once your address had used up the 60 requests an hour that GitHub allows for that.
+
 ## [3.2.0] - 2026-12-29
 
 ### Changed
@@ -992,6 +998,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
 [Unreleased]: https://github.com/setdef/Cutter/compare/v3.2.0...HEAD
+[3.1.1]: https://github.com/setdef/Cutter/releases/tag/v3.1.1
 [3.2.0]: https://github.com/setdef/Cutter/releases/tag/v3.2.0
 [3.1.0]: https://github.com/setdef/Cutter/releases/tag/v3.1.0
 [3.0.0]: https://github.com/setdef/Cutter/releases/tag/v3.0.0
