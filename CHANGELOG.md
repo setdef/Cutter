@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The issue about a 1.0.0 that Cutter can't publish says that nothing else is released until it is settled, and links the steps for that: [If 1.0.0 doesn't come out](docs/how-to/release-1.0.md#if-100-doesnt-come-out).
+
 ## [3.1.0] - 2026-12-28
 
 ### Changed

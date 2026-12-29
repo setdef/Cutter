@@ -24,7 +24,7 @@ module Cutter
     def copy(news, checkout)
       record = news.record(@url) or return
       problem = Recording.new(checkout:, path: news.project.changelog, record:, log: @report.log).problem
-      tag = record.tag
+      tag = news.tagged.tag
       problem ? @report.left(tag, problem) : @report.said("#{@trunk}'s changelog has the section of #{tag}.")
     end
   end

@@ -11,9 +11,14 @@ module Cutter
     FINISH = "Put right what they say. When %1$s is among your tags, run the `release` job of the run named below " \
              "again: it skips what is done. When it isn't, the build cop takes Cutter's commit back, and your " \
              "next push releases the changes, if no run has by then. When GitHub refused the tag because of a " \
-             "workflow file, [a GitHub App](#{REFERENCE}/github-app.md) gets past that. When you pushed the tag " \
-             "yourself, delete it, put its commit right, and push it again. Cutter closes this issue once %1$s is " \
-             "out.".freeze
+             "workflow file, [a GitHub App](#{REFERENCE}/github-app.md) gets past that. Cutter closes this issue " \
+             "once %1$s is out.".freeze
+
+    # What a person does about a 1.0.0 that is stuck, with its tag at `%1$s`.
+    RETRY = "When the commit is fit to release as it is, as after a failure of GitHub's, run the `release` job of " \
+            "the run named below again. Otherwise, delete the tag, revert the commit, and start again: " \
+            "[If 1.0.0 doesn't come out](https://github.com/setdef/Cutter/blob/trunk/docs/how-to/release-1.0.md" \
+            "#if-100-doesnt-come-out). Cutter closes this issue once %1$s is out."
 
     # What a person does about a job that was skipped or still ran, with the
     # branch at `%1$s`.
@@ -59,10 +64,20 @@ module Cutter
       shown = Issues::Literal.new(tag.to_s).span
       Issues::Concern.new(
         key: key(tag), title: "Cutter can't finish the release of #{shown}", happened: [message],
-        tried: "Cutter tried to tag and publish #{shown}, as [What a run does]" \
-               "(#{REFERENCE}/release.md#what-a-run-does) says, and got as far as the lines under What happened say.",
-        todo: format(FINISH, shown)
+        tried: "Cutter tried to release #{shown}, as [What a run does](#{REFERENCE}/release.md#what-a-run-does) " \
+               "says, and got as far as the lines under What happened say.#{waiting(tag)}",
+        todo: format(tag.first_stable? ? RETRY : FINISH, shown)
       )
     end
+
+    def self.waiting(tag)
+      return unless tag.first_stable?
+
+      rest = tag.prefix.empty? ? "nothing else" : "nothing else of that package"
+      " While the tag's commit is on #{Issues::Literal.new(tag.branches.trunk).span}, Cutter releases #{rest} from " \
+        "there until 1.0.0 is out, or until you delete the tag and revert the commit."
+    end
+
+    private_class_method :waiting
   end
 end

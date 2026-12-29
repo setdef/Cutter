@@ -943,7 +943,7 @@ module Cutter
     def out: (Tag tag, String branch) -> void
 
     # Says what is left of the release of `tag`, with an issue.
-    def left: (Tag | String tag, String message) -> void
+    def left: (Tag tag, String message) -> void
 
     # Returns the report of the move of the branch `name`.
     def of_stable: (String name) -> StableReport

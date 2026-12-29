@@ -31,6 +31,9 @@ class ReleaseCommandUnpassedTest < ReleaseCommandTestCase
     release({ "GITHUB_REF" => "refs/tags/v1.0.0", "GITHUB_REF_TYPE" => "tag", "GITHUB_REF_NAME" => "v1.0.0",
               "GITHUB_SHA" => PREPARED }, note: nil)
 
-    assert_equal ["Cutter can't finish the release of `v1.0.0`"], tracker.changes.map(&:title)
+    filed = tracker.changes.fetch(0)
+
+    assert_equal "Cutter can't finish the release of `v1.0.0`", filed.title
+    assert_includes filed.body, "Cutter releases nothing else from there until 1.0.0 is out"
   end
 end

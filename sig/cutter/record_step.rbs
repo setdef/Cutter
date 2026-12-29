@@ -1036,6 +1036,10 @@ module Cutter
     # place of %1$s.
     FINISH: String
 
+    # What a person does about a 1.0.0 that Cutter can't publish, with its tag in
+    # place of %1$s.
+    RETRY: String
+
     # What a person does about a job that neither passed nor failed, with the
     # branch in place of %1$s.
     PASS: String
@@ -1059,7 +1063,9 @@ module Cutter
     def self.branch: (String name, String message) -> Issues::Concern
 
     # Returns the concern of the release of `tag`, with `message` as what
-    # happened.
-    def self.release: (Tag | String tag, String message) -> Issues::Concern
+    # happened. That of 1.0.0 says what else waits for it.
+    def self.release: (Tag tag, String message) -> Issues::Concern
+
+    private def self.waiting: (Tag tag) -> String?
   end
 end

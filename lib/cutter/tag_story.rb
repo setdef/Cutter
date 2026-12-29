@@ -25,7 +25,7 @@ module Cutter
       plans.reject(&:published?).filter_map { refused(it.news) }.first
     end
 
-    def unpassed(message) = ReleaseConcerns.release(name, message)
+    def unpassed(message) = ReleaseConcerns.release(tag, message)
 
     def branch = tag.branches.trunk
 
