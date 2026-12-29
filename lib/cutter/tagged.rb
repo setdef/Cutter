@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "version"
-
 module Cutter
   class Tagged
     # @dynamic tag, commit
@@ -26,7 +24,7 @@ module Cutter
 
     def fully_released?(github) = !@tag.prerelease? && published?(github)
 
-    def first_stable? = version == Version::STABLE
+    def first_stable? = @tag.first_stable?
 
     def unpublished_stable?(github) = first_stable? && !published?(github)
   end

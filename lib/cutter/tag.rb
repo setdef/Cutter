@@ -31,6 +31,8 @@ module Cutter
 
     def prerelease? = version&.prerelease? || false
 
+    def first_stable? = version == Version::STABLE
+
     def latest?(tags)
       version&.then { !it.prerelease? && !tags.released_above?(it) } || false
     end

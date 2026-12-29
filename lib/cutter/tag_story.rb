@@ -3,7 +3,6 @@
 require_relative "hold"
 require_relative "pushed_tag"
 require_relative "release_concerns"
-require_relative "version"
 
 module Cutter
   class TagStory
@@ -17,7 +16,7 @@ module Cutter
     def commit = @env.fetch("GITHUB_SHA")
 
     def idle
-      return if tag.version == Version::STABLE
+      return if tag.first_stable?
 
       "Cutter doesn't release #{name}, since the only tag that a person pushes for it is 1.0.0's."
     end

@@ -286,6 +286,10 @@ module Cutter
     # version.
     def prerelease?: () -> bool
 
+    # Returns true when the tag is of 1.0.0, which a person pushes, and false for
+    # any other version, or a name that is no version.
+    def first_stable?: () -> bool
+
     # Returns true when a release of the tag is the project's highest, and so
     # GitHub's latest: when its version has no prerelease part, and GitHub
     # has a published release of no higher version of `tags`, the project's.
