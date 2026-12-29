@@ -54,7 +54,7 @@ Wrote .github/workflows/build-cop.yml.
 Add these jobs to .github/workflows/test.yml, which runs your tests:
 
   prepare:
-    uses: setdef/Cutter/.github/workflows/prepare.yml@v3.1.0
+    uses: setdef/Cutter/.github/workflows/prepare.yml@v3.2.0
     permissions:
       contents: write
       actions: read
@@ -63,7 +63,7 @@ Add these jobs to .github/workflows/test.yml, which runs your tests:
   release:
     needs: [prepare, test]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@v3.1.0
+    uses: setdef/Cutter/.github/workflows/release.yml@v3.2.0
     permissions:
       contents: write
       actions: write
@@ -99,7 +99,7 @@ permissions:
 
 jobs:
   prepare:
-    uses: setdef/Cutter/.github/workflows/prepare.yml@v3.1.0
+    uses: setdef/Cutter/.github/workflows/prepare.yml@v3.2.0
     permissions:
       contents: write
       actions: read
@@ -122,7 +122,7 @@ jobs:
   release:
     needs: [prepare, test]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@v3.1.0
+    uses: setdef/Cutter/.github/workflows/release.yml@v3.2.0
     permissions:
       contents: write
       actions: write
