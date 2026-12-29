@@ -151,7 +151,7 @@ To fit the example to your project, change the systems, and the paths after `cas
 - **It does everything in a run that isn't for a push.** The build cop starts such runs to find the commit that broke trunk. It takes a job that passes there for one that did its work, so a plan that leaves work out there can cost you a good commit.
 - **It does everything in a run that releases,** where `versions` isn't `{}`. Everything that goes out is then tested and built in that run.
 - **It does everything for a path that it doesn't know,** in the line that starts with `*)`. Give a path a line only if you know what reads it. A folder that you add later is tested until you do.
-- **It compares with your last release,** whose tag `fetch-depth: 0` gets. Cutter tags a commit only once its run has passed, so whatever isn't released yet is tested in each run.
+- **It compares with your last release,** whose tag `fetch-depth: 0` gets. Cutter tags a commit only once its run has passed, so whatever isn't released yet is tested in each run. The exception is 1.0.0, whose tag you push before its tests. If they fail, delete the tag, or the plan goes on comparing with it and leaves out what failed: [If 1.0.0 doesn't come out](release-1.0.md#if-100-doesnt-come-out).
 
 > [!WARNING]
 > **Don't compare with the commit before.** Say one push breaks the tests, and the next changes a page. The run of the second leaves the tests out and passes. Trunk is then green with the broken code on it, and Cutter can release it.

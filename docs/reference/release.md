@@ -47,7 +47,7 @@ In a run for trunk or a release branch, when `prepare` made a commit:
 
 If step 1 or 3 stops it, nothing is tagged or published, the job succeeds, and the summary says why. If step 2 does, or a file that Cutter [can't publish](#files), the job fails, since the build is at fault. Either way, the version [doesn't come out](#when-a-version-doesnt-come-out).
 
-In a run for the tag `v1.0.0`, which you push yourself, it checks that the tag is annotated, that its commit is on trunk, that the changelog there has a dated heading for the version, and that every version file states it. Then it goes on from step 1, with your tag in place of step 4. A tag that fails a check releases nothing, and Cutter files an issue.
+In a run for the tag `v1.0.0`, which [you push yourself with its commit](../how-to/release-1.0.md), it checks that the tag is annotated, that its commit is on trunk, that the changelog there has a dated heading for the version, and that every version file states it. Then it does the same steps without 3 and 4: the tag is there already, and a revert on trunk doesn't stop the release. A tag that fails a check releases nothing, and Cutter files an issue. The run for trunk that the same push starts releases nothing.
 
 Cutter doesn't release any other tag that you push. Its version is taken all the same, since Cutter never moves or deletes a tag.
 
@@ -150,6 +150,10 @@ Once the run that made Cutter's commit has ended without tagging it, the [build 
 While the run goes on, or you run its jobs again, the build cop leaves the commit alone. It takes the commit back sooner only when it has found that a commit in the release broke the branch.
 
 When somebody pushed after Cutter's commit, the run that tests the branch without it releases what waits. When nobody did, the same version would end the same way, so its changes wait for your next push.
+
+### When 1.0.0 doesn't come out
+
+Cutter never deletes the tag that you pushed. While the tag is there and 1.0.0 isn't out, Cutter releases nothing else from trunk, or in a repository of several packages, nothing else of that package. The [build cop](build-cop.md) follows the runs of branches, so it doesn't run the jobs of the tag's run again. To run them again, or to take 1.0.0 back: [If 1.0.0 doesn't come out](../how-to/release-1.0.md#if-100-doesnt-come-out).
 
 ## When a run is interrupted
 

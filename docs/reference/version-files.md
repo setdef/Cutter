@@ -116,5 +116,5 @@ Each tool writes a beta in its own way, and Cutter follows it:
 ## What stops a release
 
 - **A file or a line that you listed is gone,** or an entry matches nothing. Cutter files an issue. `cutter lint` finds these before you push.
-- **A file states a higher number than the next release,** or one that isn't three numbers or a beta. Cutter never lowers a number. For 1.0.0, which you write yourself, it waits for your tag.
+- **A file states a higher number than the next release,** or one that isn't three numbers or a beta. Cutter never lowers a number. So write 1.0.0 only in the commit that you tag: [Release 1.0.0](../how-to/release-1.0.md).
 - **A file is a symbolic link, or a workflow.** Cutter writes to neither.

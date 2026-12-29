@@ -101,7 +101,9 @@ In each of these cases, the job succeeds, makes no commit, and says why in the s
 | The branch is red | A run that Cutter starts once the branch is green |
 | An earlier version is still being tested | A run that Cutter starts once that version is out, or taken back |
 | Cutter took a version back, and nobody has pushed since the version was made | Your next push |
-| A person's 1.0.0 waits for its tag | A run that Cutter starts once 1.0.0 is out |
+| The tag of 1.0.0 is there, and 1.0.0 isn't out | A run that Cutter starts once 1.0.0 is out, or your next push once you [take it back](../how-to/release-1.0.md#if-100-doesnt-come-out) |
+| The changelog has a dated heading for 1.0.0, and nobody has pushed the tag | A run that Cutter starts once you have pushed the tag and 1.0.0 is out, or your next push once the heading is gone |
+| A version file states a higher number than the next release | Your next push, once the file states the last release's number again |
 | A version file is missing, or has no version number where your settings say it is | The next run, once you put it right. Cutter files an issue. |
 | Your `record-command` failed | The next run, once you fix the command. Cutter files an issue. |
 | GitHub refused the push | The next run, once you [let Cutter push](README.md#let-cutter-push-to-trunk). Cutter files an issue. |

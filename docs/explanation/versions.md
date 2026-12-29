@@ -45,7 +45,11 @@ From 1.0.0 on, there is a number for each. So people can tell an addition from a
 
 ## 1.0.0 is yours
 
-No entry calls for 1.0.0. After 0.9.2, even a breaking change gives 0.10.0. The step to 1.0.0 isn't about what changed. With it, you tell people that you'll keep your promises from here on, and only a person can do that: [Release 1.0.0](../how-to/release-1.0.md).
+No entry calls for 1.0.0. After 0.9.2, even a breaking change gives 0.10.0. The step to 1.0.0 isn't about what changed. With it, you tell people that you'll keep your promises from here on, and only a person can do that.
+
+When is it time? Semantic Versioning [answers](https://semver.org/#how-do-i-know-when-to-release-100) that a project which people use in production should probably be at 1.0.0 already, and so should one whose maintainers worry about breaking things for them. The number doesn't say that the work is finished.
+
+You can take as long as you like to decide. Your changes don't wait for it: they go under `## [Unreleased]` as ever, and Cutter releases them as 0.x versions. So don't write 1.0.0 anywhere ahead of time. Cutter never lowers a version number, and would release nothing from a trunk that has a higher one than the next release. The day you decide, you write 1.0.0 and release it, in one push: [Release 1.0.0](../how-to/release-1.0.md).
 
 ## Betas of a major version
 
@@ -58,6 +62,8 @@ A beta is a look at a release, and not the release itself. So its changes stay u
 Cutter counts on from your highest tag. Since somebody may have fetched it, a tag never moves, and its version is never given out again, even if you delete the release. If 0.4.1 turns out to be wrong, the answer is 0.4.2.
 
 Cutter tags a commit only after its tests pass. So when an attempt at 0.4.1 fails, the number is still free, and the next attempt is 0.4.1 again.
+
+With 1.0.0, the tag comes before the tests, since [you push it with its commit](releases.md#only-a-person-releases-100). If they fail, Cutter publishes nothing and leaves the tag alone. That is the one tag to delete and make again, and it is yours to delete: [If 1.0.0 doesn't come out](../how-to/release-1.0.md#if-100-doesnt-come-out).
 
 ## An entry in the wrong place
 

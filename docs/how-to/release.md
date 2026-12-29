@@ -45,6 +45,7 @@ The run's summary says why:
 - **You canceled the run.** Cutter's commit is taken back, and your next push releases the change.
 - **Trunk was red already.** Cutter releases your change once trunk is green.
 - **Another version was on its way.** Yours comes right after it.
+- **The tag `v1.0.0` is there, and 1.0.0 isn't out.** Yours comes right after it, or once somebody takes 1.0.0 back: [If 1.0.0 doesn't come out](release-1.0.md#if-100-doesnt-come-out).
 - **Cutter needs you.** It filed an issue in your repository that says what to do.
 
 ## Related

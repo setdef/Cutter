@@ -2,7 +2,31 @@
 
 This guide shows you how to release 1.0.0. Cutter makes every other release by itself, and leaves this one to you, because it is a promise: from 1.0.0 on, a change that breaks something raises the first number.
 
-You need admin access to the repository, and a project that Cutter already releases.
+You write the version number and the dated heading in one commit, tag that commit, and push both at once. Cutter tests it and publishes it. Until that push, leave 1.0.0 out of your version files and your changelog, and Cutter goes on releasing 0.x versions. If you're still deciding, read [1.0.0 is yours](../explanation/versions.md#100-is-yours) first.
+
+You need admin access to the repository, the right to push to trunk, and a project that Cutter already releases.
+
+## Check your workflow and your branches
+
+Do this on any day before the release:
+
+1. In the workflow that has Cutter's jobs, look for the line `tags:` under `on:`. Without it, GitHub doesn't start a run for your tag, and nothing is published:
+
+   <!--
+   SPDX-SnippetBegin
+   SPDX-License-Identifier: MIT-0
+   SPDX-SnippetCopyrightText: 2026 setdef
+   -->
+   ```yaml
+   on:
+     push:
+       branches: [main, "release/**"]
+       tags: [v1.0.0]
+   ```
+   <!-- SPDX-SnippetEnd -->
+
+   In a repository of several packages, the line is `tags: ["*/v1.0.0"]`. If it's missing, add it, and push.
+2. With 1.0.0, Cutter creates the branch `stable`, and keeps it at your highest release from then on, whatever is on it. If you use a branch of that name for something else, give Cutter another name: [`stable`](../reference/settings.md#stable).
 
 ## Let only admins release it
 
@@ -22,9 +46,11 @@ In a repository of several packages, add a target for each package's tag, such a
 
 ## Write the release
 
-Every other time, Cutter writes the version number and the dated heading. This time, you do, in one commit:
+Begin when nothing else is on its way. In the **Actions** tab, wait until no run for trunk is queued or in progress, and the newest one is green. Then pull.
 
-1. In your changelog, give the entries under `## [Unreleased]` the heading of the release, with today's date, and leave an empty `## [Unreleased]` above it:
+Every other time, Cutter writes the version number and the dated heading. This time, you do, in one commit. The examples follow 0.9.3:
+
+1. In your changelog, add the heading of the release, with today's date, below `## [Unreleased]`. Move any entries that are waiting there under it. If you have no other change to list, tell your users what 1.0.0 means for them, as this example does:
 
    <!--
    SPDX-SnippetBegin
@@ -42,10 +68,41 @@ Every other time, Cutter writes the version number and the dated heading. This t
    ```
    <!-- SPDX-SnippetEnd -->
 
-   If you have no other change to list, tell your users what 1.0.0 means for them, as this example does.
+2. If your changelog ends with a link for each version, add one for this release, and have the link of `[Unreleased]` start from it:
 
-2. Write `1.0.0` in each file that states your version number. `cutter lint --places` lists them.
-3. Run `cutter lint`, then commit and push:
+   <!--
+   SPDX-SnippetBegin
+   SPDX-License-Identifier: MIT-0
+   SPDX-SnippetCopyrightText: 2026 setdef
+   -->
+   ```markdown
+   [Unreleased]: https://github.com/acme/invoice/compare/v1.0.0...HEAD
+   [1.0.0]: https://github.com/acme/invoice/releases/tag/v1.0.0
+   ```
+   <!-- SPDX-SnippetEnd -->
+
+3. Write `1.0.0` in each file that states your version number.
+4. If your settings have a [`record-command`](../reference/settings.md#record-command), run it, with the variables that Cutter would give it. Cutter doesn't run it for this release.
+5. See that every line shows 1.0.0:
+
+   <!--
+   SPDX-SnippetBegin
+   SPDX-License-Identifier: MIT-0
+   SPDX-SnippetCopyrightText: 2026 setdef
+   -->
+   ```sh
+   cutter lint --places
+   ```
+   <!-- SPDX-SnippetEnd -->
+
+   ```text
+   lib/invoice/version.rb:2:14: 1.0.0
+   Gemfile.lock:4:14: 1.0.0
+   No problems in .config/cutter.yml, CHANGELOG.md, .github/workflows/release.yml.
+   ```
+
+   `cutter lint` doesn't report a number that you forgot to change, so read each one. If one isn't 1.0.0, Cutter doesn't publish the release.
+6. Commit, and don't push yet:
 
    <!--
    SPDX-SnippetBegin
@@ -54,15 +111,14 @@ Every other time, Cutter writes the version number and the dated heading. This t
    -->
    ```sh
    git commit -am "Release 1.0.0"
-   git push
    ```
    <!-- SPDX-SnippetEnd -->
 
-Wait until the run of that commit is green. Its summary says that Cutter waits for the tag. Until you push it, Cutter releases nothing else.
+In a repository of several packages, change only the changelog and the version number of the package that you release.
 
-## Push the tag
+## Push the commit and its tag
 
-Tag that commit, by its SHA, and push the tag:
+Tag the commit, and push both, with your trunk's name in place of `main`:
 
 <!--
 SPDX-SnippetBegin
@@ -70,16 +126,88 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```sh
-git tag -a v1.0.0 -m "v1.0.0" 5b0c1d2
-git push origin v1.0.0
+git tag -a v1.0.0 -m "v1.0.0"
+git push --atomic origin main v1.0.0
 ```
 <!-- SPDX-SnippetEnd -->
 
-GitHub starts a run for the tag. It tests and builds the commit once more, and publishes the release. If a job of that run fails, run the failed jobs again.
+For a package, the tag has its prefix, such as `invoice/v1.0.0`.
+
+> [!WARNING]
+> **Keep `--atomic`.** With it, GitHub takes both or neither. Without it, when somebody else has pushed in the meantime, GitHub refuses your commit and still takes the tag. The tag is then on a commit that isn't on trunk, and Cutter doesn't release it.
+
+GitHub starts two runs for the commit, one for trunk and one for the tag. The one for the tag, which the **Actions** tab shows with `v1.0.0` beside it, publishes the release. Its summary says:
+
+```text
+Published the release v1.0.0 of 5b0c1d2e9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c.
+```
+
+The one for trunk tests the same commit, and releases nothing. What others push meanwhile waits, and Cutter releases it right after 1.0.0.
+
+### If GitHub refuses the push
+
+When somebody has pushed before you, GitHub has neither your commit nor your tag. Wait until the runs for trunk are done, and then put your commit on top of trunk again. That makes another commit of it, so delete the tag first:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```sh
+git tag -d v1.0.0
+git pull --rebase
+```
+<!-- SPDX-SnippetEnd -->
+
+If git stops at a conflict, Cutter has released another version meanwhile. Keep that version's section, below the one for 1.0.0, and keep `1.0.0` as the version number. Run `cutter lint --places` once more, and then tag the commit and push both, as before.
+
+When a rule of your repository is in the way, the message says which. A rule that asks for a pull request on trunk has to let you past it for this push.
+
+## If 1.0.0 doesn't come out
+
+Open the tag's run to see why. If there is none, your workflow lacks [the line `tags:`](#check-your-workflow-and-your-branches). If a test failed that passes most of the time, or GitHub had an outage, run the failed jobs again there, since the build cop doesn't do that for a tag's run. When they pass, 1.0.0 is out.
+
+Otherwise, take 1.0.0 back, and start again once you've put things right. As long as the tag is there, Cutter releases nothing else from trunk.
+
+> [!WARNING]
+> **Take 1.0.0 back only if it isn't out.** If your repository's **Releases** page has it, people may have it too. Fix it with the next version instead: [If it's out already](stop-a-release.md#if-its-out-already).
+
+1. Delete the tag, on GitHub and in your clone:
+
+   <!--
+   SPDX-SnippetBegin
+   SPDX-License-Identifier: MIT-0
+   SPDX-SnippetCopyrightText: 2026 setdef
+   -->
+   ```sh
+   git push origin --delete v1.0.0
+   git tag -d v1.0.0
+   ```
+   <!-- SPDX-SnippetEnd -->
+
+   Nothing was published, so the number is still free. Anyone else who has fetched the tag has to run the second command too, or their clone keeps the old one.
+2. Pull, and see whether the build cop has reverted your commit already, as it does with a commit that breaks trunk. If it hasn't, revert it, by its SHA:
+
+   <!--
+   SPDX-SnippetBegin
+   SPDX-License-Identifier: MIT-0
+   SPDX-SnippetCopyrightText: 2026 setdef
+   -->
+   ```sh
+   git pull
+   git log --oneline -5
+   git revert --no-edit 5b0c1d2
+   git push
+   ```
+   <!-- SPDX-SnippetEnd -->
+
+   If git stops at the changelog, somebody has added an entry since. Keep theirs under `## [Unreleased]`, take out the section of 1.0.0, and run `git add CHANGELOG.md` and `git revert --continue` before you push.
+3. Put right what failed, as you would any other change. Cutter releases 0.x versions again, and its next one has whatever waited.
+4. Once trunk is green, start again at [Write the release](#write-the-release). The tag has the same name as before.
 
 ## Choose your default branch
 
-With 1.0.0, Cutter creates the branch `stable`, and keeps it at your highest release from then on. Once it is there, `stable` may take trunk's place as your default branch. GitHub runs the build cop from the default branch, and the build cop reads [the settings](../reference/settings.md) there:
+Once 1.0.0 is out, the branch `stable` is there, at your highest release. It may take trunk's place as your default branch. GitHub runs the build cop from the default branch, and the build cop reads [the settings](../reference/settings.md) there:
 
 | Default branch | Visitors see | A change to `build-cop.yml` or to the settings reaches the build cop |
 | - | - | - |
@@ -90,7 +218,7 @@ To keep trunk, change nothing. To make `stable` the default:
 
 1. In **Settings**, under **Default branch**, choose the switch icon, select `stable`, and choose **Update**.
 
-If you use a branch called `stable` for something else, give Cutter another name before you push the tag: [`stable`](../reference/settings.md#stable).
+In a repository of several packages, there is no such branch, so keep trunk.
 
 ## What changes from now on
 

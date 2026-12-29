@@ -66,7 +66,11 @@ Before 1.0.0, Cutter does none of this unless you ask. A young project breaks th
 
 ## Only a person releases 1.0.0
 
-Every other version follows from what changed. 1.0.0 is a promise: from then on, a breaking change raises the first number. No changelog entry can make that promise for you, so Cutter never does, and waits for you to: [Release 1.0.0](../how-to/release-1.0.md).
+Every other version follows from what changed. 1.0.0 is a promise: from then on, a breaking change raises the first number. No changelog entry can make that promise for you, so Cutter never does, and leaves it to you: [Release 1.0.0](../how-to/release-1.0.md).
+
+You push its commit and its tag together. Every other version gets its tag only once its tests have passed, so you may wonder why you don't wait for them too. When the tests end, Cutter tags its commit at once. A person may have gone to lunch by then. Until they came back with the tag, trunk would state a version that isn't out, and nothing else could be released, for an hour or for a week. With both in one push, the run that tests 1.0.0 also publishes it, and nobody has to come back for it.
+
+The price is a tag that is there before anyone knows whether the tests pass. If they fail, nothing goes out, but you have to delete the tag and revert the commit before Cutter goes on. Begin from a green trunk, and that is rare: the only things that the tests haven't seen are the number and the heading.
 
 ## Packages go out after the release
 

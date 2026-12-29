@@ -20,7 +20,7 @@ git log --oneline -5
 4f2a9c1 Round totals to cents
 ```
 
-If Cutter's commit has a tag beside it, such as `tag: v0.4.0`, the release is out: go to [If it's out already](#if-its-out-already).
+If Cutter's commit has a tag beside it, such as `tag: v0.4.0`, the release is out: go to [If it's out already](#if-its-out-already). Only 1.0.0 has its tag from the start: [If it's 1.0.0](#if-its-100).
 
 ## Revert both commits
 
@@ -48,6 +48,10 @@ Cutter releases nothing either: the release has a commit that is reverted, and t
 ### If you cancel the run
 
 That stops the release too, but your change stays on trunk. The build cop takes Cutter's commit back, and a later run releases the change: the build cop's own, if somebody pushed meanwhile, or else that of the next push. So revert the change if it isn't fit to go out.
+
+### If it's 1.0.0
+
+You tagged 1.0.0 yourself, so reverting its commit doesn't stop it. Open the run for the tag `v1.0.0` in the **Actions** tab, and cancel it. If your **Releases** page doesn't have 1.0.0, take the tag and the commit back: [If 1.0.0 doesn't come out](release-1.0.md#if-100-doesnt-come-out).
 
 ## What happens to the other changes
 
