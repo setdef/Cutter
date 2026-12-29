@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The issue about a 1.0.0 that Cutter can't publish says that nothing else is released until it is settled, and links the steps for that: [If 1.0.0 doesn't come out](docs/how-to/release-1.0.md#if-100-doesnt-come-out).
 
+### Fixed
+
+- `cutter connect` reads GitHub with your `gh` login, or the token in `GH_TOKEN`. It read your repository and its releases without a login, and stopped with a 403 once your address had used up the 60 requests an hour that GitHub allows for that.
+
 ## [3.1.0] - 2026-12-28
 
 ### Changed

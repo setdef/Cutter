@@ -19,10 +19,9 @@ module Cutter
       def about(repository) = @connection.request("GET", "repos/#{repository}").found_json
 
       def said
-        name = @project.name
-        @said ||= about(name) || raise(CommandLine::Refusal, "GitHub shows nobody a repository #{name}. A package " \
-                                                             "manager downloads files with no login, so it can " \
-                                                             "install nothing of a private one")
+        @said ||= open_to_all || raise(CommandLine::Refusal, "GitHub has no public repository #{@project.name}. A " \
+                                                             "package manager downloads files with no login, so it " \
+                                                             "can install nothing of a private one")
       end
 
       def name = said.fetch("full_name")
@@ -42,7 +41,9 @@ module Cutter
 
       private
 
-      def releases = @connection.request("GET", "repos/#{name}/releases?per_page=100").pages(@connection).flatten
+      def open_to_all = about(@project.name)&.then { it unless it["private"] }
+
+      def releases = @connection.list("repos/#{name}/releases?per_page=100")
 
       def release(prefix, found)
         files = found.fetch("assets").map { GitHub::ReleaseFile.from(it) }

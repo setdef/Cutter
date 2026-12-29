@@ -43,7 +43,7 @@ module Cutter
 
       private
 
-      def state = @gh.api("GET", @environment.path).found
+      def state = @gh.api("GET", @environment.path).found_json
 
       def keep(policy, rules)
         return unless policy.fetch("protected_branches")

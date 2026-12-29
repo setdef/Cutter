@@ -21,6 +21,13 @@ class NpmAccountChannelTest < NpmChannelTestCase
     assert_empty asked.grep(/\Atrust/)
   end
 
+  def test_reads_github_through_gh_with_its_login
+    npm_has("invoice" => "1.0.0")
+    connect("invoice")
+
+    assert_equal [FakeGh::LOGIN], GitHubStandIn::Request.credentials(stand_in.requests, "/repos/")
+  end
+
   def test_refuses_what_is_no_name_of_a_package
     assert_equal '"Invoice" is no name of an npm package',
                  assert_raises(Cutter::CommandLine::Refusal) { plan("Invoice") }.message

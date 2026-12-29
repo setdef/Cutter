@@ -4,7 +4,7 @@ require "test_helper"
 require "support/connect_recipes_test_case"
 
 class RecipesRefusalTest < ConnectRecipesTestCase
-  PRIVATE = "GitHub shows nobody a repository acme/invoice. A package manager downloads files with no login, so it " \
+  PRIVATE = "GitHub has no public repository acme/invoice. A package manager downloads files with no login, so it " \
             "can install nothing of a private one"
 
   def test_stops_at_anything_but_a_yes
@@ -26,9 +26,11 @@ class RecipesRefusalTest < ConnectRecipesTestCase
   end
 
   def test_refuses_a_private_project
-    github.on("GET /repos/acme/invoice", {}, 404)
+    [[{}, 404], [{ **RecipeServer::SAID, "private" => true }, 200]].each do |answer|
+      github.on("GET /repos/acme/invoice", *answer)
 
-    assert_stopped PRIVATE
+      assert_stopped PRIVATE
+    end
   end
 
   def test_takes_no_package

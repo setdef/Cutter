@@ -9,10 +9,12 @@ module Cutter
       # @dynamic token, connection
       attr_reader :token, :connection
 
-      def initialize(connecting)
+      def initialize(before, &connecting)
+        # What reaches GitHub while there is no token of the account's.
+        @before = before
         @connecting = connecting
         @token = ""
-        @connection = connecting.call("")
+        @connection = before
       end
 
       def enter(token, setup)
@@ -26,7 +28,7 @@ module Cutter
 
       def forget
         @token = ""
-        @connection = @connecting.call("")
+        @connection = @before
       end
     end
   end

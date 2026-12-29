@@ -33,7 +33,9 @@ module Cutter
         Channel.check(words)
         job = project.job(CALLED)
         gate = opened(project, job)
-        CommandLine::Relayed.refusing { Visit.new(project, shell(project), gate).plan(words, workflow(project, job)) }
+        CommandLine::Relayed.refusing do
+          Visit.new(project, shell(project), gate).plan(words, workflow(project, job, gate))
+        end
       end
 
       private
@@ -42,7 +44,9 @@ module Cutter
 
       def shell(project) = @shell.new(@npm, Home.new, project.console.err)
 
-      def workflow(project, job) = Workflow.new(CommandLine::RepositoryName.new(@github, project, "npm").to_s, job)
+      def workflow(project, job, gate)
+        Workflow.new(CommandLine::RepositoryName.new(gate.reading(@github), project, "npm").to_s, job)
+      end
     end
   end
 end

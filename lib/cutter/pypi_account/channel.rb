@@ -33,11 +33,13 @@ module Cutter
 
       def visiting(names, job, project)
         gate = RecipesAccount::Gate.new(project, job, "pypi", program: @program)
-        publisher = Publisher.new(CommandLine::RepositoryName.new(@github, project, "PyPI").to_s, job)
+        publisher = Publisher.new(name(gate, project), job)
         person = Person.new(project.console)
         visits = Visits.new(index(project), Pages.new(@pypi, publisher), person).of(names)
         Plan.new(publisher, [gate.task(publisher.repository), *visits], person, gate)
       end
+
+      def name(gate, project) = CommandLine::RepositoryName.new(gate.reading(@github), project, "PyPI").to_s
 
       def index(project) = PyPI::Index.new(@pypi, project.console.err)
     end

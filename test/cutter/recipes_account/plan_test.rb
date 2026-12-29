@@ -19,7 +19,14 @@ class RecipesPlanTest < ConnectRecipesTestCase
     connect("--dry-run")
 
     assert_equal PLAN, out
-    assert_equal [0, []], [status, hub.asked]
+    assert_equal [0, []], [status, hub.changes]
+  end
+
+  def test_says_what_it_will_do_without_a_login_of_gh
+    hub.log_out
+    connect("--dry-run")
+
+    assert_equal [0, [nil]], [status, GitHubStandIn::Request.credentials(github.requests, "/repos/")]
   end
 
   def test_leaves_out_the_repository_and_the_formula_that_are_there

@@ -34,6 +34,8 @@ module Cutter
         @wire.response(request)
       end
 
+      def list(target) = request("GET", target).pages(self).flatten
+
       def follow(link) = request("GET", @requests.own(link))
 
       def raw(target) = @wire.response(get(target, "#{Body::RAW}+json"))

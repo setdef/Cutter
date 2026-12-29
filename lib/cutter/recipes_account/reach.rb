@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-require_relative "../github/connection"
 require_relative "clones"
 require_relative "gh"
 require_relative "person"
+require_relative "reading"
 require_relative "survey"
 
 module Cutter
@@ -11,8 +11,8 @@ module Cutter
     class Reach
       def initialize(project, github: "https://api.github.com", server: "https://github.com", program: "gh")
         @console = project.console
-        @survey = Survey.new(GitHub::Connection.new(github, "", log), project)
         @hub = Gh.new(log, program:)
+        @survey = Survey.new(Reading.of(hub, github, log), project)
         @server = server
       end
 

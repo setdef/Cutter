@@ -44,12 +44,14 @@ class PyPIConnectTestCase < Minitest::Test
 
   def url = @stand_in.url
 
+  def requests = @stand_in.requests
+
   def pypi_says(status, text) = @stand_in.says("GET /simple/acme-invoice/", status, text)
 
   def connect(*words, input: Keyboard.typing("", ""))
     TaggedRepository.open(@files, []) do |root|
       system("git", "-C", root, *ConnectRun::ORIGIN, exception: true)
-      ConnectRun.with_gh { ConnectRun.run(["connect", "pypi", "-C", root, *words], input, commands(it)) }
+      ConnectRun.with_gh(url) { ConnectRun.run(["connect", "pypi", "-C", root, *words], input, commands(it)) }
     end
   end
 

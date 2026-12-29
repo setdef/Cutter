@@ -6,9 +6,10 @@ require "support/connect_winget_test_case"
 class WinGetAccountPlanTest < ConnectWinGetTestCase
   def test_says_what_it_would_do_without_a_login
     owner.forked(404)
+    owner.hub.log_out
     connect("--dry-run")
 
-    assert_equal [0, []], [status, asked]
+    assert_equal [0, []], [status, asked.grep(/set |PUT|POST/)]
     assert_match(%r{^  acme-bot/winget-pkgs +fork microsoft/winget-pkgs there, as the account$}, out)
   end
 

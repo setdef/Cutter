@@ -19,7 +19,7 @@ module Cutter
         # GitHub's list of protected branches counts rulesets too, and its docs
         # don't say that this setting of an environment does.
         path = "repos/#{@repository}/branches/#{URI.encode_uri_component(trunk)}/protection"
-        raise Unpublishable, format(NONE, trunk:) unless @gh.api("GET", path).found
+        raise Unpublishable, format(NONE, trunk:) unless @gh.api("GET", path).found_json
       end
     end
   end

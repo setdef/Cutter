@@ -6,8 +6,7 @@ require "support/invoice_formula"
 
 class RecipesSetupTest < ConnectRecipesTestCase
   WRITE = "api --method PUT repos/acme/homebrew-tap/contents/Formula/invoice.rb --input -"
-  ASKED = ["auth status --hostname github.com",
-           "repo create acme/homebrew-tap --public --add-readme --description What Homebrew installs", WRITE].freeze
+  MADE = ["repo create acme/homebrew-tap --public --add-readme --description What Homebrew installs", WRITE].freeze
   NEXT = "Next, install your GitHub App on acme/homebrew-tap, with Contents read and write, if it isn't there: %s\n" \
          "Then commit the job, and push it. Your next release goes to Homebrew, and nobody does anything for one.\n"
   ORGANIZATION = { **RecipeServer::SAID, "owner" => { "login" => "acme", "type" => "Organization" } }.freeze
@@ -16,7 +15,13 @@ class RecipesSetupTest < ConnectRecipesTestCase
     github.on("GET /repos/acme/homebrew-tap", {}, 404)
     connect
 
-    assert_equal [0, ASKED], [status, hub.asked]
+    assert_equal [0, MADE], [status, hub.changes]
+  end
+
+  def test_reads_github_through_gh_with_its_login
+    connect
+
+    assert_equal [FakeGh::LOGIN], GitHubStandIn::Request.credentials(github.requests, "/repos/")
   end
 
   def test_says_what_is_there_and_shows_the_page_that_installs_the_app
@@ -37,7 +42,7 @@ class RecipesSetupTest < ConnectRecipesTestCase
     owner.fill({ InvoiceFormula::PATH => InvoiceFormula::TEXT })
     connect
 
-    assert_equal [0, []], [status, hub.asked]
+    assert_equal [0, []], [status, hub.changes]
     assert_includes out, "install your GitHub App on acme/homebrew-tap"
   end
 

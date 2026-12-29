@@ -16,7 +16,7 @@ module Cutter
       def initialize(project, github, program)
         @job = project.job(WORKFLOW)
         @gate = RecipesAccount::Gate.new(project, @job, "rubygems", program:)
-        @repository = PublicRepository.new(github, project)
+        @repository = PublicRepository.new(@gate.reading(github), project)
       end
 
       def plan(packages, site)

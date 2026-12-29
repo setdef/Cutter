@@ -39,9 +39,14 @@ module Cutter
 
       def done? = @done
 
+      def bytes
+        check
+        @out.b
+      end
+
       def logged_out? = @err.include?(LOGGED_OUT)
 
-      def found = (json unless missing?)
+      def found_json = (json unless missing?)
 
       def check
         raise Unpublishable, reason unless @done

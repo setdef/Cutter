@@ -21,8 +21,9 @@ class ConnectedSite < RubyGemsStandIn
 
   def release(files)
     # The release is on the second page of GitHub's list.
-    paginate("GET /repos/acme/invoice/releases?per_page=100", [], "/more")
-    on("GET /more",
+    list = "GET /repos/acme/invoice/releases?per_page=100"
+    on(list, [{ "tag_name" => "v0.0.1", "draft" => true, "prerelease" => false, "assets" => [] }] * 100)
+    on("#{list}&page=2",
        [{ "tag_name" => "v0.1.0", "draft" => false, "prerelease" => false, "assets" => files.map { asset(*it) } }])
   end
 

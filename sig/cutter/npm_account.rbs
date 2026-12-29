@@ -25,7 +25,8 @@ module Cutter
       @shell: _Npm
       @program: String
 
-      private def workflow: (CommandLine::ConnectProject project, CommandLine::ConnectedJob job) -> Workflow
+      private def workflow: (CommandLine::ConnectProject project, CommandLine::ConnectedJob job,
+                             RecipesAccount::Gate gate) -> Workflow
       private def opened: (CommandLine::ConnectProject project, CommandLine::ConnectedJob job) -> RecipesAccount::Gate
       private def shell: (CommandLine::ConnectProject project) -> Shell
     end

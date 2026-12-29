@@ -20,6 +20,7 @@ module Cutter
       @program: String
 
       private def visiting: (Array[String] names, CommandLine::ConnectedJob job, CommandLine::ConnectProject project) -> Plan
+      private def name: (RecipesAccount::Gate gate, CommandLine::ConnectProject project) -> String
       private def index: (CommandLine::ConnectProject project) -> PyPI::Index
     end
 

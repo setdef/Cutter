@@ -62,14 +62,13 @@ module Cutter
       # The steps for a repository that isn't public.
       GUIDE: String
 
-      # Asks the API at `url` for the repository of `project`, without a
-      # token, writing each request to standard error.
-      def initialize: (String url, ConnectProject project) -> void
+      # Asks through `connection` for the repository of `project`.
+      def initialize: (GitHub::_Reader connection, ConnectProject project) -> void
 
       # Returns the owner and the name as GitHub spells them, which its
       # tokens hold and RubyGems.org compares exactly, where a clone's remote
       # may spell them otherwise. Raises Refusal when GitHub shows no such
-      # repository, and GitHub::Error.
+      # repository, or a private one, and GitHub::Error.
       def name: () -> String
 
       # Returns what reads the files of its releases.
@@ -79,12 +78,12 @@ module Cutter
       # NewestGems#to_a does. Raises Refusal when there are none.
       def gems: () -> Array[ReleasedGem]
 
-      @connection: GitHub::Connection
+      @connection: GitHub::_Reader
       @project: ConnectProject
       @name: String?
 
       private def releases: () -> Array[untyped]
-      private def found: () -> untyped
+      private def open_to_all: () -> untyped
       private def hidden: () -> String
     end
 
