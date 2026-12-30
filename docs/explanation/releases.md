@@ -86,7 +86,7 @@ Your first contact with a registry is the exception, since each one has to learn
 
 - **Two commits after a broken push** that had a changelog entry: Cutter's, and the one that takes it back.
 - **One line in each job that checks out your code,** `ref: ${{ needs.prepare.outputs.commit }}`. A job without it tests or builds the commit before Cutter's, so `cutter lint` looks for it.
-- **A release for every change you write down.** To hold a change back, land it without its changelog entry, or behind a flag that is off, until it is ready.
+- **A release for every change you write down.** Write down each change that people can notice, in the commit that makes it, since people who depend on trunk read in the changelog what has changed since the last release. To hold a change back, land it behind a feature toggle that is off, where nobody can notice it, and add the entry in the commit that turns the toggle on.
 - **Test runs on each older version** that still takes fixes.
 - **A runner for each job, even one with nothing to do.** It takes seconds, which GitHub counts as a minute in a private repository.
 - **One release at a time.** The next change waits until the version before it is out, or taken back.

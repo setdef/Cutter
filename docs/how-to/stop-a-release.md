@@ -66,4 +66,6 @@ A published release stays out, since people may have it. Release a better one:
 
 ## If you don't want a change to go out yet
 
-Land it without its changelog entry, and add the entry when it's ready. Or put it behind a flag that is off. Code on trunk goes out with whichever release comes next, so it has to be fit to ship either way.
+Land it behind a feature toggle, a switch in your code that is off until the change is ready. While the toggle is off, nobody can notice the change, so add its changelog entry in the commit that turns the toggle on. Code on trunk goes out with whichever release comes next, so it has to be fit to ship with the toggle off.
+
+A change that people can notice has its entry in the commit that makes it. People who depend on your trunk read in the changelog what has changed since your last release.

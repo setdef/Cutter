@@ -108,7 +108,7 @@ version-files:
 ```
 <!-- SPDX-SnippetEnd -->
 
-Cutter then changes the line `invoice: "0.4.0"` in every `needs.yml`. It doesn't release `receipt` for that. Add an entry to `receipt`'s changelog when its users should get the new requirement.
+Cutter then changes the line `invoice: "0.4.0"` in every `needs.yml`. It doesn't release `receipt` for that. If `receipt`'s users can notice the new requirement, add an entry to `receipt`'s changelog in the commit that adds `invoice`'s, and Cutter releases both.
 
 ## What stays the same
 
