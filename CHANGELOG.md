@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.5] - 2027-01-01
+
 ### Fixed
 
 - The `rubygems` job, run again, pushes only the files that RubyGems.org lacks. It pushed every file, and RubyGems.org counted each push toward its limits, so a release that had met a limit could be refused again.
@@ -1009,7 +1011,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v3.1.4...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v3.1.5...HEAD
+[3.1.5]: https://github.com/setdef/Cutter/releases/tag/v3.1.5
 [3.1.4]: https://github.com/setdef/Cutter/releases/tag/v3.1.4
 [3.1.3]: https://github.com/setdef/Cutter/releases/tag/v3.1.3
 [3.1.2]: https://github.com/setdef/Cutter/releases/tag/v3.1.2

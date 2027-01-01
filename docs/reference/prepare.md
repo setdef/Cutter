@@ -12,7 +12,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```yaml
 jobs:
   prepare:
-    uses: setdef/Cutter/.github/workflows/prepare.yml@v3.1.4
+    uses: setdef/Cutter/.github/workflows/prepare.yml@v3.1.5
     permissions:
       contents: write
       actions: read
