@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The jobs for npm and PyPI file an issue, with the failed download as the reason, when the download of your artifact fails before any file arrives. In a repository of several packages they stayed green with a notice alone, and the package didn't go out. An artifact whose name doesn't match itself as a pattern, such as `npm[x]`, is still read as one that the run didn't upload.
+- When GitHub fails while Cutter releases the 1.0.0 that you tagged, the run says to run the release job again. It said that the build cop runs it again, and the build cop doesn't follow the run of a tag.
 
 ## [3.2.6] - 2027-01-01
 
