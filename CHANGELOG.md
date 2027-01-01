@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The `rubygems` job and `cutter connect rubygems` push nothing more once RubyGems.org says that its limit on pushes is reached, where the job pushed every file that was left, and warned as each was refused. The job warns once of how many files wait, and the issue of each release that waits says to run the job again later.
+- The build cop no longer waits until a run is 6 hours old to run its `winget` job again, when a push started the run.
 
 ### Fixed
 

@@ -370,7 +370,7 @@ Microsoft answers hours after the job has ended, with labels. `WinGetHearing` re
 A job that runs again turns the release's run, an old and green one, into a run that goes on. That has effects, read off the code, which the conditions in `Again` and `WinGet::Job` avoid:
 
 - **The build cop** counts such a run by its attempt before, but `RunList#pass_before` goes by the newest attempt alone. A branch that turned red meanwhile would get a longer batch, back to the pass before. So nothing runs again while a branch has a step to take or to wait for.
-- **The build cop's `watch`** follows a run that the run's token started, as for a change that waited for a release, until 6 hours after GitHub created it. It would hold a runner until the job ends, so nothing runs again sooner.
+- **The build cop's `watch`** follows a run that the run's token started, as for a change that waited for a release, until 6 hours after GitHub created it. It would hold a runner until the job ends, so no job of such a run runs again sooner. A run that a push started keeps its actor when it runs again, and the watch leaves it alone.
 - **A workflow whose runs for a branch share a group** makes a push wait for the job, or cancels it. So nothing runs again while a run of the workflow goes on. A push that comes during the job can still cancel it, and a canceled job counts as one that didn't run.
 
 There is no state, as in [the build cop](build-cop.md#stateless). The sign that a label was answered is that the job started after the label came, whether or not the job could settle it, so no label starts the job twice. How often a label came since the release counts the tries.

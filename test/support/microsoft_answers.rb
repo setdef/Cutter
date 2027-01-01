@@ -39,9 +39,9 @@ class MicrosoftAnswers
     @stand_in.on("GET #{OWN}/releases?per_page=100", listed)
   end
 
-  def ran(created: 48, **job)
+  def ran(created: 48, actor: "sam", **job)
     @stand_in.on("GET #{OWN}/commits/v0.4.0", { "sha" => "4f2a9c1" })
-    pushed([{ "id" => 7, "created_at" => MicrosoftAnswers.ago(created) }])
+    pushed([{ "id" => 7, "created_at" => MicrosoftAnswers.ago(created), "actor" => { "login" => actor } }])
     goes_on("completed")
     held({ "started_at" => MicrosoftAnswers.ago(47), "conclusion" => "success", **job.transform_keys(&:to_s) })
   end

@@ -2,6 +2,7 @@
 
 require "time"
 require_relative "../build_cop/watch"
+require_relative "../github/started_runs"
 
 module Cutter
   module WinGet
@@ -11,23 +12,26 @@ module Cutter
 
       def self.find(jobs, run)
         json = jobs.find { NAME.match?(it.fetch("name")) && it["conclusion"] != "skipped" }
-        new(json, run.fetch("created_at")) if json
+        new(json, run) if json
       end
 
-      def initialize(json, created)
+      def initialize(json, run)
         @json = json
-        @created = Time.iso8601(created)
+        @run = run
       end
 
       def id = @json.fetch("id")
 
-      def due?(since, now)
-        # The build cop's watch takes a younger run that goes on for one of its
-        # own, and holds a runner until it ends.
-        !since?(since) && now - @created > BuildCop::Watch::AGE
-      end
+      def due?(since, now) = !since?(since) && !watched?(now)
 
       private
+
+      def watched?(now)
+        # The build cop's watch takes a younger run that the run's token
+        # started, and that goes on, for one of its own, and holds a runner
+        # until it ends.
+        GitHub::StartedRuns.by_token?(@run) && now - Time.iso8601(@run.fetch("created_at")) <= BuildCop::Watch::AGE
+      end
 
       def since?(time)
         # A push may cancel a job that runs again, and then it did nothing.

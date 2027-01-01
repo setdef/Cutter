@@ -12,7 +12,9 @@ module Cutter
       # 204 and no run's ID, so the watch finds the runs by this actor.
       TOKEN = "github-actions[bot]"
 
-      def self.started?(json) = json.fetch("status") != "completed" && json.dig("actor", "login") == TOKEN
+      def self.started?(json) = json.fetch("status") != "completed" && by_token?(json)
+
+      def self.by_token?(json) = json.dig("actor", "login") == TOKEN
 
       def self.run(json)
         BuildCop::StartedRun.new(id: json.fetch("id"), branch: json.fetch("head_branch"), url: json.fetch("html_url"))

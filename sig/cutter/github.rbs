@@ -766,6 +766,10 @@ module Cutter
       # `completed`.
       def self.started?: (Hash[String, untyped] json) -> bool
 
+      # Returns true when the actor of the run that `json` describes is the
+      # run's token.
+      def self.by_token?: (Hash[String, untyped] json) -> bool
+
       # Returns the run that `json`, one of GitHub's workflow run objects,
       # describes.
       def self.run: (Hash[String, untyped] json) -> BuildCop::StartedRun
