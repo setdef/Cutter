@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.1] - 2027-01-01
+
 ### Fixed
 
 - Each link in an entry of the changelog leads to its page in the docs of the entry's version, at cutter.setdef.com. A link led to that page in the docs of the version you were reading, and from 3.0.0 on, 55 of them led nowhere.
@@ -979,7 +981,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v3.0.0...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v3.0.1...HEAD
+[3.0.1]: https://github.com/setdef/Cutter/releases/tag/v3.0.1
 [3.0.0]: https://github.com/setdef/Cutter/releases/tag/v3.0.0
 [2.9.2]: https://github.com/setdef/Cutter/releases/tag/v2.9.2
 [2.11.3]: https://github.com/setdef/Cutter/releases/tag/v2.11.3
