@@ -16,11 +16,18 @@ class RubyGemsPreviewExeTest < Minitest::Test
     assert_equal [0, ""], ended("")
   end
 
+  def test_says_that_it_couldnt_download_what_it_would_publish
+    said = "Cutter can't tell what it would publish to RubyGems.org: the artifact gems could not be downloaded from " \
+           "this run\n"
+
+    assert_equal [0, said], ended("gems", "failure")
+  end
+
   private
 
-  def ended(artifact)
+  def ended(artifact, download = "success")
     ArtifactFolder.open(FILES) do |path|
-      given = { "CUTTER_ARTIFACT" => artifact, "CUTTER_ARTIFACT_PATH" => path }
+      given = { "CUTTER_ARTIFACT" => artifact, "CUTTER_ARTIFACT_PATH" => path, "CUTTER_ARTIFACT_DOWNLOAD" => download }
       RubyGemsRun.run("{}", given) { it.on("GET /api/v1/versions/invoice.json", []) }.to_h.values_at(:status, :summary)
     end
   end

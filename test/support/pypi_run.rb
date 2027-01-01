@@ -39,4 +39,6 @@ class PyPIRun
   def ended = [status, summary]
 
   def uploads = asked.reject { it.include?("--dry-run") }
+
+  def published = [status, uploads]
 end

@@ -22,6 +22,7 @@ class StepEnvironment
       "GITHUB_SHA" => SHA, "GITHUB_REPOSITORY" => "acme/invoice", "GITHUB_RUN_ID" => "7",
       "GITHUB_OUTPUT" => path("output"), "GITHUB_STEP_SUMMARY" => path("summary"),
       "CUTTER_ARTIFACT" => "release", "CUTTER_ARTIFACT_PATH" => path("artifact"), "CUTTER_CHECK_RUN_ID" => "9",
+      "CUTTER_ARTIFACT_DOWNLOAD" => "success",
       "CUTTER_DEFAULT_BRANCH" => "trunk",
       "CUTTER_PREPARED" => path("prepared/prepared.json"),
       "CUTTER_ISSUES" => "false", "GITHUB_SERVER_URL" => "https://github.com",

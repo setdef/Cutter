@@ -26,7 +26,7 @@ module Cutter
       def lines_of(folder, published)
         built = Built.new(published.project, folder)
         built.releases(published.prefixes).flat_map { said(it) }
-      rescue GitHub::Error
+      rescue GitHub::Error, Unpublishable
         [unsaid]
       end
 

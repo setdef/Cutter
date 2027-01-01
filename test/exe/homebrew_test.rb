@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "support/artifact_folder"
 require "support/homebrew_run"
 
 class HomebrewScriptTest < Minitest::Test
@@ -38,5 +39,16 @@ class HomebrewScriptTest < Minitest::Test
 
     assert_equal [0, "The artifact holds no file that a program is installed from.\n"], ran.ended
     assert_equal InvoiceFormula::TEXT, ran.formula
+  end
+
+  def test_says_that_it_couldnt_download_what_it_would_publish
+    ran = ArtifactFolder.open("invoice-arm64-darwin.tar.gz" => "half") do |folder|
+      HomebrewRun.run({ "CUTTER_RELEASES" => "{}", "CUTTER_ARTIFACT" => "release", "CUTTER_ARTIFACT_PATH" => folder,
+                        "CUTTER_ARTIFACT_DOWNLOAD" => "failure" })
+    end
+
+    assert_equal 0, ran.status
+    assert_includes ran.summary, "Cutter can't tell what it would publish to Homebrew, in acme/homebrew-tap: " \
+                                 "the artifact release could not be downloaded from this run"
   end
 end

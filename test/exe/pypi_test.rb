@@ -27,6 +27,22 @@ class PyPIExeTest < Minitest::Test
     assert_includes summary, "Cutter would publish #{PyPIRun::WHEEL} to PyPI.\n"
   end
 
+  def test_publishes_nothing_of_a_download_that_failed_partway
+    assert_equal [0, []], PyPIRun.run({ "CUTTER_ARTIFACT_DOWNLOAD" => "failure" }).published
+  end
+
+  def test_gives_the_failed_download_as_the_reason
+    assert_warns "Cutter can't publish v0.4.0 to PyPI: the artifact wheels could not be downloaded from this run",
+                 "CUTTER_ARTIFACT_DOWNLOAD" => "failure"
+  end
+
+  def test_says_that_it_couldnt_download_what_it_would_publish
+    run = PyPIRun.run({ "CUTTER_ARTIFACT_DOWNLOAD" => "failure", "CUTTER_RELEASES" => "{}" })
+
+    assert_includes run.output, "Cutter can't tell what it would publish to PyPI: the artifact wheels could not be " \
+                                "downloaded from this run"
+  end
+
   def test_warns_of_a_releases_input_it_cant_read
     assert_warns Cutter::ReleasesOutput::UNREAD, "CUTTER_RELEASES" => "[]"
   end

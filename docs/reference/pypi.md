@@ -75,6 +75,7 @@ When it can't publish a release, it files the issue ``Cutter can't publish `v0.4
 | PyPI has another file of the same name | Release the next version. PyPI takes each name only once. |
 | PyPI refused the largest wheel | The message has PyPI's words. The limit is 100 MB, unless PyPI raised it for you. |
 | The artifact has no wheel, or two different ones of one name | Correct the build |
+| The artifact could not be downloaded, and Cutter publishes nothing of what arrived | Run the job again |
 | A request failed | Run the job again |
 
 ## What it doesn't do

@@ -42,4 +42,6 @@ class NpmRun
   def output = out + err + summary
 
   def ended = [status, summary]
+
+  def published = [status, asked.grep("publish")]
 end

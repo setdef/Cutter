@@ -1,9 +1,9 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+require_relative "../lib/cutter/artifact_download"
 require_relative "../lib/cutter/built_files"
 require_relative "../lib/cutter/files_preview"
-require_relative "../lib/cutter/folder"
 require_relative "../lib/cutter/github/connection"
 require_relative "../lib/cutter/github/id_token"
 require_relative "../lib/cutter/github/issue_tracker"
@@ -35,8 +35,7 @@ exit(told.read do
   step = Cutter::RubyGemsStep.new(ENV.fetch("CUTTER_RELEASES"), step_out, told)
   # A caller who asks for no preview gives no artifact.
   if step.none? && !ENV.fetch("CUTTER_ARTIFACT").empty?
-    gems = Cutter::BuiltFiles.new(ENV.fetch("CUTTER_ARTIFACT"),
-                                  Cutter::Folder.new(ENV.fetch("CUTTER_ARTIFACT_PATH")), ".gem")
+    gems = Cutter::BuiltFiles.new(ENV.fetch("CUTTER_ARTIFACT"), Cutter::ArtifactDownload.new(ENV).folder, ".gem")
     Cutter::FilesPreview.new(Cutter::RubyGems::Channel, catalog, step_out).show(gems)
   end
   step.run(Cutter::GitHub::PublishedFiles.new(connection, repository), catalog,

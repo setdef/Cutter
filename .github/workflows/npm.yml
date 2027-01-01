@@ -82,6 +82,7 @@ jobs:
         continue-on-error: true
         run: cutter/exe/install-node
       - name: Download the npm packages
+        id: download
         if: steps.ruby.outcome == 'success'
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -95,6 +96,7 @@ jobs:
           CUTTER_RELEASES: ${{ inputs.releases }}
           CUTTER_ARTIFACT: ${{ inputs.artifact }}
           CUTTER_ARTIFACT_PATH: ${{ runner.temp }}/cutter-npm
+          CUTTER_ARTIFACT_DOWNLOAD: ${{ steps.download.outcome }}
           CUTTER_NODE: ${{ steps.node.outcome }}
           CUTTER_NPM_URL: https://registry.npmjs.org
           CUTTER_ISSUES: "true"

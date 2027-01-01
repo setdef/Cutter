@@ -33,6 +33,23 @@ class NpmExeTest < Minitest::Test
                     "::warning::Cutter can't publish v0.4.0 to npm: Node.js, which npm runs on, could not be downloaded"
   end
 
+  def test_publishes_nothing_of_a_download_that_failed_partway
+    assert_equal [0, []], NpmRun.run({ "CUTTER_ARTIFACT_DOWNLOAD" => "failure" }).published
+  end
+
+  def test_gives_the_failed_download_as_the_reason
+    assert_includes NpmRun.run({ "CUTTER_ARTIFACT_DOWNLOAD" => "failure" }).out,
+                    "::warning::Cutter can't publish v0.4.0 to npm: the artifact npm-packages could not be " \
+                    "downloaded from this run"
+  end
+
+  def test_says_that_it_couldnt_download_what_it_would_publish
+    run = NpmRun.run({ "CUTTER_ARTIFACT_DOWNLOAD" => "failure", "CUTTER_RELEASES" => "{}" })
+
+    assert_includes run.output, "Cutter can't tell what it would publish to npm: the artifact npm-packages could not " \
+                                "be downloaded from this run"
+  end
+
   def test_warns_of_a_releases_input_it_cant_read_and_succeeds
     assert_equal [0, "::warning::#{Cutter::ReleasesOutput::UNREAD}\n"],
                  NpmRun.run({ "CUTTER_RELEASES" => "[]" }).to_h.values_at(:status, :out)

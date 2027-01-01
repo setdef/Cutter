@@ -162,6 +162,7 @@ You can push 1.0.0 on top of a version that Cutter is still testing. Each comes 
 | What stopped | What happens |
 | - | - |
 | A request to GitHub, before the tag | The build cop runs the job again, for up to 24 hours. Then it takes Cutter's commit back, and files an issue. |
+| The download of your artifact, before the tag | Cutter publishes none of what arrived, and the build cop runs the job again, as for a request to GitHub |
 | A request to GitHub, between the tag and the published release | The build cop runs the job again, for up to 24 hours, and the job goes on from the tag. Then the build cop files an issue. |
 | Moving `stable`, or a backport | The next run of the job on that branch does it |
 | Too few of the hour's requests to GitHub are left for the whole release | Cutter stops before it makes the tag, the job fails, and the build cop runs it again |

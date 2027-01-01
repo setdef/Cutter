@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "support/artifact_folder"
 require "support/release_command_test_case"
 
 class ReleaseCommandTest < ReleaseCommandTestCase
@@ -27,6 +28,15 @@ class ReleaseCommandTest < ReleaseCommandTestCase
 
     assert_equal 0, release
     assert_nothing_out("d00d1e5 reverts Cutter's commit")
+  end
+
+  def test_publishes_nothing_of_a_download_that_failed_partway
+    held(artifacts: ["release"])
+    ArtifactFolder.open({ "invoice-0.4.0.gem" => "the first half of a gem" }) do |folder|
+      release({ "CUTTER_ARTIFACT_PATH" => folder, "CUTTER_ARTIFACT_DOWNLOAD" => "failure" })
+    end
+
+    assert_nothing_out("the artifact release could not be downloaded from this run")
   end
 
   def test_fails_when_the_run_built_no_files

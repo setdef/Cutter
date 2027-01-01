@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Cutter no longer publishes the files that arrived from a download of your artifact that failed partway, some of which may be cut off. The release job fails before it makes a tag, and the build cop runs it again: [When a run is interrupted](https://cutter.setdef.com/docs/reference/release_md.html#when-a-run-is-interrupted). The jobs for npm and PyPI file an issue and stay green, and a job that only says what it would publish says that it couldn't download the artifact.
+
 ## [3.2.4] - 2027-01-01
 
 ### Fixed

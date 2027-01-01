@@ -965,8 +965,10 @@ module Cutter
     def of: (Project project) -> _Files
 
     @name: String
-    @folder: Folder
+    @download: ArtifactDownload
     @packages: _Packages
     @github: _GitHub
+
+    private def arrived: (String prefix) -> _Files
   end
 end

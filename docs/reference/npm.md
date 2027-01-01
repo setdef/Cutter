@@ -91,6 +91,7 @@ When it can't publish a release, it files the issue ``Cutter can't publish `v0.4
 | The artifact has no `.tgz` file, or two different ones for one package | Correct the build |
 | A package was held back until another is there | Look at the reason for the other |
 | npm took a package and hasn't shown it after 60 minutes | Run the job again once npm shows it |
+| The artifact could not be downloaded, and Cutter publishes nothing of what arrived | Run the job again |
 | npm refused the package, or a request failed | The message has npm's words |
 
 ## What it doesn't do

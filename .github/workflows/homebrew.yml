@@ -82,6 +82,7 @@ jobs:
         continue-on-error: ${{ github.ref_type == 'branch' }}
         run: cutter/exe/install-ruby
       - name: Download the archives for the preview
+        id: download
         if: steps.ruby.outcome == 'success' && inputs.artifact != '' && inputs.releases == '{}'
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -98,6 +99,7 @@ jobs:
           CUTTER_TAP: ${{ inputs.tap }}
           CUTTER_ARTIFACT: ${{ inputs.artifact }}
           CUTTER_ARTIFACT_PATH: ${{ runner.temp }}/cutter-homebrew
+          CUTTER_ARTIFACT_DOWNLOAD: ${{ steps.download.outcome }}
           # Homebrew is on GitHub's runner, and not on its PATH.
           CUTTER_BREW: /home/linuxbrew/.linuxbrew/bin/brew
           CUTTER_TAPS: /home/linuxbrew/.linuxbrew/Homebrew/Library/Taps

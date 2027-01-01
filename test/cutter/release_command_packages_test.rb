@@ -26,11 +26,20 @@ class ReleaseCommandPackagesTest < ReleaseCommandTestCase
     assert_nothing_out("the artifact release holds no file under receipt/")
   end
 
+  def test_blames_github_for_a_package_that_a_failed_download_left_without_a_file
+    assert_equal 1, packages(FILES.except("receipt/receipt.gem"), "failure")
+    assert_equal "github", outputs["failure"]
+  end
+
   private
 
-  def packages(built)
+  def packages(built, download = "success")
     changelogs = %w[invoice receipt].to_h { [["#{it}/CHANGELOG.md", PREPARED], InvoiceChangelog::RECORDED] }
-    held(files: { [".config/cutter.yml", RELEASED] => SETTINGS, **changelogs }, tags: {}, releases: [])
-    ArtifactFolder.open(built) { release({ "CUTTER_ARTIFACT_PATH" => it }, note: { commit: PREPARED, tags: TAGS }) }
+    held(files: { [".config/cutter.yml", RELEASED] => SETTINGS, **changelogs }, tags: {}, releases: [],
+         artifacts: ["release"])
+    ArtifactFolder.open(built) do |folder|
+      release({ "CUTTER_ARTIFACT_PATH" => folder, "CUTTER_ARTIFACT_DOWNLOAD" => download },
+              note: { commit: PREPARED, tags: TAGS })
+    end
   end
 end

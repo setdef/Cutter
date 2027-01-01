@@ -555,9 +555,11 @@ module Cutter
   # downloaded to. Every file in the folder, at any depth and dotfiles
   # included, is published under its file name.
   class Artifact
+    # Returns what says that the run uploaded no artifact named `name`.
+    def self.unuploaded: (String name) -> String
+
     # Reads `files` of the artifact named `name`. Its folder may be missing,
-    # when the download failed or the run uploaded no such artifact, which
-    # `github` says.
+    # when the run uploaded no such artifact, which `github` says.
     def initialize: (String name, _Listing files, _GitHub github) -> void
 
     # Returns why the artifact can't be published: it holds a symbolic link
@@ -586,6 +588,24 @@ module Cutter
     private def unlistable_problem: () -> String?
   end
 
+  # The artifact of a run whose download of it failed, from which nothing is
+  # published, whatever arrived.
+  class FailedArtifact
+    # Asks `github` whether the run uploaded the artifact named `name`.
+    def initialize: (String name, _GitHub github) -> void
+
+    # Returns why nothing is published when the run uploaded no such artifact.
+    # Raises Cutter::GitHub::Error when it did, since GitHub then failed the
+    # download.
+    def problem: () -> String
+
+    # Returns no files.
+    def assets: () -> Hash[String, String]
+
+    @name: String
+    @github: _GitHub
+  end
+
   # The files of a release that has none: a project that people install from
   # its git tag publishes its notes alone. Has no problem and no files.
   class NoArtifact
@@ -594,6 +614,22 @@ module Cutter
 
     # Returns no files.
     def assets: () -> Hash[String, String]
+  end
+
+  # The artifact of a run, as the step that downloads it left it.
+  class ArtifactDownload
+    # Reads which one, where it is, and how the step ended from `env`.
+    def initialize: (_Env env) -> void
+
+    # Returns true when the download failed, and false when it succeeded or
+    # GitHub skipped it.
+    def failed?: () -> bool
+
+    # Returns the folder of the artifact, which is a PartialFolder when the
+    # download failed and left files there.
+    def folder: () -> Folder
+
+    @env: _Env
   end
 
   # A folder of files, as `actions/download-artifact` leaves an artifact,
@@ -624,6 +660,24 @@ module Cutter
     @paths: Array[String]?
 
     private def entries: () -> Array[String]
+  end
+
+  # The folder that a failed download left files in: some may be missing, and
+  # some cut off.
+  class PartialFolder < Folder
+    # Takes the folder at `path` of the artifact named `name`.
+    def initialize: (String path, String name) -> void
+
+    # Raises Cutter::Unpublishable, which says that the artifact could not be
+    # downloaded.
+    def symlink: () -> bot
+
+    # Raises as #symlink does.
+    def paths: () -> bot
+
+    @name: String
+
+    private def refuse: () -> bot
   end
 
   # What a release's artifact holds: a Folder, or one package's files of it.

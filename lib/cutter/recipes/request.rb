@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../folder"
+require_relative "../artifact_download"
 require_relative "../recipes_step"
 require_relative "../step"
 require_relative "../told_releases"
@@ -27,7 +27,7 @@ module Cutter
         # A caller who asks for no preview gives no artifact.
         return unless releases.none? && !artifact.empty?
 
-        Preview.new(place, @step).show(Folder.new(@env.fetch("CUTTER_ARTIFACT_PATH")), published)
+        Preview.new(place, @step).show(ArtifactDownload.new(@env).folder, published)
       end
     end
   end

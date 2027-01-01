@@ -4,6 +4,8 @@ require_relative "checksums"
 
 module Cutter
   class Artifact
+    def self.unuploaded(name) = "this run uploaded no artifact named #{name}"
+
     def initialize(name, files, github)
       @name = name
       @files = files
@@ -28,7 +30,7 @@ module Cutter
     def missing_problem
       # The download step fails for any reason, so only GitHub knows whether
       # this run uploaded the artifact.
-      return "this run uploaded no artifact named #{@name}" unless @github.artifact_uploaded?(@name)
+      return Artifact.unuploaded(@name) unless @github.artifact_uploaded?(@name)
 
       "the artifact #{@name} could not be downloaded from this run; run the release job again"
     end
