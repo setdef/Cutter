@@ -15,22 +15,22 @@ module Cutter
     end
 
     def work(checkouts)
-      released = make
-      status = finish(released, checkouts)
-      @aftermath.go_on(@story.commit, @story.branch) if @story.goes_on?(released)
+      idle = @story.idle
+      status = idle ? pass(idle) : release(checkouts)
+      @aftermath.go_on(@story.commit, @story.branch) if @story.goes_on?(@run.released)
       status
     end
 
     private
 
-    def make
-      idle = @story.idle
-      idle ? @report.nothing(idle) : @run.of(@story)
-      @run.released
+    def pass(message)
+      @report.nothing(message)
+      0
     end
 
-    def finish(released, checkouts)
-      @aftermath.of(released, checkouts, @story.tag_source)
+    def release(checkouts)
+      @run.of(@story)
+      @aftermath.of(@run.released, checkouts)
       @report.settle
     end
   end

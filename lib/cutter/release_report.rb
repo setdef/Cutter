@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require_relative "published_outputs"
-require_relative "quiet_stable_report"
 require_relative "release_concerns"
 require_relative "stable_report"
 
@@ -54,13 +53,6 @@ module Cutter
     end
 
     def of_stable(name) = StableReport.new(@step, @tally, name)
-
-    def of_lagging(name) = QuietStableReport.new(@step, @tally, name)
-
-    def unlooked(name, error)
-      message = "#{error}; a later run of the release job looks at #{name} again"
-      @step.note(message, message)
-    end
 
     def settle = @tally.settle(0)
   end

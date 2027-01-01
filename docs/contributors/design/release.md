@@ -250,12 +250,6 @@ From 1.0.0 on, `stable` follows the highest release. The highest release needn't
 
 `StableMove` takes the App's token only by [the rule for every ref](#the-runs-token-first).
 
-A move can fail once the release is out, and no later run has that release to release. So a run for trunk with no release from 1.0.0 on looks for the highest one and hands it to `StableMove`, through `StableMoves`. It goes by GitHub's tags, releases, and branch alone, and so also puts back a branch that somebody moved. Below 1.0.0, it asks about no release and no branch. The tags are the ones the run has listed already, when it has listed them; a project whose trunk has no commit of Cutter's yet costs the run one listing. When GitHub fails the look, the run warns and passes. The ways that lost:
-
-- **A run of the job again.** Only a run that has the release moves the branch, and a person would have to find that run in time.
-- **A mark that a move is left to do.** Cutter keeps no state between runs, and the branch itself tells.
-- **The look in a release branch's run too.** A run for trunk comes with every push there, and one place to look is enough.
-
 ## Version files
 
 `prepare` writes the new version number in each version file, declared or found, that the branch's newest commit has. A project that has none is released all the same.

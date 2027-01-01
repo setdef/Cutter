@@ -51,7 +51,7 @@ In a run for the tag `v1.0.0`, which [you push yourself with its commit](../how-
 
 Cutter doesn't release any other tag that you push. Its version is taken all the same, since Cutter never moves or deletes a tag.
 
-When `prepare` had nothing to commit, the job does step 7 for a release branch, and step 8. On trunk, it also [moves `stable`](#stable) if the branch lags behind.
+When `prepare` had nothing to commit, the job does step 7 for a release branch, and step 8.
 
 ## Inputs
 
@@ -129,8 +129,6 @@ GitHub may rename a file with special characters in its name. `SHA256SUMS` has t
 
 From 1.0.0 on, Cutter keeps the branch `stable` at your highest release. It creates the branch with the first one. A beta, or a fix for an older version, doesn't move it.
 
-When the branch isn't at that release, as after a move that failed, the next run of the job for trunk moves it there, with or without something to release. That includes a branch that you moved or deleted. Cutter then closes its [issue](issues.md) about the branch.
-
 > [!WARNING]
 > **Cutter moves the branch whatever is on it.** If you use a branch called `stable` for something else, [give Cutter another name](settings.md#stable) before you release 1.0.0.
 
@@ -166,8 +164,7 @@ You can push 1.0.0 on top of a version that Cutter is still testing. Each comes 
 | A request to GitHub, before the tag | The build cop runs the job again, for up to 24 hours. Then it takes Cutter's commit back, and files an issue. |
 | The download of your artifact, before the tag | Cutter publishes none of what arrived, and the build cop runs the job again, as for a request to GitHub |
 | A request to GitHub, between the tag and the published release | The build cop runs the job again, for up to 24 hours, and the job goes on from the tag. Then the build cop files an issue. |
-| Moving `stable` | The next run of the job for trunk [does it](#stable) |
-| A backport | The next run of the job on that branch does it |
+| Moving `stable`, or a backport | The next run of the job on that branch does it |
 | Too few of the hour's requests to GitHub are left for the whole release | Cutter stops before it makes the tag, the job fails, and the build cop runs it again |
 
 The build cop [doesn't follow the run for the tag of 1.0.0](#when-100-doesnt-come-out), so when GitHub fails there, run the job again yourself.
@@ -185,8 +182,6 @@ You can also run the job again yourself in any other run. A job run again skips 
 ## Cost
 
 A release makes a few dozen requests to GitHub, and one for each file. GitHub allows a repository's runs 1,000 an hour, all together.
-
-From 1.0.0 on, a run for trunk with nothing to release makes a few requests too, to look at [`stable`](#stable): one for each 100 tags, one for the highest release, one for the branch, and one for each 100 open issues with the label `cutter`. It makes none of them in a repository of several packages.
 
 One release runs at a time in a repository. A job that waits doesn't take up a runner.
 

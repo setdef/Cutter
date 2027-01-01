@@ -14,8 +14,6 @@ module Cutter
 
     def to_a = [@project]
 
-    def followed_by_stable = [@project]
-
     def of_tag(_name) = @project
 
     def of_branch(_name) = []
