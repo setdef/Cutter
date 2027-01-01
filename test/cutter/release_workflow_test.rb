@@ -11,6 +11,12 @@ class ReleaseWorkflowTest < Minitest::Test
   # The steps that run Cutter's Ruby with a token.
   OWN = STEPS.values_at("Release", "Backport fixes").freeze
 
+  def test_sets_no_time_limit_on_the_job_or_on_a_step
+    limited = [JOB, *STEPS.values].select { it.key?("timeout-minutes") }
+
+    assert_empty(limited.map { it.fetch("name") })
+  end
+
   def test_takes_the_artifact_and_the_app_and_no_other_input
     assert_equal({ "artifact" => [false, ""], "app-id" => [false, ""], "app-environment" => [false, ""] },
                  CALL.fetch("inputs").transform_values { it.values_at("required", "default") })
