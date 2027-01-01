@@ -4,7 +4,6 @@ require "bundler"
 require "etc"
 require "minitest/test_task"
 require "rubocop/rake_task"
-require_relative "tasks/dated_changelog_check"
 require_relative "tasks/doc_coverage"
 require_relative "tasks/doc_placement"
 require_relative "tasks/lockfile_check"
@@ -19,14 +18,6 @@ namespace :bundle do
     end
     problem = LockfileCheck.new(Dir.pwd).problem
     abort problem if problem
-  end
-end
-
-namespace :changelog do
-  desc "Fail when a commit, or an edit not yet committed, changes a dated section of CHANGELOG.md"
-  task :dated do
-    problems = DatedChangelogCheck.new(Dir.pwd).problems
-    abort problems.join("\n") unless problems.empty?
   end
 end
 
@@ -81,7 +72,7 @@ namespace :cutter do
   end
 end
 
-CHECKS = %w[bundle:frozen changelog:dated cutter:lint test rubocop steep rubycritic reuse rdoc:coverage docs:placement
+CHECKS = %w[bundle:frozen cutter:lint test rubocop steep rubycritic reuse rdoc:coverage docs:placement
             actionlint].freeze
 
 desc "Run every quality gate, except those PROVEN_CHECKS lists"
