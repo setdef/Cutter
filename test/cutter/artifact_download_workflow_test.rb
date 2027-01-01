@@ -19,7 +19,9 @@ class ArtifactDownloadWorkflowTest < Minitest::Test
 
   def self.outcomes_of(steps) = steps.select { excused?(it) }.map { "${{ steps.#{it['id']}.outcome }}" }
 
-  def self.told_by(steps) = steps.filter_map { it.dig("env", "CUTTER_ARTIFACT_DOWNLOAD") }
+  def self.told_by(steps)
+    steps.flat_map { it.fetch("env", {}).values_at("CUTTER_ARTIFACT_DOWNLOAD", "CUTTER_ARTIFACT_PROBE").compact }
+  end
 
   FILES = Dir.glob(["#{ROOT}/.github/workflows/*.yml", "#{ROOT}/*/action.yml"])
   # The steps of each job that downloads an artifact and goes on if that fails.

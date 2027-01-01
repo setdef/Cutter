@@ -625,8 +625,10 @@ module Cutter
     # GitHub skipped it.
     def failed?: () -> bool
 
-    # Returns the folder of the artifact, which is a PartialFolder when the
-    # download failed and left files there.
+    # Returns the folder of the artifact, for a job that publishes from it. It
+    # is a PartialFolder when the download failed, unless no file arrived and
+    # the step that then downloads by `pattern` succeeded and brought none,
+    # which means that the run didn't upload the artifact.
     def folder: () -> Folder
 
     # Returns what #folder does, for a run that publishes nothing and says what
@@ -637,6 +639,7 @@ module Cutter
     @env: _Env
     @arrived: Folder?
 
+    private def unuploaded?: () -> bool
     private def arrived: () -> Folder
     private def path: () -> String
     private def unread: (String problem) -> PartialFolder

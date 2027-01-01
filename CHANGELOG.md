@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The jobs for npm and PyPI file an issue, with the failed download as the reason, when the download of your artifact fails before any file arrives. In a repository of several packages they stayed green with a notice alone, and the package didn't go out. An artifact whose name doesn't match itself as a pattern, such as `npm[x]`, is still read as one that the run didn't upload.
+
 ## [3.3.0] - 2027-01-01
 
 ### Changed

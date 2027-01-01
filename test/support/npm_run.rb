@@ -21,8 +21,8 @@ class NpmRun
   # input; the environment holds others, which Cutter must not read.
   INPUT = "run-token\nrequest-token"
   VARIABLES = { "GITHUB_WORKFLOW_REF" => "acme/invoice/.github/workflows/ci.yml@refs/heads/trunk",
-                "CUTTER_NODE" => "success", "CUTTER_ARTIFACT" => "npm-packages", "CUTTER_RELEASES" => RELEASES,
-                "CUTTER_GITHUB_TOKEN" => "from-environment" }.freeze
+                "CUTTER_NODE" => "success", "CUTTER_ARTIFACT" => "npm-packages", "CUTTER_ARTIFACT_PROBE" => "skipped",
+                "CUTTER_RELEASES" => RELEASES, "CUTTER_GITHUB_TOKEN" => "from-environment" }.freeze
 
   def self.with(folder, url, variables)
     script = NpmScript.new(File.join(folder, "bin"))

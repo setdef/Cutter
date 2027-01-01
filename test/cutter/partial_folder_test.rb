@@ -32,8 +32,4 @@ class PartialFolderTest < Minitest::Test
   def test_gives_the_files_of_a_download_that_didnt_fail
     assert_equal ["invoice-0.4.0.gem"], self.class.folder("skipped", PARTIAL, &:paths)
   end
-
-  def test_reads_a_failed_download_that_left_no_file_as_an_empty_artifact
-    assert_empty self.class.built("failure", {})
-  end
 end

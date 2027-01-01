@@ -13,9 +13,10 @@ class PyPIActionTest < Minitest::Test
   end
 
   def test_fails_for_no_download_in_a_run_for_a_branch
-    downloads = STEPS.values_at("Install Ruby", "Install uv", "Download the wheels")
+    downloads = STEPS.values_at("Install Ruby", "Install uv", "Download the wheels",
+                                "Tell a failed download from an artifact that the run didn't upload")
 
-    assert_equal(["${{ github.ref_type == 'branch' }}", true, true], downloads.map { it["continue-on-error"] })
+    assert_equal(["${{ github.ref_type == 'branch' }}", true, true, true], downloads.map { it["continue-on-error"] })
   end
 
   def test_hands_both_tokens_to_ruby_on_standard_input_and_out_of_its_environment

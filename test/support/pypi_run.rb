@@ -17,6 +17,7 @@ class PyPIRun
   # The environment holds another token than standard input, which Cutter must
   # not read.
   VARIABLES = { "CUTTER_UV" => "success", "CUTTER_ARTIFACT" => "wheels",
+                "CUTTER_ARTIFACT_PROBE" => "skipped",
                 "CUTTER_RELEASES" => JSON.generate({ "" => { "tag" => "v0.4.0" } }),
                 "CUTTER_GITHUB_TOKEN" => "from-environment" }.freeze
 
