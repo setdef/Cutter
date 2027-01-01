@@ -28,7 +28,12 @@ module Cutter
     # @dynamic name, version
     attr_reader :name, :version
 
-    def without(held) = ReleasedGem.new(name, version, @files.reject { held.include?(it.name) })
+    def without(held)
+      # A file named for another version stays, whatever RubyGems.org has: the
+      # build that made it left its platform without a gem of this version.
+      ours = held.select { @naming.versioned?(it) }
+      ReleasedGem.new(name, version, @files.reject { ours.include?(it.name) })
+    end
 
     def files = @files.map(&:name)
 

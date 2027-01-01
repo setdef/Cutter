@@ -54,4 +54,11 @@ class ReleasedGemTest < Minitest::Test
   def test_leaves_out_the_files_that_rubygems_has
     assert_equal ["invoice-0.1.0-x86_64-linux.gem"], GEM.without(["invoice-0.1.0.gem"]).files
   end
+
+  def test_keeps_a_file_named_for_another_version_whatever_rubygems_has
+    files = FakeReleaseFiles.new({ "v0.1.0" => { "invoice-0.0.9-java.gem" => "java" } })
+    gem = Cutter::ReleasedGem.new("invoice", GEM.version, files.of("v0.1.0"))
+
+    assert_equal ["invoice-0.0.9-java.gem"], gem.without(["invoice-0.0.9-java.gem"]).files
+  end
 end

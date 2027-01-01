@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `cutter connect rubygems` keeps back the gem with no platform in its name when a file of the release is named for another version that RubyGems.org has, and says which file. It left that file out, and pushed the gem with no platform.
+
 ## [3.1.3] - 2027-01-01
 
 ### Fixed
