@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.3.0] - 2027-01-01
+
 ### Changed
 
 - The `rubygems` job and `cutter connect rubygems` push nothing more once RubyGems.org says that its limit on pushes is reached, where the job pushed every file that was left, and warned as each was refused. The job warns once of how many files wait, and the issue of each release that waits says to run the job again later.
@@ -1067,7 +1069,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v3.2.5...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v3.3.0...HEAD
+[3.3.0]: https://github.com/setdef/Cutter/releases/tag/v3.3.0
 [3.1.5]: https://github.com/setdef/Cutter/releases/tag/v3.1.5
 [3.2.5]: https://github.com/setdef/Cutter/releases/tag/v3.2.5
 [3.2.4]: https://github.com/setdef/Cutter/releases/tag/v3.2.4
