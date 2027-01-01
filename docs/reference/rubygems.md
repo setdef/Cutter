@@ -31,16 +31,17 @@ For each release that the run published:
 
 1. It asks RubyGems.org which files it has of each gem in the GitHub release.
 2. It downloads each of the release's other `.gem` files, and checks it against GitHub's checksum.
-3. It asks RubyGems.org for a key that works for 15 minutes, for this gem alone.
-4. It pushes each of them.
+3. It pushes each of them.
+
+Before its first push, a run asks RubyGems.org for one key, which works for 15 minutes, for the gems that trust the job. A run with nothing to push doesn't ask.
 
 A file that RubyGems.org has counts as published. When RubyGems.org doesn't give its list, the job pushes every file, and still counts one that RubyGems.org has as published.
+
+A beta's gem has the number as RubyGems writes it, such as `invoice-2.0.0.pre.beta.1.gem`.
 
 ### RubyGems.org's limits
 
 RubyGems.org [limits how many pushes](https://github.com/rubygems/rubygems.org/blob/master/config/initializers/rack_attack.rb) it takes over 5 minutes, an hour, and 25 hours, and answers 429 past a limit. A run then pushes nothing more, and doesn't wait for the limit to pass. It still asks which files RubyGems.org has, so a release with every file there counts as published. A warning says how many files of how many releases wait, and each of those releases gets an issue. Run the job again later.
-
-A beta's gem has the number as RubyGems writes it, such as `invoice-2.0.0.pre.beta.1.gem`.
 
 ### Gems for several platforms
 
