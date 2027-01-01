@@ -172,6 +172,6 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/setdef/Cutter/v3.3.0/schema/cutter.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/setdef/Cutter/v3.3.1/schema/cutter.schema.json
 ```
 <!-- SPDX-SnippetEnd -->

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.3.1] - 2027-01-01
+
 ### Fixed
 
 - When GitHub fails while Cutter releases the 1.0.0 that you tagged, the run says to run the release job again. It said that the build cop runs it again, and the build cop doesn't follow the run of a tag.
@@ -1074,7 +1076,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v3.3.0...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v3.3.1...HEAD
+[3.3.1]: https://github.com/setdef/Cutter/releases/tag/v3.3.1
 [3.3.0]: https://github.com/setdef/Cutter/releases/tag/v3.3.0
 [3.1.5]: https://github.com/setdef/Cutter/releases/tag/v3.1.5
 [3.2.5]: https://github.com/setdef/Cutter/releases/tag/v3.2.5
