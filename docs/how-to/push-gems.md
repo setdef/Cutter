@@ -57,6 +57,14 @@ Commit the job, and push it to trunk. Your next release is on RubyGems.org a min
 
 Cutter files an issue that says why. Put it right, and run the `rubygems` job of that run again. [What a run says](../reference/rubygems.md#what-a-run-says) lists every reason.
 
+## If RubyGems.org's limit holds gems back
+
+A release with hundreds of `.gem` files can reach [RubyGems.org's limit on pushes](../reference/rubygems.md#rubygemsorgs-limit-on-pushes). The issue then says `RubyGems.org's limit on pushes is reached`, and there is nothing to put right. The [build cop](../reference/build-cop.md#rubygemsorg) runs the `rubygems` job again later, for up to 2 days, and the issue closes once every gem is there.
+
+If the issue is still open after that, run the `rubygems` job of that run again yourself. Do the same if your project doesn't have the build cop.
+
+`cutter connect rubygems` can reach the limit too, and then says which files wait. Run it again after an hour or more, until every gem is set up.
+
 ## Related
 
 - To try the job before a release: [See what Cutter would publish](preview-publishing.md).

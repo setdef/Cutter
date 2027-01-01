@@ -193,6 +193,10 @@ The secret `app-private-key` is for the App too.
 
 In a project that publishes to [WinGet](winget.md), the build cop also reads what Microsoft says of each version, since it runs on a schedule and nothing else does: [What Microsoft answers](winget.md#what-microsoft-answers).
 
+## RubyGems.org
+
+When [RubyGems.org's limit on pushes](rubygems.md#rubygemsorgs-limit-on-pushes) holds gems of a release back, the build cop runs the `rubygems` job of that release again. It looks for the job in the workflow that you give as its [`workflow`](#inputs) input. It runs one job at a time, for the oldest release that waits, and none while trunk or a release branch is red, or while a run of that workflow goes on.
+
 ## Permissions
 
 | Permission | Why |

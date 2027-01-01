@@ -78,6 +78,8 @@ Cutter publishes on GitHub first, and then to each package registry and package 
 
 A registry can be down, or refuse a package for a reason that has nothing to do with your commit. So a job that can't publish stays green, and files an issue. If it failed, the build cop would revert a change that people already have.
 
+Most of the time, a person then puts something right, and runs the job again. RubyGems.org's [limit on pushes](../reference/rubygems.md#rubygemsorgs-limit-on-pushes) is the exception. A release of hundreds of gems can reach it partway, and nobody can do anything but wait. If the job waited, it would hold a runner for hours. So it stops, and the build cop, which runs on a schedule anyway, runs it again later. Meanwhile, GitHub has all of the release's gems, and RubyGems.org has some of them. Cutter files the issue even so, since a project without the build cop would otherwise never hear of the gems that wait.
+
 No version waits for a person's approval. Its commit has passed every test you gave it, and a person who approves each version is the person that the release was meant to do without. So whoever may push to your trunk decides what reaches your users: [Who may release](security.md#who-may-release).
 
 Your first contact with a registry is the exception, since each one has to learn once that the package is yours. `cutter connect` does as much of that as it can: [Tokens and permissions](security.md#publishing-elsewhere).

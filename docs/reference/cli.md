@@ -195,6 +195,8 @@ It takes the gems of your newest GitHub release, pushes each one that RubyGems.o
 
 It asks for your RubyGems.org login and second factor, since RubyGems.org gives a key for nothing else. The key works for 10 minutes.
 
+When the command reaches [RubyGems.org's limit on pushes](rubygems.md#rubygemsorgs-limit-on-pushes), it pushes nothing more, says which files wait, and exits with 1. It has RubyGems.org trust the job for a gem only once all of the gem's files are there, so run it again after an hour or more, until every gem is set up.
+
 For a private repository, add the publisher [by hand](rubygems.md#trusted-publisher).
 
 ### npm

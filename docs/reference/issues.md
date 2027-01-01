@@ -1,6 +1,6 @@
 # Issues
 
-When Cutter can't finish something, and no later run will, it files an issue in your repository. The run itself stays green, since a red run would blame a commit for it.
+When Cutter can't finish something, and no later run will, it files an issue in your repository. The run itself stays green, since a red run would blame a commit for it. Gems that wait for [RubyGems.org's limit on pushes](rubygems.md#rubygemsorgs-limit-on-pushes) get an issue too, though a later run pushes them.
 
 Each issue says what happened, what Cutter tried, and what to do. A later run updates the open issue in place of filing another, and closes it once the problem is gone. Each has the label `cutter` and is by `github-actions[bot]`. Cutter finds its issues by both, and by a hidden first line, so leave those as they are.
 
