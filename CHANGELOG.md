@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.3.2] - 2027-01-01
+
 ### Fixed
 
 - A move of `stable` that failed no longer waits for your next version. The next run of the release job for trunk moves the branch to your highest release, and closes the issue about it: [`stable`](https://cutter.setdef.com/docs/reference/release_md.html#stable).
@@ -1094,7 +1096,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v3.3.1...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v3.3.2...HEAD
+[3.3.2]: https://github.com/setdef/Cutter/releases/tag/v3.3.2
 [3.2.7]: https://github.com/setdef/Cutter/releases/tag/v3.2.7
 [3.2.6]: https://github.com/setdef/Cutter/releases/tag/v3.2.6
 [3.3.1]: https://github.com/setdef/Cutter/releases/tag/v3.3.1
