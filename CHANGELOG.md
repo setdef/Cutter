@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.3] - 2027-01-01
+
+### Fixed
+
+- GitHub no longer cancels the release job after 15 minutes, which a release of many packages takes longer than. Cutter doesn't set a time limit on the job or its steps, so only GitHub's limit for a job, 6 hours, applies.
+
 ## [3.2.2] - 2027-01-01
 
 ### Fixed
@@ -1022,6 +1028,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
 [Unreleased]: https://github.com/setdef/Cutter/compare/v3.2.2...HEAD
+[3.1.3]: https://github.com/setdef/Cutter/releases/tag/v3.1.3
 [3.2.2]: https://github.com/setdef/Cutter/releases/tag/v3.2.2
 [3.1.2]: https://github.com/setdef/Cutter/releases/tag/v3.1.2
 [3.0.1]: https://github.com/setdef/Cutter/releases/tag/v3.0.1
