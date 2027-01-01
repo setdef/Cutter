@@ -16,7 +16,7 @@ module Cutter
     end
 
     def failed(error)
-      message = "#{error}; a later run of the release job moves #{@name}"
+      message = "#{error}; to move #{@name}, run this release job again, or wait for the next release"
       # GitHub answers a request it refuses for the setup with a 4xx, which
       # every later run gets too; a 5xx or no answer, a later run may not.
       error.repeats? ? left(message) : stop(message)
@@ -37,8 +37,9 @@ module Cutter
     end
 
     def stop(message)
-      # The release is published and recorded, and a later run moves stable
-      # while it lags, so the warning says what is left, and no run fails.
+      # The release is published and recorded, and the job run again or the
+      # next release moves stable, so the warning says what is left, and no
+      # run fails.
       @step.warning(message)
       done(message)
     end

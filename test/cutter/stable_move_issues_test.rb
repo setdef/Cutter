@@ -59,6 +59,11 @@ class StableMoveIssuesTest < Minitest::Test
     assert_equal [[], ["release stable"]], kept(FakeGitHub.new(**StableRepository::HELD))
   end
 
+  def test_tells_a_person_what_moves_stable_once_the_cause_is_gone
+    assert_includes Cutter::StableConcerns.behind("stable", "GitHub answered 403").body("[Run 7]"),
+                    "run the `release` job of the run named below again, or let your next release move `stable`."
+  end
+
   private
 
   def kept(github)

@@ -931,7 +931,7 @@ module Cutter
     # StableReport#foreign says, when StableBranch#released? is false. When the App's token is needed and the
     # App has a problem, and when GitHub answers with an error, moves
     # nothing, writes why as a warning and in the summary, and returns 0,
-    # since a later run moves `stable` while it lags. Keeps in the tally StableConcerns::KEY as found gone once `stable` points
+    # since the job run again or the next release moves `stable`. Keeps in the tally StableConcerns::KEY as found gone once `stable` points
     # at the commit, and StableConcerns.behind for a move without an App,
     # an App with a problem, and an error GitHub::Error#repeats? says a
     # later run gets too.
@@ -982,8 +982,8 @@ module Cutter
     # StableConcerns::KEY as found gone, and returns 0.
     def there: (String summary) -> Integer
 
-    # Warns of `error`, says that a later run of the release job moves the
-    # branch, and returns 0. Keeps
+    # Warns of `error`, says that running the release job again moves the
+    # branch, as the next release does, and returns 0. Keeps
     # StableConcerns.behind for an error that GitHub::Error#repeats? says a
     # later run gets too.
     def failed: (GitHub::Error error) -> Integer
@@ -1005,6 +1005,10 @@ module Cutter
   module StableConcerns
     # The key of the problem.
     KEY: String
+
+    # What a person does about a branch that stays behind, with its name in
+    # place of %1$s.
+    UNSTICK: String
 
     # Returns the concern of the branch named `name`, left behind the highest
     # release, with `message` as what happened.
