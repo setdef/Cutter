@@ -38,12 +38,13 @@ trust = Cutter::Npm::Trust.new(id_token, registry, step_out, Cutter::Npm::Caller
 delivery = Cutter::Npm::Delivery.new(registry, program, step_out, Cutter::Npm::Lookout.new(registry, $stderr))
 publishing = Cutter::Npm::Publishing.new(registry, trust, delivery, ENV.fetch("GITHUB_REPOSITORY"))
 publishing = Cutter::Npm::Unready.new(Cutter::Npm::Unready::NODELESS) unless ENV.fetch("CUTTER_NODE") == "success"
-artifact = Cutter::Npm::Artifact.new(ENV.fetch("CUTTER_ARTIFACT"), Cutter::ArtifactDownload.new(ENV).folder)
+name = ENV.fetch("CUTTER_ARTIFACT")
+download = Cutter::ArtifactDownload.new(ENV)
 told = Cutter::ToldReleases.new(desk, step_out, Cutter::UnpublishedPackages)
 exit(told.read do
   step = Cutter::NpmStep.new(ENV.fetch("CUTTER_RELEASES"), step_out)
-  next step.run(artifact, publishing, told) unless step.none?
+  next step.run(Cutter::Npm::Artifact.new(name, download.folder), publishing, told) unless step.none?
 
-  Cutter::Npm::Preview.new(registry, step_out).show(artifact)
+  Cutter::Npm::Preview.new(registry, step_out).show(Cutter::Npm::Artifact.new(name, download.preview_folder))
   0
 end)

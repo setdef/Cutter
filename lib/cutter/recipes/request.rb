@@ -27,7 +27,7 @@ module Cutter
         # A caller who asks for no preview gives no artifact.
         return unless releases.none? && !artifact.empty?
 
-        Preview.new(place, @step).show(ArtifactDownload.new(@env).folder, published)
+        Preview.new(place, @step).show(ArtifactDownload.new(@env).preview_folder, published)
       end
     end
   end

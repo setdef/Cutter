@@ -5,9 +5,9 @@ require_relative "unpublishable"
 
 module Cutter
   class PartialFolder < Folder
-    def initialize(path, name)
+    def initialize(path, problem)
       super(path)
-      @name = name
+      @problem = problem
     end
 
     def symlink = refuse
@@ -16,6 +16,6 @@ module Cutter
 
     private
 
-    def refuse = raise(Unpublishable, "the artifact #{@name} could not be downloaded from this run")
+    def refuse = raise(Unpublishable, @problem)
   end
 end

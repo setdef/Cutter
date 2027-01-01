@@ -35,7 +35,8 @@ exit(told.read do
   step = Cutter::RubyGemsStep.new(ENV.fetch("CUTTER_RELEASES"), step_out, told)
   # A caller who asks for no preview gives no artifact.
   if step.none? && !ENV.fetch("CUTTER_ARTIFACT").empty?
-    gems = Cutter::BuiltFiles.new(ENV.fetch("CUTTER_ARTIFACT"), Cutter::ArtifactDownload.new(ENV).folder, ".gem")
+    folder = Cutter::ArtifactDownload.new(ENV).preview_folder
+    gems = Cutter::BuiltFiles.new(ENV.fetch("CUTTER_ARTIFACT"), folder, ".gem")
     Cutter::FilesPreview.new(Cutter::RubyGems::Channel, catalog, step_out).show(gems)
   end
   step.run(Cutter::GitHub::PublishedFiles.new(connection, repository), catalog,

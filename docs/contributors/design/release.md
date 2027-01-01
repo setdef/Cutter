@@ -61,7 +61,7 @@ Three things can keep a commit from its tag, and each ends the job in the way th
 
 `actions/download-artifact` unpacks an artifact while it arrives, so a step that fails can leave some files whole, some cut off, and some missing ([setdef/Cutter#356](https://github.com/setdef/Cutter/issues/356)). The folder alone doesn't show that, so each job or action that goes on past the step gives Cutter the step's `outcome` in `CUTTER_ARTIFACT_DOWNLOAD`. A step that GitHub skipped has the outcome `skipped`, which isn't a failure. `continue-on-error` stays, so that Cutter is the one to say what went wrong: in the release job, a failure of GitHub's for the build cop to run again, and in the jobs after it, which stay green, an issue for each release or, in a preview, a line in the summary.
 
-The release job asks GitHub whether the run uploaded the artifact, since the step fails for a missing artifact too, which is the commit's fault. The other jobs act on a failed download only when it left files. The token their callers give them doesn't ask for `actions: read`, and from a folder with no file in it they can't tell which of the two happened, so they say that the artifact has no file of the release. Either way they publish nothing.
+The release job asks GitHub whether the run uploaded the artifact, since the step fails for a missing artifact too, which is the commit's fault. In the other jobs, the token their callers give them doesn't ask for `actions: read`, and from a folder with no file in it they can't tell which of the two happened. A preview then gives both causes. A job with a release to publish says that the artifact has no file of it. Either way it publishes nothing.
 
 ## The release before a commit
 
