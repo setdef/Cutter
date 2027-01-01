@@ -629,7 +629,18 @@ module Cutter
     # download failed and left files there.
     def folder: () -> Folder
 
+    # Returns what #folder does, for a run that publishes nothing and says what
+    # it would publish. It is a PartialFolder too when the download failed and
+    # left no file, and then gives both causes.
+    def preview_folder: () -> Folder
+
     @env: _Env
+    @arrived: Folder?
+
+    private def arrived: () -> Folder
+    private def path: () -> String
+    private def unread: (String problem) -> PartialFolder
+    private def undownloaded: () -> String
   end
 
   # A folder of files, as `actions/download-artifact` leaves an artifact,
@@ -662,20 +673,19 @@ module Cutter
     private def entries: () -> Array[String]
   end
 
-  # The folder that a failed download left files in: some may be missing, and
-  # some cut off.
+  # The folder of a failed download, which Cutter reads no file of: some of the
+  # artifact's files may be missing, and some cut off.
   class PartialFolder < Folder
-    # Takes the folder at `path` of the artifact named `name`.
-    def initialize: (String path, String name) -> void
+    # Takes the folder at `path`, and what stops Cutter from reading it.
+    def initialize: (String path, String problem) -> void
 
-    # Raises Cutter::Unpublishable, which says that the artifact could not be
-    # downloaded.
+    # Raises Cutter::Unpublishable with that problem.
     def symlink: () -> bot
 
     # Raises as #symlink does.
     def paths: () -> bot
 
-    @name: String
+    @problem: String
 
     private def refuse: () -> bot
   end

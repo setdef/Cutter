@@ -33,13 +33,14 @@ publishing = Cutter::PyPI::Publishing.new(index, Cutter::PyPI::Trust.new(id_toke
                                           Cutter::PyPI::Program.new(ENV.fetch("CUTTER_PYPI_UPLOAD_URL"), {}, $stderr),
                                           step_out)
 publishing = Cutter::PyPI::Unready.new(Cutter::PyPI::Unready::UVLESS) unless ENV.fetch("CUTTER_UV") == "success"
-wheels = Cutter::BuiltFiles.new(ENV.fetch("CUTTER_ARTIFACT"), Cutter::ArtifactDownload.new(ENV).folder,
-                                ".whl")
+name = ENV.fetch("CUTTER_ARTIFACT")
+download = Cutter::ArtifactDownload.new(ENV)
 told = Cutter::ToldReleases.new(desk, step_out, Cutter::UnpublishedWheels)
 exit(told.read do
   step = Cutter::ArtifactStep.new(ENV.fetch("CUTTER_RELEASES"), Cutter::PyPIRelease, step_out)
-  next step.run(wheels, publishing, told) unless step.none?
+  next step.run(Cutter::BuiltFiles.new(name, download.folder, ".whl"), publishing, told) unless step.none?
 
+  wheels = Cutter::BuiltFiles.new(name, download.preview_folder, ".whl")
   Cutter::FilesPreview.new(Cutter::PyPI::Channel, index, step_out).show(wheels)
   0
 end)
