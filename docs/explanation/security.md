@@ -23,7 +23,7 @@ No other job of Cutter's runs your code. `release` publishes the files that your
 
 An App can do two things that a run's token can't: push changes to workflow files, and push to another repository, such as your Homebrew tap. Its price is a key that has to be stored. Whoever gets it can push to your repository and change its workflows, for as long as the key works.
 
-Keep it in an environment that only your trunk and your release branches may use. Then a workflow on somebody's branch can't read it. In your project, Cutter asks GitHub with the run's token first, every time, and uses the App only for a step that GitHub refused. It gets a token that ends after an hour, and another for a job that still needs one then, hides each in the log, and never writes the key anywhere.
+Keep it in an environment that only your trunk and your release branches may use. Then a workflow on somebody's branch can't read it. In your project, Cutter asks GitHub with the run's token first, every time, and uses the App only for a step that GitHub refused. It gets a token that ends after an hour, hides it in the log, and never writes the key anywhere.
 
 The key opens every repository that the App is installed on, so install it only where Cutter needs it. If you don't publish through Homebrew or Scoop, you're likely better off without one: reverting a workflow change by hand now and then costs less than guarding a key. [A GitHub App](../reference/github-app.md) shows how to set one up.
 

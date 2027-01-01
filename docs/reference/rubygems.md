@@ -29,19 +29,11 @@ RubyGems.org trusts the job itself, by [trusted publishing](https://guides.rubyg
 
 For each release that the run published:
 
-1. It asks RubyGems.org which files it has of each gem in the GitHub release.
-2. It downloads each of the release's other `.gem` files, and checks it against GitHub's checksum.
-3. It pushes each of them.
-
-Before its first push, a run asks RubyGems.org for one key, which works for 15 minutes, for the gems that trust the job. A run with nothing to push doesn't ask.
-
-A file that RubyGems.org has counts as published. When RubyGems.org doesn't give its list, the job pushes every file, and still counts one that RubyGems.org has as published.
+1. It takes each `.gem` file of the GitHub release, and checks it against GitHub's checksum.
+2. It asks RubyGems.org for a key that works for 15 minutes, for this gem alone.
+3. It pushes each gem, and skips a version that RubyGems.org has already.
 
 A beta's gem has the number as RubyGems writes it, such as `invoice-2.0.0.pre.beta.1.gem`.
-
-### RubyGems.org's limits
-
-RubyGems.org [limits how many pushes](https://github.com/rubygems/rubygems.org/blob/master/config/initializers/rack_attack.rb) it takes over 5 minutes, an hour, and 25 hours, and answers 429 past a limit. A run then pushes nothing more, and doesn't wait for the limit to pass. It still asks which files RubyGems.org has, so a release with every file there counts as published. A warning says how many files of how many releases wait, and each of those releases gets an issue. Run the job again later.
 
 ### Gems for several platforms
 
@@ -77,7 +69,6 @@ When it can't publish a release, it files the issue ``Cutter can't publish `v0.4
 | - | - |
 | RubyGems.org gave no key | Run `cutter connect rubygems`. No trusted publisher matches the job. |
 | RubyGems.org refused the push | The message has its words. The gem may belong to somebody else. |
-| RubyGems.org's limit on pushes is reached | Run the job again later: see [RubyGems.org's limits](#rubygemsorgs-limits) |
 | The release has no `.gem` file | Put the gems in the artifact that `release` publishes |
 | A gem's name has another version number | The build didn't check out [Cutter's commit](prepare.md) |
 | A gem was held back until the other platforms' are there | Look at the reason for the other gem |
