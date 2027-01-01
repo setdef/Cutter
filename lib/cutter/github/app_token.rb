@@ -2,7 +2,7 @@
 
 require_relative "../concealed"
 require_relative "../credentials"
-require_relative "fresh_token"
+require_relative "../fresh_secret"
 
 module Cutter
   module GitHub
@@ -13,7 +13,7 @@ module Cutter
         @app = app
         @installation = installation
         @server_url = server_url
-        @token = FreshToken.new(installation, step, clock)
+        @token = FreshSecret.new(step, clock) { installation.mint }
       end
 
       def given? = @app.given?

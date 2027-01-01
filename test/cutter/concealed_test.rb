@@ -34,9 +34,10 @@ class ConcealedTest < InstallationTestCase
 
   def tokens(app, installation)
     step = Cutter::Step.new({}, log)
+    expiring_secret = installation.mint
     # Each minted, so that it holds the token of the App.
     { app_token: Cutter::GitHub::AppToken.new(app, installation, SERVER, step).tap(&:minted),
-      fresh_token: Cutter::GitHub::FreshToken.new(installation, step, Time).tap(&:value),
-      installation_token: installation.mint }
+      fresh_secret: Cutter::FreshSecret.new(step, Time) { expiring_secret }.tap(&:value),
+      expiring_secret: }
   end
 end
