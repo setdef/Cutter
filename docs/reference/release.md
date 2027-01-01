@@ -167,7 +167,9 @@ You can push 1.0.0 on top of a version that Cutter is still testing. Each comes 
 | Moving `stable`, or a backport | The next run of the job on that branch does it |
 | Too few of the hour's requests to GitHub are left for the whole release | Cutter stops before it makes the tag, the job fails, and the build cop runs it again |
 
-You can also run the job again yourself: it skips what is done.
+The build cop [doesn't follow the run for the tag of 1.0.0](#when-100-doesnt-come-out), so when GitHub fails there, run the job again yourself.
+
+You can also run the job again yourself in any other run. A job run again skips what is done.
 
 ## Permissions
 

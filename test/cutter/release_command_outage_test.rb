@@ -2,13 +2,17 @@
 
 require "test_helper"
 require "support/release_command_test_case"
+require "support/release_outage"
 
 class ReleaseCommandOutageTest < ReleaseCommandTestCase
+  include ReleaseOutage
+
   def test_fails_for_an_outage_so_that_the_job_runs_again
     outage(502)
 
     assert_equal 1, release
     assert_equal ["github", []], [outputs.fetch("failure"), tracker.changes]
+    assert_includes summary, "; the build cop runs this job again"
   end
 
   def test_files_an_issue_and_succeeds_when_github_refuses_the_release
@@ -24,12 +28,5 @@ class ReleaseCommandOutageTest < ReleaseCommandTestCase
     assert_equal 1, release
     # The build cop blames no commit for a failure of GitHub's.
     assert_equal ["github", []], [outputs.fetch("failure"), created]
-  end
-
-  private
-
-  def outage(status)
-    error = Cutter::GitHub::Error.answered("POST /repos/acme/invoice/releases", status)
-    github.define_singleton_method(:publish_release) { |**| raise error }
   end
 end

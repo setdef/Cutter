@@ -374,6 +374,7 @@ module Cutter
     @report: ReleaseReport
 
     private def read: (_GitHub github, _Checkouts checkouts) -> Integer
+    private def next_try: () -> String
     private def idle: (String message) -> Integer
     private def stop: (String message) -> Integer
     private def fail_for: (String cause, String message) -> Integer

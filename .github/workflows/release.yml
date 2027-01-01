@@ -172,9 +172,16 @@ jobs:
           printf '%s\n%s' "$CUTTER_GITHUB_TOKEN" "$CUTTER_APP_PRIVATE_KEY" |
           env -u CUTTER_GITHUB_TOKEN -u CUTTER_APP_PRIVATE_KEY ruby cutter/exe/carry
       # The build cop reads this step's name. It runs the job again for a day,
-      # as for one that got no runner, and never blames a commit for it.
+      # as for one that got no runner, and never blames a commit for it. It
+      # doesn't follow a tag's run, where a person has to. The name is the same
+      # there, since callers pin versions of Cutter that the build cop doesn't
+      # share.
       - name: Leave the rest to the build cop
         if: ${{ failure() && steps.release.outputs.failure != 'commit' }}
         run: |
-          echo "::error::GitHub failed, so the build cop runs this job again"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "::error::GitHub failed, so run the release job again"
+          else
+            echo "::error::GitHub failed, so the build cop runs this job again"
+          fi
           exit 1

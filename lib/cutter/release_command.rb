@@ -27,7 +27,7 @@ module Cutter
     rescue ReleaseRun::Faulty
       fail_for("commit", $ERROR_INFO.to_s)
     rescue GitHub::Error, GitFailure
-      fail_for("github", "#{$ERROR_INFO}; the build cop runs this job again")
+      fail_for("github", "#{$ERROR_INFO}; #{next_try}")
     end
 
     private
@@ -40,6 +40,11 @@ module Cutter
       return stop(settings.problem) if settings.is_a?(UnusableSettings)
 
       ReleaseJob.new(StepEnv.new(@env, settings), github, @report).work(checkouts)
+    end
+
+    def next_try
+      # The build cop follows the runs of branches alone.
+      @env.fetch("GITHUB_REF_TYPE") == "tag" ? "run the release job again" : "the build cop runs this job again"
     end
 
     def idle(message)
