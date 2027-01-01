@@ -1,0 +1,56 @@
+module Cutter
+  # A channel's job in the run that published a release, such as the `winget`
+  # or the `rubygems` job.
+  class ChannelJob
+    # Returns the one named `name` among `jobs`, GitHub's answer for the jobs
+    # of `run`, as the caller's job that calls a workflow has it or not, or
+    # nil without one that ran.
+    def self.find: (Array[Hash[String, untyped]] jobs, Hash[String, untyped] run, String name) -> ChannelJob?
+
+    # Holds `json`, GitHub's answer for the job, and `run`, its answer for the
+    # job's run.
+    def initialize: (Hash[String, untyped] json, Hash[String, untyped] run) -> void
+
+    # Returns the job's ID.
+    def id: () -> Integer
+
+    # Returns true when it may run again at `now`: it ended, didn't run since
+    # `since`, or was canceled, and the build cop's watch won't wait for its
+    # run, which the run's token didn't start or which is too old.
+    def due?: (Time since, Time now) -> bool
+
+    @json: Hash[String, untyped]
+    @run: Hash[String, untyped]
+
+    private def watched?: (Time now) -> bool
+
+    private def since?: (Time time) -> bool
+  end
+
+  # The channels' jobs of a repository's runs.
+  class ChannelJobs
+    # Looks among the runs of `workflow` in `repository`, through
+    # `connection`, at `now`.
+    def initialize: (GitHub::Connection connection, String repository, String workflow, Time now) -> void
+
+    # When it looks.
+    attr_reader now: Time
+
+    # Returns the job named `name` of the newest of the runs that released
+    # `tag`, as GitHub::ReleaseRuns#of gives them, that has one, or nil.
+    def of: (String tag, String name) -> ChannelJob?
+
+    # Returns true while a run of the workflow goes on or waits.
+    def going?: () -> bool
+
+    # Runs `job` again, with the jobs that need it.
+    def rerun: (ChannelJob job) -> void
+
+    @connection: GitHub::Connection
+    @path: String
+    @listing: GitHub::RunListing
+
+    private def released: (String tag) -> Array[Hash[String, untyped]]
+    private def jobs: (Hash[String, untyped] run) -> Array[Hash[String, untyped]]
+  end
+end

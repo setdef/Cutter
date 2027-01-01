@@ -755,6 +755,19 @@ module Cutter
       private def newest: (Time time) -> Array[Hash[String, untyped]]
     end
 
+    # The published releases of a repository, asked for once.
+    class ListedReleases
+      # Asks for those of `repository` through `connection`.
+      def initialize: (Connection connection, String repository) -> void
+
+      # Returns the newest 100, as GitHub's release objects, without drafts.
+      def published: () -> Array[Hash[String, untyped]]
+
+      @connection: Connection
+      @repository: String
+      @published: Array[Hash[String, untyped]]?
+    end
+
     # The runs of one workflow that released a tag.
     class ReleaseRuns
       # Reads the tag's commit of `repository`, such as `repos/acme/invoice`,

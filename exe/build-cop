@@ -4,15 +4,16 @@
 require "tmpdir"
 require_relative "../lib/cutter/build_cop/clones"
 require_relative "../lib/cutter/build_cop/command"
+require_relative "../lib/cutter/channel_jobs"
 require_relative "../lib/cutter/credentials"
 require_relative "../lib/cutter/github/app"
 require_relative "../lib/cutter/github/app_token"
 require_relative "../lib/cutter/github/build_cop_client"
 require_relative "../lib/cutter/github/installation"
 require_relative "../lib/cutter/github/issue_tracker"
+require_relative "../lib/cutter/github/listed_releases"
 require_relative "../lib/cutter/step"
 require_relative "../lib/cutter/winget/community"
-require_relative "../lib/cutter/winget/jobs"
 require_relative "../lib/cutter/winget/releases"
 require_relative "../lib/cutter/winget_hearing"
 
@@ -33,9 +34,10 @@ connection = Cutter::GitHub::Connection.new(api, token, $stderr)
 github = Cutter::GitHub::BuildCopClient.new(connection, repository, app_token)
 issues = Cutter::GitHub::IssueTracker.new(connection, repository)
 now = Time.now
-jobs = Cutter::WinGet::Jobs.new(connection, repository, ENV.fetch("CUTTER_WORKFLOW"), now)
+listed = Cutter::GitHub::ListedReleases.new(connection, repository)
+jobs = Cutter::ChannelJobs.new(connection, repository, ENV.fetch("CUTTER_WORKFLOW"), now)
 hearing = Cutter::WinGetHearing.new(ENV, Cutter::WinGet::Community.new(connection),
-                                    Cutter::WinGet::Releases.new(connection, repository), jobs)
+                                    Cutter::WinGet::Releases.new(listed), jobs)
 command = Cutter::BuildCop::Command.new(ENV, $stdout, now, issues)
 exit(Dir.mktmpdir("cutter-build-cop") do |folder|
   clones = Cutter::BuildCop::Clones.new(folder, url: "#{server}/#{repository}.git",

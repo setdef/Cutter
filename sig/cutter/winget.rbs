@@ -818,7 +818,7 @@ module Cutter
 
       # Takes the step that is due, if any, with `jobs`, and returns what is left
       # to tell.
-      def carried_out: (Jobs jobs) -> Waiting
+      def carried_out: (ChannelJobs jobs) -> Waiting
     end
 
     # A release that WinGet has, or whose place a newer one took.
@@ -845,69 +845,13 @@ module Cutter
       # Runs the job of `jobs` again, unless it started since, the build cop's
       # watch would wait for its run, or another run goes on. Leaves the
       # release to a person when GitHub has no such job any more.
-      def carried_out: (Jobs jobs) -> Waiting
+      def carried_out: (ChannelJobs jobs) -> Waiting
 
       @tag: String
       @why: String
       @since: Time
 
-      private def again: (Jobs jobs, Job job) -> Waiting
-    end
-
-    # The `winget` job of the run that published a release.
-    class Job
-      # The name of the job that Cutter's workflow has.
-      NAME: Regexp
-
-      # Returns the one among `jobs`, GitHub's answer for the jobs of `run`, or
-      # nil without one that ran.
-      def self.find: (Array[Hash[String, untyped]] jobs, Hash[String, untyped] run) -> Job?
-
-      # Holds `json`, GitHub's answer for the job, and `run`, its answer for
-      # the job's run.
-      def initialize: (Hash[String, untyped] json, Hash[String, untyped] run) -> void
-
-      # Returns the job's ID.
-      def id: () -> Integer
-
-      # Returns true when it may run again at `now`: it ended, didn't run since
-      # `since`, or was canceled, and the build cop's watch won't wait for its
-      # run, which the run's token didn't start or which is too old.
-      def due?: (Time since, Time now) -> bool
-
-      @json: Hash[String, untyped]
-      @run: Hash[String, untyped]
-
-      private def watched?: (Time now) -> bool
-
-      private def since?: (Time time) -> bool
-    end
-
-    # The `winget` jobs of a repository's runs.
-    class Jobs
-      # Looks among the runs of `workflow` in `repository`, through
-      # `connection`, at `now`.
-      def initialize: (GitHub::Connection connection, String repository, String workflow, Time now) -> void
-
-      # When it looks.
-      attr_reader now: Time
-
-      # Returns the job of the newest of the runs that released `tag`, as
-      # GitHub::ReleaseRuns#of gives them, that has one, or nil.
-      def of: (String tag) -> Job?
-
-      # Returns true while a run of the workflow goes on or waits.
-      def going?: () -> bool
-
-      # Runs `job` again, with the jobs that need it.
-      def rerun: (Job job) -> void
-
-      @connection: GitHub::Connection
-      @path: String
-      @listing: GitHub::RunListing
-
-      private def released: (String tag) -> Array[Hash[String, untyped]]
-      private def jobs: (Hash[String, untyped] run) -> Array[Hash[String, untyped]]
+      private def again: (ChannelJobs jobs, ChannelJob job) -> Waiting
     end
 
     # The checks of Microsoft's that failed for a request.
@@ -1141,8 +1085,8 @@ module Cutter
 
     # The newest releases of a repository.
     class Releases
-      # Asks for those of `repository` through `connection`.
-      def initialize: (GitHub::Connection connection, String repository) -> void
+      # Reads them from `listed`.
+      def initialize: (GitHub::ListedReleases listed) -> void
 
       # Returns those of the package with the tag prefix `prefix`, the highest
       # version first.
@@ -1151,11 +1095,7 @@ module Cutter
       # Returns the highest of them, or nil.
       def newest: (String prefix) -> Release?
 
-      @connection: GitHub::Connection
-      @repository: String
-      @listed: Array[Hash[String, untyped]]?
-
-      private def listed: () -> Array[Hash[String, untyped]]
+      @listed: GitHub::ListedReleases
     end
 
     # What a run that released nothing says of the next proposal.
@@ -1240,7 +1180,7 @@ module Cutter
     # Asks `community` about the newest of `releases`, for the packages that the
     # settings file at the commit of the run in `env` has on WinGet, and runs
     # jobs of `jobs` again.
-    def initialize: (_Env env, WinGet::Community community, WinGet::Releases releases, WinGet::Jobs jobs) -> void
+    def initialize: (_Env env, WinGet::Community community, WinGet::Releases releases, ChannelJobs jobs) -> void
 
     # Asks, reading the settings file through `github`, and takes the steps that
     # are due unless one of `turns`, those of the project's branches, is busy.
@@ -1250,7 +1190,7 @@ module Cutter
     @env: _Env
     @community: WinGet::Community
     @releases: WinGet::Releases
-    @jobs: WinGet::Jobs
+    @jobs: ChannelJobs
 
     private def verdicts: (WinGet::Enrollment enrollment) -> Array[WinGet::Waiting]
   end

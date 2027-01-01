@@ -9,6 +9,7 @@ require "cutter/winget/check"
 require "cutter/winget/enrollment"
 require "cutter/winget/preview"
 require "cutter/winget/proposals"
+require "cutter/github/listed_releases"
 require "cutter/winget/releases"
 require "cutter/winget/source"
 require "cutter/winget/token"
@@ -57,7 +58,7 @@ class WinGetStepRun
 
     private
 
-    def listed = Cutter::WinGet::Releases.new(@connection, "acme/invoice")
+    def listed = Cutter::WinGet::Releases.new(Cutter::GitHub::ListedReleases.new(@connection, "acme/invoice"))
 
     def source
       files = Cutter::GitHub::PublishedFiles.new(@connection, "acme/invoice")

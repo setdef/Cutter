@@ -378,7 +378,7 @@ Microsoft answers hours after the job has ended, with labels. `WinGetHearing` re
 - **The release workflow's runs for trunk.** They come with a push alone, so a project that nobody pushes to for a week after a release would hear nothing. The build cop has a schedule.
 - **The build cop writing the request anew.** It would need the account's token and Windows.
 
-A job that runs again turns the release's run, an old and green one, into a run that goes on. That has effects, read off the code, which the conditions in `Again` and `WinGet::Job` avoid:
+A job that runs again turns the release's run, an old and green one, into a run that goes on. That has effects, read off the code, which the conditions in `Again` and `ChannelJob` avoid:
 
 - **The build cop** counts such a run by its attempt before, but `RunList#pass_before` goes by the newest attempt alone. A branch that turned red meanwhile would get a longer batch, back to the pass before. So nothing runs again while a branch has a step to take or to wait for.
 - **The build cop's `watch`** follows a run that the run's token started, as for a change that waited for a release, until 6 hours after GitHub created it. It would hold a runner until the job ends, so no job of such a run runs again sooner. A run that a push started keeps its actor when it runs again, and the watch leaves it alone.

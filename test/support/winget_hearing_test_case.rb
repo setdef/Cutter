@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
 require "stringio"
+require "cutter/channel_jobs"
+require "cutter/github/listed_releases"
 require "cutter/step"
 require "cutter/winget/community"
-require "cutter/winget/jobs"
 require "cutter/winget/releases"
 require "cutter/winget_hearing"
 require "support/client_test_case"
@@ -13,8 +14,8 @@ require "support/recording_desk"
 class WinGetHearingTestCase < ClientTestCase
   ADDRESS = WinGetAnswers::PULL.fetch("html_url")
   HEARING = lambda do |env, connection|
-    releases = Cutter::WinGet::Releases.new(connection, "acme/invoice")
-    jobs = Cutter::WinGet::Jobs.new(connection, "acme/invoice", "ci.yml", MicrosoftAnswers::NOW)
+    releases = Cutter::WinGet::Releases.new(Cutter::GitHub::ListedReleases.new(connection, "acme/invoice"))
+    jobs = Cutter::ChannelJobs.new(connection, "acme/invoice", "ci.yml", MicrosoftAnswers::NOW)
     Cutter::WinGetHearing.new(env, Cutter::WinGet::Community.new(connection), releases, jobs)
   end
   RED = Struct.new(:busy?).new(true)

@@ -3,6 +3,7 @@
 
 require_relative "../lib/cutter/github/connection"
 require_relative "../lib/cutter/github/issue_tracker"
+require_relative "../lib/cutter/github/listed_releases"
 require_relative "../lib/cutter/github/published_files"
 require_relative "../lib/cutter/github/repository"
 require_relative "../lib/cutter/issues"
@@ -31,6 +32,6 @@ proposals = Cutter::WinGet::Proposals.new(settings, account, Cutter::WinGet::Tok
                                           Cutter::WinGet::Check.new(["winget"], $stderr))
 source = Cutter::WinGet::Source.new(own, repository, Cutter::GitHub::PublishedFiles.new(own, repository),
                                     [ENV.fetch("CUTTER_TAR")])
-releases = Cutter::WinGet::Releases.new(own, repository)
+releases = Cutter::WinGet::Releases.new(Cutter::GitHub::ListedReleases.new(own, repository))
 desk = Cutter::Issues.ci_desk(ENV, Cutter::GitHub::IssueTracker.new(own, repository), step)
 exit Cutter::WinGetStep.new(ENV.fetch("CUTTER_RELEASES"), step, desk).run(proposals, source, releases)

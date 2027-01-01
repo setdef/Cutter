@@ -14,7 +14,7 @@ module Cutter
       end
 
       def carried_out(jobs)
-        job = jobs.of(@tag)
+        job = jobs.of(@tag, "winget")
         return Held.new(@tag, ["#{@why}, and GitHub has no run of #{@tag} any more that has a winget job"]) unless job
 
         # One run of the job for each thing that Microsoft says, so that a job
