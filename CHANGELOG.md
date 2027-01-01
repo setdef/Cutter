@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `cutter connect npm` shows a package's size before it publishes the package.
+
 ## [3.5.0] - 2027-01-01
 
 ### Changed

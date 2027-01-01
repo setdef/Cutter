@@ -351,6 +351,24 @@ module Cutter
       @chosen: Hash[Symbol, untyped]
     end
 
+    # The size of a file, for a person.
+    class FileSize
+      # The bytes in 1 kB.
+      KILOBYTE: Integer
+
+      # The bytes in 1 MB.
+      MEGABYTE: Integer
+
+      # The size of `bytes` bytes.
+      def initialize: (Integer bytes) -> void
+
+      # Returns the size in whole kB, rounded up, such as `21 kB`, or from 1 MB
+      # on in MB with one decimal, such as `59.6 MB`.
+      def to_s: () -> String
+
+      @bytes: Integer
+    end
+
     # What stops `cutter` before it can answer, which a person or a script
     # fixes: its message says what `cutter` found, and what to do.
     class Refusal < StandardError

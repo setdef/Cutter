@@ -522,13 +522,27 @@ module Cutter
       # Returns the words.
       def to_a: () -> Array[String]
 
-      # Returns the words for a person, with a file's name in place of its path.
+      # Returns the words for a person, with a file's name and size in place of
+      # its path. Raises as Upload#to_s does.
       def to_s: () -> String
 
       # Returns the variables that limit how long npm waits for an answer.
       def limit: () -> Hash[String, String]
 
       @words: Array[String]
+      @uploads: Hash[String, Upload]
+    end
+
+    # A package's file, which npm sends.
+    class Upload
+      # Sends the file at `path`.
+      def initialize: (String path) -> void
+
+      # Returns the file's name and size, such as `invoice.tgz (59.6 MB)`. Raises
+      # Errno::ENOENT when the file isn't there.
+      def to_s: () -> String
+
+      @path: String
     end
 
     # The folder with what npm keeps during a visit, which only the person can

@@ -209,6 +209,8 @@ cutter connect npm will, for acme/invoice and its workflow release.yml:
 
 npm trusts a workflow only for a package that it has. So for a new package, the command publishes your newest release itself, with the `.tgz` file that the release's run built. That one has no provenance statement, since it comes from your computer. Every later one comes from your workflow.
 
+Before each upload, the command shows the package's size.
+
 npm forgets a workflow that publishes nothing for 2 days. If that happens, run the command again. It leaves alone a package that your workflow has published before.
 
 It takes the packages that the run of your newest release built, from the artifact that the job names. GitHub keeps an artifact for 90 days unless you say otherwise. To set up only some of the packages, name them. It needs npm 11.15.0 or later, and asks you to confirm in your browser. Before your first release, there is nothing to publish, so it stops and says to come back.
