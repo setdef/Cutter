@@ -479,9 +479,6 @@ module Cutter
 
     # The npm on the person's computer.
     class Shell
-      # The variables that limit how long npm waits for an answer.
-      LIMIT: Hash[String, String]
-
       # The message when there is none.
       MISSING: String
 
@@ -510,9 +507,28 @@ module Cutter
       @log: IO | StringIO
       @windows: bool
 
-      private def variables: () -> Hash[String, String]
-      private def line: (Array[String] words) -> Array[String]
-      private def say: (Array[String] words) -> void
+      private def variables: (Command command) -> Hash[String, String]
+      private def line: (Command command) -> Array[String]
+    end
+
+    # What npm is told to do.
+    class Command
+      # The variables that limit how long npm waits for an answer.
+      LIMIT: Hash[String, String]
+
+      # Tells npm `words`, such as `trust`, `list`, and a package's name.
+      def initialize: (Array[String] words) -> void
+
+      # Returns the words.
+      def to_a: () -> Array[String]
+
+      # Returns the words for a person, with a file's name in place of its path.
+      def to_s: () -> String
+
+      # Returns the variables that limit how long npm waits for an answer.
+      def limit: () -> Hash[String, String]
+
+      @words: Array[String]
     end
 
     # The folder with what npm keeps during a visit, which only the person can
