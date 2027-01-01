@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- GitHub no longer cancels the `rubygems` job after 10 minutes, which a release of many or large gems can take longer than. Cutter doesn't set a time limit on the job or its steps, so only GitHub's limit for a job, 6 hours, applies. RubyGems.org's key works for 15 minutes, and a job that still needs one then gets another.
+
 ## [3.3.3] - 2027-01-01
 
 ### Fixed
