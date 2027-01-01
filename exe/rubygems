@@ -28,6 +28,7 @@ step_out = Cutter::Step.new(ENV, $stdout)
 connection = Cutter::GitHub::Connection.new(ENV.fetch("GITHUB_API_URL"), token.to_s, $stderr)
 id_token = Cutter::GitHub::IdToken.new(ENV.fetch("ACTIONS_ID_TOKEN_REQUEST_URL", ""), request_token.to_s, $stderr)
 api = Cutter::RubyGems::Api.new(ENV.fetch("CUTTER_RUBYGEMS_URL"), $stderr)
+catalog = Cutter::RubyGems::Catalog.new(api)
 desk = Cutter::Issues.ci_desk(ENV, Cutter::GitHub::IssueTracker.new(connection, repository), step_out)
 told = Cutter::ToldReleases.new(desk, step_out, Cutter::UnpublishedGems)
 exit(told.read do
@@ -36,8 +37,8 @@ exit(told.read do
   if step.none? && !ENV.fetch("CUTTER_ARTIFACT").empty?
     gems = Cutter::BuiltFiles.new(ENV.fetch("CUTTER_ARTIFACT"),
                                   Cutter::Folder.new(ENV.fetch("CUTTER_ARTIFACT_PATH")), ".gem")
-    Cutter::FilesPreview.new(Cutter::RubyGems::Channel, Cutter::RubyGems::Catalog.new(api), step_out).show(gems)
+    Cutter::FilesPreview.new(Cutter::RubyGems::Channel, catalog, step_out).show(gems)
   end
-  step.run(Cutter::GitHub::PublishedFiles.new(connection, repository),
+  step.run(Cutter::GitHub::PublishedFiles.new(connection, repository), catalog,
            Cutter::RubyGems::TrustedPublishing.new(id_token, Cutter::RubyGems::Host.new(api), step_out))
 end)

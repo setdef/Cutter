@@ -6,6 +6,7 @@ require "cutter/rubygems_step"
 require "cutter/step"
 require "cutter/told_releases"
 require "cutter/unpublished_gems"
+require "support/fake_catalog"
 require "support/fake_registry"
 require "support/fake_release_files"
 require "support/step_environment"
@@ -32,17 +33,19 @@ class RubyGemsStepTestCase < Minitest::Test
     @desk = Desk.new
     @out = StringIO.new
     @summary = ""
+    @catalog = FakeCatalog.new
   end
 
   private
 
   attr_reader :desk, :out, :summary
+  attr_accessor :catalog
 
   def step = Cutter::Step.new({}, @out)
 
   def run_step(github, registry, tags = ["v1.2.0"])
     StepEnvironment.open do |env|
-      status = rubygems_step(tags, env).run(FakeReleaseFiles.new(github), registry)
+      status = rubygems_step(tags, env).run(FakeReleaseFiles.new(github), catalog, registry)
       @summary = File.read(env.fetch("GITHUB_STEP_SUMMARY"))
       status
     end

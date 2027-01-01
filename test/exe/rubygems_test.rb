@@ -12,6 +12,11 @@ class RubyGemsExeTest < Minitest::Test
                  [RUN.status, *RUN.asked("POST /api/v1/gems").then { [it.body, it.headers["authorization"]] }]
   end
 
+  def test_asks_rubygems_for_a_gems_versions_before_it_downloads_the_gem
+    assert_operator RUN.position("GET /api/v1/versions/invoice.json"), :<,
+                    RUN.position("GET #{RubyGemsRun::ASSET}")
+  end
+
   def test_asks_github_with_the_runs_token_from_standard_input
     assert_equal "Bearer run-token",
                  RUN.asked("GET /repos/acme/invoice/releases/tags/v1.2.0").headers["authorization"]

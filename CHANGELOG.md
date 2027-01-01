@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The `rubygems` job, run again, pushes only the files that RubyGems.org lacks. It pushed every file, and RubyGems.org counted each push toward its limits, so a release that had met a limit could be refused again.
+
 ## [3.1.4] - 2027-01-01
 
 ### Fixed
