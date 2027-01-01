@@ -7,8 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [3.2.8] - 2027-01-01
-
 ### Fixed
 
 - GitHub no longer cancels the `rubygems` job after 10 minutes, which a release of many or large gems can take longer than. Cutter doesn't set a time limit on the job or its steps, so only GitHub's limit for a job, 6 hours, applies. RubyGems.org's key works for 15 minutes, and a job that still needs one then gets another.
@@ -1071,8 +1069,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v3.2.8...HEAD
-[3.2.8]: https://github.com/setdef/Cutter/releases/tag/v3.2.8
+[Unreleased]: https://github.com/setdef/Cutter/compare/v3.2.7...HEAD
 [3.2.7]: https://github.com/setdef/Cutter/releases/tag/v3.2.7
 [3.2.6]: https://github.com/setdef/Cutter/releases/tag/v3.2.6
 [3.2.5]: https://github.com/setdef/Cutter/releases/tag/v3.2.5
