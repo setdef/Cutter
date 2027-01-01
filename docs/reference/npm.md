@@ -89,6 +89,7 @@ When it can't publish a release, it files the issue ``Cutter can't publish `v0.4
 | `repository` isn't yours, or has other letters' case | Correct it in `package.json` |
 | npm has the version from another file | Release the next version. npm takes each only once. |
 | The artifact has no `.tgz` file, or two different ones for one package | Correct the build |
+| The artifact couldn't be downloaded | Run the job again |
 | A package was held back until another is there | Look at the reason for the other |
 | npm took a package and hasn't shown it after 60 minutes | Run the job again once npm shows it |
 | npm refused the package, or a request failed | The message has npm's words |

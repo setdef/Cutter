@@ -53,6 +53,8 @@ The job's summary has a line for each package:
 Cutter would publish invoice-0.2.0.gem to RubyGems.org.
 ```
 
+If it says `Cutter can't tell what it would publish` instead, the reason comes after it. When the artifact could not be downloaded, look for it under **Artifacts** on the run's page. If it's there, run the job again. If it isn't, no job of the run uploaded it under the name that you gave as `artifact`.
+
 Cutter releases nothing from such a branch.
 
 > [!WARNING]
