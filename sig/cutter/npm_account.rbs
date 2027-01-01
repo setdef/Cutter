@@ -74,9 +74,6 @@ module Cutter
       # What to say before the first release, with the repository at `%s`.
       NONE: String
 
-      # What Cutter's commit says of the run that made it.
-      RUN: Regexp
-
       # What to say when GitHub no longer has the artifact.
       GONE: String
 

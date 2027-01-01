@@ -1054,10 +1054,6 @@ module Cutter
       # and whichever commit the line names. It asks git nothing.
       def refusal: () -> String?
 
-      # Matches the line of Cutter's commit for a release that says which run made
-      # it, and captures the run's address.
-      MAKER: Regexp
-
       # Returns the address of the run that made the commit, for one of Cutter's
       # for a release, or an empty string.
       def maker: () -> String

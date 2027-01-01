@@ -1,0 +1,19 @@
+module Cutter
+  # The line of the message of Cutter's commit for a release that says which
+  # run made the commit.
+  module MakerLine
+    # Matches the line, and captures the run's address as `run` and its ID as
+    # `id`.
+    FORM: Regexp
+
+    # Returns the line for the run at the address `run`.
+    def self.write: (String run) -> String
+
+    # Returns the address of the run that `message`, a commit's message, says
+    # made the commit, or nil.
+    def self.run: (String message) -> String?
+
+    # Returns the ID of that run, or nil.
+    def self.id: (String message) -> String?
+  end
+end

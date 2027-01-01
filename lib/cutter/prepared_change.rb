@@ -5,6 +5,7 @@ require_relative "branch_commit"
 require_relative "called_releases"
 require_relative "commit_tries"
 require_relative "cutter_commit"
+require_relative "maker_line"
 require_relative "prepared"
 require_relative "prepared_project"
 require_relative "tip_file"
@@ -36,7 +37,7 @@ module Cutter
 
     def source = "the record-command"
 
-    def to_s = "#{CutterCommit.release(tags)}\n\n#{@story.run} made this commit.\n"
+    def to_s = "#{CutterCommit.release(tags)}\n\n#{MakerLine.write(@story.run)}\n"
 
     private
 

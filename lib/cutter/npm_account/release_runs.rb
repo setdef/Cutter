@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../command_line/refusal"
+require_relative "../maker_line"
 require_relative "../newest_releases"
 require_relative "../recipes_account/gh"
 require_relative "../unpublishable"
@@ -11,8 +12,6 @@ module Cutter
       # The runs that made a repository's releases.
       NONE = "GitHub has no release of %s yet, and npm trusts a workflow only for a package that it has; release a " \
              "version, then run this again"
-      # What Cutter's commit says of the run that made it.
-      RUN = %r{/actions/runs/(\d+) made this commit\.}
       GONE = "can't get the artifact %<artifact>s of the run that released %<tag>s, which GitHub keeps for 90 days " \
              "unless you say otherwise: %<said>s"
 
@@ -48,7 +47,7 @@ module Cutter
 
       def asked(path) = @gh.api("GET", "repos/#{@repository}/#{path}").json
 
-      def stated(tag) = asked("commits/#{tag}").fetch("commit").fetch("message")[RUN, 1]
+      def stated(tag) = MakerLine.id(asked("commits/#{tag}").fetch("commit").fetch("message"))
 
       def pushed(tag)
         # A person's tag of 1.0.0 has a run of its own.
