@@ -12,7 +12,9 @@ require_relative "../lib/cutter/github/build_cop_client"
 require_relative "../lib/cutter/github/installation"
 require_relative "../lib/cutter/github/issue_tracker"
 require_relative "../lib/cutter/github/listed_releases"
+require_relative "../lib/cutter/listed_gems"
 require_relative "../lib/cutter/step"
+require_relative "../lib/cutter/waiting_gems"
 require_relative "../lib/cutter/winget/community"
 require_relative "../lib/cutter/winget/releases"
 require_relative "../lib/cutter/winget_hearing"
@@ -38,9 +40,14 @@ listed = Cutter::GitHub::ListedReleases.new(connection, repository)
 jobs = Cutter::ChannelJobs.new(connection, repository, ENV.fetch("CUTTER_WORKFLOW"), now)
 hearing = Cutter::WinGetHearing.new(ENV, Cutter::WinGet::Community.new(connection),
                                     Cutter::WinGet::Releases.new(listed), jobs)
+gems = Cutter::WaitingGems.new(Cutter::ListedGems.new(listed), jobs)
 command = Cutter::BuildCop::Command.new(ENV, $stdout, now, issues)
 exit(Dir.mktmpdir("cutter-build-cop") do |folder|
   clones = Cutter::BuildCop::Clones.new(folder, url: "#{server}/#{repository}.git",
                                                 credentials: Cutter::Credentials.new(token, server), log: $stderr)
-  command.run(github, clones, app_token) { |turns, step, desk| hearing.hear(github, turns).tell(step, desk) }
+  command.run(github, clones, app_token) do |turns, step, desk|
+    status = hearing.hear(github, turns).tell(step, desk)
+    gems.publish(github, turns, step)
+    status
+  end
 end)

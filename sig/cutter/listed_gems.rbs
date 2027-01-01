@@ -1,0 +1,17 @@
+module Cutter
+  # The releases of a repository that have a gem among their files.
+  class ListedGems
+    # Returns true for GitHub's object of a release with a file whose name
+    # ends in `.gem`.
+    WITH_GEM: ^(Hash[String, untyped] release) -> bool
+
+    # Reads them from `listed`.
+    def initialize: (GitHub::ListedReleases listed) -> void
+
+    # Returns the tags of those published after `time` that have a file whose
+    # name ends in `.gem`, the oldest first.
+    def since: (Time time) -> Array[String]
+
+    @listed: GitHub::ListedReleases
+  end
+end

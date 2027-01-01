@@ -1,0 +1,42 @@
+module Cutter
+  # Has the `rubygems` job of a release's run run again, in a run of the build
+  # cop, while RubyGems.org's limit holds gems of the release back.
+  class WaitingGems
+    # The name of the step of that job that succeeds only when the limit held
+    # files back.
+    SIGN: String
+
+    # For how many seconds after a release the build cop looks at it.
+    DAYS: Integer
+
+    # How many seconds after the job's last start it may run again.
+    SPACING: Integer
+
+    # What comes next after GitHub failed.
+    LATER: String
+
+    # Looks at the releases in `gems`, and runs jobs of `jobs` again.
+    def initialize: (ListedGems gems, ChannelJobs jobs) -> void
+
+    # Runs again the job of the oldest release that has a `.gem` file, is
+    # young enough, and whose job left the sign, unless one of `turns`, those
+    # of the project's branches, is busy, or a run of the workflow goes on.
+    # Reads the commits of tags through `github`, says in the summary of
+    # `step` what it ran, and writes a warning instead of failing when GitHub
+    # does.
+    def publish: (GitHub::Repository github, Array[BuildCop::Turn] turns, Step step) -> void
+
+    @gems: ListedGems
+    @jobs: ChannelJobs
+
+    private def again: ([String, ChannelJob] found, Step step) -> void
+
+    private def waiting: (GitHub::Repository github) -> [String, ChannelJob]?
+
+    private def one_per_commit: (Array[String] tags, GitHub::Repository github) -> Array[String]
+
+    private def due: (String tag) -> [String, ChannelJob]?
+
+    private def rested?: (ChannelJob job) -> bool
+  end
+end

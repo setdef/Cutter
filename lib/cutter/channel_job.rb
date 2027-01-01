@@ -22,7 +22,11 @@ module Cutter
 
     def due?(since, now) = !since?(since) && !watched?(now)
 
+    def passed?(step) = passed_steps.include?(step)
+
     private
+
+    def passed_steps = @json.fetch("steps", []).select { it["conclusion"] == "success" }.map { it["name"] }
 
     def watched?(now)
       # The build cop's watch takes a younger run that the run's token

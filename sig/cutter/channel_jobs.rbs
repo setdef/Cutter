@@ -19,8 +19,13 @@ module Cutter
     # run, which the run's token didn't start or which is too old.
     def due?: (Time since, Time now) -> bool
 
+    # Returns true when its step named `step` succeeded.
+    def passed?: (String step) -> bool
+
     @json: Hash[String, untyped]
     @run: Hash[String, untyped]
+
+    private def passed_steps: () -> Array[String]
 
     private def watched?: (Time now) -> bool
 
