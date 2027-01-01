@@ -16,7 +16,7 @@ module Cutter
 
       def key(id_token)
         headers = { "Content-Type" => "application/json", "Accept" => "application/json" }
-        KeyAnswer.new(@api.post(EXCHANGE, JSON.generate(jwt: id_token), headers)).key
+        KeyAnswer.new(@api.post(EXCHANGE, JSON.generate(jwt: id_token), headers))
       end
 
       def push(key, bytes)

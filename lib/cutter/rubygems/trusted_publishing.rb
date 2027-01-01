@@ -1,33 +1,21 @@
 # frozen_string_literal: true
 
+require_relative "../concealed"
+require_relative "../fresh_secret"
+require_relative "key_exchange"
+
 module Cutter
   module RubyGems
     class TrustedPublishing
-      # The audience RubyGems.org takes a GitHub Actions token for.
-      AUDIENCE = "rubygems.org"
+      include Concealed
 
-      def initialize(id_token, host, step)
-        @id_token = id_token
+      def initialize(id_token, host, step, clock: Time)
         @host = host
-        @step = step
-        @key = nil
+        exchange = KeyExchange.new(id_token, host, step, clock)
+        @key = FreshSecret.new(step, clock) { exchange.key }
       end
 
-      def push(bytes) = @host.push(key, bytes)
-
-      private
-
-      def key
-        # One key serves every push of the run, so the job asks GitHub for
-        # one token and RubyGems.org for one key, and the runner hides both
-        # in the job's log.
-        @key ||= masked(@host.key(masked(@id_token.for(AUDIENCE))))
-      end
-
-      def masked(secret)
-        @step.mask(secret)
-        secret
-      end
+      def push(bytes) = @host.push(@key.value, bytes)
     end
   end
 end

@@ -7,7 +7,7 @@ class RubyGemsHostExchangeTest < RubyGemsHostTestCase
   def test_exchanges_the_id_token_for_a_key
     stand_in.on(EXCHANGE, { "rubygems_api_key" => "rubygems_key" }, 201)
 
-    assert_equal "rubygems_key", host.key("id.token")
+    assert_equal "rubygems_key", given_key
   end
 
   def test_sends_the_id_token_as_json
@@ -22,7 +22,7 @@ class RubyGemsHostExchangeTest < RubyGemsHostTestCase
     stand_in.on(EXCHANGE, { "errors" => "id.token" }, 404)
 
     assert_equal "RubyGems.org answered 404 to #{EXCHANGE}",
-                 assert_raises(Cutter::RubyGems::Refusal) { host.key("id.token") }.message
+                 assert_raises(Cutter::RubyGems::Refusal) { given_key }.message
   end
 
   def test_refuses_an_answer_to_the_exchange_that_holds_no_key
@@ -37,8 +37,10 @@ class RubyGemsHostExchangeTest < RubyGemsHostTestCase
 
   private
 
+  def given_key = host.key("id.token").key
+
   def refusal(answer)
     stand_in.says(EXCHANGE, 201, answer)
-    assert_raises(Cutter::RubyGems::Refusal) { host.key("id.token") }
+    assert_raises(Cutter::RubyGems::Refusal) { given_key }
   end
 end

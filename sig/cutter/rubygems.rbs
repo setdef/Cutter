@@ -546,10 +546,10 @@ module Cutter
 
       # Exchanges `id_token`, a GitHub Actions token for the audience
       # `rubygems.org`, for a key that pushes the gems whose trusted
-      # publishers the token matches, and returns the key. Raises Refusal,
-      # as KeyAnswer#key does, when RubyGems.org gives no key, and
-      # GitHub::Error when the request fails on the network.
-      def key: (String id_token) -> String
+      # publishers the token matches, and returns RubyGems.org's answer,
+      # whatever its status. RubyGems.org takes each token for one key alone.
+      # Raises GitHub::Error when the request fails on the network.
+      def key: (String id_token) -> KeyAnswer
 
       # Pushes `bytes`, a gem, with `key`, and returns RubyGems.org's answer,
       # whatever its status. Raises GitHub::Error when the request fails on
@@ -727,6 +727,8 @@ module Cutter
 
     # RubyGems.org's answer to the exchange of a token for a key.
     class KeyAnswer
+      include Concealed
+
       # The status of an answer that gives a key.
       GIVEN: String
 
@@ -741,9 +743,13 @@ module Cutter
       # when the answer is no JSON object with a key.
       def key: () -> String
 
+      # Returns the time the answer says that the key expires, or nil when it
+      # gives none that Cutter can read.
+      def expires_at: () -> Time?
+
       @reply: Reply
 
-      private def held: () -> String?
+      private def field: (String name) -> untyped
     end
 
     # RubyGems.org's answer to a push.
@@ -799,24 +805,45 @@ module Cutter
     # Pushes with trusted publishing: with a key that RubyGems.org gives for
     # a GitHub Actions token, never a stored one.
     class TrustedPublishing
+      include Concealed
+
+      # Asks `id_token` for a token, and `host` for a key, the first time it
+      # pushes, and for another of each once the key comes to expire by
+      # `clock`'s time. Masks them through `step`.
+      def initialize: (GitHub::IdToken id_token, Host host, Step step, ?clock: _Clock) -> void
+
+      # Pushes `bytes`, a gem, to `host` with the key that FreshSecret#value
+      # returns, and returns the answer. Raises as KeyExchange#key does.
+      def push: (String bytes) -> PushAnswer
+
+      @host: Host
+      @key: FreshSecret
+    end
+
+    # The exchange of a GitHub Actions token for a key of RubyGems.org.
+    class KeyExchange
+      include Concealed
+
       # The audience of the token: RubyGems.org.
       AUDIENCE: String
 
-      # Asks `id_token` for a token, and `host` for a key, the first time it
-      # pushes, and masks both through `step`.
-      def initialize: (GitHub::IdToken id_token, Host host, Step step) -> void
+      # How many seconds a key works, which is what #key takes of a key whose
+      # answer gives no time, from when it asked for the key.
+      LIFETIME: Integer
 
-      # Pushes `bytes`, a gem, to `host` with the run's one key, and returns
-      # the answer. Raises as GitHub::IdToken#for and Host#key do.
-      def push: (String bytes) -> PushAnswer
+      # Asks `id_token` for a token, and `host` for a key, which expires by
+      # `clock`'s time. Masks the token through `step`.
+      def initialize: (GitHub::IdToken id_token, Host host, Step step, _Clock clock) -> void
+
+      # Returns a key that no call returned before, for a token that it asks
+      # for anew. Raises as GitHub::IdToken#for, Host#key, and KeyAnswer#key
+      # do.
+      def key: () -> ExpiringSecret
 
       @id_token: GitHub::IdToken
       @host: Host
       @step: Step
-      @key: String?
-
-      private def key: () -> String
-      private def masked: (String secret) -> String
+      @clock: _Clock
     end
   end
 end
