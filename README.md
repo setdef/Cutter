@@ -52,7 +52,7 @@ permissions:
 
 jobs:
   prepare:
-    uses: setdef/Cutter/.github/workflows/prepare.yml@v3.2.0
+    uses: setdef/Cutter/.github/workflows/prepare.yml@v3.2.1
     permissions:
       contents: write
       actions: read
@@ -75,7 +75,7 @@ jobs:
   release:
     needs: [prepare, test]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@v3.2.0
+    uses: setdef/Cutter/.github/workflows/release.yml@v3.2.1
     permissions:
       contents: write
       actions: write
