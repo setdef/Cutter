@@ -28,9 +28,15 @@ class ConcealedTest < InstallationTestCase
     api = stand_in.url
     app = Cutter::GitHub::App.new("1234", AppKey::PEM, Time, reader: "the build cop")
     installation = Cutter::GitHub::Installation.new(app, api, "acme/invoice", log)
-    # Minted, so that it holds the token of the App.
-    app_token = Cutter::GitHub::AppToken.new(app, installation, SERVER, Cutter::Step.new({}, log)).tap(&:minted)
-    { app:, installation:, app_token:, credentials: Cutter::Credentials.new(TOKEN, SERVER),
+    { app:, installation:, **tokens(app, installation), credentials: Cutter::Credentials.new(TOKEN, SERVER),
       connection: Cutter::GitHub::Connection.new(api, TOKEN, log) }
+  end
+
+  def tokens(app, installation)
+    step = Cutter::Step.new({}, log)
+    # Each minted, so that it holds the token of the App.
+    { app_token: Cutter::GitHub::AppToken.new(app, installation, SERVER, step).tap(&:minted),
+      fresh_token: Cutter::GitHub::FreshToken.new(installation, step, Time).tap(&:value),
+      installation_token: installation.mint }
   end
 end

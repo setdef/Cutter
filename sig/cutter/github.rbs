@@ -1429,15 +1429,16 @@ module Cutter
 
       # Asks GitHub for the App's installation on the repository, and then for
       # a token of it, for that repository alone, with `permissions`, each with
-      # a JSON Web Token of the App, and returns the token. GitHub's
-      # installation tokens expire one hour after they are made. Raises
+      # a JSON Web Token of the App, and returns the token, with the time that
+      # GitHub's answer says it expires. GitHub's installation tokens expire
+      # one hour after they are made. Raises
       # Rejected, naming the request but nothing GitHub answered, when GitHub
       # answers with a status of 4xx, as it does for an App that isn't
       # installed on the repository, and Error when it fails another way, and
       # when the installation's ID in GitHub's answer is not a positive
       # integer, before it asks for a token, with a message that names the
       # first request and holds nothing of GitHub's answer.
-      def mint: () -> String
+      def mint: () -> InstallationToken
 
       # Returns a connection to the API that sends `token`, a token of the
       # installation or a JSON Web Token of the App, with each request.
@@ -1449,6 +1450,26 @@ module Cutter
       @log: IO | StringIO
 
       private def installation_id: (Connection signed) -> Integer
+    end
+
+    # A token of a GitHub App's installation, and the time it expires.
+    class InstallationToken
+      include Concealed
+
+      # The token itself, which is a secret.
+      attr_reader value: String
+
+      # Returns the token in GitHub's answer to the request for one, which
+      # expires at the answer's `expires_at`.
+      def self.read: (untyped answer) -> InstallationToken
+
+      # Holds the token `value`, which GitHub stops taking at `expires_at`.
+      def initialize: (String value, Time expires_at) -> void
+
+      # Returns true when the token expires after `time`.
+      def outlasts?: (Time time) -> bool
+
+      @expires_at: Time
     end
 
     # The rights that a GitHub App's token is to have, on one repository.
@@ -1473,16 +1494,16 @@ module Cutter
       def body: () -> Hash[Symbol, untyped]
     end
 
-    # A run's token of a GitHub App's installation, which Cutter takes a step
-    # with where GitHub refuses the run's token, such as the build cop's push
+    # A run's tokens of a GitHub App's installation, one after another as each
+    # comes to expire, which Cutter takes a step with where GitHub refuses the run's token, such as the build cop's push
     # of a workflow change and its `bisect/` branches.
     class AppToken
       include Concealed
 
-      # The token of `app` that `installation` mints, for git on the server
+      # The tokens of `app` that `installation` mints, for git on the server
       # at `server_url`, such as `https://github.com`, which `step` masks in
-      # the run's log. Mints nothing yet.
-      def initialize: (App app, Installation installation, String server_url, Step step) -> void
+      # the run's log, and which expire by `clock`'s time. Mints nothing yet.
+      def initialize: (App app, Installation installation, String server_url, Step step, ?clock: _Clock) -> void
 
       # Returns App#given?.
       def given?: () -> bool
@@ -1490,11 +1511,7 @@ module Cutter
       # Returns App#problem.
       def problem: () -> String?
 
-      # Returns the token, minting it on the first call, as
-      # Installation#mint does. Before it returns the token the first time,
-      # it has Step#mask write the workflow command that has GitHub's runner
-      # hide the token in the job's log, before anything that gives the token
-      # to a request or to git has it.
+      # Returns FreshToken#value.
       def minted: () -> String
 
       # Yields what Credentials#with yields for #minted, and returns what the
@@ -1508,8 +1525,35 @@ module Cutter
       @app: App
       @installation: Installation
       @server_url: String
+      @token: FreshToken
+    end
+
+    # The token of a GitHub App's installation that a run holds, which another
+    # takes the place of before it expires.
+    class FreshToken
+      include Concealed
+
+      # How many seconds before a token expires #value mints another.
+      MARGIN: Integer
+
+      # The tokens that `installation` mints, which `step` masks in the run's
+      # log, and which expire by `clock`'s time. Mints nothing yet.
+      def initialize: (Installation installation, Step step, _Clock clock) -> void
+
+      # Returns a token that expires more than MARGIN seconds from now. Mints
+      # one, as Installation#mint does, on the first call, and another once
+      # the one it minted last has MARGIN seconds or less left. Before it
+      # returns a token the first time, it has Step#mask write the workflow
+      # command that has GitHub's runner hide the token in the job's log,
+      # before anything that gives the token to a request or to git has it.
+      def value: () -> String
+
+      @installation: Installation
       @step: Step
-      @minted: String?
+      @clock: _Clock
+      @held: InstallationToken?
+
+      private def mint: () -> InstallationToken
     end
 
     # A JSON Web Token that a GitHub App signs with its private key, to ask

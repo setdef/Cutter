@@ -8,7 +8,7 @@ module CannedRecipes
     # its recipes, for a kind of run that says which recipes and which repository.
     known(kind).each { |path, said| stand_in.on("GET /repos/acme#{path}", said) }
     stand_in.on("GET /repos/#{kind.repository}/installation", { "id" => 42 })
-    stand_in.on(CannedApp::TOKENS, { "token" => CannedApp::TOKEN }, 201)
+    stand_in.on(CannedApp::TOKENS, CannedApp.token, 201)
   end
 
   def self.known(kind)

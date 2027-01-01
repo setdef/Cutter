@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A release that goes on for more than an hour after Cutter first needs your GitHub App's token can still tag the packages that are left. In every job that uses the App, Cutter gets another token when the one it has is about to expire.
+
 ## [3.2.5] - 2027-01-01
 
 ### Fixed

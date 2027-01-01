@@ -3,6 +3,7 @@
 require_relative "access"
 require_relative "connection"
 require_relative "error"
+require_relative "installation_token"
 
 module Cutter
   module GitHub
@@ -22,7 +23,7 @@ module Cutter
         # GitHub refuses an App that isn't installed on the repository, or a
         # key it doesn't know, the same way in every run.
         path = "app/installations/#{id}/access_tokens"
-        signed.request("POST", path, body: @access.body).rejecting.json.fetch("token")
+        InstallationToken.read(signed.request("POST", path, body: @access.body).rejecting.json)
       end
 
       private

@@ -7,9 +7,13 @@ module CannedApp
   INSTALLATION = "GET /repos/acme/invoice/installation"
   TOKENS = "POST /app/installations/42/access_tokens"
   TOKEN = "ghs_app-token"
+  # Later than any test runs, so a token from these answers never expires.
+  EXPIRES_AT = "2999-01-01T00:00:00Z"
+
+  def self.token(value = TOKEN, expires_at: EXPIRES_AT) = { token: value, expires_at: }
 
   def self.answer(stand_in)
     stand_in.on(INSTALLATION, { id: 42 })
-    stand_in.on(TOKENS, { token: TOKEN, expires_at: "2026-12-02T10:30:00Z" }, 201)
+    stand_in.on(TOKENS, token, 201)
   end
 end

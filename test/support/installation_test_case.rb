@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "stringio"
+require "time"
 require "cutter/github/app"
 require "cutter/github/app_token"
 require "cutter/github/installation"
@@ -34,13 +35,19 @@ class InstallationTestCase < Minitest::Test
 
   def lines = requests.map(&:line)
 
-  def app_token(pem = AppKey::PEM, out = StringIO.new)
+  def app_token(pem = AppKey::PEM, out = StringIO.new, clock: Time)
     app = Cutter::GitHub::App.new("1234", pem, Time, reader: "the build cop")
     installation = Cutter::GitHub::Installation.new(app, stand_in.url, "acme/invoice", log)
-    Cutter::GitHub::AppToken.new(app, installation, "https://github.com", Cutter::Step.new({}, out))
+    Cutter::GitHub::AppToken.new(app, installation, "https://github.com", Cutter::Step.new({}, out), clock:)
   end
 
-  def mint
+  def answer_with(value, expires_at)
+    stand_in.on(TOKENS, CannedApp.token(value, expires_at: expires_at.iso8601), 201)
+  end
+
+  def mint = installation_token.value
+
+  def installation_token
     app = Cutter::GitHub::App.new("1234", AppKey::PEM, Time, reader: "the build cop")
     Cutter::GitHub::Installation.new(app, @stand_in.url, "acme/invoice", @log).mint
   end

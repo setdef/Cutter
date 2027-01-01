@@ -40,7 +40,7 @@ One App does for all projects of an account or an organization. Register another
 | Cherry-picking a fix that changes a workflow | Usually | You cherry-pick it |
 | Tagging a release, or moving `stable` | When somebody changed a workflow while the release was being tested | Cutter waits for your next push, or files an issue |
 
-In your own repository, Cutter asks GitHub with the run's token first, and uses the App only for a step that GitHub refused because of a workflow file. The App's token ends after an hour.
+In your own repository, Cutter asks GitHub with the run's token first, and uses the App only for a step that GitHub refused because of a workflow file. The App's token ends after an hour, and Cutter gets another for a job that still needs one.
 
 To make a release branch yourself:
 
