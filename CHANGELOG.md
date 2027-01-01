@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The issue about a 1.0.0 that Cutter can't publish says that nothing else is released until it is settled, and links the steps for that: [If 1.0.0 doesn't come out](docs/how-to/release-1.0.md#if-100-doesnt-come-out).
+- The issue about a 1.0.0 that Cutter can't publish says that nothing else is released until it is settled, and links the steps for that: [If 1.0.0 doesn't come out](https://cutter.setdef.com/docs/v3.2/docs/how-to/release-1_0_md.html#if-100-doesnt-come-out).
 
 ### Fixed
 
