@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A release that goes on for more than an hour after Cutter first needs your GitHub App's token can still tag the packages that are left. In every job that uses the App, Cutter gets another token when the one it has is about to expire.
 
+## [3.1.5] - 2027-01-01
+
+### Fixed
+
+- The `rubygems` job, run again, pushes only the files that RubyGems.org lacks. It pushed every file, and RubyGems.org counted each push toward its limits, so a release that had met a limit could be refused again.
+
 ## [3.2.5] - 2027-01-01
 
 ### Fixed
@@ -1060,6 +1066,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
 [Unreleased]: https://github.com/setdef/Cutter/compare/v3.2.5...HEAD
+[3.1.5]: https://github.com/setdef/Cutter/releases/tag/v3.1.5
 [3.2.5]: https://github.com/setdef/Cutter/releases/tag/v3.2.5
 [3.2.4]: https://github.com/setdef/Cutter/releases/tag/v3.2.4
 [3.1.4]: https://github.com/setdef/Cutter/releases/tag/v3.1.4
