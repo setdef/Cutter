@@ -842,15 +842,16 @@ module Cutter
     # Reads the run from `env`, and tells `report`.
     def initialize: (StepEnv env, _GitHub github, ReleaseReport report) -> void
 
-    # Moves `stable`, as StableMoves#after does, and copies the sections of
-    # those of `released` from a release branch, as CopiedSections#of does.
+    # Moves `stable` for each of `released`, and copies the sections of those
+    # from a release branch, as CopiedSections#of does.
     def of: (Array[PlannedRelease] released, _Checkouts checkouts) -> void
 
     # Starts a run for what waits on `branch` after `commit`, as
     # NextRun#after does.
     def go_on: (String commit, String branch) -> void
 
-    @stable: StableMoves
+    @github: _GitHub
+    @report: ReleaseReport
     @sections: CopiedSections
     @next: NextRun
   end

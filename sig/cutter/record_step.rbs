@@ -927,7 +927,8 @@ module Cutter
     # the App's. Without an App, when the App's token is needed, moves
     # nothing, writes why and how to move it as a warning and in the
     # summary, and returns 0. Moves nothing and says so when the branch
-    # points at the commit already. When the App's token is needed and the
+    # points at the commit already. Leaves the branch alone, as
+    # StableReport#foreign says, when StableBranch#released? is false. When the App's token is needed and the
     # App has a problem, and when GitHub answers with an error, moves
     # nothing, writes why as a warning and in the summary, and returns 0,
     # since a later run moves `stable` while it lags. Keeps in the tally StableConcerns::KEY as found gone once `stable` points
@@ -944,18 +945,6 @@ module Cutter
     private def take: (StableSaid said) -> Integer
     private def take_past_refusal: (StableSaid said) -> Integer
     private def move_with_app: (StableSaid said) -> Integer
-  end
-
-  # The moves of `stable` that a run of the release job makes.
-  class StableMoves
-    # Asks `github`, and tells `report`.
-    def initialize: (_GitHub github, ReleaseReport report) -> void
-
-    # Moves `stable` for each of `released`, as StableMove does.
-    def after: (Array[PlannedRelease] released) -> void
-
-    @github: _GitHub
-    @report: ReleaseReport
   end
 
   # What the record step says of the move of `stable`, which it calls by
