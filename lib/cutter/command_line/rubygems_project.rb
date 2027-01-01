@@ -3,7 +3,9 @@
 require_relative "../recipes_account/gate"
 require_relative "../rubygems/publisher"
 require_relative "chosen_gems"
+require_relative "fetched_gems"
 require_relative "public_repository"
+require_relative "rubygems_opening"
 require_relative "rubygems_plan"
 require_relative "rubygems_setup"
 require_relative "rubygems_task"
@@ -21,14 +23,17 @@ module Cutter
 
       def plan(packages, site)
         session = site.session
-        setup = RubyGemsSetup.new(@repository.files, publisher, session)
-        tasks = gems(packages).map { RubyGemsTask.of(it, site.catalog, setup) }
-        RubyGemsPlan.new(to_s, [@gate.task(@repository.name), *tasks], session, @gate)
+        fetched = FetchedGems.new(@repository.files)
+        tasks = tasks(packages, site.catalog, RubyGemsSetup.new(fetched, publisher, session))
+        opening = RubyGemsOpening.new(@gate, session, fetched, tasks)
+        RubyGemsPlan.new(to_s, [@gate.task(@repository.name), *tasks], opening)
       end
 
       def to_s = "#{@repository.name} and its workflow #{@job.workflow}"
 
       private
+
+      def tasks(packages, catalog, setup) = gems(packages).map { RubyGemsTask.of(it, catalog, setup) }
 
       def gems(packages) = ChosenGems.new(@repository.gems, packages).to_a
 

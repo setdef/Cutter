@@ -189,6 +189,11 @@ module Cutter
     # Returns when the release of `tag`, which #of found, was published.
     def published_at: (String tag) -> Time
 
+    include _FileBytes
+  end
+
+  # What a push reads the bytes of each file from.
+  interface _FileBytes
     # Returns the bytes of `file`.
     def bytes: (GitHub::ReleaseFile file) -> String
   end
@@ -311,7 +316,7 @@ module Cutter
     # the registry refuses the gem, or a request to GitHub or the registry
     # fails. Returns a WaitingFile when the registry says that its limit is
     # reached, and, without reading the bytes, once it has said so.
-    def push: (_ReleaseFiles files, _LimitedRegistry registry) -> (String | WaitingFile)?
+    def push: (_FileBytes files, _LimitedRegistry registry) -> (String | WaitingFile)?
 
     @file: GitHub::ReleaseFile
     @version: String
@@ -438,6 +443,9 @@ module Cutter
     # Returns the names of the gem's files.
     def files: () -> Array[String]
 
+    # Returns the gem's files.
+    def assets: () -> Array[GitHub::ReleaseFile]
+
     # Returns true when a file is named for the gem and the version.
     def named?: () -> bool
 
@@ -445,7 +453,7 @@ module Cutter
     # `registry`, writing how each went through `step`, and returns the
     # problems. The file of the gem for the platform `ruby`, such as
     # `invoice-1.2.0.gem`, goes by PlatformGemsFirst.
-    def push: (_ReleaseFiles files, _LimitedRegistry registry, ?_PushNews step) -> Array[String | WaitingFile]
+    def push: (_FileBytes files, _LimitedRegistry registry, ?_PushNews step) -> Array[String | WaitingFile]
 
     @files: Array[GitHub::ReleaseFile]
     @naming: GemNaming
@@ -464,12 +472,12 @@ module Cutter
     # GemFile#push does, and returns the problems. When a file of `platforms`
     # gave one, it doesn't push the file in `for_ruby`, and gives a problem that
     # says so and why, or a WaitingFile when every file it misses only waits.
-    def push: (_ReleaseFiles files, _LimitedRegistry registry) -> Array[String | WaitingFile]
+    def push: (_FileBytes files, _LimitedRegistry registry) -> Array[String | WaitingFile]
 
     @platforms: Hash[String, GemFile]
     @for_ruby: Hash[String, GemFile]
 
-    private def last: (MissingPlatforms missing, _ReleaseFiles files, _LimitedRegistry registry)
+    private def last: (MissingPlatforms missing, _FileBytes files, _LimitedRegistry registry)
       -> Array[String | WaitingFile]
   end
 

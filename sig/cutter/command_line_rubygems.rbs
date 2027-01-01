@@ -53,6 +53,8 @@ module Cutter
       @gate: RecipesAccount::Gate
       @repository: PublicRepository
 
+      private def tasks: (Array[String] packages, RubyGems::Catalog catalog, RubyGemsSetup setup)
+        -> Array[RubyGemsTask]
       private def publisher: () -> RubyGems::Publisher
       private def gems: (Array[String] packages) -> Array[ReleasedGem]
     end
@@ -102,6 +104,57 @@ module Cutter
       private def named: (String name) -> ReleasedGem
     end
 
+    # The gems of a plan, fetched before the login, which a push then reads
+    # from as from GitHub::PublishedFiles.
+    class FetchedGems
+      # Why a download failed.
+      class Failure < Data
+        # The words of the error that the download raised.
+        attr_reader reason: String
+
+        # Holds `reason`.
+        def self.new: (String reason) -> Failure
+      end
+
+      # Fetches through `files`.
+      def initialize: (GitHub::PublishedFiles files) -> void
+
+      # Reads the bytes of each file in `wanted`, and holds them. A download
+      # that fails is held too, for #bytes, and the files after it are read.
+      def fetch: (Array[GitHub::ReleaseFile] wanted) -> void
+
+      # Returns the bytes of `file`, which #fetch read. Raises GitHub::Error,
+      # which names the file, when its download failed, and KeyError for a
+      # file that #fetch didn't get.
+      def bytes: (GitHub::ReleaseFile file) -> String
+
+      @files: GitHub::PublishedFiles
+      @fetched: Hash[GitHub::ReleaseFile, String | Failure]
+
+      private def outcome: (GitHub::ReleaseFile file) -> (String | Failure)
+    end
+
+    # What `cutter connect rubygems` does before its first task, and after its
+    # last.
+    class RubyGemsOpening
+      # Holds the `gate` that limits which runs may publish, the `session`,
+      # and the `gems` that fetch the files of the `tasks`.
+      def initialize: (RecipesAccount::Gate gate, RubyGemsSession session, FetchedGems gems,
+                       Array[RubyGemsTask] tasks) -> void
+
+      # Checks the login of `gh` and that the person can be asked, fetches
+      # every gem, and then signs in. Raises Refusal when it can't.
+      def open: () -> void
+
+      # Forgets the key.
+      def close: () -> void
+
+      @gate: RecipesAccount::Gate
+      @session: RubyGemsSession
+      @gems: FetchedGems
+      @tasks: Array[RubyGemsTask]
+    end
+
     # What `cutter connect rubygems` will do.
     class RubyGemsPlan
       # What a person reads before they type a password.
@@ -110,10 +163,10 @@ module Cutter
       # What comes next.
       CLOSING: Closing
 
-      # Holds the words for the project, the `tasks`, and the `session` that
-      # they share, and the `gate` that limits which runs may publish.
-      def initialize: (String project, Array[RecipesAccount::Task | RubyGemsTask] tasks, RubyGemsSession session,
-                       RecipesAccount::Gate gate) -> void
+      # Holds the words for the project, the `tasks`, and the `opening` that
+      # comes before them.
+      def initialize: (String project, Array[RecipesAccount::Task | RubyGemsTask] tasks,
+                       RubyGemsOpening opening) -> void
 
       # The repository and its workflow, in words.
       attr_reader project: String
@@ -124,7 +177,7 @@ module Cutter
       # Returns NOTES.
       def notes: () -> Array[String]
 
-      # Signs in. Raises Refusal when it can't.
+      # Does what RubyGemsOpening#open does.
       def open: () -> void
 
       # Forgets the key.
@@ -133,8 +186,7 @@ module Cutter
       # Returns CLOSING.
       def closing: () -> Closing
 
-      @session: RubyGemsSession
-      @gate: RecipesAccount::Gate
+      @opening: RubyGemsOpening
     end
 
     # What `cutter connect rubygems` does for one gem.
@@ -149,6 +201,9 @@ module Cutter
 
       # Returns the gem's name.
       def package: () -> String
+
+      # Returns the files that #run pushes, as ReleasedGem#assets does.
+      def assets: () -> Array[GitHub::ReleaseFile]
 
       # Returns what #run will do.
       def todo: () -> String
@@ -168,7 +223,7 @@ module Cutter
     # Sets one gem after another up in one session.
     class RubyGemsSetup
       # Reads files through `files`, and adds `publisher`, in `session`.
-      def initialize: (GitHub::PublishedFiles files, RubyGems::Publisher publisher, RubyGemsSession session) -> void
+      def initialize: (FetchedGems files, RubyGems::Publisher publisher, RubyGemsSession session) -> void
 
       # Publishes the files of `gem`, and once each is there, adds the
       # publisher. Returns nil, or the problems. Once RubyGems.org says that
@@ -176,7 +231,7 @@ module Cutter
       # one, and gives that as the problem.
       def make: (ReleasedGem gem) -> String?
 
-      @files: GitHub::PublishedFiles
+      @files: FetchedGems
       @publisher: RubyGems::Publisher
       @session: RubyGemsSession
       @registry: RubyGems::PushLimit
@@ -188,6 +243,9 @@ module Cutter
 
       # Signs in through `login`.
       def initialize: (RubyGemsLogin login) -> void
+
+      # Raises Refusal when the person can't be asked to sign in.
+      def check: () -> void
 
       # Signs in. Raises as RubyGemsLogin#owner does.
       def open: () -> void
@@ -214,9 +272,13 @@ module Cutter
       # Asks the person through `console`, and RubyGems.org through `api`.
       def initialize: (Console console, RubyGems::Api api) -> void
 
+      # Raises Refusal when the input is no terminal, where no password can be
+      # asked for.
+      def check: () -> void
+
       # Asks for the account's name, its password, and a second factor when
       # the account has one, and returns the account with a key. Raises
-      # Refusal without a terminal or an answer, RubyGems::Refusal, and
+      # Refusal without an answer, RubyGems::Refusal, and
       # GitHub::Error.
       def owner: () -> RubyGems::Owner
 

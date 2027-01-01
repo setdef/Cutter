@@ -49,7 +49,7 @@ cutter connect rubygems
 ```
 <!-- SPDX-SnippetEnd -->
 
-It asks for your RubyGems.org login and second factor. Then it pushes the gem of your newest release, if RubyGems.org lacks it, and has RubyGems.org trust the job.
+It downloads the gem of your newest release, if RubyGems.org lacks it, asks for your RubyGems.org login and second factor, pushes the gem, and has RubyGems.org trust the job.
 
 Commit the job, and push it to trunk. Your next release is on RubyGems.org a minute after it's on GitHub. The job's summary says `Published invoice-0.2.0.gem to RubyGems.org.`
 

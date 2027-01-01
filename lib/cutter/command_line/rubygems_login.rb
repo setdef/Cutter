@@ -15,8 +15,9 @@ module Cutter
         @api = api
       end
 
+      def check = @prompt.check("your RubyGems.org password")
+
       def owner
-        @prompt.check("your RubyGems.org password")
         account = self.account
         RubyGems::Owner.new(@api, account.key { SecondFactor.new(@prompt, SecurityKey.new(account, @err)).code })
       end

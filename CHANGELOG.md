@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `cutter connect rubygems` downloads every gem before it asks for your RubyGems.org login, so the 10 minutes of the key aren't spent on downloads.
+
+### Fixed
+
+- `cutter connect rubygems` says which gem it couldn't download through `gh`, and goes on with the others. It stopped with `an unexpected Cutter::Unpublishable`.
+
 ## [3.4.0] - 2027-01-01
 
 ### Added

@@ -18,6 +18,8 @@ module Cutter
 
       def package = @gem.name
 
+      def assets = @gem.assets
+
       def todo
         files = @gem.files
         trust = "have RubyGems.org trust Cutter's rubygems.yml in this repository"

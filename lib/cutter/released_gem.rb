@@ -28,6 +28,8 @@ module Cutter
     # @dynamic name, version
     attr_reader :name, :version
 
+    def assets = @files
+
     def without(held)
       # A file named for another version stays, whatever RubyGems.org has: the
       # build that made it left its platform without a gem of this version.

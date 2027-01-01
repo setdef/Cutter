@@ -12,6 +12,8 @@ module Cutter
         @owner = nil
       end
 
+      def check = @login.check
+
       def open = @owner = @login.owner
 
       def close
