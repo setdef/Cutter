@@ -191,7 +191,7 @@ The release is created as a draft of the existing tag with no target commit, its
 GitHub allows the runs of a repository 1,000 requests an hour together, and refuses the rest ([setdef/Cutter#315](https://github.com/setdef/Cutter/issues/315)).
 
 - **A look at what is left before each tag,** in `RequestsLeft`, by the headers of GitHub's last answer, so the look costs no request. Short of what the release and its aftermath take, the job stops before the tag, and the build cop runs it again. GitHub says that the number may differ from one answer to the next, so `SPARE` leaves a margin.
-- **A wait only for the short limits on many requests at once,** in `PatientConnection`. A request that GitHub refused did nothing, so it can be made again. The job's timeout has no room for the hour.
+- **A wait only for the short limits on many requests at once,** in `PatientConnection`. A request that GitHub refused did nothing, so it can be made again. A job that waited out the hour would hold a runner and [the releases' concurrency group](#one-release-at-a-time) all that time, where the build cop runs a stopped job again.
 - **Each token's allowance apart,** in its connection's `Wire`, since GitHub counts the App's token by itself.
 
 ## A release with no files

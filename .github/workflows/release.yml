@@ -65,7 +65,9 @@ jobs:
   release:
     name: release
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # No timeout-minutes, here or on a step: a release takes longer with each
+    # package, so a repository with enough of them would pass any limit.
+    # GitHub's limit for a job is the only one.
     # actions: write lets the job read the run's jobs and artifacts, and start
     # the workflow for what waits. issues: write lets it file what a person has
     # to put right.

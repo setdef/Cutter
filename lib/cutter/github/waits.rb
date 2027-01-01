@@ -3,8 +3,9 @@
 module Cutter
   module GitHub
     class Waits
-      # The seconds that a run waits for GitHub's limits in all, which its
-      # job's timeout has room for.
+      # The seconds that a run waits for GitHub's limits in all. A job that
+      # waited out the hour would hold a runner and the releases' concurrency
+      # group all that time, where the build cop runs a stopped job again.
       LIMIT = 300
       # The seconds of the first wait where GitHub gives no time.
       MINUTE = 60

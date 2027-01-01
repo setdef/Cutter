@@ -175,3 +175,5 @@ You can also run the job again yourself: it skips what is done.
 A release makes a few dozen requests to GitHub, and one for each file. GitHub allows a repository's runs 1,000 an hour, all together.
 
 One release runs at a time in a repository. A job that waits doesn't take up a runner.
+
+Cutter doesn't set a time limit on the release job, however many packages it releases. GitHub cancels a job that runs for [6 hours](https://docs.github.com/en/actions/reference/limits).
