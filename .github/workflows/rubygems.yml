@@ -37,7 +37,9 @@ jobs:
   rubygems:
     name: rubygems
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # No timeout-minutes, here or on a step: the pushes take longer with each
+    # gem and its size, so a release with enough of them would pass any limit.
+    # GitHub's limit for a job is the only one.
     # id-token: write lets the job ask GitHub for the token that RubyGems.org
     # takes in exchange for a key. issues: write lets it file, update, and
     # close the issue of a release it can't publish.
