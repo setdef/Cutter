@@ -36,7 +36,7 @@ Cutter runs on GitHub Actions on github.com. Its jobs run on GitHub's `ubuntu-24
 
 ## Pinning Cutter
 
-Each line that calls Cutter ends in a release's tag, such as `prepare.yml@v3.3.4`. Use the same release in all of them. The examples in these pages pin the release that the pages came with.
+Each line that calls Cutter ends in a release's tag, such as `prepare.yml@v3.4.0`. Use the same release in all of them. The examples in these pages pin the release that the pages came with.
 
 Every release of Cutter from v0.10.0 on is [immutable](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases): nobody can move its tag, so the code you run changes only when you change the line. Don't pin a branch.
 

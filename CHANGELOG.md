@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.4.0] - 2027-01-01
+
 ### Added
 
 - When RubyGems.org's limit on pushes holds gems of a release back, your build cop runs the release's `rubygems` job again, an hour or more after its last start, until the gems are there or the release is 2 days old. The build cop looks in the workflow that its `workflow` input names. The job still files an issue, and closes it once RubyGems.org has every gem.
@@ -1113,7 +1115,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For a push to `trunk`, the release workflow publishes nothing, and writes in the run's summary and outputs the version the commit would release as.
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
-[Unreleased]: https://github.com/setdef/Cutter/compare/v3.3.4...HEAD
+[Unreleased]: https://github.com/setdef/Cutter/compare/v3.4.0...HEAD
+[3.4.0]: https://github.com/setdef/Cutter/releases/tag/v3.4.0
 [3.3.4]: https://github.com/setdef/Cutter/releases/tag/v3.3.4
 [3.3.3]: https://github.com/setdef/Cutter/releases/tag/v3.3.3
 [3.3.2]: https://github.com/setdef/Cutter/releases/tag/v3.3.2
