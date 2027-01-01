@@ -3,12 +3,14 @@
 require "cutter/rubygems/refusal"
 
 class FakeRegistry
-  # What the fake RubyGems.org answers a push: `:pushed`, `:taken`, or a
-  # message it refuses with.
+  # What the fake RubyGems.org answers a push: `:pushed`, `:taken`,
+  # `:limited`, or a message it refuses with.
   Answer = Struct.new(:kind) do
     def pushed? = kind == :pushed
 
     def taken? = kind == :taken
+
+    def limited? = kind == :limited
 
     def refusal = Cutter::RubyGems::Refusal.new(kind)
   end
@@ -18,6 +20,11 @@ class FakeRegistry
   def initialize(answers = [])
     @answers = answers
     @pushed = []
+  end
+
+  def reached?
+    # A test that passes the fake straight to a gem sends every file.
+    false
   end
 
   def push(bytes)

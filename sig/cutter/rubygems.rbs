@@ -7,13 +7,16 @@ module Cutter
     # output, writing what it did through `step`, and telling a person
     # of what it left undone through `told`. Raises ArgumentError as ReleasesOutput does, or for
     # a tag that Cutter releases no version by, as GemRelease.of does.
-    def initialize: (String releases, Step step, ToldReleases[GemRelease, String] told) -> void
+    def initialize: (String releases, Step step, ToldReleases[GemRelease, Shortfall] told) -> void
 
     # Pushes each release's gems, as GemRelease#push does, reading the
     # releases' files through `files`, asking `catalog` what RubyGems.org
     # has, and pushing through `registry`. Files
     # an issue for each release with a problem, which it also writes as a
-    # warning, and closes the issue of each release with none. Returns the
+    # warning, and closes the issue of each release with none. Once
+    # RubyGems.org says that its limit is reached, pushes nothing more, and
+    # writes one warning, and a line of the summary, of how many files of how
+    # many releases wait. Returns the
     # status that Issues::_Desk#settle gives: 0 unless an issue couldn't be
     # filed.
     def run: (_ReleaseFiles files, _Catalog catalog, _Registry registry) -> Integer
@@ -22,7 +25,8 @@ module Cutter
     def none?: () -> bool
 
     @releases: Array[GemRelease]
-    @told: ToldReleases[GemRelease, String]
+    @step: Step
+    @told: ToldReleases[GemRelease, Shortfall]
   end
 
   # What Cutter tells a person about a release whose gems it couldn't all
@@ -41,6 +45,9 @@ module Cutter
     # What it says to do when nobody has set the workflow up for a gem.
     SETUP: String
 
+    # What an issue says to do about files that wait for RubyGems.org's limit.
+    LATER: String
+
     # Returns what tells a person of a `releases` input that Cutter can't
     # read.
     def self.unread: () -> UnreadReleases
@@ -48,9 +55,95 @@ module Cutter
     # Returns what a warning says of `release`, before the problem.
     def self.failure: (GemRelease release) -> String
 
-    # Returns the concern of `release`, for the `problems` that kept its gems
-    # from RubyGems.org, under the release's key.
-    def self.concern: (GemRelease release, Array[String] problems) -> Issues::Concern
+    # Returns what a run says of the files in `shortfalls` that wait for
+    # RubyGems.org's limit, or nil when none does.
+    def self.waiting: (Array[Shortfall] shortfalls) -> String?
+
+    # Returns the concern of `release`, for the `shortfall` of its gems on
+    # RubyGems.org, under the release's key. It says how to set a gem up only
+    # when something else than the limit kept a file back, and to run the job
+    # again later only when a file waits for the limit.
+    def self.concern: (GemRelease release, Shortfall shortfall) -> Issues::Concern
+
+    # Returns `number` and `noun`, in the plural unless `number` is 1.
+    private def self.counted: (Integer number, String noun) -> String
+
+    # Returns what an issue says to do about `shortfall`.
+    private def self.todo: (Shortfall shortfall) -> Array[String]
+  end
+
+  # A gem's file that RubyGems.org's limit on pushes holds back, which a later
+  # run can push.
+  class WaitingFile
+    # Holds the file's `name`.
+    def initialize: (name: String) -> void
+                  | (String name) -> void
+
+    # The file's name.
+    attr_reader name: String
+  end
+
+  # What kept gems' files from RubyGems.org: the problems, and the files that
+  # wait for its limit.
+  class Shortfall
+    # Holds `found`, what pushing gave: a message for each problem, and a
+    # WaitingFile for each file that waits.
+    def initialize: (Array[String | WaitingFile] found) -> void
+
+    # The names of the files that wait.
+    attr_reader waiting: Array[String]
+
+    # The message of each problem that isn't the limit.
+    attr_reader refused: Array[String]
+
+    # Returns true when nothing was kept back.
+    def empty?: () -> bool
+
+    # Yields each problem that gets a warning of its own, each in `refused`.
+    def each: () { (String problem) -> void } -> void
+
+    # Returns the problems, and then one line that names the files that wait,
+    # if any.
+    def lines: () -> Array[String]
+
+    private def held_back: () -> Array[String]
+  end
+
+  # The pushes of one run's releases, which share one limit of RubyGems.org's.
+  class RunPushes
+    # Reads the releases' files through `files`, asks `catalog` what
+    # RubyGems.org has, and pushes through `registry`, until it says that its
+    # limit is reached.
+    def initialize: (_ReleaseFiles files, _Catalog catalog, _Registry registry) -> void
+
+    # Pushes `release`, as GemRelease#push does, and returns its Shortfall.
+    def push: (GemRelease release) -> Shortfall
+
+    # Writes through `step` one warning, and a line of the summary, of the
+    # files that wait, as UnpublishedGems.waiting says it, if any does.
+    def tell: (Step step) -> void
+
+    @files: _ReleaseFiles
+    @catalog: _Catalog
+    @limit: RubyGems::PushLimit
+    @shortfalls: Array[Shortfall]
+  end
+
+  # The files of one gem, for one platform each, that didn't reach
+  # RubyGems.org, which the gem for the platform `ruby` waits for.
+  class MissingPlatforms
+    # Holds `problems`, the problem of each such file, by the file's name.
+    def initialize: (Hash[String, String | WaitingFile] problems) -> void
+
+    # Returns true when no file is missing.
+    def none?: () -> bool
+
+    # Returns why the file `name`, of the gem for the platform `ruby`, stays
+    # back: a WaitingFile when each missing file is one, and otherwise a
+    # problem that names them.
+    def hold: (String name) -> (String | WaitingFile)
+
+    @problems: Hash[String, String | WaitingFile]
   end
 
   # The release workflow's `releases` output, as a later job gets it.
@@ -104,6 +197,15 @@ module Cutter
     def push: (String bytes) -> _PushAnswer
   end
 
+  # A registry that says whether its limit on pushes is reached:
+  # RubyGems::PushLimit.
+  interface _LimitedRegistry
+    include _Registry
+
+    # Returns true once the limit is reached, after which nothing is pushed.
+    def reached?: () -> bool
+  end
+
   # What a registry answered a push: RubyGems::PushAnswer.
   interface _PushAnswer
     # Returns true when the registry took the gem.
@@ -111,6 +213,9 @@ module Cutter
 
     # Returns true when the registry has the gem's version already.
     def taken?: () -> bool
+
+    # Returns true when the registry's limit on pushes is reached.
+    def limited?: () -> bool
 
     # Returns the error that says why the registry refused the gem.
     def refusal: () -> RubyGems::Refusal
@@ -135,16 +240,18 @@ module Cutter
     # `.gem`, as GemFile#push does, through `files` and `registry`. Asks
     # `catalog` once for each gem's name, before any of its files is read,
     # and leaves out the files it lists, with a notice of each; when it gives
-    # no list, every file is pushed. Returns a problem for each one it couldn't push, or for the release:
+    # no list, every file is pushed. Returns a WaitingFile for each one that
+    # waits for the limit, and a problem for each other one it couldn't push, or for the release:
     # GitHub has no published release of the tag, the release has no gem,
     # or GitHub failed a request.
-    def push: (_ReleaseFiles files, _Catalog catalog, _Registry registry) -> Array[String]
+    def push: (_ReleaseFiles files, _Catalog catalog, _LimitedRegistry registry) -> Array[String | WaitingFile]
 
     @tag: String
     @version: Version
     @step: Step
 
-    private def gems: (_ReleaseFiles files) { (Array[GitHub::ReleaseFile] gems) -> Array[String] } -> Array[String]
+    private def gems: (_ReleaseFiles files) { (Array[GitHub::ReleaseFile] gems) -> Array[String | WaitingFile] }
+      -> Array[String | WaitingFile]
   end
 
   # The files of a gem that RubyGems.org doesn't list, which alone are to
@@ -192,8 +299,9 @@ module Cutter
     # gem's of the version, as `gem build` names one, or when its bytes
     # aren't the ones GitHub's digest gives. Returns a problem as well when
     # the registry refuses the gem, or a request to GitHub or the registry
-    # fails.
-    def push: (_ReleaseFiles files, _Registry registry) -> String?
+    # fails. Returns a WaitingFile when the registry says that its limit is
+    # reached, and, without reading the bytes, once it has said so.
+    def push: (_ReleaseFiles files, _LimitedRegistry registry) -> (String | WaitingFile)?
 
     @file: GitHub::ReleaseFile
     @version: String
@@ -201,8 +309,9 @@ module Cutter
 
     private def name: () -> String
     private def named?: () -> bool
-    private def held: (String bytes) { (String bytes) -> String? } -> String?
-    private def answered: (_PushAnswer answer) -> String?
+    private def held: (String bytes) { (String bytes) -> (String | WaitingFile)? } -> (String | WaitingFile)?
+    private def answered: (_PushAnswer answer) -> (String | WaitingFile)?
+    private def waiting: () -> WaitingFile
   end
 
   # The gems that a repository's projects release today, for a person who sets
@@ -326,7 +435,7 @@ module Cutter
     # `registry`, writing how each went through `step`, and returns the
     # problems. The file of the gem for the platform `ruby`, such as
     # `invoice-1.2.0.gem`, goes by PlatformGemsFirst.
-    def push: (_ReleaseFiles files, _Registry registry, ?_PushNews step) -> Array[String]
+    def push: (_ReleaseFiles files, _LimitedRegistry registry, ?_PushNews step) -> Array[String | WaitingFile]
 
     @files: Array[GitHub::ReleaseFile]
     @naming: GemNaming
@@ -344,13 +453,14 @@ module Cutter
     # Pushes the files in `platforms`, and then the one in `for_ruby`, as
     # GemFile#push does, and returns the problems. When a file of `platforms`
     # gave one, it doesn't push the file in `for_ruby`, and gives a problem that
-    # says so and why.
-    def push: (_ReleaseFiles files, _Registry registry) -> Array[String]
+    # says so and why, or a WaitingFile when every file it misses only waits.
+    def push: (_ReleaseFiles files, _LimitedRegistry registry) -> Array[String | WaitingFile]
 
     @platforms: Hash[String, GemFile]
     @for_ruby: Hash[String, GemFile]
 
-    private def last: (Array[String] missing, _ReleaseFiles files, _Registry registry) -> Array[String]
+    private def last: (MissingPlatforms missing, _ReleaseFiles files, _LimitedRegistry registry)
+      -> Array[String | WaitingFile]
   end
 
   # RubyGems.org, the registry of Ruby's gems.
@@ -641,6 +751,9 @@ module Cutter
       # The status with which RubyGems.org refuses a version it has already.
       TAKEN: String
 
+      # The status with which it refuses a request past a limit.
+      LIMITED: String
+
       # Holds `reply`, the answer to the push.
       def initialize: (Reply reply) -> void
 
@@ -649,6 +762,9 @@ module Cutter
 
       # Returns true when RubyGems.org has the gem's version already.
       def taken?: () -> bool
+
+      # Returns true when the status says that a limit on pushes is reached.
+      def limited?: () -> bool
 
       # Returns the Refusal that says why, as Reply#refusal does.
       def refusal: () -> Refusal
@@ -661,6 +777,23 @@ module Cutter
       # Returns a Refusal whose message gives `code`, the status, `asked`,
       # the request's method and path, and `said`, unless empty.
       def self.answered: (String asked, String code, String said) -> Refusal
+    end
+
+    # The limit on pushes, as one run knows it. It passes each push to a
+    # registry, and remembers once an answer says that the limit is reached.
+    class PushLimit
+      # Passes pushes to `registry`.
+      def initialize: (_Registry registry) -> void
+
+      # Returns true once an answer said that the limit is reached.
+      def reached?: () -> bool
+
+      # Pushes `bytes` to the registry, and returns its answer. The caller asks
+      # #reached? first.
+      def push: (String bytes) -> _PushAnswer
+
+      @registry: _Registry
+      @reached: bool
     end
 
     # Pushes with trusted publishing: with a key that RubyGems.org gives for

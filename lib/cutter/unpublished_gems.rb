@@ -19,16 +19,39 @@ module Cutter
       `cutter` can't read a private repository's releases, so set such a gem up on the website, as the guide shows.
     TEXT
 
+    LATER = "RubyGems.org counts pushes over 5 minutes, over an hour, and over 25 hours, and this run reached one " \
+            "of its limits. Run the `rubygems` job of the run named below again later."
+
     def self.unread = UnreadReleases.new("rubygems", "RubyGems.org", REFERENCE)
 
     def self.failure(release) = "Cutter can't publish #{release} to RubyGems.org"
 
-    def self.concern(release, problems)
+    def self.waiting(shortfalls)
+      waiting = shortfalls.map(&:waiting).reject(&:empty?)
+      return if waiting.empty?
+
+      files = waiting.sum(&:size)
+      "RubyGems.org's limit on pushes stopped this run: #{counted(files, 'file')} of " \
+        "#{counted(waiting.size, 'release')} #{files == 1 ? 'waits' : 'wait'}. Run the rubygems job of this run " \
+        "again later."
+    end
+
+    def self.counted(number, noun) = "#{number} #{noun}#{'s' unless number == 1}"
+    private_class_method :counted
+
+    def self.todo(shortfall)
+      refused = shortfall.refused
+      steps = { AGAIN => refused, SETUP => refused, LATER => shortfall.waiting }
+      steps.reject { |_step, of| of.empty? }.keys
+    end
+    private_class_method :todo
+
+    def self.concern(release, shortfall)
       Issues::Concern.new(
-        key: release.key, title: "Cutter can't publish `#{release}` to RubyGems.org", happened: problems,
+        key: release.key, title: "Cutter can't publish `#{release}` to RubyGems.org", happened: shortfall.lines,
         tried: "Cutter tried to publish each gem of the release #{release} on GitHub to RubyGems.org, " \
                "with trusted publishing, as [the RubyGems.org workflow](#{REFERENCE}) says.",
-        todo: [AGAIN, SETUP,
+        todo: [*todo(shortfall),
                "RubyGems.org keeps each version it has, so a run again publishes only what it lacks. " \
                "Cutter closes this issue once RubyGems.org has every gem of #{release}."].join("\n\n")
       )

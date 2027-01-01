@@ -3,6 +3,7 @@
 require "English"
 require_relative "github/error"
 require_relative "rubygems/refusal"
+require_relative "waiting_file"
 
 module Cutter
   class GemFile
@@ -16,6 +17,7 @@ module Cutter
 
     def push(files, registry)
       return "#{name} is named for no gem of #{@version}" unless named?
+      return waiting if registry.reached?
 
       held(files.bytes(@file)) { answered(registry.push(it)) }
     rescue GitHub::Error, RubyGems::Refusal
@@ -25,6 +27,8 @@ module Cutter
     private
 
     def name = @file.name
+
+    def waiting = WaitingFile.new(name)
 
     def named?
       # `gem build` names a file for the gem's name, its version, and, for a
@@ -43,6 +47,8 @@ module Cutter
         @step.summarize("Published #{name} to RubyGems.org.")
       elsif answer.taken?
         @step.notice(GemFile.had(name))
+      elsif answer.limited?
+        return waiting
       else
         return answer.refusal.message
       end

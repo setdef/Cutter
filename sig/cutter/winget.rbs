@@ -1264,7 +1264,7 @@ module Cutter
     # status.
     def run: (WinGet::Proposals proposals, WinGet::Source source, WinGet::Releases releases) -> Integer
 
-    @told: ToldReleases[WinGetRelease, String]
+    @told: ToldReleases[WinGetRelease, Array[String]]
     @releases: String
     @step: Step
 

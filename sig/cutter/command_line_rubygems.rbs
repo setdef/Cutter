@@ -171,12 +171,15 @@ module Cutter
       def initialize: (GitHub::PublishedFiles files, RubyGems::Publisher publisher, RubyGemsSession session) -> void
 
       # Publishes the files of `gem`, and once each is there, adds the
-      # publisher. Returns nil, or the problems.
+      # publisher. Returns nil, or the problems. Once RubyGems.org says that
+      # its limit on pushes is reached, pushes no file of this gem or a later
+      # one, and gives that as the problem.
       def make: (ReleasedGem gem) -> String?
 
       @files: GitHub::PublishedFiles
       @publisher: RubyGems::Publisher
       @session: RubyGemsSession
+      @registry: RubyGems::PushLimit
     end
 
     # A person's session on RubyGems.org, which holds the key.

@@ -29,11 +29,21 @@ module Cutter
     @timeouts: Hash[Symbol, Numeric]
   end
 
+  # What a step found of a release that it couldn't finish, such as an Array of
+  # problems.
+  interface _Findings
+    # Returns true when the release has none.
+    def empty?: () -> bool
+
+    # Yields each that gets a warning, whose words the warning holds.
+    def each: () { (untyped problem) -> void } -> void
+  end
+
   # Tells a person of the releases that couldn't be published.
-  class ToldReleases[R < _Keyed, P]
+  class ToldReleases[R < _Keyed, F < _Findings]
     # Writes a warning for each problem through `step`, and files an issue
     # for each release with one through `desk`, in the words of `account`.
-    def initialize: (Issues::_Desk desk, Step step, _Account[R, P] account) -> void
+    def initialize: (Issues::_Desk desk, Step step, _Account[R, F] account) -> void
 
     # Returns what the block does. When it raises UnknownRelease, writes a
     # warning, files the issue of an input that Cutter can't read, and
@@ -45,13 +55,13 @@ module Cutter
     # those whose keys are in `moot`, of releases that nobody gets any more.
     # Yields `moot` with each, for the block to add to. Returns the status
     # that Issues::_Desk#settle gives.
-    def settle: (Array[R] releases, ?Array[String] moot) { (R release, Array[String] moot) -> Array[P] } -> Integer
+    def settle: (Array[R] releases, ?Array[String] moot) { (R release, Array[String] moot) -> F } -> Integer
 
     @desk: Issues::_Desk
     @step: Step
-    @account: _Account[R, P]
+    @account: _Account[R, F]
 
-    private def concern: (R release, Array[P] problems) -> Issues::Concern?
+    private def concern: (R release, F problems) -> Issues::Concern?
   end
 
   # Keeps a release from a channel: a file it wouldn't take, or an answer that
@@ -175,7 +185,7 @@ module Cutter
 
     # Publishes each release's files in `artifact`, and tells a person of the
     # problems as ToldReleases#settle does. Returns its status.
-    def run: (A artifact, P publishing, ToldReleases[R, E] told) -> Integer
+    def run: (A artifact, P publishing, ToldReleases[R, Array[E]] told) -> Integer
 
     @releases: Array[R]
   end
@@ -205,7 +215,7 @@ module Cutter
   end
 
   # A channel's words for a release it couldn't take.
-  interface _Account[R, P]
+  interface _Account[R, F]
     # Returns what tells a person of a `releases` input that Cutter can't
     # read.
     def unread: () -> UnreadReleases
@@ -214,6 +224,6 @@ module Cutter
     def failure: (R release) -> String
 
     # Returns the concern of `release` for `problems`.
-    def concern: (R release, Array[P] problems) -> Issues::Concern
+    def concern: (R release, F problems) -> Issues::Concern
   end
 end

@@ -26,6 +26,8 @@ class GemFileTest < RubyGemsStepTestCase
   end
 
   class Raising
+    def reached? = false
+
     def push(_bytes)
       # As TrustedPublishing raises when RubyGems.org refuses the exchange.
       raise Cutter::RubyGems::Refusal, "RubyGems.org answered 500 to POST /api/v1/gems"

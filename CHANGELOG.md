@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The `rubygems` job and `cutter connect rubygems` push nothing more once RubyGems.org says that its limit on pushes is reached, where the job pushed every file that was left, and warned as each was refused. The job warns once of how many files wait, and the issue of each release that waits says to run the job again later.
+
 ### Fixed
 
 - A release that goes on for more than an hour after Cutter first needs your GitHub App's token can still tag the packages that are left. In every job that uses the App, Cutter gets another token when the one it has is about to expire.

@@ -567,7 +567,7 @@ module Cutter
 
       # Returns what tells people of each release, through the desk of
       # `remote`.
-      def told: (Remote remote) -> ToldReleases[Publishing, String]
+      def told: (Remote remote) -> ToldReleases[Publishing, Array[String]]
 
       # Returns the releases to publish. Raises UnknownRelease for an input
       # that Cutter can't read.
@@ -962,7 +962,7 @@ module Cutter
 
     # Publishes each release from `supply`, and tells a person through `told` of
     # what kept it from any. Returns the status that ToldReleases#settle gives.
-    def run: (Recipes::Supply supply, ToldReleases[Recipes::Publishing, String] told) -> Integer
+    def run: (Recipes::Supply supply, ToldReleases[Recipes::Publishing, Array[String]] told) -> Integer
 
     # Returns what the check finds in the recipes of each release of `supply`.
     def checked: (Recipes::Supply supply) -> Recipes::Checked

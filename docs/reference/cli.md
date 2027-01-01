@@ -193,6 +193,8 @@ cutter connect rubygems will, for acme/invoice and its workflow release.yml:
 
 It takes the gems of your newest GitHub release, pushes each one that RubyGems.org lacks, and has RubyGems.org trust the job. You can yank a push, but not undo it, so read the plan first.
 
+Once RubyGems.org answers that [its limit on pushes](rubygems.md#rubygemsorgs-limits) is reached, it pushes nothing more, and says which files wait. Run it again later.
+
 It asks for your RubyGems.org login and second factor, since RubyGems.org gives a key for nothing else. The key works for 10 minutes.
 
 For a private repository, add the publisher [by hand](rubygems.md#trusted-publisher).

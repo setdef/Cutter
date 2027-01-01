@@ -39,7 +39,7 @@ module Cutter
     # Judges each release's packages in `artifact`, sends them all off
     # together, and then tells a person of each release's problems as
     # ToldReleases#settle does. Returns its status.
-    def run: (Npm::Artifact artifact, Npm::_Publishing publishing, ToldReleases[NpmRelease, Npm::Problem] told) -> Integer
+    def run: (Npm::Artifact artifact, Npm::_Publishing publishing, ToldReleases[NpmRelease, Array[Npm::Problem]] told) -> Integer
 
     @releases: Array[NpmRelease]
   end
