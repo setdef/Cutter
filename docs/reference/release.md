@@ -47,6 +47,8 @@ In a run for trunk or a release branch, when `prepare` made a commit:
 
 If step 1 or 3 stops it, nothing is tagged or published, the job succeeds, and the summary says why. If step 2 does, or a file that Cutter [can't publish](#files), the job fails, since the build is at fault. Either way, the version [doesn't come out](#when-a-version-doesnt-come-out).
 
+When the artifact is there and its download fails, GitHub is at fault. The job fails before it tags the commit, and publishes none of the artifact's files. The build cop runs it again: [When a run is interrupted](#when-a-run-is-interrupted).
+
 In a run for the tag `v1.0.0`, which [you push yourself with its commit](../how-to/release-1.0.md), it checks that the tag is annotated, that its commit is on trunk, that the changelog there has a dated heading for the version, and that every version file states it. Then it does the same steps without 3 and 4: the tag is there already, and a revert on trunk doesn't stop the release. A tag that fails a check releases nothing, and Cutter files an issue. The run for trunk that the same push starts releases nothing.
 
 Cutter doesn't release any other tag that you push. Its version is taken all the same, since Cutter never moves or deletes a tag.
@@ -161,12 +163,13 @@ You can push 1.0.0 on top of a version that Cutter is still testing. Each comes 
 
 | What stopped | What happens |
 | - | - |
-| A request to GitHub, before the tag | The build cop runs the job again, for up to 24 hours. Then it takes Cutter's commit back, and files an issue. |
-| A request to GitHub, between the tag and the published release | The build cop runs the job again, for up to 24 hours, and the job goes on from the tag. Then the build cop files an issue. |
-| Moving `stable`, or a backport | The next run of the job on that branch does it |
+| A request to GitHub, or the download of the artifact, before the tag | The build cop runs the job again, for up to 24 hours. Then it takes Cutter's commit back, and files an issue. |
+| The same, between the tag and the published release | The build cop runs the job again, for up to 24 hours, and the job goes on from the tag. Then the build cop files an issue. |
+| Moving `stable` | The job warns, and passes. The branch moves when you run the job again, or with your next release. |
+| A backport | The next release from trunk takes the fix there, or the next green run of the release branch |
 | Too few of the hour's requests to GitHub are left for the whole release | Cutter stops before it makes the tag, the job fails, and the build cop runs it again |
 
-You can also run the job again yourself: it skips what is done.
+You can also run the job again yourself: it skips what is done. In the run of the tag `v1.0.0`, only you can, since the build cop follows the runs of branches alone.
 
 ## Permissions
 
@@ -180,4 +183,4 @@ You can also run the job again yourself: it skips what is done.
 
 A release makes a few dozen requests to GitHub, and one for each file. GitHub allows a repository's runs 1,000 an hour, all together.
 
-One release runs at a time in a repository. A job that waits doesn't take up a runner.
+One release runs at a time in a repository. A job that waits doesn't take up a runner. The only time limit on the job is GitHub's, 6 hours.

@@ -243,7 +243,9 @@ Cutter goes by the second line, and needs the full SHA there, which `git rev-par
 
 ## Choose your default branch
 
-Once 1.0.0 is out, the branch `stable` is there, at your highest release. It may take trunk's place as your default branch. GitHub runs the build cop from the default branch, and the build cop reads [the settings](../reference/settings.md) there:
+Once 1.0.0 is out, the branch `stable` is there, at your highest release. If it isn't, the run for the tag has a warning that says what stopped Cutter. Run the `release` job of that run again, or let your next release make the branch.
+
+`stable` may take trunk's place as your default branch. GitHub runs the build cop from the default branch, and the build cop reads [the settings](../reference/settings.md) there:
 
 | Default branch | Visitors see | A change to `build-cop.yml` or to the settings reaches the build cop |
 | - | - | - |
