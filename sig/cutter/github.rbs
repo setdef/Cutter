@@ -755,6 +755,45 @@ module Cutter
       private def newest: (Time time) -> Array[Hash[String, untyped]]
     end
 
+    # The runs of one workflow that released a tag.
+    class ReleaseRuns
+      # Reads the tag's commit of `repository`, such as `repos/acme/invoice`,
+      # through `connection`, and its runs from there and from `listing`.
+      def initialize: (Connection connection, String repository, RunListing listing) -> void
+
+      # Returns the runs, the newest first, as GitHub's workflow run objects.
+      # For a commit that Cutter released as `tag`, it is the run that the
+      # commit's message names, or none once GitHub no longer has it. For any
+      # other, such as a person's 1.0.0, they are the runs at the commit of
+      # the events in Trigger::EVENTS.
+      def of: (String tag) -> Array[Hash[String, untyped]]
+
+      @connection: Connection
+      @repository: String
+      @listing: RunListing
+
+      private def get: (String path) -> Response
+    end
+
+    # The commit that a tag of a release is on.
+    class TaggedCommit
+      # Holds `json`, GitHub's answer for the commit.
+      def initialize: (Hash[String, untyped] json) -> void
+
+      # Returns the commit's full SHA.
+      def sha: () -> String
+
+      # Returns the ID of the run that the commit's message says made it, when
+      # Cutter released the commit as `tag`, and otherwise nil.
+      def maker_of: (String tag) -> String?
+
+      @json: Hash[String, untyped]
+
+      private def message: () -> String
+
+      private def released: () -> Array[String]
+    end
+
     # The runs of one workflow that the run's token started with
     # `workflow_dispatch`, and whose latest attempt hasn't ended.
     class StartedRuns

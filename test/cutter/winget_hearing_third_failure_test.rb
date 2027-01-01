@@ -29,7 +29,7 @@ class WinGetHearingThirdFailureTest < WinGetHearingTestCase
 
   def test_tells_a_person_when_no_run_has_the_job
     microsoft.failed(46)
-    microsoft.ran(conclusion: "skipped")
+    microsoft.release_run.ran(conclusion: "skipped")
     hear
 
     assert_told "GitHub has no run of v0.4.0 any more that has a winget job"

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- When Microsoft's check of a version fails in a way that may pass, or Microsoft closes its request for want of activity, the build cop runs the `winget` job of the release again. For a release whose commit Cutter made, it found no run of the release, and filed an issue instead.
+
 ## [3.3.2] - 2027-01-01
 
 ### Fixed

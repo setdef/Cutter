@@ -10,28 +10,28 @@ class WinGetHearingPatienceTest < WinGetHearingTestCase
   end
 
   def test_waits_for_a_job_that_goes_on
-    microsoft.ran(conclusion: nil)
+    microsoft.release_run.ran(conclusion: nil)
     hear
 
     assert_cleared
   end
 
   def test_waits_until_no_watch_takes_a_run_that_the_runs_token_started_for_one_of_its_own
-    microsoft.ran(created: 4, actor: "github-actions[bot]")
+    microsoft.release_run.ran(created: 4, actor: "github-actions[bot]")
     hear
 
     assert_cleared
   end
 
   def test_runs_the_job_of_a_young_run_that_no_watch_follows
-    microsoft.ran(created: 4)
+    microsoft.release_run.ran(created: 4)
     hear
 
     assert_equal [RERUN], reruns
   end
 
   def test_waits_while_another_run_goes_on
-    microsoft.goes_on
+    microsoft.release_run.goes_on
     hear
 
     assert_cleared
