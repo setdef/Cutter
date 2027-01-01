@@ -22,6 +22,14 @@ class ConnectRubyGemsOwnedTest < RubyGemsConnectTestCase
     assert_equal ["java bytes"], site.bodies(ConnectedSite::PUSH)
   end
 
+  def test_holds_the_gem_for_every_platform_back_for_a_listed_gem_of_another_version
+    site.on(ConnectedSite::VERSIONS, [{ "number" => "0.0.9", "platform" => "java" }])
+    site.release("invoice-0.1.0.gem" => "gem bytes", "invoice-0.0.9-java.gem" => "java bytes")
+    connect
+
+    assert_empty site.bodies(ConnectedSite::PUSH)
+  end
+
   def test_changes_nothing_when_the_gem_is_set_up
     site.on("GET /api/v1/gems/invoice/trusted_publishers", TRUSTED)
 

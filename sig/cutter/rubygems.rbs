@@ -278,7 +278,9 @@ module Cutter
     # The release's version.
     attr_reader version: Version
 
-    # Returns the gem without the files whose names are in `held`.
+    # Returns the gem without the files of its version whose names are in
+    # `held`. A file named for another version stays, so that #push gives its
+    # problem and holds the gem for the platform ruby back.
     def without: (Array[String] held) -> ReleasedGem
 
     # Returns the names of the gem's files.
