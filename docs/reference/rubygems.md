@@ -29,9 +29,12 @@ RubyGems.org trusts the job itself, by [trusted publishing](https://guides.rubyg
 
 For each release that the run published:
 
-1. It takes each `.gem` file of the GitHub release, and checks it against GitHub's checksum.
-2. It asks RubyGems.org for a key that works for 15 minutes, for this gem alone.
-3. It pushes each gem, and skips a version that RubyGems.org has already.
+1. It asks RubyGems.org which files it has of each gem in the GitHub release.
+2. It downloads each of the release's other `.gem` files, and checks it against GitHub's checksum.
+3. It asks RubyGems.org for a key that works for 15 minutes, for this gem alone.
+4. It pushes each of them.
+
+A file that RubyGems.org has counts as published. When RubyGems.org doesn't give its list, the job pushes every file, and still counts one that RubyGems.org has as published.
 
 A beta's gem has the number as RubyGems writes it, such as `invoice-2.0.0.pre.beta.1.gem`.
 

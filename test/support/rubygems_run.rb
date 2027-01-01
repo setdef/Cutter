@@ -49,4 +49,6 @@ class RubyGemsRun
   def output = out + err + summary
 
   def asked(line) = requests.find { it.line == line }
+
+  def position(line) = requests.index(asked(line))
 end

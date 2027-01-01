@@ -12,6 +12,6 @@ module Cutter
 
     def none? = @releases.empty?
 
-    def run(files, registry) = @told.settle(@releases) { it.push(files, registry) }
+    def run(files, catalog, registry) = @told.settle(@releases) { it.push(files, catalog, registry) }
   end
 end

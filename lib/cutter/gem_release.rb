@@ -4,6 +4,7 @@ require "English"
 require_relative "github/error"
 require_relative "release_tag"
 require_relative "released_gem"
+require_relative "unlisted_files"
 
 module Cutter
   class GemRelease
@@ -19,17 +20,16 @@ module Cutter
 
     def to_s = @tag
 
-    def push(files, registry)
-      gems(files) { |found| pushed(found, files, registry) }
+    def push(files, catalog, registry)
+      gems(files) do |found|
+        unlisted = UnlistedFiles.new(catalog, @step)
+        ReleasedGem.of(@version, found).flat_map { unlisted.of(it).push(files, registry, @step) }
+      end
     rescue GitHub::Error
       [$ERROR_INFO.to_s]
     end
 
     private
-
-    def pushed(gems, files, registry)
-      ReleasedGem.of(@version, gems).flat_map { it.push(files, registry, @step) }
-    end
 
     def gems(files)
       found = files.of(@tag)

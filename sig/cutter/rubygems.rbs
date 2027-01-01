@@ -10,12 +10,13 @@ module Cutter
     def initialize: (String releases, Step step, ToldReleases[GemRelease, String] told) -> void
 
     # Pushes each release's gems, as GemRelease#push does, reading the
-    # releases' files through `files` and pushing through `registry`. Files
+    # releases' files through `files`, asking `catalog` what RubyGems.org
+    # has, and pushing through `registry`. Files
     # an issue for each release with a problem, which it also writes as a
     # warning, and closes the issue of each release with none. Returns the
     # status that Issues::_Desk#settle gives: 0 unless an issue couldn't be
     # filed.
-    def run: (_ReleaseFiles files, _Registry registry) -> Integer
+    def run: (_ReleaseFiles files, _Catalog catalog, _Registry registry) -> Integer
 
     # Returns whether the run released nothing.
     def none?: () -> bool
@@ -89,6 +90,14 @@ module Cutter
     def bytes: (GitHub::ReleaseFile file) -> String
   end
 
+  # What a registry has of each gem: RubyGems::Catalog.
+  interface _Catalog
+    # Returns the names of the files that the registry has of the gem `gem`,
+    # or nil when it has no gem of that name. Raises RubyGems::Refusal or
+    # GitHub::Error when it gives no list.
+    def files: (String gem) -> Array[String]?
+  end
+
   # Where a gem is pushed: RubyGems::TrustedPublishing.
   interface _Registry
     # Pushes `bytes`, a gem, and returns the answer.
@@ -123,18 +132,39 @@ module Cutter
     def to_s: () -> String
 
     # Pushes each gem of the release, each file of it whose name ends in
-    # `.gem`, as GemFile#push does, through `files` and `registry`, and
-    # returns a problem for each one it couldn't push, or for the release:
+    # `.gem`, as GemFile#push does, through `files` and `registry`. Asks
+    # `catalog` once for each gem's name, before any of its files is read,
+    # and leaves out the files it lists, with a notice of each; when it gives
+    # no list, every file is pushed. Returns a problem for each one it couldn't push, or for the release:
     # GitHub has no published release of the tag, the release has no gem,
     # or GitHub failed a request.
-    def push: (_ReleaseFiles files, _Registry registry) -> Array[String]
+    def push: (_ReleaseFiles files, _Catalog catalog, _Registry registry) -> Array[String]
 
     @tag: String
     @version: Version
     @step: Step
 
-    private def pushed: (Array[GitHub::ReleaseFile] gems, _ReleaseFiles files, _Registry registry) -> Array[String]
     private def gems: (_ReleaseFiles files) { (Array[GitHub::ReleaseFile] gems) -> Array[String] } -> Array[String]
+  end
+
+  # The files of a gem that RubyGems.org doesn't list, which alone are to
+  # be pushed.
+  class UnlistedFiles
+    # Holds `catalog`, which lists what RubyGems.org has, and `step`, which a
+    # notice of each file it has goes through.
+    def initialize: (_Catalog catalog, _PushNews step) -> void
+
+    # Returns `gem` without the files that `catalog` lists, as
+    # ReleasedGem#without leaves them out, and writes a notice of each.
+    # Returns `gem` as it is, and asks nothing, when none of its files is
+    # named for the release's version, and as it is when `catalog` gives no
+    # list.
+    def of: (ReleasedGem gem) -> ReleasedGem
+
+    @catalog: _Catalog
+    @step: _PushNews
+
+    private def unlisted: (ReleasedGem gem) -> ReleasedGem
   end
 
   # Where GemFile writes how a push went: Step, or ReleasedGem::Untold.
@@ -148,6 +178,9 @@ module Cutter
 
   # One gem of a release.
   class GemFile
+    # Returns the notice for a file `name` that RubyGems.org has already.
+    def self.had: (String name) -> String
+
     # Holds `file`, a gem of the release of `version`, as RubyGems spells
     # it, such as `2.0.0.pre.beta.1`, which writes through `step`.
     def initialize: (GitHub::ReleaseFile file, String version, _PushNews step) -> void

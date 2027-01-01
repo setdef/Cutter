@@ -6,6 +6,8 @@ require_relative "rubygems/refusal"
 
 module Cutter
   class GemFile
+    def self.had(name) = "RubyGems.org has the version of #{name} already, so Cutter published nothing of it"
+
     def initialize(file, version, step)
       @file = file
       @version = version
@@ -40,7 +42,7 @@ module Cutter
       if answer.pushed?
         @step.summarize("Published #{name} to RubyGems.org.")
       elsif answer.taken?
-        @step.notice("RubyGems.org has the version of #{name} already, so Cutter published nothing of it")
+        @step.notice(GemFile.had(name))
       else
         return answer.refusal.message
       end
