@@ -1278,6 +1278,10 @@ module Cutter
       # fails the request.
       def of: (String tag) -> Array[ReleaseFile]?
 
+      # Returns when GitHub published the release of `tag`, which has to be
+      # one that #of found. Asks no more than #of did for the tag.
+      def published_at: (String tag) -> Time
+
       # Returns the tags of the newest 100 published releases. Raises as #of
       # does.
       def tags: () -> Array[String]
@@ -1287,6 +1291,9 @@ module Cutter
 
       @connection: GitHub::_Reader
       @repository: String
+      @found: Hash[String, Hash[String, untyped]]
+
+      private def release: (String tag) -> Hash[String, untyped]?
     end
 
     # A file of a release, as GitHub lists it.

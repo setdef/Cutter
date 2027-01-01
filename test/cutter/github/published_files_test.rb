@@ -13,6 +13,14 @@ class GitHubPublishedFilesTest < ClientTestCase
     assert_equal([ASSET.values], files.of("invoice/v1.2.0").map { [it.name, it.url, it.digest] })
   end
 
+  def test_gives_when_github_published_a_release_in_the_one_request_for_its_files
+    stand_in.on("GET #{REPO}/releases/tags/v1.2.0", { "assets" => [], "published_at" => "2027-01-01T12:00:00Z" })
+    published = files
+    published.of("v1.2.0")
+
+    assert_equal [Time.utc(2027, 1, 1, 12), 1], [published.published_at("v1.2.0"), stand_in.requests.size]
+  end
+
   def test_lists_nothing_for_a_tag_with_no_published_release
     assert_nil files.of("v1.2.0")
   end

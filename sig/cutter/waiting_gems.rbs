@@ -6,6 +6,9 @@ module Cutter
     # files back.
     SIGN: String
 
+    # For how many seconds after a release its job leaves the sign.
+    PATIENCE: Integer
+
     # For how many seconds after a release the build cop looks at it.
     DAYS: Integer
 

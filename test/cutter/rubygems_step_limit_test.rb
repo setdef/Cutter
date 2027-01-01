@@ -15,15 +15,17 @@ class RubyGemsStepLimitTest < RubyGemsLimitTestCase
   def test_says_once_how_many_files_of_how_many_releases_wait
     push(TWO, :limited)
 
-    assert_equal ["::warning::RubyGems.org's limit on pushes stopped this run: 4 files of 2 releases wait. Run the " \
-                  "rubygems job of this run again later.\n"], out.string.lines.grep(/limit/)
+    assert_equal ["::warning::RubyGems.org's limit on pushes stopped this run: 4 files of 2 releases wait. For 2 " \
+                  "days after a release, the build cop runs the rubygems job again; after that, or without it, run " \
+                  "the job again.\n"], out.string.lines.grep(/limit/)
   end
 
   def test_writes_in_the_summary_what_waits
     push({ "v1.2.0" => GEM }, :limited)
 
-    assert_equal "RubyGems.org's limit on pushes stopped this run: 1 file of 1 release waits. Run the rubygems job " \
-                 "of this run again later.\n", summary
+    assert_equal "RubyGems.org's limit on pushes stopped this run: 1 file of 1 release waits. For 2 days after a " \
+                 "release, the build cop runs the rubygems job again; after that, or without it, run the job " \
+                 "again.\n", summary
   end
 
   def test_counts_only_the_files_that_wait_for_the_limit

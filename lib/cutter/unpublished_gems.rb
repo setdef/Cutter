@@ -20,7 +20,8 @@ module Cutter
     TEXT
 
     LATER = "RubyGems.org counts pushes over 5 minutes, over an hour, and over 25 hours, and this run reached one " \
-            "of its limits. Run the `rubygems` job of the run named below again later."
+            "of its limits. For 2 days after the release, the build cop runs the `rubygems` job again. After that, " \
+            "or without the build cop, run the `rubygems` job of the run named below again."
 
     def self.unread = UnreadReleases.new("rubygems", "RubyGems.org", REFERENCE)
 
@@ -32,8 +33,8 @@ module Cutter
 
       files = waiting.sum(&:size)
       "RubyGems.org's limit on pushes stopped this run: #{counted(files, 'file')} of " \
-        "#{counted(waiting.size, 'release')} #{files == 1 ? 'waits' : 'wait'}. Run the rubygems job of this run " \
-        "again later."
+        "#{counted(waiting.size, 'release')} #{files == 1 ? 'waits' : 'wait'}. For 2 days after a release, the " \
+        "build cop runs the rubygems job again; after that, or without it, run the job again."
     end
 
     def self.counted(number, noun) = "#{number} #{noun}#{'s' unless number == 1}"

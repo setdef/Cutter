@@ -8,9 +8,11 @@ module Cutter
     # The step of Cutter's rubygems job, in rubygems.yml, that runs only when
     # RubyGems.org's limit held files back.
     SIGN = "Leave what waits to the build cop"
-    # A day more than the job tries for, so that the build cop still runs it
-    # once it has given up.
-    DAYS = 3 * 24 * 60 * 60
+    # For how long after a release the job leaves the sign.
+    PATIENCE = 2 * 24 * 60 * 60
+    # A day longer, so that a job that left the sign just before then still
+    # runs again.
+    DAYS = PATIENCE + (24 * 60 * 60)
     # A later try meets first the limit that RubyGems.org counts over an hour.
     SPACING = 60 * 60
     LATER = "a later run of the build cop looks again at the releases whose gems wait"

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- When RubyGems.org's limit on pushes holds gems of a release back, your build cop runs the release's `rubygems` job again, an hour or more after its last start, until the gems are there or the release is 2 days old. The build cop looks in the workflow that its `workflow` input names. The job still files an issue, and closes it once RubyGems.org has every gem.
+
 ## [3.3.4] - 2027-01-01
 
 ### Fixed

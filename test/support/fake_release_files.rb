@@ -5,12 +5,15 @@ require "cutter/github/error"
 require "cutter/github/release_file"
 
 class FakeReleaseFiles
-  def initialize(releases)
+  def initialize(releases, published_at: Time.now)
     # The published releases of a fake GitHub, by tag, each a map of its
     # files' names to their bytes, with GitHub's digest of each; a release
     # that is an Error raises it.
     @releases = releases
+    @published_at = published_at
   end
+
+  def published_at(_tag) = @published_at
 
   def of(tag)
     files = @releases[tag]

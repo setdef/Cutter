@@ -9,8 +9,9 @@ on:
           maps the tag prefix of each release the run published to its tag, version, and commit. For each release,
           Cutter pushes every file of the release GitHub published whose name ends in .gem, and that RubyGems.org
           doesn't have, to RubyGems.org, with trusted publishing. Once RubyGems.org answers a push with 429, its
-          limit, the run pushes nothing more, and warns of how many files wait. {} publishes nothing. For a value
-          that is no such object, Cutter files an issue.
+          limit, the run pushes nothing more, and warns of how many files wait. While files of a release younger than
+          2 days wait, the build cop runs this job again, an hour or more after its last start. {} publishes
+          nothing. For a value that is no such object, Cutter files an issue.
         required: true
         type: string
       artifact:
@@ -85,6 +86,7 @@ jobs:
           name: ${{ inputs.artifact }}
           path: ${{ runner.temp }}/cutter-gems
       - name: Publish to RubyGems.org
+        id: publish
         if: steps.ruby.outcome == 'success'
         env:
           CUTTER_GITHUB_TOKEN: ${{ github.token }}
@@ -101,3 +103,8 @@ jobs:
         run: >-
           printf '%s\n%s' "$CUTTER_GITHUB_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" |
           env -u CUTTER_GITHUB_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_TOKEN ruby cutter/exe/rubygems
+      # The build cop runs this job again while this step succeeded in its last
+      # run.
+      - name: Leave what waits to the build cop
+        if: steps.publish.outputs.waiting == 'true'
+        run: echo "RubyGems.org's limit holds gems back, so the build cop runs this job again"

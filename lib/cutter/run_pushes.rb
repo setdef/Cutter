@@ -11,17 +11,17 @@ module Cutter
       @catalog = catalog
       # RubyGems.org counts all of a run's pushes together, so the run has one.
       @limit = RubyGems::PushLimit.new(registry)
-      @shortfalls = []
+      @shortfalls = {}
     end
 
     def push(release)
-      shortfall = Shortfall.new(release.push(@files, @catalog, @limit))
-      @shortfalls << shortfall
-      shortfall
+      @shortfalls[release] = Shortfall.new(release.push(@files, @catalog, @limit))
     end
 
+    def waiting = @shortfalls.reject { |_release, shortfall| shortfall.waiting.empty? }.keys
+
     def tell(step)
-      said = UnpublishedGems.waiting(@shortfalls)
+      said = UnpublishedGems.waiting(@shortfalls.values)
       step.note(said, said) if said
     end
   end

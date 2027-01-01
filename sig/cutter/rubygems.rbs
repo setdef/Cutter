@@ -7,7 +7,7 @@ module Cutter
     # output, writing what it did through `step`, and telling a person
     # of what it left undone through `told`. Raises ArgumentError as ReleasesOutput does, or for
     # a tag that Cutter releases no version by, as GemRelease.of does.
-    def initialize: (String releases, Step step, ToldReleases[GemRelease, Shortfall] told) -> void
+    def initialize: (String releases, Step step, ToldReleases[GemRelease, Shortfall] told, ?Time now) -> void
 
     # Pushes each release's gems, as GemRelease#push does, reading the
     # releases' files through `files`, asking `catalog` what RubyGems.org
@@ -18,7 +18,8 @@ module Cutter
     # writes one warning, and a line of the summary, of how many files of how
     # many releases wait. Returns the
     # status that Issues::_Desk#settle gives: 0 unless an issue couldn't be
-    # filed.
+    # filed. Sets the step's output `waiting` while the limit holds files of a
+    # release back that is younger than WaitingGems::PATIENCE at `now`.
     def run: (_ReleaseFiles files, _Catalog catalog, _Registry registry) -> Integer
 
     # Returns whether the run released nothing.
@@ -27,6 +28,9 @@ module Cutter
     @releases: Array[GemRelease]
     @step: Step
     @told: ToldReleases[GemRelease, Shortfall]
+    @now: Time
+
+    private def tell: (RunPushes pushes, _ReleaseFiles files) -> void
   end
 
   # What Cutter tells a person about a release whose gems it couldn't all
@@ -119,6 +123,9 @@ module Cutter
     # Pushes `release`, as GemRelease#push does, and returns its Shortfall.
     def push: (GemRelease release) -> Shortfall
 
+    # Returns the releases that have a file that waits for the limit.
+    def waiting: () -> Array[GemRelease]
+
     # Writes through `step` one warning, and a line of the summary, of the
     # files that wait, as UnpublishedGems.waiting says it, if any does.
     def tell: (Step step) -> void
@@ -126,7 +133,7 @@ module Cutter
     @files: _ReleaseFiles
     @catalog: _Catalog
     @limit: RubyGems::PushLimit
-    @shortfalls: Array[Shortfall]
+    @shortfalls: Hash[GemRelease, Shortfall]
   end
 
   # The files of one gem, for one platform each, that didn't reach
@@ -178,6 +185,9 @@ module Cutter
     # Returns the files of the published release of `tag`, or nil when
     # GitHub has none.
     def of: (String tag) -> Array[GitHub::ReleaseFile]?
+
+    # Returns when the release of `tag`, which #of found, was published.
+    def published_at: (String tag) -> Time
 
     # Returns the bytes of `file`.
     def bytes: (GitHub::ReleaseFile file) -> String
