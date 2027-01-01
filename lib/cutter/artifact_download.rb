@@ -12,9 +12,12 @@ module Cutter
     def failed? = @env.fetch("CUTTER_ARTIFACT_DOWNLOAD") == "failure"
 
     def folder
-      # A folder with nothing in it may also be what a run that uploaded no
-      # such artifact leaves, which reads as such.
-      failed? && !arrived.paths.empty? ? unread(undownloaded) : arrived
+      return arrived unless failed?
+      # A run that uploaded no such artifact fails the download too, and
+      # leaves the folder empty.
+      return arrived if arrived.paths.empty? && unuploaded?
+
+      unread(undownloaded)
     end
 
     def preview_folder
@@ -24,6 +27,13 @@ module Cutter
     end
 
     private
+
+    def unuploaded?
+      # A second step asks for the artifact by `pattern`, which succeeds with
+      # nothing when no artifact matches.
+      @env.fetch("CUTTER_ARTIFACT_PROBE") == "success" &&
+        Folder.new(@env.fetch("CUTTER_ARTIFACT_PROBE_PATH")).paths.empty?
+    end
 
     def arrived = @arrived ||= Folder.new(path)
 

@@ -89,6 +89,16 @@ jobs:
         with:
           name: ${{ inputs.artifact }}
           path: ${{ runner.temp }}/cutter-npm
+      # With pattern, the action succeeds and brings nothing when no artifact
+      # matches. Cutter publishes nothing from this folder.
+      - name: Tell a failed download from an artifact that the run didn't upload
+        id: probe
+        if: steps.download.outcome == 'failure' && inputs.releases != '{}'
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: ${{ inputs.artifact }}
+          path: ${{ runner.temp }}/cutter-npm-probe
       - name: Publish to npm
         if: steps.ruby.outcome == 'success'
         env:
@@ -97,6 +107,8 @@ jobs:
           CUTTER_ARTIFACT: ${{ inputs.artifact }}
           CUTTER_ARTIFACT_PATH: ${{ runner.temp }}/cutter-npm
           CUTTER_ARTIFACT_DOWNLOAD: ${{ steps.download.outcome }}
+          CUTTER_ARTIFACT_PROBE: ${{ steps.probe.outcome }}
+          CUTTER_ARTIFACT_PROBE_PATH: ${{ runner.temp }}/cutter-npm-probe
           CUTTER_NODE: ${{ steps.node.outcome }}
           CUTTER_NPM_URL: https://registry.npmjs.org
           CUTTER_ISSUES: "true"
