@@ -15,7 +15,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
   release:
     needs: [prepare, test, package]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@v3.2.7
+    uses: setdef/Cutter/.github/workflows/release.yml@v3.2.8
     permissions:
       contents: write
       actions: write
