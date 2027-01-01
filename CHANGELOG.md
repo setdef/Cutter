@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `cutter connect npm` shows a package's size before it publishes the package.
 
+### Fixed
+
+- `cutter connect npm` publishes large packages over a slow connection. npm ended each upload that took longer than 60 seconds, even one that was still moving. It now gets 60 seconds and the time that the package takes at 20 kB a second. Other requests to npm keep their 60 seconds.
+
 ## [3.5.0] - 2027-01-01
 
 ### Changed

@@ -24,13 +24,14 @@ class NpmShellTestCase < Minitest::Test
 
   private
 
-  attr_reader :log, :kept
+  attr_reader :log, :kept, :wait
 
   def with_npm(**answer)
     # The words that npm got from what the block did.
     Dir.mktmpdir do |folder|
       npm = NpmScript.new(folder, **answer)
       yield Cutter::NpmAccount::Shell.new(URL, Home.new(folder, npm.search_path, kept), log)
+      @wait = npm.wait
       npm.asked.drop(1)
     end
   end

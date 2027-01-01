@@ -6,7 +6,7 @@ module Cutter
   module NpmAccount
     class Command
       # npm waits this many milliseconds for an answer.
-      LIMIT = { "NPM_CONFIG_FETCH_TIMEOUT" => "60000", "NPM_CONFIG_FETCH_RETRIES" => "1" }.freeze
+      WAIT = 60_000
 
       def initialize(words)
         @words = words
@@ -17,7 +17,13 @@ module Cutter
 
       def to_s = @words.map { @uploads.fetch(it, it) }.join(" ")
 
-      def limit = LIMIT
+      def limit
+        # npm has one timer for a request, which runs while npm sends a package
+        # and ends the upload even when it is still moving. So the limit has to
+        # leave time for all of it.
+        wait = WAIT + @uploads.values.sum(&:time)
+        { "NPM_CONFIG_FETCH_TIMEOUT" => wait.to_s, "NPM_CONFIG_FETCH_RETRIES" => "1" }
+      end
     end
   end
 end

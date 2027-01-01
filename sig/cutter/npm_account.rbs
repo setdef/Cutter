@@ -513,8 +513,8 @@ module Cutter
 
     # What npm is told to do.
     class Command
-      # The variables that limit how long npm waits for an answer.
-      LIMIT: Hash[String, String]
+      # The milliseconds that npm waits for an answer.
+      WAIT: Integer
 
       # Tells npm `words`, such as `trust`, `list`, and a package's name.
       def initialize: (Array[String] words) -> void
@@ -526,7 +526,8 @@ module Cutter
       # its path. Raises as Upload#to_s does.
       def to_s: () -> String
 
-      # Returns the variables that limit how long npm waits for an answer.
+      # Returns the variables that limit how long npm waits for an answer: WAIT,
+      # and the time of each upload. Raises as Upload#time does.
       def limit: () -> Hash[String, String]
 
       @words: Array[String]
@@ -535,6 +536,9 @@ module Cutter
 
     # A package's file, which npm sends.
     class Upload
+      # The bytes that npm has to send in a millisecond, at least.
+      PACE: Integer
+
       # Sends the file at `path`.
       def initialize: (String path) -> void
 
@@ -542,7 +546,13 @@ module Cutter
       # Errno::ENOENT when the file isn't there.
       def to_s: () -> String
 
+      # Returns the milliseconds that npm takes to send the file at PACE. Raises
+      # Errno::ENOENT when the file isn't there.
+      def time: () -> Integer
+
       @path: String
+
+      private def size: () -> Integer
     end
 
     # The folder with what npm keeps during a visit, which only the person can

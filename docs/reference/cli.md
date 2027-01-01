@@ -209,7 +209,7 @@ cutter connect npm will, for acme/invoice and its workflow release.yml:
 
 npm trusts a workflow only for a package that it has. So for a new package, the command publishes your newest release itself, with the `.tgz` file that the release's run built. That one has no provenance statement, since it comes from your computer. Every later one comes from your workflow.
 
-Before each upload, the command shows the package's size.
+Before each upload, the command shows the package's size. npm sends a third more bytes than that, and gets 60 seconds and the time that those bytes take at 20 kB a second: about 68 minutes for a package of 60 MB. It tries an upload that ran out of time once more, and then the command says that npm failed.
 
 npm forgets a workflow that publishes nothing for 2 days. If that happens, run the command again. It leaves alone a package that your workflow has published before.
 

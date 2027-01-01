@@ -9,14 +9,14 @@ class NpmAccountShellTest < NpmShellTestCase
     assert_equal "Cutter: npm trust list invoice, to #{URL}\n", log.string
   end
 
-  def test_shows_the_size_of_a_package_before_npm_sends_it
+  def test_shows_the_size_of_a_package_and_gives_npm_the_time_to_send_it
     with_npm do |shell|
       package = File.join(shell.home.folder, "invoice-0.4.0.tgz")
       File.binwrite(package, "x" * 1500)
       shell.run(["publish", package])
     end
 
-    assert_equal "Cutter: npm publish invoice-0.4.0.tgz (2 kB), to #{URL}\n", log.string
+    assert_equal ["Cutter: npm publish invoice-0.4.0.tgz (2 kB), to #{URL}\n", "60100"], [log.string, wait]
   end
 
   def test_reads_what_npm_answers
