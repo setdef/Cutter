@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Each link in an entry of the changelog leads to its page in the docs of the entry's version, at cutter.setdef.com. A link led to that page in the docs of the version you were reading, and from 3.0.0 on, 55 of them led nowhere.
+
 ## [3.1.1] - 2026-12-29
 
 ### Fixed
@@ -17,25 +21,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The issue about a skipped job that kept a version from coming out says how to leave the job's work out and still release: put the `if:` on the job's steps. It links the guide, [Leave out work that a change doesn't need](docs/how-to/leave-out-work.md).
+- The issue about a skipped job that kept a version from coming out says how to leave the job's work out and still release: put the `if:` on the job's steps. It links the guide, [Leave out work that a change doesn't need](https://cutter.setdef.com/docs/v3.1/docs/how-to/leave-out-work_md.html).
 
 ## [3.0.0] - 2026-12-28
 
 ### Changed
 
-- **Breaking:** Cutter releases every project in one way. The first job of your workflow commits the next version number and its dated changelog heading to the branch, your tests run on that commit, and the last job tags it. To upgrade from version 2 ([Upgrade from version 2](docs/how-to/upgrade-from-2.md)):
+- **Breaking:** Cutter releases every project in one way. The first job of your workflow commits the next version number and its dated changelog heading to the branch, your tests run on that commit, and the last job tags it. To upgrade from version 2 ([Upgrade from version 2](https://cutter.setdef.com/docs/v3.0/docs/how-to/upgrade-from-2_md.html)):
   1. If `stable` is your default branch, make trunk the default until a release that you make with version 3 has moved `stable`. GitHub runs the build cop from the default branch, and version 2's, which `stable` still has, could revert your upgrade.
   2. Take out of `.config/cutter.yml` each setting that version 3 doesn't have. `cutter lint` says which.
   3. Delete the workflow that calls the build cop, and run `cutter init`. It writes that workflow again, and shows the jobs `prepare` and `release` for the workflow that runs your tests.
-  4. Put those two in place of the jobs that call `version.yml`, `cut.yml`, `proven.yml`, and `release.yml`. Have each of your other jobs check out the commit that `prepare` gives, and run `cutter lint` again: [Set up a project](docs/how-to/cutter-init.md).
+  4. Put those two in place of the jobs that call `version.yml`, `cut.yml`, `proven.yml`, and `release.yml`. Have each of your other jobs check out the commit that `prepare` gives, and run `cutter lint` again: [Set up a project](https://cutter.setdef.com/docs/v3.0/docs/how-to/cutter-init_md.html).
 - **Breaking:** The commits that Cutter makes for a release have another title. If your hooks, checks, or changelog tools go by the title, change them. The commit that a release tags is `chore: release v0.4.0`, or `chore: release invoice/v0.4.0, receipt/v1.3.0` for several packages. It has both the version number and the dated heading, and takes the place of two:
   - `chore: write v0.4.0 into the version files`, which Cutter no longer makes;
   - `chore: record v0.4.0 in the changelog`, which Cutter now makes only to copy the section of an older version, such as 1.0.1, from its release branch to trunk.
 - **Breaking:** The build cop reverts, and follows the runs that it started, with no setting. Its inputs `revert` and `watch` are gone.
 - **Breaking:** The build cop guards your trunk and every release branch, those of packages included, and looks back three days. The inputs `branches` and `days`, and the settings file's `build-cop` key, are gone.
 - **Breaking:** The build cop's input `ci-workflow` is now `workflow`, with the default `release.yml`. `per-push-workflow` is a key of its own in the settings file, and no input.
-- **Breaking:** The `homebrew` and `scoop` workflows push with your GitHub App, given as `app-id`, `app-environment`, and `app-private-key`, in place of a deploy key: [A GitHub App](docs/reference/github-app.md). Install the App on your tap and your bucket. Then delete the two deploy keys there, and the secrets that hold them.
-- **Breaking:** From 1.0.0 on, Cutter moves the branch `stable`, or the one you name, whatever is on it. If you use a branch of that name for something else, give Cutter another: [`stable`](docs/reference/settings.md#stable).
+- **Breaking:** The `homebrew` and `scoop` workflows push with your GitHub App, given as `app-id`, `app-environment`, and `app-private-key`, in place of a deploy key: [A GitHub App](https://cutter.setdef.com/docs/v3.0/docs/reference/github-app_md.html). Install the App on your tap and your bucket. Then delete the two deploy keys there, and the secrets that hold them.
+- **Breaking:** From 1.0.0 on, Cutter moves the branch `stable`, or the one you name, whatever is on it. If you use a branch of that name for something else, give Cutter another: [`stable`](https://cutter.setdef.com/docs/v3.0/docs/reference/settings_md.html#stable).
 - **Breaking:** Versions below 1.0.0 don't take fixes unless you ask. The newest one took security fixes before.
 - **Breaking:** With `breaking: pre-release`, Cutter releases the major version once you take the setting out. It waited for you to push the tag.
 - **Breaking:** `cutter connect rubygems`, `npm`, `pypi`, and `winget` refuse a job without an environment, and limit the environment to your trunk, your release branches, and your version tags. A gem that you connected before without an environment keeps a trusted publisher that accepts any branch. Run the command again, and then delete the older publisher on the gem's page on RubyGems.org.
@@ -47,12 +51,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- The workflow `prepare.yml`, the first job of your workflow. It makes the commit that a run releases, and gives its SHA as `commit`, for each of your other jobs to check out: [Prepare](docs/reference/prepare.md). Someone who checks out a tag now finds the release's changes under a dated heading, and what your `record-command` changed.
+- The workflow `prepare.yml`, the first job of your workflow. It makes the commit that a run releases, and gives its SHA as `commit`, for each of your other jobs to check out: [Prepare](https://cutter.setdef.com/docs/v3.0/docs/reference/prepare_md.html). Someone who checks out a tag now finds the release's changes under a dated heading, and what your `record-command` changed.
 - `cutter init` writes the build cop's workflow too, and shows the two jobs with the names of yours. `--workflow FILE` says which workflow runs your tests.
 - `cutter lint` checks your workflows: a job that doesn't check out Cutter's commit, a job that `release` doesn't wait for, and pins of Cutter that differ.
-- `before-1.0: true`, under `backports`, has versions below 1.0.0 take fixes: [Backports](docs/reference/backports.md).
+- `before-1.0: true`, under `backports`, has versions below 1.0.0 take fixes: [Backports](https://cutter.setdef.com/docs/v3.0/docs/reference/backports_md.html).
 - When a passing branch shows that the version number itself broke your tests, the build cop files an issue, and doesn't blame any of your commits.
-- When GitHub skips a job of a run that was to release, Cutter files an issue that says which: [When a version doesn't come out](docs/reference/release.md#when-a-version-doesnt-come-out).
+- When GitHub skips a job of a run that was to release, Cutter files an issue that says which: [When a version doesn't come out](https://cutter.setdef.com/docs/v3.0/docs/reference/release_md.html#when-a-version-doesnt-come-out).
 
 ### Removed
 
@@ -102,7 +106,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - On Windows, `cutter connect homebrew`, `scoop`, and `winget` count a `gh` that they end after 60 seconds as failed. They took it for one that succeeded, so they could say that a secret was stored or a repository made when GitHub didn't have it. On every system, the message now says that `cutter` ended `gh`, and to run the command again.
 - When GitHub refuses a request for making too many in a short time, and says so in its message alone, Cutter takes that for a limit that passes, and a later run goes on. It said that no run could get past the refusal until you put the cause right, and filed an issue.
-- A run no longer makes a tag that it may be unable to publish because GitHub's hourly limit on requests is near. It leaves such a package to a later run, and its summary says which and why. Before, a run with many packages could leave a tag with no release, whose version was used up. When GitHub refuses a request for a short time once the tag is out, the run waits and repeats it: [Many packages in one run](docs/reference/release.md#many-packages-in-one-run).
+- A run no longer makes a tag that it may be unable to publish because GitHub's hourly limit on requests is near. It leaves such a package to a later run, and its summary says which and why. Before, a run with many packages could leave a tag with no release, whose version was used up. When GitHub refuses a request for a short time once the tag is out, the run waits and repeats it: [Many packages in one run](https://cutter.setdef.com/docs/v2.12/docs/reference/release_md.html#many-packages-in-one-run).
 - With `tag-tested-commits-only: true`, your CI tests each commit that gets a tag, also where a job calls the proven-commit workflow: `proven` is `false` there for Cutter's commits, so their runs skip nothing. Before, the run of a version commit could skip your tests and release it.
 - `tag-tested-commits-only: true` on your default branch holds for every release branch, also one that you cut before you set the key.
 
@@ -116,23 +120,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The npm workflow gets a release to npm in one run when npm is slow to show a package. It published one platform's package, waited up to 5 minutes, and only then the next, so the main package stayed back until you ran the job again. It now publishes every platform's package first, then waits once, for up to 60 minutes, and the job may run for 360: [Waiting for npm](docs/reference/npm.md#waiting-for-npm).
+- The npm workflow gets a release to npm in one run when npm is slow to show a package. It published one platform's package, waited up to 5 minutes, and only then the next, so the main package stayed back until you ran the job again. It now publishes every platform's package first, then waits once, for up to 60 minutes, and the job may run for 360: [Waiting for npm](https://cutter.setdef.com/docs/v2.11/docs/reference/npm_md.html#waiting-for-npm).
 
 ## [2.12.0] - 2026-12-27
 
 ### Added
 
-- `tag-tested-commits-only` in `.config/cutter.yml` says which commits Cutter may tag: [`tag-tested-commits-only`](docs/reference/release.md#tag-tested-commits-only).
+- `tag-tested-commits-only` in `.config/cutter.yml` says which commits Cutter may tag: [`tag-tested-commits-only`](https://cutter.setdef.com/docs/v2.12/docs/reference/release_md.html#tag-tested-commits-only).
   - With `true`, only a commit that a CI run has tested, in every project. Cutter writes each version in a commit on your branch, and the run of that commit releases it.
   - With `false`, when your `release` job has no `artifact` and a job calls the version workflow, also a commit that the `release` job makes on the tested one, with nothing but the version written. A release then takes one CI run. Set it only when no job of yours builds or publishes anything from the run's own files, since those state the version before.
   - Without the key, nothing changes: a run releases a commit that Cutter made in it only when a job calls the cut workflow.
 
 ### Fixed
 
-- In a repository of several packages, a run that writes versions on your branch, as when your CI calls the version workflow, releases each package whose version files state its version, and writes the versions of the others. Before, one package whose files stated an older version kept the run from releasing any, so a busy repository could go without a release for weeks: [Several packages from one run](docs/reference/release.md#several-packages-from-one-run).
+- In a repository of several packages, a run that writes versions on your branch, as when your CI calls the version workflow, releases each package whose version files state its version, and writes the versions of the others. Before, one package whose files stated an older version kept the run from releasing any, so a busy repository could go without a release for weeks: [Several packages from one run](https://cutter.setdef.com/docs/v2.12/docs/reference/release_md.html#several-packages-from-one-run).
 - What keeps Cutter from writing one package's version, such as a tag with no release or a version file that is gone, no longer keeps the other packages from their versions and releases.
-- The npm workflow gets a release to npm in one run when npm is slow to show a package. It published one platform's package, waited up to 5 minutes, and only then the next, so the main package stayed back until you ran the job again. It now publishes every platform's package first, then waits once, for up to 60 minutes, and the job may run for 360: [Waiting for npm](docs/reference/npm.md#waiting-for-npm).
-- When you push a tag, such as `v0.4.0`, on a commit whose run releases that version with the cut workflow, the run no longer publishes its files under your tag, whose tree states the version before. It leaves the release to the run for the tag: [Releasing a commit with no tag pushed](docs/reference/release.md#releasing-a-commit-with-no-tag-pushed).
+- The npm workflow gets a release to npm in one run when npm is slow to show a package. It published one platform's package, waited up to 5 minutes, and only then the next, so the main package stayed back until you ran the job again. It now publishes every platform's package first, then waits once, for up to 60 minutes, and the job may run for 360: [Waiting for npm](https://cutter.setdef.com/docs/v2.12/docs/reference/npm_md.html#waiting-for-npm).
+- When you push a tag, such as `v0.4.0`, on a commit whose run releases that version with the cut workflow, the run no longer publishes its files under your tag, whose tree states the version before. It leaves the release to the run for the tag: [Releasing a commit with no tag pushed](https://cutter.setdef.com/docs/v2.12/docs/reference/release_md.html#releasing-a-commit-with-no-tag-pushed).
 - The cut workflow gives a commit on the build cop's `bisect/` branches in a project with `release-without-tag: false` too. Before, such a project's build was skipped there, and the build cop couldn't revert a commit that broke it.
 - When a release failed after its tag was made, running all the jobs of the run again finishes it, also once a revert or `release-without-tag: false` has landed. The cut workflow gave nothing to build then.
 - A `release` job that can't download the record of the run's cut releases nothing, and says to run it again. It took the run for one without a cut, and wrote the version in a commit on trunk.
@@ -141,8 +145,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- `cutter connect homebrew`, `cutter connect scoop`, and their jobs no longer write a first formula or manifest of an archive whose name has the release's version before the platform, such as `invoice-kit-0.4.0-arm64-darwin.tar.gz`. When that leaves nothing to write, they say to name the archive without the version, or to write the first one by hand: [The first formula](docs/reference/homebrew.md#the-first-formula), [The first manifest](docs/reference/scoop.md#the-first-manifest).
-- On a `bisect/` branch, the proven-commit workflow outputs `proven` as `false`, so your jobs do their work where the build cop tries a commit. You need no condition of your own for that: [When a commit proves nothing new](docs/reference/proven.md#when-a-commit-proves-nothing-new).
+- `cutter connect homebrew`, `cutter connect scoop`, and their jobs no longer write a first formula or manifest of an archive whose name has the release's version before the platform, such as `invoice-kit-0.4.0-arm64-darwin.tar.gz`. When that leaves nothing to write, they say to name the archive without the version, or to write the first one by hand: [The first formula](https://cutter.setdef.com/docs/v2.10/docs/reference/homebrew_md.html#the-first-formula), [The first manifest](https://cutter.setdef.com/docs/v2.10/docs/reference/scoop_md.html#the-first-manifest).
+- On a `bisect/` branch, the proven-commit workflow outputs `proven` as `false`, so your jobs do their work where the build cop tries a commit. You need no condition of your own for that: [When a commit proves nothing new](https://cutter.setdef.com/docs/v2.10/docs/reference/proven_md.html#when-a-commit-proves-nothing-new).
 - `cutter connect` and `cutter init` read a workflow that has YAML anchors and aliases, as GitHub does. `.config/cutter.yml` still can't have them.
 - A Scoop manifest follows your releases when its addresses end in a fragment, such as `invoice-1.2.0.zip#/dl.zip`, and keeps the fragment. Before, a manifest with only such addresses never moved, and one with another address too got the new version beside the old address and hash.
 - Scoop, WinGet, and Homebrew follow a version that comes after a period in a file's name, such as `Invoice.Setup.0.3.0.x64.exe`, as GitHub writes a space.
@@ -155,7 +159,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- A CI run can release the commit it tested, version and all, with no second run in between. A job that calls the cut workflow, `cut.yml`, once your tests pass, gives your build a commit with the next version in your version files, and the `release` job tags that one. Your release no longer waits for the run of the version commit, or for what others push meanwhile, and a run with nothing to release builds nothing: [The cut workflow](docs/reference/cut.md), [Publish what your CI builds](docs/how-to/publish-ci-artifacts.md#build-the-commit-that-cutter-cuts). When trunk has gone on, the tag is on a commit beside it, so `git describe` there gives an earlier release, and `git fetch --tags` gets the tag. A CI workflow that calls the version workflow goes on as before.
+- A CI run can release the commit it tested, version and all, with no second run in between. A job that calls the cut workflow, `cut.yml`, once your tests pass, gives your build a commit with the next version in your version files, and the `release` job tags that one. Your release no longer waits for the run of the version commit, or for what others push meanwhile, and a run with nothing to release builds nothing: [The cut workflow](https://cutter.setdef.com/docs/v2.11/docs/reference/cut_md.html), [Publish what your CI builds](https://cutter.setdef.com/docs/v2.11/docs/how-to/publish-ci-artifacts_md.html#build-the-commit-that-cutter-cuts). When trunk has gone on, the tag is on a commit beside it, so `git describe` there gives an earlier release, and `git fetch --tags` gets the tag. A CI workflow that calls the version workflow goes on as before.
 
 ### Changed
 
@@ -163,9 +167,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The RubyGems.org workflow and `cutter connect rubygems` push a version's gem for the platform `ruby`, such as `invoice-1.2.0.gem`, only once RubyGems.org has each of the release's other gems of that name. Before, a platform whose gem was missing there could install the `ruby` one. While one is missing, the `ruby` gem stays back and the release's issue says so: [The gem for the platform `ruby`](docs/reference/rubygems.md#the-gem-for-the-platform-ruby).
-- `cutter connect homebrew`, `cutter connect scoop`, and their jobs no longer write a first formula or manifest of an archive whose name has the release's version before the platform, such as `invoice-kit-0.4.0-arm64-darwin.tar.gz`. When that leaves nothing to write, they say to name the archive without the version, or to write the first one by hand: [The first formula](docs/reference/homebrew.md#the-first-formula), [The first manifest](docs/reference/scoop.md#the-first-manifest).
-- On a `bisect/` branch, the proven-commit workflow outputs `proven` as `false`, so your jobs do their work where the build cop tries a commit. You need no condition of your own for that: [When a commit proves nothing new](docs/reference/proven.md#when-a-commit-proves-nothing-new).
+- The RubyGems.org workflow and `cutter connect rubygems` push a version's gem for the platform `ruby`, such as `invoice-1.2.0.gem`, only once RubyGems.org has each of the release's other gems of that name. Before, a platform whose gem was missing there could install the `ruby` one. While one is missing, the `ruby` gem stays back and the release's issue says so: [The gem for the platform `ruby`](https://cutter.setdef.com/docs/v2.11/docs/reference/rubygems_md.html#the-gem-for-the-platform-ruby).
+- `cutter connect homebrew`, `cutter connect scoop`, and their jobs no longer write a first formula or manifest of an archive whose name has the release's version before the platform, such as `invoice-kit-0.4.0-arm64-darwin.tar.gz`. When that leaves nothing to write, they say to name the archive without the version, or to write the first one by hand: [The first formula](https://cutter.setdef.com/docs/v2.11/docs/reference/homebrew_md.html#the-first-formula), [The first manifest](https://cutter.setdef.com/docs/v2.11/docs/reference/scoop_md.html#the-first-manifest).
+- On a `bisect/` branch, the proven-commit workflow outputs `proven` as `false`, so your jobs do their work where the build cop tries a commit. You need no condition of your own for that: [When a commit proves nothing new](https://cutter.setdef.com/docs/v2.11/docs/reference/proven_md.html#when-a-commit-proves-nothing-new).
 - `cutter connect` and `cutter init` read a workflow that has YAML anchors and aliases, as GitHub does. `.config/cutter.yml` still can't have them.
 - `cutter connect homebrew` and `scoop` no longer delete each other's deploy key in a repository that is both a tap and a bucket. Each channel's key has a title of its own. If your project has such a repository, run both commands again.
 - The issue for a release that can't go to WinGet no longer closes just because you published a newer release. It closes once Microsoft has merged the release, or once a request with a later version is open or merged. Reopen an issue that closed while WinGet still lacked your release, if no later version took its place.
@@ -186,7 +190,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- On a release branch, a change that a refused tag listed, and that its version can't have, no longer goes out in the next patch. A breaking change under `v1.0.1` on `release/1.0` now holds the branch's releases until you revert it, as it calls for `2.0.0`: [A refused tag on a release branch](docs/how-to/patch-release.md#a-refused-tag-on-a-release-branch).
+- On a release branch, a change that a refused tag listed, and that its version can't have, no longer goes out in the next patch. A breaking change under `v1.0.1` on `release/1.0` now holds the branch's releases until you revert it, as it calls for `2.0.0`: [A refused tag on a release branch](https://cutter.setdef.com/docs/v2.10/docs/how-to/patch-release_md.html#a-refused-tag-on-a-release-branch).
 
 ## [2.9.1] - 2026-12-27
 
@@ -198,11 +202,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Fixes reach older versions below 1.0.0. With trunk at 0.12, Cutter carries each security fix that releases from trunk onto `release/0.11`, cuts that branch when it isn't there, and releases `v0.11.2` once the branch's CI passes. The rules under `backports` have other fixes, or older versions, take part too, and `security: []` turns it off. `end-of-life` takes such a branch. A version whose workflows pin Cutter v2.8.0 or earlier needs its pins changed first: [Fix a version below 1.0.0](docs/how-to/patch-release.md#fix-a-version-below-100).
+- Fixes reach older versions below 1.0.0. With trunk at 0.12, Cutter carries each security fix that releases from trunk onto `release/0.11`, cuts that branch when it isn't there, and releases `v0.11.2` once the branch's CI passes. The rules under `backports` have other fixes, or older versions, take part too, and `security: []` turns it off. `end-of-life` takes such a branch. A version whose workflows pin Cutter v2.8.0 or earlier needs its pins changed first: [Fix a version below 1.0.0](https://cutter.setdef.com/docs/v2.10/docs/how-to/patch-release_md.html#fix-a-version-below-100).
 
 ### Changed
 
-- The rules that you write under `backports` count your versions below 1.0.0 too. With trunk at 1.3 or at 2.0, `newest-majors: 2` covers your newest `0.X` version too, and `newest-minors` and `released-within-days` cover each one they reach. The default policy doesn't, but for a security fix until 1.1.0 is out. To keep such a version as it is, give it a past date under `end-of-life`: [The backport policy](docs/reference/release.md#the-backport-policy).
+- The rules that you write under `backports` count your versions below 1.0.0 too. With trunk at 1.3 or at 2.0, `newest-majors: 2` covers your newest `0.X` version too, and `newest-minors` and `released-within-days` cover each one they reach. The default policy doesn't, but for a security fix until 1.1.0 is out. To keep such a version as it is, give it a past date under `end-of-life`: [The backport policy](https://cutter.setdef.com/docs/v2.10/docs/reference/release_md.html#the-backport-policy).
 
 ### Fixed
 
@@ -212,19 +216,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- You can release a fix for an older version below 1.0.0. With trunk at 0.12, commit the fix on the branch `release/0.11`, and its passing run releases the next patch, such as `v0.11.2`, with no tag pushed. A run for such a branch releases patches of that version alone. The branch's workflows have to pin this release of Cutter or a later one: [What a run does](docs/reference/release.md#what-a-run-does).
+- You can release a fix for an older version below 1.0.0. With trunk at 0.12, commit the fix on the branch `release/0.11`, and its passing run releases the next patch, such as `v0.11.2`, with no tag pushed. A run for such a branch releases patches of that version alone. The branch's workflows have to pin this release of Cutter or a later one: [What a run does](https://cutter.setdef.com/docs/v2.9/docs/reference/release_md.html#what-a-run-does).
 
 ### Changed
 
-- On a release branch, only what is new since the newest tag picks the next version, whether or not that tag has a release on GitHub. So a branch whose version you took back, by deleting its release, still releases the next patch, even when that version had a breaking change: [The release before it](docs/explanation/versions.md#the-release-before-it).
+- On a release branch, only what is new since the newest tag picks the next version, whether or not that tag has a release on GitHub. So a branch whose version you took back, by deleting its release, still releases the next patch, even when that version had a breaking change: [The release before it](https://cutter.setdef.com/docs/v2.9/docs/explanation/versions_md.html#the-release-before-it).
 - The WinGet workflow proposes a patch of an older version below 1.0.0 too, such as 0.11.2 after 0.12.0, in a request of its own, as it does from 1.0.0 on.
 
 ## [2.8.0] - 2026-12-27
 
 ### Added
 
-- Cutter keeps a Scoop manifest in step with your releases, so `scoop update` gives people on Windows each version once it is out. A job that calls the Scoop workflow, `scoop.yml`, puts the version, addresses, and hashes in the manifest in your bucket, and leaves the rest as you wrote it. It writes your first manifest too. A manifest in which Scoop's check finds a new fault never takes the place of one that works, and you get an issue: [Publish your program through Scoop](docs/how-to/publish-to-scoop.md), [the Scoop workflow](docs/reference/scoop.md).
-- `cutter connect scoop` makes what that job needs, after one yes: the bucket, a first manifest, and a deploy key that can write to the bucket alone, kept in an environment that only your trunk, release branches, and version tags can use. It acts through your `gh`: [`cutter connect`](docs/reference/cli.md#scoop). Read [who could misuse the key](docs/explanation/security.md#scoop).
+- Cutter keeps a Scoop manifest in step with your releases, so `scoop update` gives people on Windows each version once it is out. A job that calls the Scoop workflow, `scoop.yml`, puts the version, addresses, and hashes in the manifest in your bucket, and leaves the rest as you wrote it. It writes your first manifest too. A manifest in which Scoop's check finds a new fault never takes the place of one that works, and you get an issue: [Publish your program through Scoop](https://cutter.setdef.com/docs/v2.8/docs/how-to/publish-to-scoop_md.html), [the Scoop workflow](https://cutter.setdef.com/docs/v2.8/docs/reference/scoop_md.html).
+- `cutter connect scoop` makes what that job needs, after one yes: the bucket, a first manifest, and a deploy key that can write to the bucket alone, kept in an environment that only your trunk, release branches, and version tags can use. It acts through your `gh`: [`cutter connect`](https://cutter.setdef.com/docs/v2.8/docs/reference/cli_md.html#scoop). Read [who could misuse the key](https://cutter.setdef.com/docs/v2.8/docs/explanation/security_md.html#scoop).
 
 ## [2.6.1] - 2026-12-27
 
@@ -236,9 +240,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Cutter proposes your releases to WinGet, so that people on Windows can install each version with `winget install` once Microsoft has merged it. A job that calls the WinGet workflow, `winget.yml`, writes the files that WinGet needs from your release, has WinGet check them, and opens the pull request in Microsoft's repository, or puts a newer version into the open one. What you or a reviewer wrote there stays. Microsoft reviews each version, and may refuse your app: [Publish your app to WinGet](docs/how-to/publish-to-winget.md), [the WinGet workflow](docs/reference/winget.md).
-- `cutter connect winget` sets a project up for that. The requests come from a second GitHub account, which you sign up for, and which can't write to your project. The command shows you the page that makes a token of it, refuses one that reaches more than a request needs, makes the fork, and keeps the token in an environment that only your trunk, release branches, and version tags can use: [`cutter connect`](docs/reference/cli.md#winget). Read [who could misuse the token](docs/explanation/security.md#winget).
-- The build cop reads what Microsoft answers to those requests, for 30 days after a release, in a project that has `winget` in its settings and calls the build cop with `revert: true`. It has the job try again when a check failed for a reason that may pass, and files an issue for what only a person settles: [What Microsoft answers](docs/reference/winget.md#what-microsoft-answers).
+- Cutter proposes your releases to WinGet, so that people on Windows can install each version with `winget install` once Microsoft has merged it. A job that calls the WinGet workflow, `winget.yml`, writes the files that WinGet needs from your release, has WinGet check them, and opens the pull request in Microsoft's repository, or puts a newer version into the open one. What you or a reviewer wrote there stays. Microsoft reviews each version, and may refuse your app: [Publish your app to WinGet](https://cutter.setdef.com/docs/v2.7/docs/how-to/publish-to-winget_md.html), [the WinGet workflow](https://cutter.setdef.com/docs/v2.7/docs/reference/winget_md.html).
+- `cutter connect winget` sets a project up for that. The requests come from a second GitHub account, which you sign up for, and which can't write to your project. The command shows you the page that makes a token of it, refuses one that reaches more than a request needs, makes the fork, and keeps the token in an environment that only your trunk, release branches, and version tags can use: [`cutter connect`](https://cutter.setdef.com/docs/v2.7/docs/reference/cli_md.html#winget). Read [who could misuse the token](https://cutter.setdef.com/docs/v2.7/docs/explanation/security_md.html#winget).
+- The build cop reads what Microsoft answers to those requests, for 30 days after a release, in a project that has `winget` in its settings and calls the build cop with `revert: true`. It has the job try again when a check failed for a reason that may pass, and files an issue for what only a person settles: [What Microsoft answers](https://cutter.setdef.com/docs/v2.7/docs/reference/winget_md.html#what-microsoft-answers).
 
 ### Changed
 
@@ -260,10 +264,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Cutter publishes your wheels to PyPI. A job with the PyPI action, `setdef/Cutter/pypi`, uploads the `.whl` files that your CI run built with each release, whatever its version, with no PyPI token stored. When it can't, it files an issue, and your run stays green: [Publish your wheels to PyPI](docs/how-to/publish-to-pypi.md), [the PyPI action](docs/reference/pypi.md).
-- `cutter connect pypi` helps you set your projects up on PyPI. PyPI adds a trusted publisher only on its website, so the command shows you the page to open for each project, and each value to enter, and waits for you. It never sees a password or a token: [`cutter connect`](docs/reference/cli.md#pypi).
-- Cutter keeps a Homebrew formula in step with your releases, so `brew upgrade` gives people each version once it is out. A job that calls the Homebrew workflow, `homebrew.yml`, puts the version, addresses, and hashes in the formula in your tap, and leaves the rest as you wrote it. It writes your first formula too. A formula in which Homebrew's check finds a new fault never takes the place of one that works, and you get an issue: [Publish your program through Homebrew](docs/how-to/publish-to-homebrew.md), [the Homebrew workflow](docs/reference/homebrew.md).
-- `cutter connect homebrew` makes what that job needs, after one yes: the tap, a first formula, and a deploy key that can write to the tap alone, kept in an environment that only your trunk, release branches, and version tags can use. It acts through your `gh`: [`cutter connect`](docs/reference/cli.md#homebrew). Read [who could misuse the key](docs/explanation/security.md#homebrew).
+- Cutter publishes your wheels to PyPI. A job with the PyPI action, `setdef/Cutter/pypi`, uploads the `.whl` files that your CI run built with each release, whatever its version, with no PyPI token stored. When it can't, it files an issue, and your run stays green: [Publish your wheels to PyPI](https://cutter.setdef.com/docs/v2.6/docs/how-to/publish-to-pypi_md.html), [the PyPI action](https://cutter.setdef.com/docs/v2.6/docs/reference/pypi_md.html).
+- `cutter connect pypi` helps you set your projects up on PyPI. PyPI adds a trusted publisher only on its website, so the command shows you the page to open for each project, and each value to enter, and waits for you. It never sees a password or a token: [`cutter connect`](https://cutter.setdef.com/docs/v2.6/docs/reference/cli_md.html#pypi).
+- Cutter keeps a Homebrew formula in step with your releases, so `brew upgrade` gives people each version once it is out. A job that calls the Homebrew workflow, `homebrew.yml`, puts the version, addresses, and hashes in the formula in your tap, and leaves the rest as you wrote it. It writes your first formula too. A formula in which Homebrew's check finds a new fault never takes the place of one that works, and you get an issue: [Publish your program through Homebrew](https://cutter.setdef.com/docs/v2.6/docs/how-to/publish-to-homebrew_md.html), [the Homebrew workflow](https://cutter.setdef.com/docs/v2.6/docs/reference/homebrew_md.html).
+- `cutter connect homebrew` makes what that job needs, after one yes: the tap, a first formula, and a deploy key that can write to the tap alone, kept in an environment that only your trunk, release branches, and version tags can use. It acts through your `gh`: [`cutter connect`](https://cutter.setdef.com/docs/v2.6/docs/reference/cli_md.html#homebrew). Read [who could misuse the key](https://cutter.setdef.com/docs/v2.6/docs/explanation/security_md.html#homebrew).
 
 ### Changed
 
@@ -277,9 +281,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Cutter publishes your packages to npm. A job that calls the npm workflow, `npm.yml`, publishes the `.tgz` files that your CI run built with each release, whatever its version, with no npm token stored and nobody approving anything. It publishes the packages of an app's platforms before the main one, and nothing when npm doesn't trust your workflow with each of them. A pre-release never becomes `latest`. It takes packages that anyone may install, not restricted ones. A release it can't publish gets one issue with what to do: [Publish your packages to npm](docs/how-to/publish-to-npm.md), [The npm workflow](docs/reference/npm.md).
-- `cutter connect npm` sets your packages up on npm from your computer, however many there are. It has npm trust your CI workflow, and puts a placeholder on npm for each package that isn't there yet, which no package manager installs. When it had to log you in, it logs you out again at its end. Release within 2 days, or npm forgets the setup and you run it again: [`cutter connect`](docs/reference/cli.md#npm).
-- The RubyGems.org workflow can say what it would publish without publishing it. Give its `artifact` input the name of the artifact with your gems. In a run that released nothing, the summary then has a line for each gem, and says which RubyGems.org has already: [See what Cutter would publish](docs/how-to/push-gems.md#see-what-cutter-would-publish).
+- Cutter publishes your packages to npm. A job that calls the npm workflow, `npm.yml`, publishes the `.tgz` files that your CI run built with each release, whatever its version, with no npm token stored and nobody approving anything. It publishes the packages of an app's platforms before the main one, and nothing when npm doesn't trust your workflow with each of them. A pre-release never becomes `latest`. It takes packages that anyone may install, not restricted ones. A release it can't publish gets one issue with what to do: [Publish your packages to npm](https://cutter.setdef.com/docs/v2.5/docs/how-to/publish-to-npm_md.html), [The npm workflow](https://cutter.setdef.com/docs/v2.5/docs/reference/npm_md.html).
+- `cutter connect npm` sets your packages up on npm from your computer, however many there are. It has npm trust your CI workflow, and puts a placeholder on npm for each package that isn't there yet, which no package manager installs. When it had to log you in, it logs you out again at its end. Release within 2 days, or npm forgets the setup and you run it again: [`cutter connect`](https://cutter.setdef.com/docs/v2.5/docs/reference/cli_md.html#npm).
+- The RubyGems.org workflow can say what it would publish without publishing it. Give its `artifact` input the name of the artifact with your gems. In a run that released nothing, the summary then has a line for each gem, and says which RubyGems.org has already: [See what Cutter would publish](https://cutter.setdef.com/docs/v2.5/docs/how-to/push-gems_md.html#see-what-cutter-would-publish).
 
 ### Changed
 
@@ -293,23 +297,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `cutter connect rubygems` sets your gem up on RubyGems.org from your computer, so that Cutter pushes every later release. It creates the gem from your newest GitHub release when RubyGems.org doesn't have it, and adds Cutter's workflow to the gem's trusted publishers. It shows its plan, asks once for your RubyGems.org password and second factor, a code or a security key, and keeps none of them. With `--dry-run`, it shows the plan alone: [Push your gem to RubyGems.org](docs/how-to/push-gems.md), [`cutter connect`](docs/reference/cli.md#cutter-connect).
+- `cutter connect rubygems` sets your gem up on RubyGems.org from your computer, so that Cutter pushes every later release. It creates the gem from your newest GitHub release when RubyGems.org doesn't have it, and adds Cutter's workflow to the gem's trusted publishers. It shows its plan, asks once for your RubyGems.org password and second factor, a code or a security key, and keeps none of them. With `--dry-run`, it shows the plan alone: [Push your gem to RubyGems.org](https://cutter.setdef.com/docs/v2.4/docs/how-to/push-gems_md.html), [`cutter connect`](https://cutter.setdef.com/docs/v2.4/docs/reference/cli_md.html#cutter-connect).
 
 ## [2.3.0] - 2026-12-27
 
 ### Added
 
-- Your mainline branch can have any name, and so can the branch that Cutter moves to each newest stable release. Give the names in `.config/cutter.yml`, as `trunk: main` and `stable: production`. Each key that you leave out keeps its own name, `trunk` or `stable`, as before. `cutter init` writes `trunk` when your clone shows which branch it is. When GitHub has no branch of the name you gave, Cutter releases and reverts nothing, and files an issue that says so. Since GitHub decides which jobs wait before Cutter can read the file, the release job of a run for a feature branch may now wait for a release that is going on. It isn't canceled for that, and it doesn't take a runner while it waits. It never waits in a pull request's run or on a `bisect/` branch: [The settings file](docs/reference/release.md#the-settings-file).
+- Your mainline branch can have any name, and so can the branch that Cutter moves to each newest stable release. Give the names in `.config/cutter.yml`, as `trunk: main` and `stable: production`. Each key that you leave out keeps its own name, `trunk` or `stable`, as before. `cutter init` writes `trunk` when your clone shows which branch it is. When GitHub has no branch of the name you gave, Cutter releases and reverts nothing, and files an issue that says so. Since GitHub decides which jobs wait before Cutter can read the file, the release job of a run for a feature branch may now wait for a release that is going on. It isn't canceled for that, and it doesn't take a runner while it waits. It never waits in a pull request's run or on a `bisect/` branch: [The settings file](https://cutter.setdef.com/docs/v2.3/docs/reference/release_md.html#the-settings-file).
 
 ### Changed
 
-- Cutter moves `stable` only when it is at a commit that one of your project's tags is on, where Cutter leaves it. Before, it moved the branch from any commit, by force, and overwrote whatever else you kept there. At any other commit, the release goes out, the branch stays, and Cutter files an issue: give another name as `stable`, or move the branch to your newest release's tag, or delete it: [Moving `stable`](docs/reference/release.md#moving-stable).
+- Cutter moves `stable` only when it is at a commit that one of your project's tags is on, where Cutter leaves it. Before, it moved the branch from any commit, by force, and overwrote whatever else you kept there. At any other commit, the release goes out, the branch stays, and Cutter files an issue: give another name as `stable`, or move the branch to your newest release's tag, or delete it: [Moving `stable`](https://cutter.setdef.com/docs/v2.3/docs/reference/release_md.html#moving-stable).
 
 ## [2.2.3] - 2026-12-27
 
 ### Fixed
 
-- In a run for a branch, the `rubygems` job no longer fails when it can't download Cutter or its Ruby, or can't file an issue, so the build cop no longer reverts the released commit for either. It warns on the run's page, and you run the job again: [What a run says](docs/reference/rubygems.md#what-a-run-says).
+- In a run for a branch, the `rubygems` job no longer fails when it can't download Cutter or its Ruby, or can't file an issue, so the build cop no longer reverts the released commit for either. It warns on the run's page, and you run the job again: [What a run says](https://cutter.setdef.com/docs/v2.2/docs/reference/rubygems_md.html#what-a-run-says).
 
 ## [2.2.2] - 2026-12-27
 
@@ -321,82 +325,82 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The RubyGems.org workflow pushes every version of your gem, `0.X.Y` and 1.0.0 included. Before, it pushed only the releases after 1.0.0. If you call it for a gem that RubyGems.org doesn't have, or that has no trusted publisher for the workflow, each release gets an issue until you set the gem up: [Push your gem to RubyGems.org](docs/how-to/push-gems.md).
+- The RubyGems.org workflow pushes every version of your gem, `0.X.Y` and 1.0.0 included. Before, it pushed only the releases after 1.0.0. If you call it for a gem that RubyGems.org doesn't have, or that has no trusted publisher for the workflow, each release gets an issue until you set the gem up: [Push your gem to RubyGems.org](https://cutter.setdef.com/docs/v2.2/docs/how-to/push-gems_md.html).
 
 ## [2.1.3] - 2026-12-26
 
 ### Fixed
 
-- When a run releases nothing, and so its build uploads nothing, its page no longer shows the error `Unable to download artifact(s): Artifact not found for name: release` from the release job. A run that would release its commit still warns that the artifact is missing, and a run for a tag still stops: [`artifact`](docs/reference/release.md#artifact).
+- When a run releases nothing, and so its build uploads nothing, its page no longer shows the error `Unable to download artifact(s): Artifact not found for name: release` from the release job. A run that would release its commit still warns that the artifact is missing, and a run for a tag still stops: [`artifact`](https://cutter.setdef.com/docs/v2.1/docs/reference/release_md.html#artifact).
 
 ## [2.2.0] - 2026-12-26
 
 ### Added
 
-- You can stop a release that is on its way with one push, until the moment Cutter makes its tag. Revert the commit on the branch, and Cutter doesn't release a commit that contains it; or push `release-without-tag: false` in `.config/cutter.yml`, and no run for that branch makes a release until you take the line out. The held run succeeds, its summary says what held the release, and the other changes come out with the next commit whose run passes. A revert by the build cop counts too: [Stop a release](docs/how-to/stop-a-release.md).
+- You can stop a release that is on its way with one push, until the moment Cutter makes its tag. Revert the commit on the branch, and Cutter doesn't release a commit that contains it; or push `release-without-tag: false` in `.config/cutter.yml`, and no run for that branch makes a release until you take the line out. The held run succeeds, its summary says what held the release, and the other changes come out with the next commit whose run passes. A revert by the build cop counts too: [Stop a release](https://cutter.setdef.com/docs/v2.2/docs/how-to/stop-a-release_md.html).
 
 ### Changed
 
-- The build cop takes fewer runners. It stops the run at the commit before once every failed job has ended there, and runs a job that failed there again alone. In a bisection, it stops a trial once every failed job has passed there: [Cost](docs/reference/build-cop.md#cost).
+- The build cop takes fewer runners. It stops the run at the commit before once every failed job has ended there, and runs a job that failed there again alone. In a bisection, it stops a trial once every failed job has passed there: [Cost](https://cutter.setdef.com/docs/v2.2/docs/reference/build-cop_md.html#cost).
 
 ### Fixed
 
-- When a run releases nothing, and so its build uploads nothing, its page no longer shows the error `Unable to download artifact(s): Artifact not found for name: release` from the release job. A run that would release its commit still warns that the artifact is missing, and a run for a tag still stops: [`artifact`](docs/reference/release.md#artifact).
+- When a run releases nothing, and so its build uploads nothing, its page no longer shows the error `Unable to download artifact(s): Artifact not found for name: release` from the release job. A run that would release its commit still warns that the artifact is missing, and a run for a tag still stops: [`artifact`](https://cutter.setdef.com/docs/v2.2/docs/reference/release_md.html#artifact).
 
 ## [2.1.2] - 2026-12-26
 
 ### Fixed
 
-- While a failure from outside your repository lasts, the build cop goes on looking for its end when GitHub cancels the failed job because another job of its matrix failed first. Before, it left the branch to you once the run at the commit before had 3 attempts: [A failure from outside the repository](docs/reference/build-cop.md#a-failure-from-outside-the-repository).
+- While a failure from outside your repository lasts, the build cop goes on looking for its end when GitHub cancels the failed job because another job of its matrix failed first. Before, it left the branch to you once the run at the commit before had 3 attempts: [A failure from outside the repository](https://cutter.setdef.com/docs/v2.1/docs/reference/build-cop_md.html#a-failure-from-outside-the-repository).
 
 ## [2.1.1] - 2026-12-26
 
 ### Fixed
 
-- A failure from outside your repository that fails one job at every commit, such as a security advisory, no longer keeps a commit that broke another job on the branch. When the build cop finds no commit to blame for the failed jobs together, it judges each alone, by the commits since that job last passed, also when no run has passed as a whole for days: [A job that didn't run in the last passing run](docs/reference/build-cop.md#a-job-that-didnt-run-in-the-last-passing-run).
+- A failure from outside your repository that fails one job at every commit, such as a security advisory, no longer keeps a commit that broke another job on the branch. When the build cop finds no commit to blame for the failed jobs together, it judges each alone, by the commits since that job last passed, also when no run has passed as a whole for days: [A job that didn't run in the last passing run](https://cutter.setdef.com/docs/v2.1/docs/reference/build-cop_md.html#a-job-that-didnt-run-in-the-last-passing-run).
 
 ## [2.1.0] - 2026-12-26
 
 ### Changed
 
-- The build cop reverts a commit that adds a job which fails, renames a job which then fails, or gives a matrix another job which fails, since the job wasn't there before it. 2.0.0 reported such a commit and left it to you. It tries the commit before first, as for any other job: [A job that didn't run in the last passing run](docs/reference/build-cop.md#a-job-that-didnt-run-in-the-last-passing-run).
+- The build cop reverts a commit that adds a job which fails, renames a job which then fails, or gives a matrix another job which fails, since the job wasn't there before it. 2.0.0 reported such a commit and left it to you. It tries the commit before first, as for any other job: [A job that didn't run in the last passing run](https://cutter.setdef.com/docs/v2.1/docs/reference/build-cop_md.html#a-job-that-didnt-run-in-the-last-passing-run).
 
 ## [2.0.0] - 2026-12-26
 
 ### Changed
 
-- **Breaking:** the `cutter` app for Linux on ARM64 needs glibc 2.39 or later, such as Debian 13, Ubuntu 24.04, or AlmaLinux 10. It no longer starts on Debian 12, Ubuntu 22.04, AlmaLinux 9, or anything older on ARM64, where the archives of 1.x need glibc 2.28. There, keep the archive of a 1.x release, such as [1.1.0](https://github.com/setdef/Cutter/releases/tag/v1.1.0), or run `exe/cutter` from a clone of Cutter with Ruby 4.1. Cutter's workflows don't use the app, so a project that calls them changes only its pins: [Get the command line](docs/how-to/get-cutter.md#pick-the-archive-for-your-computer).
+- **Breaking:** the `cutter` app for Linux on ARM64 needs glibc 2.39 or later, such as Debian 13, Ubuntu 24.04, or AlmaLinux 10. It no longer starts on Debian 12, Ubuntu 22.04, AlmaLinux 9, or anything older on ARM64, where the archives of 1.x need glibc 2.28. There, keep the archive of a 1.x release, such as [1.1.0](https://github.com/setdef/Cutter/releases/tag/v1.1.0), or run `exe/cutter` from a clone of Cutter with Ruby 4.1. Cutter's workflows don't use the app, so a project that calls them changes only its pins: [Get the command line](https://cutter.setdef.com/docs/v2.0/docs/how-to/get-cutter_md.html#pick-the-archive-for-your-computer).
 - The `cutter` app runs on Ruby 4.1.0, in place of a preview of it.
-- The build cop tells a commit that broke the branch from a failure that began outside your repository and lasts, such as a security advisory. Before it reverts, it tries the commit before again on a `bisect/` branch, and reverts only when a job that failed passes there and then fails at the commit again. It still reverts without that try where GitHub refuses the branch or the start of the workflow there, where none of the failed jobs runs on a `bisect/` branch, and for a commit whose CI run never started. The two need not run at the same time. When the job fails at both, or the commit before can't get as far as the job, the build cop reverts nothing, says so, and looks again by itself for 24 hours. A job that fails twice costs one more CI run, at the commit before, which the build cop stops once the failed jobs have passed there, and one more run of the failed jobs: [Trying the commit before](docs/reference/build-cop.md#trying-the-commit-before).
-- When every commit of a batch passes on its `bisect/` branch, the build cop runs the failed jobs on your branch once more, and reports the run only if they fail again: [Bisecting a batch](docs/reference/build-cop.md#bisecting-a-batch).
-- `cutter lint` checks your version files as they are on disk, so a project whose release would stop now fails here first. It fails for a file in `version-files` that isn't there or is a symbolic link, one with no line its entry describes, and one whose line states a version Cutter can't read, with the problem at its entry in the settings file and the texts Cutter looked for: [`cutter lint`](docs/reference/cli.md#cutter-lint).
-- The release workflow needs no GitHub App once `stable` is your default branch, nor to release from a release branch whose workflow files differ from trunk's. Cutter asks GitHub for each tag, move of `stable`, version commit, and carried fix with the run's token, and uses the App's token, if you gave one, only where GitHub refuses. GitHub can still refuse the run's token a commit with a workflow file that no branch's tip has, as when Cutter cuts a release branch after trunk changed a workflow file: [A GitHub App](docs/reference/release.md#a-github-app) lists each such step and how to check a commit.
-- When several jobs failed in a run, the message of the build cop's revert lists only those the reverted commit broke. Before, it listed every job that failed in the run: [What a run does](docs/reference/build-cop.md#what-a-run-does).
-- The build cop asks GitHub for every revert and every `bisect/` branch with the run's token, so without a GitHub App it reverts a commit that changes a workflow file, and bisects a batch that holds one, where GitHub accepts that: where some branch's tip still has the older file, such as a release branch's. Where GitHub refuses, it uses your App's token, or without an App leaves the commit or the batch to you, as before. With `revert: false`, the `action` output for such a batch is `bisect` in place of `report`, and the summary says that GitHub may refuse the branch. For a run that tested one such commit it is `rerun`, since the build cop would try the commit before first: [GitHub App](docs/reference/build-cop.md#github-app).
+- The build cop tells a commit that broke the branch from a failure that began outside your repository and lasts, such as a security advisory. Before it reverts, it tries the commit before again on a `bisect/` branch, and reverts only when a job that failed passes there and then fails at the commit again. It still reverts without that try where GitHub refuses the branch or the start of the workflow there, where none of the failed jobs runs on a `bisect/` branch, and for a commit whose CI run never started. The two need not run at the same time. When the job fails at both, or the commit before can't get as far as the job, the build cop reverts nothing, says so, and looks again by itself for 24 hours. A job that fails twice costs one more CI run, at the commit before, which the build cop stops once the failed jobs have passed there, and one more run of the failed jobs: [Trying the commit before](https://cutter.setdef.com/docs/v2.0/docs/reference/build-cop_md.html#trying-the-commit-before).
+- When every commit of a batch passes on its `bisect/` branch, the build cop runs the failed jobs on your branch once more, and reports the run only if they fail again: [Bisecting a batch](https://cutter.setdef.com/docs/v2.0/docs/reference/build-cop_md.html#bisecting-a-batch).
+- `cutter lint` checks your version files as they are on disk, so a project whose release would stop now fails here first. It fails for a file in `version-files` that isn't there or is a symbolic link, one with no line its entry describes, and one whose line states a version Cutter can't read, with the problem at its entry in the settings file and the texts Cutter looked for: [`cutter lint`](https://cutter.setdef.com/docs/v2.0/docs/reference/cli_md.html#cutter-lint).
+- The release workflow needs no GitHub App once `stable` is your default branch, nor to release from a release branch whose workflow files differ from trunk's. Cutter asks GitHub for each tag, move of `stable`, version commit, and carried fix with the run's token, and uses the App's token, if you gave one, only where GitHub refuses. GitHub can still refuse the run's token a commit with a workflow file that no branch's tip has, as when Cutter cuts a release branch after trunk changed a workflow file: [A GitHub App](https://cutter.setdef.com/docs/v2.0/docs/reference/release_md.html#a-github-app) lists each such step and how to check a commit.
+- When several jobs failed in a run, the message of the build cop's revert lists only those the reverted commit broke. Before, it listed every job that failed in the run: [What a run does](https://cutter.setdef.com/docs/v2.0/docs/reference/build-cop_md.html#what-a-run-does).
+- The build cop asks GitHub for every revert and every `bisect/` branch with the run's token, so without a GitHub App it reverts a commit that changes a workflow file, and bisects a batch that holds one, where GitHub accepts that: where some branch's tip still has the older file, such as a release branch's. Where GitHub refuses, it uses your App's token, or without an App leaves the commit or the batch to you, as before. With `revert: false`, the `action` output for such a batch is `bisect` in place of `report`, and the summary says that GitHub may refuse the branch. For a run that tested one such commit it is `rerun`, since the build cop would try the commit before first: [GitHub App](https://cutter.setdef.com/docs/v2.0/docs/reference/build-cop_md.html#github-app).
 
 ### Fixed
 
-- The build cop reverts a commit for a job only once that job has failed twice. Before, a job that first ran in a rerun, because a job it needs had failed in the attempt before, could get a commit reverted, or decide a bisection, by failing once: [What a run does](docs/reference/build-cop.md#what-a-run-does).
-- The build cop never reverts a commit for a job that it hasn't seen pass without the commit. GitHub counts a run that skipped a job as passed, so before, the first commit after such a run could be reverted for a job that an earlier commit broke. The build cop now looks for the run in which the job last passed, and reverts the commit since then that broke it. When it finds none, as for a job that the commit adds, it reports the run and names the job: [A job that didn't run in the last passing run](docs/reference/build-cop.md#a-job-that-didnt-run-in-the-last-passing-run).
+- The build cop reverts a commit for a job only once that job has failed twice. Before, a job that first ran in a rerun, because a job it needs had failed in the attempt before, could get a commit reverted, or decide a bisection, by failing once: [What a run does](https://cutter.setdef.com/docs/v2.0/docs/reference/build-cop_md.html#what-a-run-does).
+- The build cop never reverts a commit for a job that it hasn't seen pass without the commit. GitHub counts a run that skipped a job as passed, so before, the first commit after such a run could be reverted for a job that an earlier commit broke. The build cop now looks for the run in which the job last passed, and reverts the commit since then that broke it. When it finds none, as for a job that the commit adds, it reports the run and names the job: [A job that didn't run in the last passing run](https://cutter.setdef.com/docs/v2.0/docs/reference/build-cop_md.html#a-job-that-didnt-run-in-the-last-passing-run).
 
 ## [1.1.0] - 2026-12-26
 
 ### Added
 
-- Where another gem in a `Gemfile.lock` requires yours at exactly its version, such as `invoice (= 0.4.0)`, Cutter writes the new version there too, in the lockfiles you list with `kind: Gemfile.lock` and in those it finds. So the gems of one repository that pin one another install together at each version commit, with no declaration for each pin: [Pins in a lockfile](docs/reference/release.md#pins-in-a-lockfile).
-- An entry of `version-files` may have `paths`, a pattern such as `docs/**/*.md`, in place of `path`. It keeps in step every place in the matching files that states your last release between its `before` and `after`, so one entry covers each example in your documentation, and leaves a place you set to another version: [Places in many files](docs/reference/release.md#places-in-many-files).
-- In a repository of several packages, `version-files` beside `packages` holds entries that apply to each package, with `{package}` in place of the package's name. So one entry keeps every pin between your packages in step in a file of your project's format, those of a package you add later included: [Entries every package shares](docs/reference/release.md#entries-every-package-shares).
-- `cutter lint` says how many places each entry of `version-files` with `paths` covers, and `cutter lint --places` lists every place Cutter keeps your version in, with its file, line, and column. The JSON document has them under `entries` and `places`: [Places Cutter keeps in step](docs/reference/cli.md#places-cutter-keeps-in-step).
+- Where another gem in a `Gemfile.lock` requires yours at exactly its version, such as `invoice (= 0.4.0)`, Cutter writes the new version there too, in the lockfiles you list with `kind: Gemfile.lock` and in those it finds. So the gems of one repository that pin one another install together at each version commit, with no declaration for each pin: [Pins in a lockfile](https://cutter.setdef.com/docs/v1.1/docs/reference/release_md.html#pins-in-a-lockfile).
+- An entry of `version-files` may have `paths`, a pattern such as `docs/**/*.md`, in place of `path`. It keeps in step every place in the matching files that states your last release between its `before` and `after`, so one entry covers each example in your documentation, and leaves a place you set to another version: [Places in many files](https://cutter.setdef.com/docs/v1.1/docs/reference/release_md.html#places-in-many-files).
+- In a repository of several packages, `version-files` beside `packages` holds entries that apply to each package, with `{package}` in place of the package's name. So one entry keeps every pin between your packages in step in a file of your project's format, those of a package you add later included: [Entries every package shares](https://cutter.setdef.com/docs/v1.1/docs/reference/release_md.html#entries-every-package-shares).
+- `cutter lint` says how many places each entry of `version-files` with `paths` covers, and `cutter lint --places` lists every place Cutter keeps your version in, with its file, line, and column. The JSON document has them under `entries` and `places`: [Places Cutter keeps in step](https://cutter.setdef.com/docs/v1.1/docs/reference/cli_md.html#places-cutter-keeps-in-step).
 - `cutter lint` reports a file in `version-files` that isn't there, and one that has no line its entry describes. A run already released nothing for either.
-- When you list no `version-files`, Cutter finds your gem's lines in each `Gemfile.lock` of the repository that locks the gem by its folder, such as the one at the root of a repository of several gems, and no longer only in the one at the gem's root: [Files Cutter finds](docs/reference/release.md#files-cutter-finds).
-- The build cop can judge the first push after a release by its one commit. The release workflow starts your per-push workflow beside your CI workflow after each commit it pushes with the run's token: a record commit, a version commit, or fixes carried to a release line. It takes the workflow's file name from `per-push-workflow`, below `build-cop` in `.config/cutter.yml`, and can't read the build cop's input of that name, so move the name into the file: [The per-push workflow](docs/reference/release.md#the-per-push-workflow). Move the build cop's `branches` and `days` inputs with it, since the build cop ignores all three once the file has a `build-cop` key. If a job of yours starts the per-push workflow after a release, delete the job, so that no commit gets two runs.
+- When you list no `version-files`, Cutter finds your gem's lines in each `Gemfile.lock` of the repository that locks the gem by its folder, such as the one at the root of a repository of several gems, and no longer only in the one at the gem's root: [Files Cutter finds](https://cutter.setdef.com/docs/v1.1/docs/reference/release_md.html#files-cutter-finds).
+- The build cop can judge the first push after a release by its one commit. The release workflow starts your per-push workflow beside your CI workflow after each commit it pushes with the run's token: a record commit, a version commit, or fixes carried to a release line. It takes the workflow's file name from `per-push-workflow`, below `build-cop` in `.config/cutter.yml`, and can't read the build cop's input of that name, so move the name into the file: [The per-push workflow](https://cutter.setdef.com/docs/v1.1/docs/reference/release_md.html#the-per-push-workflow). Move the build cop's `branches` and `days` inputs with it, since the build cop ignores all three once the file has a `build-cop` key. If a job of yours starts the per-push workflow after a release, delete the job, so that no commit gets two runs.
 
 ### Fixed
 
-- While one failure keeps a branch red, you hear of it once. The build cop leaves the branch's issue open while it runs failed jobs again or bisects, and closes it when the branch is green or holds a revert. Before, it closed the issue at each rerun and filed another when the rerun failed: [Issues for a person](docs/reference/build-cop.md#issues-for-a-person).
-- When Cutter finds your version files, it leaves out one that is a symbolic link, such as a `version.rb` that points at another file. It doesn't write through a link, so before, each run that had a version to write filed an issue in place of releasing: [Files Cutter finds](docs/reference/release.md#files-cutter-finds).
-- At a release's tag, the examples in the README and the pages under `docs/` pin that release. At v1.0.0's, they pin v0.10.26. The examples pin Cutter at its release's tag, such as `setdef/Cutter/.github/workflows/release.yml@v1.0.0`, which GitHub lets nobody move, since the release is immutable. Workflows that pin a commit's full SHA work as before. For v0.9.3 and earlier releases, whose tags can be moved, keep the full SHA: [Pinning Cutter](docs/reference/README.md#pinning-cutter).
-- `cutter init` pins the jobs it shows at the tag of the release it came from, as the pages do, in place of the commit's SHA. In the settings file it writes, the address of the JSON Schema has the release's tag too, unless your workflows pin a commit: [What `cutter init` writes](docs/reference/cli.md#what-cutter-init-writes).
+- While one failure keeps a branch red, you hear of it once. The build cop leaves the branch's issue open while it runs failed jobs again or bisects, and closes it when the branch is green or holds a revert. Before, it closed the issue at each rerun and filed another when the rerun failed: [Issues for a person](https://cutter.setdef.com/docs/v1.1/docs/reference/build-cop_md.html#issues-for-a-person).
+- When Cutter finds your version files, it leaves out one that is a symbolic link, such as a `version.rb` that points at another file. It doesn't write through a link, so before, each run that had a version to write filed an issue in place of releasing: [Files Cutter finds](https://cutter.setdef.com/docs/v1.1/docs/reference/release_md.html#files-cutter-finds).
+- At a release's tag, the examples in the README and the pages under `docs/` pin that release. At v1.0.0's, they pin v0.10.26. The examples pin Cutter at its release's tag, such as `setdef/Cutter/.github/workflows/release.yml@v1.0.0`, which GitHub lets nobody move, since the release is immutable. Workflows that pin a commit's full SHA work as before. For v0.9.3 and earlier releases, whose tags can be moved, keep the full SHA: [Pinning Cutter](https://cutter.setdef.com/docs/v1.1/docs/reference/README_md.html#pinning-cutter).
+- `cutter init` pins the jobs it shows at the tag of the release it came from, as the pages do, in place of the commit's SHA. In the settings file it writes, the address of the JSON Schema has the release's tag too, unless your workflows pin a commit: [What `cutter init` writes](https://cutter.setdef.com/docs/v1.1/docs/reference/cli_md.html#what-cutter-init-writes).
 
 ## [1.0.0] - 2026-12-26
 
@@ -408,8 +412,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Cutter reads a settings file of up to 512 KiB, up from 64 KiB, so a repository with hundreds of `version-files` declarations fits in one: [The settings file](docs/reference/release.md#the-settings-file). `cutter lint` of the same release accepts the same sizes.
-- Cutter's jobs in your runs use the default Ruby of [outfit-rb/builds 1.0.0](https://github.com/outfit-rb/builds/releases/tag/v1.0.0), in place of 0.5.4's. It is Ruby 4.1.0, as before. A [`record-command`](docs/reference/release.md#record-command) can call `String#crypt`, which raised `NotImplementedError` in 0.5.4's.
+- Cutter reads a settings file of up to 512 KiB, up from 64 KiB, so a repository with hundreds of `version-files` declarations fits in one: [The settings file](https://cutter.setdef.com/docs/v0.10/docs/reference/release_md.html#the-settings-file). `cutter lint` of the same release accepts the same sizes.
+- Cutter's jobs in your runs use the default Ruby of [outfit-rb/builds 1.0.0](https://github.com/outfit-rb/builds/releases/tag/v1.0.0), in place of 0.5.4's. It is Ruby 4.1.0, as before. A [`record-command`](https://cutter.setdef.com/docs/v0.10/docs/reference/release_md.html#record-command) can call `String#crypt`, which raised `NotImplementedError` in 0.5.4's.
 
 ### Fixed
 
@@ -419,139 +423,139 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Cutter's jobs in your runs use Ruby 4.1.0, in place of 4.0.9: the default Ruby of [outfit-rb/builds](https://github.com/outfit-rb/builds/releases/tag/v0.5.4). Each job downloads it from that release, and doesn't unpack an archive whose SHA-256 isn't the one in the commit of Cutter you pin. A `record-command` finds this Ruby first on its `PATH`, so a command that runs `ruby`, `gem`, or `bundle` runs 4.1.0: [`record-command`](docs/reference/release.md#record-command).
+- Cutter's jobs in your runs use Ruby 4.1.0, in place of 4.0.9: the default Ruby of [outfit-rb/builds](https://github.com/outfit-rb/builds/releases/tag/v0.5.4). Each job downloads it from that release, and doesn't unpack an archive whose SHA-256 isn't the one in the commit of Cutter you pin. A `record-command` finds this Ruby first on its `PATH`, so a command that runs `ruby`, `gem`, or `bundle` runs 4.1.0: [`record-command`](https://cutter.setdef.com/docs/v0.10/docs/reference/release_md.html#record-command).
 
 ## [0.10.24] - 2026-12-25
 
 ### Fixed
 
-- The changelog of a release branch keeps the release the branch was cut at. Recording the first patch, such as `v1.0.1` on `release/1.0`, writes the dated section and the link of `v1.0.0` too, where before its entries left `## [Unreleased]` and no section listed them. In a branch whose first patch is recorded already, add the section by hand: [The record commit](docs/reference/release.md#the-record-commit).
+- The changelog of a release branch keeps the release the branch was cut at. Recording the first patch, such as `v1.0.1` on `release/1.0`, writes the dated section and the link of `v1.0.0` too, where before its entries left `## [Unreleased]` and no section listed them. In a branch whose first patch is recorded already, add the section by hand: [The record commit](https://cutter.setdef.com/docs/v0.10/docs/reference/release_md.html#the-record-commit).
 
 ## [0.10.23] - 2026-12-25
 
 ### Fixed
 
-- A `version-files` entry of `kind: Gemfile.lock` no longer holds every release when the `Gemfile.lock` has no `CHECKSUMS` section, as an older Bundler writes one. Cutter writes the version into the gem's line under `PATH`: [Version files](docs/reference/release.md#version-files).
-- `cutter lint` reports a tracked `Gemfile.lock` that locks a gem whose version file `version-files` lists, when no entry there writes it. Without the entry, Bundler refuses to install once Cutter raises the version: [`cutter lint`](docs/reference/cli.md#cutter-lint).
-- The run for trunk of the commit you tag `v1.0.0` no longer warns that a later commit's run releases its changes when the run for the tag has already published 1.0.0. It names 1.0.0 as the commit's version, in the `version` outputs too, and says that the run for the tag releases it or that GitHub has published it: [Release 1.0.0](docs/how-to/release-1.0.md#release-100).
-- A patch released from an older line, such as `v1.0.1` after `v1.1.1`, no longer becomes GitHub's latest release, so links to `releases/latest` keep downloading your highest version. When such a patch is marked as the latest already, edit your highest release on GitHub and select **Set as latest release**: [GitHub's latest release](docs/reference/release.md#githubs-latest-release).
+- A `version-files` entry of `kind: Gemfile.lock` no longer holds every release when the `Gemfile.lock` has no `CHECKSUMS` section, as an older Bundler writes one. Cutter writes the version into the gem's line under `PATH`: [Version files](https://cutter.setdef.com/docs/v0.10/docs/reference/release_md.html#version-files).
+- `cutter lint` reports a tracked `Gemfile.lock` that locks a gem whose version file `version-files` lists, when no entry there writes it. Without the entry, Bundler refuses to install once Cutter raises the version: [`cutter lint`](https://cutter.setdef.com/docs/v0.10/docs/reference/cli_md.html#cutter-lint).
+- The run for trunk of the commit you tag `v1.0.0` no longer warns that a later commit's run releases its changes when the run for the tag has already published 1.0.0. It names 1.0.0 as the commit's version, in the `version` outputs too, and says that the run for the tag releases it or that GitHub has published it: [Release 1.0.0](https://cutter.setdef.com/docs/v0.10/docs/how-to/release-1_0_md.html#release-100).
+- A patch released from an older line, such as `v1.0.1` after `v1.1.1`, no longer becomes GitHub's latest release, so links to `releases/latest` keep downloading your highest version. When such a patch is marked as the latest already, edit your highest release on GitHub and select **Set as latest release**: [GitHub's latest release](https://cutter.setdef.com/docs/v0.10/docs/reference/release_md.html#githubs-latest-release).
 
 ## [0.10.22] - 2026-12-25
 
 ### Fixed
 
-- A CI workflow that also runs for `pull_request` no longer turns pull requests red. The `version` and `release` jobs pass with a notice there, and do nothing: [Calling it](docs/reference/release.md#calling-it).
+- A CI workflow that also runs for `pull_request` no longer turns pull requests red. The `version` and `release` jobs pass with a notice there, and do nothing: [Calling it](https://cutter.setdef.com/docs/v0.10/docs/reference/release_md.html#calling-it).
 
 ## [0.10.21] - 2026-12-23
 
 ### Fixed
 
-- The build cop no longer reverts a commit for a job that was canceled, such as one that GitHub canceled because another job of its matrix failed. It judges a commit only by the jobs that failed. When such a job is canceled on a commit's `bisect/` branch, the build cop runs the failed jobs again, and reports the run when the job is canceled in all 3 attempts. A job that runs past its `timeout-minutes` counts as canceled too, so set the limit on the step that may hang: [What it needs from your CI](docs/reference/build-cop.md#what-it-needs-from-your-ci).
-- A connection that GitHub or the network drops, a TLS error, or an answer that is cut off or isn't HTTP now counts as a failed request, as a timeout does. A run for a branch warns and succeeds, a later run releases the changes, and no step ends with a Ruby backtrace for it: [When GitHub fails a run for a branch](docs/reference/release.md#when-github-fails-a-run-for-a-branch).
+- The build cop no longer reverts a commit for a job that was canceled, such as one that GitHub canceled because another job of its matrix failed. It judges a commit only by the jobs that failed. When such a job is canceled on a commit's `bisect/` branch, the build cop runs the failed jobs again, and reports the run when the job is canceled in all 3 attempts. A job that runs past its `timeout-minutes` counts as canceled too, so set the limit on the step that may hang: [What it needs from your CI](https://cutter.setdef.com/docs/v0.10/docs/reference/build-cop_md.html#what-it-needs-from-your-ci).
+- A connection that GitHub or the network drops, a TLS error, or an answer that is cut off or isn't HTTP now counts as a failed request, as a timeout does. A run for a branch warns and succeeds, a later run releases the changes, and no step ends with a Ruby backtrace for it: [When GitHub fails a run for a branch](https://cutter.setdef.com/docs/v0.10/docs/reference/release_md.html#when-github-fails-a-run-for-a-branch).
 
 ## [0.10.20] - 2026-12-23
 
 ### Fixed
 
-- An entry that git puts under a dated section, when you rebase or merge its commit over the one in which Cutter dated a release, is no longer lost. The next release lists it when its commit changed more than documentation, and otherwise a run for the branch warns and files an issue that quotes it: [An entry added under a dated section](docs/explanation/versions.md#an-entry-added-under-a-dated-section).
-- The build cop no longer reverts the last commit of a batch for a failure that no trial showed. It counts a commit as passing only when the jobs that failed on the branch ran on its `bisect/` branch, and it tries the last commit too when every commit before it passes. When GitHub skipped such a job there, or the last commit passes, it reverts nothing and reports the run: [Bisecting a batch](docs/reference/build-cop.md#bisecting-a-batch).
-- A failed request to GitHub, or a failed git command, no longer fails the release job in a run for a branch, so the build cop doesn't revert a commit for it. The job warns and succeeds, and a later run releases the changes. When GitHub refuses every run, or failed the run after it tagged the commit, the run files an issue: [When GitHub fails a run for a branch](docs/reference/release.md#when-github-fails-a-run-for-a-branch).
+- An entry that git puts under a dated section, when you rebase or merge its commit over the one in which Cutter dated a release, is no longer lost. The next release lists it when its commit changed more than documentation, and otherwise a run for the branch warns and files an issue that quotes it: [An entry added under a dated section](https://cutter.setdef.com/docs/v0.10/docs/explanation/versions_md.html#an-entry-added-under-a-dated-section).
+- The build cop no longer reverts the last commit of a batch for a failure that no trial showed. It counts a commit as passing only when the jobs that failed on the branch ran on its `bisect/` branch, and it tries the last commit too when every commit before it passes. When GitHub skipped such a job there, or the last commit passes, it reverts nothing and reports the run: [Bisecting a batch](https://cutter.setdef.com/docs/v0.10/docs/reference/build-cop_md.html#bisecting-a-batch).
+- A failed request to GitHub, or a failed git command, no longer fails the release job in a run for a branch, so the build cop doesn't revert a commit for it. The job warns and succeeds, and a later run releases the changes. When GitHub refuses every run, or failed the run after it tagged the commit, the run files an issue: [When GitHub fails a run for a branch](https://cutter.setdef.com/docs/v0.10/docs/reference/release_md.html#when-github-fails-a-run-for-a-branch).
 
 ## [0.10.19] - 2026-12-23
 
 ### Fixed
 
-- The build cop reverts a commit whose lines have a later commit's lines right beside them, such as a changelog entry with the next commit's entry below it. The revert takes out the lines the commit added and keeps every later line. Before, it reported the conflict and left the branch red for a person: [A revert beside later lines](docs/reference/build-cop.md#a-revert-beside-later-lines).
+- The build cop reverts a commit whose lines have a later commit's lines right beside them, such as a changelog entry with the next commit's entry below it. The revert takes out the lines the commit added and keeps every later line. Before, it reported the conflict and left the branch red for a person: [A revert beside later lines](https://cutter.setdef.com/docs/v0.10/docs/reference/build-cop_md.html#a-revert-beside-later-lines).
 
 ## [0.10.18] - 2026-12-23
 
 ### Fixed
 
-- The build cop starts your CI workflow, or your per-push workflow, on the tip of a branch that holds a revert when no run of it tests the tip. GitHub can create the run the build cop asks for after its revert at the commit before it, so before, the revert stayed untested until your next push: [What a run does](docs/reference/build-cop.md#what-a-run-does).
+- The build cop starts your CI workflow, or your per-push workflow, on the tip of a branch that holds a revert when no run of it tests the tip. GitHub can create the run the build cop asks for after its revert at the commit before it, so before, the revert stayed untested until your next push: [What a run does](https://cutter.setdef.com/docs/v0.10/docs/reference/build-cop_md.html#what-a-run-does).
 
 ## [0.10.17] - 2026-12-23
 
 ### Fixed
 
-- While `v1.0.0` is tagged on your branch and GitHub has no published release of it, a run for the branch releases nothing, and doesn't write a version commit: its notice says which tag it waits for. Before, the run for a later commit released what 1.0.0 lists as `v1.1.0`, or as `v2.0.0`: [A `v1.0.0` tag with no release](docs/reference/release.md#a-v100-tag-with-no-release).
+- While `v1.0.0` is tagged on your branch and GitHub has no published release of it, a run for the branch releases nothing, and doesn't write a version commit: its notice says which tag it waits for. Before, the run for a later commit released what 1.0.0 lists as `v1.1.0`, or as `v2.0.0`: [A `v1.0.0` tag with no release](https://cutter.setdef.com/docs/v0.10/docs/reference/release_md.html#a-v100-tag-with-no-release).
 
 ## [0.10.16] - 2026-12-23
 
 ### Changed
 
-- The build cop runs a run whose failed jobs never got a runner again until the run is 24 hours old, or has had GitHub's limit of 50 reruns, and only then reports it. Before, it reported the run after two reruns: [What a run does](docs/reference/build-cop.md#what-a-run-does).
+- The build cop runs a run whose failed jobs never got a runner again until the run is 24 hours old, or has had GitHub's limit of 50 reruns, and only then reports it. Before, it reported the run after two reruns: [What a run does](https://cutter.setdef.com/docs/v0.10/docs/reference/build-cop_md.html#what-a-run-does).
 
 ## [0.10.15] - 2026-12-23
 
 ### Fixed
 
-- The record commit leaves an entry that states a change made after the release's tagged commit under `## [Unreleased]`, so the next release lists it, also when the entry took the place of one the release listed: a new entry written where a revert took one out, or an entry changed with the code it describes, such as one for a pin that moved again. An entry that was only reworded since the tagged commit, by commits that change documentation alone, still goes with the release, and the run's summary and a warning name it. Before, Cutter took any entry in the place of a released one for that one reworded, so the change left `## [Unreleased]` and no release listed it: [An entry reworded after its release](docs/explanation/versions.md#an-entry-reworded-after-its-release).
+- The record commit leaves an entry that states a change made after the release's tagged commit under `## [Unreleased]`, so the next release lists it, also when the entry took the place of one the release listed: a new entry written where a revert took one out, or an entry changed with the code it describes, such as one for a pin that moved again. An entry that was only reworded since the tagged commit, by commits that change documentation alone, still goes with the release, and the run's summary and a warning name it. Before, Cutter took any entry in the place of a released one for that one reworded, so the change left `## [Unreleased]` and no release listed it: [An entry reworded after its release](https://cutter.setdef.com/docs/v0.10/docs/explanation/versions_md.html#an-entry-reworded-after-its-release).
 
 ## [0.10.14] - 2026-12-23
 
 ### Fixed
 
-- The build cop's watch keeps following a run when GitHub answers with a status of 5xx or 429, or doesn't answer: it asks again a minute later, within its 50 minutes. Before, it stopped at the first such answer and left the run to the build cop's schedule: [Watching the runs it started](docs/reference/build-cop.md#watching-the-runs-it-started).
-- A run for trunk or a release branch whose version files state an older version, while the branch's tip states the one it previews, starts your CI workflow on the tip when the tip has no run. GitHub can create the run Cutter asks for after a version commit at the commit before it, so before, the release waited for your next push: [The version commit](docs/reference/release.md#the-version-commit).
+- The build cop's watch keeps following a run when GitHub answers with a status of 5xx or 429, or doesn't answer: it asks again a minute later, within its 50 minutes. Before, it stopped at the first such answer and left the run to the build cop's schedule: [Watching the runs it started](https://cutter.setdef.com/docs/v0.10/docs/reference/build-cop_md.html#watching-the-runs-it-started).
+- A run for trunk or a release branch whose version files state an older version, while the branch's tip states the one it previews, starts your CI workflow on the tip when the tip has no run. GitHub can create the run Cutter asks for after a version commit at the commit before it, so before, the release waited for your next push: [The version commit](https://cutter.setdef.com/docs/v0.10/docs/reference/release_md.html#the-version-commit).
 
 ## [0.10.13] - 2026-12-10
 
 ### Fixed
 
-- A run for trunk or a release branch at a commit that holds a tag GitHub has published, such as a pre-release Cutter released there or `v1.0.0` you pushed, names that tag as the commit's release, in its summary, its outputs, and the version workflow's `version` output. It records that release where no run has, and otherwise says `GitHub has published v2.0.0-beta.1, and its record is finished.` Before, such a run held with a notice that the run for that tag releases it, and at a pre-release's commit it named the next pre-release: [Releasing a commit with no tag pushed](docs/reference/release.md#releasing-a-commit-with-no-tag-pushed).
+- A run for trunk or a release branch at a commit that holds a tag GitHub has published, such as a pre-release Cutter released there or `v1.0.0` you pushed, names that tag as the commit's release, in its summary, its outputs, and the version workflow's `version` output. It records that release where no run has, and otherwise says `GitHub has published v2.0.0-beta.1, and its record is finished.` Before, such a run held with a notice that the run for that tag releases it, and at a pre-release's commit it named the next pre-release: [Releasing a commit with no tag pushed](https://cutter.setdef.com/docs/v0.10/docs/reference/release_md.html#releasing-a-commit-with-no-tag-pushed).
 
 ## [0.10.12] - 2026-12-10
 
 ### Fixed
 
-- A run for trunk or a release branch at a commit that holds another tag GitHub has no release of, such as `v1.0.0` you pushed, says that a later commit's run releases the commit's changes if the run for that tag stops. Before, it said only that the run for that tag releases the commit, which is false once that run has stopped: [Releasing a commit with no tag pushed](docs/reference/release.md#releasing-a-commit-with-no-tag-pushed).
+- A run for trunk or a release branch at a commit that holds another tag GitHub has no release of, such as `v1.0.0` you pushed, says that a later commit's run releases the commit's changes if the run for that tag stops. Before, it said only that the run for that tag releases the commit, which is false once that run has stopped: [Releasing a commit with no tag pushed](https://cutter.setdef.com/docs/v0.10/docs/reference/release_md.html#releasing-a-commit-with-no-tag-pushed).
 
 ## [0.10.11] - 2026-12-10
 
 ### Fixed
 
-- A run for a branch whose version file states a version Cutter can't read, such as `1.02.0`, says which versions Cutter reads: three numbers, none with a leading zero, or a pre-release of the form it makes, in the file's spelling. Before, it said that the version isn't three numbers, which `1.02.0` is: [What a run says](docs/reference/release.md#what-a-run-says).
+- A run for a branch whose version file states a version Cutter can't read, such as `1.02.0`, says which versions Cutter reads: three numbers, none with a leading zero, or a pre-release of the form it makes, in the file's spelling. Before, it said that the version isn't three numbers, which `1.02.0` is: [What a run says](https://cutter.setdef.com/docs/v0.10/docs/reference/release_md.html#what-a-run-says).
 
 ## [0.10.10] - 2026-12-10
 
 ### Fixed
 
-- With `breaking: pre-release`, a pre-release's tag that you push no longer holds back the run for trunk at its commit, or at any commit before it, with a notice that the run for that tag releases it: Cutter doesn't release such a tag. The tag still uses its number up, so the run for trunk at its commit releases the next pre-release: [`breaking`](docs/reference/release.md#breaking).
+- With `breaking: pre-release`, a pre-release's tag that you push no longer holds back the run for trunk at its commit, or at any commit before it, with a notice that the run for that tag releases it: Cutter doesn't release such a tag. The tag still uses its number up, so the run for trunk at its commit releases the next pre-release: [`breaking`](https://cutter.setdef.com/docs/v0.10/docs/reference/release_md.html#breaking).
 
 ## [0.10.9] - 2026-12-10
 
 ### Added
 
-- `breaking: pre-release` in `.config/cutter.yml` releases pre-releases toward a new major version from 1.0.0 on. A passing run for trunk whose changelog calls for 2.0.0 releases `v2.0.0-beta.1`, then `v2.0.0-beta.2` for the next run with new entries. GitHub marks each as a prerelease, so it is never your latest release. Cutter records none of them, moves no `stable` for them, and carries their fixes onto your release lines. You release 2.0.0 by pushing its tag, and its notes list every entry since your last release without a prerelease part. Each pre-release's version is written into your version files as each kind's tool writes it, such as `2.0.0.pre.beta.1` for a gem, and the RubyGems workflow pushes its gems: [`breaking`](docs/reference/release.md#breaking).
+- `breaking: pre-release` in `.config/cutter.yml` releases pre-releases toward a new major version from 1.0.0 on. A passing run for trunk whose changelog calls for 2.0.0 releases `v2.0.0-beta.1`, then `v2.0.0-beta.2` for the next run with new entries. GitHub marks each as a prerelease, so it is never your latest release. Cutter records none of them, moves no `stable` for them, and carries their fixes onto your release lines. You release 2.0.0 by pushing its tag, and its notes list every entry since your last release without a prerelease part. Each pre-release's version is written into your version files as each kind's tool writes it, such as `2.0.0.pre.beta.1` for a gem, and the RubyGems workflow pushes its gems: [`breaking`](https://cutter.setdef.com/docs/v0.10/docs/reference/release_md.html#breaking).
 
 ## [0.10.8] - 2026-12-10
 
 ### Fixed
 
-- The build cop treats a commit whose 3,000 files GitHub lists, with no workflow file among them, as one that may change a workflow file, since GitHub lists no more than 3,000 files of a commit and doesn't say when it left some out. It reverts such a commit, or bisects a batch that holds one, with your GitHub App's token where you gave one, and reports it where you gave none, as it does for a commit that changes a workflow file. Before, it tried the run's token for such a commit, which GitHub refuses when the commit does change one: [What it never reverts](docs/reference/build-cop.md#what-it-never-reverts).
+- The build cop treats a commit whose 3,000 files GitHub lists, with no workflow file among them, as one that may change a workflow file, since GitHub lists no more than 3,000 files of a commit and doesn't say when it left some out. It reverts such a commit, or bisects a batch that holds one, with your GitHub App's token where you gave one, and reports it where you gave none, as it does for a commit that changes a workflow file. Before, it tried the run's token for such a commit, which GitHub refuses when the commit does change one: [What it never reverts](https://cutter.setdef.com/docs/v0.10/docs/reference/build-cop_md.html#what-it-never-reverts).
 
 ## [0.10.7] - 2026-12-10
 
 ### Added
 
-- The proven-commit workflow has a third output, `kind`: `version` for a proven version commit, `record` for a proven record commit, and empty when `proven` is `false`. A job that takes the parent's files can build again on a version commit, whose parent's tree states the version before: [The proven-commit workflow](docs/reference/proven.md).
+- The proven-commit workflow has a third output, `kind`: `version` for a proven version commit, `record` for a proven record commit, and empty when `proven` is `false`. A job that takes the parent's files can build again on a version commit, whose parent's tree states the version before: [The proven-commit workflow](https://cutter.setdef.com/docs/v0.10/docs/reference/proven_md.html).
 
 ### Fixed
 
-- An entry that gains the `**Breaking:**` marker, or moves under a heading whose change is higher, after a release's tagged commit is a new entry: the record commit leaves it under `## [Unreleased]`, and the next release takes the version it calls for. Cutter counted such an entry as the release's, reworded, and took it out with the release's entries, so the change it now describes got no version and left `## [Unreleased]`: [How Cutter picks a version](docs/explanation/versions.md#the-release-before-it).
+- An entry that gains the `**Breaking:**` marker, or moves under a heading whose change is higher, after a release's tagged commit is a new entry: the record commit leaves it under `## [Unreleased]`, and the next release takes the version it calls for. Cutter counted such an entry as the release's, reworded, and took it out with the release's entries, so the change it now describes got no version and left `## [Unreleased]`: [How Cutter picks a version](https://cutter.setdef.com/docs/v0.10/docs/explanation/versions_md.html#the-release-before-it).
 
 ## [0.10.6] - 2026-12-10
 
 ### Changed
 
-- The proven-commit workflow counts a job of the parent's run that an `if:` skipped as passed, where it counted it as not passed. A version commit of a project with a job that runs only when the run published, such as one that pushes gems, now proves nothing new: [The proven-commit workflow](docs/reference/proven.md).
+- The proven-commit workflow counts a job of the parent's run that an `if:` skipped as passed, where it counted it as not passed. A version commit of a project with a job that runs only when the run published, such as one that pushes gems, now proves nothing new: [The proven-commit workflow](https://cutter.setdef.com/docs/v0.10/docs/reference/proven_md.html).
 
 ## [0.10.5] - 2026-12-10
 
 ### Added
 
-- The proven-commit workflow, `proven.yml`, which a job early in your CI workflow calls: on a version commit or a record commit that Cutter wrote, which changes nothing the run of its parent proved, it sets `proven` to `true` and `run-id` to that run's ID, so that your jobs skip their work and take that run's files, and on every other commit `proven` is `false`. Cutter checks what the commit changes and that the parent's run passed every job, and answers `false` with a notice whenever it can't tell. Callers that don't call it see no change: [The proven-commit workflow](docs/reference/proven.md).
-- The `tags-without-v` setting of `.config/cutter.yml`: with `true`, Cutter reads and makes your tags as the version alone, such as `0.4.0`, or a package's tag prefix and the version, such as `invoice/0.4.0`, in place of `v0.4.0`. It defaults to `false`, which keeps the tags you have, `cutter lint` and the schema check it, and `cutter init --force` keeps it: [`tags-without-v`](docs/reference/release.md#tags-without-v).
+- The proven-commit workflow, `proven.yml`, which a job early in your CI workflow calls: on a version commit or a record commit that Cutter wrote, which changes nothing the run of its parent proved, it sets `proven` to `true` and `run-id` to that run's ID, so that your jobs skip their work and take that run's files, and on every other commit `proven` is `false`. Cutter checks what the commit changes and that the parent's run passed every job, and answers `false` with a notice whenever it can't tell. Callers that don't call it see no change: [The proven-commit workflow](https://cutter.setdef.com/docs/v0.10/docs/reference/proven_md.html).
+- The `tags-without-v` setting of `.config/cutter.yml`: with `true`, Cutter reads and makes your tags as the version alone, such as `0.4.0`, or a package's tag prefix and the version, such as `invoice/0.4.0`, in place of `v0.4.0`. It defaults to `false`, which keeps the tags you have, `cutter lint` and the schema check it, and `cutter init --force` keeps it: [`tags-without-v`](https://cutter.setdef.com/docs/v0.10/docs/reference/release_md.html#tags-without-v).
 
 ### Changed
 
@@ -567,58 +571,58 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- The RubyGems.org workflow, `rubygems.yml`, which a job after your `release` job calls with the `releases` output: for each release after your gem's 1.0.0 that the run published, it pushes each `.gem` file of the GitHub release to RubyGems.org with trusted publishing, so you store no RubyGems.org key. A release it can't push gets an issue, and the job succeeds. Callers that don't call it see no change: [The RubyGems.org workflow](docs/reference/rubygems.md), [Push your gem to RubyGems.org](docs/how-to/push-gems.md).
+- The RubyGems.org workflow, `rubygems.yml`, which a job after your `release` job calls with the `releases` output: for each release after your gem's 1.0.0 that the run published, it pushes each `.gem` file of the GitHub release to RubyGems.org with trusted publishing, so you store no RubyGems.org key. A release it can't push gets an issue, and the job succeeds. Callers that don't call it see no change: [The RubyGems.org workflow](https://cutter.setdef.com/docs/v0.10/docs/reference/rubygems_md.html), [Push your gem to RubyGems.org](https://cutter.setdef.com/docs/v0.10/docs/how-to/push-gems_md.html).
 
 ### Fixed
 
-- For a project whose `.config/cutter.yml` has no `version-files` key, or that has no settings file, Cutter leaves the files that state its version alone again, as 0.10.1 did: a passing run for trunk releases its commit without a version commit before it, and a run for a tag doesn't read them. 0.10.2 found such files, wrote the version into them in a commit of its own while it released nothing from the run's commit, and stopped a run for a tag whose found files stated another version, which broke projects that relied on 0.10.1. To have Cutter keep your files in step, list them: [Version files](docs/reference/release.md#version-files).
-- In a repository of two or more packages, you release each package by pushing its tag again, as with 0.10.1: a passing run for trunk releases none of them, and says in a notice which tag to push, such as `invoice/v0.4.0`. 0.10.2 released each package whose changelog listed something new, with no tag pushed, which broke callers that push each package's tag, and held every package back when a file of the artifact sat under no package's tag prefix: [Release one package of several](docs/how-to/release-packages.md).
+- For a project whose `.config/cutter.yml` has no `version-files` key, or that has no settings file, Cutter leaves the files that state its version alone again, as 0.10.1 did: a passing run for trunk releases its commit without a version commit before it, and a run for a tag doesn't read them. 0.10.2 found such files, wrote the version into them in a commit of its own while it released nothing from the run's commit, and stopped a run for a tag whose found files stated another version, which broke projects that relied on 0.10.1. To have Cutter keep your files in step, list them: [Version files](https://cutter.setdef.com/docs/v0.10/docs/reference/release_md.html#version-files).
+- In a repository of two or more packages, you release each package by pushing its tag again, as with 0.10.1: a passing run for trunk releases none of them, and says in a notice which tag to push, such as `invoice/v0.4.0`. 0.10.2 released each package whose changelog listed something new, with no tag pushed, which broke callers that push each package's tag, and held every package back when a file of the artifact sat under no package's tag prefix: [Release one package of several](https://cutter.setdef.com/docs/v0.10/docs/how-to/release-packages_md.html).
 
 ## [0.10.2] - 2026-12-07 [YANKED]
 
 ### Added
 
-- The version workflow's `versions` output, a JSON object that maps the tag prefix of each package the run names a version for to that version, such as `{"invoice/":"0.4.0","receipt/":"1.3.0"}`, so that in a repository of several packages each package's build reads its own version, as `fromJSON(needs.version.outputs.versions)['invoice/']`, where `version` is empty: [Versions of several packages](docs/reference/version.md#versions-of-several-packages).
-- The release workflow's `releases` output, a JSON object that maps the tag prefix of each release the run published to its `tag`, `version`, and `commit`, or `{}` when it published none, so that a later job reads a package's release as `fromJSON(needs.release.outputs.releases)['invoice/'].version`: [Outputs](docs/reference/release.md#outputs).
-- Cutter finds your version files when `.config/cutter.yml` lists no `version-files`: each `version.rb`, gemspec, `package.json`, `Cargo.toml`, and `pyproject.toml` that states the version of your last release, and the lines of `Gemfile.lock`, `package-lock.json`, `Cargo.lock`, and `uv.lock` that lock them, in your repository or, for a package, under its changelog's folder. The version commit writes them, and a run for a tag checks them, as for files you list. Files that state another version, such as test fixtures, stay as they are, and `version-files: []` keeps no file: [Files Cutter finds](docs/reference/release.md#files-cutter-finds).
+- The version workflow's `versions` output, a JSON object that maps the tag prefix of each package the run names a version for to that version, such as `{"invoice/":"0.4.0","receipt/":"1.3.0"}`, so that in a repository of several packages each package's build reads its own version, as `fromJSON(needs.version.outputs.versions)['invoice/']`, where `version` is empty: [Versions of several packages](https://cutter.setdef.com/docs/v0.10/docs/reference/version_md.html#versions-of-several-packages).
+- The release workflow's `releases` output, a JSON object that maps the tag prefix of each release the run published to its `tag`, `version`, and `commit`, or `{}` when it published none, so that a later job reads a package's release as `fromJSON(needs.release.outputs.releases)['invoice/'].version`: [Outputs](https://cutter.setdef.com/docs/v0.10/docs/reference/release_md.html#outputs).
+- Cutter finds your version files when `.config/cutter.yml` lists no `version-files`: each `version.rb`, gemspec, `package.json`, `Cargo.toml`, and `pyproject.toml` that states the version of your last release, and the lines of `Gemfile.lock`, `package-lock.json`, `Cargo.lock`, and `uv.lock` that lock them, in your repository or, for a package, under its changelog's folder. The version commit writes them, and a run for a tag checks them, as for files you list. Files that state another version, such as test fixtures, stay as they are, and `version-files: []` keeps no file: [Files Cutter finds](https://cutter.setdef.com/docs/v0.10/docs/reference/release_md.html#files-cutter-finds).
 
 ### Changed
 
-- In a repository of two or more packages, a passing run for trunk releases each package whose changelog lists something new, with no tag pushed, where it released none and said to push each package's tag. Each package's release publishes the files in the artifact's folder named by its tag prefix, such as `invoice/`, and a file under no package's prefix holds every package back with a warning, so lay your artifact out by prefix. The `releases` output holds each release, the record step records each in a commit of its own, and a package that something holds back holds back no other. With `release-without-tag: false`, trunk releases nothing, as before: [Several packages from one run](docs/reference/release.md#several-packages-from-one-run).
+- In a repository of two or more packages, a passing run for trunk releases each package whose changelog lists something new, with no tag pushed, where it released none and said to push each package's tag. Each package's release publishes the files in the artifact's folder named by its tag prefix, such as `invoice/`, and a file under no package's prefix holds every package back with a warning, so lay your artifact out by prefix. The `releases` output holds each release, the record step records each in a commit of its own, and a package that something holds back holds back no other. With `release-without-tag: false`, trunk releases nothing, as before: [Several packages from one run](https://cutter.setdef.com/docs/v0.10/docs/reference/release_md.html#several-packages-from-one-run).
 
 ### Fixed
 
 - A push of the build cop's revert, or of the release workflow's carried fixes, that GitHub answers with a status of 401 or 404 is a refusal that a person puts right, as one answered with 403 is: the build cop's run files an issue or fails, and the carry step files the line's `can't take carried fixes` issue. git words those two answers as `Authentication failed for` and `repository not found`, with no status in them, and Cutter took the push for a failure that a later run may not meet, so it only warned in every run.
-- The build cop never reverts the version commit of Cutter's release workflow, `chore: write v0.4.0 into the version files`, of a project or of several packages, as it never reverts the commit that records a release. A reverted version commit came back with the next passing run, and each cycle cost CI runs and a revert. The build cop reports the commit and says that a person puts the cause right, in the `version-files` declarations or in what the version broke: [What it never reverts](docs/reference/build-cop.md#what-it-never-reverts).
+- The build cop never reverts the version commit of Cutter's release workflow, `chore: write v0.4.0 into the version files`, of a project or of several packages, as it never reverts the commit that records a release. A reverted version commit came back with the next passing run, and each cycle cost CI runs and a revert. The build cop reports the commit and says that a person puts the cause right, in the `version-files` declarations or in what the version broke: [What it never reverts](https://cutter.setdef.com/docs/v0.10/docs/reference/build-cop_md.html#what-it-never-reverts).
 
 ## [0.10.1] - 2026-12-05
 
 ### Added
 
-- The kinds `Gemfile.lock`, `Cargo.lock`, `uv.lock`, and `package-lock.json` in `version-files`, for the lockfiles that state your package's own version, which Bundler, Cargo, and uv refuse to install from once the manifest's version moves without them. `Gemfile.lock`, `Cargo.lock`, and `uv.lock` take the `name` of your package, such as `{path: Cargo.lock, kind: Cargo.lock, name: invoice}`, and Cutter writes its lines alone: `Gemfile.lock`'s under `PATH` and `CHECKSUMS`, and `package-lock.json`'s first `"version"` and the one in its `""` entry: [Declarations](docs/reference/release.md#declarations).
+- The kinds `Gemfile.lock`, `Cargo.lock`, `uv.lock`, and `package-lock.json` in `version-files`, for the lockfiles that state your package's own version, which Bundler, Cargo, and uv refuse to install from once the manifest's version moves without them. `Gemfile.lock`, `Cargo.lock`, and `uv.lock` take the `name` of your package, such as `{path: Cargo.lock, kind: Cargo.lock, name: invoice}`, and Cutter writes its lines alone: `Gemfile.lock`'s under `PATH` and `CHECKSUMS`, and `package-lock.json`'s first `"version"` and the one in its `""` entry: [Declarations](https://cutter.setdef.com/docs/v0.10/docs/reference/release_md.html#declarations).
 
 ### Changed
 
-- A version file's `below` text matches a line that starts with it after the spaces and tabs that indent the line, and the search below it ends at the next line indented as that one that starts with the text's first character, so `below: '"": {'` looks inside that object of a JSON file. Where 0.10.0 compared `below` with the line's very start, an indented line now matches too; a `below` that starts unindented ends where it did: [Declarations](docs/reference/release.md#declarations).
+- A version file's `below` text matches a line that starts with it after the spaces and tabs that indent the line, and the search below it ends at the next line indented as that one that starts with the text's first character, so `below: '"": {'` looks inside that object of a JSON file. Where 0.10.0 compared `below` with the line's very start, an indented line now matches too; a `below` that starts unindented ends where it did: [Declarations](https://cutter.setdef.com/docs/v0.10/docs/reference/release_md.html#declarations).
 
 ## [0.10.0] - 2026-12-05
 
 ### Changed
 
-- **Breaking:** From 1.0.0 on, a project with no `backports` mapping in `.config/cutter.yml`, or no settings file, gets fixes carried onto its older release lines by a default policy, where 0.7.0 through 0.9.3 carried none: a fixed fix goes to the newest line, and a security fix to the newest line of each of the two newest major versions. A `backports` mapping that leaves out `fixed` or `security` gives that kind its default rules, and `end-of-life` caps the default rules too. To carry a kind nowhere, give it an empty list: `backports: {fixed: [], security: []}` turns carrying off. Nothing changes below 1.0.0: [The default policy](docs/reference/release.md#the-default-policy).
+- **Breaking:** From 1.0.0 on, a project with no `backports` mapping in `.config/cutter.yml`, or no settings file, gets fixes carried onto its older release lines by a default policy, where 0.7.0 through 0.9.3 carried none: a fixed fix goes to the newest line, and a security fix to the newest line of each of the two newest major versions. A `backports` mapping that leaves out `fixed` or `security` gives that kind its default rules, and `end-of-life` caps the default rules too. To carry a kind nowhere, give it an empty list: `backports: {fixed: [], security: []}` turns carrying off. Nothing changes below 1.0.0: [The default policy](https://cutter.setdef.com/docs/v0.10/docs/reference/release_md.html#the-default-policy).
 
 ## [0.9.3] - 2026-12-05
 
 ### Deprecated
 
-- The `changelog`, `packages`, `record-command`, `title`, and `release-without-tag` inputs of the release workflow, and the `changelog` and `packages` inputs of the version workflow, are deprecated, and a later major version will remove them. Give those settings once, in `.config/cutter.yml`, which both workflows read; `cutter init` writes the file from your workflows' inputs. A run whose inputs give any of them a value other than its default says so in a notice and in the run's summary, once. The input is read as before: [Deprecated settings](docs/reference/release.md#deprecated-settings).
-- `record-command`, as an input and as a key of `.config/cutter.yml`, is deprecated, and a later major version will remove it. `version-files` keeps your project's version files in step before the tag, with no command to run. A run with a record command says so in a notice and in the run's summary, once: [Version files](docs/reference/release.md#version-files).
+- The `changelog`, `packages`, `record-command`, `title`, and `release-without-tag` inputs of the release workflow, and the `changelog` and `packages` inputs of the version workflow, are deprecated, and a later major version will remove them. Give those settings once, in `.config/cutter.yml`, which both workflows read; `cutter init` writes the file from your workflows' inputs. A run whose inputs give any of them a value other than its default says so in a notice and in the run's summary, once. The input is read as before: [Deprecated settings](https://cutter.setdef.com/docs/v0.9/docs/reference/release_md.html#deprecated-settings).
+- `record-command`, as an input and as a key of `.config/cutter.yml`, is deprecated, and a later major version will remove it. `version-files` keeps your project's version files in step before the tag, with no command to run. A run with a record command says so in a notice and in the run's summary, once: [Version files](https://cutter.setdef.com/docs/v0.9/docs/reference/release_md.html#version-files).
 
 ## [0.9.2] - 2026-12-05
 
 ### Added
 
-- `version-files` in `.config/cutter.yml` lists the files that state your project's version, at the top level for one project and in each entry of `packages` for a package, each by a `kind` Cutter knows (`version.rb`, `gemspec`, `package.json`, `Cargo.toml`, `pyproject.toml`) or by the literal text before and after the version on its line, with an optional line to look below. A passing run for trunk or a release branch that would release a version these files don't state writes it into them in a commit of its own, `chore: write v0.4.0 into the version files`, and releases nothing, and the run of that commit releases the version, so the tree of each tag states the version it is tagged as. Cutter changes no other byte of the files, and runs none of your code to write them: [Version files](docs/reference/release.md#version-files).
+- `version-files` in `.config/cutter.yml` lists the files that state your project's version, at the top level for one project and in each entry of `packages` for a package, each by a `kind` Cutter knows (`version.rb`, `gemspec`, `package.json`, `Cargo.toml`, `pyproject.toml`) or by the literal text before and after the version on its line, with an optional line to look below. A passing run for trunk or a release branch that would release a version these files don't state writes it into them in a commit of its own, `chore: write v0.4.0 into the version files`, and releases nothing, and the run of that commit releases the version, so the tree of each tag states the version it is tagged as. Cutter changes no other byte of the files, and runs none of your code to write them: [Version files](https://cutter.setdef.com/docs/v0.9/docs/reference/release_md.html#version-files).
 - `cutter init --force` keeps the `version-files` of each package it writes, from the replaced file's entry with the same `prefix`, beside the top-level `version-files` it keeps as it keeps `backports`.
 
 ### Changed
@@ -659,7 +663,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Each release publishes Cutter's command line, `cutter`, as an archive for Linux on x86-64 and on ARM64, macOS on Apple silicon, and Windows on x64, each with the Ruby it runs on, so it needs no Ruby installed. `cutter lint` checks `.config/cutter.yml`, and each changelog it lists, by the rules Cutter's workflows apply to them, before you push. `cutter init` writes `.config/cutter.yml` from the inputs your workflows give Cutter's, and lists the inputs to delete, or the jobs to add. [Get the command line](docs/how-to/get-cutter.md) shows how to download and check it, and [The command line](docs/reference/cli.md) gives every command, option, exit status, and JSON document.
+- Each release publishes Cutter's command line, `cutter`, as an archive for Linux on x86-64 and on ARM64, macOS on Apple silicon, and Windows on x64, each with the Ruby it runs on, so it needs no Ruby installed. `cutter lint` checks `.config/cutter.yml`, and each changelog it lists, by the rules Cutter's workflows apply to them, before you push. `cutter init` writes `.config/cutter.yml` from the inputs your workflows give Cutter's, and lists the inputs to delete, or the jobs to add. [Get the command line](https://cutter.setdef.com/docs/v0.8/docs/how-to/get-cutter_md.html) shows how to download and check it, and [The command line](https://cutter.setdef.com/docs/v0.8/docs/reference/cli_md.html) gives every command, option, exit status, and JSON document.
 
 ## [0.8.3] - 2026-12-04
 
@@ -758,7 +762,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The build cop's `watch` job closes the `build-cop watch` issue only when it starts your build cop workflow, so the issue stays open until a start succeeds. A watch that finds no run to watch closed it, though it started nothing and so learned nothing about the start GitHub refused, and the schedule's run of the build cop has such a watch every half hour.
-- The `build-cop watch` issue no longer says to set `watch: false`. A skipped `watch` job closes nothing, so that advice left the issue open until you closed it. Turning `watch` or `revert` off leaves an open issue of Cutter's open for you to close, as [Issues for a person](docs/reference/build-cop.md#issues-for-a-person) says.
+- The `build-cop watch` issue no longer says to set `watch: false`. A skipped `watch` job closes nothing, so that advice left the issue open until you closed it. Turning `watch` or `revert` off leaves an open issue of Cutter's open for you to close, as [Issues for a person](https://cutter.setdef.com/docs/v0.4/docs/reference/build-cop_md.html#issues-for-a-person) says.
 - With `revert: true`, the `watch` job files no issue for a `days` input it can't read, where it filed `build-cop watch`. The `build-cop` job reads the input first and files `build-cop setup` for it, which is the one issue for it. The `watch` job still writes the error annotation and the reason in its summary, and now succeeds, as the `build-cop` job does.
 
 ### Fixed
@@ -800,7 +804,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- The release job writes each line it adds to the run's summary to the job's log too, as plain text, in the same order and with the same words, for a run for a branch and for a tag. A script outside the run, which can't read a summary, reads the lines of the log, such as `4f2a9c1 would release as invoice/v0.4.0` for each package of the `packages` input. A line that holds a name from your repository and could read as a workflow command is written between `::stop-commands::` and its resume lines, so GitHub's runner acts on nothing in it. [The log of a run](docs/reference/release.md#the-log-of-a-run) says what the log holds.
+- The release job writes each line it adds to the run's summary to the job's log too, as plain text, in the same order and with the same words, for a run for a branch and for a tag. A script outside the run, which can't read a summary, reads the lines of the log, such as `4f2a9c1 would release as invoice/v0.4.0` for each package of the `packages` input. A line that holds a name from your repository and could read as a workflow command is written between `::stop-commands::` and its resume lines, so GitHub's runner acts on nothing in it. [The log of a run](https://cutter.setdef.com/docs/v0.4/docs/reference/release_md.html#the-log-of-a-run) says what the log holds.
 
 ### Fixed
 
