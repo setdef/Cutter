@@ -15,7 +15,7 @@ class AppKeyTestCase < InstallationTestCase
   def setup
     super
     stand_in.on("GET /repos/#{TAP}/installation", { "id" => 42 })
-    stand_in.on("POST /app/installations/42/access_tokens", { "token" => CannedApp::TOKEN }, 201)
+    stand_in.on("POST /app/installations/42/access_tokens", CannedApp.token, 201)
   end
 
   private

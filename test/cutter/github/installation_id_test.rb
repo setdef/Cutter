@@ -8,7 +8,7 @@ class GitHubInstallationIdTest < InstallationTestCase
 
   def test_puts_a_positive_integer_in_the_path_of_the_request_for_the_token
     stand_in.on(INSTALLATION, { id: 7 })
-    stand_in.on("POST /app/installations/7/access_tokens", { token: "ghs_seven" }, 201)
+    stand_in.on("POST /app/installations/7/access_tokens", CannedApp.token("ghs_seven"), 201)
 
     assert_equal "ghs_seven", mint
   end

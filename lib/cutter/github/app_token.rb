@@ -2,28 +2,25 @@
 
 require_relative "../concealed"
 require_relative "../credentials"
+require_relative "fresh_token"
 
 module Cutter
   module GitHub
     class AppToken
       include Concealed
 
-      def initialize(app, installation, server_url, step)
+      def initialize(app, installation, server_url, step, clock: Time)
         @app = app
         @installation = installation
         @server_url = server_url
-        @step = step
+        @token = FreshToken.new(installation, step, clock)
       end
 
       def given? = @app.given?
 
       def problem = @app.problem
 
-      def minted
-        # The token is minted when it is first needed, so a run that changes
-        # no workflow file never asks GitHub for one.
-        @minted ||= @installation.mint.tap { @step.mask(it) }
-      end
+      def minted = @token.value
 
       def with(&) = Credentials.new(minted, @server_url).with(&)
 
