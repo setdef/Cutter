@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.6] - 2027-01-01
+
+### Fixed
+
+- A release that goes on for more than an hour after Cutter first needs your GitHub App's token can still tag the packages that are left. In every job that uses the App, Cutter gets another token when the one it has is about to expire.
+- A job that only says what it would publish says that it couldn't download your artifact, or that the run didn't upload it, when the download failed and no file arrived. It said that the artifact had nothing to publish.
+
 ## [3.3.1] - 2027-01-01
 
 ### Fixed
@@ -1077,6 +1084,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
 [Unreleased]: https://github.com/setdef/Cutter/compare/v3.3.1...HEAD
+[3.2.6]: https://github.com/setdef/Cutter/releases/tag/v3.2.6
 [3.3.1]: https://github.com/setdef/Cutter/releases/tag/v3.3.1
 [3.3.0]: https://github.com/setdef/Cutter/releases/tag/v3.3.0
 [3.1.5]: https://github.com/setdef/Cutter/releases/tag/v3.1.5
