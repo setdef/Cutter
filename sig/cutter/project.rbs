@@ -166,6 +166,10 @@ module Cutter
     # Returns each package, in the settings' order, or the one project.
     def to_a: () -> Array[Project]
 
+    # Returns the projects whose highest release `stable` follows: the one
+    # project, or none.
+    def followed_by_stable: () -> Array[Project]
+
     # Returns the package or project the tag named `name` is of.
     def of_tag: (String name) -> Project
 
@@ -206,6 +210,9 @@ module Cutter
     # Returns each package, in the input's order.
     def to_a: () -> Array[Package]
 
+    # Returns none: a repository of several packages has no `stable`.
+    def followed_by_stable: () -> Array[Project]
+
     # Returns the package of the tag named `name`: the one with the longest
     # prefix that the name starts with, or Strays when it starts with none.
     def of_tag: (String name) -> Project
@@ -235,6 +242,9 @@ module Cutter
 
     # Returns the project alone.
     def to_a: () -> Array[Project]
+
+    # Returns the project alone, as `stable` follows its releases.
+    def followed_by_stable: () -> Array[Project]
 
     # Returns the project, whatever the tag's name.
     def of_tag: (String _name) -> Project

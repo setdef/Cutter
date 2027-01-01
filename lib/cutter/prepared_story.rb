@@ -29,6 +29,8 @@ module Cutter
 
     def branch = @branch.branch
 
+    def tag_source = @branch
+
     def goes_on?(_released)
       # What waits on a branch that was red when the run began goes on once
       # this run shows it green.

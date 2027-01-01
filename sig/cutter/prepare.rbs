@@ -305,6 +305,10 @@ module Cutter
     # Returns the branch that what waits for this release is on.
     def branch: () -> String
 
+    # Returns what answers for the repository's tags, with what the run has
+    # asked of them already.
+    def tag_source: () -> _Tags
+
     # Returns whether Cutter looks for what waits on the branch afterward,
     # given `released`, the releases that are out.
     def goes_on?: (Array[PlannedRelease] released) -> bool
@@ -332,6 +336,9 @@ module Cutter
 
     # Returns the run's branch.
     def branch: () -> String
+
+    # Returns the look at the branch.
+    def tag_source: () -> BranchStory
 
     # Returns true after a release, and once the run shows a red branch green.
     def goes_on?: (Array[PlannedRelease] released) -> bool
@@ -362,6 +369,10 @@ module Cutter
     # Returns the first of `later` that takes one of them back, or nil.
     def revert_among: (Array[BuildCop::Commit] later) -> BuildCop::Commit?
 
+    # Returns the repository's tags, each with its commit. Asks GitHub the
+    # first time, and not again.
+    def tags: () -> Hash[String, String]
+
     # Returns everybody's commits since the last version that is out, or since the
     # one that the run at the address `run` made. The oldest is one of Cutter's.
     def since: (String run) -> BranchCommits
@@ -373,7 +384,6 @@ module Cutter
 
     private def oldest: (String run) -> Array[BuildCop::Commit]
     private def commits: () -> BranchCommits
-    private def tags: () -> Hash[String, String]
   end
 
   # What became of the versions that Cutter made on a branch.
@@ -543,6 +553,14 @@ module Cutter
     # Returns what the commit `tip` calls for, of each project.
     def previews: (String tip) -> Array[Preview]
 
+    # Returns the repository's tags, each with its commit: those that #made
+    # asked for, or else GitHub's answer.
+    def tags: () -> Hash[String, String]
+
+    # Returns true when the repository has a published release for the tag
+    # named `tag`. Asks GitHub each time.
+    def release?: (String tag) -> bool
+
     # Returns the commit that the run made before, a reason to release nothing at
     # `tip`, or nil.
     def hold: (String tip) -> (Prepared | Hold)?
@@ -553,6 +571,8 @@ module Cutter
 
     # Returns what Cutter committed for releases up to the commit `tip`.
     def versions: (String tip) -> BranchVersions
+
+    @seen: OwnCommits?
   end
 
   # What keeps a run from making a commit on its branch.
@@ -803,6 +823,9 @@ module Cutter
     # Returns the mainline branch, which the tag of 1.0.0 is released from.
     def branch: () -> String
 
+    # Returns what answers for GitHub.
+    def tag_source: () -> _Tags
+
     # Returns true once 1.0.0 is out, so that what waited for it goes on.
     def goes_on?: (Array[PlannedRelease] released) -> bool
 
@@ -844,7 +867,7 @@ module Cutter
 
     # Moves `stable`, as StableMoves#after does, and copies the sections of
     # those of `released` from a release branch, as CopiedSections#of does.
-    def of: (Array[PlannedRelease] released, _Checkouts checkouts) -> void
+    def of: (Array[PlannedRelease] released, _Checkouts checkouts, _Tags tag_source) -> void
 
     # Starts a run for what waits on `branch` after `commit`, as
     # NextRun#after does.
@@ -904,8 +927,8 @@ module Cutter
     @aftermath: Aftermath
     @report: ReleaseReport
 
-    private def pass: (String message) -> Integer
-    private def release: (_Checkouts checkouts) -> Integer
+    private def make: () -> Array[PlannedRelease]
+    private def finish: (Array[PlannedRelease] released, _Checkouts checkouts) -> Integer
   end
 
   # What the release job says, in the run's outputs, summary, log, and issues.
@@ -946,6 +969,14 @@ module Cutter
 
     # Returns the report of the move of the branch `name`.
     def of_stable: (String name) -> StableReport
+
+    # Returns the report of a look at the branch `name` for a release that
+    # the run didn't make.
+    def of_lagging: (String name) -> QuietStableReport
+
+    # Warns that the run couldn't look at the branch `name`, because of
+    # `error`.
+    def unlooked: (String name, GitHub::Error error) -> void
 
     # Files and closes the issues, and returns the exit status.
     def settle: () -> Integer

@@ -17,6 +17,8 @@ module Cutter
 
     def revert_among(later) = commits.revert_in(later)
 
+    def tags = @tags ||= @github.tags
+
     def since(run)
       BranchCommits.new(oldest(run).flat_map { [*@github.commits(it.sha, @head).reverse, it] })
     end
@@ -31,7 +33,5 @@ module Cutter
     end
 
     def commits = @commits ||= BranchCommits.new(@github.own_commits(@head).select(&:released_tags))
-
-    def tags = @tags ||= @github.tags
   end
 end

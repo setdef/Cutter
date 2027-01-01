@@ -29,6 +29,8 @@ module Cutter
 
     def branch = tag.branches.trunk
 
+    def tag_source = @github
+
     def goes_on?(released)
       # What waited for 1.0.0 goes on once it is out, with no other push.
       released.any? { it.tag.to_s == name }

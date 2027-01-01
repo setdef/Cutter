@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A move of `stable` that failed no longer waits for your next version. The next run of the release job for trunk moves the branch to your highest release, and closes the issue about it: [`stable`](https://cutter.setdef.com/docs/reference/release_md.html#stable).
+
 ## [3.2.7] - 2027-01-01
 
 ### Fixed

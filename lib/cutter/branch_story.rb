@@ -22,6 +22,7 @@ module Cutter
     def initialize(env, github)
       @env = env
       @github = github
+      @seen = nil
     end
 
     # @dynamic env, github
@@ -38,8 +39,16 @@ module Cutter
     def made
       # What an earlier job of this run made, as the branch has it.
       tip = @github.branch(branch).commit
-      BranchHold.new(self).again(versions(tip)) if tip
+      return unless tip
+
+      found = versions(tip)
+      @seen = found.own
+      BranchHold.new(self).again(found)
     end
+
+    def tags = @seen&.tags || @github.tags
+
+    def release?(tag) = @github.release?(tag)
 
     def versions(tip) = BranchVersions.new(@github, tip, run)
   end

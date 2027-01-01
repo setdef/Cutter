@@ -68,5 +68,5 @@ You need admin access to the repository.
    <!-- SPDX-SnippetEnd -->
 
    Choose a name that no branch has. Cutter moves the branch you name, whatever is on it.
-2. Release your next change. Cutter creates `production` at that release, and leaves `stable` where it was.
+2. Let the run of that push end. From 1.0.0 on, Cutter creates `production` at your highest release, and leaves `stable` where it was.
 3. If `stable` is the default branch, make `production` the default, and then delete `stable`.

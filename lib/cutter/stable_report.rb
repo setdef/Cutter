@@ -11,9 +11,11 @@ module Cutter
     end
 
     def there(summary)
-      @tally.gone(StableConcerns::KEY)
+      unsaid
       done(summary)
     end
+
+    def already(summary) = there(summary)
 
     def failed(error)
       message = "#{error}; a later run of the release job moves #{@name}"
@@ -25,6 +27,11 @@ module Cutter
     def left(message) = waiting(StableConcerns.behind(@name, message), message)
 
     private
+
+    def unsaid
+      @tally.gone(StableConcerns::KEY)
+      0
+    end
 
     def waiting(concern, message)
       @tally.left(concern)
