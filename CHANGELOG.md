@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A run of the release job leaves a `stable` that you moved or deleted where it is again, unless the run has a release of its own. 3.3.2 broke this: such a run for trunk moved the branch to your highest release. A move of `stable` that failed waits for your next version again, unless you run the job of that release again.
 - When Microsoft's check of a version fails in a way that may pass, or Microsoft closes its request for want of activity, the build cop runs the `winget` job of the release again. For a release whose commit Cutter made, it found no run of the release, and filed an issue instead.
 
-## [3.3.2] - 2027-01-01
+## [3.3.2] - 2027-01-01 [YANKED]
 
 ### Fixed
 
