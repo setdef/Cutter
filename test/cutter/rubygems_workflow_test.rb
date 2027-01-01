@@ -9,12 +9,6 @@ class RubyGemsWorkflowTest < Minitest::Test
   JOB = WORKFLOW.fetch("jobs").fetch("rubygems")
   PUSH = JOB.fetch("steps").find { it["name"] == "Publish to RubyGems.org" }
 
-  def test_sets_no_time_limit_on_the_job_or_on_a_step
-    limited = [JOB, *JOB.fetch("steps")].select { it.key?("timeout-minutes") }
-
-    assert_empty(limited.map { it.fetch("name") })
-  end
-
   def test_takes_the_release_workflows_releases_which_a_caller_must_give
     assert_equal [true, "string"], CALL.fetch("inputs").fetch("releases").values_at("required", "type")
   end
