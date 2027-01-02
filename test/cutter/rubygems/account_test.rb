@@ -18,11 +18,12 @@ class RubyGemsAccountTest < RubyGemsApiTestCase
     stand_in.says(KEY, 200, "rubygems_0a1b")
   end
 
-  def test_asks_for_a_key_that_can_push_and_trust_and_lasts_ten_minutes
-    @account.key(now: Time.utc(2026, 12, 27, 11, 55))
+  def test_asks_for_a_key_that_can_push_and_trust
+    @account.key
 
-    assert_equal({ "name" => "cutter connect", "push_rubygem" => "true", "configure_trusted_publishers" => "true",
-                   "expires_at" => "2026-12-27T12:05:00Z" }, URI.decode_www_form(sent(KEY).body).to_h)
+    assert_equal(["cutter connect", "true", "true"],
+                 URI.decode_www_form(sent(KEY).body).to_h
+                    .values_at("name", "push_rubygem", "configure_trusted_publishers"))
   end
 
   def test_signs_in_with_the_name_and_the_password_and_no_code

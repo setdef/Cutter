@@ -670,10 +670,11 @@ module Cutter
       # Asks through `api` as the account `name`.
       def initialize: (Api api, String name, String password) -> void
 
-      # Returns a key that lasts LASTS from `now`. Yields for the code of a
+      # Returns a key that lasts LASTS from `clock`'s time when it asks for
+      # it, which is after the block has given the code. Yields for the code of a
       # second factor when the account has one. Raises Refusal when
       # RubyGems.org gives none, and GitHub::Error, as #link and #linked do.
-      def key: (?now: Time) { () -> String } -> String
+      def key: (?clock: _Clock) { () -> String } -> String
 
       # Returns a link that asks for a security key. Raises Refusal when the
       # account has none, or when the answer is no link.
@@ -685,7 +686,7 @@ module Cutter
       @api: Api
       @headers: Hash[String, String]
 
-      private def signed_in: (String form, ?Hash[String, String] code) -> SignInAnswer
+      private def signed_in: (_Clock clock, ?Hash[String, String] code) -> SignInAnswer
     end
 
     # RubyGems.org's answer to a name and a password.
