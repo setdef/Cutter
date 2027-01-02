@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.5.1] - 2027-01-02
+
+### Fixed
+
+- The 10 minutes of the RubyGems.org key that `cutter connect rubygems` asks for begin once you have given your second factor, not before.
+
 ## [3.6.1] - 2027-01-02
 
 ### Fixed
@@ -1142,6 +1148,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A run that can't release stops with a message saying what it found and what to do, and publishes nothing.
 
 [Unreleased]: https://github.com/setdef/Cutter/compare/v3.6.1...HEAD
+[3.5.1]: https://github.com/setdef/Cutter/releases/tag/v3.5.1
 [3.6.1]: https://github.com/setdef/Cutter/releases/tag/v3.6.1
 [3.6.0]: https://github.com/setdef/Cutter/releases/tag/v3.6.0
 [3.5.0]: https://github.com/setdef/Cutter/releases/tag/v3.5.0
