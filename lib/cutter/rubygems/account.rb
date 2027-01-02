@@ -24,10 +24,11 @@ module Cutter
         @headers = { "Authorization" => "Basic #{["#{name}:#{password}"].pack('m0')}" }
       end
 
-      def key(now: Time.now)
-        form = URI.encode_www_form({ **KEY, "expires_at" => (now + LASTS).utc.strftime("%FT%TZ") })
-        answer = signed_in(form)
-        answer = signed_in(form, "OTP" => yield) if answer.code_wanted?
+      def key(clock: Time)
+        answer = signed_in(clock)
+        # The person's code comes first, so that the key's time leaves out what
+        # they took to give it.
+        answer = signed_in(clock, "OTP" => yield) if answer.code_wanted?
         answer.key
       end
 
@@ -40,7 +41,11 @@ module Cutter
 
       private
 
-      def signed_in(form, code = {}) = SignInAnswer.new(@api.post("api/v1/api_key", form, @headers.merge(code)))
+      def signed_in(clock, code = {})
+        ends = (clock.now + LASTS).utc.strftime("%FT%TZ")
+        form = URI.encode_www_form({ **KEY, "expires_at" => ends })
+        SignInAnswer.new(@api.post("api/v1/api_key", form, @headers.merge(code)))
+      end
     end
   end
 end

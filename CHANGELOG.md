@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The 10 minutes of the RubyGems.org key that `cutter connect rubygems` asks for begin once you have given your second factor, not before.
+
 ## [3.6.0] - 2027-01-02
 
 ### Added
